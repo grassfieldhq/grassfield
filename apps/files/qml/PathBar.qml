@@ -23,7 +23,7 @@ Item {
     // A search with no result selected shows no path (Finder-Search).
     readonly property var shownSegments: root.resultSegments ?? (root.tab && !root.tab.fileSearch ? root.tab.segments : [])
 
-    // A path wider than the bar shortens its middle segments first, the first and the last kept whole (macOS Finder; UI audit
+    // A path wider than the bar shortens its middle segments first, the first and the last kept whole (UI audit
     // 2026-11-05, LOW), none under files.pathSegmentMinWidth; what still does not fit scrolls as before. `naturals`: each
     // segment's whole width (with its chevron), from its label's own width, so that shortening never feeds back.
     property var naturals: []
@@ -142,11 +142,15 @@ Item {
                             anchors.bottomMargin: Tokens.spacingXs
                             radius: Tokens.radiusControl
                             color: mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-                            border.width: drop.containsDrag ? Tokens.filesDropBorder : 0
-                            border.color: Appearance.colors.accent
 
                             FocusRing {
                                 visible: segmentFocus.active
+                            }
+
+                            // A folder of the path under a drag: the one drop target (design-system 12.19).
+                            DropRing {
+                                active: drop.containsDrag
+                                shapeRadius: Tokens.radiusControl
                             }
                         }
 
@@ -154,12 +158,11 @@ Item {
                             id: segmentFocus
                         }
 
-                        Text {
+                        ElidedText {
                             id: label
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: segment.middle ? Math.min(implicitWidth, root.middleCap) : implicitWidth
-                            elide: Text.ElideRight
                             text: DisplayName.text(segment.modelData.label)
                             color: segment.last ? Appearance.colors.text : Appearance.windowSecondary
                             font.family: Appearance.fontFamily

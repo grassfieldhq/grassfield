@@ -74,7 +74,7 @@ int main(int argc, char *argv[])
     if (parser.isSet(QStringLiteral("version")))
         parser.showVersion();
 
-    // No file (a click on the Apps entry): open the capture toolbar, as macOS's Screenshot app does. The call is bounded; with no
+    // No file (a click on the Apps entry): open the capture toolbar, the app's starting point. The call is bounded; with no
     // shell to call (a dev session that names none) or a failed call it is an error, exit 2.
     if (parser.positionalArguments().isEmpty()) {
         QString why;

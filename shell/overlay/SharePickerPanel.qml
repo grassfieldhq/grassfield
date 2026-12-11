@@ -198,7 +198,7 @@ Dialog {
                     width: grid.cellWidth
                     height: grid.cellHeight
                     Accessible.role: Accessible.ListItem
-                    Accessible.name: tile.isScreen ? tile.label : (tile.blocked ? qsTr("%1, %2, can't be shared").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label) : qsTr("%1, %2").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label))
+                    Accessible.name: tile.isScreen ? tile.label : (tile.blocked ? qsTr("%1, %2, can’t be shared").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label) : qsTr("%1, %2").arg(Apps.nameFor(tile.modelData.appId)).arg(tile.label))
                     Accessible.selected: tile.selected
                     Accessible.onPressAction: root.choose(tile.index)
 
@@ -210,14 +210,9 @@ Dialog {
                         height: Tokens.panelSharePickerThumbHeight
                         opacity: tile.blocked ? Tokens.materialDisabledOpacity : 1
 
-                        // The selected tile: the selection colour around it, as a list's selected row.
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: -Tokens.controlFocusOutline
-                            radius: Tokens.radiusControl + Tokens.controlFocusOutline
-                            color: "transparent"
-                            border.width: Tokens.controlFocusOutline
-                            border.color: Appearance.colors.selection
+                        // The selected tile: the one selection ring outside it (docs/design-system.md section 12.13).
+                        SelectionRing {
+                            shapeRadius: Tokens.radiusControl
                             visible: tile.selected
                         }
 
@@ -260,12 +255,11 @@ Dialog {
                             asynchronous: true
                         }
 
-                        Text {
+                        ElidedText {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, tile.width - Tokens.menuIconSize - Tokens.spacingXs)
                             textFormat: Text.PlainText
-                            elide: Text.ElideRight
-                            text: tile.blocked ? qsTr("This window can't be shared") : tile.label
+                            text: tile.blocked ? qsTr("This window can’t be shared") : tile.label
                             color: tile.blocked ? Appearance.colors.textSecondary : Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyMenuSize
@@ -385,7 +379,7 @@ Dialog {
                         width: regionView.marked ? regionView.marked.w : 0
                         height: regionView.marked ? regionView.marked.h : 0
                         color: Appearance.withAlpha(Appearance.colors.selection, Tokens.materialHoverOpacity)
-                        border.width: Tokens.controlFocusOutline
+                        border.width: Tokens.controlFocusOutline // ring-ok: the marked region's marquee, a filled rectangle whose edge is part of it
                         border.color: Appearance.colors.selection
                     }
 

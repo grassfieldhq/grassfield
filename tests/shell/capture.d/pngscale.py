@@ -57,6 +57,11 @@ elif name == "notify-send":
 else:
     sys.stdin.buffer.read()
 ''')
+# SS-05: the helper asks the bus whether a notification server holds the name before its notice; this fake bus says yes
+# (tests/shell/capture.d/check.py covers the case without one). Not logged: it is not a call of a tool.
+write(os.path.join(fake, "gdbus"), """#!/bin/sh
+case "$*" in *org.freedesktop.DBus.NameHasOwner*) echo "(true,)" ;; esac
+""")
 
 
 def monitor(name, x, scale, focused):

@@ -3,8 +3,8 @@ import Grassfield.Ui
 import qs.platform
 import qs.services
 
-// The Input menu (macOS: the input source's flag or abbreviation in the menu bar, popup kind "input"): the input sources with a
-// check on the one in use, a separator, Show Emoji & Symbols (the Emoji & Symbols panel, as Control-Super-Space opens it,
+// The Input menu (the input source's abbreviation in the menu bar, popup kind "input"): the input sources with a check on the
+// one in use, a separator, Emoji & Characters… (the character popover, as Control-Super-Space opens it; owner decision Q-25,
 // ADR-0045 OC-3) and Open Keyboard Settings… (Settings > Keyboard, where Input Sources is edited).
 // Choosing a source switches every keyboard (InputSource.select); Control-Space and Control-Option-Space do the same from the
 // keyboard (config/hypr/grassfield/bindings.lua).
@@ -25,7 +25,8 @@ PopupMenu {
         },
         {
             id: "emoji",
-            text: qsTr("Show Emoji & Symbols")
+            // Owner decision Q-25: Grassfield's own name for the character popover; the ellipsis says that it opens a panel.
+            text: qsTr("Emoji & Characters…")
         },
         {
             id: "settings",

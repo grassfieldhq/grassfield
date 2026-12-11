@@ -6,7 +6,7 @@ import qs.platform
 import "../platform/WindowTiling.js" as WindowTiling
 
 // Opens the tiling popover (docs/specs/tiling.md TL22, TL26, TL34): the plugin's tile-hover event (Compositor.tileHover)
-// opens popup kind "tiling" under the window's zoom light, the light tiling.popoverLightInset in from its left edge (macOS 27),
+// opens popup kind "tiling" under the window's zoom light, the light tiling.popoverLightInset in from its left edge,
 // or above it when the output has no room below; the overlay keeps it on the output. "enter"
 // (the pointer rested on the light) does not take the place of another open popup; "open" (Super+Ctrl+L) does. "leave" is
 // left to the popover, which closes on its own rules (overlay/TilingPopover.qml). It closes here when its window closes and

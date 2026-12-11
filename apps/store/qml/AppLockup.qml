@@ -16,7 +16,7 @@ FocusScope {
     property bool showButton: true
     property bool separator: true
     readonly property bool openable: root.app && root.app.page !== false
-    // The focus ring is for the keyboard: a click that gives the focus shows none (macOS).
+    // The focus ring is for the keyboard: a click that gives the focus shows none (CLAUDE.md §4).
     property bool clicked: false
 
     signal opened(string id)
@@ -77,11 +77,10 @@ FocusScope {
         }
         spacing: Tokens.storeLockupLineGap
 
-        Text {
+        ElidedText {
             width: parent.width
             textFormat: Text.PlainText
             text: root.app.name
-            elide: Text.ElideRight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupNameSize
@@ -89,12 +88,11 @@ FocusScope {
             font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
         }
 
-        Text {
+        ElidedText {
             width: parent.width
             visible: text !== ""
             textFormat: Text.PlainText
             text: root.app.summary || ""
-            elide: Text.ElideRight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupSummarySize

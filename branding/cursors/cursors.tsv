@@ -1,29 +1,33 @@
 # Grassfield cursor table. Whitespace-separated columns:
-#   source (src/<source>.svg.in)  hotspot_x  hotspot_y (32 px grid)  frames  names (comma-separated; the first is canonical)
+#   source (src/<source>.svg.in)  hotspot_x  hotspot_y (cursor.grid, 32)  frames  names (comma-separated; the first is canonical)
+# frames: 1, or "busy" for the busy arc (cursor.busyFrames frames, one turn in cursor.busyTurnMs; one frame in the still theme).
 # Names: CSS cursor names first, then legacy X11/KDE/GNOME aliases (the name list was taken from the installed
-# Adwaita and Yaru cursor folders; no file of either theme is used).
-arrow           5     3     1   default,left_ptr,arrow,top_left_arrow
-pointer         12.5  3.5   1   pointer,hand1,hand2,hand,pointing_hand,link
-text            16    16    1   text,xterm,ibeam
-vertical-text   16    16    1   vertical-text
-wait            16    16    12  wait,watch
-progress        5     3     12  progress,left_ptr_watch,half-busy
-help            5     3     1   help,question_arrow,left_ptr_help,whats_this,dnd-ask
-crosshair       16    16    1   crosshair,cross,tcross,cross_reverse,diamond_cross
-cell            16    16    1   cell,plus
-copy            5     3     1   copy,dnd-copy
-alias           5     3     1   alias,dnd-link
-context-menu    5     3     1   context-menu
-grab            16    16    1   grab,openhand
-grabbing        16    16    1   grabbing,closedhand,dnd-move
-no-drop         5     3     1   no-drop,dnd-no-drop,dnd-none
-not-allowed     16    16    1   not-allowed,crossed_circle,forbidden,X_cursor
-all-scroll      16    16    1   all-scroll,fleur,move,size_all,all-resize
-col-resize      16    16    1   col-resize,split_h
-row-resize      16    16    1   row-resize,split_v
-resize-ew       16    16    1   ew-resize,e-resize,w-resize,sb_h_double_arrow,h_double_arrow,size_hor,left_side,right_side,double_arrow
-resize-ns       16    16    1   ns-resize,n-resize,s-resize,sb_v_double_arrow,v_double_arrow,size_ver,top_side,bottom_side
-resize-nesw     16    16    1   nesw-resize,ne-resize,sw-resize,bd_double_arrow,size_bdiag,top_right_corner,bottom_left_corner
-resize-nwse     16    16    1   nwse-resize,nw-resize,se-resize,fd_double_arrow,size_fdiag,top_left_corner,bottom_right_corner
-zoom-in         13    13    1   zoom-in
-zoom-out        13    13    1   zoom-out
+# Adwaita and Yaru cursor folders; no file of either theme is used), then names of X11's cursor font
+# (/usr/include/X11/cursorfont.h: center_ptr, right_ptr, draft_*, pencil, target, dotbox, circle, pirate, clock, sb_*_arrow)
+# and of toolkits (up_arrow, color-picker) that none of Grassfield's shapes draws: each is an alias of the nearest one, so the
+# pointer never changes family over an application that asks for one (UI audit 2026-12-10, section 10.3).
+arrow           5     3     1     default,left_ptr,arrow,top_left_arrow,center_ptr,right_ptr,up_arrow,draft_large,draft_small
+pointer         12.5  3.5   1     pointer,hand1,hand2,hand,pointing_hand,link
+text            16    16    1     text,xterm,ibeam
+vertical-text   16    16    1     vertical-text
+wait            16    16    busy  wait,watch,clock
+progress        5     3     busy  progress,left_ptr_watch,half-busy
+help            5     3     1     help,question_arrow,left_ptr_help,whats_this,dnd-ask
+crosshair       16    16    1     crosshair,cross,tcross,cross_reverse,diamond_cross,target,dotbox,pencil,color-picker
+cell            16    16    1     cell,plus
+copy            5     3     1     copy,dnd-copy
+alias           5     3     1     alias,dnd-link
+context-menu    5     3     1     context-menu
+grab            16    16    1     grab,openhand
+grabbing        16    16    1     grabbing,closedhand,dnd-move
+no-drop         5     3     1     no-drop,dnd-no-drop,dnd-none
+not-allowed     16    16    1     not-allowed,crossed_circle,forbidden,X_cursor,circle,pirate
+all-scroll      16    16    1     all-scroll,fleur,move,size_all,all-resize
+col-resize      16    16    1     col-resize,split_h
+row-resize      16    16    1     row-resize,split_v
+resize-ew       16    16    1     ew-resize,e-resize,w-resize,sb_h_double_arrow,h_double_arrow,size_hor,left_side,right_side,double_arrow,sb_left_arrow,sb_right_arrow
+resize-ns       16    16    1     ns-resize,n-resize,s-resize,sb_v_double_arrow,v_double_arrow,size_ver,top_side,bottom_side,sb_up_arrow,sb_down_arrow
+resize-nesw     16    16    1     nesw-resize,ne-resize,sw-resize,bd_double_arrow,size_bdiag,top_right_corner,bottom_left_corner
+resize-nwse     16    16    1     nwse-resize,nw-resize,se-resize,fd_double_arrow,size_fdiag,top_left_corner,bottom_right_corner
+zoom-in         13    13    1     zoom-in
+zoom-out        13    13    1     zoom-out

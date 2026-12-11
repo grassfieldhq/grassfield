@@ -100,7 +100,7 @@ else
   -- Omarchy's guard: Hyprland resolves the bindings against the first layout, so a layout that cannot type Latin letters
   -- gets U.S. before it, the original one reached with Left Alt + Right Alt (the list is input.lua's M.non_latin).
   local options = "compose:caps,shift:both_capslock_cancel"
-  -- Omarchy 4.5.0: Caps Lock stays Caps Lock and Shift + Caps Lock is Compose (the macOS model), through an XKB option it
+  -- Omarchy 4.5.0: Caps Lock stays Caps Lock and Shift + Caps Lock is Compose through an XKB option it
   -- defines itself in /etc/xkb (libxkbcommon reads that before the system rules). Used only when the definition is
   -- installed, so Omarchy 4.0.6 keeps the stock options above.
   local rules = io.open("/etc/xkb/rules/evdev", "r")
@@ -129,7 +129,7 @@ else
 end
 
 -- GF-066: Grassfield's pointer defaults and the Mouse, Trackpad and Keyboard choices saved by Settings go BEFORE the user's own
--- input.lua, so the user's file wins (macOS: these settings belong to the user). Applied here, not in core.lua.
+-- input.lua, so the user's file wins (these settings belong to the user). Applied here, not in core.lua.
 local gi_ok, gi_err = pcall(require, "grassfield.input")
 M.input_applied = gi_ok
 if not gi_ok then problem("pointer defaults: " .. tostring(gi_err)) end

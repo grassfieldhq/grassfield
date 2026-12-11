@@ -601,7 +601,7 @@ TEST(SystemBusWifi, APassphraseIsEightToSixtyThreePrintableCharactersOrSixtyFour
     EXPECT_EQ(runAction(f.bus, {{"op", "wifi.connectSecure"}, {"hex", "zz"}, {"psk", "12345678"}}), QStringLiteral("invalid request"));
     GuardedCaller dev(f.bus, true);
     f.bus.calls.clear();
-    EXPECT_TRUE(runAction(dev, {{"op", "wifi.connectSecure"}, {"hex", "486F6D65"}, {"psk", "12345678"}}).startsWith(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "wifi.connectSecure"}, {"hex", "486F6D65"}, {"psk", "12345678"}}).contains(QStringLiteral("dev guard")));
     EXPECT_FALSE(f.bus.members().contains(QStringLiteral("NetworkManager.AddAndActivateConnection")));
 }
 
@@ -658,7 +658,7 @@ TEST(SystemBusWifi, AFailedCallGivesTheServicesOwnShortReason)
         return inner(c);
     };
     const QString r = runAction(f.bus, {{"op", "wifi.connectKnown"}, {"uuid", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}});
-    EXPECT_EQ(r, QStringLiteral("Connection activation failed: (3) the secrets were not provided"));
+    EXPECT_EQ(r, rawReason(QStringLiteral("Connection activation failed: (3) the secrets were not provided")));
     EXPECT_EQ(runAction(f.bus, {{"op", "wifi.radio"}, {"on", true}}), QStringLiteral("not allowed: the system refused the request"));
 }
 
@@ -806,7 +806,7 @@ TEST(SystemBusBluetooth, PairingTrustsAndConnectsTheNearbyDevice)
             return ok({QVariant::fromValue(g.objects)});
         return err(QStringLiteral("org.bluez.Error.AuthenticationFailed: Authentication Failed"));
     };
-    EXPECT_EQ(runAction(g.bus, {{"op", "bt.pair"}, {"mac", "33:33:33:33:33:33"}}), QStringLiteral("Authentication Failed"));
+    EXPECT_EQ(runAction(g.bus, {{"op", "bt.pair"}, {"mac", "33:33:33:33:33:33"}}), rawReason(QStringLiteral("Authentication Failed")));
     for (const Call &c : g.bus.calls)
         EXPECT_NE(c.member, QStringLiteral("Connect"));
 }
@@ -842,7 +842,7 @@ TEST(SystemBusBluetooth, DiscoveryAndForgetMakeExactlyTheirCalls)
     f.bus.calls.clear();
     for (const QVariantMap &op : {QVariantMap{{"op", "bt.pair"}, {"mac", "33:33:33:33:33:33"}}, QVariantMap{{"op", "bt.forget"}, {"mac", "11:22:33:44:55:66"}},
                                   QVariantMap{{"op", "bt.discover"}, {"on", true}}})
-        EXPECT_TRUE(runAction(dev, op).startsWith(QStringLiteral("dev guard"))) << qPrintable(op.value("op").toString());
+        EXPECT_TRUE(runAction(dev, op).contains(QStringLiteral("dev guard"))) << qPrintable(op.value("op").toString());
     for (const Call &c : f.bus.calls)
         EXPECT_EQ(c.member, QStringLiteral("GetManagedObjects"));
 }
@@ -884,7 +884,7 @@ TEST(SystemBusBluetooth, ActionsMakeExactlyTheirCalls)
 
 TEST(SystemBusBluetooth, ADeviceThatIsNotPairedIsNeverConnected)
 {
-    // macOS pairs first; Settings has no pairing agent: a seen-but-unpaired device is refused with a reason, and no Connect is sent.
+    // Pairing comes first; Settings has no pairing agent: a seen-but-unpaired device is refused with a reason, and no Connect is sent.
     BtFixture f;
     EXPECT_EQ(runAction(f.bus, {{"op", "bt.connect"}, {"mac", "66:66:66:66:66:66"}, {"connect", true}}), QStringLiteral("that device is not paired yet"));
     for (const Call &c : f.bus.calls)
@@ -899,7 +899,7 @@ TEST(SystemBusBluetooth, AFailedConnectGivesTheServicesReason)
             return ok({QVariant::fromValue(f.objects)});
         return err(QStringLiteral("org.bluez.Error.Failed: Software caused connection abort"));
     };
-    EXPECT_EQ(runAction(f.bus, {{"op", "bt.connect"}, {"mac", "AA:BB:CC:DD:EE:FF"}, {"connect", true}}), QStringLiteral("Software caused connection abort"));
+    EXPECT_EQ(runAction(f.bus, {{"op", "bt.connect"}, {"mac", "AA:BB:CC:DD:EE:FF"}, {"connect", true}}), rawReason(QStringLiteral("Software caused connection abort")));
 }
 
 TEST(SystemBusGuard, ADevSessionSendsReadsAndNothingElse)
@@ -959,9 +959,27 @@ TEST(SystemBusReason, IsShortOneLineAndPlain)
     EXPECT_EQ(reasonOf(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable")), QStringLiteral("the service is not running"));
     EXPECT_EQ(reasonOf(QStringLiteral("org.freedesktop.DBus.Error.NameHasNoOwner: x")), QStringLiteral("the service is not running"));
     EXPECT_EQ(reasonOf(QStringLiteral("org.freedesktop.DBus.Error.AccessDenied: no")), QStringLiteral("not allowed: the system refused the request"));
-    EXPECT_EQ(reasonOf(QStringLiteral("org.bluez.Error.Failed: line one\nline two")), QStringLiteral("line one line two"));
-    EXPECT_LE(reasonOf(QStringLiteral("org.x.Error: ") + QString(500, QLatin1Char('a'))).size(), 160);
+    // The service's own words are marked raw: the Backend keeps them off the screen (journal, Show Details).
+    EXPECT_EQ(reasonOf(QStringLiteral("org.bluez.Error.Failed: line one\nline two")), rawReason(QStringLiteral("line one line two")));
+    EXPECT_LE(reasonOf(QStringLiteral("org.x.Error: ") + QString(500, QLatin1Char('a'))).size(), 161);
     EXPECT_EQ(reasonOf(QString()), QString());
+    EXPECT_EQ(reasonOf(QStringLiteral("org.freedesktop.DBus.Error.NoServer: x")), QStringLiteral("the system services cannot be reached"));
+}
+
+// What a page shows of a reason (UI audit 2026-12-09, section 10.6): the written part, never the raw one, which goes to the
+// detail (the journal and Show Details).
+TEST(SystemBusReason, WrittenPartOnlyReachesThePage)
+{
+    QString detail = QStringLiteral("stale");
+    EXPECT_EQ(writtenReason(QStringLiteral("that network is no longer in range"), &detail), QStringLiteral("that network is no longer in range"));
+    EXPECT_EQ(detail, QString());
+    EXPECT_EQ(writtenReason(rawReason(QStringLiteral("br-connection-page-timeout")), &detail), QStringLiteral("the system did not complete it"));
+    EXPECT_EQ(detail, QStringLiteral("br-connection-page-timeout"));
+    const QString composed = QStringLiteral("the network could not be joined, and its new settings could not be removed: %1").arg(rawReason(QStringLiteral("Invalid object")));
+    EXPECT_EQ(writtenReason(composed, &detail), QStringLiteral("the network could not be joined, and its new settings could not be removed"));
+    EXPECT_EQ(detail, QStringLiteral("Invalid object"));
+    EXPECT_FALSE(writtenReason(composed, nullptr).contains(QChar(0x1f)));
+    EXPECT_EQ(rawReason(QStringLiteral("  \n ")), QString());
 }
 
 // ---- General (PR #6, ADR-0030): hostname1, timedate1 / timesync1, locale1 on the system bus; the user's services on the session bus.
@@ -1334,8 +1352,8 @@ TEST(SystemBusNetwork, BadValuesNeverReachTheBusAndADevSessionOnlyReads)
     GuardedCaller dev(f.bus, true);
     f.bus.calls.clear();
     EXPECT_TRUE(networkState(dev).ok);
-    EXPECT_TRUE(runAction(dev, {{"op", "wifi.forget"}, {"uuid", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}}).startsWith(QStringLiteral("dev guard")));
-    EXPECT_TRUE(runAction(dev, {{"op", "vpn.connect"}, {"uuid", "bbbbbbbb-0000-0000-0000-000000000002"}, {"on", true}}).startsWith(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "wifi.forget"}, {"uuid", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"}}).contains(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "vpn.connect"}, {"uuid", "bbbbbbbb-0000-0000-0000-000000000002"}, {"on", true}}).contains(QStringLiteral("dev guard")));
     for (const QString &m : f.bus.members())
         EXPECT_FALSE(m.endsWith(QLatin1String(".Delete")) || m.endsWith(QLatin1String("ActivateConnection"))) << qPrintable(m);
 }
@@ -1444,7 +1462,7 @@ TEST(SystemBusPower, TheChargeLimitIsUPowersOwnMethod)
     EXPECT_TRUE(f.bus.calls.isEmpty());
     GuardedCaller dev(f.bus, true);
     EXPECT_TRUE(powerState(dev).ok);
-    EXPECT_TRUE(runAction(dev, {{"op", "power.chargeLimit"}, {"on", true}}).startsWith(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "power.chargeLimit"}, {"on", true}}).contains(QStringLiteral("dev guard")));
     for (const Call &call : f.bus.calls)
         EXPECT_NE(call.member, QStringLiteral("EnableChargeThreshold"));
 }
@@ -1478,7 +1496,7 @@ TEST(SystemBusPrinters, CupsMessagesAndRefusalsAreTheReasonAndStopTheAdd)
     FakeBus bus;
     bus.handler = [](const Call &c) { return c.member == QLatin1String("PrinterAdd") ? ok({QStringLiteral("client-error-not-possible")}) : ok({QString()}); };
     const QVariantMap add{{"op", "printer.add"}, {"name", "GF_Office"}, {"uri", "ipp://192.0.2.7/ipp/print"}, {"info", "GF Office"}};
-    EXPECT_EQ(runAction(bus, add), QStringLiteral("client-error-not-possible"));
+    EXPECT_EQ(runAction(bus, add), rawReason(QStringLiteral("client-error-not-possible")));
     EXPECT_EQ(bus.members(), (QStringList{QStringLiteral("Mechanism.PrinterAdd")}));
     FakeBus refused;
     refused.handler = [](const Call &) { return err(QStringLiteral("org.opensuse.CupsPkHelper.Mechanism.NotPrivileged: Not authorized")); };
@@ -1512,7 +1530,7 @@ TEST(SystemBusPrinters, AnAddWhoseSwitchesAreRefusedLeavesTheQueueToResume)
     EXPECT_EQ(runAction(later, {{"op", "printer.resume"}, {"name", "-x"}}), QStringLiteral("invalid request"));
     EXPECT_TRUE(later.calls.isEmpty());
     GuardedCaller dev(later, true);
-    EXPECT_TRUE(runAction(dev, resume).startsWith(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, resume).contains(QStringLiteral("dev guard")));
     EXPECT_TRUE(later.calls.isEmpty());
 }
 
@@ -1551,8 +1569,8 @@ TEST(SystemBusPrinters, BadValuesNeverReachTheBusAndADevSessionSendsNothing)
         EXPECT_EQ(runAction(bus, op), QStringLiteral("invalid request")) << op.value("name").toString().toStdString() << " " << op.value("uri").toString().toStdString();
     EXPECT_TRUE(bus.calls.isEmpty());
     GuardedCaller dev(bus, true);
-    EXPECT_TRUE(runAction(dev, {{"op", "printer.add"}, {"name", "Ok"}, {"uri", uri}, {"info", "Ok"}}).startsWith(QStringLiteral("dev guard")));
-    EXPECT_TRUE(runAction(dev, {{"op", "printer.delete"}, {"name", "Ok"}}).startsWith(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "printer.add"}, {"name", "Ok"}, {"uri", uri}, {"info", "Ok"}}).contains(QStringLiteral("dev guard")));
+    EXPECT_TRUE(runAction(dev, {{"op", "printer.delete"}, {"name", "Ok"}}).contains(QStringLiteral("dev guard")));
     EXPECT_TRUE(bus.calls.isEmpty());
     EXPECT_FALSE(isReadOnlyCall(QStringLiteral("org.opensuse.CupsPkHelper.Mechanism"), QStringLiteral("org.opensuse.CupsPkHelper.Mechanism"), QStringLiteral("DevicesGet"), {}));
 }
@@ -2077,7 +2095,7 @@ TEST(SystemBusFingerprint, StoppingOrSilenceEndsItAndARefusalReleasesWhatWasClai
     // Another program holds the reader: nothing was claimed, nothing to release.
     FprintFixture busy;
     busy.claimError = QStringLiteral("net.reactivated.Fprint.Error.AlreadyInUse: Device was already claimed");
-    EXPECT_EQ(enrollFinger(busy.bus, QStringLiteral("right-thumb"), {}, {}, 60000), QStringLiteral("Device was already claimed"));
+    EXPECT_EQ(enrollFinger(busy.bus, QStringLiteral("right-thumb"), {}, {}, 60000), rawReason(QStringLiteral("Device was already claimed")));
     EXPECT_EQ(busy.bus.members().last(), QStringLiteral("Device.Claim"));
     // A finger fprintd does not name is never sent.
     FprintFixture bad;

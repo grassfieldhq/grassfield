@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Context menu of the desktop (macOS model). `choose` carries the action id (an Open With item: "openWith:<entry id>",
+// Context menu of the desktop (docs/specs/desktop.md). `choose` carries the action id (an Open With item: "openWith:<entry id>",
 // a Clean Up By item: "cleanUpBy:<key>").
 // kind "icon", for the selection: Open, Open With ▸, Move to Trash, Get Info, Rename, Compress, Duplicate, Make Alias,
 // Glance (our quick preview, Space), Copy.
@@ -12,7 +12,7 @@ PopupMenu {
 
     property string kind: "desktop"
     property int count: 1
-    // The single selected name ("" for several), for "Compress "name"" as on macOS.
+    // The single selected name ("" for several), for the row "Compress "name"".
     property string singleName: ""
     // The wallpaper on this screen is the online daily picture: the menu offers its attribution.
     property bool aboutWallpaper: false
@@ -28,7 +28,7 @@ PopupMenu {
     signal choose(string action)
 
     accessibleName: qsTr("Desktop menu")
-    // No row highlighted until the pointer or a key selects one (macOS).
+    // No row highlighted until the pointer or a key selects one: opening the menu chooses nothing.
     currentIndex: -1
 
     function iconItems(): var {
@@ -70,7 +70,7 @@ PopupMenu {
             enabled: !several
         }, {
             id: "compress",
-            text: several ? qsTr("Compress %1 Items").arg(count) : qsTr("Compress “%1”"),
+            text: several ? qsTr("Compress %n Items", "", count) : qsTr("Compress “%1”"),
             // A long name is drawn shortened in its middle (menu.nameMaxWidth, MenuItem.name): the menu keeps its width.
             name: several ? "" : singleName
         }, {
@@ -82,14 +82,14 @@ PopupMenu {
             text: qsTr("Make Link")
         }, {
             id: "quickLook",
-            text: several ? qsTr("Glance at %1 Items").arg(count) : qsTr("Glance at “%1”"),
+            text: several ? qsTr("Glance at %n Items", "", count) : qsTr("Glance at “%1”"),
             name: several ? "" : singleName,
             shortcut: showKeyHints ? "Space" : ""
         }, {
             separator: true
         }, {
             id: "copy",
-            text: several ? qsTr("Copy %1 Items").arg(count) : qsTr("Copy"),
+            text: several ? qsTr("Copy %n Items", "", count) : qsTr("Copy"),
             shortcut: showKeyHints ? "Ctrl+C" : ""
         });
         return items;
@@ -106,7 +106,7 @@ PopupMenu {
         if (itemsHere && pasteCount > 0) {
             items.push({
                 id: "paste",
-                text: pasteCount > 1 ? qsTr("Paste %1 Items").arg(pasteCount) : qsTr("Paste Item"),
+                text: pasteCount > 1 ? qsTr("Paste %n Items", "", pasteCount) : qsTr("Paste Item"),
                 shortcut: showKeyHints ? "Ctrl+V" : ""
             });
         }

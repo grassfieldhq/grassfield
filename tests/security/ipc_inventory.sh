@@ -168,7 +168,7 @@ def load():
     # The apps that call the shell: only through apps/runmode.h shellIpcArgs() (the shell named by its directory).
     for path in sorted(glob.glob("apps/*/src/*.cpp")):
         text = read(path)
-        if "shellIpcArgs()" in text:
+        if "shellIpcArgs()" in text or re.search(r"QStringList\s+\w+\(const QStringList &shellIpc\b", text):
             files[path] = text
     # The apps' QML and JavaScript (the Settings app's panes call the shell from there), and their headers: read whole, so that a
     # caller in any of them is seen (a `call <target> <function>` in an argument list) whatever file type it is in.
@@ -884,6 +884,15 @@ def check(files):
     for path in sorted(files):
         if path.startswith("apps/") and path.endswith(".cpp") and "shellIpcArgs()" in files[path]:
             callers |= set(re.findall(r'(?:shellIpcArgs\(\)|\bipc)\s*\+\s*QStringList\s*\{\s*QStringLiteral\("(\w+)"\)\s*,\s*QStringLiteral\("(\w+)"\)', files[path]))
+    # A pure helper that builds the call from a `const QStringList &shellIpc` parameter (a unit-tested FileLogic function) counts
+    # only when an app passes it shellIpcArgs() itself: `Helper(grassfield::apps::runmode::shellIpcArgs(), ...)`.
+    app_cpp = [p for p in sorted(files) if p.startswith("apps/") and p.endswith(".cpp")]
+    for path in app_cpp:
+        for helper in re.findall(r"QStringList\s+(\w+)\(const QStringList &shellIpc\b", files[path]):
+            if any(re.search(r"\b" + helper + r"\(\s*(?:[\w:]+::)?shellIpcArgs\(\)", files[q]) for q in app_cpp):
+                body = files[path][files[path].index(helper + "(const QStringList &shellIpc"):]
+                body = body[:body.find("\n}") + 2]
+                callers |= set(re.findall(r'\bshellIpc\s*\+\s*QStringList\s*\{\s*QStringLiteral\("(\w+)"\)\s*,\s*QStringLiteral\("(\w+)"\)', body))
 
     # A QML or JavaScript file of an app that names `ipc` and lists `"call", "<target>", "<function>"` in an argument list.
     for path in sorted(files):

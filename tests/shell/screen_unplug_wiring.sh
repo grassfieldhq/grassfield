@@ -13,7 +13,7 @@ cd "$root" || exit 2
 fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 
-for f in shell/switcher/Switcher.qml shell/notifications/Notifications.qml shell/launchpad/AppsController.qml shell/search/Search.qml; do
+for f in shell/switcher/Switcher.qml shell/notifications/Notifications.qml shell/apps/AppsController.qml shell/search/Search.qml; do
   desc="$f: the screens-changed handler exists and moves its state with ScreenChoice.replacement from live data (not activeScreenName)"
   check bash -c 'h=$(awk "/function on(Screens|List)Changed\\(\\)/,/^        }/" "$1"); [ -n "$h" ] && grep -Eq "ScreenChoice\\.replacement\\(root\\.[A-Za-z]*, Compositor\\.focusedScreenName, (Quickshell\\.screens|Screens\\.list)\\.map\\(s => s\\.name\\)\\)" <<<"$h" && ! grep -q "activeScreenName" <<<"$h"' _ "$f"
 done

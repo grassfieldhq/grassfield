@@ -100,13 +100,12 @@ FocusScope {
             Accessible.name: text
         }
 
-        Text {
+        ElidedText {
             visible: (root.entry.caption || "") !== ""
             width: parent.width
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
             maximumLineCount: 4
-            elide: Text.ElideRight
             text: root.entry.caption || ""
             color: Appearance.colors.textSecondary
             font.family: Appearance.fontFamily
@@ -137,14 +136,13 @@ FocusScope {
                     font.pixelSize: Tokens.typographyCaptionSize
                 }
 
-                Text {
+                ElidedText {
                     visible: row.modelData.value !== ""
                     width: parent.width
                     textFormat: Text.PlainText
                     // At word boundaries, a word wider than the card anywhere (UI audit 2026-11-05, LOW: it broke titles mid-word).
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     maximumLineCount: 3
-                    elide: Text.ElideRight
                     text: row.modelData.value
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily

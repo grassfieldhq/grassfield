@@ -3,10 +3,10 @@ import QtQuick
 import QtQuick.Templates as T
 
 // Pop-up button (QtQuick.Templates ComboBox): the current choice on a rounded translucent button with up/down chevrons; the
-// list is a Grassfield PopupMenu in a Popup over the button, its checked row on the shown value (macOS), inside the window.
+// list is a Grassfield PopupMenu in a Popup over the button, its checked row on the shown value, inside the window.
 // model: [{id, text}]; value is the selected id (the host owns it: the control reports `picked(id)` and shows `value`
 // again at once); Space, Return, Enter and the arrow keys open the list.
-// `inline`: the pop-up of a settings row (macOS 27 System Settings): the value as plain text, then a round disc with two
+// `inline`: the pop-up of a settings row: the value as plain text, then a round disc with two
 // chevrons; no button behind the text.
 T.ComboBox {
     id: root
@@ -79,7 +79,7 @@ T.ComboBox {
     onPressedChanged: if (pressed)
         root.openedByKey = false
 
-    // A combo that is hidden or disabled closes its list (macOS), and nothing it holds can pick any more.
+    // A combo that is hidden or disabled closes its list, and nothing it holds can pick any more.
     onVisibleChanged: if (!root.visible)
         root.popup.close()
     onEnabledChanged: if (!root.enabled)
@@ -134,13 +134,12 @@ T.ComboBox {
         }
     }
 
-    contentItem: Text {
+    contentItem: ElidedText {
         textFormat: Text.PlainText
         leftPadding: root.inline ? 0 : Tokens.spacingMd
         rightPadding: root.inline ? Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset : Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs
         horizontalAlignment: root.inline ? Text.AlignRight : Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
         text: root.displayText
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
         color: Appearance.colors.text
@@ -170,7 +169,7 @@ T.ComboBox {
 
         Icon {
             anchors.centerIn: parent
-            // Up and down chevrons in both forms: the list opens over the value, not below it (macOS pop-up button).
+            // Up and down chevrons in both forms: the list opens over the value, not below it.
             name: "chevron-up-down"
             size: root.inline ? Tokens.settingsPopupGlyphSize : Tokens.menuIconSize
         }
@@ -182,7 +181,7 @@ T.ComboBox {
     popup: T.Popup {
         id: popup
 
-        // The room the list may take: the window minus a margin on every side. A taller list scrolls (macOS: a pop-up taller
+        // The room the list may take: the window minus a margin on every side. A taller list scrolls (a pop-up taller
         // than the screen scrolls, it never leaves it).
         property real maxHeight: Infinity
         property real maxWidth: Infinity
@@ -192,7 +191,7 @@ T.ComboBox {
         padding: 0
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
 
-        // macOS: over the button, the checked row on the shown value and its label on the value's text, moved (or scrolled, for a
+        // Over the button, the checked row on the shown value and its label on the value's text, moved (or scrolled, for a
         // list taller than the window) to stay inside the window (UI audit 2026-11-05 U21). `align`: also scroll a long list so
         // that its checked row lies on the value (on opening).
         // The window's content item: the top of the parent chain.
@@ -229,7 +228,7 @@ T.ComboBox {
             popup.y = top - at.y;
         }
 
-        // The widest label that fits the window: the rest of a longer one is elided (macOS), not cut off by the window edge.
+        // The widest label that fits the window: the rest of a longer one is elided, not cut off by the window edge.
         TextMetrics {
             id: metrics
             elide: Text.ElideRight
@@ -248,7 +247,7 @@ T.ComboBox {
                 items.push({id: m[i].id, text: metrics.elidedText, checked: i === root.valueIndex});
             }
             menu.model = items;
-            // From the label column, set on the value's text, to the button's right edge at least (macOS: the list covers it).
+            // From the label column, set on the value's text, to the button's right edge at least (the list covers it).
             menu.minimumWidth = Math.max(Tokens.menuMinWidth, root.width - popup.valueX() + Tokens.menuPadding + Tokens.menuCheckInset);
             menu.measure();
             menu.currentIndex = Math.max(0, root.valueIndex);

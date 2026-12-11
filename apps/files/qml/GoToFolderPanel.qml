@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Go to Folder (⇧⌘G, macOS 27 Finder-Go-To-Folder, FP-76): a panel over the window with the path field, the rest of the
+// Go to Folder (⇧⌘G, FP-76): a panel over the window with the path field, the rest of the
 // first matching folder's name inline (Tab or → takes it), and a "Go to:" list of the matching folders (FilesApp
 // completeFolder, listed off the GUI thread); the recent folders while the field is empty. Return goes to the typed
 // location when it exists (a folder: itself, so "/" and "~/" open the root and the home folder; a URL: trash:/, smb://…;
@@ -275,15 +275,17 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Clear")
 
-                Icon {
+                CloseGlyph {
                     anchors.centerIn: parent
-                    name: "close-glyph"
-                    size: parent.width - Tokens.spacingXs
-                    color: Appearance.colors.windowBackground
+                    variant: "field"
+                    ink: Appearance.colors.windowBackground
                 }
 
                 MouseArea {
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    // The click target reaches density.minHit around the symbol (R-5.4.3).
+                    width: Math.max(parent.width, Tokens.densityMinHit)
+                    height: Math.max(parent.height, Tokens.densityMinHit)
                     onClicked: {
                         field.text = "";
                         root.matches = [];

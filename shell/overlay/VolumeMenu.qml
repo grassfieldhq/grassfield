@@ -22,8 +22,10 @@ FocusScope {
     Keys.onRightPressed: Popups.stepMenu(1)
     // The keyboard starts on the mute button so that Left/Right walk the status menus; Up/Down change the volume from anywhere
     // (the slider itself answers to all four arrows once it has the focus, Tab).
-    Keys.onUpPressed: slider.nudge(1)
-    Keys.onDownPressed: slider.nudge(-1)
+    Keys.onUpPressed: if (Audio.ready)
+        slider.nudge(1)
+    Keys.onDownPressed: if (Audio.ready)
+        slider.nudge(-1)
 
     // A status menu of the menu bar: the menu class (docs/design-system.md sections 4.3 and 12.6).
     Material {
@@ -38,7 +40,7 @@ FocusScope {
         y: Tokens.menuPadding
         width: root.width - 2 * Tokens.menuPadding
 
-        // The menu's own title (macOS: the status menu's name, bold, in the label colour), a row tall.
+        // The menu's own title (the status menu's name, bold, in the label colour), a row tall.
         Text {
             textFormat: Text.PlainText
             x: Tokens.menuItemPadding
@@ -52,7 +54,20 @@ FocusScope {
             font.weight: Tokens.typographyMenuBoldWeight
         }
 
+        // Without an output (the sound service does not answer, or there is no device) the mute button and the slider are
+        // hidden, never left dead: the menu says so in the shared state form, and Sound Settings explains (docs/specs/ui.md,
+        // States: the shell hides the control, Settings explains).
+        StateMessage {
+            objectName: "soundUnavailable"
+            visible: !Audio.ready
+            x: Tokens.menuItemPadding
+            width: parent.width - 2 * Tokens.menuItemPadding
+            leading: true
+            text: qsTr("Sound is not available")
+        }
+
         Row {
+            visible: Audio.ready
             x: Tokens.menuItemPadding
             width: parent.width - 2 * Tokens.menuItemPadding
             spacing: Tokens.spacingSm
@@ -63,7 +78,7 @@ FocusScope {
                 width: Tokens.menuIconSize + Tokens.spacingSm
                 height: parent.height
                 activeFocusOnTab: true
-                focus: true
+                focus: Audio.ready
                 Accessible.role: Accessible.Button
                 Accessible.name: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
                 Accessible.onPressAction: Audio.toggleMute()
@@ -158,7 +173,7 @@ FocusScope {
                     anchors.fill: parent
                     text: Audio.describe(deviceRow.modelData)
                     checked: Audio.sink === deviceRow.modelData
-                    // Every device row is checkable: all labels start after the check column (macOS).
+                    // Every device row is checkable: all labels start after the check column, aligned.
                     checkColumn: true
                     // One highlight: the pointer moving onto a row gives it the focus (a menu's hover and keys share one
                     // current row), so a focused row and a hovered one are never both lit.
@@ -168,6 +183,57 @@ FocusScope {
                         deviceRow.pointerFocus = true;
                         deviceRow.forceActiveFocus(Qt.MouseFocusReason);
                     }
+                }
+            }
+        }
+
+        MenuSeparator {
+            width: parent.width
+        }
+
+        // The menu's last row: Sound Settings, where a missing output is explained and every device is set. The keyboard starts
+        // here when the controls above are hidden.
+        FocusScope {
+            id: settingsRow
+            objectName: "soundSettingsRow"
+
+            property bool pointerFocus: false
+
+            width: column.width
+            height: Tokens.menuItemHeight
+            activeFocusOnTab: true
+            focus: !Audio.ready
+            Accessible.role: Accessible.MenuItem
+            Accessible.name: settingsItem.text
+            Accessible.onPressAction: settingsRow.open()
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Space || event.key === Qt.Key_Return) {
+                    settingsRow.open();
+                    event.accepted = true;
+                }
+            }
+            onActiveFocusChanged: if (!settingsRow.activeFocus)
+                settingsRow.pointerFocus = false
+
+            function open(): void {
+                Popups.close();
+                SettingsApp.openSection("sound");
+            }
+
+            HoverHandler {
+                id: settingsHover
+            }
+
+            MenuItem {
+                id: settingsItem
+                anchors.fill: parent
+                text: qsTr("Sound Settings…")
+                checkColumn: true
+                highlighted: settingsRow.activeFocus && (!settingsRow.pointerFocus || settingsHover.hovered)
+                onClicked: settingsRow.open()
+                onHovered: if (!settingsRow.activeFocus) {
+                    settingsRow.pointerFocus = true;
+                    settingsRow.forceActiveFocus(Qt.MouseFocusReason);
                 }
             }
         }

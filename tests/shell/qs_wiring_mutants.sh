@@ -5,17 +5,15 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 exec python3 -I - "$root" <<'PY'
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
 root = sys.argv[1]
-files = [
-    "shell/notifications/Notifications.qml", "shell/notifications/Banner.qml", "shell/notifications/NotificationList.qml",
-    "shell/services/Popups.qml", "shell/search/Search.qml", "shell/services/Connectivity.qml",
-    "shell/search/BuiltinCommands.qml",
-]
+# Every file the wiring check reads, taken from the check itself (a fixed list fell behind when it began to read Power.qml).
+files = sorted(set(re.findall(r"shell/[A-Za-z/]+\.(?:qml|js)", open(os.path.join(root, "tests/shell/qs_wiring.sh"), encoding="utf-8").read())))
 mutants = [
     ("Banner.qml: the image is no longer hidden", "shell/notifications/Banner.qml", "Notifications.imageFor(root.image, root.appName)", "root.image"),
     ("Banner.qml: the app icon path is no longer dropped", "shell/notifications/Banner.qml", "Notifications.appIconFor(root.appIcon, root.appName)", "root.appIcon"),

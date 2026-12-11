@@ -2,14 +2,17 @@
 # Grassfield's public installation script (ADR-0043). TEMPLATE: packaging/install/render.py fills the two @...@ values from
 # packaging/pacman/repository.conf and refuses while they are placeholders; the published file is the rendered one.
 #
-# What it does is ADR-0033 b.3a plus the login and boot themes: trust the pinned key, write the [grassfield] section, install
-# the packages, hand over to grassfield-channel-set, activate the themes. It runs as the user and uses sudo only for the
+# What it does is ADR-0033 b.3a plus the boot theme: trust the pinned key, write the [grassfield] section, install the
+# packages, hand over to grassfield-channel-set, activate the boot theme. The login screen is Grassfield's own on greetd and
+# comes with grassfield-desktop (ADR-0071); a machine whose login manager is not greetd yet is refused (owner decision Q-30,
+# ADR-0071 A-13) unless Omarchy's own update, offered first, moves it to greetd. It runs as the user and uses sudo only for the
 # commands listed by `--dry-run`. It never edits the ORDER of pacman.conf's repositories: when [omarchy] is not before
 # [extra] it prints the remedy. A failure between adding the repository and installing the packages rolls everything back.
 #
 # Every statement runs inside a function and `main` is the last line: a download cut short never runs half a script, and
 # `curl ... | bash` reads the whole file before it runs anything.
 # shellcheck disable=SC2016  # '$arch' is pacman's own variable, written literally to the repository file
+# shellcheck disable=SC1112  # the French messages use the typographic apostrophe (docs/design-system.md section 13), inside quotes
 set -euo pipefail
 umask 022
 
@@ -31,10 +34,15 @@ GF_ROOT=${GRASSFIELD_INSTALL_ROOT:-} # @TEST-HOOK@
 PACMAN_CONF=$GF_ROOT/etc/pacman.conf
 GF_CONF=$GF_ROOT/etc/pacman.d/grassfield.conf
 GF_INCLUDE_LINE='Include = /etc/pacman.d/grassfield.conf'
+# The SDDM theme drop-in the script of earlier versions wrote (SDDM was dropped: owner decision Q-30, ADR-0071 A-13). Nothing
+# writes it any more; --uninstall still removes it.
 GF_SDDM_DROPIN=$GF_ROOT/etc/sddm.conf.d/zz-grassfield-theme.conf
 # ADR-0071: on greetd (Omarchy 4.6 and later) grassfield-desktop's drop-in is the login screen; nothing is written in /etc.
 GF_GREETD_DROPIN=/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf
-LOGIN_DM=sddm
+# The unit display-manager.service names, without .service ("greetd", "sddm", ...; "" when there is none).
+LOGIN_DM=''
+# 1 when the login manager is not greetd and the Omarchy update offered before the plan may move it there: checked again after it.
+LOGIN_RECHECK=0
 GF_BAK_SUFFIX=.grassfield-install-bak
 
 # The default channel and whether stable is empty are fixed at render time from VERSION (ADR-0043 h, owner decision of
@@ -66,9 +74,9 @@ die() {
   local en=$1 fr=$2
   if ((UPDATED)); then # the update ran: say what was done, never "nothing was changed"
     en=${en//Nothing was changed./The system was updated; Grassfield was not installed.}
-    fr=${fr//Rien n a ete modifie./Le systeme a ete mis a jour ; Grassfield n a pas ete installe.}
+    fr=${fr//Rien n’a été modifié./Le système a été mis à jour ; Grassfield n’a pas été installé.}
   fi
-  printf '\n%s %s\n' "$(t 'Stopped:' 'Arret :')" "$(t "$en" "$fr")" >&2
+  printf '\n%s %s\n' "$(t 'Stopped:' 'Arrêt :')" "$(t "$en" "$fr")" >&2
   exit 1
 }
 # bad <en> <fr> <fix-en> <fix-fr>: one preflight problem and its exact fix (the script changes nothing for it).
@@ -92,13 +100,13 @@ grassfield-install.sh: install Grassfield on Omarchy (as your user; sudo only wh
   --channel C              beta or stable (default: @GRASSFIELD_DEFAULT_CHANNEL@; stable only once a plain version is published)
   --session S              which session the next login starts: grassfield (default) or omarchy (you switch later with
                            `grassfield-login set grassfield`)
-  --without-login-themes   do not install and activate the Grassfield login theme (SDDM) and boot screen (Plymouth);
-                           on greetd (Omarchy 4.6) the login screen is Grassfield's own and comes with grassfield-desktop
+  --without-login-themes   do not install and activate the Grassfield boot screen (Plymouth); the login screen is
+                           Grassfield's own on greetd (Omarchy 4.6 and later) and comes with grassfield-desktop
   --no-snapshot            go on without an Omarchy snapshot
   --yes                    no confirmation: also accepts the Omarchy system update when updates are pending (pacman's own
                            questions are answered by pacman's defaults)
   --dry-run                checks and the plan only: nothing is changed, no root, two HEAD requests to the host
-  --uninstall              back to stock Omarchy: themes, packages, [grassfield] section, key, session choice, login screen
+  --uninstall              back to stock Omarchy: boot theme, packages, [grassfield] section, key, session choice, login screen
 
 Log: ${XDG_STATE_HOME:-~/.local/state}/grassfield/install.log
 EOF
@@ -126,7 +134,7 @@ parse_args() {
   # Early and before anything is written (no log, no root, no network): stable has nothing to install from yet.
   if ((GF_STABLE_EMPTY)) && [[ $CHANNEL == stable ]] && ((!UNINSTALL)); then
     printf '%s\n%s\n' 'grassfield-install.sh: the stable channel is empty: Grassfield is published as a beta only for now. Run without --channel, or with --channel beta.' \
-      "grassfield-install.sh : le canal stable est vide : Grassfield n est publie qu en beta pour l instant. Lance sans --channel, ou avec --channel beta." >&2
+      "grassfield-install.sh : le canal stable est vide : Grassfield n’est publié qu’en bêta pour l’instant. Lancez le script sans --channel, ou avec --channel beta." >&2
     exit 2
   fi
   [[ $SESSION == grassfield || $SESSION == omarchy ]] || { usage >&2; exit 2; }
@@ -138,11 +146,11 @@ setup_log() {
   STATE_DIR=$dir
   LOG=$dir/install.log
   mkdir -p -- "$dir"
-  [[ -d $dir && ! -L $dir && -O $dir ]] || die "$dir is not your own plain folder: refused." "$dir n est pas ton propre dossier ordinaire : refuse."
+  [[ -d $dir && ! -L $dir && -O $dir ]] || die "$dir is not your own plain folder: refused." "$dir n’est pas votre propre dossier ordinaire : refusé."
   if [[ -e $LOG || -L $LOG ]]; then
-    [[ -f $LOG && ! -L $LOG && -O $LOG ]] || die "$LOG is not your own plain file: refused." "$LOG n est pas ton propre fichier ordinaire : refuse."
+    [[ -f $LOG && ! -L $LOG && -O $LOG ]] || die "$LOG is not your own plain file: refused." "$LOG n’est pas votre propre fichier ordinaire : refusé."
   else
-    (set -o noclobber; : >"$LOG") || die "cannot create $LOG." "impossible de creer $LOG."
+    (set -o noclobber; : >"$LOG") || die "cannot create $LOG." "impossible de créer $LOG."
     chmod 600 -- "$LOG"
   fi
   exec > >(tee -a "$LOG") 2>&1
@@ -157,12 +165,16 @@ as_root() {
   sudo "$@"
 }
 
-# The login manager (ADR-0071): display-manager.service is greetd's on Omarchy 4.6 and later, SDDM's before.
+# The login manager (ADR-0071): the unit display-manager.service names, greetd's on Omarchy 4.6 and later (SDDM's before).
+# Grassfield's login screen runs on greetd only (owner decision Q-30, ADR-0071 A-13); the script never switches the login
+# manager itself: Omarchy's own update moves its login screen to greetd.
 login_manager() {
-  case $(readlink -- "$GF_ROOT/etc/systemd/system/display-manager.service" 2>/dev/null) in
-    *greetd.service) echo greetd ;;
-    *) echo sddm ;;
-  esac
+  local unit
+  unit=$(readlink -- "$GF_ROOT/etc/systemd/system/display-manager.service" 2>/dev/null) || unit=''
+  unit=${unit##*/}
+  unit=${unit%.service}
+  [[ $unit =~ ^[A-Za-z0-9@._-]*$ ]] || unit=other
+  printf '%s\n' "$unit"
 }
 
 # greetd's configuration is one Omarchy wrote (omarchy-system-login): its login screen is Omarchy's greeter. Only such a
@@ -265,8 +277,8 @@ ask_yes() { # <question en> <question fr>: like ask, but Enter means yes ([Y/n])
 # before the hand-over and around `off`).
 lock_update() {
   local lock=${XDG_RUNTIME_DIR:-/tmp}/omarchy-update.lock
-  exec 8>>"$lock" || die 'cannot open Omarchy update lock.' 'impossible d ouvrir le verrou de mise a jour Omarchy.'
-  flock -n 8 || die 'an Omarchy update is running: try again when it has finished.' 'une mise a jour Omarchy est en cours : reessaie quand elle est finie.'
+  exec 8>>"$lock" || die 'cannot open Omarchy update lock.' 'impossible d’ouvrir le verrou de mise à jour Omarchy.'
+  flock -n 8 || die 'an Omarchy update is running: try again when it has finished.' 'une mise à jour Omarchy est en cours : réessayez quand elle sera terminée.'
 }
 unlock_update() { exec 8>&-; }
 
@@ -297,14 +309,14 @@ rollback() {
     # The install transaction failed after some packages went in: removing the repository and the key now would leave
     # installed packages with no way to update and no Turn Off. Everything stays; the user finishes or removes.
     say "PARTLY INSTALLED: ${partial}is on the system, the install did not finish. Nothing was rolled back: the [grassfield] repository and its key are kept so you can finish or remove cleanly." \
-      "INSTALLE A MOITIE : ${partial}est sur le systeme, l installation n est pas terminee. Rien n a ete annule : le depot [grassfield] et sa cle sont conserves pour que tu puisses finir ou retirer proprement."
+      "INSTALLÉ À MOITIÉ : ${partial}est sur le système, l’installation n’est pas terminée. Rien n’a été annulé : le dépôt [grassfield] et sa clé sont conservés pour que vous puissiez finir ou retirer proprement."
     say '  To finish: run this script again (it continues).  To remove everything: run it with --uninstall (or grassfield-channel-set off, then pacman -Rns).' \
-      '  Pour finir : relance ce script (il reprend).  Pour tout retirer : relance-le avec --uninstall (ou grassfield-channel-set off puis pacman -Rns).'
+      '  Pour finir : relancez ce script (il reprend).  Pour tout retirer : relancez-le avec --uninstall (ou grassfield-channel-set off puis pacman -Rns).'
     say "  The log: ${LOG:-}" "  Le journal : ${LOG:-}"
     PHASE=0
     return 0
   fi
-  say 'Rolling back what this run added...' 'Annulation de ce que cette execution a ajoute...'
+  say 'Rolling back what this run added...' 'Annulation de ce que cette exécution a ajouté...'
   if ((SEC_ADDED)); then
     # Only when the file is still exactly this run's copy plus our two lines: a later change of yours is never undone.
     if pacman_conf_is_ours_only "$PBAK"; then as_root cp -p -- "$PBAK" "$PACMAN_CONF" || manual=1; else manual=1; fi
@@ -321,16 +333,16 @@ rollback() {
   fi
   if ((manual)); then
     say 'COULD NOT roll back by itself (pacman.conf changed meanwhile, or a command failed). Every Omarchy update fails while [grassfield] is half there. By hand, with sudo:' \
-      'IMPOSSIBLE d annuler seul (pacman.conf a change entre-temps, ou une commande a echoue). Toute mise a jour Omarchy echoue tant que [grassfield] est a moitie la. A la main, avec sudo :'
+      'IMPOSSIBLE d’annuler seul (pacman.conf a changé entre-temps, ou une commande a échoué). Toute mise à jour Omarchy échoue tant que [grassfield] est à moitié là. À la main, avec sudo :'
     say "  1. delete the two lines [grassfield] and '$GF_INCLUDE_LINE' at the end of /etc/pacman.conf" \
-      "  1. supprime les deux lignes [grassfield] et '$GF_INCLUDE_LINE' a la fin de /etc/pacman.conf"
+      "  1. supprimez les deux lignes [grassfield] et '$GF_INCLUDE_LINE' à la fin de /etc/pacman.conf"
     say "  2. delete /etc/pacman.d/grassfield.conf   3. pacman-key --delete $GF_FPR   (this run's copies: ${PBAK:-none} ${CBAK:-none})" \
-      "  2. supprime /etc/pacman.d/grassfield.conf   3. pacman-key --delete $GF_FPR   (copies de cette execution : ${PBAK:-aucune} ${CBAK:-aucune})"
+      "  2. supprimez /etc/pacman.d/grassfield.conf   3. pacman-key --delete $GF_FPR   (copies de cette exécution : ${PBAK:-aucune} ${CBAK:-aucune})"
   else
-    ((UPDATED)) && say 'The Omarchy update that ran first stays: the system is up to date.' 'La mise a jour d Omarchy lancee d abord reste : le systeme est a jour.'
+    ((UPDATED)) && say 'The Omarchy update that ran first stays: the system is up to date.' 'La mise à jour d’Omarchy lancée d’abord reste : le système est à jour.'
     say 'Back to the exact state before this run (pacman.conf, the repository file, the key, the synced database). Nothing new was installed.' \
-      'Retour a l etat exact d avant cette execution (pacman.conf, fichier du depot, cle, base synchronisee). Rien de nouveau n a ete installe.'
-    say "Retry: run this script again. The log: ${LOG:-}" "Reessayer : relance ce script. Le journal : ${LOG:-}"
+      'Retour à l’état exact d’avant cette exécution (pacman.conf, fichier du dépôt, clé, base synchronisée). Rien de nouveau n’a été installé.'
+    say "Retry: run this script again. The log: ${LOG:-}" "Réessayer : relancez ce script. Le journal : ${LOG:-}"
   fi
   PHASE=0
 }
@@ -343,7 +355,7 @@ on_exit() {
   trap '' INT TERM HUP
   set +e
   if ((rc != 0 && PHASE == 1)); then
-    ((DIED)) || printf '\n%s\n' "$(t 'Stopped: a command failed (see above).' 'Arret : une commande a echoue (voir plus haut).')" >&2
+    ((DIED)) || printf '\n%s\n' "$(t 'Stopped: a command failed (see above).' 'Arrêt : une commande a échoué (voir plus haut).')" >&2
     rollback
   fi
   if [[ -n $TMP ]]; then
@@ -360,21 +372,21 @@ on_exit() {
 # ---- preflight (read-only) ------------------------------------------------------------------------------------------
 preflight_common() {
   local v tool
-  say '== Checks (nothing is changed) ==' '== Verifications (rien n est modifie) =='
+  say '== Checks (nothing is changed) ==' '== Vérifications (rien n’est modifié) =='
   ok 'not root' 'pas root'
   if command -v sudo >/dev/null; then ok 'sudo is available' 'sudo est disponible'
-  else bad 'sudo is missing' 'sudo est absent' 'install sudo (Omarchy has it by default)' 'installe sudo (present par defaut sur Omarchy)'; fi
+  else bad 'sudo is missing' 'sudo est absent' 'install sudo (Omarchy has it by default)' 'installez sudo (présent par défaut sur Omarchy)'; fi
   for tool in pacman pacman-conf pacman-key vercmp curl gpg awk flock; do
     command -v "$tool" >/dev/null || bad "'$tool' is missing" "'$tool' est absent" "install it with pacman (base system)" \
-      "installe-le avec pacman (systeme de base)"
+      "installez-le avec pacman (système de base)"
   done
   if [[ -e $DBPATH/db.lck ]]; then
     bad 'pacman is running (db.lck exists)' 'pacman tourne (db.lck existe)' 'wait for it to finish and run this again' \
-      'attends sa fin puis relance'
+      'attendez sa fin puis relancez'
   fi
   v=${XDG_RUNTIME_DIR:-/tmp}/omarchy-update.lock
   if [[ -e $v ]] && ! flock -n "$v" true; then
-    bad 'an Omarchy update is running' 'une mise a jour Omarchy est en cours' 'wait for it to finish' 'attends sa fin'
+    bad 'an Omarchy update is running' 'une mise à jour Omarchy est en cours' 'wait for it to finish' 'attendez sa fin'
   fi
 }
 
@@ -385,8 +397,8 @@ preflight_install() {
   if [[ -r $os ]] && grep -Eq '^(ID|ID_LIKE)=.*\barch\b' "$os" && [[ $arch == x86_64 ]]; then
     ok "Arch Linux ($arch)" "Arch Linux ($arch)"
   else
-    bad "this is not Arch Linux on x86_64 ($arch)" "ce n est pas Arch Linux en x86_64 ($arch)" \
-      'Grassfield supports Omarchy on x86_64 only' 'Grassfield ne gere qu Omarchy en x86_64'
+    bad "this is not Arch Linux on x86_64 ($arch)" "ce n’est pas Arch Linux en x86_64 ($arch)" \
+      'Grassfield supports Omarchy on x86_64 only' 'Grassfield ne gère qu’Omarchy en x86_64'
   fi
 
   v=$(pacman_version omarchy)
@@ -395,19 +407,19 @@ preflight_install() {
     # Development versions use a commit counter, so compare them with their own tested floor.
     if (($(vercmp "$omarchy_dev" "$GF_MIN_OMARCHY_DEV") < 0)); then
       bad "Omarchy development build $omarchy_dev is older than the oldest one Grassfield was tested on ($GF_MIN_OMARCHY_DEV)" \
-        "la version de developpement Omarchy $omarchy_dev est plus ancienne que la plus ancienne version testee avec Grassfield ($GF_MIN_OMARCHY_DEV)" \
+        "la version de développement Omarchy $omarchy_dev est plus ancienne que la plus ancienne version testée avec Grassfield ($GF_MIN_OMARCHY_DEV)" \
         "update Omarchy to development build $GF_MIN_OMARCHY_DEV or newer with its own update, then run this again" \
-        "mets Omarchy a jour vers la version de developpement $GF_MIN_OMARCHY_DEV ou plus recente avec sa mise a jour, puis relance"
+        "mettez Omarchy à jour vers la version de développement $GF_MIN_OMARCHY_DEV ou plus récente avec sa mise à jour, puis relancez"
     else
       note "Omarchy development build $omarchy_dev; minimum tested development build is $GF_MIN_OMARCHY_DEV" \
-        "version de developpement Omarchy $omarchy_dev ; la version de developpement minimale testee est $GF_MIN_OMARCHY_DEV"
+        "version de développement Omarchy $omarchy_dev ; la version de développement minimale testée est $GF_MIN_OMARCHY_DEV"
     fi
   elif [[ -z $v ]]; then
-    bad 'Omarchy is not installed' 'Omarchy n est pas installe' 'install Omarchy 4.0.6 or newer first' 'installe d abord Omarchy 4.0.6 ou plus recent'
+    bad 'Omarchy is not installed' 'Omarchy n’est pas installé' 'install Omarchy 4.0.6 or newer first' 'installez d’abord Omarchy 4.0.6 ou plus récent'
   elif (($(vercmp "$v" "$GF_MIN_OMARCHY") < 0)); then
     bad "Omarchy $v is older than $GF_MIN_OMARCHY" "Omarchy $v est plus ancien que $GF_MIN_OMARCHY" \
       "update Omarchy to $GF_MIN_OMARCHY or newer with its own update, then run this again" \
-      "mets Omarchy a jour (4.0.6 ou plus) avec sa mise a jour, puis relance"
+      "mettez Omarchy à jour (4.0.6 ou plus récent) avec sa mise à jour, puis relancez"
   else ok "Omarchy $v" "Omarchy $v"; fi
 
   # [omarchy] before [extra]: otherwise extra's quickshell 0.3.2-1 (its session lock fails open) wins.
@@ -419,12 +431,12 @@ preflight_install() {
     i=$((i + 1))
   done <<<"$repo_list"
   if ((first_o < 0)); then
-    bad 'no [omarchy] repository in /etc/pacman.conf' 'pas de depot [omarchy] dans /etc/pacman.conf' \
-      'restore Omarchy repositories (Omarchy 4.0.6 ships its own pacman.conf)' 'restaure les depots Omarchy (Omarchy 4.0.6 fournit son pacman.conf)'
+    bad 'no [omarchy] repository in /etc/pacman.conf' 'pas de dépôt [omarchy] dans /etc/pacman.conf' \
+      'restore Omarchy repositories (Omarchy 4.0.6 ships its own pacman.conf)' 'restaurez les dépôts Omarchy (Omarchy 4.0.6 fournit son pacman.conf)'
   elif ((first_e >= 0 && first_o > first_e)); then
-    bad '[omarchy] comes after [extra] in /etc/pacman.conf' '[omarchy] est apres [extra] dans /etc/pacman.conf' \
+    bad '[omarchy] comes after [extra] in /etc/pacman.conf' '[omarchy] est après [extra] dans /etc/pacman.conf' \
       'copy /etc/pacman.conf to /etc/pacman.conf.bak, then with sudo move the whole [omarchy] block (its header and every line up to the next section) to just after [options]; Omarchy 4.0.6 stable already has this order. This script never reorders it.' \
-      'copie /etc/pacman.conf vers /etc/pacman.conf.bak puis, avec sudo, deplace tout le bloc [omarchy] (son en-tete et ses lignes jusqu a la section suivante) juste apres [options] ; Omarchy 4.0.6 stable a deja cet ordre. Ce script ne reordonne jamais.'
+      'copiez /etc/pacman.conf vers /etc/pacman.conf.bak puis, avec sudo, déplacez tout le bloc [omarchy] (son en-tête et ses lignes jusqu’à la section suivante) juste après [options] ; Omarchy 4.0.6 stable a déjà cet ordre. Ce script ne réordonne jamais.'
   else ok '[omarchy] comes before [extra]' '[omarchy] est avant [extra]'; fi
 
   v=$(pacman_version quickshell)
@@ -432,20 +444,20 @@ preflight_install() {
   repo_of_qs=$(LC_ALL=C pacman -Si quickshell 2>/dev/null | awk -F': *' '/^Repository/ && !d { print $2; d = 1 }' || true)
   if [[ $v =~ ^0\.3\.2-[0-9]+$ ]]; then
     bad "quickshell $v (Arch's extra build) is installed: its session lock fails open and Grassfield refuses it" \
-      "quickshell $v (build d extra) est installe : son verrou de session echoue ouvert et Grassfield le refuse" \
+      "quickshell $v (build d’extra) est installé : son verrou de session échoue ouvert et Grassfield le refuse" \
       'fix the repository order above, then let Omarchy update quickshell from [omarchy] (0.3.2.r7 or newer)' \
-      'corrige l ordre des depots ci-dessus puis laisse Omarchy mettre quickshell a jour depuis [omarchy] (0.3.2.r7 ou plus)'
+      'corrigez l’ordre des dépôts ci-dessus puis laissez Omarchy mettre quickshell à jour depuis [omarchy] (0.3.2.r7 ou plus)'
   elif [[ -n $repo_of_qs && $repo_of_qs != omarchy ]]; then
     bad "quickshell would come from [$repo_of_qs], not [omarchy]" "quickshell viendrait de [$repo_of_qs], pas de [omarchy]" \
-      'fix the repository order above, then update the system' 'corrige l ordre des depots ci-dessus puis mets le systeme a jour'
+      'fix the repository order above, then update the system' 'corrigez l’ordre des dépôts ci-dessus puis mettez le système à jour'
   else ok "quickshell ${v:-?} from [${repo_of_qs:-omarchy}]" "quickshell ${v:-?} depuis [${repo_of_qs:-omarchy}]"; fi
 
   if (($(sections) > 0)); then
     foreign_sec=$(section_foreign_lines)
     if [[ -n $foreign_sec ]]; then
       bad "the [grassfield] section of /etc/pacman.conf holds more than its Include (it could weaken signature checks): $foreign_sec" \
-        "la section [grassfield] de /etc/pacman.conf contient plus que son Include (elle pourrait affaiblir la verification des signatures) : $foreign_sec" \
-        "edit it so it holds only: $GF_INCLUDE_LINE" "modifie-la pour qu elle ne contienne que : $GF_INCLUDE_LINE"
+        "la section [grassfield] de /etc/pacman.conf contient plus que son Include (elle pourrait affaiblir la vérification des signatures) : $foreign_sec" \
+        "edit it so it holds only: $GF_INCLUDE_LINE" "modifiez-la pour qu’elle ne contienne que : $GF_INCLUDE_LINE"
     fi
   fi
 
@@ -457,55 +469,98 @@ preflight_install() {
   else bad "less than $GF_MIN_FREE_MIB MiB free (cache $free MiB, /usr $tmpfree MiB)" \
     "moins de $GF_MIN_FREE_MIB MiB libres (cache $free MiB, /usr $tmpfree MiB)" \
     'free space (for example: paccache -rk1, or clear old snapshots) and run this again' \
-    'libere de la place (par exemple : paccache -rk1, ou anciens snapshots) et relance'; fi
+    'libérez de la place (par exemple : paccache -rk1, ou anciens snapshots) et relancez'; fi
 
   if curl --proto '=https' --tlsv1.2 -fsI --max-time 20 "$GF_BASE/$CHANNEL/$arch/grassfield.db" >/dev/null 2>&1 &&
     curl --proto '=https' --tlsv1.2 -fsI --max-time 20 "$GF_BASE/grassfield-signing-key.asc" >/dev/null 2>&1; then
-    ok "network: $GF_BASE answers" "reseau : $GF_BASE repond"
+    ok "network: $GF_BASE answers" "réseau : $GF_BASE répond"
   else
-    bad "cannot reach $GF_BASE ($CHANNEL database or key file)" "impossible de joindre $GF_BASE (base $CHANNEL ou fichier de cle)" \
-      'check your connection (and proxy), then run this again' 'verifie ta connexion (et ton proxy) puis relance'
+    bad "cannot reach $GF_BASE ($CHANNEL database or key file)" "impossible de joindre $GF_BASE (base $CHANNEL ou fichier de clé)" \
+      'check your connection (and proxy), then run this again' 'vérifiez votre connexion (et votre proxy) puis relancez'
   fi
 
   # Before any sync: checkupdates reads a copy of the databases, so pacman's own are not touched (no partial upgrade).
   # Pending updates are not a problem of their own: offer_updates (after the preflight) offers to run Omarchy's update.
   if command -v checkupdates >/dev/null; then
     if PENDING_N=$(pending_count); then
-      if ((PENDING_N > 0)); then note "$PENDING_N update(s) are waiting on this system" "$PENDING_N mise(s) a jour en attente sur ce systeme"
-      else ok 'the system is up to date' 'le systeme est a jour'; fi
+      if ((PENDING_N > 0)); then note "$PENDING_N update(s) are waiting on this system" "$PENDING_N mise(s) à jour en attente sur ce système"
+      else ok 'the system is up to date' 'le système est à jour'; fi
     else
       PENDING_N=0
       bad "checkupdates failed: the script cannot tell whether the system is up to date" \
-        "checkupdates a echoue : le script ne peut pas savoir si le systeme est a jour" \
+        "checkupdates a échoué : le script ne peut pas savoir si le système est à jour" \
         'run checkupdates yourself, fix what it reports (network, mirrors), then run this again' \
-        'lance checkupdates toi-meme, corrige ce qu il signale (reseau, miroirs), puis relance'
+        'lancez checkupdates vous-même, corrigez ce qu’il signale (réseau, miroirs), puis relancez'
     fi
   else
     bad 'checkupdates (package pacman-contrib) is missing: the script cannot check for pending updates before it syncs' \
-      'checkupdates (paquet pacman-contrib) est absent : le script ne peut pas verifier les mises a jour en attente avant de synchroniser' \
-      'install pacman-contrib, then run this again' 'installe pacman-contrib puis relance'
+      'checkupdates (paquet pacman-contrib) est absent : le script ne peut pas vérifier les mises à jour en attente avant de synchroniser' \
+      'install pacman-contrib, then run this again' 'installez pacman-contrib puis relancez'
   fi
   foreign=$(pacman -Qm 2>/dev/null || true)
   if grep -q '^grassfield-' <<<"$foreign"; then
     note 'a Grassfield build from source is installed: the repository version replaces it when it differs' \
-      'un build Grassfield depuis les sources est installe : la version du depot le remplace si elle differe'
+      'un build Grassfield depuis les sources est installé : la version du dépôt le remplace si elle diffère'
   fi
   note "hyprland $(pacman_version hyprland), qt6-base $(pacman_version qt6-base): the exact dependency check runs after the sync" \
-    "hyprland $(pacman_version hyprland), qt6-base $(pacman_version qt6-base) : la verification exacte des dependances se fait apres la synchronisation"
+    "hyprland $(pacman_version hyprland), qt6-base $(pacman_version qt6-base) : la vérification exacte des dépendances se fait après la synchronisation"
   if ((THEMES)) && ! command -v plymouth-set-default-theme >/dev/null; then
-    note 'plymouth is not installed: the boot theme will be skipped' 'plymouth n est pas installe : le theme de demarrage sera ignore'
+    note 'plymouth is not installed: the boot theme will be skipped' 'plymouth n’est pas installé : le thème de démarrage sera ignoré'
   fi
   if [[ $LOGIN_DM == greetd ]]; then
     if greetd_config_is_omarchys; then
       ok "login manager: greetd (Omarchy's configuration: Grassfield's login screen takes it over from the next restart)" \
-        "gestionnaire de connexion : greetd (configuration d Omarchy : l ecran de connexion de Grassfield la reprend des le prochain redemarrage)"
+        "gestionnaire de connexion : greetd (configuration d’Omarchy : l’écran de connexion de Grassfield la reprend dès le prochain redémarrage)"
     else
       note "login manager: greetd, with a configuration Omarchy did not write: greetd keeps running it and the login screen will not start Grassfield (Omarchy writes its own with: sudo omarchy-system-login YOUR_USER)" \
-        "gestionnaire de connexion : greetd, avec une configuration qu Omarchy n a pas ecrite : greetd continue de l utiliser et l ecran de connexion ne demarrera pas Grassfield (Omarchy ecrit la sienne avec : sudo omarchy-system-login TON_UTILISATEUR)"
+        "gestionnaire de connexion : greetd, avec une configuration qu’Omarchy n’a pas écrite : greetd continue de l’utiliser et l’écran de connexion ne démarrera pas Grassfield (Omarchy écrit la sienne avec : sudo omarchy-system-login VOTRE_UTILISATEUR)"
     fi
+  elif ((PENDING_N > 0)); then
+    # Omarchy 4.6's own update moves its login screen from SDDM to greetd: offered below, then the login manager is read again.
+    LOGIN_RECHECK=1
+    note "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only (Omarchy 4.6 and later): the Omarchy update offered below may move it there, and the login manager is checked again after it" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L’écran de connexion de Grassfield ne fonctionne qu’avec greetd (Omarchy 4.6 et plus récent) : la mise à jour d’Omarchy proposée plus bas peut l’y faire passer, et le gestionnaire de connexion est vérifié de nouveau après elle"
   else
-    ok 'login manager: SDDM' 'gestionnaire de connexion : SDDM'
+    login_manager_refused
   fi
+}
+
+# The login manager is not greetd (SDDM: an Omarchy from before 4.6) and no update is waiting that could change it. Grassfield
+# ships no login screen for it any more (owner decision Q-30, ADR-0071 A-13), and the script never switches it: the machine
+# keeps the login screen it has, and the fix is Omarchy's own way to greetd.
+login_manager_refused() {
+  local v
+  v=$(pacman_version omarchy)
+  if [[ -n $v ]] && (($(vercmp "$v" 4.6.0) < 0)); then
+    bad "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only, which Omarchy brings from 4.6 on (Omarchy $v here); this script never changes the login manager itself" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L’écran de connexion de Grassfield ne fonctionne qu’avec greetd, qu’Omarchy apporte à partir de la version 4.6 (Omarchy $v ici) ; ce script ne change jamais lui-même de gestionnaire de connexion" \
+      'update Omarchy to 4.6 or newer with its own update (it moves its login screen to greetd), restart the computer, then run this again' \
+      "mettez Omarchy à jour vers la version 4.6 ou plus récente avec sa propre mise à jour (elle fait passer son écran de connexion à greetd), redémarrez l’ordinateur, puis relancez ce script"
+  else
+    bad "login manager: ${LOGIN_DM:-none}, not greetd. Grassfield's login screen runs on greetd only; this script never changes the login manager itself" \
+      "gestionnaire de connexion : ${LOGIN_DM:-aucun}, pas greetd. L’écran de connexion de Grassfield ne fonctionne qu’avec greetd ; ce script ne change jamais lui-même de gestionnaire de connexion" \
+      "let Omarchy move its login screen to greetd with its own command (sudo omarchy-system-login --from-sddm), restart the computer, then run this again" \
+      "laissez Omarchy faire passer son écran de connexion à greetd avec sa propre commande (sudo omarchy-system-login --from-sddm), redémarrez l’ordinateur, puis relancez ce script"
+  fi
+}
+
+# After the Omarchy update (offer_updates): the login manager is read again. greetd now: the install goes on. Still not greetd:
+# stop before anything of Grassfield is installed (Omarchy may finish moving its login screen at the next start).
+recheck_login_manager() {
+  ((LOGIN_RECHECK)) || return 0
+  if ((DRY)); then
+    note 'a real run reads the login manager again after the Omarchy update, and stops there unless it is greetd' \
+      "un vrai lancement relit le gestionnaire de connexion après la mise à jour d’Omarchy, et s’arrête là s’il n’est pas greetd"
+    return 0
+  fi
+  LOGIN_DM=$(login_manager)
+  if [[ $LOGIN_DM == greetd ]]; then
+    ok "login manager: greetd (Omarchy's update moved its login screen there)" \
+      "gestionnaire de connexion : greetd (la mise à jour d’Omarchy y a fait passer son écran de connexion)"
+    return 0
+  fi
+  die "the login manager is still ${LOGIN_DM:-none}, not greetd: restart the computer (Omarchy may finish moving its login screen to greetd at the next start), then run this script again. Nothing was changed." \
+    "le gestionnaire de connexion est toujours ${LOGIN_DM:-aucun}, pas greetd : redémarrez l’ordinateur (Omarchy peut finir de faire passer son écran de connexion à greetd au prochain démarrage), puis relancez ce script. Rien n’a été modifié."
 }
 
 # The number of pending updates other than Grassfield's own (0 when checkupdates finds none); status 1 when checkupdates fails.
@@ -527,39 +582,39 @@ offer_updates() {
   local still
   printf '\n'
   say "$PENDING_N update(s) are waiting on this system. Grassfield installs on an up-to-date system, so Omarchy's own update has to run first." \
-    "$PENDING_N mise(s) a jour attendent sur ce systeme. Grassfield s installe sur un systeme a jour : la mise a jour d Omarchy doit d abord passer."
+    "$PENDING_N mise(s) à jour attendent sur ce système. Grassfield s’installe sur un système à jour : la mise à jour d’Omarchy doit d’abord passer."
   if ((DRY)); then
     note 'a real run asks "Install them now?" (--yes answers yes) and runs omarchy-update -y before anything else' \
-      'un vrai lancement demande "Les installer maintenant ?" (--yes repond oui) et lance omarchy-update -y avant tout'
+      'un vrai lancement demande "Les installer maintenant ?" (--yes répond oui) et lance omarchy-update -y avant tout'
     return 0
   fi
   if ! ((YES)) && ! have_tty; then
-    die 'no terminal to ask on: run it from a terminal, or add --yes.' 'pas de terminal pour demander : lance-le depuis un terminal ou ajoute --yes.'
+    die 'no terminal to ask on: run it from a terminal, or add --yes.' 'pas de terminal pour demander : lancez-le depuis un terminal ou ajoutez --yes.'
   fi
   ask_yes 'Install them now?' 'Les installer maintenant ?' || updates_pending_stop
-  step 'Update Omarchy first' 'Mise a jour d Omarchy d abord'
+  step 'Update Omarchy first' 'Mise à jour d’Omarchy d’abord'
   command -v omarchy-update >/dev/null || updates_pending_stop
   UPDATED=1
   omarchy-update -y ||
     die 'the Omarchy update failed (see above). Grassfield was not installed: fix it, then run this script again.' \
-      'la mise a jour d Omarchy a echoue (voir plus haut). Grassfield n a pas ete installe : corrige puis relance ce script.'
+      'la mise à jour d’Omarchy a échoué (voir plus haut). Grassfield n’a pas été installé : corrigez puis relancez ce script.'
   still=$(pending_count) || still=1
   if ((still > 0)); then updates_pending_stop; fi
-  ok 'the system is up to date' 'le systeme est a jour'
+  ok 'the system is up to date' 'le système est à jour'
 }
 
 updates_pending_stop() {
   bad 'the system has pending updates; installing now could mix old and new libraries' \
-    'le systeme a des mises a jour en attente ; installer maintenant pourrait melanger anciennes et nouvelles bibliotheques' \
+    'le système a des mises à jour en attente ; installer maintenant pourrait mélanger anciennes et nouvelles bibliothèques' \
     'update Omarchy first (its own update command), then run this again' \
-    'mets d abord Omarchy a jour (sa commande de mise a jour) puis relance'
+    'mettez d’abord Omarchy à jour (sa commande de mise à jour) puis relancez'
   finish_preflight
 }
 
 finish_preflight() {
   if ((PROBLEMS > 0)); then
     printf '\n'
-    die "$PROBLEMS problem(s) above. Nothing was changed." "$PROBLEMS probleme(s) ci-dessus. Rien n a ete modifie."
+    die "$PROBLEMS problem(s) above. Nothing was changed." "$PROBLEMS problème(s) ci-dessus. Rien n’a été modifié."
   fi
 }
 
@@ -572,80 +627,75 @@ plan_install() {
   say " 1. snapshot       omarchy-snapshot create$( ((SNAPSHOT)) || echo ' (skipped: --no-snapshot)')" \
     " 1. snapshot       omarchy-snapshot create$( ((SNAPSHOT)) || echo ' (ignore : --no-snapshot)')"
   say " 2. trust (root)  the key $GF_FPR is fetched into a temporary keyring from $GF_KEYSERVER (else the key file of $GF_BASE); it must be exactly that primary key; only then pacman-key --add and --lsign-key" \
-    " 2. confiance (root) la cle $GF_FPR est recuperee dans un trousseau temporaire depuis $GF_KEYSERVER (sinon le fichier de cle de $GF_BASE) ; ce doit etre exactement cette cle primaire ; seulement ensuite pacman-key --add et --lsign-key"
+    " 2. confiance (root) la clé $GF_FPR est récupérée dans un trousseau temporaire depuis $GF_KEYSERVER (sinon le fichier de clé de $GF_BASE) ; ce doit être exactement cette clé primaire ; seulement ensuite pacman-key --add et --lsign-key"
   say " 3. repository (root) $GF_CONF (SigLevel = Required, Server = $GF_BASE/$CHANNEL/\$arch) and the [grassfield] section at the end of $PACMAN_CONF (copy kept: $PACMAN_CONF$GF_BAK_SUFFIX.<date>)" \
-    " 3. depot (root)   $GF_CONF (SigLevel = Required, Server = $GF_BASE/$CHANNEL/\$arch) et la section [grassfield] a la fin de $PACMAN_CONF (copie gardee : $PACMAN_CONF$GF_BAK_SUFFIX.<date>)"
+    " 3. dépôt (root)   $GF_CONF (SigLevel = Required, Server = $GF_BASE/$CHANNEL/\$arch) et la section [grassfield] à la fin de $PACMAN_CONF (copie gardée : $PACMAN_CONF$GF_BAK_SUFFIX.<date>)"
   say " 4. install (root) pacman -Sy, then pacman -S --needed $(pkg_list) (signatures required; any failure here puts steps 2-3 back exactly)" \
-    " 4. installation (root) pacman -Sy puis pacman -S --needed $(pkg_list) (signatures obligatoires ; tout echec ici remet exactement les etapes 2-3)"
+    " 4. installation (root) pacman -Sy puis pacman -S --needed $(pkg_list) (signatures obligatoires ; tout échec ici remet exactement les étapes 2-3)"
   say " 5. hand over     grassfield-channel-set $CHANNEL (its own polkit prompt: the helper then owns the file and links Omarchy's hook)" \
-    " 5. passage de relais grassfield-channel-set $CHANNEL (sa propre invite polkit : l assistant possede ensuite le fichier et lie le hook d Omarchy)"
+    " 5. passage de relais grassfield-channel-set $CHANNEL (sa propre invite polkit : l’assistant possède ensuite le fichier et lie le hook d’Omarchy)"
   say " 6. session       grassfield-login set $SESSION (next login starts $SESSION; nothing runs now)" \
-    " 6. session        grassfield-login set $SESSION (la prochaine ouverture de session demarre $SESSION ; rien ne tourne maintenant)"
-  if [[ $LOGIN_DM == greetd ]]; then
-    say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
-      "    ecran de connexion  greetd affiche l ecran de connexion de Grassfield des le prochain redemarrage, et sa connexion automatique (si Omarchy en a une) demarre grassfield-login : $GF_GREETD_DROPIN de grassfield-desktop derive la configuration de greetd de /etc/greetd/config.toml d Omarchy a chaque demarrage, sans jamais le modifier (rien a faire a l etape 7)"
-  fi
-  if ((THEMES)) && [[ $LOGIN_DM == greetd ]]; then
+    " 6. session        grassfield-login set $SESSION (la prochaine ouverture de session démarre $SESSION ; rien ne tourne maintenant)"
+  say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
+      "    écran de connexion  greetd affiche l’écran de connexion de Grassfield dès le prochain redémarrage, et sa connexion automatique (si Omarchy en a une) démarre grassfield-login : $GF_GREETD_DROPIN de grassfield-desktop dérive la configuration de greetd de /etc/greetd/config.toml d’Omarchy a chaque démarrage, sans jamais le modifier (rien à faire à l’étape 7)"
+  if ((THEMES)); then
     say " 7. themes (root) boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
-      " 7. themes (root) ecran de demarrage : plymouth-set-default-theme grassfield puis la reconstruction de l image de demarrage d Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l ancien theme est memorise. /boot (l ESP) n est PAS dans le snapshot et aucune image n est copiee ni restauree : si la reconstruction echoue l ancien theme est remis et la reconstruction relancee ; la reprise passe par la reconstruction d Omarchy ou le menu de Limine"
-  elif ((THEMES)); then
-    say " 7. themes (root) login screen: $GF_SDDM_DROPIN (Current=grassfield); boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
-      " 7. themes (root) ecran de connexion : $GF_SDDM_DROPIN (Current=grassfield) ; ecran de demarrage : plymouth-set-default-theme grassfield puis la reconstruction de l image de demarrage d Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l ancien theme est memorise. /boot (l ESP) n est PAS dans le snapshot et aucune image n est copiee ni restauree : si la reconstruction echoue l ancien theme est remis et la reconstruction relancee ; la reprise passe par la reconstruction d Omarchy ou le menu de Limine"
+      " 7. thèmes (root) écran de démarrage : plymouth-set-default-theme grassfield puis la reconstruction de l’image de démarrage d’Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l’ancien thème est mémorisé. /boot (l’ESP) n’est PAS dans le snapshot et aucune image n’est copiee ni restauree : si la reconstruction échoue l’ancien thème est remis et la reconstruction relancee ; la reprise passe par la reconstruction d’Omarchy ou le menu de Limine"
   fi
   say "Log: $LOG" "Journal : $LOG"
-  say 'Undo: run this script again with --uninstall.' 'Annuler : relance ce script avec --uninstall.'
+  say 'Undo: run this script again with --uninstall.' 'Annuler : relancez ce script avec --uninstall.'
 }
 
 plan_uninstall() {
   printf '\n'
-  say '== Plan: back to stock Omarchy ==' '== Plan : retour a Omarchy d origine =='
+  say '== Plan: back to stock Omarchy ==' '== Plan : retour à Omarchy d’origine =='
   say ' 1. snapshot            omarchy-snapshot create' ' 1. snapshot            omarchy-snapshot create'
   say ' 2. Turn Off           grassfield-channel-set off (removes [grassfield], its file, the Grassfield keys, Omarchy hook link)' \
-    ' 2. Desactiver          grassfield-channel-set off (retire [grassfield], son fichier, les cles Grassfield, le lien du hook Omarchy)'
+    ' 2. Désactiver          grassfield-channel-set off (retire [grassfield], son fichier, les clés Grassfield, le lien du hook Omarchy)'
   say ' 3. session            grassfield-login set omarchy, then your choice file is deleted' \
-    ' 3. session             grassfield-login set omarchy, puis ton fichier de choix est supprime'
-  say " 4. themes (root)      $GF_SDDM_DROPIN removed; if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild" \
-    " 4. themes (root)       $GF_SDDM_DROPIN supprime ; si le theme de demarrage est celui de Grassfield : retour a celui memorise (sinon omarchy) et reconstruction de l image de demarrage d Omarchy"
+    ' 3. session             grassfield-login set omarchy, puis votre fichier de choix est supprimé'
+  say " 4. themes (root)      if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild$([[ -e $GF_SDDM_DROPIN ]] && printf '; %s (the SDDM theme drop-in of an earlier version) removed' "$GF_SDDM_DROPIN")" \
+    " 4. thèmes (root)       si le thème de démarrage est celui de Grassfield : retour à celui mémorisé (sinon omarchy) et reconstruction de l’image de démarrage d’Omarchy$([[ -e $GF_SDDM_DROPIN ]] && printf ' ; %s (le fichier du thème SDDM d’une version précédente) supprimé' "$GF_SDDM_DROPIN")"
   say " 5. remove (root)      pacman -Rns of the installed ones among: ${GF_ALL_PKGS[*]} (their pre_remove removes [grassfield] and the key too)" \
-    " 5. retrait (root)      pacman -Rns de ceux installes parmi : ${GF_ALL_PKGS[*]} (leur pre_remove retire aussi [grassfield] et la cle)"
+    " 5. retrait (root)      pacman -Rns de ceux installés parmi : ${GF_ALL_PKGS[*]} (leur pre_remove retire aussi [grassfield] et la clé)"
   if [[ $LOGIN_DM == greetd ]]; then
     say "    login screen       $GF_GREETD_DROPIN goes with grassfield-desktop; Omarchy's /etc/greetd/config.toml was never changed: from the next restart greetd shows Omarchy's own login screen" \
-      "    ecran de connexion  $GF_GREETD_DROPIN part avec grassfield-desktop ; /etc/greetd/config.toml d Omarchy n a jamais ete modifie : des le prochain redemarrage greetd affiche l ecran de connexion d Omarchy"
+      "    écran de connexion  $GF_GREETD_DROPIN part avec grassfield-desktop ; /etc/greetd/config.toml d’Omarchy n’a jamais été modifié : dès le prochain redémarrage greetd affiche l’écran de connexion d’Omarchy"
   fi
   say " 6. session files      grassfield-portals.conf, grassfield-cursors-custom and the compositor cache are deleted. ~/.config/grassfield, ~/.config/grassfield-mimeapps.list and ~/.local/state/grassfield are KEPT (your settings; the final message prints them and the one command that deletes them). The system group grassfield-update is kept too, as Arch does for system groups" \
-    " 6. fichiers de session grassfield-portals.conf, grassfield-cursors-custom et le cache du compositeur sont supprimes. ~/.config/grassfield, ~/.config/grassfield-mimeapps.list et ~/.local/state/grassfield sont GARDES (tes reglages ; le message final les indique avec la commande qui les supprime). Le groupe systeme grassfield-update est conserve aussi, comme Arch le fait pour les groupes systeme"
+    " 6. fichiers de session grassfield-portals.conf, grassfield-cursors-custom et le cache du compositeur sont supprimés. ~/.config/grassfield, ~/.config/grassfield-mimeapps.list et ~/.local/state/grassfield sont GARDÉS (vos réglages ; le message final les indique avec la commande qui les supprime). Le groupe système grassfield-update est conservé aussi, comme Arch le fait pour les groupes système"
   say ' 7. leftovers (root)   a key still in pacman; pacman.conf from this script'"'"'s copy if only our two lines remain; the script'"'"'s copies' \
-    ' 7. restes (root)       une cle encore dans pacman ; pacman.conf depuis la copie de ce script s il ne reste que nos deux lignes ; les copies du script'
+    ' 7. restes (root)       une clé encore dans pacman ; pacman.conf depuis la copie de ce script s’il ne reste que nos deux lignes ; les copies du script'
   say "Log: $LOG" "Journal : $LOG"
 }
 
 confirm_plan() {
   if ((DRY)); then
     printf '\n'
-    say 'Dry run: nothing was changed.' 'Simulation : rien n a ete modifie.'
+    say 'Dry run: nothing was changed.' 'Simulation : rien n’a été modifié.'
     exit 0
   fi
   if ! ((YES)) && ! have_tty; then
-    die 'no terminal to ask on: run it from a terminal, or add --yes.' 'pas de terminal pour demander : lance-le depuis un terminal ou ajoute --yes.'
+    die 'no terminal to ask on: run it from a terminal, or add --yes.' 'pas de terminal pour demander : lancez-le depuis un terminal ou ajoutez --yes.'
   fi
   printf '\n'
-  ask 'Go ahead?' 'Continuer ?' || die 'cancelled. Nothing was changed.' 'annule. Rien n a ete modifie.'
+  ask 'Go ahead?' 'Continuer ?' || die 'cancelled. Nothing was changed.' 'annulé. Rien n’a été modifié.'
 }
 
 # ---- the steps ------------------------------------------------------------------------------------------------------
 step() { printf '\n--> %s\n' "$(t "$1" "$2")"; }
 
 do_snapshot() {
-  ((SNAPSHOT)) || { note 'snapshot skipped (--no-snapshot)' 'snapshot ignore (--no-snapshot)'; return 0; }
-  command -v omarchy-snapshot >/dev/null || { note 'no omarchy-snapshot: no snapshot' 'pas d omarchy-snapshot : pas de snapshot'; return 0; }
+  ((SNAPSHOT)) || { note 'snapshot skipped (--no-snapshot)' 'snapshot ignoré (--no-snapshot)'; return 0; }
+  command -v omarchy-snapshot >/dev/null || { note 'no omarchy-snapshot: no snapshot' 'pas d’omarchy-snapshot : pas de snapshot'; return 0; }
   step 'Snapshot (Omarchy)' 'Snapshot (Omarchy)'
   local rc=0
   omarchy-snapshot create || rc=$?
   case $rc in
-    0) ok 'snapshot created' 'snapshot cree' ;;
-    127) note 'snapper is not installed: going on without a snapshot (as Omarchy does)' 'snapper n est pas installe : on continue sans snapshot (comme Omarchy)' ;;
+    0) ok 'snapshot created' 'snapshot créé' ;;
+    127) note 'snapper is not installed: going on without a snapshot (as Omarchy does)' 'snapper n’est pas installé : on continue sans snapshot (comme Omarchy)' ;;
     *) die 'the snapshot failed (see above). Fix snapper, or use --no-snapshot if you accept going on without one.' \
-      'le snapshot a echoue (voir plus haut). Corrige snapper, ou utilise --no-snapshot si tu acceptes de continuer sans.' ;;
+      'le snapshot a échoué (voir plus haut). Corrigez snapper, ou utilisez --no-snapshot si vous acceptez de continuer sans.' ;;
   esac
 }
 
@@ -660,26 +710,26 @@ fetch_key() {
     got=$(key_primaries "$TMP/ks.asc")
     if [[ $got == "$GF_FPR" ]]; then
       cp -- "$TMP/ks.asc" "$TMP/key.asc"
-      ok "key received from $GF_KEYSERVER, primary key checked" "cle recue depuis $GF_KEYSERVER, cle primaire verifiee"
+      ok "key received from $GF_KEYSERVER, primary key checked" "clé reçue depuis $GF_KEYSERVER, clé primaire vérifiée"
       return 0
     fi
     note "the keyserver returned a key whose primary is '${got:-nothing}', not $GF_FPR: ignored, trying the host file" \
-      "le serveur de cles a renvoye une cle dont la primaire est '${got:-rien}', pas $GF_FPR : ignoree, essai du fichier de l hote"
+      "le serveur de clés a renvoyé une clé dont la primaire est '${got:-rien}', pas $GF_FPR : ignorée, essai du fichier de l’hôte"
   else
-    note 'the keyserver did not answer: using the key file of the host' 'le serveur de cles ne repond pas : fichier de cle de l hote'
+    note 'the keyserver did not answer: using the key file of the host' 'le serveur de clés ne répond pas : fichier de clé de l’hôte'
   fi
   curl --proto '=https' --tlsv1.2 -fsSL --max-time 60 -o "$TMP/host.asc" "$GF_BASE/grassfield-signing-key.asc" ||
-    die 'cannot download the key file.' 'impossible de telecharger le fichier de cle.'
+    die 'cannot download the key file.' 'impossible de télécharger le fichier de clé.'
   got=$(key_primaries "$TMP/host.asc")
   [[ $got == "$GF_FPR" ]] ||
     die "the key file holds '${got:-nothing}', not exactly the primary key $GF_FPR: refused." \
-      "le fichier de cle contient '${got:-rien}', pas exactement la cle primaire $GF_FPR : refuse."
+      "le fichier de clé contient '${got:-rien}', pas exactement la clé primaire $GF_FPR : refusé."
   cp -- "$TMP/host.asc" "$TMP/key.asc"
-  ok 'key file of the host, primary key checked' 'fichier de cle de l hote, cle primaire verifiee'
+  ok 'key file of the host, primary key checked' 'fichier de clé de l’hôte, clé primaire vérifiée'
 }
 
 do_key() {
-  step "Trust the signing key $GF_FPR" "Faire confiance a la cle de signature $GF_FPR"
+  step "Trust the signing key $GF_FPR" "Faire confiance à la clé de signature $GF_FPR"
   local got
   fetch_key
   PRE_PKGS=$(installed_pkgs)
@@ -693,10 +743,10 @@ do_key() {
   got=$(keyring_primaries)
   [[ $got == "$GF_FPR" ]] ||
     die "pacman's keyring holds '${got:-nothing}' for $GF_FPR, not exactly one key with that primary: nothing was signed." \
-      "le trousseau de pacman contient '${got:-rien}' pour $GF_FPR, pas exactement une cle avec cette primaire : rien n a ete signe."
+      "le trousseau de pacman contient '${got:-rien}' pour $GF_FPR, pas exactement une clé avec cette primaire : rien n’a été signé."
   # Signs only a key with exactly this full fingerprint, and fails when the keyring holds none.
   as_root pacman-key --lsign-key "$GF_FPR"
-  ok 'key trusted (locally signed)' 'cle de confiance (signee localement)'
+  ok 'key trusted (locally signed)' 'clé de confiance (signée localement)'
 }
 
 write_conf() {
@@ -704,23 +754,23 @@ write_conf() {
 }
 
 do_repository() {
-  step 'The [grassfield] repository' 'Le depot [grassfield]'
+  step 'The [grassfield] repository' 'Le dépôt [grassfield]'
   local n
   PHASE=1
   if [[ ! -f $GF_CONF ]]; then
     CONF_STATE=created
     write_conf
-    ok "wrote $GF_CONF" "ecrit $GF_CONF"
+    ok "wrote $GF_CONF" "écrit $GF_CONF"
   elif conf_ok; then
     note "$GF_CONF is as expected (SigLevel = Required, this host): kept (grassfield-channel-set owns it)" \
-      "$GF_CONF est conforme (SigLevel = Required, cet hote) : conserve (grassfield-channel-set le gere)"
+      "$GF_CONF est conforme (SigLevel = Required, cet hôte) : conservé (grassfield-channel-set le gère)"
   else
     CBAK=$GF_CONF$GF_BAK_SUFFIX.$STAMP
     as_root cp -p -- "$GF_CONF" "$CBAK"
     CONF_STATE=replaced
     write_conf
     ok "rewrote $GF_CONF, which did not hold exactly SigLevel = Required and this host (the old one is $CBAK)" \
-      "reecrit $GF_CONF, qui ne contenait pas exactement SigLevel = Required et cet hote (l ancien : $CBAK)"
+      "réécrit $GF_CONF, qui ne contenait pas exactement SigLevel = Required et cet hôte (l’ancien : $CBAK)"
   fi
   n=$(sections)
   if ((n == 0)); then
@@ -730,12 +780,12 @@ do_repository() {
     # The file exists before the Include does: pacman never sees an Include whose file is missing.
     printf '\n[grassfield]\n%s\n' "$GF_INCLUDE_LINE" | as_root tee -a "$PACMAN_CONF" >/dev/null
     repos_has grassfield || die "pacman cannot read $PACMAN_CONF with the new section." "pacman ne lit pas $PACMAN_CONF avec la nouvelle section."
-    ok 'added [grassfield] to pacman.conf' 'section [grassfield] ajoutee a pacman.conf'
+    ok 'added [grassfield] to pacman.conf' 'section [grassfield] ajoutée à pacman.conf'
   elif ((n == 1)); then
-    note '[grassfield] is already in pacman.conf: not added again' '[grassfield] est deja dans pacman.conf : non ajoutee a nouveau'
+    note '[grassfield] is already in pacman.conf: not added again' '[grassfield] est déjà dans pacman.conf : non ajoutée à nouveau'
   else
     note "pacman.conf has $n [grassfield] sections: grassfield-channel-set repair leaves exactly one (run after the install)" \
-      "pacman.conf a $n sections [grassfield] : grassfield-channel-set repair en laisse une seule (apres l installation)"
+      "pacman.conf a $n sections [grassfield] : grassfield-channel-set repair en laisse une seule (après l’installation)"
   fi
 }
 
@@ -747,23 +797,23 @@ do_install() {
   pending=$(pacman -Qu 2>/dev/null | grep -v '^grassfield-' || true)
   if [[ -n $pending ]]; then
     die 'after the sync, other updates are pending (the repositories changed since the check): installing now would be a partial upgrade. Everything was put back. The package lists were synced, so run the Omarchy update BEFORE any pacman -S, then run this script again.' \
-      'apres la synchronisation, d autres mises a jour sont en attente (les depots ont change depuis la verification) : installer maintenant serait une mise a jour partielle. Tout a ete remis. Les listes de paquets ont ete synchronisees : lance la mise a jour d Omarchy AVANT tout pacman -S, puis relance ce script.'
+      'après la synchronisation, d’autres mises à jour sont en attente (les dépôts ont changé depuis la vérification) : installer maintenant serait une mise à jour partielle. Tout a été remis. Les listes de paquets ont été synchronisées : lance la mise à jour d’Omarchy AVANT tout pacman -S, puis relancez ce script.'
   fi
   # The exact check: pacman resolves dependencies and conflicts (Hyprland, Qt, quickshell...) without installing anything.
   pacman -S --needed --print "${pkgs[@]}" >/dev/null ||
     die 'pacman cannot resolve the packages against this system (see above). Everything was put back; nothing was installed.' \
-      'pacman ne resout pas les paquets sur ce systeme (voir plus haut). Tout a ete remis ; rien n a ete installe.'
+      'pacman ne résout pas les paquets sur ce système (voir plus haut). Tout a été remis ; rien n’a été installé.'
   if ((YES)); then as_root pacman -S --needed --noconfirm "${pkgs[@]}"; else as_root pacman -S --needed "${pkgs[@]}"; fi
   PHASE=2
-  ok 'packages installed' 'paquets installes'
+  ok 'packages installed' 'paquets installés'
 }
 
 do_handover() {
-  step 'Hand over to grassfield-channel-set' 'Passage de relais a grassfield-channel-set'
-  command -v grassfield-channel-set >/dev/null || die 'grassfield-channel-set is missing after the install.' 'grassfield-channel-set est absent apres l installation.'
+  step 'Hand over to grassfield-channel-set' 'Passage de relais à grassfield-channel-set'
+  command -v grassfield-channel-set >/dev/null || die 'grassfield-channel-set is missing after the install.' 'grassfield-channel-set est absent après l’installation.'
   grassfield-channel-set "$CHANNEL" ||
     die "grassfield-channel-set $CHANNEL failed (see above). The packages are installed: run it yourself, or run this script again." \
-      "grassfield-channel-set $CHANNEL a echoue (voir plus haut). Les paquets sont installes : lance-le toi-meme ou relance ce script."
+      "grassfield-channel-set $CHANNEL a échoué (voir plus haut). Les paquets sont installés : lancez-le vous-même ou relancez ce script."
   ok "channel $CHANNEL" "canal $CHANNEL"
 }
 
@@ -813,7 +863,7 @@ switch_boot_theme() {
   plymouth_set "$1" || return 3
   if rebuild_boot_image; then return 0; fi
   note 'the boot image rebuild failed: setting the previous boot theme back and running the rebuild again' \
-    'la reconstruction de l image de demarrage a echoue : remise de l ancien theme de demarrage et nouvelle reconstruction'
+    'la reconstruction de l’image de démarrage a échoué : remise de l’ancien thème de démarrage et nouvelle reconstruction'
   plymouth_set "$2" || return 4
   if rebuild_boot_image; then return 1; fi
   return 2
@@ -825,59 +875,42 @@ boot_menu_name() { if command -v limine-mkinitcpio >/dev/null; then echo "Limine
 boot_stop() { # <2|4>: the rebuild failed twice, or failed and the previous theme could not be set back
   local state_en state_fr after_en after_fr theme_en theme_fr
   if ((UNINSTALL)); then
-    after_en='Nothing was removed: Grassfield is still installed.' after_fr='Rien n a ete retire : Grassfield est toujours installe.'
+    after_en='Nothing was removed: Grassfield is still installed.' after_fr='Rien n’a été retiré : Grassfield est toujours installé.'
   else
-    after_en='Grassfield is installed and starts at your next login.' after_fr='Grassfield est installe et demarre a ta prochaine connexion.'
+    after_en='Grassfield is installed and starts at your next login.' after_fr='Grassfield est installé et démarre à votre prochaine connexion.'
   fi
   if [[ ${1:-2} == 4 ]]; then
     theme_en='The previous boot theme could NOT be set back (plymouth-set-default-theme failed): the boot theme still names the other one.' \
-      theme_fr='L ancien theme de demarrage n a PAS pu etre remis (plymouth-set-default-theme a echoue) : le theme de demarrage nomme encore l autre.'
-    state_en='the boot image rebuild failed' state_fr='la reconstruction de l image de demarrage a echoue'
+      theme_fr='L’ancien thème de démarrage n’a PAS pu être remis (plymouth-set-default-theme a échoué) : le thème de démarrage nomme encore l’autre.'
+    state_en='the boot image rebuild failed' state_fr='la reconstruction de l’image de démarrage a échoué'
   else
-    theme_en='The boot theme is set back to the previous one.' theme_fr='Le theme de demarrage est remis sur le precedent.'
-    state_en='the boot image rebuild failed twice' state_fr='la reconstruction de l image de demarrage a echoue deux fois'
+    theme_en='The boot theme is set back to the previous one.' theme_fr='Le thème de démarrage est remis sur le précédent.'
+    state_en='the boot image rebuild failed twice' state_fr='la reconstruction de l’image de démarrage a échoué deux fois'
   fi
   die "$state_en (see above): some boot entries may be rebuilt and others not. $after_en The computer may start the previous entry, or you can pick a snapshot entry in $(boot_menu_name) at start. $theme_en To retry once the error above is fixed: $(boot_retry_command)" \
-    "$state_fr (voir plus haut) : certaines entrees de demarrage peuvent etre reconstruites et d autres non. $after_fr L ordinateur peut demarrer l entree precedente, ou tu peux choisir une entree de snapshot dans $(boot_menu_name) au demarrage. $theme_fr Pour reessayer une fois l erreur ci-dessus corrigee : $(boot_retry_command)"
+    "$state_fr (voir plus haut) : certaines entrées de démarrage peuvent être reconstruites et d’autres non. $after_fr L’ordinateur peut démarrer l’entrée précédente, ou vous pouvez choisir une entrée de snapshot dans $(boot_menu_name) au démarrage. $theme_fr Pour réessayer une fois l’erreur ci-dessus corrigee : $(boot_retry_command)"
 }
 
 boot_setter_failed() { # <theme>: plymouth-set-default-theme refused; nothing changed
   die "plymouth-set-default-theme $1 failed (see above): the boot theme was not changed and no boot image was rebuilt. $( ((UNINSTALL)) && echo 'Nothing was removed: Grassfield is still installed; fix the error, then run --uninstall again.' || echo 'Grassfield is installed and starts at your next login; run this script again to retry the boot theme.')" \
-    "plymouth-set-default-theme $1 a echoue (voir plus haut) : le theme de demarrage n a pas ete change et aucune image n a ete reconstruite. $( ((UNINSTALL)) && echo 'Rien n a ete retire : Grassfield est toujours installe ; corrige l erreur puis relance --uninstall.' || echo 'Grassfield est installe et demarre a ta prochaine connexion ; relance ce script pour reessayer le theme de demarrage.')"
+    "plymouth-set-default-theme $1 a échoué (voir plus haut) : le thème de démarrage n’a pas été changé et aucune image n’a été reconstruite. $( ((UNINSTALL)) && echo 'Rien n’a été retiré : Grassfield est toujours installé ; corrigez l’erreur puis relancez --uninstall.' || echo 'Grassfield est installé et démarre à votre prochaine connexion ; relancez ce script pour réessayer le thème de démarrage.')"
 }
 
 plymouth_current() { { plymouth-set-default-theme 2>/dev/null || true; } | awk 'NR == 1 { print $1 }'; }
 
 do_themes() {
   ((THEMES)) || return 0
-  step 'Login and boot themes' 'Themes de connexion et de demarrage'
+  step 'Login screen and boot theme' 'Écran de connexion et thème de démarrage'
   local cur
-  if [[ $LOGIN_DM == greetd ]]; then
-    note "login screen: greetd shows Grassfield's own from the next restart (no SDDM theme to activate)" \
-      "ecran de connexion : greetd affiche celui de Grassfield des le prochain redemarrage (pas de theme SDDM a activer)"
-  elif [[ -d $GF_ROOT/usr/share/sddm/themes/grassfield ]]; then
-    if [[ -f $GF_SDDM_DROPIN ]] && [[ $(cat -- "$GF_SDDM_DROPIN") == "$(printf '[Theme]\nCurrent=grassfield')" ]]; then
-      note 'login theme already active' 'theme de connexion deja actif'
-    else
-      as_root mkdir -p -- "${GF_SDDM_DROPIN%/*}"
-      printf '[Theme]\nCurrent=grassfield\n' | as_root tee "$GF_SDDM_DROPIN" >/dev/null
-      ok 'login theme active from the next restart' 'theme de connexion actif des le prochain redemarrage'
-    fi
-    if grep -Eq '^[[:space:]]*Current=' "$GF_ROOT/etc/sddm.conf" 2>/dev/null; then
-      note '/etc/sddm.conf sets its own Current= and wins over the drop-in: edit that line to use the Grassfield login theme' \
-        '/etc/sddm.conf fixe son propre Current= et l emporte sur le fichier : modifie cette ligne pour utiliser le theme de connexion Grassfield'
-    fi
-  else
-    THEMES_FAILED=1
-    note 'the login theme is not installed: skipped' 'le theme de connexion n est pas installe : ignore'
-  fi
+  note "login screen: greetd shows Grassfield's own from the next restart" \
+    "écran de connexion : greetd affiche celui de Grassfield dès le prochain redémarrage"
   if ! command -v plymouth-set-default-theme >/dev/null || [[ ! -d $GF_ROOT/usr/share/plymouth/themes/grassfield ]]; then
-    note 'no plymouth or no Grassfield boot theme: boot theme skipped' 'pas de plymouth ou pas de theme de demarrage Grassfield : theme de demarrage ignore'
+    note 'no plymouth or no Grassfield boot theme: boot theme skipped' 'pas de plymouth ou pas de thème de démarrage Grassfield : thème de démarrage ignoré'
     return 0
   fi
   cur=$(plymouth_current)
   if [[ $cur == grassfield ]]; then
-    note 'boot theme already active' 'theme de demarrage deja actif'
+    note 'boot theme already active' 'thème de démarrage déjà actif'
     return 0
   fi
   [[ -n $cur ]] && printf '%s\n' "$cur" >"$STATE_DIR/plymouth-previous"
@@ -885,10 +918,10 @@ do_themes() {
   switch_boot_theme grassfield "${cur:-omarchy}" || src=$?
   case $src in
     0) ok "boot theme active (previous: ${cur:-none}); if the disk-password screen ever shows no field, press Esc for the text prompt" \
-      "theme de demarrage actif (precedent : ${cur:-aucun}) ; si l ecran du mot de passe de disque n affiche aucun champ, appuie sur Echap pour l invite texte" ;;
+      "thème de démarrage actif (précédent : ${cur:-aucun}) ; si l’écran du mot de passe de disque n’affiche aucun champ, appuyez sur Échap pour l’invite texte" ;;
     1) THEMES_FAILED=1
       note 'the boot theme was NOT changed: the rebuild failed, the previous theme was set back and a second rebuild was clean' \
-        'le theme de demarrage n a PAS ete change : la reconstruction a echoue, l ancien theme a ete remis et une seconde reconstruction est propre' ;;
+        'le thème de démarrage n’a PAS été changé : la reconstruction a échoué, l’ancien thème a été remis et une seconde reconstruction est propre' ;;
     3) boot_setter_failed grassfield ;;
     *) boot_stop "$src" ;;
   esac
@@ -896,34 +929,29 @@ do_themes() {
 
 end_install() {
   printf '\n'
-  say '== Done ==' '== Termine =='
-  say "Grassfield $CHANNEL is installed. Next:" "Grassfield $CHANNEL est installe. Ensuite :"
-  if [[ $SESSION == grassfield && $LOGIN_DM == greetd ]]; then
+  say '== Done ==' '== Terminé =='
+  say "Grassfield $CHANNEL is installed. Next:" "Grassfield $CHANNEL est installé. Ensuite :"
+  if [[ $SESSION == grassfield ]]; then
     say '  1. Restart the computer once (greetd reads its configuration at start).' \
-      '  1. Redemarre l ordinateur une fois (greetd lit sa configuration au demarrage).'
+      '  1. Redémarrez l’ordinateur une fois (greetd lit sa configuration au démarrage).'
     say "  2. The login screen is Grassfield's: type your password and Grassfield starts. Omarchy stays one command away: grassfield-login set omarchy" \
-      "  2. L ecran de connexion est celui de Grassfield : saisis ton mot de passe et Grassfield demarre. Omarchy reste a une commande : grassfield-login set omarchy"
-  elif [[ $SESSION == grassfield ]]; then
-    say '  1. Restart the computer once (the login screen reads its configuration at start).' \
-      '  1. Redemarre l ordinateur une fois (l ecran de connexion lit sa configuration au demarrage).'
-    say '  2. At the login screen choose "Grassfield (uwsm)" (it is the default). Omarchy stays one command away: grassfield-login set omarchy' \
-      '  2. A l ecran de connexion choisis "Grassfield (uwsm)" (par defaut). Omarchy reste a une commande : grassfield-login set omarchy'
+      "  2. L’écran de connexion est celui de Grassfield : saisissez votre mot de passe et Grassfield démarre. Omarchy reste à une commande : grassfield-login set omarchy"
   else
     say '  1. Your next login still starts Omarchy. To try Grassfield: grassfield-login set grassfield, restart, log in.' \
-      '  1. Ta prochaine connexion demarre encore Omarchy. Pour essayer Grassfield : grassfield-login set grassfield, redemarre, connecte-toi.'
+      '  1. Votre prochaine connexion démarre encore Omarchy. Pour essayer Grassfield : grassfield-login set grassfield, redémarrez, connectez-vous.'
   fi
   if ((THEMES && !THEMES_FAILED)); then
     say '  The first start shows the new boot screen: type the disk password as usual (Esc shows the text prompt).' \
-      '  Le premier demarrage affiche le nouvel ecran de demarrage : saisis le mot de passe de disque comme d habitude (Echap affiche l invite texte).'
+      '  Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe de disque comme d’habitude (Échap affiche l’invite texte).'
   fi
-  say '  Update later from Settings > Software Update (or Omarchy updates, which now include Grassfield).' \
-    '  Mets a jour plus tard depuis Reglages > Mise a jour (ou la mise a jour d Omarchy, qui inclut maintenant Grassfield).'
-  say '  Undo everything: run this script again with --uninstall.' '  Tout annuler : relance ce script avec --uninstall.'
+  say '  Update later from Settings > Updates (or Omarchy updates, which now include Grassfield).' \
+    '  Mettez à jour plus tard depuis Réglages > Mises à jour (ou la mise à jour d’Omarchy, qui inclut maintenant Grassfield).'
+  say '  Undo everything: run this script again with --uninstall.' '  Tout annuler : relancez ce script avec --uninstall.'
   say "  Log: $LOG" "  Journal : $LOG"
   if ((THEMES_FAILED)); then
     printf '\n'
     say 'WARNING: Grassfield is installed, but a theme was not activated (see above). Run this script again to retry.' \
-      'ATTENTION : Grassfield est installe, mais un theme n a pas ete active (voir plus haut). Relance ce script pour reessayer.'
+      'ATTENTION : Grassfield est installé, mais un thème n’a pas été activé (voir plus haut). Relancez ce script pour réessayer.'
     return 1
   fi
 }
@@ -933,9 +961,11 @@ installed_pkgs() { local p; for p in "${GF_ALL_PKGS[@]}"; do pacman -Q "$p" >/de
 
 revert_themes() {
   local cur prev=omarchy
+  # The SDDM theme drop-in an earlier version of this script wrote (SDDM was dropped: owner decision Q-30): gone with Grassfield.
   if [[ -e $GF_SDDM_DROPIN ]]; then
     as_root rm -f -- "$GF_SDDM_DROPIN"
-    ok 'login theme back to the Omarchy one' 'theme de connexion remis sur celui d Omarchy'
+    ok "the SDDM theme drop-in of an earlier version is removed ($GF_SDDM_DROPIN)" \
+      "le fichier du thème SDDM d’une version précédente est supprimé ($GF_SDDM_DROPIN)"
   fi
   command -v plymouth-set-default-theme >/dev/null || return 0
   cur=$(plymouth_current)
@@ -944,7 +974,7 @@ revert_themes() {
   [[ $prev =~ ^[A-Za-z0-9._-]+$ && $prev != grassfield && -d $GF_ROOT/usr/share/plymouth/themes/$prev ]] || prev=omarchy
   if [[ ! -d $GF_ROOT/usr/share/plymouth/themes/$prev ]]; then
     note 'no previous boot theme to go back to: leaving the boot theme (revert it as in docs/owner-setup/login-boot-themes.md section 2)' \
-      'pas d ancien theme de demarrage : theme laisse (annule-le comme dans docs/owner-setup/login-boot-themes.md section 2)'
+      'pas d’ancien thème de démarrage : thème laissé (annulez-le comme dans docs/owner-setup/login-boot-themes.md section 2)'
     return 0
   fi
   local src=0
@@ -952,10 +982,10 @@ revert_themes() {
   case $src in
     0)
       rm -f -- "$STATE_DIR/plymouth-previous"
-      ok "boot theme back to $prev" "theme de demarrage remis sur $prev" ;;
+      ok "boot theme back to $prev" "thème de démarrage remis sur $prev" ;;
     1)
       note 'the boot theme was NOT reverted (the rebuild failed; the Grassfield theme is set again and rebuilt cleanly): after the removal, revert it as in docs/owner-setup/login-boot-themes.md section 2' \
-        'le theme de demarrage n a PAS ete annule (la reconstruction a echoue ; le theme Grassfield est remis et reconstruit proprement) : apres le retrait, annule-le comme dans docs/owner-setup/login-boot-themes.md section 2' ;;
+        'le thème de démarrage n’a PAS été annulé (la reconstruction a échoué ; le thème Grassfield est remis et reconstruit proprement) : après le retrait, annulez-le comme dans docs/owner-setup/login-boot-themes.md section 2' ;;
     3) boot_setter_failed "$prev" ;;
     *) boot_stop "$src" ;;
   esac
@@ -979,8 +1009,8 @@ remove_session_files() {
     fi
   done
   if ((gone)); then ok 'session-only files removed (portal link, pointer theme, cache)' \
-    'fichiers propres a la session retires (lien des portails, theme de pointeur, cache)'
-  else note 'no session-only file to remove' 'aucun fichier propre a la session a retirer'; fi
+    'fichiers propres à la session retirés (lien des portails, thème de pointeur, cache)'
+  else note 'no session-only file to remove' 'aucun fichier propre à la session à retirer'; fi
 }
 
 # What the uninstall keeps, where it is, and the one command that deletes it (quoted: a copy-paste survives spaces).
@@ -991,7 +1021,7 @@ kept_message() {
     if [[ -e $p || -L $p ]]; then kept+=("$p"); fi
   done
   ((${#kept[@]})) || return 0
-  say '  Your Grassfield settings and state are kept, in case you come back:' '  Tes reglages et ton etat Grassfield sont gardes, au cas ou tu reviendrais :'
+  say '  Your Grassfield settings and state are kept, in case you come back:' '  Vos réglages et votre état Grassfield sont gardés, au cas où vous reviendriez :'
   printf '    %s\n' "${kept[@]}"
   say "  To delete them as well:  rm -rf -- $(printf '%q ' "${kept[@]}")" "  Pour les supprimer aussi :  rm -rf -- $(printf '%q ' "${kept[@]}")"
 }
@@ -1000,33 +1030,33 @@ do_uninstall() {
   local pkgs=() left=0 session_file=${XDG_CONFIG_HOME:-$HOME/.config}/grassfield/login-session b ours=''
   mapfile -t pkgs < <(installed_pkgs)
   do_snapshot
-  step 'Turn Off Grassfield updates' 'Desactiver les mises a jour Grassfield'
+  step 'Turn Off Grassfield updates' 'Désactiver les mises à jour Grassfield'
   unlock_update
   if command -v grassfield-channel-set >/dev/null; then
     grassfield-channel-set off || note 'grassfield-channel-set off failed: the removal below does the same through the package' \
-      'grassfield-channel-set off a echoue : le retrait ci-dessous fait la meme chose via le paquet'
-  else note 'grassfield-channel-set is not installed: skipped' 'grassfield-channel-set n est pas installe : ignore'; fi
+      'grassfield-channel-set off a échoué : le retrait ci-dessous fait la même chose via le paquet'
+  else note 'grassfield-channel-set is not installed: skipped' 'grassfield-channel-set n’est pas installé : ignoré'; fi
   lock_update
 
-  step 'Session: back to Omarchy' 'Session : retour a Omarchy'
+  step 'Session: back to Omarchy' 'Session : retour à Omarchy'
   command -v grassfield-login >/dev/null && { grassfield-login set omarchy || true; }
   rm -f -- "$session_file"
-  ok 'next login starts Omarchy' 'la prochaine connexion demarre Omarchy'
+  ok 'next login starts Omarchy' 'la prochaine connexion démarre Omarchy'
 
-  step 'Login and boot themes' 'Themes de connexion et de demarrage'
+  step 'Boot theme' 'Thème de démarrage'
   revert_themes
 
   if ((${#pkgs[@]})); then
     step "Remove ${pkgs[*]}" "Retrait de ${pkgs[*]}"
     if ((YES)); then as_root pacman -Rns --noconfirm "${pkgs[@]}"; else as_root pacman -Rns "${pkgs[@]}"; fi
-  else note 'no Grassfield package is installed' 'aucun paquet Grassfield n est installe'; fi
+  else note 'no Grassfield package is installed' 'aucun paquet Grassfield n’est installé'; fi
   if [[ $LOGIN_DM == greetd ]]; then
     if [[ -e $GF_ROOT$GF_GREETD_DROPIN ]]; then
       soft_fail "$GF_GREETD_DROPIN is still there: greetd keeps Grassfield's login screen (remove grassfield-desktop with pacman -Rns)" \
-        "$GF_GREETD_DROPIN est toujours la : greetd garde l ecran de connexion de Grassfield (retire grassfield-desktop avec pacman -Rns)"
+        "$GF_GREETD_DROPIN est toujours là : greetd garde l’écran de connexion de Grassfield (retirez grassfield-desktop avec pacman -Rns)"
     else
       ok "login screen: Omarchy's from the next restart (its greetd configuration was never changed)" \
-        "ecran de connexion : celui d Omarchy des le prochain redemarrage (sa configuration greetd n a jamais ete modifiee)"
+        "écran de connexion : celui d’Omarchy dès le prochain redémarrage (sa configuration greetd n’a jamais été modifiée)"
     fi
   fi
 
@@ -1041,39 +1071,39 @@ do_uninstall() {
     if [[ -n $ours ]]; then
       as_root cp -p -- "$ours" "$PACMAN_CONF"
       as_root rm -f -- "$GF_CONF"
-      ok 'pacman.conf restored from this script'"'"'s copy' 'pacman.conf restaure depuis la copie de ce script'
+      ok 'pacman.conf restored from this script'"'"'s copy' 'pacman.conf restauré depuis la copie de ce script'
     else
       left=1
       bad '[grassfield] is still in /etc/pacman.conf and no package removes it' '[grassfield] est encore dans /etc/pacman.conf et aucun paquet ne le retire' \
         'with sudo, delete the two lines "[grassfield]" and "Include = /etc/pacman.d/grassfield.conf" at its end, then delete /etc/pacman.d/grassfield.conf' \
-        'avec sudo, supprime les deux lignes "[grassfield]" et "Include = /etc/pacman.d/grassfield.conf" a sa fin, puis supprime /etc/pacman.d/grassfield.conf'
+        'avec sudo, supprimez les deux lignes "[grassfield]" et "Include = /etc/pacman.d/grassfield.conf" à sa fin, puis supprimez /etc/pacman.d/grassfield.conf'
     fi
   fi
   if ((!left)) && key_any; then
     as_root pacman-key --delete "$GF_FPR"
-    ok 'key removed from pacman' 'cle retiree de pacman'
+    ok 'key removed from pacman' 'clé retirée de pacman'
   elif key_any; then
-    bad 'the Grassfield key is still in pacman' 'la cle Grassfield est encore dans pacman' "after the fix above: sudo pacman-key --delete $GF_FPR" \
-      "apres le correctif ci-dessus : sudo pacman-key --delete $GF_FPR"
+    bad 'the Grassfield key is still in pacman' 'la clé Grassfield est encore dans pacman' "after the fix above: sudo pacman-key --delete $GF_FPR" \
+      "après le correctif ci-dessus : sudo pacman-key --delete $GF_FPR"
     left=1
   fi
-  ((! left)) || die 'back to Omarchy, but the leftovers above need your hands.' 'retour a Omarchy, mais les restes ci-dessus demandent ton intervention.'
+  ((! left)) || die 'back to Omarchy, but the leftovers above need your hands.' 'retour à Omarchy, mais les restes ci-dessus demandent votre intervention.'
   # This script's own copies (pacman.conf, grassfield.conf) are removed with it.
   for b in "$PACMAN_CONF$GF_BAK_SUFFIX".* "$GF_CONF$GF_BAK_SUFFIX".*; do
     [[ -f $b ]] && as_root rm -f -- "$b"
   done
   printf '\n'
-  say '== Done: stock Omarchy ==' '== Termine : Omarchy d origine =='
-  say '  Restart the computer once. Omarchy was never modified, so nothing else is needed.' '  Redemarre l ordinateur une fois. Omarchy n a jamais ete modifie : rien d autre a faire.'
+  say '== Done: stock Omarchy ==' '== Terminé : Omarchy d’origine =='
+  say '  Restart the computer once. Omarchy was never modified, so nothing else is needed.' '  Redémarrez l’ordinateur une fois. Omarchy n’a jamais été modifié : rien d’autre à faire.'
   kept_message
   # Arch's rule: a package never removes a system group (a reused gid would give access to what it left behind).
   if awk -F: '$1 == "grassfield-update" { f = 1 } END { exit !f }' "$GF_ROOT/etc/group" 2>/dev/null; then
-    say '  The system group grassfield-update is kept, as Arch does for system groups.' '  Le groupe systeme grassfield-update est conserve, comme Arch le fait pour les groupes systeme.'
+    say '  The system group grassfield-update is kept, as Arch does for system groups.' '  Le groupe système grassfield-update est conservé, comme Arch le fait pour les groupes système.'
   fi
   say "  Log: $LOG" "  Journal : $LOG"
   if ((${#SOFT_FAILS[@]})); then
     printf '\n'
-    say "NOT everything was removed (${#SOFT_FAILS[@]}):" "Tout n a PAS ete retire (${#SOFT_FAILS[@]}) :"
+    say "NOT everything was removed (${#SOFT_FAILS[@]}):" "Tout n’a PAS été retiré (${#SOFT_FAILS[@]}) :"
     printf '  - %s\n' "${SOFT_FAILS[@]}"
     return 1
   fi
@@ -1087,7 +1117,7 @@ main() {
   parse_args "$@"
   # Root is refused before anything is opened or written, the log included.
   if [[ $(id -u) == 0 ]]; then
-    bad 'running as root' 'execute en root' 'run it as your normal user: it asks for sudo itself' 'lance-le avec ton utilisateur normal : il demande sudo lui-meme'
+    bad 'running as root' 'exécuté en root' 'run it as your normal user: it asks for sudo itself' 'lancez-le avec votre utilisateur habituel : il demande sudo lui-même'
     finish_preflight
   fi
   [[ -n ${HOME:-} ]] || { echo 'grassfield-install: HOME is not set' >&2; exit 1; }
@@ -1117,6 +1147,7 @@ main() {
     preflight_install
     finish_preflight
     offer_updates
+    recheck_login_manager
     plan_install
     confirm_plan
     as_root -v

@@ -46,7 +46,7 @@
 # the same items as real StatusNotifierItems on a PRIVATE bus (dbus-daemon in the scratch directory, every process under
 # `env -i` with only that address, a guard refusing any other bus; the session bus's default policy, checked first by
 # theme_icon_files.d/bus_check.py: a reply and a signal must arrive; SKIP where Unix sockets cannot be created).
-# Part 6, media art over https (coordinator, after the review of 80f0f19: macOS shows the artwork apps provide), offline:
+# Part 6, media art over https (coordinator, after the review of 80f0f19: the artwork apps provide is shown), offline:
 # a local HTTPS server on 127.0.0.1 with a throwaway CA (theme_icon_files.d/fake_https.py; no proxy variable, no other
 # host), reached as art.test through a test stand-in of the helper that changes only name resolution
 # (image-copy-testnet.py). The helper fetches a PNG (from the checked address: --resolve) and an SVG naming a FIFO
@@ -326,7 +326,7 @@ for site in 'shell/overview/MiniDesktop.qml:ThemeIcons.appIcon(Apps.lookup(card.
   'shell/menubar/TrayButton.qml:readonly property string own: ThemeIcons.trayIcon(root.item ? root.item.icon : "")'; do
   grep -qF -- "${site#*:}" "${site%%:*}" || { echo "missing: $site"; site_ok=0; }
 done
-for f in shell/overview/OverviewWindow.qml shell/overview/MiniDesktop.qml shell/overlay/ForceQuitPanel.qml shell/overlay/AppAboutPanel.qml shell/switcher/SwitcherWindow.qml shell/search/SearchPanel.qml shell/launchpad/AppsCell.qml shell/desktop/DesktopIcon.qml shell/dock/Dock.qml shell/dock/StackIcon.qml shell/plateaus/Plateaus.qml; do
+for f in shell/overview/OverviewWindow.qml shell/overview/MiniDesktop.qml shell/overlay/ForceQuitPanel.qml shell/overlay/AppAboutPanel.qml shell/switcher/SwitcherWindow.qml shell/search/SearchPanel.qml shell/apps/AppsCell.qml shell/desktop/DesktopIcon.qml shell/dock/Dock.qml shell/dock/StackIcon.qml shell/plateaus/Plateaus.qml; do
   grep -q 'Quickshell.iconPath(.*\(\.icon\b\|iconTheme\)' "$f" && { echo "unchecked: $f"; site_ok=0; }
 done
 # Nothing else hands a player's art URL, a tray item's icon URL or the account picture's path to an Image.

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "TagColors.js" as TagColors
 
-// Customize Folder (macOS 26): a colour (Default follows Settings > Appearance > Folder colour, the Accent, the seven
+// Customize Folder: a colour (Default follows Settings > Appearance > Folder colour, the Accent, the seven
 // tag colours, or any #rrggbb) and an optional symbol or emoji drawn on the folder, with a live preview. Done applies
 // to every folder in `urls` (FilesApp.applyFolderStyle), Reset goes back to the global colour and no symbol.
 Window {
@@ -14,6 +14,9 @@ Window {
     required property var urls
     property string folderName: ""
     property string iconName: "folder"
+    // The labels' column (UI audit 2026-12-09 § 10.2, R-8.5): as wide as the widest of Colour, Custom and Symbol, never past
+    // files.infoLabelMaxWidth (a longer label ends in an ellipsis).
+    readonly property real labelColumn: Math.ceil(Math.min(Tokens.filesInfoLabelMaxWidth, Math.max(colourLabel.implicitWidth, customLabel.implicitWidth, symbolLabel.implicitWidth)))
 
     // The edited look: "" = follows the global colour.
     property string pickedColor: ""
@@ -46,7 +49,7 @@ Window {
 
     onClosing: Qt.callLater(root.destroy)
 
-    // Cmd+W closes the key window (macOS): like Cancel (Escape, below). Only while this window is the key window: Qt
+    // Cmd+W closes the key window: like Cancel (Escape, below). Only while this window is the key window: Qt
     // also matches it while the browser, its transient parent, has the keyboard.
     Shortcut {
         sequences: [StandardKey.Close]
@@ -141,7 +144,7 @@ Window {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -160,9 +163,10 @@ Window {
                 width: parent.width
                 height: swatches.implicitHeight
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: colourLabel
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
                     text: qsTr("Colour:")
@@ -174,7 +178,7 @@ Window {
                 SwatchRow {
                     id: swatches
                     objectName: "swatches"
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm - Tokens.menuItemPadding
+                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
                     width: parent.width - x
                     accessibleName: qsTr("Folder colour")
                     caption: root.swatchModel.filter(m => m.state === 2).map(m => m.name).join("")
@@ -192,9 +196,10 @@ Window {
                 width: parent.width
                 height: Tokens.toolbarSearchHeight
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: customLabel
+                    width: root.labelColumn
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: Text.AlignRight
                     text: qsTr("Custom:")
@@ -204,7 +209,7 @@ Window {
                 }
 
                 Rectangle {
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: Tokens.filesCustomizeHexWidth
                     height: parent.height
                     radius: Tokens.radiusControl
@@ -260,9 +265,10 @@ Window {
                 width: parent.width
                 height: glyphGrid.height
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    id: symbolLabel
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
                     text: qsTr("Symbol:")
@@ -274,7 +280,7 @@ Window {
                 FocusScope {
                     id: glyphGrid
                     objectName: "glyphGrid"
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: parent.width - x
                     height: grid.height
                     activeFocusOnTab: true
@@ -335,8 +341,6 @@ Window {
                                 height: Tokens.folderIconPickerCell
                                 radius: Tokens.radiusControl
                                 color: cell.chosen ? Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity) : (cellHover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
-                                border.width: glyphGrid.activeFocus && glyphGrid.current === cell.index ? Tokens.controlFocusOutline : 0
-                                border.color: Appearance.focusRingColor
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.name: cell.modelData
                                 Accessible.checked: cell.chosen
@@ -351,6 +355,12 @@ Window {
 
                                 HoverHandler {
                                     id: cellHover
+                                }
+
+                                // The keyboard's place in the grid: the one focus ring, outside the cell (keyboard only).
+                                FocusRing {
+                                    visible: glyphGrid.activeFocus && glyphGrid.current === cell.index
+                                    shapeRadius: cell.radius
                                 }
 
                                 TapHandler {
@@ -373,7 +383,7 @@ Window {
                 height: Tokens.toolbarSearchHeight
 
                 Rectangle {
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                    x: root.labelColumn + Tokens.spacingSm
                     width: parent.width - x
                     height: parent.height
                     radius: Tokens.radiusControl

@@ -77,7 +77,7 @@ TestCase {
     // Grid with a player: Wi-Fi | DND, Bluetooth | Now Playing (2x2 with one transport button), Airplane |, then a slider module.
     readonly property var grid: [
         {x: 0, y: 0, w: 139, h: 63},      // 0 wifi
-        {x: 152, y: 0, w: 139, h: 63},    // 1 dnd
+        {x: 152, y: 0, w: 139, h: 63},    // 1 calm
         {x: 0, y: 76, w: 139, h: 63},     // 2 bluetooth
         {x: 200, y: 120, w: 40, h: 30},   // 3 transport button (inside the 2x2 at x 152, y 76)
         {x: 0, y: 152, w: 139, h: 63},    // 4 airplane

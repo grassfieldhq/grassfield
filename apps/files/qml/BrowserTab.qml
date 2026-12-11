@@ -216,7 +216,7 @@ FocusScope {
         if (root.viewMode === "columns" && root.folder !== null && String(root.url) !== "")
             return;
         const stored = root.app.folderView(target);
-        // A panel keeps its application's view in every folder (macOS); the arrangement is the folder's own, as in Files.
+        // A panel keeps its application's view in every folder; the arrangement is the folder's own, as in Files.
         if (!root.chooser)
             root.viewMode = Nav.viewFor(String(root.url) === "" && !root.restore ? "" : root.viewMode, stored.mode, root.app.viewMode);
         // Recents opens sorted by Date Last Opened, newest first, until arranged otherwise.
@@ -257,7 +257,7 @@ FocusScope {
             root.view.applyPrefs();
     }
 
-    // After going up or back, select the folder we came from (macOS behavior).
+    // After going up or back, select the folder we came from, so the keyboard carries on from there.
     function selectChild(previous: url): void {
         if (root.app.isDirectChild(root.url, previous))
             root.folder.expect(previous, false);
@@ -578,7 +578,7 @@ FocusScope {
         if (urls.length === 0 || root.activeFolder.isApplications)
             return;
         const message = urls.length === 1 ? qsTr("“%1” will be deleted immediately. You can’t undo this action.").arg(DisplayName.text(root.activeFolder.nameAt(root.activeFolder.selectedRows()[0])))
-                                          : qsTr("%1 items will be deleted immediately. You can’t undo this action.").arg(urls.length);
+                                          : qsTr("%n items will be deleted immediately. You can’t undo this action.", "", urls.length);
         root.win.confirm(qsTr("Delete immediately?"), message, qsTr("Delete"), () => root.app.deletePermanently(urls));
     }
 
@@ -708,7 +708,7 @@ FocusScope {
             root.win.showInfo(m.info(-1));
             return;
         }
-        // One window per item, like the macOS file manager (bounded).
+        // One window per item (bounded).
         for (let i = 0; i < Math.min(rows.length, 10); i++)
             root.win.showInfo(m.info(rows[i]));
     }
@@ -726,7 +726,7 @@ FocusScope {
         if (rows.length === 0 || !rows.every(r => m.isDirAt(r)))
             return;
         const info = m.info(rows[0]);
-        root.win.customizeFolders(m.selectedUrls(), rows.length === 1 ? info.name : qsTr("%1 Folders").arg(rows.length), info.iconName);
+        root.win.customizeFolders(m.selectedUrls(), rows.length === 1 ? info.name : qsTr("%n Folders", "", rows.length), info.iconName);
     }
 
     function glance(): void {
@@ -829,7 +829,7 @@ FocusScope {
         // FilesApp refuses a drop on the Applications location with the permission message.
         springTimer.stop();
         root.springOrigin = "";
-        // A panel never moves or copies: an item dropped on it is shown and selected there (macOS).
+        // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
             root.chooser.reveal(urls);
             return;
@@ -939,7 +939,7 @@ FocusScope {
             return;
         }
         switch (event.key) {
-        // Return renames the selected item (macOS, decision F-4); Cmd+O and Cmd+Down open. In a panel, Return is its
+        // Return renames the selected item (decision F-4); Cmd+O and Cmd+Down open. In a panel, Return is its
         // default button.
         case Qt.Key_Return:
         case Qt.Key_Enter:
@@ -981,7 +981,7 @@ FocusScope {
             }
             return;
         }
-        // A panel: "/" or "~" typed in the listing opens Go to Folder with it (macOS panels).
+        // A panel: "/" or "~" typed in the listing opens Go to Folder with it.
         if (root.chooser && !ctrl && (event.text === "/" || event.text === "~")) {
             root.chooser.goToFolder(event.text);
             event.accepted = true;
@@ -1040,7 +1040,7 @@ FocusScope {
                 {id: "deleteNow", text: qsTr("Delete Immediately…"), destructive: true},
                 {separator: true},
                 {id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")},
-                {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")}
+                {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")}
             ];
         }
         if (model.isApplications) {
@@ -1051,7 +1051,7 @@ FocusScope {
                 {id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: root.applicationRemovable()},
                 {separator: true},
                 {id: "info", text: qsTr("Show Card"), shortcut: qsTr("Ctrl+I")},
-                {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")},
+                {id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C")},
                 {id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: false}
             ];
         }
@@ -1101,32 +1101,32 @@ FocusScope {
             items.push({id: "customize", text: qsTr("Customize Folder…"), enabled: root.app.folderStyleUnavailable(model.selectedUrls()) === ""});
         // Finder's order: Rename (Rename N Items… for several), Compress, Duplicate, Make Alias, Glance.
         if (count > 1)
-            items.push({id: "renameItems", text: qsTr("Rename %1 Items…").arg(count), enabled: editable});
+            items.push({id: "renameItems", text: qsTr("Rename %n Items…", "", count), enabled: editable});
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
-        items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %1 Items").arg(count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
+        items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
         items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
-        items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
+        items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
         if (count > 1 && model.writable && !model.isSearch)
-            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%1 Items)").arg(count), shortcut: qsTr("Ctrl+Super+N")});
+            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
         items.push({separator: true});
         // Cut (owner request 2026-11-07, which wins over the Finder here): the items fade until Paste moves them; Esc or a new
         // Copy cancels.
-        items.push({id: "cut", text: count === 1 ? qsTr("Cut “%1”") : qsTr("Cut %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+X"), enabled: editable});
+        items.push({id: "cut", text: count === 1 ? qsTr("Cut “%1”") : qsTr("Cut %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+X"), enabled: editable});
         // Copy as Pathname is Copy's Option alternate, as in the Finder: shown while Alt is held (Edit > Copy as Pathname and
         // Ctrl+Alt+C stay), so that its long label never widens the menu.
-        items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %1 Items").arg(count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
-                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %1 Items as Pathnames").arg(count), name: count === 1 ? name : "",
+        items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
+                    alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %n Items as Pathnames", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
-        // Share…, after Copy where Finder places it (macOS 13 and later; ADR-0045 OC-13): it opens the toolbar Share button's
+        // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
         // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
         if (root.shareMenu(model).length > 0)
             items.push({id: "share", text: qsTr("Share…")});
-        // Colour tags (macOS: a row of colour dots under the edit items).
+        // Colour tags (a row of colour dots under the edit items).
         items.push({separator: true});
         items.push(root.tagRow(model));
         if ((root.chooser && root.searchText !== "") || model.isSearch) {
@@ -1157,8 +1157,8 @@ FocusScope {
         // Paste copies what was copied and moves what was cut; while Alt (Option) is held it is Move Item Here, which moves what
         // was copied (the Finder's Edit menu).
         // "Paste" while the clipboard holds no item, as the Finder.
-        items.push({id: "paste", text: n > 1 ? qsTr("Paste %1 Items").arg(n) : n === 1 ? qsTr("Paste Item") : qsTr("Paste"), shortcut: qsTr("Ctrl+V"), enabled: pastable,
-                    alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %1 Items Here").arg(n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
+        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : qsTr("Paste"), shortcut: qsTr("Ctrl+V"), enabled: pastable,
+                    alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %n Items Here", "", n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
         items.push({separator: true});
         items.push(root.viewSubmenu());
         items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
@@ -1213,7 +1213,7 @@ FocusScope {
     }
 
     // The Share menu of the selection (the toolbar's Share button, and the item menu's Share…; ADR-0045 OC-13,
-    // ShareLogic.js): "Send with LocalSend…" first, where macOS puts its nearby-device sharing, when LocalSend is installed
+    // ShareLogic.js): "Send with LocalSend…" first, the nearby-device way, when LocalSend is installed
     // (looked up now: installed or removed while Files runs counts), enabled for local files and folders only.
     function shareMenu(model: var): var {
         const urls = model ? model.selectedUrls() : [];
@@ -1221,7 +1221,7 @@ FocusScope {
         return ShareLogic.menuItems(root.app.localSendAvailable(), ShareLogic.canSend(urls, where), qsTr("Send with LocalSend…"), root.app.devSession);
     }
 
-    // Share… (macOS 13 and later): the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
+    // Share…: the Share menu opens where the item menu was (the menu layer keeps that anchor: the pointer,
     // or the focused row or the Action button), with a row selected when that menu was opened from the keyboard.
     function openShareMenu(model: var): void {
         const items = root.shareMenu(model);
@@ -1261,7 +1261,7 @@ FocusScope {
             const rows = model.selectedRows();
             const name = rows.length > 0 ? DisplayName.text(model.nameAt(rows[0])) : "";
             if (rows.length > 0)
-                items.push({id: "glance", text: rows.length === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %1 Items").arg(rows.length), name: rows.length === 1 ? name : "", shortcut: qsTr("Space")});
+                items.push({id: "glance", text: rows.length === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", rows.length), name: rows.length === 1 ? name : "", shortcut: qsTr("Space")});
             if ((root.chooser && root.searchText !== "") || model.isSearch)
                 items.push({id: "enclosing", text: qsTr("Show in Enclosing Folder")});
             if (items.length > 0)

@@ -3,7 +3,6 @@ import QtTest
 import "../../shell/dock/Geometry.js" as Geometry
 import "../../shell/dock/Indicators.js" as Indicators
 import "../../shell/dock/DockModel.js" as DockModel
-import "../../shell/dock/Magnify.js" as Magnify
 import "../../shell/dock/AutoHide.js" as AutoHide
 
 TestCase {
@@ -123,7 +122,7 @@ TestCase {
     }
 
     function test_hitRectIsTheStripWhileAwayAndTheShelfOtherwise() {
-        const base = {revealed: false, dragging: false, pointerActive: false, shelfMain0: 300, shelfLength: 400, thickness: 68, margin: 6, overhang: 29, room: 44, zone: 2};
+        const base = {revealed: false, dragging: false, pointerActive: false, shelfMain0: 300, shelfLength: 400, thickness: 68, margin: 6, room: 44, zone: 2};
         const strip = Geometry.hitRect("bottom", 1000, 200, base);
         compare(strip.w, 1000);
         compare(strip.h, 2);
@@ -140,50 +139,24 @@ TestCase {
         compare(shelf.h, 400);
         compare(shelf.w, 68 + 6);
         const hover = Geometry.hitRect("left", 200, 1000, Object.assign({}, idle, {pointerActive: true}));
-        compare(hover.w, 68 + 6 + 29 + 44);
+        compare(hover.w, 68 + 6 + 44);
         const drag = Geometry.hitRect("left", 200, 1000, Object.assign({}, idle, {dragging: true}));
         compare(drag.w, 200);
     }
 
-    // The whole drawn icon takes the pointer (owner report 2026-10-25): the tile stays iconSize + indicator across, the icon grows
-    // beyond it, and the hit box joins both. Tile boxes as Dock.qml sets them (bottom: iconPx x tileCross; side: tileCross x iconPx).
-    function test_hitBoxCoversTheWholeMagnifiedIcon() {
+    // No magnification (R-4.2.1): the icon is drawn at the tile size inside the tile, so the tile's box is what takes the pointer,
+    // and the helpers that grew it are gone. Tile boxes as Dock.qml sets them (bottom: iconSize x cross; side: cross x iconSize).
+    function test_theIconStaysInsideItsTile() {
         const area = base.indicatorSize + base.spacing;
         const cross = base.iconSize + area;
-        const eps = 1e-9;
-        for (const scale of [1, 1.6, 2.5]) {
-            const px = base.iconSize * scale;
-            // Bottom: the icon grows up (negative y in the tile); the tile's own box (dot area below) stays part of it.
-            let b = Geometry.hitBox("bottom", base.iconSize, px, area, px, cross);
-            let o = Geometry.iconOrigin("bottom", base.iconSize, px, area);
-            verify(b.x <= o.x + eps && b.y <= o.y + eps && b.x + b.w >= o.x + px - eps && b.y + b.h >= o.y + px - eps, "bottom " + scale);
-            compare(b.x, 0);
-            compare(b.w, px);
-            compare(b.y, Math.min(0, base.iconSize - px));
-            compare(b.y + b.h, cross);
-            // Left: the icon grows to the right, beyond the tile.
-            b = Geometry.hitBox("left", base.iconSize, px, area, cross, px);
-            o = Geometry.iconOrigin("left", base.iconSize, px, area);
-            verify(b.x <= o.x + eps && b.y <= o.y + eps && b.x + b.w >= o.x + px - eps && b.y + b.h >= o.y + px - eps, "left " + scale);
-            compare(b.x, 0);
-            compare(b.y, 0);
-            compare(b.h, px);
-            compare(b.w, Math.max(cross, area + px));
-            // Right: the icon grows to the left.
-            b = Geometry.hitBox("right", base.iconSize, px, area, cross, px);
-            o = Geometry.iconOrigin("right", base.iconSize, px, area);
-            verify(b.x <= o.x + eps && b.y <= o.y + eps && b.x + b.w >= o.x + px - eps && b.y + b.h >= o.y + px - eps, "right " + scale);
-            compare(b.x, Math.min(0, base.iconSize - px));
-            compare(b.x + b.w, cross);
-            compare(b.h, px);
+        for (const edge of Geometry.EDGES) {
+            const o = Geometry.iconOrigin(edge, area);
+            const tileW = Geometry.isVertical(edge) ? cross : base.iconSize;
+            const tileH = Geometry.isVertical(edge) ? base.iconSize : cross;
+            verify(o.x >= 0 && o.y >= 0 && o.x + base.iconSize <= tileW && o.y + base.iconSize <= tileH, edge + " " + JSON.stringify(o));
         }
-        // Unmagnified, the hit box is the tile: nothing grows.
-        const t = Geometry.hitBox("bottom", base.iconSize, base.iconSize, area, base.iconSize, cross);
-        compare(t.y, 0);
-        compare(t.h, cross);
-        // The share of the icon that the tile alone covered (the dead part): 1 - 1/scale.
-        const dead = Geometry.hitBox("bottom", base.iconSize, base.iconSize * 2.5, area, base.iconSize * 2.5, cross);
-        fuzzyCompare(-dead.y / (base.iconSize * 2.5), 0.6, 1e-9);
+        for (const gone of ["hitBox", "grownHitBox", "grownIconOrigin", "scaleOrigin", "magnifiedShelf", "fitSizeMagnified", "widestShelf"])
+            compare(Geometry[gone], undefined, gone + " is gone with the magnification");
     }
 
     // Where hit boxes share a point the tile drawn on top owns it (higher z, equal z the later tile); touching boxes share none.
@@ -209,16 +182,10 @@ TestCase {
     function test_iconAndLineSitOnOppositeSidesOfTheTile() {
         const area = 0;
         // The icon is at the tile's origin on the outward side of the line.
-        compare(Geometry.iconOrigin("bottom", 48, 48, area).y, 0);
-        compare(Geometry.iconOrigin("left", 48, 48, area).x, area);
-        compare(Geometry.iconOrigin("right", 48, 48, area).x, 0);
-        // A larger icon grows away from the screen edge, its edge-side stays put.
-        const bottom = Geometry.iconOrigin("bottom", 48, 72, area);
-        compare(bottom.y + 72, 48);
-        const right = Geometry.iconOrigin("right", 48, 72, area);
-        compare(right.x + 72, 48);
-        const left = Geometry.iconOrigin("left", 48, 72, area);
-        compare(left.x, area);
+        compare(Geometry.iconOrigin("bottom", area).y, 0);
+        compare(Geometry.iconOrigin("left", area).x, area);
+        compare(Geometry.iconOrigin("right", area).x, 0);
+        compare(Geometry.iconOrigin("left", 12).x, 12, "beside the line on a left Dock");
         // The line is on the screen-edge side, in the padding (cahier des charges R-4.2.4; the dot it replaced, Geometry.dotOrigin, is
         // gone): its middle dock.indicatorGap + half the thick line from the icon, 6 from the edge of a 10-pt padding.
         const middle = Indicators.across(2, 4);
@@ -231,27 +198,27 @@ TestCase {
     function test_tooltipIsOnTheOutwardSideOfTheIcon() {
         const area = 0;
         // Bottom: above the icon, centred (the formula the Dock always used).
-        const b = Geometry.tooltipOrigin("bottom", 48, 56, 48, 48, area, 8, 100, 30);
+        const b = Geometry.tooltipOrigin("bottom", 48, 56, 48, area, 8, 100, 30);
         compare(b.x, -26);
         compare(b.y, 56 - area - 48 - 8 - 30);
         // With the shelf padding the tail tip is `gap` beyond the shelf edge, not beside the icon (audit 2026-10-25: it sat
         // 1.5 inside the shelf): shelf edge = icon top - padding.
         const shelfTop = 56 - 48 - 10;
-        compare(Geometry.tooltipOrigin("bottom", 48, 56, 48, 48, area, 8, 100, 30, 10).y + 30, shelfTop - 8);
+        compare(Geometry.tooltipOrigin("bottom", 48, 56, 48, area, 8, 100, 30, 10).y + 30, shelfTop - 8);
         // Left: right of the icon, vertically centred on the tile; right: left of it.
-        const l = Geometry.tooltipOrigin("left", 56, 48, 48, 48, area, 8, 100, 30);
+        const l = Geometry.tooltipOrigin("left", 56, 48, 48, area, 8, 100, 30);
         compare(l.x, area + 48 + 8);
         compare(l.y, 9);
         verify(l.x > area + 48);
-        const r = Geometry.tooltipOrigin("right", 56, 48, 48, 48, area, 8, 100, 30);
+        const r = Geometry.tooltipOrigin("right", 56, 48, 48, area, 8, 100, 30);
         compare(r.x, 48 - 48 - 8 - 100);
         compare(r.y, 9);
         compare(Geometry.tooltipTailSide("left"), "left");
         compare(Geometry.tooltipTailSide("right"), "right");
         compare(Geometry.tooltipTailSide("bottom"), "bottom");
-        // A magnified icon pushes the label out with it.
-        verify(Geometry.tooltipOrigin("left", 56, 72, 48, 72, area, 8, 100, 30).x > l.x);
-        verify(Geometry.tooltipOrigin("right", 56, 72, 48, 72, area, 8, 100, 30).x < r.x);
+        // The shelf padding pushes a side label out by as much.
+        compare(Geometry.tooltipOrigin("left", 56, 48, 48, area, 8, 100, 30, 10).x, l.x + 10);
+        compare(Geometry.tooltipOrigin("right", 56, 48, 48, area, 8, 100, 30, 10).x, r.x - 10);
     }
 
     function test_iconInsideTheShelfIsTheMinimizeTarget() {
@@ -263,7 +230,7 @@ TestCase {
             const w = Geometry.isVertical(edge) ? 300 : 1000;
             const h = Geometry.isVertical(edge) ? 1000 : 300;
             const shelf = Geometry.shelfRect(edge, w, h, 400, thick, 6, 0);
-            const icon = Geometry.iconOrigin(edge, 48, 48, area);
+            const icon = Geometry.iconOrigin(edge, area);
             // The tile row starts `padding` into the shelf and the tile is 150 px along the main axis from there.
             const main = 150;
             const x = shelf.x + base.padding + (Geometry.isVertical(edge) ? 0 : main) + icon.x;
@@ -312,7 +279,7 @@ TestCase {
         compare(Geometry.windowOrigin("left", 1920, 1080, 300, 1044).x, 0);
         compare(Geometry.windowOrigin("left", 1920, 1080, 300, 1044).y, 36);
         compare(Geometry.windowOrigin("right", 1920, 1080, 300, 1044).x, 1620);
-        compare(Geometry.depth(76, 6, 29, 168), 279);
+        compare(Geometry.depth(76, 6, 168), 250);
         // The label beside a side Dock needs its width, above a bottom Dock its height; the drag room is the floor.
         compare(Geometry.room("bottom", 36, 240, 168), 168);
         compare(Geometry.room("left", 36, 240, 168), 240);
@@ -331,19 +298,15 @@ TestCase {
         compare(hidden.left + hidden.right + hidden.bottom, 0);
     }
 
-    // Magnify.js is axis free: a column of tiles with the pointer at the same distance along it scales like a row.
-    function test_magnificationAlongAColumnIsTheSameCurve() {
-        const widths = [48, 48, 5, 48, 48, 48];
-        const flags = [false, false, true, false, false, false];
-        const centers = Magnify.centersFor(widths, 4, 100);
-        const along = Magnify.slotScales(centers, widths, 4, flags, centers[3] + 5, 52, 1.6, 3);
-        const row = Geometry.mainOf("bottom", centers[3] + 5, 777);
-        const col = Geometry.mainOf("left", 777, centers[3] + 5);
-        compare(row, col);
-        const again = Magnify.slotScales(centers, widths, 4, flags, col, 52, 1.6, 3);
-        compare(JSON.stringify(again), JSON.stringify(along));
-        verify(along[3] > along[4] && along[4] > along[5], JSON.stringify(along));
-        compare(Magnify.slotScales(centers, widths, 4, flags, 6000, 52, 1.6, 3)[0], 1);
+    // The layout along the Dock (moved from the retired Magnify.js): centres one after the other, the total length with the gaps.
+    function test_centersAndTotalWidth() {
+        compare(JSON.stringify(Geometry.centersFor([48, 48, 5, 48], 4, 100)), JSON.stringify([124, 176, 206.5, 237]));
+        compare(Geometry.centersFor([], 4, 100).length, 0);
+        compare(Geometry.totalWidth([48, 48, 48], 4), 152);
+        compare(Geometry.totalWidth([], 4), 0);
+        compare(Geometry.totalWidth([10], 4), 10);
+        // axis free: a column of tiles is laid out like a row, only the pointer coordinate changes
+        compare(Geometry.mainOf("bottom", 237, 777), Geometry.mainOf("left", 777, 237));
     }
 
     // ---- resize by dragging the separator ----
@@ -458,7 +421,7 @@ TestCase {
     }
 
     // The owner's report (2026-11-22, 3 displays): the Dock, its auto-hide and its glass were on one display only. With
-    // dock.allDisplays (default) every output shows a Dock; off, only the one that has it (macOS).
+    // dock.allDisplays (default) every output shows a Dock; off, only the one that has it.
     function test_hasDockOnEveryOutputWithAllDisplays() {
         verify(Geometry.hasDock(true, false, "DP-1"));
         verify(Geometry.hasDock(true, true, "eDP-1"));
@@ -597,158 +560,6 @@ TestCase {
         const size = Geometry.fitSize(96, 30, 2, 9, 4, 10, 1908, 16);
         verify(30 * size + 18 + 31 * 4 + 20 <= 1908);
         verify(size >= 50);
-    }
-
-    // ---- the magnified Dock stays inside the output (post-merge review: 1990 px on 1920 at 1.6) ----
-
-    function kindsOf(tiles, seps) {
-        const out = [];
-        for (let i = 0; i < tiles; i++)
-            out.push(false);
-        for (let i = 0; i < seps; i++)
-            out.splice(Math.floor((i + 1) * tiles / (seps + 1)), 0, true);
-        return out;
-    }
-
-    function magOptions(maxScale) {
-        return {separatorWidth: 9, spacing: 4, padding: 10, maxScale: maxScale, radius: 3};
-    }
-
-    // The slack is for the rounding of the magnified worst case only: with magnification off a shelf that fits exactly stays at the
-    // size asked for (the review: 472 configurations lost a pixel to a slack that has no reason to be there).
-    function test_noSlackWithoutMagnification() {
-        for (const tiles of [3, 7, 12]) {
-            const kinds = kindsOf(tiles, 1);
-            const o = Object.assign(magOptions(1), {slack: 2});
-            const exact = Geometry.magnifiedShelf(96, kinds, o);
-            compare(Geometry.fitSizeMagnified(96, kinds, exact, 16, o), 96, tiles + " tiles in exactly their width");
-            compare(Geometry.fitSizeMagnified(96, kinds, exact, 16, Object.assign(magOptions(1), {slack: 0})), 96);
-            // one pixel less still shrinks, by one size step
-            verify(Geometry.fitSizeMagnified(96, kinds, exact - 1, 16, o) < 96);
-            // magnified, the slack stays: a shelf that would fit to the pixel keeps 2 px free
-            const m = Object.assign(magOptions(1.6), {slack: 2});
-            const widest = Geometry.magnifiedShelf(96, kinds, m);
-            verify(Geometry.fitSizeMagnified(96, kinds, widest + 1, 16, m) < 96, tiles + " tiles magnified");
-        }
-    }
-
-    function test_magnifiedShelfGrowsWithMagnification() {
-        const kinds = kindsOf(31, 1);
-        const rest = Geometry.magnifiedShelf(48, kinds, magOptions(1));
-        compare(rest, 31 * 48 + 9 + 31 * 4 + 20);
-        const m16 = Geometry.magnifiedShelf(48, kinds, magOptions(1.6));
-        const m20 = Geometry.magnifiedShelf(48, kinds, magOptions(2.0));
-        verify(m16 > rest + 30, "1.6 grows the shelf: " + m16 + " vs " + rest);
-        verify(m20 > m16, "2.0 grows it more: " + m20);
-        // the growth is about (m - 1) x radius x size, as the spec says for the budget
-        verify(Math.abs((m16 - rest) - 0.6 * 3 * 48) < 0.25 * 0.6 * 3 * 48, "growth " + (m16 - rest));
-    }
-
-    function test_fitSizeMagnifiedKeepsTheMagnifiedShelfInsideTheRoom() {
-        for (const m of [1, 1.6, 2.5]) {
-            for (const tiles of [10, 31, 55]) {
-                for (const requested of [48, 96]) {
-                    for (const room of [1280, 1920, 2560]) {
-                        const kinds = kindsOf(tiles, 1);
-                        const size = Geometry.fitSizeMagnified(requested, kinds, room - 12, 16, magOptions(m));
-                        verify(size <= requested && size >= Math.min(requested, 16));
-                        if (size > 16 && size < requested) {
-                            const shelf = Geometry.magnifiedShelf(size, kinds, magOptions(m));
-                            verify(shelf <= room - 12, "m " + m + ", " + tiles + " tiles, " + requested + " px, room " + room + ": size " + size + " shelf " + shelf);
-                            // and it is the largest: one more would not fit
-                            verify(Geometry.magnifiedShelf(size + 1, kinds, magOptions(m)) > room - 12, "not the largest: " + size);
-                        }
-                        if (size === requested)
-                            verify(Geometry.magnifiedShelf(size, kinds, magOptions(m)) <= room - 12 || size <= 16);
-                    }
-                }
-            }
-        }
-    }
-
-    function test_fitSizeMagnifiedWithoutMagnificationIsFitSize() {
-        for (const tiles of [10, 31, 45]) {
-            const kinds = kindsOf(tiles, 1);
-            compare(Geometry.fitSizeMagnified(96, kinds, 1908, 16, magOptions(1)), Geometry.fitSize(96, tiles, 1, 9, 4, 10, 1908, 16));
-        }
-    }
-
-    function test_nestedFullDockMagnifiedFits() {
-        // 31 icons and a separator on 1920 px, magnification 1.6 (the review's case)
-        const kinds = kindsOf(31, 1);
-        const size = Geometry.fitSizeMagnified(64, kinds, 1908, 16, magOptions(1.6));
-        verify(size < 64);
-        verify(Geometry.magnifiedShelf(64, kinds, magOptions(1.6)) > 1908, "the request alone would overflow");
-        verify(Geometry.magnifiedShelf(size, kinds, magOptions(1.6)) <= 1908);
-    }
-
-    // The widest the shelf gets, found by brute force (the pointer at every px, Magnify.slotScales as the Dock does), against the
-    // size fitSizeMagnified chose: never over the room (the review found 19 of 19,200 configurations over by up to 4.64 px).
-    function bruteWidest(size, kinds, o) {
-        const widths = kinds.map(k => k ? o.separatorWidth : size);
-        const total = Magnify.totalWidth(widths, o.spacing);
-        const pitch = size + o.spacing;
-        const reach = o.radius * pitch;
-        const centers = Magnify.centersFor(widths, o.spacing, reach);
-        let worst = total + 2 * o.padding;
-        for (let p = 0; p <= total + 2 * reach; p += 1) {
-            const sc = Magnify.slotScales(centers, widths, o.spacing, kinds, p, pitch, o.maxScale, o.radius);
-            const w = Magnify.totalWidth(widths.map((x, i) => x * sc[i]), o.spacing) + 2 * o.padding;
-            if (w > worst)
-                worst = w;
-        }
-        return worst;
-    }
-
-    function test_noConfigurationExceedsTheRoomByBruteForce() {
-        let checked = 0;
-        for (const m of [1.2, 1.6, 2.0, 2.5]) {
-            for (const tiles of [12, 29, 40]) {
-                for (const room of [1280, 1920]) {
-                    const kinds = kindsOf(tiles, 1);
-                    const available = room - 12;
-                    const size = Geometry.fitSizeMagnified(96, kinds, available, 16, magOptions(m));
-                    if (size <= 16)
-                        continue;
-                    const widest = bruteWidest(size, kinds, magOptions(m));
-                    verify(widest <= available, "m " + m + ", " + tiles + " tiles, room " + room + ": size " + size + " widest " + widest + " over " + (widest - available));
-                    checked++;
-                }
-            }
-        }
-        verify(checked >= 10);
-    }
-
-    // The exact worst case (no fixed slack): side Docks and small outputs had configurations over the room by up to 1.98 px with a
-    // half-tile sampling, and 2 px of slack made 7,212 Docks shrink for nothing. Against a brute force at 1 px: never over the room,
-    // and the size chosen is the largest within 1 px of the room (no shrink for nothing).
-    function test_theWorstCaseIsExact() {
-        let checked = 0;
-        for (const m of [1.2, 1.6, 2.0, 2.5]) {
-            for (const tiles of [2, 3, 6, 9]) {
-                for (const seps of [0, 1]) {
-                    for (const available of [564, 720, 1000]) {
-                        const kinds = kindsOf(tiles, seps);
-                        const o = Object.assign(magOptions(m), {slack: 0.25});
-                        const size = Geometry.fitSizeMagnified(96, kinds, available, 16, o);
-                        if (size <= 16)
-                            continue;
-                        const widest = bruteWidest(size, kinds, magOptions(m));
-                        verify(widest <= available, "m " + m + ", " + tiles + " tiles + " + seps + " separators, room " + available + ": size " + size + " widest " + widest);
-                        if (size < 96)
-                            verify(bruteWidest(size + 1, kinds, magOptions(m)) > available - 1, "shrunk for nothing: size " + size + " in " + available + ", the next size has " + bruteWidest(size + 1, kinds, magOptions(m)));
-                        checked++;
-                    }
-                }
-            }
-        }
-        verify(checked >= 40, "checked " + checked);
-        // the reviewers' cases: 3 tiles + 1 separator at 2.5 in 720 px, at 2 in 564 px
-        for (const c of [{m: 2.5, room: 720}, {m: 2, room: 564}]) {
-            const kinds = kindsOf(3, 1);
-            const size = Geometry.fitSizeMagnified(96, kinds, c.room, 16, Object.assign(magOptions(c.m), {slack: 0.25}));
-            verify(bruteWidest(size, kinds, magOptions(c.m)) <= c.room, "m " + c.m + " room " + c.room + " size " + size);
-        }
     }
 
     // Startup: the Dock window stays unmapped until the settings, the apps and the Dock's output are final, so it is drawn once.

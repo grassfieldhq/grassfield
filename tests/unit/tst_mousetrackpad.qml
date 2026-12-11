@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/settings/qml/MouseTrackpad.js" as MT
 import "../../apps/settings/qml" as SettingsQml
 
@@ -160,7 +161,7 @@ TestCase {
 
     function test_trackingStops() {
         compare(MT.TRACKING.length, 10);
-        // The session's 0 is the fourth stop, as macOS's default.
+        // The session's 0 is the fourth stop, the default.
         compare(MT.TRACKING[MT.trackingIndex(0)], 0);
         compare(MT.trackingIndex(0), 3);
         compare(MT.trackingIndex(-1), 0);
@@ -244,7 +245,6 @@ TestCase {
             SettingsQml.GestureRow {
                 id: first
                 title: "Tracking speed"
-                rowHeight: 50
                 gesture: "tracking"
                 onShowing: (g, on) => parent.shown.push([g, on])
             }
@@ -266,16 +266,17 @@ TestCase {
 
     function test_gestureRows() {
         const host = createTemporaryObject(rowHost, testCase);
-        // The first row has no separator above it; the others one each (macOS 27 pitches 50, 37 + 1, 52 + 1).
-        compare(host.first.height, 50);
-        compare(host.second.height, 38);
-        compare(host.third.height, 53);
+        // Settings' one row (UI audit 2026-12-09, 5.10): a row of one line settings.rowHeight, one with a line under its title the
+        // taller step; the first row has no separator above it, the others one each.
+        compare(host.first.height, Tokens.settingsRowHeight);
+        compare(host.second.height, Tokens.settingsRowHeight + 1);
+        verify(host.third.height >= Tokens.settingsRowHeightTall + 1);
         verify(host.first.first && !host.first.last);
         verify(host.third.last);
         // The pointer over a row shows its gesture; moving to the next hands over.
-        mouseMove(host, 100, 60);
+        mouseMove(host, 100, host.second.y + host.second.height / 2);
         tryCompare(host.second, "active", true);
-        mouseMove(host, 100, 120);
+        mouseMove(host, 100, host.third.y + host.third.height / 2);
         tryCompare(host.third, "active", true);
         verify(!host.second.active);
         // The leave and the enter may come in either order.

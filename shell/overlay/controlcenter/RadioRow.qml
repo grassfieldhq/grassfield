@@ -23,17 +23,24 @@ NavItem {
     property real inset: 0
     // A 1x1 tile: the disk alone, centred; the name and the state are in the tooltip and the accessible name.
     property bool compact: false
+    // A switch (role CheckBox, its state checked) or, false, a button that opens its detail (Appearance: role Button, never
+    // checked; the UI audit of 2026-12-09, 5.4, R-8.3).
+    property bool switches: true
 
     signal toggled
     signal expandToggled
 
     // The pointer is over the row (its tooltip shows on a 1x1 tile).
     readonly property bool pointerOver: hover.hovered
+    // The pointer over the disk (the 1x1 tile is all disk), or over the name and state, which toggle or open the detail: each
+    // shows the shared hover (the UI audit of 2026-12-09, 5.4: nothing answered the pointer).
+    readonly property bool diskHovered: diskArea.containsMouse || (root.compact && compactArea.containsMouse)
+    readonly property bool labelHovered: labelArea.containsMouse
 
     width: parent ? parent.width : implicitWidth
     height: Tokens.panelCcIconButton
-    checkable: true
-    checked: on
+    checkable: root.switches
+    checked: root.switches && on
     accessibleName: subtitle !== "" ? title + ", " + subtitle : title
     ringRadius: Math.min(Tokens.quicksettingsRadiusTile, height / 2)
     visible: available
@@ -69,15 +76,27 @@ NavItem {
         Behavior on color {
             ColorAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
         // Pressed: the shared pressed fill over the disk.
+        // Hover and press: the shared fills over the disk, the hover fading in motion.fast.
         Rectangle {
+            objectName: "diskHover"
             anchors.fill: parent
             radius: width / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-            visible: diskArea.pressed
+            color: Appearance.withAlpha(Appearance.colors.hover, diskArea.pressed || compactArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+            opacity: root.diskHovered || diskArea.pressed || compactArea.pressed ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
         }
 
         Icon {
@@ -91,6 +110,7 @@ NavItem {
             id: diskArea
             anchors.fill: parent
             enabled: root.available
+            hoverEnabled: true
             cursorShape: Qt.ArrowCursor
             onClicked: root.toggled()
         }
@@ -98,9 +118,11 @@ NavItem {
 
     // A 1x1 tile: the whole tile toggles (the disk is its only content).
     MouseArea {
+        id: compactArea
         anchors.fill: parent
         visible: root.compact
         enabled: root.available
+        hoverEnabled: true
         cursorShape: Qt.ArrowCursor
         onClicked: root.toggled()
     }
@@ -163,8 +185,10 @@ NavItem {
         }
 
         MouseArea {
+            id: labelArea
             anchors.fill: parent
             enabled: root.available
+            hoverEnabled: true
             cursorShape: Qt.ArrowCursor
             onClicked: root.expandable ? root.expandToggled() : root.toggled()
         }

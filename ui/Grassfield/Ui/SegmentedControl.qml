@@ -4,7 +4,7 @@ import QtQuick.Effects
 import QtQuick.Templates as T
 
 // Segmented choice of 2-4 options (QtQuick.Templates Control + one AbstractButton per segment): a light track with the
-// selected segment as a raised pill and ordinary text (macOS 27; the accent marks selection in lists and menus only). model: [{id, text}];
+// selected segment as a raised pill and ordinary text (the accent marks selection in lists and menus only). model: [{id, text}];
 // value is the selected id (the host owns it: the control only reports `picked(id)`); Left/Right/Up/Down step through the
 // segments. Each segment is a RadioButton for assistive technology.
 T.Control {
@@ -13,10 +13,10 @@ T.Control {
     property var model: []
     property string value: ""
     property string accessibleName: ""
-    // The segments share the control's width equally (macOS 27 Battery's Last 24 Hours / Last 10 Days).
+    // The segments share the control's width equally (Battery's Last 24 Hours / Last 10 Days).
     property bool fill: false
     // The selected segment in the selection colour with its text colour, filling its place, instead of the raised pill, and a
-    // hairline between two unselected segments (macOS 27 Battery, Sound, Trackpad).
+    // hairline between two unselected segments (Battery, Sound, Trackpad).
     property bool prominent: false
 
     // The accent only while the window looks key, inside an app window (Appearance.accentShown, UI audit 2026-11-05 U17).
@@ -73,8 +73,8 @@ T.Control {
         border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-        // One selection pill that slides to the chosen segment (macOS 27; UI audit 2026-11-05 LOW: it jumped from segment to
-        // segment), raised by the switch knob's soft shadow. Prominent (macOS 27 tabs): it fills the segment's whole place, with
+        // One selection pill that slides to the chosen segment (UI audit 2026-11-05 LOW: it jumped from segment to
+        // segment), raised by the switch knob's soft shadow. Prominent (tabs): it fills the segment's whole place, with
         // the track's corners, in the selection colour. It slides only when the choice changes, not while the row lays out.
         Rectangle {
             id: pill
@@ -169,7 +169,7 @@ T.Control {
                         visible: !segment.selected && root.enabled && (segment.hovered || segment.down)
                     }
 
-                    // Prominent: a hairline between two unselected segments (macOS 27 tabs).
+                    // Prominent: a hairline between two unselected segments (tabs).
                     Rectangle {
                         visible: root.prominent && segment.index > 0 && !segment.selected && segment.index - 1 !== root.currentIndex
                         y: Math.round((parent.height - height) / 2)
@@ -179,11 +179,29 @@ T.Control {
                     }
                 }
 
+                // In fill mode the segments share the control's width: a label longer than its segment ends in an ellipsis
+                // (it never runs onto the next segment) and the whole text shows in a tooltip (R-8.5); its accessible name is whole.
+                leftPadding: root.fill ? Tokens.spacingSm : 0
+                rightPadding: root.fill ? Tokens.spacingSm : 0
+
+                Tooltip {
+                    id: tip
+                    readonly property Item host: segment.Window.contentItem ? segment.Window.contentItem : segment
+                    readonly property point place: tip.shown ? segment.mapToItem(tip.host, segment.width / 2, segment.height + Tokens.spacingXs) : Qt.point(0, 0)
+                    parent: tip.host
+                    z: Number.MAX_SAFE_INTEGER
+                    x: Math.max(0, Math.min(tip.host.width - tip.width, tip.place.x - tip.width / 2))
+                    y: tip.place.y
+                    text: segment.text
+                    shown: label.truncated && segment.hovered && !segment.down && segment.visible
+                }
+
                 contentItem: Text {
                     id: label
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
                     text: segment.text
                     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
                     color: segment.selected && root.prominent && root.keyLook ? Appearance.colors.selectionText : Appearance.colors.text

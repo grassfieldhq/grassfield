@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Login Items > +: choose an application to open at login (macOS: an Open panel on /Applications). The applications are the
+// Login Items > +: choose an application to open at login. The applications are the
 // desktop entries of the XDG applications folders (General.applications); the field filters them by name. Add (or Return,
 // or a double-click) hands the choice back (`chosen`); Cancel and Escape change nothing.
 Sheet {
@@ -101,7 +101,7 @@ Sheet {
                         Rectangle {
                             anchors.fill: parent
                             visible: entry.selected
-                            radius: Tokens.settingsNavTileRadius
+                            radius: Tokens.radiusHighlight
                             color: Appearance.colors.selection
                         }
                         AppIcon {
@@ -109,12 +109,11 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             icon: entry.modelData.icon
                         }
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.settingsNavLabelInset - Tokens.spacingXs
                             width: parent.width - x - Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: entry.modelData.name
                             color: entry.selected ? Appearance.colors.selectionText : Appearance.colors.text
                             font.family: Appearance.fontFamily

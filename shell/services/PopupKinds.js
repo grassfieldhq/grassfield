@@ -6,7 +6,7 @@
 
 const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "input",
-    "emoji"];
+    "emoji", "barnav"];
 
 function known(kind) {
     return kinds.indexOf(kind) >= 0;
@@ -33,6 +33,17 @@ function holdsKeyboard(open, kind, loaderFailed) {
     return open === true && known(kind) && loaderFailed !== true;
 }
 
+// The panels of the Overlay: each leaves by its own PanelMotion (shell/platform/PanelMotion.qml; lot D), held by the Overlay
+// while its presence lasts. tests/unit/tst_popupkinds.qml holds this list to the Overlay's.
+const panels = ["controlcenter", "nowplaying", "ongoing", "emoji"];
+
+// Whether a closed popup of `kind` leaves by the Overlay's fade of motion.fast on the standard curve (docs/design-system.md
+// section 8, "Menus: instant; 120 ms fade out"): every kind the Overlay draws but the panels (their own exit) and the bar's
+// keyboard mode (`barnav`: nothing drawn). Popups keeps its kind and payload through the fade (leavingKind).
+function fadesOut(kind) {
+    return known(kind) && kind !== "barnav" && panels.indexOf(kind) < 0;
+}
+
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
 const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker"];
@@ -45,22 +56,22 @@ function noticeSymbol(symbol) {
 }
 
 // The corner of the Overlay's blur region behind a popup of `kind` (ADR-0039 step 4, G2): a dialog's own (`dialogCorner`,
-// radius.alert or radius.sheet, read from the loaded Dialog; a menu's while it is not loaded), Now Playing's tile, the Emoji &
-// Symbols popover's (radius.popover, the popovers' role: ADR-0045 OC-3, ADR-0039 rule 2), a Dock stack's Mist panel's
-// (radius.panel: cahier des charges R-4.2.3, R-4.5.1; shell/overlay/StackPopup.qml), a menu's for the rest.
+// radius.alert or radius.sheet, read from the loaded Dialog; a menu's while it is not loaded), the popovers' (radius.popover,
+// the popovers' role: Now Playing and In Progress on Grassfield.Ui's Popover, docs/design-system.md section 12.10, In
+// Progress's tail a region of its own beside it in the Overlay; the Emoji & Symbols
+// popover, ADR-0045 OC-3, ADR-0039 rule 2), a Dock stack's Mist panel's (radius.panel: cahier des charges R-4.2.3, R-4.5.1;
+// shell/overlay/StackPopup.qml), a menu's for the rest.
 function blurCorner(kind, dialogCorner, tokens) {
     if (dialogs.indexOf(kind) >= 0 && typeof dialogCorner === "number")
         return dialogCorner;
-    if (kind === "nowplaying")
-        return tokens.quicksettingsRadiusTile;
-    if (kind === "emoji")
+    if (kind === "nowplaying" || kind === "ongoing" || kind === "emoji")
         return tokens.radiusPopover;
     if (kind === "dockstack")
         return tokens.radiusPanel;
     return tokens.radiusMenu;
 }
 
-// Log Out, Restart and Shut Down confirm with macOS's countdown (ADR-0040 ID-21): left alone, the confirmation proceeds by
+// Log Out, Restart and Shut Down confirm with a countdown (ADR-0040 ID-21): left alone, the confirmation proceeds by
 // itself after session.exitCountdownSeconds. The other confirmations (Force Quit, Empty Trash) never act without a click.
 const countdowns = ["logout", "restart", "shutdown"];
 
@@ -68,17 +79,17 @@ function countsDown(action) {
     return countdowns.indexOf(action) >= 0;
 }
 
-// The sentence of a confirmation that counts down, `seconds` left; one and many are separate strings (docs/specs/i18n.md: no
-// numerus forms). "" for an action that does not count down.
+// The sentence of a confirmation that counts down, `seconds` left: English's one second is its own string, the others a %n
+// plural (docs/specs/i18n.md). "" for an action that does not count down.
 function countdownMessage(action, seconds) {
     const one = seconds === 1;
     switch (action) {
     case "logout":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, you will be logged out automatically in %n seconds.", "", seconds);
     case "restart":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will restart automatically in %n seconds.", "", seconds);
     case "shutdown":
-        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in %1 seconds.").arg(seconds);
+        return one ? qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in 1 second.") : qsTranslate("PopupKinds", "If you do nothing, the computer will shut down automatically in %n seconds.", "", seconds);
     }
     return "";
 }

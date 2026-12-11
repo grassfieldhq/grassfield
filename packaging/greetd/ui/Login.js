@@ -46,13 +46,14 @@ function clean(text) {
     return t.length > 160 ? t.substring(0, 157) + "..." : t;
 }
 
-// The line after a failed attempt: the last error line PAM printed during the attempt (a locked account), else PAM's failure
-// text when it is not stock wording, else `generic` (the translated "Wrong password").
-function failureText(failure, lastError, generic) {
+// What PAM said about a failed attempt, for Show Details (UI audit 2026-12-09, 10.5: the screen says it in a sentence of its
+// own): the last error line PAM printed during the attempt (a locked account), else PAM's failure text when it is not stock
+// wording, else "" (a wrong password: the screen's "Incorrect password. Try again." says all).
+function failureReason(failure, lastError) {
     var e = clean(lastError);
-    if (e !== "")
+    if (e !== "" && !isGeneric(e))
         return e;
-    return isGeneric(failure) ? generic : clean(failure);
+    return isGeneric(failure) ? "" : clean(failure);
 }
 
 // The keyboard layouts the launcher exported: "us,fr" and ",oss" (variants, same order) -> [{code, variant}], at most 16.
@@ -122,4 +123,48 @@ function layoutLabel(entry, names) {
 
 function nextIndex(index, count) {
     return count > 0 ? (index + 1) % count : 0;
+}
+
+// The most accounts the picker shows (the launcher lists at most as many).
+var ACCOUNTS_MAX = 24;
+
+// The person accounts the launcher exported (owner decision Q-31, ADR-0071 A-14): GRASSFIELD_GREETER_ACCOUNTS, one
+// "login:Full Name" line per account (the passwd fields 1 and 5, the GECOS cut at its first comma) -> [{user, name}], in the
+// launcher's order, at most ACCOUNTS_MAX. A login name passes only in the launcher's own form (a letter or _, then letters,
+// digits, _ or -, an optional final $), each once; a name is cleaned (clean()) and cut to NAME_MAX characters; anything else
+// is skipped. The picker draws these; greetd is asked only for one of them (Login.choose()).
+var NAME_MAX = 64;
+var LOGIN_NAME = /^[a-z_][a-z0-9_-]{0,31}[$]?$/;
+
+function accounts(text) {
+    var out = [];
+    var seen = {};
+    var lines = String(text === undefined || text === null ? "" : text).split("\n");
+    for (var i = 0; i < lines.length && out.length < ACCOUNTS_MAX; i++) {
+        var line = lines[i];
+        var colon = line.indexOf(":");
+        var user = colon < 0 ? line : line.substring(0, colon);
+        if (!LOGIN_NAME.test(user) || Object.prototype.hasOwnProperty.call(seen, user))
+            continue;
+        seen[user] = true;
+        var chars = Array.from(clean(colon < 0 ? "" : line.substring(colon + 1)));
+        out.push({user: user, name: chars.length > NAME_MAX ? chars.slice(0, NAME_MAX - 1).join("") + "…" : chars.join("")});
+    }
+    return out;
+}
+
+// What the screen draws for an account: its name, else its login name (an account without a full name).
+function shownName(account) {
+    if (!account)
+        return "";
+    return account.name !== "" ? account.name : account.user;
+}
+
+// The tile the picker starts on: the account the launcher named (Omarchy's greetd configuration names it), else the first.
+function defaultIndex(list, user) {
+    for (var i = 0; i < list.length; i++) {
+        if (list[i].user === user)
+            return i;
+    }
+    return 0;
 }

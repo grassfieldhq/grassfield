@@ -91,7 +91,7 @@ QString formatMm(double mm)
     return QString::number(rounded, 'f', rounded == std::floor(rounded) ? 0 : 1);
 }
 
-// The printer's own options the sheet shows, with their section (macOS's print panel groups them so).
+// The printer's own options the sheet shows, with their section.
 struct KnownOption {
     const char *name;
     const char *section;

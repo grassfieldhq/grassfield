@@ -15,11 +15,11 @@
 #     fix: the first click's release wrote the maximized box into the floating geometry);
 #   2 zoom button; single click on the zoomed bar; zoom button -> floating geometry back;
 #   3 zoom button; drag the zoomed bar from 25 % of its width -> un-zoomed under the pointer: floating size,
-#     pointer at 25 % of the width and still on the titlebar (macOS);
+#     pointer at 25 % of the width and still on the titlebar;
 #   4 plain drag of the floating window -> moved by exactly the pointer delta;
 #   6 Option(Alt)+click on the zoom button (ADR-0015 P6, REQ-ADR0002-6): true full screen (fullscreen 2), not zoomed. Alt is
 #     held by scripts/dev/keys.sh (wtype -M alt, a pause, -m alt) while scripts/dev/pointer.sh clicks;
-#   7 the pointer's way out of full screen (P6, macOS): a click where the zoom light of the revealed titlebar would be,
+#   7 the pointer's way out of full screen (P6): a click where the zoom light of the revealed titlebar would be,
 #     with the pointer coming from below, is the window's (still full screen: negative control); the pointer at the top
 #     edge reveals the titlebar below the menu bar (`hyprctl layers`: grassfield-menubar's height on the output, 0
 #     without the shell), and a click on its zoom light leaves full screen (fullscreen 0).

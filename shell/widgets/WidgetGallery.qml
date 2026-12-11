@@ -137,10 +137,13 @@ FocusScope {
                 elide: Text.ElideNone
             }
 
-            SizePicker {
-                sizes: row.modelData.sizes
-                current: row.pickedSize
-                onPicked: size => row.pickedSize = size
+            // The size: Grassfield.Ui's segmented control, the one form of a choice of two to four (UI audit 2026-12-09, 5.3).
+            SegmentedControl {
+                objectName: "sizePicker"
+                model: row.modelData.sizes.map(s => ({id: s, text: Registry.sizeLabel(s)}))
+                value: row.pickedSize
+                accessibleName: qsTr("Widget size")
+                onPicked: id => row.pickedSize = id
             }
 
             Row {

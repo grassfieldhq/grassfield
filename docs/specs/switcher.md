@@ -1,7 +1,7 @@
 # Spec: app switcher (`shell/switcher/`)
 
-Closes F1 gap 19 (`docs/testing/f1-reference-gaps.md`): the macOS Cmd+Tab model, with SUPER as the Command equivalent
-(ADR-0002).
+The habit kept (cahier des charges § 1, R-0.4): Super+Tab cycles the apps, most recently used first, with SUPER where a Mac
+keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-12-09, 5.8; owner decision Q-35): see Surface.
 
 ## Behaviour
 
@@ -21,7 +21,7 @@ Closes F1 gap 19 (`docs/testing/f1-reference-gaps.md`): the macOS Cmd+Tab model,
   Tab/arrow.
 - **SW5** Releasing SUPER activates the selection: the app's most recent window not minimized (else the most recent one)
   goes through `Compositor.activate` (un-minimizes, brings a hidden window back, then the foreign-toplevel activate), and
-  the app's other hidden windows come back with it (macOS: activating a hidden app unhides all its windows). That is
+  the app's other hidden windows come back with it (activating a hidden app brings the whole app back). That is
   Grassfield's focus path, so Hyprland switches to the window's Space and, with Stages, brings the window's stage forward
   (ST10: a user-reason focus). Hyprland refuses to focus a window while an exclusive layer surface exists
   (`FocusState.cpp`), so the activation runs when the compositor reports the switcher's surface unmapped (`closelayer`
@@ -89,17 +89,33 @@ Limits:
 ## Surface
 
 One full-screen transparent overlay layer per output (namespace `grassfield-switcher`), mapped on the focused output only
-while a session runs (exclusive keyboard); panel drawn after the show delay. Material per master-prompt 5.5: frosted tint
-from the compositor blur region (`BackgroundEffect`; layer rule fallback in `windows.lua`), never faked. Tokens
-`switcher.*`: icon 104, pitch 134, selection square 123 (radius 33), panel radius 60 and padding 22, the selection concentric
-with the panel's corner (macOS 27's App Switcher measured, ADR-0039 step 13). Apps wrap into rows when the output
-is narrower than the row (`SwitcherModel.grid`). The selected app's name sits under the row, centred on the selected
-column. The selection square carries the shared focus ring (visible keyboard focus; ADR-0039 step 7) on the neutral selection of an
-item on glass (`material.selectionOpacity`, step 12). Fade and scale with `motion.fast`; Reduce
-Motion: fade only.
+while a session runs (exclusive keyboard); panel drawn after the show delay. Material: Highland Mist of the panel class
+(`docs/design-system.md` § 4.3) over the compositor blur region (`BackgroundEffect`; layer rule fallback in `windows.lua`), never
+faked; opaque under Reduce Transparency, raised under Increase Contrast.
+
+Form (UI audit of 2026-12-09, 5.8: the former panel was a copy, a 60 corner, a neutral plate and no ring; owner decision Q-35):
+- the panel takes the floating corner, `radius.panel` 18 (`switcher.panelRadius`, `docs/design-system.md` § 6.1), with a margin
+  of `spacing.md` round the row (`switcher.padding`);
+- one tile per app, `switcher.pitch` 128 wide: the icon at 96 (`switcher.iconSize`, the top of the Dock's range), centred in
+  a card of 112 (`switcher.selectionSize`, the card corner `radius.group`) that is not drawn;
+- the chosen app wears **the horizon ring**: the Overview's selection ring, Grassfield.Ui's `SelectionRing`
+  (`docs/design-system.md` § 12.13), 3 px (`switcher.ringWidth`, ref `selection.ringWidth`) standing 1 px outside the card
+  (`switcher.ringGap`, ref `selection.ringGap`), in the horizon line's colour (`colors.accentLine`) where it holds 3.5:1 on the Mist, else the text
+  colour (`Accent.focusRing`, the rule of every ring). The selection is a shape, never a tint (R-8.4). The Switcher is
+  driven by the keyboard from start to end, so the ring is its keyboard place and shows in every mode; there is no neutral
+  plate and no second ring under Increase Contrast;
+- the chosen app's name sits under the row, centred on the chosen column, in the headline role, Inter 13/600
+  (`switcher.nameSize` ref `typography.headlineSize`, `typography.titleWeight`), elided to the panel's width;
+- apps wrap into rows when the output is narrower than the row (`SwitcherModel.grid`, `switcher.edgeMargin` = `spacing.xxl`).
+
+Motion: the panel fades in and grows from `switcher.fadeScale` (ref `motion.alertFrom`, 96 %) over `motion.fast` on the enter
+curve; Reduce Motion: the fade alone, within `motion.reducedMax`. The ring moves with the selection at once (a selection is
+not a motion).
 
 Accessibility: panel `Accessible.List` "Application Switcher", each tile a `Button` named after the app, `focused` on the
-selection. Contrast: the app name is primary text on material (role `switcher app name on material`).
+selection. Contrast: the app name is primary text on material (role `switcher app name on material`); the ring holds 3.5:1 on
+the Mist by its colour rule. Tests: `tests/unit/tst_selectionroles.qml` (`test_theSwitcherWearsTheHorizonRing`, the form read
+as source and its tokens), `tests/unit/tst_radiusroles.qml` (the corners).
 
 ## Files
 
@@ -117,7 +133,7 @@ into a nested lock screen).
 
 ## Limits
 
-- Quit asks windows to close; an app with an unsaved-changes dialog stays listed (as macOS).
+- Quit asks windows to close; an app with an unsaved-changes dialog stays listed (it is still running).
 - Hidden apps are listed; activating one brings all its windows back to the focused Space.
 - Recency starts when the shell starts: apps never focused since then sort by window list order.
 - The release paths need the session config (`bindings.lua`); without it the panel's own keys (Esc, arrows, Return, click)

@@ -29,7 +29,7 @@ Singleton {
     readonly property var focusedToplevel: ToplevelManager.activeToplevel
     readonly property string focusedAppId: focusedToplevel ? focusedToplevel.appId : ""
 
-    // Quick Look (Glance, platform/QuickLook.js) belongs to the app that opened it (macOS): while it has the focus the menu
+    // Quick Look (Glance, platform/QuickLook.js) belongs to the app that opened it: while it has the focus the menu
     // bar and the app menus stay with the window that was in front before it. `regularToplevel` is the last focus that was not
     // a quick look. `front` is who was in front before it ("desktop" or "window", QuickLook.frontAfter): a quick look opened from the
     // desktop belongs to the desktop. Anything that acts on the focused window keeps using focusedToplevel.
@@ -77,9 +77,12 @@ Singleton {
     readonly property var bareOutputs: Hyprland.monitors.values.filter(m => m.activeWorkspace && m.activeWorkspace.toplevels.values.length === 0).map(m => m.name)
     // Output with keyboard/pointer focus ("" when unknown): target of keyboard-driven shell UI.
     readonly property string focusedScreenName: Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : ""
-    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display, the first output only as
-    // a last resort (ScreenChoice.js). Every such surface uses this one rule.
-    readonly property string activeScreenName: ScreenChoice.pick("", focusedScreenName, Screens.names)
+    // The output of the active window ("" with none): a window on a display wins over where the pointer happens to be.
+    readonly property string activeWindowScreenName: Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.monitor
+        ? Hyprland.activeToplevel.workspace.monitor.name : ""
+    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display (Q-22: the active window's
+    // output, else the pointer's), the first output only as a last resort (ScreenChoice.js). Every such surface uses this rule.
+    readonly property string activeScreenName: ScreenChoice.pick("", ScreenChoice.active(activeWindowScreenName, focusedScreenName, Screens.names), Screens.names)
 
     // A layer surface with this namespace was unmapped (`closelayer` event). The app switcher activates its target only
     // after its own exclusive surface is gone: Hyprland refuses to focus a window while one exists (FocusState.cpp).
@@ -257,7 +260,7 @@ Singleton {
         return true;
     }
 
-    // Hide (macOS "Hide"): park the window on a special workspace nobody toggles.
+    // Hide (the app menu's Hide): park the window on a special workspace nobody toggles.
     function hide(toplevel: var): void {
         const top = hyprlandToplevel(toplevel);
         if (top)
@@ -272,7 +275,7 @@ Singleton {
     property var minimized: []
     // Per-screen Docks by screen name: each Dock instance registers itself (an object with
     // tileRect(index, adding) -> {x, y, w, h} in global layout coordinates, or null) and unregisters
-    // on destruction. There is one visible Dock at a time (macOS: on the output where the pointer last reached its
+    // on destruction. There is one visible Dock at a time (on the output where the pointer last reached its
     // edge): the Dock publishes that output in `dockScreenName`, and a window animates toward that Dock.
     property var dockOwners: ({})
     property string lastDockRectProblem: ""
@@ -338,7 +341,7 @@ Singleton {
     function doMinimize(toplevel: var, intoApp: bool): bool {
         if (!toplevel || Minimized.has(root.minimized, toplevel))
             return false;
-        // A window in full screen or a member of a Split View Desktop is not minimized (macOS; ADR-0036 D56, D61): the Window
+        // A window in full screen or a member of a Split View Desktop is not minimized (ADR-0036 D56, D61): the Window
         // menu greys Minimize, the plugin greys its light, and Super+M or a request does nothing.
         if (toplevel.fullscreen || root.inSplit(toplevel)) {
             console.info("grassfield: minimize refused: a window in full screen or on a Split View Desktop");
@@ -403,7 +406,7 @@ Singleton {
     }
 
     // Restore a minimized window and focus it: back on the display it was minimized from, on the Desktop that display shows
-    // now (owner decision D-1, macOS), never on the display of the Dock that was clicked. The plugin moves, focuses and
+    // now (owner decision D-1), never on the display of the Dock that was clicked. The plugin moves, focuses and
     // animates it itself (and gives its frame back); activating it here too would race the plugin (a focus request for a
     // window still on special:minimized opens that workspace).
     function unminimize(toplevel: var): void {
@@ -429,10 +432,10 @@ Singleton {
 
     // Settings the titlebars honor; pushed after the capabilities handshake (and again on each
     // capabilities event, e.g. a reloaded plugin) and whenever they change. Fill (TL32) needs the plugin's arrangements
-    // (feature "tiling-arrange"): without them the double-click zooms, the macOS default (ADR-0036 D36).
+    // (feature "tiling-arrange"): without them the double-click zooms, the default (ADR-0036 D36).
     readonly property string titlebarDoubleClick: Minimized.doubleClickAction(Settings.titlebarDoubleClick, Capabilities.has("tiling-arrange"))
     // The minimize animation (Settings dock.minimizeEffect); Reduce Motion replaces it with a quick fade in place, as
-    // macOS does. Without the plugin the fallback minimize has no animation at all.
+    // CLAUDE.md §4 asks (a fade of at most 100 ms). Without the plugin the fallback minimize has no animation at all.
     readonly property string minimizeEffect: Settings.reduceMotion ? "fade" : Settings.dockMinimizeEffect
     // Window tiling (Desktop & Dock > Windows, docs/specs/tiling.md TL32; Settings windows.tiling*): the plugin tiles
     // titlebar drags at the edges, corners and menu bar, with Alt anywhere, with or without margins; it posts the green
@@ -497,7 +500,7 @@ Singleton {
     property bool blurRejected: false
     property int blurPushes: 0
 
-    // The window edge follows the appearance (ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03): macOS 27's contact edge is a dark
+    // The window edge follows the appearance (ADR-0039 step 6, C-4; ADR-0024 note 2026-11-03): the contact edge is a dark
     // device pixel in both appearances, fainter in the light one (the dark appearance's light inner rim is left to the plugin).
     // Hyprland holds one border colour pair for every window, so the shell sends the pair of the current appearance as it
     // sends the blur: at start, on a change of appearance and after a config reload, which restores the config's own (the
@@ -715,7 +718,7 @@ Singleton {
         root.tilingSendCount++;
     }
 
-    // Window > Move & Resize and the tiling keys (macOS 15+): the plugin places the window (FR49). Refused while locked (the
+    // Window > Move & Resize and the tiling keys: the plugin places the window (FR49). Refused while locked (the
     // plugin refuses it too); false without the capability or for a window Hyprland does not know.
     readonly property bool canTile: Capabilities.has("window-tiling")
 
@@ -784,7 +787,7 @@ Singleton {
         return sent;
     }
 
-    // ---- the Full Screen tile (docs/specs/tiling.md TL33, macOS Split View; ADR-0036 D40-D47) ----
+    // ---- the Full Screen tile (docs/specs/tiling.md TL33; ADR-0036 D40-D47) ----
 
     // Full Screen › Left or Right of Screen and Exit Full Screen of a window of a Split View Desktop: the plugin's split and
     // unsplit. Nothing without the capability, nothing while locked.
@@ -1195,7 +1198,7 @@ Singleton {
         hiddenWindows(0).forEach(w => dispatchRequest(moveRequest(Minimized.normalizeAddress(w.address), String(root.focusedWorkspace.id))));
     }
 
-    // ---- Show Desktop (macOS F11 / Cmd+F3, GF-106) ----
+    // ---- Show Desktop (Super+F3, GF-106) ----
     //
     // Moves the windows of every display's Space aside (to special:desktop) and hands the keyboard to the desktop icons.
     // Switching Space, opening a window, activating a window (Dock, switcher, an app) or pressing it again ends it: every
@@ -1394,7 +1397,7 @@ Singleton {
                 root.minimize(root.focusedToplevel);
         }
 
-        // Super+Ctrl+arrows / Super+Ctrl+R (macOS Globe+Ctrl): the focused window to a half, or back to its size.
+        // Super+Ctrl+arrows / Super+Ctrl+R: the focused window to a half, or back to its size.
         function tile(place: string): void {
             if (!SessionState.refuses("windows tile"))
                 root.tile(root.focusedToplevel, place);
@@ -1423,12 +1426,12 @@ Singleton {
                 root.hideApp(root.focusedAppId);
         }
 
-        // SUPER+F3 (macOS Cmd+F3, Fn+F11): Show Desktop.
+        // SUPER+F3 (Super as ⌘, CLAUDE.md §2): Show Desktop.
         function showDesktop(): void {
             root.showDesktop();
         }
 
-        // SUPER+`: next window of the focused app (macOS Cmd+`).
+        // SUPER+`: next window of the focused app (Super as ⌘).
         function cycleApp(): void {
             if (SessionState.refuses("windows cycleApp"))
                 return;

@@ -12,11 +12,11 @@ import "Store.js" as Store
 // beside Cancel, which is the default (Return cancels: the build runs the package's script before any password; common
 // rule 3); for a Flatpak (SD25), what it can reach and flatpak's own plan (the runtimes it pulls, each at most its
 // download), installed in the user's own folder without a password, and for a removal that its data stays and the runtimes
-// no other app needs go with it (SD27); for "Get Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
+// no other app needs go with it (SD27); for "Install Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
 // installs it in its terminal, which asks for the password, and when Flathub's apps reach the launcher, then pacman's plan.
 // A plan that cannot run says why instead, and offers Software Update when the system must be updated first; Esc
 // or Cancel close it and nothing runs. A Flatpak's update (step 4) asks only when it lets an app reach more than before, or
-// when that could not be read (SD25 for an update): otherwise it starts at once, as an update does on macOS. Update All
+// when that could not be read (SD25 for an update): otherwise it starts at once, with nothing to ask. Update All
 // never asks: what asks for more waits for its own Update (ADR-0049), whose sheet says what changes, grant by grant.
 Sheet {
     id: root
@@ -93,11 +93,11 @@ Sheet {
 
     title: {
         if (root.updating && root.app.id === "store:flatpak-updates") // Update All of the Flatpak group: its own words
-            return root.refusal === "" ? qsTr("Update the Flatpak apps?") : qsTr("The Flatpak apps can't be updated now");
+            return root.refusal === "" ? qsTr("Update the Flatpak apps?") : qsTr("The Flatpak apps can’t be updated now");
         if (root.updating)
-            return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can't be updated now").arg(root.appName);
+            return root.refusal === "" ? qsTr("Update “%1”?").arg(root.appName) : qsTr("“%1” can’t be updated now").arg(root.appName);
         if (root.refusal === "" && root.getFlatpak)
-            return qsTr("Get Flatpak?");
+            return qsTr("Install Flatpak?");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete “%1”?").arg(root.appName)
                  : root.removing ? qsTr("Uninstall “%1”?").arg(root.appName) : qsTr("Install “%1”?").arg(root.appName);
@@ -109,23 +109,23 @@ Sheet {
         case "busy":
             return qsTr("Another installation or an update is running");
         case "offline":
-            return qsTr("You're offline");
+            return qsTr("This computer is offline");
         case "dependency":
-            return qsTr("“%1” can't be uninstalled").arg(root.appName);
+            return qsTr("“%1” can’t be uninstalled").arg(root.appName);
         case "protected":
-            return root.removing ? qsTr("Uninstalling it would also remove part of the system") : qsTr("“%1” can't be installed from the AUR").arg(root.appName);
+            return root.removing ? qsTr("Uninstalling it would also remove part of the system") : qsTr("“%1” can’t be installed from the AUR").arg(root.appName);
         case "repository":
             return qsTr("“%1” is in a repository").arg(root.appName);
         }
-        return root.removing ? qsTr("“%1” can't be uninstalled now").arg(root.appName) : qsTr("“%1” can't be installed now").arg(root.appName);
+        return root.removing ? qsTr("“%1” can’t be uninstalled now").arg(root.appName) : qsTr("“%1” can’t be installed now").arg(root.appName);
     }
     message: {
         if (!root.plan)
             return qsTr("Checking what this changes…");
         if (root.updating) {
             if (root.refusal !== "")
-                return root.plan.detail === "none" ? qsTr("There's nothing to update now.")
-                     : root.plan.detail === "queued" ? qsTr("It's already waiting to be updated.")
+                return root.plan.detail === "none" ? qsTr("There’s nothing to update now.")
+                     : root.plan.detail === "queued" ? qsTr("It’s already waiting to be updated.")
                      : root.plan.detail === "held" ? qsTr("Each of these apps asks for more than before. Update them one by one to see what they ask for.")
                      : Store.getBlockText(root.plan.detail || "", "flatpak") || qsTr("The Store could not read what this would change.");
             // What each update changes in what its app can reach (ADR-0049): what it newly reaches, then what it no longer
@@ -140,8 +140,8 @@ Sheet {
             }
             if ((root.plan.unknown || []).length > 0)
                 parts.push(qsTr("What this update lets %1 reach could not be read.").arg((root.plan.unknown || []).join(", ")));
-            parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They're updated in your own folder, for you alone, without administrator rights.")
-                                                               : qsTr("It's updated in your own folder, for you alone, without administrator rights."));
+            parts.push(root.app.id === "store:flatpak-updates" ? qsTr("They’re updated in your own folder, for you alone, without administrator rights.")
+                                                               : qsTr("It’s updated in your own folder, for you alone, without administrator rights."));
             return parts.join("\n\n");
         }
         switch (root.refusal) {
@@ -161,7 +161,7 @@ Sheet {
                 // Omarchy's recipe, in its terminal: it asks for the password there (sudo), as Omarchy's own menu does.
                 const recipe = root.removing ? (root.setupInfo.remove || "") : (root.setupInfo.install || "");
                 const parts = root.removing ? [] : [root.setupInfo.changes || ""];
-                parts.push(qsTr("Omarchy's “%1” runs in a Terminal window, which asks for your password.").arg(recipe));
+                parts.push(qsTr("Omarchy’s “%1” runs in a Terminal window, which asks for your password.").arg(recipe));
                 // The user data the removal recipe deletes, as our catalog says (nothing said when it says nothing).
                 if (root.removing && root.setupInfo.removes)
                     parts.push(qsTr("It also deletes: %1").arg(root.setupInfo.removes));
@@ -175,10 +175,10 @@ Sheet {
                 // What it can reach, never less than its metadata grants (SD25), grouped as its page's cards (ADR-0049):
                 // unread, nothing is said.
                 const grants = root.plan.permissions === undefined || root.plan.permissions === null ? null : root.plan.permissions;
-                // Short (macOS's way, the details are on its page): the groups on one line, then only the real warnings
+                // Short (the details are on its page): the groups on one line, then only the real warnings
                 // (a reassurance is not one: Store.js marks it calm).
                 const summary = grants === null ? null : Store.permissionSummary(grants);
-                return [qsTr("It's installed in your own folder, for you alone, without administrator rights."),
+                return [qsTr("It’s installed in your own folder, for you alone, without administrator rights."),
                         summary === null ? "" : summary.titles.length === 0 ? qsTr("It can reach only its own window and files.")
                                                                            : qsTr("It can reach: %1.").arg(summary.titles.join(qsTr(", "))),
                         summary === null || summary.warnings.length === 0 ? "" : qsTr("Take care:") + "\n" + summary.warnings.join("\n"),
@@ -209,14 +209,14 @@ Sheet {
             return qsTr("Other apps need it: %1.").arg((root.plan.dependents || []).join(", "));
         case "protected":
             if (!root.removing)
-                return qsTr("It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn't install it.").arg(root.plan.protected || "");
+                return qsTr("It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.").arg(root.plan.protected || "");
             return qsTr("Uninstalling “%1” would also remove %2, which the system, Omarchy or Grassfield needs. It stays installed.").arg(root.appName).arg(root.plan.protected || "");
         case "omarchyChanged":
             return Store.omarchyChangedText(root.app.kind);
         case "repository":
             return qsTr("A repository has this package, or one that provides it: the Store installs it from there, without building it.");
         case "notOnAur":
-            return root.plan.detail === root.app.package ? qsTr("The AUR doesn't have this package (anymore).")
+            return root.plan.detail === root.app.package ? qsTr("The AUR doesn’t have this package (anymore).")
                                                        : qsTr("It needs %1, which neither the repositories nor the AUR have.").arg(root.plan.detail || "");
         case "unavailable":
             return Store.getBlockText(root.plan.detail || "", root.app.kind) || Store.uninstallReasonText(root.plan.detail || "", root.app.kind);
@@ -232,7 +232,8 @@ Sheet {
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
-    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "")
+    // A removal is destructive: Cancel is the default (docs/specs/system-dialogs.md section 3).
+    returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "") || (root.removing && root.refusal === "")
     showCancel: root.refusal === "" || root.updateFirst
     confirmEnabled: root.plan !== null
 
@@ -296,11 +297,10 @@ Sheet {
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
-                Text {
+                ElidedText {
                     width: infoRow.width - Math.round(infoRow.width / 3) - infoRow.spacing
                     textFormat: Text.PlainText
                     text: infoRow.modelData[1]
-                    elide: Text.ElideRight
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -332,13 +332,12 @@ Sheet {
             Accessible.role: Accessible.ListItem
             Accessible.name: [row.modelData.name, row.modelData.version, row.modelData.size].filter(t => t).join(", ")
 
-            Text {
+            ElidedText {
                 anchors.left: parent.left
                 anchors.right: size.left
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 text: row.modelData.name + "  " + row.modelData.version
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -359,7 +358,7 @@ Sheet {
 
     // pacman's own words, when it gave some (an unresolved plan, the last update's packages); never for a system older than
     // its mirror, said in plain words with Update Now… (its detail goes to the log).
-    Text {
+    ElidedText {
         width: parent.width
         visible: text !== ""
         textFormat: Text.PlainText
@@ -367,7 +366,6 @@ Sheet {
               ? (root.refusal === "unfinished" ? (root.plan.unfinished || []).slice(0, 6).join("\n") : (root.plan.detail || "")) : ""
         wrapMode: Text.WrapAnywhere
         maximumLineCount: 6
-        elide: Text.ElideRight
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize

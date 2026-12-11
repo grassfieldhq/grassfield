@@ -5,7 +5,7 @@ import Grassfield.Ui
 // Le Fil / The Feed in Grassfield's form (lot 6 of ADR-0068; cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4;
 // docs/design-system.md sections 4.3, 8 and 12.11): the title line and the groups modelled on another system are redrawn.
 //  - the head: one Mist plate of the notification class with the Feed's name (Fraunces, the small heading), Calm's switch
-//    (Quiet, notifications.dnd) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
+//    (Calm, calm.on) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
 //  - a group that is not opened: its newest card and, on it, the line "N more" that opens it; no cards drawn behind it;
 //  - an opened group's header: the app's name, its Counter, Show Less and a worded Clear All (no x that grows into a pill);
 //  - the entrance from the right edge on motion.panel and the panel curve, a fade under Reduce Motion;
@@ -42,9 +42,9 @@ TestCase {
         verify(/Material \{[^}]*?mistClass: "notification"/.test(head), "the head is Mist of the notification class");
         verify(/Material \{[^}]*?radius: Tokens\.radiusBanner/.test(head), "with the cards' corner");
         verify(/Heading \{[^}]*?role: "small"[^}]*?text: qsTr\("The Feed"\)/.test(head), "named The Feed, in Fraunces' small heading");
-        verify(/Toggle \{[^}]*?checked: root\.quiet[^}]*?accessibleName: qsTr\("Quiet"\)[^}]*?onToggled: value => root\.quietToggled\(value\)/.test(head),
-               "Calm's switch: Quiet, asking the host");
-        verify(head.indexOf("text: qsTr(\"Quiet\")") > 0, "the switch's name is written beside it");
+        verify(/Toggle \{[^}]*?checked: root\.calm[^}]*?accessibleName: qsTr\("Calm"\)[^}]*?onToggled: value => root\.calmToggled\(value\)/.test(head),
+               "Calm's switch, asking the host");
+        verify(head.indexOf("text: qsTr(\"Calm\")") > 0, "the switch's name is written beside it");
         verify(/id: clearAll\n[\s\S]*?visible: root\.clearShown/.test(head), "Clear All while there is something to clear");
         verify(head.indexOf("implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)") > 0,
                "it grows with Text Size");
@@ -55,10 +55,10 @@ TestCase {
     function test_theFeedWiresItsHead() {
         const feed = code("shell/notifications/Feed.qml");
         const head = block(feed, "FeedHead {");
-        verify(head.indexOf("quiet: Notifications.dnd") > 0 && head.indexOf("onQuietToggled: on => Notifications.setDnd(on)") > 0, "Quiet is notifications.dnd");
+        verify(head.indexOf("calm: Notifications.calm") > 0 && head.indexOf("onCalmToggled: on => Notifications.setCalm(on)") > 0, "Calm is calm.on");
         verify(head.indexOf("clearShown: list.count > 0") > 0 && head.indexOf("onClearAllRequested: Notifications.clearAll()") > 0);
         verify(head.indexOf("hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)") > 0, "its plate is blurred");
-        verify(feed.indexOf("headTarget: head.quietSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
+        verify(feed.indexOf("headTarget: head.calmSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
         verify(feed.indexOf("Accessible.name: qsTr(\"The Feed\")") > 0, "the window's accessible name");
         // No more title on the wallpaper in an ink read from it, nor a plate that comes and goes.
         for (const gone of ["titleRow", "GlassTint.inkOn", "notificationTitleSize", "notificationTitlePlatePadding", "qsTr(\"Notifications\")"])
@@ -94,17 +94,41 @@ TestCase {
     }
 
     function test_theFeedComesInFromItsEdge() {
+        // In over motion.panel on the panel curve, out over motion.normal on the exit curve, by PanelMotion (lot D;
+        // tests/unit/tst_panelmotion.qml holds its timing).
         const feed = code("shell/notifications/Feed.qml");
-        const slide = block(feed, "Behavior on slideOffset {");
-        verify(slide.indexOf("enabled: !Appearance.reduceMotion") > 0);
-        verify(slide.indexOf("duration: Appearance.duration(Tokens.motionPanel)") > 0);
-        verify(slide.indexOf("easing.bezierCurve: Appearance.curvePanel") > 0);
-        verify(feed.indexOf("property real slideOffset: hostItem.shown || Appearance.reduceMotion ? 0 : width + Tokens.notificationCenterInset") > 0,
-               "from the screen's right edge");
-        const fade = block(feed, "Behavior on opacity {\n                    enabled: Appearance.reduceMotion");
-        verify(fade.indexOf("duration: Appearance.duration(Tokens.motionNormal)") > 0);
+        const motion = block(feed, "readonly property PanelMotion panelMotion: PanelMotion {");
+        verify(motion.indexOf('enter: "panel"') > 0 && motion.indexOf("fades: true") < 0, "a panel: it slides");
+        verify(motion.indexOf("shown: win.open") > 0, "it leaves when the Feed closes here");
+        verify(feed.indexOf("readonly property real slideOffset: hostItem.panelMotion.away * (width + Tokens.notificationCenterInset)") > 0,
+               "from the screen's right edge, and back to it");
+        verify(feed.indexOf("opacity: hostItem.panelMotion.opacity") > 0, "under Reduce Motion it fades in place");
+        verify(feed.indexOf("Behavior on slideOffset") < 0, "one owner of the motion");
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax, "a fade within motion.reducedMax");
+        Appearance.reduceMotion = false;
+    }
+
+    // A banner leaves as an element leaving (docs/design-system.md section 8, lot D): its slide and its fade over motion.normal
+    // on the exit curve, a dismissal and a demotion alike; the slot closing under it is a move (the move curve); under Reduce
+    // Motion the fade is within motion.reducedMax.
+    function test_aBannerLeavesOnTheExitCurve() {
+        const stack = code("shell/notifications/BannerStack.qml");
+        verify(stack.indexOf("readonly property int fadeDuration: Appearance.duration(Tokens.motionNormal)") > 0, "220 ms, capped under Reduce Motion");
+        verify(stack.indexOf("readonly property int moveDuration: still ? 0 : Appearance.duration(Tokens.motionNormal)") > 0);
+        for (const id of ["id: exit", "id: demote"]) {
+            const anim = block(stack, "SequentialAnimation {\n                    " + id);
+            for (const prop of ["slide", "opacity"]) {
+                const at = anim.indexOf("property: \"" + prop + "\"");
+                verify(at > 0, id + ": " + prop);
+                const one = anim.slice(at, anim.indexOf("}", at));
+                verify(one.indexOf("easing.bezierCurve: Appearance.curveExit") > 0, id + ": the " + prop + " leaves on the exit curve");
+            }
+            const collapse = anim.slice(anim.indexOf("property: \"collapse\""));
+            verify(/easing\.bezierCurve: Appearance\.curve\n/.test(collapse.slice(0, collapse.indexOf("}") + 1)), id + ": the slot closes on the move curve");
+        }
+        Appearance.reduceMotion = true;
+        verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax);
         Appearance.reduceMotion = false;
     }
 

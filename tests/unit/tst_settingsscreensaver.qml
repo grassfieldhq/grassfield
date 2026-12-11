@@ -98,6 +98,22 @@ TestCase {
         // A hand-edited delay stays selectable.
         t.store.set("screensaver.idleMinutes", 7);
         compare(delay.model.find(m => m.id === "7").text, "For 7 minutes");
+        // The plurals are %n forms (UI audit 2026-12-09, 10.3): English keeps its own singular, the count reads right.
+        compare(t.sheet.forText(1), "For 1 minute");
+        compare(t.sheet.forText(2), "For 2 minutes");
+        compare(t.sheet.forText(120), "For 2 hours");
+        compare(t.sheet.forText(60), "For 1 hour");
+    }
+
+    // The plural strings are numerus forms, and no comment justifies the sheet by another system.
+    function test_pluralsAndComments() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../apps/settings/qml/ScreenSaverSheet.qml"), false);
+        xhr.send();
+        const src = xhr.responseText;
+        verify(src.indexOf("qsTr(\"For %n hours\", \"\", m / 60)") >= 0 && src.indexOf("qsTr(\"For %n minutes\", \"\", m)") >= 0, "%n plurals");
+        verify(src.indexOf(".arg(m") < 0, "no plural built with %1");
+        verify(src.indexOf("macOS") < 0, "no macOS justification");
     }
 
     // The folder row only for the slideshow; empty is the Pictures folder.
@@ -113,7 +129,7 @@ TestCase {
         compare(folderLabel().text, "Photos");
     }
 
-    // macOS's note: the session locks, or the display turns off, before the saver would start.
+    // The note: the session locks, or the display turns off, before the saver would start.
     function test_timingNote() {
         const t = make(true);
         compare(t.sheet.timingNote, "", "never: no note");

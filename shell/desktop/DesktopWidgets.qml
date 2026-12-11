@@ -145,6 +145,8 @@ Variants {
         Behavior on dimAmount {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.widgetDimMs)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 

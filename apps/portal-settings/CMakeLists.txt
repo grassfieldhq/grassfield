@@ -12,6 +12,7 @@ set(CMAKE_AUTOMOC ON)
 find_package(Qt6 REQUIRED COMPONENTS Core DBus)
 
 add_executable(grassfield-portal-settings src/main.cpp src/settingsbackend.cpp src/settingsbackend.h src/portalvalues.h
+    src/libadwaitasheet.cpp src/libadwaitasheet.h
     src/PaletteTokens.hpp)
 target_include_directories(grassfield-portal-settings PRIVATE src ..)
 target_link_libraries(grassfield-portal-settings PRIVATE Qt6::Core Qt6::DBus)
@@ -23,6 +24,7 @@ find_package(GTest)
 if(GTest_FOUND)
     enable_testing()
     add_executable(portal-settings-unit-tests ../../tests/unit/portal-settings/tst_portalvalues.cpp src/settingsbackend.cpp
+        src/libadwaitasheet.cpp src/libadwaitasheet.h
         src/settingsbackend.h)
     target_include_directories(portal-settings-unit-tests PRIVATE src ..)
     target_link_libraries(portal-settings-unit-tests PRIVATE Qt6::Core Qt6::DBus GTest::gtest GTest::gtest_main)

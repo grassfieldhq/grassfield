@@ -26,14 +26,16 @@ snap >"$out/console-before"
 # update_migrate.sh refuses beside any graphical session, so the VM's display manager is stopped first (this script only runs in a
 # VM) and started again afterwards.
 dm=''
-if systemctl is-active sddm >/dev/null 2>&1; then
-  dm=sddm
-  systemctl stop sddm
+for unit in greetd sddm; do
+  systemctl is-active "$unit" >/dev/null 2>&1 || continue
+  dm=$unit
+  systemctl stop "$unit"
   for _ in $(seq 1 30); do
     loginctl list-sessions --no-legend 2>/dev/null | grep -q seat0 || break
     sleep 1
   done
-fi
+  break
+done
 # stderr goes to err.log, the test's own lines to run.log. No `bash -x`: a trace would record proxy variables, credentials included.
 (cd "$repo" && timeout 3000 ./tests/integration/update_migrate.sh) >"$out/run.log" 2>"$out/err.log"
 rc=$?

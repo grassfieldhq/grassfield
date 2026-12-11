@@ -15,20 +15,12 @@ Column {
 
     spacing: Tokens.storeShelfTitleGap
 
-    Text {
+    // A section's title, the small heading role (SectionHeading, SR3a).
+    SectionHeading {
         id: heading
         width: root.width
         visible: root.title !== ""
-        textFormat: Text.PlainText
         text: root.title
-        elide: Text.ElideRight
-        color: Appearance.colors.text
-        font.family: Appearance.fontFamilyFor(Tokens.storeShelfTitleSize)
-        font.pixelSize: Tokens.storeShelfTitleSize
-        font.weight: Tokens.typographyMenuBoldWeight
-        font.letterSpacing: Appearance.trackingFor(Tokens.storeShelfTitleSize)
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
     }
 
     AppGrid {

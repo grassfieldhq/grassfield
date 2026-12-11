@@ -298,7 +298,7 @@ void Print::handlePrepare(const QDBusObjectPath &handle, const QString &appId, c
     p.hasSelection = sheet.value(QStringLiteral("hasSelection")).toBool();
     p.canSavePdf = sheet.value(QStringLiteral("canSavePdf")).toBool();
     p.choices = print::fromQml(sheet.value(QStringLiteral("choices")).toMap(), print::Choices{});
-    // Last Used Settings when there are some (macOS opens its panel on them), applied once the printer's options are read.
+    // Last Used Settings when there are some (the sheet opens on them), applied once the printer's options are read.
     const bool last = lastUsed().has_value();
     p.choices.preset = last ? QStringLiteral("last") : QStringLiteral("default");
     p.applyPresetOnRead = last;
@@ -456,7 +456,7 @@ bool Print::answer(int id, int response, const QVariantMap &choices)
         t.pdfFolder = it->pdfFolder;
         t.pdfName = it->pdfName;
     }
-    // What this print was printed with is Last Used Settings from now on (macOS keeps them when Print is clicked).
+    // What this print was printed with is Last Used Settings from now on (kept when Print is clicked).
     if (c.outputUri.isEmpty() && !c.preview)
         rememberLastUsed(c);
     if (it->document) {

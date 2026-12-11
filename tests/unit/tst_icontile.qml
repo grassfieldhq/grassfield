@@ -42,7 +42,7 @@ TestCase {
         };
     }
 
-    // The superellipse |x|^5 + |y|^5 = 1 (the macOS squircle).
+    // The superellipse |x|^5 + |y|^5 = 1 (a squircle).
     function squircle(cx, cy, hs) {
         return (u, v) => Math.pow(Math.abs(u - cx) / hs, 5) + Math.pow(Math.abs(v - cy) / hs, 5) <= 1 ? 1 : 0;
     }

@@ -141,12 +141,18 @@ Singleton {
         return it ? Logic.popupModel(it.children) : [];
     }
 
+    // The menu bar's overflow menu (Logic.overflowModel): the titles the bar had no room for, each with its menu as a
+    // submenu, in the latest tree; `rev` as popupModel's.
+    function overflowModel(menus: var, rev: int): var {
+        return rev >= 0 ? Logic.overflowModel(menus, dbusId => root.popupModel(dbusId, rev)) : [];
+    }
+
     function aboutToShow(dbusId: int): void {
         send(Logic.itemLine("about-to-show", root.openedWindow, dbusId));
     }
 
     // Choosing an item (the caller closed the menu first): its action reaches the application once the item's window has
-    // the keyboard back (macOS sends a menu's action after the menu closed). An Electron click handler runs for its focused
+    // the keyboard back (the action comes after the menu closed). An Electron click handler runs for its focused
     // window only (Electron passes BaseWindow.getFocusedWindow() to it), and no window is focused while the popup holds the
     // keyboard (measured with Obsidian, Electron 43: sent with the popup open, File > New Window did nothing; a fixed
     // 120 ms wait failed 1 run in 3 in a loaded session). So, when the popup held the keyboard (`keyboardHeld`; a press,
@@ -283,8 +289,8 @@ Singleton {
         return "";
     }
 
-    // The last focused window that was not a quick look (Glance): its menus stay while the quick look has the focus (macOS:
-    // Quick Look belongs to the app that opened it).
+    // The last focused window that was not a quick look (Glance): its menus stay while the quick look has the focus (a
+    // quick look belongs to the app that opened it).
     property string regularWindow: ""
 
     function updateFocus(): void {

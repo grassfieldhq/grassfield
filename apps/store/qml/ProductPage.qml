@@ -92,13 +92,12 @@ ScrollPage {
             anchors.right: parent.right
             spacing: Tokens.storeProductLineGap
 
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: root.app.name || ""
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
                 font.pixelSize: Tokens.storeProductNameSize
@@ -108,26 +107,24 @@ ScrollPage {
                 Accessible.name: text
             }
 
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
                 textFormat: Text.PlainText
                 text: root.app.summary || ""
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeProductSummarySize
                 font.letterSpacing: Appearance.tracking(Tokens.storeProductSummarySize)
             }
 
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
                 textFormat: Text.PlainText
                 text: root.app.developer || ""
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -215,11 +212,10 @@ ScrollPage {
             }
 
             // The licence on its own line under the button (U12): a long SPDX expression is elided, never past the edge.
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: root.app.license ? qsTr("Licence: %1").arg(root.app.license) : qsTr("Licence not stated")
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeBadgeSize
@@ -295,23 +291,23 @@ ScrollPage {
         }
     }
 
-    // Screenshots (SR10): a gallery with arrows; third-party images, loaded only while they are on and the Store is online.
+    // Screenshots (SR10): a gallery, its pages as lines (CarouselPager); third-party images, loaded only while they are on and the Store is online.
     Item {
         id: gallery
         width: root.contentWidth
         visible: (root.app.screenshots || []).length > 0
-        implicitHeight: visible ? Tokens.storeScreenshotHeight : 0
+        implicitHeight: visible ? Tokens.storeScreenshotHeight + (shotPager.visible ? shotPager.height : 0) : 0
 
-
+        // The screenshots in the content's width (nothing peeks into the margin), their pages as lines under them.
         ListView {
             id: shots
-            width: parent.width + Tokens.storeContentMargin
-            height: parent.height
+            width: parent.width
+            height: Tokens.storeScreenshotHeight
             orientation: ListView.Horizontal
             spacing: Tokens.storeScreenshotGap
             model: root.app.screenshots || []
             boundsBehavior: Flickable.StopAtBounds
-            clip: false
+            clip: true
             keyNavigationEnabled: false
 
             delegate: Item {
@@ -342,7 +338,7 @@ ScrollPage {
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
                         text: !root.backend.sources.screenshots ? qsTr("Screenshots are turned off.")
-                            : !root.backend.online ? qsTr("Screenshots are not loaded while you're offline.")
+                            : !root.backend.online ? qsTr("Screenshots are not loaded while this computer is offline.")
                             : picture.status === Image.Error ? qsTr("This screenshot could not be loaded.") : ""
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
@@ -363,23 +359,14 @@ ScrollPage {
             }
         }
 
-        HoverHandler {
-            id: galleryHover
-        }
-
-        CarouselArrow {
-            x: Tokens.storeCarouselArrowInset
-            anchors.verticalCenter: parent.verticalCenter
-            back: true
-            shown: galleryHover.hovered && !shots.atXBeginning
-            onClicked: shots.contentX = Math.max(shots.originX, shots.contentX - gallery.width + Tokens.storeScreenshotGap)
-        }
-
-        CarouselArrow {
-            x: gallery.width - width - Tokens.storeCarouselArrowInset
-            anchors.verticalCenter: parent.verticalCenter
-            shown: galleryHover.hovered && !shots.atXEnd
-            onClicked: shots.contentX = Math.min(shots.contentWidth - shots.width + shots.originX, shots.contentX + gallery.width - Tokens.storeScreenshotGap)
+        CarouselPager {
+            id: shotPager
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Tokens.storeScreenshotHeight
+            count: shots.count
+            current: Math.max(0, shots.indexAt(shots.contentX + Tokens.storeScreenshotGap, shots.height / 2))
+            label: qsTr("Screenshots")
+            onPicked: index => shots.positionViewAtIndex(index, ListView.Beginning)
         }
     }
 
@@ -408,7 +395,7 @@ ScrollPage {
         spacing: Tokens.storeProductLineGap
 
         SectionHeading {
-            text: qsTr("What's New")
+            text: qsTr("What’s New")
         }
 
         Text {
@@ -512,7 +499,7 @@ ScrollPage {
             width: parent.width
             visible: root.app.kind === "aur" && root.app.aurUnknown === true
             textFormat: Text.PlainText
-            text: qsTr("The AUR doesn't have this package anymore.")
+            text: qsTr("The AUR doesn’t have this package anymore.")
             wrapMode: Text.Wrap
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily

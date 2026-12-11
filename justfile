@@ -9,11 +9,11 @@ default:
     @just --list
 
 # All offline checks (L0).
-check: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-tidy check-secrets
+check: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-tidy check-secrets
 
 # Every offline check except clang-tidy, for a tree that leaves compositor/ unchanged (`just check` runs them all). One
 # recipe on purpose: `just check-schema check-shell` would pass check-shell to check-schema as a file argument.
-check-quick: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-migrate check-secrets
+check-quick: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-migrate check-secrets
 
 # ADR-0056: the whole shell tree migrates to file: imports (scripts/dev/migrate-qs-imports.py), the migrated copy equals the source apart from its import lines, and it passes qmllint.
 check-migrate:
@@ -30,6 +30,10 @@ check-version:
 # Licence notices: Omarchy's LICENSE verbatim, license= arrays, shipped notices (GF-014).
 check-licenses:
     scripts/dev/check-licenses.sh
+
+# The sound set's provenance (ADR-0047 B-1, A-1): every committed WAV is what branding/sounds/generate.py computes, and nothing else is there.
+check-sounds:
+    python3 -I branding/sounds/generate.py --check
 
 # Validate the Grassfield Hyprland Lua config with the installed Hyprland. Verify mode inherits this environment, a
 # running Hyprland's signature included: it runs with a scratch runtime directory and a signature of the installed
@@ -71,6 +75,8 @@ check-shell:
     python3 -I tests/ci/qmldir_types.py
     python3 -I tests/ci/ui_names.py --selftest
     python3 -I tests/ci/ui_names.py
+    python3 -I tests/ci/typographic_apostrophes.py --selftest
+    python3 -I tests/ci/typographic_apostrophes.py
     python3 -I tests/ci/desktop_names.py --selftest
     python3 -I tests/ci/desktop_names.py
     python3 -I tests/ci/import_graph.py --selftest
@@ -87,6 +93,7 @@ check-shaders:
 
 # Gate I1: every visible string is in qsTr(); the fr catalog is current and complete.
 check-i18n:
+    python3 -I scripts/dev/check-i18n.py --typography-selftest
     python3 -I scripts/dev/check-i18n.py
 
 # Regenerate translations/grassfield_fr.ts after adding or changing qsTr() strings.
@@ -116,10 +123,17 @@ check-contrast:
 # Rule 6 of ADR-0039 (steps 2 to 5): a radius, font size, opacity, scale, geometry value, animation duration or colour written
 # as a literal in the QML fails, also as a ternary's branch, an offset to a token, a literal alpha or a named colour (Timer
 # intervals are logic; reviewed exceptions: the allowlist in the script or `// literal-ok <kind>: <reason>`).
-# Tokens only: no literal design value in the QML of ui/Grassfield, shell (security included) and apps.
+# Tokens only: no literal design value in the QML of ui/Grassfield, shell (security included) and apps. A component token
+# that copies a scale's step refers to it (R-5.1.3, token_primitives.py); the rings are the shared components (rings.py).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
+    python3 -I tests/ci/motion_curves.py --selftest
+    python3 -I tests/ci/motion_curves.py
+    python3 -I tests/ci/token_primitives.py --selftest
+    python3 -I tests/ci/token_primitives.py
+    python3 -I tests/ci/rings.py --selftest
+    python3 -I tests/ci/rings.py
 
 # The upstream Omarchy files the security forks derive from are unchanged (docs/upstream/omarchy.lock, GF-031); after a
 # review of an upstream change: scripts/dev/upstream-drift.sh --update.

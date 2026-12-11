@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Menu Bar as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Menu Bar): the first group's pop-ups
+// Settings > Menu Bar (docs/audits/settings-parity-2026-10-26.md § Menu Bar): the first group's pop-ups
 // and switch, the Menu Bar Controls list (a check box per control at the measured places, the clock without one, Battery only
 // with a battery), the option sheets asked for, and Battery Options writing the percentage. The store is a fake.
 TestCase {
@@ -158,21 +158,43 @@ TestCase {
         compare(last(t.store), {"menubar.recentItems": 20});
     }
 
+    // The check row a control's box belongs to (SettingsRow.check).
+    function rowOf(box) {
+        let it = box;
+        while (it && it.check === undefined)
+            it = it.parent;
+        return it;
+    }
+
     function test_controlsList() {
         const t = make(true);
         waitForRendering(t.page);
-        const keys = [["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showFocus"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
+        const keys = [["Search", "menubar.showSearch"], ["Wi-Fi", "menubar.showWifi"], ["Battery", "menubar.showBattery"], ["Calm", "menubar.showCalm"], ["Sound", "menubar.showSound"], ["Now Playing", "menubar.showNowPlaying"]];
         for (const [title, key] of keys) {
             const box = named(t.page.contentItem, "Show " + title + " in the menu bar");
             verify(box, title);
-            compare(box.x, Tokens.settingsMenuBarCheckX);
-            compare(box.parent.height, Tokens.settingsMenuBarControlRowHeight);
+            // A check row of the one anatomy: the box at the row's inset, then the symbol and the name; one line, settings.rowHeight.
+            const row = rowOf(box);
+            verify(row && row.check, title + ": a check row");
+            compare(box.mapToItem(row, 0, 0).x, Tokens.settingsRowInset);
+            compare(row.height, Tokens.settingsRowHeight + 1);
+            verify(row.symbol !== "", title + ": its symbol, on no tile");
             verify(box.checked, title);
             mouseClick(box);
             compare(last(t.store), {[key]: false}, title);
         }
-        // The clock is always in the menu bar: no check box, its options.
+        // The clock is always in the menu bar: its box is checked and cannot be changed, in the column of the others (UI audit of
+        // 2026-12-09, 5.10: the row had no box, a hole in the column); its options.
         verify(!find(t.page.contentItem, i => i.accessibleName === "Show Clock in the menu bar" && i.visible));
+        const clock = named(t.page.contentItem, "Clock is always in the menu bar");
+        verify(clock && clock.visible);
+        verify(clock.checked);
+        verify(!clock.enabled);
+        compare(clock.mapToItem(rowOf(clock), 0, 0).x, Tokens.settingsRowInset);
+        const writes = t.store.writes.length;
+        mouseClick(clock);
+        verify(clock.checked);
+        compare(t.store.writes.length, writes, "nothing written");
         let asked = 0;
         t.page.clockOptionsRequested.connect(() => asked++);
         find(t.page.contentItem, i => i.text === "Clock Options…" && i.clicked !== undefined).clicked();
@@ -182,14 +204,14 @@ TestCase {
         compare(asked, 2);
     }
 
-    // Screen Capture (macOS 26/27: the control added to the menu bar, owner 2026-11-07): off by default, the last control, its
+    // Screen Capture (owner 2026-11-07): off by default, the last control, its
     // check box writing menubar.showScreenCapture.
     function test_screenCaptureControl() {
         const t = make(true);
         waitForRendering(t.page);
         const box = named(t.page.contentItem, "Show Screen Capture in the menu bar");
         verify(box, "the row");
-        compare(box.x, Tokens.settingsMenuBarCheckX);
+        compare(box.mapToItem(rowOf(box), 0, 0).x, Tokens.settingsRowInset);
         verify(!box.checked, "off by default");
         const nowPlaying = named(t.page.contentItem, "Show Now Playing in the menu bar");
         verify(box.mapToItem(t.page.contentItem, 0, 0).y > nowPlaying.mapToItem(t.page.contentItem, 0, 0).y, "after Now Playing");

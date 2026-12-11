@@ -4,12 +4,12 @@ import Grassfield.Ui
 import "Fingerprint.js" as Fingerprint
 import "Setups.js" as Setups
 
-// Fingerprint & Security Key (ADR-0045 OC-6, OC-0.7), after Lock Screen, in the place of macOS 27's Touch ID & Password
+// Fingerprint & Security Key (ADR-0045 OC-6, OC-0.7), after Lock Screen
 // (superseding the owner decision that left it out, for exactly what this pane holds). Two parts:
-//   Fingerprint, shown only where Omarchy's omarchy-hw-fingerprint finds a reader (macOS shows Touch ID only on a Mac that has
-//   it). Before Omarchy's setup has run (fprintd missing, or none of the sign-in rules it edits uses it): Set Up…, Omarchy's
+//   Fingerprint, shown only where Omarchy's omarchy-hw-fingerprint finds a reader (a computer without one
+//   has nothing to set up). Before Omarchy's setup has run (fprintd missing, or none of the sign-in rules it edits uses it): Set Up…, Omarchy's
 //   omarchy-setup-security-fingerprint in its terminal behind a sheet that says why (it installs the driver and edits the PAM
-//   files). After it: the enrolled fingers as macOS lists them, each with Delete…, and Add Fingerprint… (fprintd over D-Bus,
+//   files). After it: the enrolled fingers, each with Delete…, and Add Fingerprint… (fprintd over D-Bus,
 //   FingerprintEnrollSheet.qml; fprintd asks polkit), then where the fingerprint is used, read from the files Omarchy's setup
 //   edits: the lock screen (Grassfield's lock uses Omarchy's PAM service omarchy-lock-fingerprint when it exists),
 //   administrator prompts (/etc/pam.d/polkit-1) and sudo (/etc/pam.d/sudo).
@@ -29,6 +29,8 @@ SettingsPage {
     signal deleteRequested(string finger)
 
     title: qsTr("Fingerprint & Key")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Use your fingerprint or a security key instead of your password to unlock this computer, approve administrator prompts and run sudo.")
 
     // omarchy-hw-fingerprint's answer: true, false, or null while unknown (or without Omarchy's command: no reader shown).
     property var reader: null
@@ -95,12 +97,6 @@ SettingsPage {
         }
     }
 
-    PaneBanner {
-        icon: "fingerprint"
-        tileColor: "red"
-        title: qsTr("Fingerprint & Key")
-        text: qsTr("Use your fingerprint or a security key instead of your password to unlock this computer, approve administrator prompts and run sudo.")
-    }
 
     // Before Omarchy's setup: one row with Set Up….
     SettingsGroup {
@@ -118,12 +114,12 @@ SettingsPage {
         }
     }
 
-    // The enrolled fingers (macOS lists each with its name), Add Fingerprint… and Delete….
+    // The enrolled fingers (each with its name), Add Fingerprint… and Delete….
     SettingsGroup {
         visible: root.reader === true && root.fingerprintSetUp
         caption: qsTr("Fingerprints")
         footnote: root.stateError !== "" ? (root.stateError === "-" ? qsTr("The fingerprint reader does not answer.") : qsTr("The fingerprint reader does not answer: %1.").arg(root.stateError))
-            : root.prints !== null && !root.prints.present ? qsTr("fprintd finds no fingerprint reader.") : ""
+            : root.prints !== null && !root.prints.present ? qsTr("No fingerprint reader was found.") : ""
 
         Repeater {
             model: root.prints !== null ? root.prints.fingers : []
@@ -132,8 +128,7 @@ SettingsPage {
                 id: fingerRow
                 required property string modelData
                 title: root.fingerText(fingerRow.modelData)
-                glyph: "fingerprint"
-                tileColor: "red"
+                symbol: "fingerprint"
 
                 Button {
                     push: true
@@ -151,7 +146,6 @@ SettingsPage {
         }
 
         SettingsRow {
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
             visible: root.prints !== null && root.prints.present && Fingerprint.nextFinger(root.prints.fingers) !== ""
 
             Button {
@@ -167,7 +161,7 @@ SettingsPage {
     SettingsGroup {
         visible: root.reader === true && root.fingerprintSetUp
         caption: qsTr("Use fingerprint for")
-        footnote: qsTr("Omarchy's setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.")
+        footnote: qsTr("Omarchy’s setup turns these on together. When the reader is not available (the lid is closed), the password is asked instead.")
 
         SettingsRow {
             title: qsTr("Unlocking the lock screen")
@@ -182,7 +176,6 @@ SettingsPage {
             valueText: root.useText(root.fingerUse.sudo)
         }
         SettingsRow {
-            implicitHeight: (Positioner.index > 0 ? 1 : 0) + Tokens.settingsPushRowHeight
 
             Button {
                 push: true
@@ -202,8 +195,7 @@ SettingsPage {
                 : root.keyUse.admin && root.keyUse.sudo ? qsTr("Used for administrator prompts and sudo")
                 : root.keyUse.admin ? qsTr("Used for administrator prompts")
                 : qsTr("Used for sudo")
-            glyph: "key"
-            tileColor: "graphite"
+            symbol: "key"
 
             Button {
                 push: true

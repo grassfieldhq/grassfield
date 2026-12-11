@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// A press on a toolbar button dismisses its tooltip until the pointer leaves (macOS): the Files Share button's menu opens with
+// A press on a toolbar button dismisses its tooltip until the pointer leaves: the Files Share button's menu opens with
 // the pointer still on the button, and the tooltip must not stay on top of it.
 TestCase {
     id: tc

@@ -482,7 +482,7 @@ phase_check() {
   for ((i = 0; i < 180; i += 5)); do journal_has "grassfield-shell: usable" 2>/dev/null && break; sleep 5; done
   sleep 5
   shot login-session
-  vm_ssh 'cat /etc/sddm.conf.d/*.conf 2>/dev/null' | sed 's/^/INFO sddm: /'
+  vm_ssh 'cat /run/grassfield-greetd/config.toml 2>/dev/null' | sed 's/^/INFO greetd: /'
   vm_ssh 'loginctl list-sessions --no-legend' | sed 's/^/INFO /'
   as_user 'journalctl --user -b --no-pager | grep -E "grassfield-shell: (started|usable)"' | sed 's/^/INFO journal: /'
   check "journal: grassfield-shell: started" journal_has "grassfield-shell: started"

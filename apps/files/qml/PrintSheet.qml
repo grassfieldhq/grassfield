@@ -2,19 +2,29 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// grassfield-portal's print sheet (ADR-0035 D-7, steps 6a and 6b; docs/specs/system-dialogs.md section 7, PR1-PR4): an
-// application's Print… (xdg-desktop-portal's PreparePrint) on its window, as macOS's print panel lays out its settings: Printer
-// (CUPS's printers, the default first, then Add Printer… which opens Settings > Printers), Presets (Default Settings, and Last
-// Used Settings once something was printed), Copies, Pages (All Pages, the current page or the selection when the application
-// has them, or a range typed "1-3, 5"), then Paper Size, Orientation and Scale, Two-Sided and Colour when the printer has them,
-// and the printer's own options in disclosure sections (Media & Quality, Printer Options) when it reports any; the "PDF"
-// pull-down (Save as PDF…, Open in Preview) at the bottom left, Cancel and Print at the bottom right. No preview over
-// PreparePrint: the document is not made yet (GTK renders it with the answer). A document the application sends first (Print
-// with no token, `request.document`) gets its preview on the left, page by page, and no Orientation or Scale (the document is
-// laid out already). Made by FilePanels.qml, modal over the application's window as its panels are.
-// - Return prints when Print is enabled; Esc and the compositor's close cancel.
-// - The printers are asked off the GUI thread (Print, apps/portal/src/print.h): "Looking for printers…" meanwhile; "No Printers
-//   Available" with Add Printer… when there is none; a printer whose options have not come yet keeps the choices as they are.
+// grassfield-portal's print sheet (ADR-0035 D-7, steps 6a and 6b; docs/specs/system-dialogs.md section 7, PR1-PR6; owner
+// decisions Q-32 and Q-35; UI audit 2026-12-09, section 10.4): an application's Print… (xdg-desktop-portal's PreparePrint, or
+// Print with the document) on its window, in Grassfield's own form: the title in the window title style (Inter, never Fraunces:
+// docs/design-system.md sections 5 and 12.10), then the settings as grouped rows, the form of Settings' groups (a caption over
+// rows on the group fill, the control at the row's end):
+// - Printer: CUPS's printers (the default first, then Add a printer…, which opens Settings > Printers), a Spinner while they are
+//   looked for or the chosen one's options are read; "Same settings as last time" when something was printed before (the
+//   last print's two sides, colour and printer options, grassfield-portal's Last Used Settings);
+// - Copies and pages: Copies, Pages (All pages, the current page or the selection when the application has them, or Some
+//   pages, whose numbers are typed in the row that appears under it, "1-3, 5");
+// - Layout: Orientation and Scale (not for a document sent first: it is laid out already), Both sides and Colour when the
+//   printer has them;
+// - Paper: Paper size, then the printer's own Paper source, Paper type and Quality when it reports them;
+// - Output: the printer's own Output tray and Finishing, when it reports them.
+// Under them, "Open in Viewer" at the leading edge, and "Save as PDF…", Cancel and Print at the trailing edge. A document the
+// application sends first (Print with no token, `request.document`: Grassfield's own Viewer and Memos send theirs, Q-32) gets
+// its preview on the left, page by page, its arrows the toolbar's back and forward in one group. The sheet is Highland Mist of
+// the panel class (docs/design-system.md sections 4.3 and 12.10). Made by FilePanels.qml, modal over the application's window
+// as its panels are.
+// - Return prints when Print is enabled; Esc and the compositor's close cancel; Page Up and Page Down turn the preview's pages.
+// - The printers are asked off the GUI thread (Print, apps/portal/src/print.h): "Looking for printers…" meanwhile; "No printers
+//   available" with Add a printer… when there is none; a printer whose options have not come yet keeps the choices as they are.
+// - On a short screen the groups scroll under the title; the footer stays.
 // - A sheet that gets the keyboard late takes keys only after a click in it (the panels' rule, FilePanel.qml).
 Window {
     id: sheetItem
@@ -62,23 +72,117 @@ Window {
     property string pageSource: ""
     // A page asked and not drawn yet.
     property bool pageDrawing: false
-    // The printer's own options (print::toQml(Capabilities).options) and the disclosure sections that hold them, as macOS
-    // groups them; the sections open ({id: true}).
+    // The printer's own options (print::toQml(Capabilities).options): those of the paper (print::toQml's section "quality") and
+    // those of the output (section "printer"), each group showing only the ones the printer reports.
     readonly property var optionList: sheetItem.capabilities.options ? sheetItem.capabilities.options : []
-    readonly property var sectionList: [{id: "quality", title: qsTr("Media & Quality")}, {id: "printer", title: qsTr("Printer Options")}].filter(
-        section => sheetItem.optionList.some(o => o.section === section.id))
-    property var openSections: ({})
+    readonly property var paperOptions: sheetItem.optionList.filter(o => o.section === "quality")
+    readonly property var outputOptions: sheetItem.optionList.filter(o => o.section === "printer")
 
     // ADR-0015: the sheet draws its own frame, as the panels do (gf-client-chrome-panel).
     property string gfChromeRole: "file-panel"
 
-    // A label of the form, right-aligned against its control (its width set where it is used: the widest label's).
-    component FormLabel: Text {
-        horizontalAlignment: Text.AlignRight
-        textFormat: Text.PlainText
-        color: Appearance.colors.text
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+    // A group of the sheet's rows, the form of Settings' groups (apps/settings/qml/SettingsGroup.qml): its caption, the one
+    // section header (SectionHeader), on the Mist (none for the first group, whose one row names it), then its rows on the
+    // group fill (radius.group), Increase Contrast outlining it. The host hides a group none of whose rows is shown
+    // (`visible`), and each row (`visible`); a row's height never reads its visibility.
+    component PrintGroup: Column {
+        id: group
+
+        property string caption: ""
+        default property alias rows: rowList.data
+
+        width: parent ? parent.width : 0
+        Accessible.role: Accessible.Grouping
+        Accessible.name: group.caption
+
+        // Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' inset, on the Mist itself:
+        // the material's text colour (its default). Its own gap to the group stands in for the column's spacing.
+        SectionHeader {
+            objectName: "printGroupHeader"
+            width: group.width
+            visible: group.caption !== ""
+            inset: Tokens.filesPrintRowInset
+            text: group.caption
+        }
+
+        Item {
+            width: group.width
+            height: rowList.implicitHeight
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Tokens.radiusGroup
+                color: Appearance.colors.groupFill
+                border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
+                border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+            }
+
+            Column {
+                id: rowList
+                width: parent.width
+            }
+        }
+    }
+
+    // One row of a PrintGroup: its title (and a line under it) at the leading edge, its control at the trailing edge, a
+    // hairline above every row but the first one shown.
+    component PrintRow: Item {
+        id: row
+
+        property string title: ""
+        property string subtitle: ""
+        default property alias control: slot.data
+
+        width: parent ? parent.width : 0
+        implicitHeight: Math.max(Tokens.filesPrintRowHeight, labels.implicitHeight + 2 * Tokens.spacingSm, slot.implicitHeight + 2 * Tokens.spacingXs)
+        Accessible.role: Accessible.Grouping
+        Accessible.name: row.title
+
+        Rectangle {
+            visible: !row.Positioner.isFirstItem
+            x: Tokens.filesPrintRowInset
+            width: parent.width - 2 * Tokens.filesPrintRowInset
+            height: sheetItem.hairline
+            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        Column {
+            id: labels
+            anchors.left: parent.left
+            anchors.leftMargin: Tokens.filesPrintRowInset
+            anchors.right: slot.left
+            anchors.rightMargin: Tokens.spacingLg
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: row.title
+                wrapMode: Text.Wrap
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+            }
+
+            Text {
+                width: parent.width
+                visible: row.subtitle !== ""
+                textFormat: Text.PlainText
+                text: row.subtitle
+                wrapMode: Text.Wrap
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
+        }
+
+        Row {
+            id: slot
+            anchors.right: parent.right
+            anchors.rightMargin: Tokens.filesPrintRowInset
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Tokens.spacingSm
+        }
     }
 
     readonly property bool rangesValid: sheetItem.choices.pages !== "ranges" || sheetItem.host.tidyRanges(String(sheetItem.choices.ranges)) !== ""
@@ -89,13 +193,21 @@ Window {
     property bool paperPicked: false
     // Not while the printer's options are read: Return would print with none of them (review of step 6a, MINOR 4).
     readonly property bool canPrint: !sheetItem.answered && sheetItem.printer !== "" && !sheetItem.reading && sheetItem.rangesValid && sheetItem.documentRead
+    // Save as PDF… and Open in Viewer: what to do with the document instead of printing it.
+    readonly property bool canKeep: !sheetItem.answered && !sheetItem.saving && sheetItem.request.canSavePdf === true && sheetItem.rangesValid && sheetItem.documentRead
     readonly property string acceptText: sheetItem.request.acceptLabel ? String(sheetItem.request.acceptLabel) : qsTr("Print")
 
     title: sheetItem.request.title ? String(sheetItem.request.title) : qsTr("Print")
-    color: Appearance.colors.windowBackground
+    // The Mist draws the sheet (below); the window itself is clear, so that the compositor's blur shows through it.
+    color: "transparent"
     modality: sheetItem.request.modal && sheetItem.request.parented ? Qt.WindowModal : Qt.NonModal
-    readonly property real contentHeight: Math.max(formColumn.implicitHeight + 2 * Tokens.panelSheetPadding, preview.implicitHeight) + footer.height
-    readonly property real contentWidth: Tokens.filesPrintSheetWidth + preview.width
+    // The groups' column, wider when the footer's buttons need it (French runs about 30 % longer, R-8.5).
+    readonly property real formWidth: Math.max(Tokens.filesPrintSheetWidth, footerButtons.implicitWidth + 2 * Tokens.panelSheetPadding)
+    // The whole sheet's natural height, and the height it takes: never past its screen less files.printScreenRoom (the groups
+    // scroll then).
+    readonly property real naturalHeight: Math.max(form.implicitHeight + 2 * Tokens.panelSheetPadding, preview.implicitHeight) + footer.height
+    readonly property real contentHeight: Math.min(sheetItem.naturalHeight, Math.max(preview.implicitHeight + footer.height, Screen.height - Tokens.filesPrintScreenRoom))
+    readonly property real contentWidth: sheetItem.formWidth + preview.width
     width: sheetItem.contentWidth
     height: sheetItem.contentHeight
     minimumWidth: sheetItem.contentWidth
@@ -130,7 +242,8 @@ Window {
         sheetItem.choices = next;
     }
 
-    // The Presets pop-up: Print applies it (the printer's options are needed) and answers with the choices (printerChosen).
+    // "Same settings as last time" on ("last") or off ("default", the printer's own): grassfield-portal applies it (the printer's
+    // options are needed) and answers with the choices (printerChosen).
     function choosePreset(preset: string): void {
         if (preset === String(sheetItem.choices.preset))
             return;
@@ -138,38 +251,17 @@ Window {
         sheetItem.host.choosePreset(sheetItem.requestId, preset, sheetItem.choices);
     }
 
-    function toggleSection(id: string): void {
-        const next = Object.assign({}, sheetItem.openSections);
-        next[id] = !next[id];
-        sheetItem.openSections = next;
-    }
-
-    // The label of a printer's option, and its name for assistive technology.
-    function optionLabel(name: string): string {
-        switch (name) {
-        case "media-source":
-            return qsTr("Feed From:");
-        case "media-type":
-            return qsTr("Media Type:");
-        case "print-quality":
-            return qsTr("Quality:");
-        case "output-bin":
-            return qsTr("Output Bin:");
-        case "finishings":
-            return qsTr("Finishing:");
-        }
-        return name;
-    }
+    // The name of a printer's option, its row's title and its control's accessible name.
     function optionTitle(name: string): string {
         switch (name) {
         case "media-source":
-            return qsTr("Feed From");
+            return qsTr("Paper source");
         case "media-type":
-            return qsTr("Media Type");
+            return qsTr("Paper type");
         case "print-quality":
             return qsTr("Quality");
         case "output-bin":
-            return qsTr("Output Bin");
+            return qsTr("Output tray");
         case "finishings":
             return qsTr("Finishing");
         }
@@ -237,7 +329,7 @@ Window {
         if (next === sheetItem.page)
             return;
         sheetItem.page = next;
-        // The page before goes at once (never under the new number): "Preparing Preview…" until this one is drawn.
+        // The page before goes at once (never under the new number): "Preparing preview…" until this one is drawn.
         sheetItem.pageSource = "";
         sheetItem.pageDrawing = true;
         sheetItem.requestPage();
@@ -263,9 +355,9 @@ Window {
         sheetItem.host.answer(sheetItem.requestId, 1, {});
     }
 
-    // Open in Preview: the document goes to Grassfield's Preview (a private copy), not to a printer.
-    function openInPreview(): void {
-        if (sheetItem.answered || sheetItem.saving || !sheetItem.request.canSavePdf || !sheetItem.rangesValid || !sheetItem.documentRead)
+    // Open in Viewer: the document goes to Grassfield's Viewer (a private copy), not to a printer (the answer's `preview`).
+    function openInViewer(): void {
+        if (!sheetItem.canKeep)
             return;
         const given = Object.assign({}, sheetItem.choices, {
             printer: "",
@@ -278,13 +370,32 @@ Window {
     }
 
     function savePdf(): void {
-        if (sheetItem.answered || sheetItem.saving || !sheetItem.request.canSavePdf || !sheetItem.rangesValid || !sheetItem.documentRead)
+        if (!sheetItem.canKeep)
             return;
         sheetItem.saving = true;
         sheetItem.visible = false;
         const name = sheetItem.request.outputBasename ? String(sheetItem.request.outputBasename) : qsTr("Untitled");
         sheetItem.host.savePdf(sheetItem.requestId, name, qsTr("Save as PDF"));
     }
+
+    // The control that takes the keyboard is scrolled into the groups' view (Tab through a sheet taller than its screen).
+    function reveal(item: var): void {
+        if (!item || scroller.contentHeight <= scroller.height)
+            return;
+        for (let p = item; p; p = p.parent) {
+            if (p === form) {
+                const top = item.mapToItem(form, 0, 0).y + form.y;
+                const bottom = top + item.height;
+                if (top < scroller.contentY + Tokens.panelSheetPadding)
+                    scroller.contentY = Math.max(0, top - Tokens.panelSheetPadding);
+                else if (bottom > scroller.contentY + scroller.height - Tokens.panelSheetPadding)
+                    scroller.contentY = Math.min(scroller.contentHeight - scroller.height, bottom - scroller.height + Tokens.panelSheetPadding);
+                return;
+            }
+        }
+    }
+
+    onActiveFocusItemChanged: sheetItem.reveal(sheetItem.activeFocusItem)
 
     Connections {
         target: sheetItem.host
@@ -350,7 +461,7 @@ Window {
         function onPdfCancelled(id: int): void {
             if (id !== sheetItem.requestId)
                 return;
-            // Cancel in the Save panel: back to the print sheet (macOS ends the print there; Grassfield keeps the choices made).
+            // Cancel in the Save panel: back to the print sheet, the choices made kept.
             sheetItem.saving = false;
             // Shown again under the application's id, as it first was (Print's reshow).
             sheetItem.host.reshow(sheetItem.requestId);
@@ -394,10 +505,23 @@ Window {
     // Closed by the compositor (no answer yet): Cancel.
     onClosing: sheetItem.cancel()
 
+    // The sheet's surface: Highland Mist of the panel class (docs/design-system.md sections 4.3 and 12.10), at the sheet's radius
+    // (the window's own corner, R-4.5.1). The compositor draws the window's shadow, so the material draws none of its own.
+    Material {
+        id: surface
+        anchors.fill: parent
+        mistClass: "panel"
+        radius: Tokens.radiusSheet
+        shadowEnabled: false
+    }
+
     Item {
         id: home
         anchors.fill: parent
         focus: true
+        // The sheet is a dialog named by its title (docs/specs/system-dialogs.md, common rule 4).
+        Accessible.role: Accessible.Dialog
+        Accessible.name: sheetItem.title
         Keys.onPressed: event => {
             if (sheetItem.keysHeld) {
                 event.accepted = true;
@@ -421,7 +545,7 @@ Window {
             visible: sheetItem.document
             width: sheetItem.document ? Tokens.filesPrintPreviewWidth : 0
             height: parent.height - footer.height
-            implicitHeight: sheetItem.document ? 2 * Tokens.panelSheetPadding + pageArea.height + Tokens.spacingSm + pageNav.height : 0
+            implicitHeight: sheetItem.document ? 2 * Tokens.panelSheetPadding + pageArea.height + Tokens.spacingMd + pageNav.height : 0
 
             Item {
                 id: pageArea
@@ -454,36 +578,46 @@ Window {
                     border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
-                    anchors.centerIn: parent
+                // While the page is made, and when it cannot be drawn (docs/design-system.md section 12.20).
+                StateMessage {
+                    anchors.fill: parent
                     visible: !pageImage.visible
-                    textFormat: Text.PlainText
-                    text: sheetItem.pages < 0 || sheetItem.pageDrawing ? qsTr("Preparing Preview…") : qsTr("No Preview")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
+                    busy: sheetItem.pages < 0 || sheetItem.pageDrawing
+                    text: sheetItem.pages < 0 || sheetItem.pageDrawing ? qsTr("Preparing preview…") : qsTr("No preview")
+                    color: Appearance.colors.textSecondary
                 }
             }
 
+            // The page arrows: the toolbar's back and forward in one group (docs/design-system.md section 12.9), then "n of N".
             Row {
                 id: pageNav
                 anchors.top: pageArea.bottom
-                anchors.topMargin: Tokens.spacingSm
+                anchors.topMargin: Tokens.spacingMd
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Tokens.spacingSm
                 visible: sheetItem.pages > 0
 
-                ToolButton {
-                    accessibleName: qsTr("Previous Page")
-                    enabled: sheetItem.page > 0
-                    onClicked: sheetItem.turnPage(-1)
-                    Icon {
-                        name: "chevron-right"
-                        // The forward chevron turned: the back arrow.
-                        rotation: 180
-                        size: Tokens.menuIconSize
+                ToolbarGroup {
+                    dividers: true
+                    Accessible.role: Accessible.Grouping
+                    Accessible.name: qsTr("Pages")
+
+                    ToolButton {
+                        capsule: true
+                        navigation: "back"
+                        accessibleName: qsTr("Previous Page")
+                        enabled: sheetItem.page > 0
+                        onClicked: sheetItem.turnPage(-1)
+                    }
+                    ToolButton {
+                        capsule: true
+                        navigation: "forward"
+                        accessibleName: qsTr("Next Page")
+                        enabled: sheetItem.page < sheetItem.pages - 1
+                        onClicked: sheetItem.turnPage(1)
                     }
                 }
+
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
@@ -492,351 +626,286 @@ Window {
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
                 }
-                ToolButton {
-                    accessibleName: qsTr("Next Page")
-                    enabled: sheetItem.page < sheetItem.pages - 1
-                    onClicked: sheetItem.turnPage(1)
-                    Icon {
-                        name: "chevron-right"
-                        size: Tokens.menuIconSize
+            }
+        }
+
+        // The title and the groups, scrolling under the footer on a short screen.
+        Flickable {
+            id: scroller
+            x: preview.width
+            width: sheetItem.formWidth
+            height: parent.height - footer.height
+            contentWidth: width
+            contentHeight: form.implicitHeight + 2 * Tokens.panelSheetPadding
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            interactive: scroller.contentHeight > scroller.height
+
+            ScrollBar.vertical: ScrollBar {}
+
+            Column {
+                id: form
+                x: Tokens.panelSheetPadding
+                y: Tokens.panelSheetPadding
+                width: sheetItem.formWidth - 2 * Tokens.panelSheetPadding
+                spacing: Tokens.spacingLg
+                enabled: !sheetItem.keysHeld
+
+                // The sheet's title in the window title style (Inter 15/600; Fraunces is never used on a sheet).
+                ElidedText {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    maximumLineCount: 1
+                    text: sheetItem.title
+                    color: Appearance.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.windowTitleSize
+                    font.weight: Tokens.typographyTitleWeight
+                    Accessible.role: Accessible.Heading
+                    Accessible.name: sheetItem.title
+                }
+
+                // The printer: its row names the group (no caption over one row that says the same word).
+                PrintGroup {
+                    Accessible.name: qsTr("Printer")
+
+                    PrintRow {
+                        title: qsTr("Printer")
+
+                        // While the printers are looked for, and while the chosen one's options are read.
+                        Spinner {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: sheetItem.listing || sheetItem.reading
+                        }
+
+                        ComboBox {
+                            id: printerBox
+                            width: Tokens.filesPrintFieldWidth
+                            accessibleName: qsTr("Printer")
+                            value: sheetItem.printer
+                            model: {
+                                const items = [];
+                                if (sheetItem.listing)
+                                    items.push({id: "", text: qsTr("Looking for printers…")});
+                                else if (sheetItem.printers.length === 0)
+                                    items.push({id: "", text: sheetItem.listFailed ? qsTr("Printers aren’t responding") : qsTr("No printers available")});
+                                for (let i = 0; i < sheetItem.printers.length; i++)
+                                    items.push({id: String(sheetItem.printers[i].name), text: DisplayName.text(String(sheetItem.printers[i].displayName))});
+                                items.push({id: "__add", text: qsTr("Add a printer…")});
+                                return items;
+                            }
+                            onPicked: id => sheetItem.choosePrinter(id)
+                        }
+                    }
+
+                    // grassfield-portal's Last Used Settings, once something was printed: on, the last print's two sides, colour,
+                    // collation and printer options; off, the printer's own defaults.
+                    PrintRow {
+                        visible: sheetItem.request.hasLastUsed === true
+                        title: qsTr("Same settings as last time")
+                        subtitle: qsTr("Both sides, colour and the printer’s options of your last print.")
+
+                        Toggle {
+                            accessibleName: qsTr("Same settings as last time")
+                            checked: String(sheetItem.choices.preset || "default") === "last"
+                            enabled: sheetItem.printer !== ""
+                            onToggled: checked => sheetItem.choosePreset(checked ? "last" : "default")
+                        }
+                    }
+                }
+
+                PrintGroup {
+                    caption: qsTr("Copies and pages")
+
+                    PrintRow {
+                        title: qsTr("Copies")
+
+                        SpinBox {
+                            id: copiesBox
+                            accessibleName: qsTr("Copies")
+                            from: 1
+                            to: Math.max(1, Number(sheetItem.capabilities.maxCopies) || 1)
+                            enabled: sheetItem.printer !== ""
+                            onValueModified: sheetItem.setChoice("copies", copiesBox.value)
+                            // A Binding, not a plain one: a value the user stepped to would break that (the printer's limit comes later).
+                            Binding on value {
+                                value: Number(sheetItem.choices.copies) || 1
+                            }
+                        }
+                    }
+
+                    PrintRow {
+                        title: qsTr("Pages")
+
+                        ComboBox {
+                            id: pagesBox
+                            width: Tokens.filesPrintFieldWidth
+                            accessibleName: qsTr("Pages")
+                            value: String(sheetItem.choices.pages)
+                            model: {
+                                const items = [{id: "all", text: qsTr("All pages")}];
+                                if (sheetItem.request.hasCurrentPage)
+                                    items.push({id: "current", text: qsTr("Current page")});
+                                if (sheetItem.request.hasSelection)
+                                    items.push({id: "selection", text: qsTr("Selection")});
+                                items.push({id: "ranges", text: qsTr("Some pages")});
+                                return items;
+                            }
+                            onPicked: id => sheetItem.setChoice("pages", id)
+                        }
+                    }
+
+                    // Some pages: their numbers, typed; Print waits until they read.
+                    PrintRow {
+                        visible: sheetItem.choices.pages === "ranges"
+                        title: qsTr("Page numbers")
+
+                        TextField {
+                            id: rangesField
+                            width: Tokens.filesPrintFieldWidth
+                            accessibleName: qsTr("Pages to print, for example 1-3, 5")
+                            placeholderText: qsTr("1-3, 5")
+                            text: String(sheetItem.choices.ranges)
+                            onTextEdited: sheetItem.setChoice("ranges", rangesField.text)
+                        }
+                    }
+                }
+
+                PrintGroup {
+                    caption: qsTr("Layout")
+                    visible: !sheetItem.document || sheetItem.capabilities.twoSided === true || sheetItem.capabilities.color === true
+
+                    // A document sent first is laid out already: no Orientation or Scale.
+                    PrintRow {
+                        visible: !sheetItem.document
+                        title: qsTr("Orientation")
+
+                        SegmentedControl {
+                            accessibleName: qsTr("Orientation")
+                            value: String(sheetItem.choices.orientation)
+                            model: [{id: "portrait", text: qsTr("Portrait")}, {id: "landscape", text: qsTr("Landscape")}]
+                            onPicked: id => sheetItem.setChoice("orientation", id)
+                        }
+                    }
+
+                    PrintRow {
+                        visible: !sheetItem.document
+                        title: qsTr("Scale")
+
+                        SpinBox {
+                            id: scaleBox
+                            accessibleName: qsTr("Scale, in per cent")
+                            from: 1
+                            to: 1000
+                            onValueModified: sheetItem.setChoice("scale", scaleBox.value)
+                            Binding on value {
+                                value: Number(sheetItem.choices.scale) || 100
+                            }
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            text: qsTr("%")
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                    }
+
+                    PrintRow {
+                        visible: sheetItem.capabilities.twoSided === true
+                        title: qsTr("Both sides")
+
+                        ComboBox {
+                            width: Tokens.filesPrintFieldWidth
+                            accessibleName: qsTr("Both sides")
+                            value: String(sheetItem.choices.duplex)
+                            model: [{id: "simplex", text: qsTr("Off")}, {id: "horizontal", text: qsTr("Flip on the long edge")}, {id: "vertical", text: qsTr("Flip on the short edge")}]
+                            onPicked: id => sheetItem.setChoice("duplex", id)
+                        }
+                    }
+
+                    PrintRow {
+                        visible: sheetItem.capabilities.color === true
+                        title: qsTr("Colour")
+
+                        SegmentedControl {
+                            accessibleName: qsTr("Colour")
+                            value: sheetItem.choices.color ? "color" : "mono"
+                            model: [{id: "color", text: qsTr("Colour")}, {id: "mono", text: qsTr("Black and white")}]
+                            onPicked: id => sheetItem.setChoice("color", id === "color")
+                        }
+                    }
+                }
+
+                PrintGroup {
+                    caption: qsTr("Paper")
+
+                    PrintRow {
+                        title: qsTr("Paper size")
+
+                        ComboBox {
+                            width: Tokens.filesPrintFieldWidth
+                            accessibleName: qsTr("Paper size")
+                            value: String(sheetItem.choices.media.name)
+                            model: {
+                                const media = sheetItem.capabilities.known && sheetItem.capabilities.media.length > 0 ? sheetItem.capabilities.media : [sheetItem.choices.media];
+                                return media.map(m => ({id: String(m.name), text: String(m.displayName)}));
+                            }
+                            onPicked: id => {
+                                const media = sheetItem.capabilities.media || [];
+                                for (let i = 0; i < media.length; i++) {
+                                    if (media[i].name === id) {
+                                        sheetItem.paperPicked = true;
+                                        sheetItem.setChoice("media", media[i]);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: sheetItem.paperOptions
+                        delegate: optionRow
+                    }
+                }
+
+                PrintGroup {
+                    caption: qsTr("Output")
+                    visible: sheetItem.outputOptions.length > 0
+
+                    Repeater {
+                        model: sheetItem.outputOptions
+                        delegate: optionRow
                     }
                 }
             }
         }
 
-        Column {
-            id: formColumn
-            anchors.top: parent.top
-            anchors.topMargin: Tokens.panelSheetPadding
-            x: preview.width + (Tokens.filesPrintSheetWidth - formColumn.width) / 2
-            spacing: Tokens.spacingMd
+        // A printer's own option: its row, its values with their names (valueLabel), the printer's default until one is chosen.
+        Component {
+            id: optionRow
 
-            Grid {
-                id: form
-                columns: 2
-                columnSpacing: Tokens.spacingSm
-                rowSpacing: Tokens.spacingSm
-                verticalItemAlignment: Grid.AlignVCenter
-                enabled: !sheetItem.keysHeld
+            PrintRow {
+                id: option
 
-                readonly property real labelWidth: Math.max(printerLabel.implicitWidth, presetsLabel.implicitWidth, copiesLabel.implicitWidth,
-                                                             pagesLabel.implicitWidth, paperLabel.implicitWidth, orientationLabel.implicitWidth,
-                                                             scaleLabel.implicitWidth, sidesLabel.implicitWidth, colorLabel.implicitWidth,
-                                                             optionLabels.widest)
+                required property var modelData
 
-                FormLabel {
-                    id: printerLabel
-                    width: form.labelWidth
-                    text: qsTr("Printer:")
-                }
-                ComboBox {
-                    id: printerBox
-                    width: Tokens.filesPrintFieldWidth
-                    accessibleName: qsTr("Printer")
-                    value: sheetItem.printer
-                    model: {
-                        const items = [];
-                        if (sheetItem.listing)
-                            items.push({id: "", text: qsTr("Looking for printers…")});
-                        else if (sheetItem.printers.length === 0)
-                            items.push({id: "", text: sheetItem.listFailed ? qsTr("Printers Not Responding") : qsTr("No Printers Available")});
-                        for (let i = 0; i < sheetItem.printers.length; i++)
-                            items.push({id: String(sheetItem.printers[i].name), text: DisplayName.text(String(sheetItem.printers[i].displayName))});
-                        items.push({id: "__add", text: qsTr("Add Printer…")});
-                        return items;
-                    }
-                    onPicked: id => sheetItem.choosePrinter(id)
-                }
+                title: sheetItem.optionTitle(String(option.modelData.name)) // raw-name-ok: a print option keyword, never a file name
 
-                FormLabel {
-                    id: presetsLabel
-                    width: form.labelWidth
-                    text: qsTr("Presets:")
-                }
                 ComboBox {
                     width: Tokens.filesPrintFieldWidth
-                    accessibleName: qsTr("Presets")
-                    value: String(sheetItem.choices.preset || "default")
-                    model: {
-                        const items = [{id: "default", text: qsTr("Default Settings")}];
-                        if (sheetItem.request.hasLastUsed === true)
-                            items.push({id: "last", text: qsTr("Last Used Settings")});
-                        return items;
+                    accessibleName: sheetItem.optionTitle(String(option.modelData.name)) // raw-name-ok: same
+                    value: {
+                        const chosen = (sheetItem.choices.options || {})[option.modelData.name];
+                        return String(chosen !== undefined ? chosen : option.modelData.defaultValue);
                     }
-                    onPicked: id => sheetItem.choosePreset(id)
-                }
-
-                FormLabel {
-                    id: copiesLabel
-                    width: form.labelWidth
-                    text: qsTr("Copies:")
-                }
-                SpinBox {
-                    id: copiesBox
-                    accessibleName: qsTr("Copies")
-                    from: 1
-                    to: Math.max(1, Number(sheetItem.capabilities.maxCopies) || 1)
-                    enabled: sheetItem.printer !== ""
-                    onValueModified: sheetItem.setChoice("copies", copiesBox.value)
-                    // A Binding, not a plain one: a value the user stepped to would break that (the printer's limit comes later).
-                    Binding on value {
-                        value: Number(sheetItem.choices.copies) || 1
-                    }
-                }
-
-                FormLabel {
-                    id: pagesLabel
-                    width: form.labelWidth
-                    text: qsTr("Pages:")
-                }
-                Row {
-                    spacing: Tokens.spacingSm
-                    ComboBox {
-                        id: pagesBox
-                        width: sheetItem.choices.pages === "ranges" ? Tokens.filesPrintFieldWidth / 2 : Tokens.filesPrintFieldWidth
-                        accessibleName: qsTr("Pages")
-                        value: String(sheetItem.choices.pages)
-                        model: {
-                            const items = [{id: "all", text: qsTr("All Pages")}];
-                            if (sheetItem.request.hasCurrentPage)
-                                items.push({id: "current", text: qsTr("Current Page")});
-                            if (sheetItem.request.hasSelection)
-                                items.push({id: "selection", text: qsTr("Selection")});
-                            items.push({id: "ranges", text: qsTr("Range")});
-                            return items;
-                        }
-                        onPicked: id => sheetItem.setChoice("pages", id)
-                    }
-                    TextField {
-                        id: rangesField
-                        visible: sheetItem.choices.pages === "ranges"
-                        width: Tokens.filesPrintFieldWidth / 2 - Tokens.spacingSm
-                        accessibleName: qsTr("Pages to print, for example 1-3, 5")
-                        placeholderText: qsTr("1-3, 5")
-                        text: String(sheetItem.choices.ranges)
-                        onTextEdited: sheetItem.setChoice("ranges", rangesField.text)
-                    }
-                }
-
-                FormLabel {
-                    id: paperLabel
-                    width: form.labelWidth
-                    text: qsTr("Paper Size:")
-                }
-                ComboBox {
-                    width: Tokens.filesPrintFieldWidth
-                    accessibleName: qsTr("Paper Size")
-                    value: String(sheetItem.choices.media.name)
-                    model: {
-                        const media = sheetItem.capabilities.known && sheetItem.capabilities.media.length > 0 ? sheetItem.capabilities.media : [sheetItem.choices.media];
-                        return media.map(m => ({id: String(m.name), text: String(m.displayName)}));
-                    }
-                    onPicked: id => {
-                        const media = sheetItem.capabilities.media || [];
-                        for (let i = 0; i < media.length; i++) {
-                            if (media[i].name === id) {
-                                sheetItem.paperPicked = true;
-                                sheetItem.setChoice("media", media[i]);
-                            }
-                        }
-                    }
-                }
-
-                FormLabel {
-                    id: orientationLabel
-                    width: form.labelWidth
-                    visible: !sheetItem.document
-                    text: qsTr("Orientation:")
-                }
-                SegmentedControl {
-                    visible: !sheetItem.document
-                    accessibleName: qsTr("Orientation")
-                    value: String(sheetItem.choices.orientation)
-                    model: [{id: "portrait", text: qsTr("Portrait")}, {id: "landscape", text: qsTr("Landscape")}]
-                    onPicked: id => sheetItem.setChoice("orientation", id)
-                }
-
-                FormLabel {
-                    id: scaleLabel
-                    width: form.labelWidth
-                    visible: !sheetItem.document
-                    text: qsTr("Scale:")
-                }
-                Row {
-                    visible: !sheetItem.document
-                    spacing: Tokens.spacingXs
-                    SpinBox {
-                        id: scaleBox
-                        accessibleName: qsTr("Scale, in per cent")
-                        from: 1
-                        to: 1000
-                        onValueModified: sheetItem.setChoice("scale", scaleBox.value)
-                        Binding on value {
-                            value: Number(sheetItem.choices.scale) || 100
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        textFormat: Text.PlainText
-                        text: qsTr("%")
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                    }
-                }
-
-                FormLabel {
-                    id: sidesLabel
-                    width: form.labelWidth
-                    visible: sheetItem.capabilities.twoSided === true
-                    text: qsTr("Two-Sided:")
-                }
-                ComboBox {
-                    visible: sheetItem.capabilities.twoSided === true
-                    width: Tokens.filesPrintFieldWidth
-                    accessibleName: qsTr("Two-Sided")
-                    value: String(sheetItem.choices.duplex)
-                    model: [{id: "simplex", text: qsTr("Off")}, {id: "horizontal", text: qsTr("Long-Edge Binding")}, {id: "vertical", text: qsTr("Short-Edge Binding")}]
-                    onPicked: id => sheetItem.setChoice("duplex", id)
-                }
-
-                FormLabel {
-                    id: colorLabel
-                    width: form.labelWidth
-                    visible: sheetItem.capabilities.color === true
-                    text: qsTr("Colour:")
-                }
-                ComboBox {
-                    visible: sheetItem.capabilities.color === true
-                    width: Tokens.filesPrintFieldWidth
-                    accessibleName: qsTr("Colour")
-                    value: sheetItem.choices.color ? "color" : "mono"
-                    model: [{id: "color", text: qsTr("Colour")}, {id: "mono", text: qsTr("Black & White")}]
-                    onPicked: id => sheetItem.setChoice("color", id === "color")
-                }
-            }
-
-            // The widest label of the printer's options, so that their pop-ups line up with the ones above.
-            Item {
-                id: optionLabels
-                visible: false
-                readonly property real widest: Math.max(feedLabel.implicitWidth, typeLabel.implicitWidth, qualityLabel.implicitWidth,
-                                                        binLabel.implicitWidth, finishingLabel.implicitWidth)
-                FormLabel {
-                    id: feedLabel
-                    text: sheetItem.optionLabel("media-source")
-                }
-                FormLabel {
-                    id: typeLabel
-                    text: sheetItem.optionLabel("media-type")
-                }
-                FormLabel {
-                    id: qualityLabel
-                    text: sheetItem.optionLabel("print-quality")
-                }
-                FormLabel {
-                    id: binLabel
-                    text: sheetItem.optionLabel("output-bin")
-                }
-                FormLabel {
-                    id: finishingLabel
-                    text: sheetItem.optionLabel("finishings")
-                }
-            }
-
-            // The printer's own options, in macOS's disclosure sections (closed at first), only the ones it reports.
-            Repeater {
-                model: sheetItem.sectionList
-
-                delegate: Column {
-                    id: section
-
-                    required property var modelData
-                    readonly property bool open: sheetItem.openSections[section.modelData.id] === true
-
-                    width: form.width
-                    spacing: Tokens.spacingSm
-                    enabled: !sheetItem.keysHeld
-
-                    Item {
-                        id: header
-                        width: section.width
-                        height: Tokens.menuItemHeight
-                        activeFocusOnTab: true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: section.modelData.title
-                        Accessible.checkable: true
-                        Accessible.checked: section.open
-                        Accessible.onPressAction: sheetItem.toggleSection(section.modelData.id)
-                        // Space opens or closes it (Return stays the sheet's default button, as on macOS).
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Space) {
-                                sheetItem.toggleSection(section.modelData.id);
-                                event.accepted = true;
-                            }
-                        }
-
-                        Rectangle {
-                            width: parent.width
-                            height: sheetItem.hairline
-                            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-                        }
-                        Text {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            textFormat: Text.PlainText
-                            text: section.modelData.title
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            font.weight: Tokens.typographyMenuBoldWeight
-                        }
-                        Icon {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: section.open ? "chevron-down" : "chevron-right"
-                            size: Tokens.menuIconSize
-                        }
-                        FocusRing {
-                            visible: header.activeFocus
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: sheetItem.toggleSection(section.modelData.id)
-                        }
-                    }
-
-                    Repeater {
-                        model: section.open ? sheetItem.optionList.filter(o => o.section === section.modelData.id) : []
-
-                        delegate: Row {
-                            id: optionRow
-
-                            required property var modelData
-
-                            spacing: Tokens.spacingSm
-
-                            FormLabel {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: form.labelWidth
-                                text: sheetItem.optionLabel(String(optionRow.modelData.name)) // raw-name-ok: a print option keyword, never a file name
-                            }
-                            ComboBox {
-                                width: Tokens.filesPrintFieldWidth
-                                accessibleName: sheetItem.optionTitle(String(optionRow.modelData.name))
-                                value: {
-                                    const chosen = (sheetItem.choices.options || {})[optionRow.modelData.name];
-                                    return String(chosen !== undefined ? chosen : optionRow.modelData.defaultValue);
-                                }
-                                model: optionRow.modelData.values.map(v => ({
-                                            id: String(v.value),
-                                            text: sheetItem.valueLabel(String(optionRow.modelData.name), String(v.value), String(v.label), // raw-name-ok: same
-                                                                   String(v.keyword || ""))
-                                        }))
-                                onPicked: id => sheetItem.setOption(String(optionRow.modelData.name), id)
-                            }
-                        }
-                    }
+                    model: option.modelData.values.map(v => ({
+                                id: String(v.value),
+                                text: sheetItem.valueLabel(String(option.modelData.name), String(v.value), String(v.label), // raw-name-ok: same
+                                                       String(v.keyword || ""))
+                            }))
+                    onPicked: id => sheetItem.setOption(String(option.modelData.name), id)
                 }
             }
         }
@@ -853,25 +922,16 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            // macOS's "PDF" pull-down: its label, always, and what to do with the document instead of printing it.
-            ComboBox {
-                id: pdfMenu
+            // What to do with the document instead of printing it: open it in the Viewer (here) or save it (beside Cancel).
+            Button {
+                id: viewerButton
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
                 anchors.verticalCenter: parent.verticalCenter
-                width: Tokens.filesPrintPdfMenuWidth
                 visible: sheetItem.request.canSavePdf === true && !sheetItem.keysHeld
-                enabled: !sheetItem.answered && sheetItem.rangesValid && sheetItem.documentRead
-                accessibleName: qsTr("PDF")
-                value: ""
-                displayText: qsTr("PDF")
-                model: [{id: "save", text: qsTr("Save as PDF…")}, {id: "preview", text: qsTr("Open in Viewer")}]
-                onPicked: id => {
-                    if (id === "save")
-                        sheetItem.savePdf();
-                    else if (id === "preview")
-                        sheetItem.openInPreview();
-                }
+                enabled: sheetItem.canKeep
+                text: qsTr("Open in Viewer")
+                onClicked: sheetItem.openInViewer()
             }
 
             Text {
@@ -881,16 +941,24 @@ Window {
                 visible: sheetItem.keysHeld
                 textFormat: Text.PlainText
                 text: qsTr("Click the panel to use the keyboard in it.")
-                color: Appearance.windowSecondary
+                color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
             Row {
+                id: trailingButtons
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.panelSheetPadding
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Tokens.spacingSm
+
+                Button {
+                    visible: sheetItem.request.canSavePdf === true
+                    enabled: sheetItem.canKeep && !sheetItem.keysHeld
+                    text: qsTr("Save as PDF…")
+                    onClicked: sheetItem.savePdf()
+                }
 
                 Button {
                     text: qsTr("Cancel")
@@ -903,6 +971,13 @@ Window {
                     enabled: sheetItem.canPrint
                     onClicked: sheetItem.pressPrint()
                 }
+            }
+
+            // The width the footer's buttons need side by side, with a large gap between the two ends.
+            Item {
+                id: footerButtons
+                visible: false
+                implicitWidth: (viewerButton.visible ? viewerButton.implicitWidth + Tokens.spacingXxl : 0) + trailingButtons.implicitWidth
             }
         }
     }

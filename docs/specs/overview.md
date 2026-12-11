@@ -21,7 +21,9 @@ reason for any value.
   in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
   horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
   never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
-  minimized tile, the name field's border) is `overview.selectionWidth` 3, `ringGap` 1 outside the shape, in the horizon
+  minimized tile, the name field's border) is Grassfield.Ui's `SelectionRing` (docs/design-system.md section 12.13; the drop
+  target's `DropRing`): `overview.selectionWidth` 3, `ringGap` 1 (ref `selection.ringWidth`, `selection.ringGap`) outside the
+  shape, a minimized tile's on its own edge (`inside`), in the horizon
   line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
   (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
@@ -41,7 +43,10 @@ reason for any value.
   is tall; the whole ends within `overview.openCeiling` (650 ms: the windows past the one that would end later start with it).
   Closing from fully open plays every element together over `motion.overviewOpen`, the same curve played back; a close during
   the opening collapses the stagger. With the plugin (v2) the real windows glide over the same `motion.overviewOpen` on the
-  enter curve, all together (one duration per request: no stagger in v2). **Reduce Motion**: nothing moves (windows at their
+  enter curve, one after another too: the opening's request gives each window its `delayMs`, `Motion.delay` of its place in
+  reading order on its output (the chrome's own timeline, within `overview.openCeiling`; `OverviewWindow.v2Rects(true)`), and
+  the plugin starts its glide that much later (compositor.md FR25, FR27). A retarget while open, a close and Reduce Motion send
+  no delay; a plugin older than the field skips it and glides them together. **Reduce Motion**: nothing moves (windows at their
   place in the layout, the row and the strip in place), the surface fades in and out within `motion.reducedMax`.
 - **Keyboard** (R-8.3, O6): arrows move between the windows (as below); Up from the top row enters the row of desktops on the
   current desktop's miniature; there, Left and Right move along the row, Down goes to the desktop's name (the name stop, its
@@ -358,7 +363,8 @@ Code: `compositor/src/core/Overview.*` (payload parser and validation, interpola
      each rect and include that band in hit-testing and label placement.
    - Limits (else the request is refused): a JSON object of at most 16 KiB; `on` (bool) and `durationMs` (integer
      0..2000) required; `windows` required when `on` is true, at most 64 entries, unique addresses, finite numbers,
-     `w` and `h` ≥ 1; `curve` 4 numbers, x in [0, 1], y in [-1, 2]. Ignored per window (not refused): an unknown or
+     `w` and `h` ≥ 1; `curve` 4 numbers, x in [0, 1], y in [-1, 2]; a window's optional `delayMs` an integer 0..2000 (the
+     opening's stagger: a window entering the overview starts gliding that much later; lot D). Ignored per window (not refused): an unknown or
      ineligible window (see (a)), a rect not inside the window's monitor (1 px tolerance).
    - `on:true` again while open (a window opened or closed, a window dragged to a Desktop) retargets: listed windows
      animate from where they are drawn, windows left out go back to their place at once.
@@ -606,8 +612,10 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
 - Open: every output's chrome is Exclusive (pointer input, see Surfaces); once a chrome is `Window.active`
   the layout of all outputs is sent (surface box = layout rect minus the 28 px band x scale, global coordinates).
   `durationMs` = `motion.overviewOpen` (300) on `motion.curveEnter` since lot 5 (it was `motion.slow`, 350, on the standard
-  curve), 0 with Reduce Motion (the dim then crossfades in at most `motion.reducedMax`).
-  A new layout while open (window opened/closed/moved) retargets with a new `on:true`.
+  curve), 0 with Reduce Motion (the dim then crossfades in at most `motion.reducedMax`). The opening's layout gives each window
+  its `delayMs` (`Motion.delay` of its reading-order place on its output: `motion.overviewStagger` apart within
+  `overview.openCeiling`), none under Reduce Motion.
+  A new layout while open (window opened/closed/moved) retargets with a new `on:true`, with no delay.
 - Close: the focus target goes to the plugin first (`overview_focus`, capability `overview-focus`); every chrome drops to
   keyboard None; when no chrome reports the keyboard any more and the settle pause has passed, `on:false` is sent and the
   chromes hide (the plugin lets the asked closing animation finish; without `overview-focus` the shell focuses afterwards

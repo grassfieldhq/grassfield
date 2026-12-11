@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// One appearance thumbnail of Settings > Appearance (macOS 27 draws a small desktop: docs/audits/settings-parity-2026-10-26.md
+// One appearance thumbnail of Settings > Appearance (a small desktop: docs/audits/settings-parity-2026-10-26.md
 // § Appearance): the Grassfield artwork with a menu bar strip, a menu at the top left whose selection is a bar in the accent,
 // and a window at the bottom right with its three window buttons, running off the edges. `choice`: "light", "dark" or
 // "auto" (light on the left half, dark on the right). The drawing's proportions are tokens (settings.appearanceThumb*).

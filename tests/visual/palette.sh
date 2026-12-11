@@ -208,7 +208,7 @@ if want actions; then
   noact=$(shot act-closed)
   # the results panel and its rows (device px): what the open Search adds to the desktop
   pb=$(bbox "$base" "$noact" 2); unpack "$pb"; pw=$gw ph=$gh px=$gx py=$gy
-  echo "    [geom] Search (capsule+panel) $(lg "$pw") x $(lg "$ph") logical at x=$(lg "$px") y=$(lg "$py") (device $pb)"
+  echo "    [geom] Search (the panel and its field) $(lg "$pw") x $(lg "$ph") logical at x=$(lg "$px") y=$(lg "$py") (device $pb)"
   fl_tap Tab
   vs_sleep 0.8
   act=$(shot act-open)
@@ -341,7 +341,7 @@ if want run; then
   vs_ipc controlcenter appearance dark >/dev/null
   vs_sleep 1
   # Do Not Disturb for 1 hour + indicator
-  vs_ipc notifications dnd false >/dev/null
+  vs_ipc notifications calm false >/dev/null
   open_search "do not disturb for"; ((fr)) && open_search "ne pas déranger"
   titles | sed 's/^/    [dnd] /'
   select_title 'hour|heure' || echo "NOTE: no 'for 1 hour' row selected"
@@ -354,7 +354,7 @@ if want run; then
   titles | sed 's/^/    [dnd-after] /'
   shot run-dnd-rows >/dev/null
   vs_ipc search close >/dev/null
-  vs_ipc notifications dnd false >/dev/null
+  vs_ipc notifications calm false >/dev/null
   # Screen saver: start, then dismiss with input
   open_search "screen saver"; ((fr)) && open_search "économiseur"
   titles | sed 's/^/    [saver] /'
@@ -530,7 +530,7 @@ if want look; then
   r2=$(shot look-sel2)
   b01=$(bbox "$full" "$r1" 2); unpack "$b01"; t0=$gy; rw=$gw; rh=$gh
   b12=$(bbox "$r1" "$r2" 2); unpack "$b12"; t1=$gy
-  echo "    [look] selected row width $(lg "$rw") logical, row pitch $(lg $((t1 - t0))) logical (token searchRowHeight 63), union of two rows $(lg "$rh") high"
+  echo "    [look] selected row width $(lg "$rw") logical, row pitch $(lg $((t1 - t0))) logical (token searchRowHeight 48), union of two rows $(lg "$rh") high"
   pitch=$(awk -v a="$t1" -v b="$t0" -v s="$scale" 'BEGIN { printf "%d", (a - b) / s + 0.5 }')
   fl_check "row pitch is the token's 63 logical px (got $pitch)" test "$pitch" -eq 63
   fl_check "the panel is 520 logical px wide (got $(lg "$pw0"))" test "$(lg "$pw0")" = "520.0"

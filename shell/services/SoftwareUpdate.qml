@@ -36,7 +36,7 @@ Singleton {
     readonly property int count: SoftwareUpdateLogic.releases(file)
     // The Grassfield menu's text after "Settings…" (U19): "1 update", "2 updates", "" (singular and plural: the catalogs carry
     // no numerus forms).
-    readonly property string menuDetail: count === 1 ? qsTr("1 update") : count > 1 ? qsTr("%1 updates").arg(count) : ""
+    readonly property string menuDetail: count === 1 ? qsTr("1 update") : count > 1 ? qsTr("%n updates", "", count) : ""
     readonly property bool checking: checkProc.running
     readonly property bool waiting: waitProc.running
     // GF-083's updatePending, bound by shell.qml: written to the file for the pane's "Log out to finish updating" (U14).

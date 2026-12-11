@@ -50,6 +50,8 @@ QtObject {
     property int okCount: 0
     property int refusedCount: 0
     property var reasons: []
+    // The tools' own words, which never become the reason: Show Details (failureDetail, 074e104).
+    property var details: []
     // The real-session D-Bus actions go out one at a time, each when the previous one finished: BusJobs lets 4 jobs run at once
     // and answers any other "timed out" at once (busjobs.h), and a join (wifi.connectKnown, wifi.connectOpen) is followed until it
     // is up and runs one at a time per tag (Backend::busAct latches it: a second one while the first runs is refused, systembus.h
@@ -85,6 +87,9 @@ QtObject {
         function onFailed(tag: string, reason: string): void {
             root.reasons.push(tag + "=" + reason);
         }
+        function onFailureDetail(tag: string, detail: string): void {
+            root.details.push(tag + "=" + detail);
+        }
     }
 
     readonly property Timer failsafe: Timer {
@@ -97,7 +102,7 @@ QtObject {
     }
 
     function finish(): void {
-        console.log("RESULT dev=" + root.backend.devSession + " ok=" + root.okCount + " refused=" + root.refusedCount + " actReturns=" + root.busReturns.concat(root.actReturns).join(",") + " runs=" + root.runs.join("|") + " reasons=" + root.reasons.join("|"));
+        console.log("RESULT dev=" + root.backend.devSession + " ok=" + root.okCount + " refused=" + root.refusedCount + " actReturns=" + root.busReturns.concat(root.actReturns).join(",") + " runs=" + root.runs.join("|") + " reasons=" + root.reasons.join("|") + " details=" + root.details.join("|"));
         Qt.quit();
     }
 
@@ -182,10 +187,11 @@ out=$(run 0) || true
 res=$(grep -E 'RESULT' <<<"$out" || true)
 echo "$res"
 check "real: the 3 wpctl actions run, the failing one and the 8 D-Bus actions (no bus here) report" "$(has 'dev=false ok=3 refused=9' "$res")"
-check "real: failure reason is the tool's stderr line" "$(has 'failing=Error: simulated failure' "$res")"
+check "real: a failing tool's reason is a written sentence, not its stderr" "$(has 'reasons=b.act=the system services cannot be reached|failing=the system did not complete it|' "$res")"
+check "real: the tool's stderr line, named by its program, goes to Show Details only (failureDetail)" "$(has 'details=failing=wpctl: Error: simulated failure' "$res")"
 # The app runs with GRASSFIELD_LANG=en (see run()): the reasons are the English source strings whatever catalog is installed on the
 # machine (outside a dev session the app loads /usr/share/grassfield/translations). The tools still see C: forceCLocale.
-check "real: a D-Bus action with no bus fails with a reason, not silently" "$(grep -o 'b.act=no connection to the system bus' <<<"$res" | wc -l | grep -qx 8 && echo 0 || echo 1)"
+check "real: a D-Bus action with no bus fails with a reason, not silently" "$(grep -o 'b.act=the system services cannot be reached' <<<"$res" | wc -l | grep -qx 8 && echo 0 || echo 1)"
 check "real: run() takes the same allow-list" "$(has 'runs=empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty|empty' "$res")"
 check "real: no stray run() command reached a tool" "$(grep -qE 'get-volume|^touch|pacman -S|pacman -Q bash|lspci -vv|not-a-uuid|bluetoothctl' "$tmp/marker" && echo 1 || echo 0)"
 check "real: tools always see the C locale" "$([[ $(sort -u "$tmp/locale") == 'LC_ALL=C LANG=C LANGUAGE=unset' ]] && echo 0 || echo 1)"

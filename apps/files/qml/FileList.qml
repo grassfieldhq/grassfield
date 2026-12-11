@@ -16,10 +16,10 @@ FocusScope {
 
     readonly property real nameWidth: Math.max(Tokens.filesListNameMinWidth, list.width - Tokens.filesListDateWidth - Tokens.filesListSizeWidth - Tokens.filesListKindWidth)
     // The columns keep their widths: a list narrower than them (a narrow window, the preview pane) scrolls sideways, the
-    // header with it (macOS).
+    // header with it.
     readonly property real columnsWidth: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.filesListKindWidth
     readonly property int pageRows: Math.max(1, Math.floor(list.height / Tokens.filesListRowHeight))
-    // The rows have moved up under the toolbar (the window draws the toolbar's hairline then, macOS).
+    // The rows have moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: list.contentY > list.originY
 
     // Rubber band (Finder): a drag from the empty space under the rows, or from a row outside its icon and name, selects
@@ -45,7 +45,7 @@ FocusScope {
             return;
         root.banding = true;
         root.bandEnd = p;
-        const groups = root.model.groupBy > 0 ? root.model.groups : [];
+        const groups = root.model.groupBy > 0 || root.model.grouped === true ? root.model.groups : [];
         const rows = groups.length > 0 ? Nav.groupedRowsInSpan(root.bandOrigin.y, p.y, Tokens.filesListRowHeight, Tokens.filesListGroupHeight, groups)
                                        : Nav.cellsInRect(0, root.bandOrigin.y, 0, p.y, 1, Tokens.filesListRowHeight, 1, list.count);
         const covered = rows.join(",");
@@ -151,14 +151,13 @@ FocusScope {
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
                     anchors.right: arrow.left
                     anchors.verticalCenter: parent.verticalCenter
                     text: column.modelData.title
-                    elide: Text.ElideRight
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -237,7 +236,7 @@ FocusScope {
         anchors.topMargin: root.hairline
         anchors.left: parent.left
         anchors.right: parent.right
-        // The overlay scroll bar floats over the rows (macOS), no lane of its own (UI audit 2026-11-05 U32); the rows keep
+        // The overlay scroll bar floats over the rows, no lane of its own (UI audit 2026-11-05 U32); the rows keep
         // their inner padding.
         anchors.bottom: parent.bottom
         model: root.model
@@ -259,7 +258,7 @@ FocusScope {
         Keys.onPressed: event => root.tab.handleViewKey(event, root.model, key => Nav.listMove(root.model.currentRow, key, list.count, root.pageRows))
 
         // View > Group By: a header above each group (no capture of the Finder's grouped list: visual NOT verified).
-        section.property: root.model && root.model.groupBy > 0 ? "group" : ""
+        section.property: root.model && (root.model.groupBy > 0 || root.model.grouped === true) ? "group" : ""
         section.criteria: ViewSection.FullString
         section.delegate: Item {
             id: groupHeader
@@ -271,14 +270,13 @@ FocusScope {
             Accessible.role: Accessible.Heading
             Accessible.name: groupHeader.section
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: Tokens.spacingSm + Tokens.spacingXs
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Tokens.spacingXs
                 width: parent.width - 2 * x
                 text: groupHeader.section
-                elide: Text.ElideRight
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -348,8 +346,12 @@ FocusScope {
                 radius: Tokens.radiusControl
                 color: row.selected ? (row.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection)
                      : row.index % 2 === 1 ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesStripeOpacity) : "transparent"
-                border.width: rowDrop.containsDrag ? Tokens.filesDropBorder : 0
-                border.color: Appearance.colors.accent
+
+                // A folder under a drag: the one drop target (design-system 12.19).
+                DropRing {
+                    active: rowDrop.containsDrag
+                    shapeRadius: Tokens.radiusControl
+                }
             }
 
             FileIcon {
@@ -365,7 +367,7 @@ FocusScope {
                 emblem: row.emblem
             }
 
-            Text {
+            ElidedText {
                 id: nameText
                 textFormat: Text.PlainText
                 visible: !row.renaming
@@ -408,38 +410,35 @@ FocusScope {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.spacingSm
                 width: Tokens.filesListDateWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modifiedText
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.filesListDateWidth + Tokens.spacingSm
                 width: Tokens.filesListSizeWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 horizontalAlignment: Text.AlignRight
                 text: row.sizeText
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: root.nameWidth + Tokens.filesListDateWidth + Tokens.filesListSizeWidth + Tokens.spacingSm
                 width: Tokens.filesListKindWidth - 2 * Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.kind
-                elide: Text.ElideRight
                 color: row.secondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -555,16 +554,11 @@ FocusScope {
         anchors.margins: Tokens.spacingXs
     }
 
-    Text {
-        textFormat: Text.PlainText
-        anchors.centerIn: list
-        visible: list.count === 0 && root.model && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        width: list.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+    FolderState {
+        objectName: "folderState"
+        anchors.fill: list
+        visible: list.count === 0 && !!root.model && !root.model.loading
+        tab: root.tab
+        model: root.model
     }
 }

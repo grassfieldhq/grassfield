@@ -4,15 +4,15 @@ import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
 
-// Menu bar item, macOS model: it acts on the press (a menu opens on mouse down), the capsule shows only while it is
-// pressed or its popup is open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
-// is open. Keyboard focusable.
+// Menu bar item: it acts on the press (a menu opens on mouse down), its plate shows only while it is pressed or its popup is
+// open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
+// is open. Keyboard focusable, and reached by the bar's keyboard cycle (its focus ring: navFocused).
 Item {
     id: root
 
     property string accessibleName: ""
     property bool active: false
-    // Opens one of the bar's menus: the bar switches to it on hover while another menu is open (macOS tracking).
+    // Opens one of the bar's menus: the bar switches to it on hover while another menu is open (menu tracking).
     property bool opensMenu: false
     // The popup kind this item opens ("network", "volume", ...) for the keyboard cycle (Left/Right in an open menu, Ctrl+F8); empty: not in it.
     property string menuKind: ""
@@ -20,8 +20,6 @@ Item {
     property real padding: Tokens.menubarItemPadding
     // Padding on the left when it differs (the clock sits a status glyph's padding from the last glyph).
     property real leftPadding: root.padding
-    // How far the capsule reaches past the item on each side (titles: menubar.highlightOutset, 14 around the text).
-    property real highlightOutset: 0
     // Highlight colour (the bar passes the dark palette's while it has no background of its own).
     property color tint: Appearance.colors.hover
     // Soft shadow under the content (gate A2) while the bar is drawn straight on the wallpaper, in this colour.
@@ -29,6 +27,9 @@ Item {
     property color shadowColor: Appearance.darkColors.shadow
     default property alias content: row.data
     readonly property bool hovered: hover.hovered
+    // The bar's keyboard focus ring is on this item (the cycle of MenuBar.navEntries with no menu open: popup kind "barnav").
+    // The bar never holds the keyboard itself: the overlay does, and names the item.
+    readonly property bool navFocused: Popups.kind === "barnav" && Popups.data.button === root
 
     signal activated
     signal entered
@@ -52,24 +53,28 @@ Item {
         }
     }
 
+    // The open item's plate (the UI audit of 2026-12-09, 5.1): the menus' highlight shape (radius.menu less menu.padding, 7), its
+    // edge menubar.highlightPad beyond the content whatever the item (a title, a status glyph, the clock), so every plate of the
+    // bar has one margin.
     Rectangle {
-        anchors {
-            fill: parent
-            topMargin: Tokens.menubarHoverInsetTop
-            bottomMargin: Tokens.menubarHoverInsetBottom
-            leftMargin: -root.highlightOutset
-            rightMargin: -root.highlightOutset
-        }
-        radius: height / 2
+        id: plate
+        objectName: "barHighlight"
+        x: contentBox.x - Tokens.menubarHighlightPad
+        y: Tokens.menubarHoverInsetTop
+        width: contentBox.width + 2 * Tokens.menubarHighlightPad
+        height: root.height - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
+        radius: Tokens.radiusHighlight
         color: Appearance.withAlpha(root.tint, root.active ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
         opacity: tap.pressed || root.active ? 1 : 0
 
-        // The highlight appears at once with its menu and fades only when it goes (macOS, audit F6, C-23).
+        // The highlight appears at once with its menu and fades only when it goes (audit F6, C-23).
         Behavior on opacity {
             id: highlightFade
 
             NumberAnimation {
                 duration: highlightFade.targetValue > 0 ? 0 : Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }
@@ -78,17 +83,14 @@ Item {
     // two rings inside the capsule, shown on any focus.
     Item {
         id: ringBox
-        anchors {
-            fill: parent
-            topMargin: Tokens.menubarHoverInsetTop
-            bottomMargin: Tokens.menubarHoverInsetBottom
-            leftMargin: -root.highlightOutset
-            rightMargin: -root.highlightOutset
-        }
+        x: plate.x
+        y: plate.y
+        width: plate.width
+        height: plate.height
 
         FocusRing {
-            shapeRadius: ringBox.height / 2
-            visible: barFocus.active
+            shapeRadius: plate.radius
+            visible: barFocus.active || root.navFocused
         }
     }
 
@@ -99,6 +101,7 @@ Item {
     // Content with a faint soft shadow (gate A2) while the bar is drawn straight on the wallpaper: dark under light text, light
     // under dark text (the bar picks the colour from its adaptive tone). Off while a material is behind the bar.
     Item {
+        id: contentBox
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: (root.leftPadding - root.padding) / 2
         width: row.implicitWidth
@@ -129,7 +132,7 @@ Item {
     TapHandler {
         id: tap
         // No forceActiveFocus: the bar never has the keyboard (keyboard focus None), and a pointer press left the focus ring
-        // drawn on the title until another item took the focus (macOS shows the ring only in keyboard navigation).
+        // drawn on the title until another item took the focus (the ring is for keyboard navigation only, CLAUDE.md §4).
         // The menu this press opens must map while the button is known to be down (Popups.pointerHeld, cleared by the bar on the release).
         onPressedChanged: if (pressed) {
             Popups.pointerHeld = true;

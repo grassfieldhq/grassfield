@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Keyboard.js" as Keyboard
 import "Setups.js" as Setups
 
-// Privacy & Security > Disk Encryption > Change Password… (ADR-0045 OC-8, OC-0.7), as macOS asks for a password change: the
+// Privacy & Security > Disk Encryption > Change Password… (ADR-0045 OC-8, OC-0.7): the
 // current password, the new one, and the new one again; Change Password acts once they are typed and the two new ones match
 // (Setups.passwordsReady). UDisks2 changes it on the start-up disk's LUKS device, which it finds itself (systembus.h
 // disk.passphrase: the page names no device); it asks polkit first, so Grassfield's polkit sheet may come up over this one.
@@ -29,7 +29,7 @@ Sheet {
     property var layoutNames: ({})
     readonly property bool layoutDiffers: Setups.layoutDiffers(root.startup, root.inUse)
 
-    title: qsTr("Change the start-up disk's password")
+    title: qsTr("Change the start-up disk’s password")
     message: qsTr("This password unlocks the start-up disk when the computer starts. Other passwords of the disk keep working.")
     confirmText: qsTr("Change Password")
     confirmEnabled: !root.busy && root.form !== null && Setups.passwordsReady(root.form.currentField.text, root.form.newField.text, root.form.verifyField.text)
@@ -90,7 +90,7 @@ Sheet {
                 return;
             // No answer in time: UDisks2 may have changed it meanwhile (systembus.cpp passphraseFailure; the jobs' own limit).
             if (reason === qsTranslate("SystemBus", "the disk did not answer in time") || reason === qsTranslate("SystemBus", "timed out"))
-                root.errorText = qsTr("The disk didn't answer in time. The password may have changed: try the new one first.");
+                root.errorText = qsTr("The disk didn’t answer in time. The password may have changed: try the new one first.");
             else
                 root.errorText = reason !== "" ? qsTr("The password was not changed: %1.").arg(reason) : qsTr("The password was not changed.");
         }

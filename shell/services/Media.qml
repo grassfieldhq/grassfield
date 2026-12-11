@@ -77,7 +77,7 @@ Singleton {
             player.previous();
     }
 
-    // macOS: a click on the Now Playing artwork or title opens the app that plays (MediaLogic.openPlan: the player's
+    // A click on the Now Playing artwork or title opens the app that plays (MediaLogic.openPlan: the player's
     // Raise() when it can, the app's window when it is minimized or Raise() is missing, else the desktop entry).
     // `fromOverlay`: the click came from a panel of the overlay window, which holds the keyboard exclusively until it is
     // gone; Hyprland refuses to focus a window meanwhile, so the focus waits for `closelayer` of `grassfield-overlay`

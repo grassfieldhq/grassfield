@@ -79,7 +79,7 @@ TestCase {
         verify(Tokens.iconModeClearInkDark > Tokens.iconModeClearInkLight, "light ink on dark, dark ink on light");
         verify(Tokens.iconModeTintedPlateScale > 0 && Tokens.iconModeTintedPlateScale < 0.5, "a dark tinted plate");
         verify(Tokens.iconModeTintedPlateMixLight > 0.5 && Tokens.iconModeTintedPlateMixLight < 1, "a light tinted plate");
-        verify(Tokens.dockIconOversample >= 2.5, "decoded at the Dock's largest magnification");
+        verify(!("dockIconOversample" in Tokens), "no magnified decode in the Dock (R-4.2.1): its icons are decoded like every other");
     }
 
     // ---- R7-REQ-13 (A2 rule E at 3:1): the pure math of the two families, checkable without a GPU ----

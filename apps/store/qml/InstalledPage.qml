@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Store.js" as Store
 
 // Installed (spec SR23, read only in step 2): the apps installed from the Store's sources, grouped by source, by name. The
-// local user's row at the bottom of the sidebar opens it (macOS 27's account page, without an account).
+// local user's row at the bottom of the sidebar opens it (an account page without an account).
 ScrollPage {
     id: root
 
@@ -60,7 +60,7 @@ ScrollPage {
         topPadding: Tokens.storeEmptyTop
         horizontalAlignment: Text.AlignHCenter
         textFormat: Text.PlainText
-        text: qsTr("No apps from the Store's sources are installed.")
+        text: qsTr("No apps from the Store’s sources are installed.")
         wrapMode: Text.Wrap
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily

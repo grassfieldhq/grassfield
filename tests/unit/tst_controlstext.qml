@@ -88,7 +88,7 @@ TestCase {
     }
 
     // SearchField.focusRing (ADR-0045 OC-3, docs/specs/ui-api.md "Property changes"): on by default, the ring shows with the
-    // focus; off (Emoji & Symbols' field, macOS 27's picker shows none), the field keeps the focus and the caret but no ring.
+    // focus; off (a host that shows the focus another way), the field keeps the focus and the caret but no ring.
     function test_searchFieldFocusRingOptOut() {
         const ring = ringIn(search.background);
         verify(ring !== null, "SearchField draws a FocusRing");

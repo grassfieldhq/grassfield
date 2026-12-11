@@ -12,7 +12,7 @@ import "../../shell/overlay/controlcenter" as CC
 //    in every accent and appearance, over the panel's Mist at its floor;
 //  - the entrance from the edge on motion.panel and the panel curve (its overshoot slight), a fade within motion.reducedMax under
 //    Reduce Motion;
-//  - the lexicon's words (Quiet, Plateaus), never Do Not Disturb, Control Center or Focus.
+//  - the lexicon's words (Calm, Plateaus), never Do Not Disturb, Control Center or Focus.
 // QuickSettings.qml itself needs Quickshell's services (a nested session): its wiring is read as source.
 TestCase {
     id: tc
@@ -76,7 +76,7 @@ TestCase {
         CC.ToggleTile {
             cols: 2
             iconName: "moon"
-            title: "Quiet"
+            title: "Calm"
             subtitle: "Off"
         }
     }
@@ -89,7 +89,7 @@ TestCase {
 
             CC.ToggleTile { objectName: "wifi"; cols: 2; title: "Wi-Fi" }
             CC.ToggleTile { objectName: "bluetooth"; cols: 2; title: "Bluetooth" }
-            CC.ToggleTile { objectName: "quiet"; cols: 2; title: "Quiet" }
+            CC.ToggleTile { objectName: "calm"; cols: 2; title: "Calm" }
             CC.ToggleTile { objectName: "appearance"; cols: 2; title: "Appearance" }
             CC.ToggleTile { objectName: "airplane"; cols: 1; title: "Airplane Mode" }
             CC.ToggleTile { objectName: "plateaus"; cols: 1; title: "Plateaus" }
@@ -114,8 +114,9 @@ TestCase {
     function test_theGridIsTheDesignSystems() {
         compare(Tokens.quicksettingsCell, 63);
         compare(Tokens.quicksettingsGap, 13);
-        compare(Tokens.quicksettingsRadiusTile, 30);
-        compare(Tokens.quicksettingsRadiusSlider, 20);
+        // Tiles and the levels are cards in the panel (docs/design-system.md section 6.1), not pills.
+        compare(Tokens.quicksettingsRadiusTile, Tokens.radiusGroup);
+        compare(Tokens.quicksettingsRadiusSlider, Tokens.radiusGroup);
         compare(Tokens.panelControlCenterWidth, 4 * Tokens.quicksettingsCell + 3 * Tokens.quicksettingsGap);
         // The panel's padding is one gap: a tile is as far from the panel's edge as from the next tile.
         compare(Tokens.quicksettingsPanelPadding, Tokens.quicksettingsGap);
@@ -146,7 +147,7 @@ TestCase {
         tryVerify(() => flow.height > 0);
         compare(at("wifi"), [0, 0]);
         compare(at("bluetooth"), [2, 0]);
-        compare(at("quiet"), [0, 1]);
+        compare(at("calm"), [0, 1]);
         compare(at("appearance"), [2, 1]);
         compare(at("airplane"), [0, 2]);
         compare(at("plateaus"), [1, 2]);
@@ -157,13 +158,13 @@ TestCase {
         childNamed(flow, "bluetooth").available = false;
         childNamed(flow, "airplane").available = false;
         flow.forceLayout();
-        compare(at("quiet"), [2, 0]);
+        compare(at("calm"), [2, 0]);
         compare(at("appearance"), [0, 1]);
         compare(at("plateaus"), [2, 1]);
         compare(at("lowPower"), [0, 2]);
         // The order is the source's too (Tab follows the rows).
         const qs = code("shell/overlay/QuickSettings.qml");
-        const order = ["id: wifi", "id: bluetooth", "id: quiet", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
+        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
             .map(s => qs.indexOf(s));
         for (let i = 0; i < order.length; i++)
             verify(order[i] > 0 && (i === 0 || order[i] > order[i - 1]), "toggle " + i + " in row order");
@@ -193,7 +194,7 @@ TestCase {
         Appearance.increaseContrast = true;
         fuzzyCompare(plate.border.color.a, Math.min(1, 2 * Tokens.quicksettingsTileOnOutlineOpacity), 0.01);
         // The state is also the word: the accessible name says it.
-        compare(tile.row.accessibleName, "Quiet, Off");
+        compare(tile.row.accessibleName, "Calm, Off");
         verify(tile.row.checked);
         // A toggle with nothing behind it is not shown.
         tile.available = false;
@@ -236,6 +237,8 @@ TestCase {
 
     // ---- the entrance (R-7.7, R-7.3) ----
 
+    // The way in and out is PanelMotion's (shell/platform/PanelMotion.qml, tests/unit/tst_panelmotion.qml): in over motion.panel
+    // on the panel curve, out over motion.normal on the exit curve, back to the right edge (lot D).
     function test_theEntranceIsThePanelMotion() {
         compare(Tokens.motionPanel, 650, "a panel comes in in 650 ms (R-7.7)");
         // The panel curve overshoots its mark, slightly (a few hundredths of the travel at most).
@@ -247,20 +250,22 @@ TestCase {
         verify(peak > 1, "it overshoots: " + peak);
         verify(peak < 1.05, "slightly: " + peak);
         const qs = code("shell/overlay/QuickSettings.qml");
-        const slide = qs.slice(qs.indexOf("Behavior on slide {"), qs.indexOf("Behavior on entrance {"));
-        verify(slide.indexOf("enabled: !Appearance.reduceMotion") > 0, "no slide under Reduce Motion");
-        verify(slide.indexOf("duration: Appearance.duration(Tokens.motionPanel)") > 0, "over motion.panel");
-        verify(slide.indexOf("easing.bezierCurve: Appearance.curvePanel") > 0, "on the panel curve");
-        // From the screen's right edge: the panel starts its width and its inset to the right of its place.
+        const motion = code("shell/platform/PanelMotion.qml");
+        verify(/PanelMotion \{\s*enter: "panel"\s*\}/.test(qs), "a panel that comes in from its edge and goes back to it");
+        verify(motion.indexOf("readonly property bool slides: !fades && !Appearance.reduceMotion") > 0, "no slide under Reduce Motion");
+        verify(motion.indexOf('enter === "panel" ? Tokens.motionPanel') > 0, "over motion.panel");
+        verify(motion.indexOf('root.enter === "panel" && !Appearance.reduceMotion ? Tokens.motionCurvePanel') > 0, "on the panel curve");
+        verify(motion.indexOf("readonly property int exitDuration: Tokens.motionNormal") > 0, "out over motion.normal");
+        verify(motion.indexOf("easing.bezierCurve: Appearance.curveExit") > 0, "on the exit curve");
+        // From the screen's right edge: the panel starts its width and its inset to the right of its place, and goes back there.
         verify(qs.indexOf("readonly property real entranceTravel: panel.width + Tokens.quicksettingsEdgeMargin") > 0);
-        verify(/Material \{[^}]*?x: root\.slide/.test(qs), "the panel itself moves (its blur region follows it)");
-        // Under Reduce Motion: a fade in place within motion.reducedMax.
+        verify(/Material \{[^}]*?x: root\.panelMotion\.away \* root\.entranceTravel/.test(qs), "the panel itself moves (its blur region follows it)");
+        // Under Reduce Motion: a fade in place within motion.reducedMax, in and out.
         Appearance.reduceMotion = true;
         verify(Appearance.duration(Tokens.motionNormal) <= Tokens.motionReducedMax);
         verify(Appearance.duration(Tokens.motionPanel) <= Tokens.motionReducedMax);
-        const fade = qs.slice(qs.indexOf("Behavior on entrance {"));
-        verify(fade.indexOf("enabled: Appearance.reduceMotion") > 0 && fade.indexOf("duration: Appearance.duration(") > 0);
-        verify(/Material \{[^}]*?opacity: root\.entrance/.test(qs));
+        verify(motion.indexOf("Appearance.duration(root.enterDuration)") > 0 && motion.indexOf("Appearance.duration(root.exitDuration)") > 0);
+        verify(/Material \{[^}]*?opacity: root\.panelMotion\.opacity/.test(qs));
     }
 
     // ---- words (R-4.8.5, R-4.8.3) ----
@@ -277,12 +282,29 @@ TestCase {
                 verify(!/Do Not Disturb|Control Cent(er|re)|Notification Cent(er|re)|\bFocus\b|Stage Manager|\bStages?\b/.test(m[1]), f + ": " + m[1]);
         }
         const qs = code("shell/overlay/QuickSettings.qml");
-        verify(qs.indexOf("title: qsTr(\"Quiet\")") > 0, "the Quiet tile (Silence)");
+        verify(qs.indexOf("title: qsTr(\"Calm\")") > 0, "the Calm tile (Calme)");
         verify(qs.indexOf("PlateausToggle {") > 0, "the Plateaus tile");
         // The reworked module's own identifiers lost their old names (R-4.8.3); the popup kind, the IPC target and the
         // settings keys keep theirs (wire names).
         verify(code("shell/overlay/Overlay.qml").indexOf("QuickSettings {}") > 0);
         verify(code("shell/overlay/Overlay.qml").indexOf("ControlCenter") < 0);
         verify(code("shell/overlay/Overlay.qml").indexOf("case \"controlcenter\":") > 0, "the popup kind keeps its name");
+    }
+
+    // The UI audit of 2026-12-09, 5.4: the levels' tracks on one vertical, the media strip only while something plays, the
+    // Appearance tile a button, the pointer answered on the tiles and the disks, one inset with the Feed.
+    function test_theFinish() {
+        const qs = code("shell/overlay/QuickSettings.qml");
+        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 3, "every track takes the row's track width");
+        compare((qs.match(/LevelTrail \{\}/g) || []).length, 2, "the rows without a chevron keep its column");
+        verify(/NowPlaying \{[^}]*visible: root\.expanded === "" && StatusLogic\.nowPlayingShown\(true, Media\.available, Media\.playing, Media\.title\)/.test(qs));
+        verify(/iconName: "appearance"\s*switches: false/.test(qs), "Appearance is a button");
+        const row = code("shell/overlay/controlcenter/RadioRow.qml");
+        verify(row.indexOf("checkable: root.switches") > 0);
+        verify(row.indexOf("objectName: \"diskHover\"") > 0 && (row.match(/hoverEnabled: true/g) || []).length === 3, "the disk and the name answer the pointer");
+        const tile = code("shell/overlay/controlcenter/Tile.qml");
+        verify(tile.indexOf("objectName: \"tileHover\"") > 0 && tile.indexOf("duration: Appearance.duration(Tokens.motionFast)") > 0);
+        compare(Tokens.quicksettingsEdgeMargin, Tokens.notificationCenterInset);
+        compare(Tokens.quicksettingsTopGap, Tokens.notificationCenterInset);
     }
 }

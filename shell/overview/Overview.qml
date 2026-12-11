@@ -50,7 +50,7 @@ Scope {
     property bool switchingSpace: false
     property int retries: 0
     // The real windows glide over the Overview's opening time on the enter curve, as the chrome's row (cahier des charges R-7.7;
-    // docs/design-system.md section 8); the plugin moves them all together (one duration per request: no stagger in v2).
+    // docs/design-system.md section 8), one after another: the opening's request gives each window its delay (layoutWindows).
     readonly property int durationMs: Appearance.reduceMotion ? 0 : Tokens.motionOverviewOpen
     // Settings material.profile: full | balanced | reduced.
     readonly property string profile: Settings.materialProfile
@@ -143,12 +143,13 @@ Scope {
         return Tokens.motionCurveEnter.slice(0, 4);
     }
 
-    // Layout rectangles (layout coordinates) of every output's windows, from the shell's own layout.
-    function layoutWindows(): var {
+    // Layout rectangles (layout coordinates) of every output's windows, from the shell's own layout. `stagger`: each with the
+    // delay of its place in the opening (OverviewWindow.v2Rects).
+    function layoutWindows(stagger: bool): var {
         const out = [];
         const all = windows.instances;
         for (let i = 0; i < all.length; i++)
-            all[i].v2Rects().forEach(r => out.push(r));
+            all[i].v2Rects(stagger).forEach(r => out.push(r));
         return out;
     }
 
@@ -156,7 +157,8 @@ Scope {
     function sendLayout(): void {
         if (!open || thumbnailMode || releasing || !chromeHeld || closing || layoutHeld)
             return;
-        const list = layoutWindows();
+        // The opening staggers (not yet live, and moving: no stagger under Reduce Motion); a retarget while open moves at once.
+        const list = layoutWindows(!live && durationMs > 0);
         if (list.length === 0)
             return;
         live = Compositor.overview({

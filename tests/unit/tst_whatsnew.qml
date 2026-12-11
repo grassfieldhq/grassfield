@@ -5,9 +5,10 @@ import Grassfield.Ui
 import "../../shell/whatsnew/WhatsNewLogic.js" as Logic
 
 // What's New (cahier des charges section 6.11, R-5.3.2, R-7.2, R-7.3, R-8.3; ADR-0033 d.8; docs/specs/updates.md U40): after
-// an update, a window presents the signed notes of the version now running (title in Fraunces, the version, three new things,
-// Continue), once; absent or invalid notes, no window. The rules of shell/whatsnew/WhatsNewLogic.js, the panel offscreen
-// (WhatsNewPanel.qml: its words, keys, screen reader names, sprout and fades) and the wiring of the parts that need Quickshell
+// an update, a window presents the signed notes of the version now running in the one alert form (AlertFrame: the symbol, the
+// bold title, the version, three new things, Continue; UI audit 2026-12-09, 5.8), once; absent or invalid notes, no window. The
+// rules of shell/whatsnew/WhatsNewLogic.js, the alert offscreen (WhatsNewPanel.qml: its words, keys, screen reader names, the
+// alert's entrance and the fade) and the wiring of the parts that need Quickshell
 // (WhatsNew.qml, WhatsNewWindow.qml), read from the source. Test names state the user-visible rule.
 // Run with QML_XHR_ALLOW_FILE_READ=1 (the source checks read files).
 TestCase {
@@ -209,6 +210,19 @@ TestCase {
                     host.topScale = Math.max(host.topScale, (loader.item as Item).scale);
                 }
             }
+
+            // The alert's own frame grows from motion.alertFrom (AlertFrame's entrance): its smallest and largest scale.
+            property real lowScale: 2
+            property real highScale: 0
+            Connections {
+                target: host.panel ? host.panel.frameItem : null
+                ignoreUnknownSignals: true
+
+                function onScaleChanged() {
+                    host.lowScale = Math.min(host.lowScale, host.panel.frameItem.scale);
+                    host.highScale = Math.max(host.highScale, host.panel.frameItem.scale);
+                }
+            }
         }
     }
 
@@ -238,26 +252,31 @@ TestCase {
         return null;
     }
 
-    function test_theTitleIsAFrauncesHeadingWithTheVersionAndTheNewThings() {
+    function test_theAlertFormWithItsTitleTheVersionAndTheNewThings() {
         const host = makePanel();
         const p = host.panel;
         const heading = find(p, i => i.Accessible.role === Accessible.Heading);
-        verify(heading !== null, "a heading");
-        compare(heading.text, "What's New");
-        compare(heading.font.family, HeadingFont.family, "Fraunces (R-5.3.2)");
+        verify(heading !== null, "a title");
+        compare(heading.text, "What’s New");
+        compare(heading.font.family, Appearance.fontFamily, "the alert's title: never Fraunces (design-system 12.10)");
+        compare(heading.font.weight, Tokens.typographyMenuBoldWeight, "bold");
         verify(find(p, i => i.text === "Grassfield 1.0.1") !== null, "the version");
         for (const thing of host.panel.items)
             verify(find(p, i => i.Accessible.role === Accessible.ListItem && i.Accessible.name === thing) !== null, thing);
         const button = find(p, i => i.Accessible.role === Accessible.Button);
         compare(button.text, "Continue");
         compare(p.Accessible.role, Accessible.Dialog);
-        compare(p.Accessible.name, "What's New");
+        compare(p.Accessible.name, "What’s New");
         compare(p.Accessible.description, "Grassfield 1.0.1");
-        compare(p.width, Tokens.panelDialogWidth);
+        compare(p.width, Tokens.panelAlertWidth, "the alert's width");
         const material = p.surface;
         compare(material.mistClass, "panel", "Highland Mist, panel class");
         compare(material.elevation, "alert");
-        compare(material.radius, Tokens.radiusPanel);
+        compare(material.radius, Tokens.radiusAlert, "the alert's corner");
+        compare(p.cornerRadius, Tokens.radiusAlert);
+        verify(find(p, i => i.name === "sparkle") !== null, "the subject's symbol in the alert's symbol frame");
+        verify(find(p, i => i.name === "grassfield-logo") === null, "not the Grassfield mark (ADR-0040 IQ-B1 B: its few places)");
+        verify(find(p, i => i.gap === Tokens.controlAlertButtonGap && i.stacked !== undefined) !== null, "the alert's buttons (AlertButtons)");
     }
 
     function test_continueByTheButtonReturnOrEscape() {
@@ -275,29 +294,32 @@ TestCase {
         compare(host.continues, 4);
     }
 
-    function test_itSproutsInThenFadesOut() {
+    // A simple alert, not a sprout (R-7.2): it enters as every alert, from motion.alertFrom (96 %) while it fades in, with no
+    // overshoot; it leaves by a fade, without shrinking.
+    function test_itEntersAsAnAlertThenFadesOut() {
         const host = makePanel();
         const p = host.panel;
-        compare(p.scale, Tokens.motionSproutFrom, "it starts from motion.sproutFrom");
-        compare(p.opacity, 0);
-        host.topScale = 0;
+        compare(p.opacity, 0, "nothing shows before the host shows it");
+        host.lowScale = 2;
+        host.highScale = 0;
         p.shown = true;
-        tryCompare(p, "settled", true, Tokens.motionSproutDuration * 4);
-        compare(p.scale, 1);
-        verify(host.topScale > 1 && host.topScale <= 1 + Tokens.motionSproutOvershoot + 2e-3, "it passes its size, by 3 % at most: " + host.topScale);
+        tryCompare(p, "settled", true, Tokens.motionNormal * 6);
+        verify(Math.abs(host.lowScale - Tokens.motionAlertFrom) < 1e-6, "from motion.alertFrom: " + host.lowScale);
+        verify(host.highScale <= 1, "no overshoot: " + host.highScale);
+        compare(p.scale, 1, "the panel itself never grows");
         p.shown = false;
-        compare(p.scale, 1, "leaving, it does not shrink back");
+        compare(p.frameItem.scale, 1, "leaving, it does not shrink back");
         tryCompare(p, "opacity", 0, Tokens.motionNormal * 4);
     }
 
     function test_reduceMotionIsAFadeInPlace() {
         const host = makePanel(true);
         const p = host.panel;
-        compare(p.scale, 1, "no growth under Reduce Motion (R-7.3)");
-        host.topScale = 0;
+        host.lowScale = 2;
+        host.highScale = 0;
         p.shown = true;
-        tryCompare(p, "opacity", 1, Tokens.motionReducedMax * 4);
-        verify(host.topScale <= 1, "no overshoot");
+        tryCompare(p, "settled", true, Tokens.motionReducedMax * 6);
+        verify(host.lowScale >= 1 && host.highScale <= 1, "no growth under Reduce Motion (R-7.3)");
     }
 
     // ---- the wiring that needs Quickshell (read from the source) ----

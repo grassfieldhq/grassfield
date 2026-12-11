@@ -345,7 +345,7 @@ Item {
         // sheet is not on screen in front (locked away, under the saver, waiting behind a secret sheet) or that Quickshell
         // replaced, the agent refuses it (the requester is told no) before a touch meant for the lock screen or another request
         // can approve it. A sheet on screen in front may be answered by the reader, held or not (integrator decision after the
-        // re-review, macOS model). PAM asking for a password ends nothing. The mock flow stays after a cancel unless the test
+        // re-review). PAM asking for a password ends nothing. The mock flow stays after a cancel unless the test
         // gives it Quickshell's end (onCancel): the tests count the cancels.
         function reader(f) {
             f.isResponseRequired = false;
@@ -379,7 +379,7 @@ Item {
             compare(a.submits.length, 0);
         }
 
-        // The macOS model kept for a password: PAM asks (pam_faillock's line above the prompt or not), the request waits
+        // The rule kept for a password: PAM asks (pam_faillock's line above the prompt or not), the request waits
         // behind the lock and is shown, held, after the unlock.
         function test_22_passwordPromptWaitsBehindTheLock() {
             const a = mkflow("A");

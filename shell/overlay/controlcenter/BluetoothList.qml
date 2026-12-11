@@ -12,11 +12,15 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
-    Caption {
+    // The list's state in the shared form (StateMessage); pairing happens in Settings, so the empty list says where.
+    StateMessage {
+        objectName: "bluetoothState"
         width: parent.width
+        leading: true
         visible: !BluetoothState.available || !BluetoothState.enabled || BluetoothState.devices.length === 0
-        text: !BluetoothState.available ? qsTr("No Bluetooth adapter")
+        text: !BluetoothState.available ? qsTr("Bluetooth is not available")
             : !BluetoothState.enabled ? qsTr("Bluetooth is off") : qsTr("No paired devices")
+        detail: BluetoothState.available && BluetoothState.enabled ? qsTr("Pair a device in Bluetooth Settings.") : ""
     }
 
     ListView {
@@ -38,5 +42,10 @@ Column {
             accessibleName: [modelData.name, modelData.connected ? qsTr("connected") : qsTr("not connected"), Model.batteryText(modelData.battery)].filter(s => s !== "").join(", ")
             onActivated: BluetoothState.toggleDevice(modelData)
         }
+    }
+
+    SettingsRow {
+        section: "bluetooth"
+        text: qsTr("Bluetooth Settings…")
     }
 }

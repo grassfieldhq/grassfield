@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLockFile>
@@ -40,10 +41,20 @@ int side(const QJsonValue &v, int fallback)
 
 } // namespace
 
+// The six papers drawn from the palette (owner decision Q-33), in Color menu order; the first is the default.
 QStringList colorNames()
 {
-    return {QStringLiteral("yellow"), QStringLiteral("blue"), QStringLiteral("green"), QStringLiteral("pink"), QStringLiteral("purple"),
-            QStringLiteral("grey")};
+    return {QStringLiteral("gold"), QStringLiteral("sage"), QStringLiteral("lichen"), QStringLiteral("lake"), QStringLiteral("earth"),
+            QStringLiteral("light")};
+}
+
+// A colour name saved before Q-33, as the paper it now is ("" for any other name).
+QString legacyColor(const QString &name)
+{
+    static const QHash<QString, QString> map{{QStringLiteral("yellow"), QStringLiteral("gold")},  {QStringLiteral("green"), QStringLiteral("sage")},
+                                             {QStringLiteral("purple"), QStringLiteral("lichen")}, {QStringLiteral("blue"), QStringLiteral("lake")},
+                                             {QStringLiteral("pink"), QStringLiteral("earth")},   {QStringLiteral("grey"), QStringLiteral("light")}};
+    return map.value(name);
 }
 
 bool isColorName(const QString &name)
@@ -96,8 +107,10 @@ Memo Memo::fromJson(const QJsonObject &o, int defaultWidth, int defaultHeight)
     if (!isId(m.id))
         m.id = newId();
     m.color = o.value(QStringLiteral("color")).toString();
-    if (!isColorName(m.color))
-        m.color = defaultColor();
+    if (!isColorName(m.color)) {
+        const QString migrated = legacyColor(m.color);
+        m.color = migrated.isEmpty() ? defaultColor() : migrated;
+    }
     m.html = o.value(QStringLiteral("html")).toString();
     m.width = side(o.value(QStringLiteral("width")), defaultWidth);
     m.height = side(o.value(QStringLiteral("height")), defaultHeight);

@@ -79,7 +79,7 @@ QtObject {
         if (root.refusal !== "")
             return ({});
         root.created++;
-        const m = {id: "new" + root.created, color: "yellow", html: "", width: w, height: h, collapsed: false, translucent: false};
+        const m = {id: "new" + root.created, color: "gold", html: "", width: w, height: h, collapsed: false, translucent: false};
         root.memos = root.memos.concat([m]);
         return Object.assign({tag: root.tag(m)}, m);
     }
@@ -148,6 +148,13 @@ QtObject {
 
     function count() {
         return root.memos.length;
+    }
+
+    // MemosApp.printText (File > Print…, Q-32): the documents asked for, by their plain text and title.
+    property var printed: []
+    function printText(document, title) {
+        root.printed = root.printed.concat([{title: title}]);
+        return true;
     }
 
     function lastUpdate(id, key) {

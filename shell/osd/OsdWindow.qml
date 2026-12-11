@@ -6,9 +6,12 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform
 
-// Volume/brightness OSD: a compact pill under the menu bar at the top-right (icon + level bar),
-// on the active display (Compositor.activeScreenName), a brightness change on the display that changed (Osd.screenName).
-// Never takes input.
+// The OSD (spec docs/specs/osd.md): volume, brightness, keyboard brightness and the input source, shown on the active display
+// (Compositor.activeScreenName, Q-22), a brightness change on the display that changed (Osd.screenName). Grassfield's own form
+// (UI audit of 2026-12-09, 5.8; owner decision Q-35): the first card of the Feed's column, as wide as a banner, at the column's
+// inset under the menu bar (the banners make room for it), Highland Mist of the panel class with the floating corner; the kind's
+// glyph and name, the level in words at the row's end, and under them the level drawn as the horizon line: the Dock's 2 px line
+// across the card, thickening to 4 px over the level's length, in the horizon line's colour. Never takes input.
 Variants {
     id: root
 
@@ -22,20 +25,24 @@ Variants {
 
         required property ShellScreen modelData
 
-        // The OSD shows on the active display (macOS), like Banners offsets for it; a brightness change shows on the display that
+        // The OSD shows on the active display, as the banners offset for it; a brightness change shows on the display that
         // changed (Osd.screenName, ADR-0045 OC-4), which is the active one but for the built-in panel driven from another.
         readonly property bool primary: modelData !== null && modelData.name === Osd.screenName
-        readonly property int pad: Tokens.spacingLg
+        readonly property int pad: Tokens.osdTopInset
 
-        // The pill is in view (shown, or fading out).
-        readonly property bool showing: Osd.shown || pill.opacity > 0
+        // The card is in view (shown, or fading out).
+        readonly property bool showing: Osd.shown || card.opacity > 0
         // A full-screen window on this output: a mapped overlay surface, even an empty one, would keep the compositor from
         // scanning the window out directly (games, video), so the idle surface is unmapped there.
         readonly property bool fullscreenHere: modelData !== null && Compositor.fullscreenOn(modelData.name, Compositor.topologyRevision)
+        // The level line's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the card's Mist, else the text
+        // colour, as every ring and line on the Mist falls back (docs/design-system.md section 11).
+        readonly property color lineColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
+        readonly property bool levelKind: Osd.kind !== "inputsource"
 
         screen: modelData
         // Mapped on the display the OSD shows on, empty and without input while hidden, for as long as shell.qml keeps this window
-        // (30 s after the pill last hid, ADR-0056 amendment 2): a key press in a burst only fades the pill in, it does not map a
+        // (30 s after the card last hid, ADR-0056 amendment 2): a key press in a burst only fades the card in, it does not map a
         // surface and wait for its first frame; the first one after the 30 s builds the window again.
         visible: primary && (showing || !fullscreenHere)
         anchors {
@@ -43,7 +50,7 @@ Variants {
             right: true
         }
         implicitWidth: Tokens.osdWidth + 2 * win.pad
-        implicitHeight: pill.y + pill.height + win.pad
+        implicitHeight: card.y + card.height + win.pad
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -57,14 +64,15 @@ Variants {
 
         Region {
             id: blur
-            item: pill
-            radius: pill.height / 2
+            item: card
+            radius: Tokens.osdRadius
         }
 
         Item {
-            id: pill
+            id: card
             x: win.pad
-            y: Tokens.menubarHeight + Tokens.osdGap
+            // The column's inset under the menu bar, as the Feed and the banners.
+            y: Tokens.menubarHeight + Tokens.osdTopInset
             width: Tokens.osdWidth
             height: Tokens.osdHeight
             opacity: Osd.shown ? 1 : 0
@@ -74,71 +82,113 @@ Variants {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
-            // The OSD: the panel class (docs/design-system.md section 4.3).
+            // The OSD: the panel class (docs/design-system.md section 4.3), the floating corner of the Feed's column.
             Material {
                 mistClass: "panel"
                 anchors.fill: parent
-                radius: pill.height / 2
+                radius: Tokens.osdRadius
             }
 
-            Icon {
-                id: glyph
+            // The row: the kind's glyph and name, the level in words at its end. Without a level (the input source) the row is the
+            // card's middle.
+            Item {
+                id: row
                 x: Tokens.spacingLg
-                anchors.verticalCenter: parent.verticalCenter
-                size: Tokens.osdIconSize
-                name: Osd.iconName
+                y: win.levelKind ? Tokens.spacingMd : (card.height - height) / 2
+                width: card.width - 2 * Tokens.spacingLg
+                height: Tokens.osdRowHeight
+
+                Icon {
+                    id: glyph
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Tokens.osdIconSize
+                    name: Osd.iconName
+                }
+
+                // The kind's name, or the input source's: the headline role (docs/design-system.md section 5).
+                ElidedText {
+                    id: kindName
+                    objectName: "osdKindName"
+                    anchors {
+                        left: glyph.right
+                        leftMargin: Tokens.spacingSm
+                        right: value.visible ? value.left : parent.right
+                        rightMargin: value.visible ? Tokens.spacingSm : 0
+                        verticalCenter: parent.verticalCenter
+                    }
+                    textFormat: Text.PlainText
+                    text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+                    maximumLineCount: 1
+                    color: Appearance.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyHeadlineSize
+                    font.letterSpacing: Appearance.tracking(Tokens.typographyHeadlineSize)
+                    font.weight: Tokens.typographyTitleWeight
+                }
+
+                // The level in words (tabular figures, the callout role in the secondary colour): the line's length is not the
+                // only telling of it. Muted, the glyph says it and no number shows.
+                Text {
+                    id: value
+                    objectName: "osdValue"
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                    }
+                    visible: win.levelKind && !Osd.muted
+                    textFormat: Text.PlainText
+                    text: qsTr("%1%").arg(Math.round(Osd.level * 100))
+                    color: Appearance.colors.textSecondary
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.typographyCalloutSize
+                    font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                    font.features: {"tnum": 1}
+                }
             }
 
-            Text {
-                id: sourceName
-                visible: Osd.kind === "inputsource"
-                textFormat: Text.PlainText
-                anchors {
-                    left: glyph.right
-                    leftMargin: Tokens.spacingMd
-                    right: parent.right
-                    rightMargin: Tokens.spacingLg
-                    verticalCenter: parent.verticalCenter
-                }
-                text: Osd.label
-                elide: Text.ElideRight
-                color: Appearance.colors.text
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyMenuSize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
-                font.weight: Tokens.typographyMenuBoldWeight
-            }
+            // The level as the horizon line (docs/design-system.md section 12.4): the whole range is the Dock's line, the level the
+            // line thickened over its length, both in the horizon line's colour; the thickness, not only the colour, tells the
+            // level (R-8.4). Muted: the line alone.
+            Item {
+                id: horizon
+                objectName: "osdHorizon"
+                visible: win.levelKind
+                x: Tokens.spacingLg
+                width: card.width - 2 * Tokens.spacingLg
+                height: Tokens.osdLevelThickness
+                y: card.height - Tokens.spacingMd - height
 
-            Rectangle {
-                id: track
-                visible: Osd.kind !== "inputsource"
-                anchors {
-                    left: glyph.right
-                    leftMargin: Tokens.spacingMd
-                    right: parent.right
-                    rightMargin: Tokens.spacingLg
-                    verticalCenter: parent.verticalCenter
+                Rectangle {
+                    id: line
+                    objectName: "osdLine"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: Tokens.osdLineThickness
+                    radius: height / 2
+                    color: win.lineColor
                 }
-                height: Tokens.osdBarHeight
-                radius: height / 2
-                color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity * 2)
 
                 Rectangle {
                     id: level
+                    objectName: "osdLevel"
 
-                    // The kind the bar shows now: when another kind arrives (volume after brightness), the bar takes the new
+                    // The kind the line shows now: when another kind arrives (volume after brightness), the line takes the new
                     // level at once instead of sliding from the previous kind's (LOW, UI audit 2026-11-05). Osd sets the
                     // kind before the level; the Behavior is enabled again once that level is in.
                     property bool steady: true
                     readonly property string kind: Osd.kind
 
-                    width: track.width * (Osd.muted ? 0 : Osd.level)
-                    height: parent.height
-                    radius: parent.radius
-                    color: Appearance.colors.text
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width * (Osd.muted ? 0 : Osd.level)
+                    height: Tokens.osdLevelThickness
+                    radius: height / 2
+                    visible: width > 0
+                    color: win.lineColor
 
                     onKindChanged: {
                         level.steady = false;
@@ -150,6 +200,8 @@ Variants {
                         enabled: !Appearance.reduceMotion && level.steady
                         NumberAnimation {
                             duration: Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
                         }
                     }
                 }

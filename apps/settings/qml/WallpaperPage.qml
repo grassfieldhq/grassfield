@@ -5,7 +5,7 @@ import QtQuick.Effects
 import Grassfield.Ui
 import "Displays.js" as Displays
 
-// Settings > Wallpaper (ADR-0016) as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
+// Settings > Wallpaper (ADR-0016) (docs/audits/settings-parity-2026-10-26.md § Wallpaper): a preview
 // of the current wallpaper beside a group with its name, its status and the options that apply to it, then sections of
 // thumbnails (the Grassfield artwork, folders and pictures added and the tiles that add them, videos, online, the pictures
 // folder, colours). Changes apply at once: the page writes the `wallpaper` keys of grassfield.json
@@ -63,7 +63,7 @@ SettingsPage {
     readonly property var artworkCfg: WallpaperConfig.normalize({artwork: root.store.value("wallpaper.artwork"), artworkVariant: root.store.value("wallpaper.artworkVariant")})
     readonly property string artwork: root.artworkCfg.artwork
     readonly property string artworkVariant: root.artworkCfg.artworkVariant
-    // The four artworks, each tile drawn in the current appearance (macOS's dynamic wallpapers show the appearance's look).
+    // The four artworks, each tile drawn in the current appearance (so each shows the look it will have).
     readonly property var artworkModel: [{id: "grassfield", text: qsTr("Grassfield")}, {id: "meadow", text: qsTr("Meadow")}, {id: "rows", text: qsTr("Field Rows")}, {id: "ridgeline", text: qsTr("Ridgeline")}]
     // The choice of variant: Time of Day for the Grassfield artwork only.
     readonly property var variantModel: (root.artwork === "grassfield" ? [{id: "timeOfDay", text: qsTr("Time of Day")}] : []).concat([{id: "automatic", text: qsTr("Automatic")}, {id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}])
@@ -352,7 +352,7 @@ SettingsPage {
     }
 
     // What each scope ("all" or a display key) showed before a video was chosen there: {key: {source, path, overridden}}. Cancel on
-    // the progress row puts it back in that scope (macOS: Cancel leaves things as they were), see WallpaperConfig.cancelPlan.
+    // the progress row puts it back in that scope (Cancel leaves things as they were), see WallpaperConfig.cancelPlan.
     property var previousBy: ({})
 
     function useVideo(p: string): void {
@@ -468,6 +468,9 @@ SettingsPage {
     property var thumbRunning: ({})
     readonly property int thumbBusy: Object.keys(root.thumbRunning).length
 
+    // A tile whose picture comes as a thumbnail (`thumbed` in its model entry: every drawn one is asked for at once) shows the
+    // shared Spinner until it is made; one that failed (thumbFailed: unreadable, or past wallpaper.thumbTimeoutMs) shows the
+    // "can't read" glyph instead (WallpaperGrid).
     function requestThumb(p: string): void {
         if (p === "" || root.thumbs[p] !== undefined || root.thumbFailed[p] || root.thumbRunning[p] || root.thumbQueue.indexOf(p) >= 0)
             return;
@@ -487,7 +490,7 @@ SettingsPage {
             const running = Object.assign({}, root.thumbRunning);
             running[p] = true;
             root.thumbRunning = running;
-            root.backend.query([root.backend.wallpaperTool, "thumb", "--width", String(Tokens.settingsWallpaperThumbWidth), "--out", root.backend.wallpaperCache + "/thumbs", "--", p], "wp.thumb:" + p, 20000);
+            root.backend.query([root.backend.wallpaperTool, "thumb", "--width", String(Tokens.settingsWallpaperThumbWidth), "--out", root.backend.wallpaperCache + "/thumbs", "--", p], "wp.thumb:" + p, Tokens.wallpaperThumbTimeoutMs);
         }
     }
 
@@ -685,7 +688,7 @@ SettingsPage {
         root.backend.query([root.backend.wallpaperTool, "formats"], "wp.formats", 5000);
     }
 
-    // macOS 27 lays the pane out in one column of its own (docs/audits/settings-parity-2026-10-26.md § Wallpaper): the current
+    // The pane is one column of its own (docs/audits/settings-parity-2026-10-26.md § Wallpaper): the current
     // wallpaper (its preview, a group of its options, push buttons, a line across the pane), then sections of tiles on the window's
     // background, each title placed from the previous row (WallpaperSection), not with the page's group gap.
     Column {
@@ -750,6 +753,9 @@ SettingsPage {
 
             // The block is wallpaperHeaderInset from the pane's edges, a little wider than the groups below.
             readonly property real outset: Tokens.settingsContentMargin - Tokens.settingsWallpaperHeaderInset
+            // Narrow (a 560 px window, a large Text Size: fluid layout, R-8.5): the options go under the preview, at the groups'
+            // width, when beside it they would not keep two label columns.
+            readonly property bool narrow: header.width + header.outset - (Tokens.settingsWallpaperGroupX - header.outset) < 2 * Tokens.settingsGroupLabelWidth
 
             Item {
                 id: preview
@@ -816,9 +822,9 @@ SettingsPage {
 
             SettingsGroup {
                 id: options
-                x: preview.x + Tokens.settingsWallpaperGroupX
-                y: Tokens.settingsWallpaperHeaderTop
-                width: header.width + header.outset - x
+                x: header.narrow ? 0 : preview.x + Tokens.settingsWallpaperGroupX
+                y: header.narrow ? preview.y + preview.height + Tokens.settingsWallpaperButtonsGap : Tokens.settingsWallpaperHeaderTop
+                width: header.narrow ? header.width : header.width + header.outset - x
 
                 // The wallpaper's name (and what the shell says about it), with how it fills the screen, or its colour.
                 SettingsRow {
@@ -956,7 +962,7 @@ SettingsPage {
                 }
             }
 
-            // Push buttons under the group, right-aligned (macOS 27: Screen Saver…, last on the right); a long pair wraps.
+            // Push buttons under the group, right-aligned; a long pair wraps.
             Flow {
                 id: buttons
                 x: options.x
@@ -1011,7 +1017,7 @@ SettingsPage {
             id: photosSection
             visible: root.photos.length > 0
             title: qsTr("Photographs")
-            model: root.photos.map(p => ({kind: "image", label: WallpaperConfig.photoName(p, root.language), thumb: root.thumbs[p.path] || "", selected: root.source === "file" && root.path === p.path}))
+            model: root.photos.map(p => ({kind: "image", label: WallpaperConfig.photoName(p, root.language), thumb: root.thumbs[p.path] || "", thumbed: true, failed: root.thumbFailed[p.path] === true, selected: root.source === "file" && root.path === p.path}))
             onActivated: index => root.usePhoto(root.photos[index].path)
 
             // The thumbnails of the tiles drawn (the row, or all of them once shown).
@@ -1020,7 +1026,7 @@ SettingsPage {
         }
 
         // Pictures and folders added here, after the tiles that add them: a picture shows its thumbnail, a folder reads
-        // "Shuffle <name>" (macOS wording).
+        // "Shuffle <name>".
         WallpaperSection {
             id: addedSection
             title: qsTr("Folders and Pictures")
@@ -1030,6 +1036,8 @@ SettingsPage {
                             kind: e.kind === "file" ? "image" : "folder",
                             label: e.kind === "folder" ? qsTr("Shuffle %1").arg(root.baseName(e.path)) : root.displayName(e.path),
                             thumb: e.kind === "file" ? (root.thumbs[e.path] || "") : "",
+                            thumbed: e.kind === "file",
+                            failed: e.kind === "file" && root.thumbFailed[e.path] === true,
                             selected: root.source === e.kind && root.path === e.path
                         })))
             onActivated: index => {
@@ -1050,7 +1058,7 @@ SettingsPage {
             id: videosSection
             title: qsTr("Videos")
             readonly property var items: root.recents.filter(e => e.kind === "video")
-            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", selected: root.source === "video" && root.path === e.path})))
+            model: [{kind: "add", icon: "video-add", label: qsTr("Add Video…")}].concat(items.map(e => ({kind: "video", label: root.displayName(e.path), thumb: root.thumbs[e.path] || "", thumbed: true, failed: root.thumbFailed[e.path] === true, selected: root.source === "video" && root.path === e.path})))
             onActivated: index => {
                 if (index === 0)
                     videoDialog.open();
@@ -1205,11 +1213,11 @@ SettingsPage {
             }
         }
 
-        // The pictures of the Pictures folder (macOS: Pictures, the last but one section).
+        // The pictures of the Pictures folder (Pictures, the last but one section).
         WallpaperSection {
             id: picturesSection
             title: qsTr("Pictures")
-            model: root.pictures.map(p => ({kind: "image", label: root.displayName(p), thumb: root.thumbs[p] || "", selected: root.source === "file" && root.path === p}))
+            model: root.pictures.map(p => ({kind: "image", label: root.displayName(p), thumb: root.thumbs[p] || "", thumbed: true, failed: root.thumbFailed[p] === true, selected: root.source === "file" && root.path === p}))
             onActivated: index => root.usePicture(root.pictures[index])
 
             // The thumbnails of the tiles drawn (the row, or all of them once shown).
@@ -1251,8 +1259,9 @@ SettingsPage {
         }
     }
 
-    // The pickers are Qt Quick Dialogs: with the session's GTK platform theme they are the native chooser (a documented
-    // limit: it does not look like a Grassfield window). Esc closes them and changes nothing.
+    // The pickers are Qt Quick Dialogs: in the session they go through the desktop portal to Grassfield's Open panel (ADR-0054,
+    // config/hypr/grassfield/qttheme.lua); where the session kept the gtk3 platform theme (no platform-theme plugin for the Qt that
+    // runs), GTK 3's chooser opens instead. Esc closes them and changes nothing.
     FolderDialog {
         id: folderDialog
         title: qsTr("Choose a folder of pictures")

@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Colour well (macOS model: a round swatch that opens the colour picker). Click, Space or Return opens a popover above
+// Colour well (a round swatch that opens the colour picker). Click, Space or Return opens a popover above
 // the page with preset swatches, a saturation/brightness square, a hue slider and a typed #rrggbb field: any colour,
-// no contrast guard (like macOS). `color` is the stored colour (#rrggbb); edited(colour) is the user's change, sent at
+// no contrast guard (the person's choice). `color` is the stored colour (#rrggbb); edited(colour) is the user's change, sent at
 // most every settingsColorWriteMs while the square or the slider is dragged, and always once more for the colour the
 // drag stops on. Keyboard: the well is a tab stop; in the popover the square takes the arrow keys (Shift for a larger
 // step), the swatches Left/Right + Return, the hue slider Left/Right/Home/End, Esc closes and returns to the well.

@@ -285,9 +285,14 @@ public:
 signals:
     void fileChanged(const QString &path);
     void finished(const QString &tag, bool ok, const QString &output);
-    // Emitted just before finished(tag, false, ...): a short single-line reason (stderr, else stdout, "timed out",
-    // or the start error), at most 160 characters. Plain text from a tool: show it as text only.
+    // Emitted just before finished(tag, false, ...): a short, written, translated reason, a clause the pages put in their own
+    // sentence ("timed out", "not allowed: the system refused the request", "that network is no longer in range"). Never a
+    // tool's or a service's own words (UI audit 2026-12-09, section 10.6): those go to the journal and to failureDetail.
     void failed(const QString &tag, const QString &reason);
+    // Emitted just before failed() when the tool or the service said something of its own (stderr, a D-Bus error message,
+    // CUPS's status): that text as it was, at most 400 characters, already in the journal. Plain text: a page shows it only
+    // behind its Show Details (StateMessage.details).
+    void failureDetail(const QString &tag, const QString &detail);
     void suppressed(const QString &what);
     void displayKeepSettled(const QString &id, const QString &state, const QString &error);
     void desktopEntriesRead(const QString &tag, const QVariantList &entries);
@@ -304,11 +309,15 @@ private Q_SLOTS:
     void upowerSignal(const QDBusMessage &message);
 
 private:
+    // Logs `detail` (when there is one) and emits failureDetail, then failed (see the signals).
+    void fail(const QString &tag, const QString &reason, const QString &detail);
     void busChange(const QString &what);
     void subscribeBus();
     bool m_busSignals = false;
     bool m_subscribing = false;
     QSet<QString> m_followed;
+    // The last failure written to the journal per tag (fail()): a repeat of it is not written again.
+    QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
     bool wallpaperAllowed(const QStringList &argv) const;

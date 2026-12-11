@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "General.js" as General
 
-// General > Language & Region (the structure of the macOS 15 capture, docs/audits/settings-parity-2026-10-26.md § Language
+// General > Language & Region (docs/audits/settings-parity-2026-10-26.md § Language
 // & Region). The language is Omarchy's (owner decision 2026-10-26): `omarchy-language list` and `omarchy-language` read it,
 // `omarchy-language <code>` changes it for the next login (it generates the locale through Omarchy's own grant or pkexec).
 // Only in a real session and only when it is installed (Omarchy 4.0.4 has none): otherwise the row shows the session's
@@ -40,7 +40,7 @@ SettingsPage {
     // The formats the shell uses (General.formatsLocale, the Translator's rule): the language in the chosen region, else the
     // language's own (Settings itself runs in the language's).
     readonly property var formatsLocale: General.formatsLocale(Qt.locale().name, root.formats)
-    // A fixed sample, as the macOS previews: 19 August of this year, 1 234 567.89.
+    // A fixed sample, so the formats compare: 19 August of this year, 1 234 567.89.
     readonly property date sample: new Date(new Date(root.now).getFullYear(), 7, 19)
 
     function nameOf(code: string): string {
@@ -123,20 +123,19 @@ SettingsPage {
     }
 
     SettingsGroup {
-        // The formats as they read now (macOS: the long date and time, then the short one, an amount and a number).
+        // The formats as they read now (the long date and time, then the short one, an amount and a number).
         Item {
             width: parent.width
             height: Tokens.settingsPreviewRowHeight
             Accessible.role: Accessible.StaticText
             Accessible.name: first.text + ". " + second.text
 
-            Text {
+            ElidedText {
                 id: first
                 textFormat: Text.PlainText
                 y: Tokens.settingsPreviewFirstBaseline - baselineOffset
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
                 text: qsTr("%1 at %2").arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateFormat(Locale.LongFormat)))
                     .arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.timeFormat(Locale.LongFormat)))
                 color: Appearance.windowSecondary
@@ -205,7 +204,7 @@ SettingsPage {
             title: qsTr("Number format")
             valueText: root.formatsLocale.toString(1234567.89, "f", 2)
         }
-        // macOS's Live Text row (ADR-0045 OC-2): Preview and Glance read the text and the QR codes of still images with
+        // The text-in-images row (ADR-0045 OC-2): Preview and Glance read the text and the QR codes of still images with
         // tesseract and zbarimg when they are installed (preview.textInImages; docs/specs/preview.md P13).
         SettingsRow {
             title: qsTr("Select Text in Images")

@@ -183,6 +183,18 @@ function bannerTimeout(urgency, expireMs, defaultMs) {
     return defaultMs;
 }
 
+// Whether a notification's banner plays the notification sound (cahier des charges section 13, Q-38; spec § Sound): only a new
+// notification (never a replacement: a progress bar updating would ring at every step), of normal or critical urgency (urgency
+// 0, low, plays nothing), whose sender did not ask for silence (the hint suppress-sound, true or a non-zero number; Quickshell
+// passes it in Notification.hints because the server lists it in extraHints). The caller asks only when the banner shows; the
+// switch, the volume and Calm are SoundEffects.argvFor's.
+function bannerSound(fresh, urgency, hints) {
+    if (fresh !== true || (urgency !== 1 && urgency !== 2))
+        return false;
+    const quiet = hints && typeof hints === "object" ? hints["suppress-sound"] : undefined;
+    return !(quiet === true || quiet === "true" || (typeof quiet === "number" && quiet !== 0));
+}
+
 // The longest title, app name and action label kept, and the longest body kept (the sanitizer's own limit): a sender may
 // send megabytes, and every kept text is laid out, read to assistive technology and written to the history file.
 const MAX_LINE = 512;

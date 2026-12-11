@@ -94,16 +94,15 @@ Sheet {
                         Rectangle {
                             anchors.fill: parent
                             visible: entry.isChosen
-                            radius: Tokens.settingsNavTileRadius
+                            radius: Tokens.radiusHighlight
                             color: Appearance.colors.selection
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.settingsRowInset
                             width: parent.width - 2 * Tokens.settingsRowInset
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: entry.modelData.name
                             color: entry.isChosen ? Appearance.colors.selectionText : Appearance.colors.text
                             font.family: Appearance.fontFamily

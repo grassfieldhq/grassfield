@@ -5,7 +5,7 @@
 #   grassfield-lid opened      the lid was opened
 #   grassfield-lid reconcile   a monitor was added or removed, the configuration was read again, or the session started
 #
-# macOS model: with the lid closed and an external display connected, the computer keeps running on that display (the
+# With the lid closed and an external display connected, the computer keeps running on that display (the
 # laptop panel is switched off and its windows move to the external display); with the lid closed and no external display
 # it sleeps, and the screen is locked first. logind decides about suspend (HandleLidSwitchDocked defaults to ignore, so a
 # docked lid does not suspend). On every lid close this script asks the security process to lock with `lock lid` (ADR-0041
@@ -172,7 +172,7 @@ settled() {
 case ${1:-} in
   closed)
     # First, before logind may suspend: the security process locks unless an external display is active (clamshell: the computer
-    # keeps running and stays unlocked, as on macOS). Sent on every close, whatever /proc says (a lid that only reports
+    # keeps running and stays unlocked). Sent on every close, whatever /proc says (a lid that only reports
     # through the input switch still locks).
     lock_on_close
     decide

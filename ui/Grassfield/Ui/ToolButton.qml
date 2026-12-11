@@ -10,7 +10,9 @@ import QtQuick.Window
 T.ToolButton {
     id: root
 
+    // A symbolic icon's name; "close-glyph" draws the one close symbol (CloseGlyph, R-4.9.2) at `closeVariant`.
     property string iconName: ""
+    property string closeVariant: "regular"
     property real iconRotation: 0
     // "back" or "forward": the toolbar's navigation chevron (8 x 14 pt, drawn; the Back and Forward of a capsule) instead of an icon.
     property string navigation: ""
@@ -19,18 +21,23 @@ T.ToolButton {
     property bool radio: false
     // Fully rounded shape (a capsule group) instead of the control radius.
     property bool capsule: false
+    // How far inside the button its hover, pressed and checked plate is drawn: a button of a toolbar group (ToolbarGroup)
+    // draws it nested in the group, as the window capsule's buttons sit in theirs (docs/design-system.md section 12.9).
+    property real plateInset: 0
     // Fill of a checked button (a capsule group draws its selected pill lighter than the group).
     property color checkedColor: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity * Tokens.materialHoverActiveFactor)
     // Icon and caption colour (a button on the destructive banner uses destructiveText).
     property color tint: Appearance.colors.text
     property real buttonSize: Tokens.controlToolButtonSize
+    // Its width without a caption (a toolbar group's buttons are wider than tall: toolbar.groupButtonWidth).
+    property real buttonWidth: root.buttonSize
     property real glyphSize: Tokens.controlToolIconSize
     // Glyphs drawn by the app (a view glyph, a theme icon): centred in the button, in `glyphColor`.
     default property alias glyph: slot.data
-    // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (macOS; ADR-0039
+    // What the tooltip under the button says while the pointer rests on it: an icon-only button names itself (ADR-0039
     // step 14). A host that shows its own tooltip for the button sets "".
     property string tooltip: root.text === "" ? root.accessibleName : ""
-    // A press dismisses the tooltip until the pointer leaves (macOS): a button that opens a menu would otherwise keep its tooltip
+    // A press dismisses the tooltip until the pointer leaves: a button that opens a menu would otherwise keep its tooltip
     // on top of the menu, the pointer still resting on it.
     property bool tipDismissed: false
     onDownChanged: {
@@ -42,25 +49,29 @@ T.ToolButton {
             root.tipDismissed = false;
     }
 
-    // Not key: a toolbar's glyphs dim, as macOS 27 (ADR-0039 step 17); disabled and not key dim together.
+    // Not key: a toolbar's glyphs dim (ADR-0039 step 17); disabled and not key dim together.
     readonly property bool windowInactive: root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
     readonly property real dimAlpha: (root.enabled ? 1 : Tokens.materialDisabledOpacity) * (root.windowInactive ? Appearance.inactiveTextOpacity : 1)
     // Icon, caption and text colour of the button's own content, dimmed (disabled, not key).
     readonly property color foreground: root.dimAlpha === 1 ? root.tint : Appearance.withAlpha(root.tint, root.dimAlpha)
-    // A glyph's colour, dimmed as `foreground` and a dark grey as macOS 27 draws toolbar glyphs (token control.toolGlyphOpacity).
+    // A glyph's colour, dimmed as `foreground` and a dark grey for toolbar glyphs (token control.toolGlyphOpacity).
     // The dimming is in the colour, never in an item opacity: Qt applies an opacity to each part of a glyph drawn from several
     // items, so their overlaps would draw darker. The glyphs of ViewGlyph, Glyph, Icon and ThemeIcon inside the button take it
     // by default (Appearance.glyphTint); a host that colours its own glyph uses this.
     readonly property color glyphColor: Appearance.withAlpha(root.tint, Tokens.controlToolGlyphOpacity * root.dimAlpha)
 
-    implicitWidth: root.text !== "" ? Math.max(root.buttonSize, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonSize
+    implicitWidth: root.text !== "" ? Math.max(root.buttonWidth, caption.implicitWidth + 2 * Tokens.spacingSm) : root.buttonWidth
     implicitHeight: root.buttonSize
     autoExclusive: root.radio
+    topInset: root.plateInset
+    bottomInset: root.plateInset
+    leftInset: root.plateInset
+    rightInset: root.plateInset
     hoverEnabled: true
-    // Never takes the focus by a click or by Tab: a toolbar button does not take the focus from the view it acts on, and is
-    // outside the Tab chain unless Full Keyboard Access is on (macOS; that setting is not offered here). Space after a click
-    // still goes to the view; code and assistive technology can still focus it.
-    focusPolicy: Qt.NoFocus
+    // Tab reaches it, a click does not take the focus: a toolbar button never takes the focus from the view it acts on when
+    // pressed with the pointer (Space after a click still goes to the view), and every control is reachable by keyboard,
+    // toolbars included (docs/design-system.md section 16; UI audit T6). The ring shows on keyboard focus only.
+    focusPolicy: Qt.TabFocus
     Accessible.role: root.checkable ? (root.radio ? Accessible.RadioButton : Accessible.CheckBox) : Accessible.Button
     Accessible.name: root.accessibleName !== "" ? root.accessibleName : root.text
     // An assistive technology's press (AT-SPI) acts only like the pointer and the keys would: never hidden or disabled (R12).
@@ -101,16 +112,33 @@ T.ToolButton {
              : (root.enabled && root.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"))
         border.width: Appearance.increaseContrast && root.checked && root.checkedColor.a > 0 ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+
+        // Hover fades in and out in motion.fast (docs/design-system.md section 8, Hover); a press shows at once.
+        Behavior on color {
+            enabled: !root.down
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
     }
 
     contentItem: Item {
         Icon {
-            visible: root.iconName !== "" && root.navigation === ""
+            visible: root.iconName !== "" && root.iconName !== "close-glyph" && root.navigation === ""
             anchors.centerIn: parent
             name: root.iconName
             size: root.glyphSize
             color: root.glyphColor
             rotation: root.iconRotation
+        }
+
+        CloseGlyph {
+            visible: root.iconName === "close-glyph" && root.navigation === ""
+            anchors.centerIn: parent
+            variant: root.closeVariant
+            ink: root.glyphColor
         }
 
         NavChevron {

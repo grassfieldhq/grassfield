@@ -125,14 +125,17 @@ TEST(MinimizeEasing, RestoreCurveIsTheTimeReverseOfMinimize) {
 TEST(MinimizeFrames, MinimizeShrinksIntoTheTileAndFadesAtTheEnd) {
     const Box window{2050, 236, 702, 530};
     const Box tile = fitInside(window, {2300, 1010, 52, 52});
-    EXPECT_DOUBLE_EQ(durationMs(Kind::Minimize), 300.0);
+    // motion.slow, the motion scale's step (docs/design-system.md section 8).
+    const double d = durationMs(Kind::Minimize);
+    EXPECT_DOUBLE_EQ(d, static_cast<double>(gf::theme::tokens::kMotionSlow));
+    EXPECT_DOUBLE_EQ(durationMs(Kind::Restore), d);
 
     const Frame start = frameAt(Kind::Minimize, window, tile, 0);
     expectBox(start.box, window);
     EXPECT_FLOAT_EQ(start.alpha, 1.F);
     EXPECT_FALSE(start.done);
 
-    const Frame mid = frameAt(Kind::Minimize, window, tile, 150);
+    const Frame mid = frameAt(Kind::Minimize, window, tile, d / 2);
     EXPECT_GT(mid.box.w, tile.w);
     EXPECT_LT(mid.box.w, window.w);
     // Ease-in: at half time the window has covered less than half of the way.
@@ -141,10 +144,10 @@ TEST(MinimizeFrames, MinimizeShrinksIntoTheTileAndFadesAtTheEnd) {
     // Uniform scale: the aspect ratio never changes.
     EXPECT_NEAR(mid.box.w / mid.box.h, window.w / window.h, 1e-9);
 
-    const Frame fading = frameAt(Kind::Minimize, window, tile, 270); // t = 0.9, fade over the last 20 %
+    const Frame fading = frameAt(Kind::Minimize, window, tile, d * 0.9); // t = 0.9, fade over the last 20 %
     EXPECT_NEAR(fading.alpha, 0.5F, 1e-5);
 
-    const Frame end = frameAt(Kind::Minimize, window, tile, 300);
+    const Frame end = frameAt(Kind::Minimize, window, tile, d);
     expectBox(end.box, tile);
     EXPECT_FLOAT_EQ(end.alpha, 0.F);
     EXPECT_TRUE(end.done);
@@ -154,14 +157,15 @@ TEST(MinimizeFrames, MinimizeShrinksIntoTheTileAndFadesAtTheEnd) {
 TEST(MinimizeFrames, RestoreGrowsFromTheTileAndFadesInAtTheStart) {
     const Box window{2050, 236, 702, 530};
     const Box tile = fitInside(window, {2300, 1010, 52, 52});
+    const double d = durationMs(Kind::Restore);
     const Frame start = frameAt(Kind::Restore, tile, window, 0);
     expectBox(start.box, tile);
     EXPECT_FLOAT_EQ(start.alpha, 0.F);
-    EXPECT_NEAR(frameAt(Kind::Restore, tile, window, 30).alpha, 0.5F, 1e-5);
-    const Frame mid = frameAt(Kind::Restore, tile, window, 150);
+    EXPECT_NEAR(frameAt(Kind::Restore, tile, window, d * 0.1).alpha, 0.5F, 1e-5);
+    const Frame mid = frameAt(Kind::Restore, tile, window, d / 2);
     EXPECT_GT(mid.box.w, (window.w + tile.w) / 2); // ease-out: more than half of the way at half time
     EXPECT_FLOAT_EQ(mid.alpha, 1.F);
-    const Frame end = frameAt(Kind::Restore, tile, window, 300);
+    const Frame end = frameAt(Kind::Restore, tile, window, d);
     expectBox(end.box, window);
     EXPECT_FLOAT_EQ(end.alpha, 1.F);
     EXPECT_TRUE(end.done);
@@ -308,7 +312,8 @@ TEST(MinimizeTakeover, ElapsedForEasedInvertsTheTiming) {
             EXPECT_NEAR(easedProgress(kind, ms), e, 1e-6);
         }
     }
-    EXPECT_NEAR(elapsedForEased(Kind::Restore, NaN), durationMs(Kind::Restore), 1e-6);
+    // The inverse is found by bisection: its error is a share of the duration (1e-5 ms is 10 ns at motion.slow).
+    EXPECT_NEAR(elapsedForEased(Kind::Restore, NaN), durationMs(Kind::Restore), 1e-5);
 }
 
 // The scenario of WM-06: the shrink minimize clicked back from the Dock 100 ms in. The restore continues from the box on

@@ -97,6 +97,15 @@ load_above_cores() { awk -v n="$(nproc)" '{ exit !($1 > n) }' /proc/loadavg; }
 # Offscreen tests must not load the desktop's platform theme (QT_QPA_PLATFORMTHEME=gtk3 calls gtk_init, which
 # needs a display and fails inside the Claude Code sandbox).
 unset QT_QPA_PLATFORMTHEME
+# The environment the security checks assume: a umask that gives no write to group or others (the code refuses folders others
+# can write, so under umask 0000 a dozen tests fail for the right reason), and an init that reaps orphans (tests that check a
+# child died with its parent read a zombie as alive). Said once, before anything runs; nothing is changed.
+if (( (8#$(umask) & 8#022) == 8#022 )); then :; else
+  echo "NOTE: umask $(umask) lets group or others write: the folder checks refuse what this run makes (use umask 022; docs/testing/README.md)" >&2
+fi
+if [[ $(ps -o comm= -p 1 2>/dev/null) == sleep ]]; then
+  echo "NOTE: PID 1 is sleep, which reaps no orphan: the parent-death checks will see zombies as alive (docs/testing/README.md)" >&2
+fi
 # Scratch dir for tests that write files (removed on exit).
 export GRASSFIELD_TEST_TMP="$root/.dev/test-tmp.$$"
 mkdir -p "$GRASSFIELD_TEST_TMP"
@@ -419,6 +428,12 @@ if want logic; then
   python3 -I tests/ci/gtk_themes.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/gtk_themes.py "$rc" PASS
+  # The generated KDE colour schemes (ADR-0054 amendment): 36, the tokens' colours, every text role at 4.5:1, where the plugin
+  # looks them up. What a KDE app draws with them is tests/integration/qt_platform_theme.sh section K.
+  rc=0
+  python3 -I tests/ci/kde_colors.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/kde_colors.py "$rc" PASS
   # Symbols on the Grassfield grid (R-4.9.2: 24 units, weights 1.75 and 2.25, round caps and joins): the scanner on samples,
   # then every shipped symbol set.
   rc=0
@@ -439,8 +454,8 @@ if want logic; then
   python3 -I tests/ci/wallpaper_photos.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/wallpaper_photos.py "$rc" PASS
-  # The login and boot themes (ADR-0042): the checks on planted mutants, then the themes and their package (draw only, the
-  # password only to sddm.login, two-step images on the ground, nothing activated by the package).
+  # The boot theme (ADR-0042): the checks on planted mutants, then the theme and its package (two-step images on the ground,
+  # nothing activated by the package), and no SDDM theme shipped (owner decision Q-30).
   rc=0
   python3 -I tests/ci/login_themes.py --selftest || rc=1
   python3 -I tests/ci/login_themes.py || rc=1
@@ -457,6 +472,18 @@ if want logic; then
   python3 -I tests/ci/token_sources.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/token_sources.py "$rc" PASS
+  # Scale references (R-5.1.3): a token that copies a step of a scale refers to it; the rule on samples, then tokens.json.
+  rc=0
+  python3 -I tests/ci/token_primitives.py --selftest || rc=1
+  python3 -I tests/ci/token_primitives.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/token_primitives.py "$rc" PASS
+  # The three rings are components (FocusRing, SelectionRing, DropRing): none redrawn by hand.
+  rc=0
+  python3 -I tests/ci/rings.py --selftest || rc=1
+  python3 -I tests/ci/rings.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/rings.py "$rc" PASS
   # Contract drift (docs vs code vs shell, qmldir vs changelog): the extractors on fixtures; the tree is `just check-contracts`.
   rc=0
   python3 -I tests/ci/gfc_parity.py --selftest || rc=1

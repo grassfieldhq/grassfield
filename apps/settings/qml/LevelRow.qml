@@ -1,8 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// A level row laid out as macOS 27's slider rows (docs/audits/settings-parity-2026-10-26.md § Sound, § Displays): the title,
-// then a small glyph, the slider and a large glyph. Sound's volumes and Displays' brightness. Writes are coalesced (one command
+// A level row, the slider row of Settings' one row anatomy (SettingsRow.wide): the title, then a glyph, the slider and a glyph,
+// in the row's trailing half, or under the title at the row's whole width once the row is narrow (R-8.5). Sound's volumes and Displays' brightness. Writes are coalesced (one command
 // per throttle interval while dragging) and go through SystemService, so a dev session suppresses them and the slider snaps back.
 SettingsRow {
     id: root
@@ -20,13 +20,12 @@ SettingsRow {
     property string tag: ""
     property bool settable: true
     property string accessibleName: root.title
-    // The glyphs at the low and high ends, their sizes (the low one centred where an 18-pt one sits), and the slider's span.
+    // The glyphs at the low and high ends and their sizes, each centred in a column as wide as the larger one, so the sliders of
+    // a group line up.
     property string lowGlyph: "speaker"
     property string highGlyph: "volume-3"
     property real lowGlyphSize: Tokens.settingsSliderRowGlyphSize
     property real highGlyphSize: Tokens.settingsSliderRowGlyphSize
-    property real sliderX: Tokens.settingsSliderRowSliderX
-    property real sliderWidth: Tokens.settingsSliderRowSliderWidth
     // One command at a time (an external display over DDC/CI, whose writes take 50 to 200 ms: ADR-0045 OC-4): the next value
     // waits for the answer of the one running, and only the last value moved to is sent then.
     property bool oneAtATime: false
@@ -36,13 +35,10 @@ SettingsRow {
     property real pending: NaN
     // A command of this row runs (oneAtATime).
     property bool running: false
-    // Below the separator.
-    readonly property real contentTop: root.Positioner.index > 0 ? 1 : 0
-    readonly property real center: root.contentTop + Tokens.settingsSliderRowCenter
-
-    implicitHeight: root.contentTop + Tokens.settingsSliderRowHeight - 1
-    labelsOffset: Tokens.settingsSliderRowTitleOffset
-    // The slider sits outside the row's slot: the labels and the two glyphs dim with it, once (the slider draws its own
+    wide: true
+    // The column each end glyph is centred in: the larger glyph's.
+    readonly property real glyphColumn: Math.max(root.lowGlyphSize, root.highGlyphSize)
+    // The slider sits inside the row's control: the labels and the two glyphs dim with it, once (the slider draws its own
     // disabled look; UI audit 2026-11-05 U18).
     dimmed: Appearance.dimsDisabled(root) || Appearance.dimsDisabled(slider)
 
@@ -82,43 +78,46 @@ SettingsRow {
         }
     }
 
-    Icon {
-        parent: root
-        name: root.lowGlyph
-        size: root.lowGlyphSize
-        color: Appearance.windowSecondary
-        x: Tokens.settingsSliderRowLowGlyphX + (Tokens.settingsSliderRowGlyphSize - width) / 2
-        y: root.center - height / 2
-        opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
-    }
+    // The glyph, the slider and the glyph: the row's one control.
+    Item {
+        width: parent.width
+        height: Math.max(slider.implicitHeight, root.lowGlyphSize, root.highGlyphSize)
 
-    Slider {
-        id: slider
-        parent: root
-        x: root.sliderX
-        y: root.center - height / 2
-        width: root.sliderWidth
-        accessibleName: root.accessibleName
-        enabled: root.settable && (root.command !== null || root.apply !== null)
-        from: 0
-        to: 1
-        stepSize: 0.05
-        value: root.value
-        onMoved: v => {
-            root.pending = v;
-            if (!throttle.running)
-                root.flush();
+        Icon {
+            name: root.lowGlyph
+            size: root.lowGlyphSize
+            color: Appearance.windowSecondary
+            x: (root.glyphColumn - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
         }
-    }
 
-    Icon {
-        parent: root
-        name: root.highGlyph
-        size: root.highGlyphSize
-        color: Appearance.windowSecondary
-        x: root.width - Tokens.settingsSliderRowHighGlyphInset - width + (root.highGlyphSize - Tokens.settingsSliderRowGlyphSize) / 2
-        y: root.center - height / 2
-        opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
+        Slider {
+            id: slider
+            x: root.glyphColumn + Tokens.spacingSm
+            width: parent.width - 2 * (root.glyphColumn + Tokens.spacingSm)
+            anchors.verticalCenter: parent.verticalCenter
+            accessibleName: root.accessibleName
+            enabled: root.settable && (root.command !== null || root.apply !== null)
+            from: 0
+            to: 1
+            stepSize: 0.05
+            value: root.value
+            onMoved: v => {
+                root.pending = v;
+                if (!throttle.running)
+                    root.flush();
+            }
+        }
+
+        Icon {
+            name: root.highGlyph
+            size: root.highGlyphSize
+            color: Appearance.windowSecondary
+            x: parent.width - root.glyphColumn + (root.glyphColumn - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
+        }
     }
 
     Timer {

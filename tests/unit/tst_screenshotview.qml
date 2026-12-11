@@ -230,9 +230,11 @@ TestCase {
         return findChild(editor.contentItem, "keepSheet");
     }
 
+    // The tokens' size, made smaller to fit the screen's free area (UI audit 2026-12-09 § 10.2: 680 did not fit 1366 x 768).
     function test_windowFollowsTheTokens() {
         compare(editor.width, Tokens.screenshotWindowWidth);
-        compare(editor.height, Tokens.screenshotWindowHeight);
+        compare(editor.height, WindowActions.initialExtent(Tokens.screenshotWindowHeight, Tokens.screenshotWindowMinHeight, editor.Screen.desktopAvailableHeight, Tokens.placementReservedHeight));
+        verify(editor.height <= Tokens.screenshotWindowHeight);
         verify(editor.minimumWidth >= Tokens.screenshotWindowMinWidth);
         compare(editor.minimumHeight, Tokens.screenshotWindowMinHeight);
         compare(editor.gfChromeRole, "editor", "the compositor plugin draws no title bar on it");
@@ -317,7 +319,8 @@ TestCase {
         const failure = findChild(editor.contentItem, "failure");
         verify(failure);
         compare(failure.visible, true);
-        verify(failure.Accessible.name.indexOf("changed since it was opened") >= 0);
+        verify(failure.Accessible.name.indexOf("changed by another app after it was opened") >= 0, "a written sentence for the kind of failure");
+        verify(failure.Accessible.name.indexOf("the picture file changed") < 0, "never the backend's own words");
         backendItem.lastError = "";
         compare(failure.visible, false);
     }

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The copy window (FP-68, macOS 27 Finder-Copy): one row per running copy, move or deletion with the document icon,
+// The copy window (FP-68): one row per running copy, move or deletion with the document icon,
 // "Copying “name” to “Desktop”", the bar, "41.9 MB of 111.6 MB – About 10 seconds" and the stop button (FilesApp.jobs,
 // cancelJob). Main.qml shows it once a job has run for Tokens.filesProgressShowDelay and hides it when none is left.
 Window {
@@ -54,7 +54,7 @@ Window {
                     color: Appearance.windowSecondary
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressTitleCenter - height / 2
@@ -81,12 +81,11 @@ Window {
                     accessibleName: row.modelData.title
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressDetailCenter - height / 2
                     width: track.width
-                    elide: Text.ElideRight
                     text: row.modelData.detail
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -106,16 +105,17 @@ Window {
                     Accessible.name: qsTr("Stop")
                     Accessible.onPressAction: root.app.cancelJob(row.modelData.id)
 
-                    Icon {
+                    CloseGlyph {
                         anchors.centerIn: parent
-                        name: "close-glyph"
-                        size: parent.width - Tokens.spacingXs
-                        color: Appearance.colors.windowBackground
+                        variant: "field"
+                        ink: Appearance.colors.windowBackground
                     }
 
+                    // The click target reaches density.minHit around the disc (R-5.4.3).
                     MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Tokens.spacingXs
+                        anchors.centerIn: parent
+                        width: Tokens.densityMinHit
+                        height: Tokens.densityMinHit
                         onClicked: root.app.cancelJob(row.modelData.id)
                     }
                 }

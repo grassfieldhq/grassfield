@@ -11,6 +11,11 @@ one source of values for both renderers; ADR-0015).
 The Settings portal backend (ADR-0035 D-8) publishes the accent colour to other toolkits: the accents of
 ui/Grassfield/Ui/Accent.js (multicolor = the palettes' own `accent`, then `color.accentLight` / `color.accentDark`) are
 written to apps/portal-settings/src/PaletteTokens.hpp.
+The Qt platform-theme plugin (ADR-0054) serves a palette made from the tokens: its neutrals, opacities and accents are written
+to packaging/qt-platform-theme/src/QtPaletteTokens.hpp.
+The cursor theme is built by a shell script, also at runtime for the pointer colours (ADR-0014): the `cursor` group is written
+as shell assignments to branding/cursors/tokens.sh, which branding/cursors/build.sh sources (colours, the rim, the arrow, the
+busy arc, the XCursor sizes: no design value written in the script).
 """
 import json
 import pathlib
@@ -24,12 +29,116 @@ PLUGIN_DST = UI.parent / "compositor" / "src" / "core" / "ThemeTokens.hpp"
 PLUGIN_GROUPS = ("titlebar", "window", "tiling")  # window: the capsule the apps draw (ADR-0015 P7, R-4.1.6); tiling: ADR-0036
 # Single tokens of other groups the plugin also reads: the fold's timing (cahier des charges R-4.3.1; core/Minimize.hpp).
 PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDuration", "motion.reducedMax", "motion.curveEnter",
-                 "motion.curveExit")
+                 "motion.curveExit", "motion.slow")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
+QT_THEME_DST = UI.parent / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp"
+CURSOR_DST = UI.parent / "branding" / "cursors" / "tokens.sh"
+PLYMOUTH_DST = UI.parent / "packaging" / "plymouth" / "tokens.sh"
 
 
 def is_leaf(node):
     return isinstance(node, dict) and "value" in node
+
+
+def leaf_at(data, path):
+    """The leaf a dotted token path names (radius.group), or SystemExit."""
+    node = data
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            raise SystemExit(f"tokens.json: a reference names {path}, which is not a token")
+        node = node[part]
+    if not is_leaf(node):
+        raise SystemExit(f"tokens.json: a reference names {path}, which is not a token")
+    return node
+
+
+def resolve_refs(data):
+    """Component tokens that point at a primitive (cahier des charges R-5.1.3: scales defined once, component tokens refer to
+    them). A leaf may say
+        "ref": "radius.group"                  it is that token,
+        "minus": "search.rowInset"             less another token (a shape nested at that inset: concentric),
+        "times": 0.5 or "notification.iconSize" times a number or a token (half a height: full; a ratio: an icon tile),
+        "fixed": true                          the primitive's number, not its density or text size scaling,
+    and keeps its "value", which must equal what the reference gives (readers of tokens.json see the number). Tokens.qml binds
+    the property to the referenced ones, so changing a primitive moves every token that refers to it, and a reference follows
+    its primitive's density and textScale marks (it takes none of its own). "fixed" is for a token on a step of a scaled
+    primitive (spacing.*, the type scale) whose surface does not follow Density or Text Size yet: Tokens.qml writes the step's
+    number, so nothing scales that did not scale before, and the reference still names the step (moving the step without the
+    token fails here). An "increaseContrast" value applies on top of a reference (docs/design-system.md section 3)."""
+    exprs = {}
+
+    def walk(node, path):
+        if is_leaf(node):
+            if "ref" in node:
+                exprs[".".join(path)] = node
+            return
+        if isinstance(node, dict):
+            for key, child in node.items():
+                if not key.startswith("_") and isinstance(child, dict):
+                    walk(child, path + [key])
+
+    walk(data, [])
+
+    def value_of(path, seen):
+        leaf = leaf_at(data, path)
+        if "ref" not in leaf:
+            return leaf["value"]
+        if path in seen:
+            raise SystemExit(f"tokens.json: {path} refers to itself through {' -> '.join(seen)}")
+        return computed(path, leaf, seen + (path,))
+
+    def operand(x, seen):
+        return x if isinstance(x, (int, float)) and not isinstance(x, bool) else value_of(x, seen)
+
+    def computed(path, leaf, seen):
+        v = value_of(leaf["ref"], seen)
+        if "minus" in leaf:
+            v = v - operand(leaf["minus"], seen)
+        if "times" in leaf:
+            v = v * operand(leaf["times"], seen)
+        return v
+
+    def qml_name(path):
+        return camel(*path.split("."))
+
+    def scaled(path, seen=()):
+        """The density or textScale marks a token's value follows at run time, through its references."""
+        leaf = leaf_at(data, path)
+        if "ref" not in leaf:
+            return {m for m in ("density", "textScale") if leaf.get(m)}
+        if leaf.get("fixed") or path in seen:
+            return set()
+        return scaled(leaf["ref"], seen + (path,))
+
+    for path, leaf in exprs.items():
+        v = computed(path, leaf, (path,))
+        if abs(float(v) - float(leaf["value"])) > 1e-9:
+            raise SystemExit(f"tokens.json: {path} says {leaf['value']} but {leaf['ref']} gives {v}: update its value")
+        for mark in ("density", "textScale"):
+            if mark in leaf:
+                raise SystemExit(f"tokens.json: {path}: a reference follows its primitive; it takes no \"{mark}\" mark")
+        group = path.split(".")[0]
+        if "fixed" in leaf:
+            if leaf["fixed"] is not True:
+                raise SystemExit(f"tokens.json: {path}: \"fixed\" is true or absent")
+            if not scaled(leaf["ref"]):
+                raise SystemExit(f"tokens.json: {path}: {leaf['ref']} follows neither density nor text size; drop \"fixed\"")
+            if "minus" in leaf or "times" in leaf:
+                raise SystemExit(f"tokens.json: {path}: a fixed reference is the step's number; it takes no minus or times")
+            leaf["_qml"] = qml_literal(leaf["value"])
+            continue
+        # The compositor plugin reads its groups as raw constants (generate_plugin): a reference there to a primitive scaled by
+        # density would draw one size in the shell and another in the plugin's titlebars (as a density mark would, below).
+        if (group in PLUGIN_GROUPS or path in PLUGIN_TOKENS) and "density" in scaled(leaf["ref"]):
+            raise SystemExit(f"tokens.json: {path}: the compositor plugin reads it as a constant; refer to {leaf['ref']} with \"fixed\": true")
+        expr = qml_name(leaf["ref"])
+        if "minus" in leaf:
+            m = leaf["minus"]
+            expr += f" - {m!r}" if isinstance(m, (int, float)) else f" - {qml_name(m)}"
+        if "times" in leaf:
+            t = leaf["times"]
+            expr = f"({expr}) * {t!r}" if isinstance(t, (int, float)) else f"({expr}) * {qml_name(t)}"
+        leaf["_qml"] = expr
 
 
 def qml_literal(value):
@@ -89,7 +198,7 @@ def generate(data):
             if not is_leaf(leaf):
                 raise SystemExit(f"tokens.json: {group}.{name} is not a {{value, source}} leaf")
             v = leaf["value"]
-            expr = qml_literal(v)
+            expr = leaf.get("_qml", qml_literal(v))
             typ = qml_type(v)
             # Optional leaf keys make a token follow an Appearance setting (Settings > Accessibility > Display, Appearance):
             #   "textScale": true        the size is scaled by Appearance.textScale and rounded (Text Size)
@@ -226,6 +335,137 @@ def generate_portal(data):
         "",
         "} // namespace grassfield::portal::tokens",
     ]
+    return "\n".join(out) + "\n"
+
+
+def generate_qt_theme(data):
+    """The palette tokens of the Qt platform-theme plugin (ADR-0054, packaging/qt-platform-theme): the neutrals and opacities of
+    each appearance and every accent with its text colour and dark selection, as 0xRRGGBB and numbers; the plugin composes the
+    opaque palette from them as the generated GTK themes do (ui/tools/gen-gtk-themes.py)."""
+    color, material = data["color"], data["material"]
+
+    def hex6(leaf):
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(leaf["value"])):
+            raise SystemExit("tokens.json: a Qt palette colour is a #rrggbb colour")
+        return "0x" + leaf["value"][1:].upper()
+
+    neutrals = []
+    for appearance, accents, suffix in (("light", "accentLight", "Light"), ("dark", "accentDark", "")):
+        c = color[appearance]
+        fill_opacity = material["fillOpacity" + ("Light" if appearance == "light" else "")]["value"]
+        separator_opacity = material["separatorOpacity" + ("Light" if appearance == "light" else "")]["value"]
+        neutrals.append(
+            f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['groupFill'])}, {hex6(c['windowBackground'])}, "
+            f"{hex6(c['text'])}, {hex6(c['windowTextSecondary'])}, {hex6(c['fieldPlaceholder'])}, {hex6(c['fill'])}, "
+            f"{hex6(c['hover'])}, {hex6(c['materialBorder'])}, {hex6(c['separator'])}, {hex6(c['inactiveSelection'])}, "
+            f"{hex6(color[accents]['blue'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
+            f"{material['hoverOpacity']['value']}, {separator_opacity}, {data['files']['stripeOpacity']['value']}}};")
+    rows = []
+    for name in accent_names(data):
+        if name == "multicolor":
+            light, light_text = color["light"]["accent"], color["light"]["accentText"]
+            dark, dark_text = color["dark"]["accent"], color["dark"]["accentText"]
+        else:
+            light, light_text = color["accentLight"][name], color["accentLight"][name + "Text"]
+            dark, dark_text = color["accentDark"][name], color["accentDark"][name + "Text"]
+        selection, selection_text = color["selectionDark"][name], color["selectionDark"][name + "Text"]
+        rows.append(f'    {{"{name}", {hex6(light)}, {hex6(light_text)}, {hex6(dark)}, {hex6(dark_text)}, {hex6(selection)}, '
+                    f'{hex6(selection_text)}}},')
+    out = [
+        "#pragma once",
+        "",
+        "// GENERATED by ui/tools/gen-tokens.py from ui/tokens/tokens.json. Do not edit.",
+        "// The palette of the Qt platform-theme plugin (ADR-0054): the neutrals of each appearance (color.light / color.dark, the",
+        "// material opacities) and every accent of Accent.js with its text colour and its dark selection (color.selectionDark).",
+        "",
+        "#include <cstdint>",
+        "",
+        "namespace grassfield::qttheme::tokens {",
+        "",
+        "struct Neutrals {",
+        "    uint32_t window;            // groupFill: the window ground",
+        "    uint32_t base;              // windowBackground: views, lists, fields' surroundings",
+        "    uint32_t text;",
+        "    uint32_t textSecondary;     // windowTextSecondary",
+        "    uint32_t placeholder;       // fieldPlaceholder",
+        "    uint32_t fill;              // the control fill colour, laid at fillOpacity",
+        "    uint32_t hover;",
+        "    uint32_t border;            // materialBorder, laid at borderOpacity",
+        "    uint32_t separator;         // laid at separatorOpacity",
+        "    uint32_t inactiveSelection; // a window that is not active (R-4.1.8)",
+        "    uint32_t link;              // one blue in every accent",
+        "    double fillOpacity;",
+        "    double borderOpacity;",
+        "    double hoverOpacity;",
+        "    double separatorOpacity;",
+        "    double stripeOpacity;       // alternate rows: the fill colour at files.stripeOpacity (Files' list stripes)",
+        "};",
+        "",
+        *neutrals,
+        "",
+        "struct Accent {",
+        "    const char *name;",
+        "    uint32_t light;",
+        "    uint32_t lightText;",
+        "    uint32_t dark;",
+        "    uint32_t darkText;",
+        "    uint32_t selectionDark;",
+        "    uint32_t selectionDarkText;",
+        "};",
+        "",
+        "inline constexpr Accent kAccents[] = {",
+        *rows,
+        "};",
+        "",
+        "} // namespace grassfield::qttheme::tokens",
+    ]
+    return "\n".join(out) + "\n"
+
+
+def generate_cursors(data):
+    """The cursor group as shell assignments (cursor_<snake_name>='value'; a list is one space-separated word list)."""
+    out = [
+        "# GENERATED by ui/tools/gen-tokens.py from ui/tokens/tokens.json (the cursor group). Do not edit.",
+        "# Sourced by branding/cursors/build.sh (ADR-0014): the colours, the rim, the arrow, the busy arc and the XCursor sizes of",
+        "# the cursor theme, so the script writes no design value of its own. Installed next to it (/usr/share/grassfield/cursors).",
+    ]
+    for name, leaf in data["cursor"].items():
+        if not is_leaf(leaf):
+            raise SystemExit(f"tokens.json: cursor.{name}: the cursor group holds leaves only")
+        value = leaf["value"]
+        if isinstance(value, list):
+            value = " ".join(str(v) for v in value)
+        value = str(value)
+        if "'" in value or "\n" in value:
+            raise SystemExit(f"tokens.json: cursor.{name}: a quote or a newline cannot go into tokens.sh")
+        snake = re.sub(r"([A-Z])", lambda m: "_" + m.group(1).lower(), name)
+        out.append(f"cursor_{snake}='{value}'")
+    return "\n".join(out) + "\n"
+
+
+def generate_plymouth(data):
+    """The boot theme's values as shell assignments (plymouth_<snake_name>='value'): the boot group and the three colours it
+    draws in (the ground, the lock face's text and shadow), so packaging/plymouth/build.sh writes no design value of its own
+    (UI audit 2026-12-09, 10.5)."""
+    out = [
+        "# GENERATED by ui/tools/gen-tokens.py from ui/tokens/tokens.json (the boot group, session.ground, color.dark). Do not edit.",
+        "# Sourced by packaging/plymouth/build.sh (ADR-0042): the sizes of the entry, the lock glyph, the mark and the busy arc,",
+        "# and the colours, so the script writes no design value of its own.",
+    ]
+    values = [("ground", data["session"]["ground"]["value"]), ("text", data["color"]["dark"]["text"]["value"]),
+              ("shadow", data["color"]["dark"]["shadow"]["value"])]
+    for name, leaf in data["boot"].items():
+        if name.startswith("_"):
+            continue
+        if not is_leaf(leaf):
+            raise SystemExit(f"tokens.json: boot.{name}: the boot group holds leaves only")
+        values.append((name, leaf["value"]))
+    for name, value in values:
+        value = str(value)
+        if not re.fullmatch(r"[#A-Za-z0-9.]+", value):
+            raise SystemExit(f"tokens.json: boot.{name}: only a number or a colour can go into tokens.sh")
+        snake = re.sub(r"([A-Z])", lambda m: "_" + m.group(1).lower(), name)
+        out.append(f"plymouth_{snake}='{value}'")
     return "\n".join(out) + "\n"
 
 
@@ -383,6 +623,7 @@ def provenance_errors(data):
 
 def main():
     data = json.loads(SRC.read_text())
+    resolve_refs(data)
     unsourced = provenance_errors(data)
     if private_skipped:
         print("gen-tokens: note: %d cited private provenance file(s) are not in this checkout (public repository); those pointers are not followed" % len(private_skipped), file=sys.stderr)
@@ -390,7 +631,10 @@ def main():
         print("gen-tokens: token sources that are not followable pointers:\n  " + "\n  ".join(unsourced), file=sys.stderr)
         return 1
     outputs = ((DST, generate(data), "ui/Grassfield/Ui/Tokens.qml"), (PLUGIN_DST, generate_plugin(data), "compositor/src/core/ThemeTokens.hpp"),
-               (PORTAL_DST, generate_portal(data), "apps/portal-settings/src/PaletteTokens.hpp"))
+               (PORTAL_DST, generate_portal(data), "apps/portal-settings/src/PaletteTokens.hpp"),
+               (QT_THEME_DST, generate_qt_theme(data), "packaging/qt-platform-theme/src/QtPaletteTokens.hpp"),
+               (CURSOR_DST, generate_cursors(data), "branding/cursors/tokens.sh"),
+               (PLYMOUTH_DST, generate_plymouth(data), "packaging/plymouth/tokens.sh"))
     if "--check" in sys.argv[1:]:
         stale = [label for path, text, label in outputs if not path.exists() or path.read_text() != text]
         for label in stale:

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """A GTK 3, GTK 4 or libadwaita process that reports, as JSON lines with a timestamp, the appearance it takes from its
 settings (the portal's, on Wayland), for tests/integration/portal_settings.sh (ADR-0035 D-8): GTK's theme name (GTK 3 and 4),
-the colour scheme (GTK 4), libadwaita's dark and high-contrast flags and its accent colour (the one of its own it picked). A line at start, then one per change.
+the colour scheme (GTK 4), libadwaita's dark and high-contrast flags and its accent colour (the one of its own it picked); with
+3pointer, GTK 3's pointer theme and size (gtk-cursor-theme-name, gtk-cursor-theme-size). A line at start, then one per change.
 
-    toolkit-watch.py 3|4|adw SECONDS
+    toolkit-watch.py 3|3pointer|4|adw SECONDS
 """
 import json
 import sys
@@ -12,7 +13,7 @@ import time
 import gi
 
 KIND, SECONDS = sys.argv[1], float(sys.argv[2])
-gi.require_version("Gtk", "3.0" if KIND == "3" else "4.0")
+gi.require_version("Gtk", "3.0" if KIND in ("3", "3pointer") else "4.0")
 if KIND == "adw":
     gi.require_version("Adw", "1")
 from gi.repository import GLib, Gtk  # noqa: E402
@@ -34,6 +35,13 @@ def main():
         manager.connect("notify::dark", show)
         manager.connect("notify::high-contrast", show)
         manager.connect("notify::accent-color", show)
+    elif KIND == "3pointer":
+        settings = Gtk.Settings.get_default()
+
+        def show(*_):
+            emit(cursor=settings.props.gtk_cursor_theme_name, size=settings.props.gtk_cursor_theme_size)
+        settings.connect("notify::gtk-cursor-theme-name", show)
+        settings.connect("notify::gtk-cursor-theme-size", show)
     else:
         if KIND == "4":
             Gtk.init()

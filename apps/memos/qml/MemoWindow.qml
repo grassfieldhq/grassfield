@@ -3,8 +3,9 @@ import QtQuick
 import Grassfield.Ui
 import "MemoLogic.js" as MemoLogic
 
-// One memo (ADR-0051 D-5, docs/specs/memos.md MM1 to MM10): its strip (close box, first line while collapsed, collapse box),
-// its styled text on the coloured paper, the resize grip, the in-memo Delete alert. Every change goes to the backend, which
+// One memo (ADR-0051 D-5, docs/specs/memos.md MM1 to MM10): the titlebar row of every Grassfield window with its capsule
+// (cahier des charges R-4.1.3, R-4.1.6; the first line while collapsed), its styled text on the coloured paper, the resize
+// grip, the in-memo Delete alert. Every change goes to the backend, which
 // saves it after a short pause. Main.qml makes the windows and owns their list.
 Window {
     id: memo
@@ -13,11 +14,11 @@ Window {
     required property var backend
     required property var manager
     required property string memoId
-    property string colorName: "yellow"
+    property string colorName: "gold"
     property string initialHtml: ""
     property bool collapsed: false
     property bool translucent: false
-    // The memo's own height, kept while it is collapsed (the window is then the strip's height).
+    // The memo's own height, kept while it is collapsed (the window is then its titlebar's height).
     property int expandedHeight: Tokens.memosWindowHeight
     // The registrar is there (Main.qml, kept up to date by src/main.cpp): the memo exports its menus.
     property bool globalMenu: false
@@ -34,7 +35,9 @@ Window {
     readonly property bool keyLook: Appearance.looksKey(memo, memo.active)
     readonly property color paperColor: MemoLogic.paper(Tokens, memo.colorName)
     readonly property color stripColor: MemoLogic.strip(Tokens, memo.colorName)
-    readonly property real paperOpacity: memo.translucent ? Tokens.memosTranslucentOpacity : 1
+    // Translucent lets the desktop through the paper alone (the text, the capsule and the alerts stay opaque: R-5.2.1, Highland
+    // Mist is the only translucent material); Reduce Transparency makes it opaque.
+    readonly property real paperOpacity: memo.translucent && !Appearance.reduceTransparency ? Tokens.memosTranslucentOpacity : 1
     // A height change that is the collapse itself, not the user's resize.
     property bool applyingHeight: false
     // The tag with the new size goes out once the window has committed its new constraints (the next frame).
@@ -54,7 +57,7 @@ Window {
     color: "transparent"
     minimumWidth: Tokens.memosWindowMinWidth
     minimumHeight: memo.collapsed ? Tokens.memosStripHeight : Tokens.memosWindowMinHeight
-    // Collapsed, the memo is its strip: it does not grow taller from the edges.
+    // Collapsed, the memo is its titlebar: it does not grow taller from the edges.
     maximumHeight: memo.collapsed ? Tokens.memosStripHeight : Tokens.memosWindowMaxSide
     visible: true
 
@@ -192,6 +195,15 @@ Window {
         memo.backend.formatter.toggleList(textEdit.textDocument, textEdit.selectionStart, textEdit.selectionEnd);
     }
 
+    // File > Print… (owner decision Q-32; docs/specs/memos.md, Print): the memo's text as a document, titled by its first line,
+    // on Grassfield's print sheet (the backend makes the PDF and sends it to the session's Print portal). Not for a memo with
+    // no text.
+    readonly property bool canPrint: memo.firstLine !== ""
+    function printMemo(): void {
+        if (memo.canPrint)
+            memo.backend.printText(textEdit.textDocument, MemoLogic.title(memo.firstLine, qsTr("Memo")));
+    }
+
     // A close the compositor asks for (the Dock's or the app menu's Quit closes every window, a key binding one) keeps the
     // memo: only the close box, Ctrl+W and File > Close delete (ADR-0051 D-5). The window goes; the memo comes back at the
     // next launch or activation.
@@ -232,6 +244,7 @@ Window {
 
     Theme {
         backend: memo.backend
+        paper: true
     }
 
     Connections {
@@ -271,6 +284,13 @@ Window {
         sequence: "Ctrl+Q"
         onActivated: memo.manager.requestQuit()
         onActivatedAmbiguously: memo.manager.requestQuit()
+    }
+    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    Shortcut {
+        sequence: "Meta+P"
+        enabled: memo.canPrint
+        onActivated: memo.printMemo()
+        onActivatedAmbiguously: memo.printMemo()
     }
     Shortcut {
         sequence: "Ctrl+B"
@@ -338,90 +358,33 @@ Window {
     Item {
         id: body
         anchors.fill: parent
-        opacity: memo.paperOpacity
 
         Rectangle {
+            objectName: "memoPaper"
             anchors.fill: parent
-            color: memo.paperColor
+            color: Appearance.withAlpha(memo.paperColor, memo.paperOpacity)
         }
 
-        // The strip: drag to move, double-click to collapse; its boxes show while the memo is key or under the pointer.
-        Rectangle {
-            id: strip
-            objectName: "memoStrip"
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-            }
-            height: Tokens.memosStripHeight
-            color: memo.stripColor
+        // The titlebar row of every Grassfield window, on the paper (R-4.1.3, R-4.1.6: the same capsule and the same line as
+        // the other windows). Its close is the memo's Close (an empty memo goes, one with text asks first: MM10); a
+        // double-click on its empty space collapses and expands (MM3); collapsed, its title is the memo's first line.
+        UnifiedToolbar {
+            id: titlebar
+            objectName: "memoTitlebar"
+            width: parent.width
+            style: "titlebar"
+            window: memo
+            title: memo.saveError !== "" ? qsTr("Not saved") : memo.firstLine
+            showTitle: memo.collapsed
+            doubleClickAction: "none"
+            onEmptyDoubleClicked: memo.toggleCollapsed()
+        }
 
-            readonly property bool showBoxes: memo.keyLook || stripHover.hovered
-
-            HoverHandler {
-                id: stripHover
-            }
-
-            DragHandler {
-                target: null
-                acceptedButtons: Qt.LeftButton
-                onActiveChanged: {
-                    if (active)
-                        memo.startSystemMove();
-                }
-            }
-
-            TapHandler {
-                acceptedButtons: Qt.LeftButton
-                onDoubleTapped: memo.toggleCollapsed()
-            }
-
-            MemoBox {
-                id: closeBox
-                objectName: "memoCloseBox"
-                anchors {
-                    left: parent.left
-                    leftMargin: Tokens.memosBoxInset
-                    verticalCenter: parent.verticalCenter
-                }
-                visible: strip.showBoxes
-                accessibleName: qsTr("Close")
-                onActivated: memo.requestClose()
-            }
-
-            Text {
-                objectName: "memoCollapsedLine"
-                anchors {
-                    left: closeBox.right
-                    right: collapseBox.left
-                    leftMargin: Tokens.memosBoxInset
-                    rightMargin: Tokens.memosBoxInset
-                    verticalCenter: parent.verticalCenter
-                }
-                visible: memo.collapsed
-                text: memo.saveError !== "" ? qsTr("Not saved") : memo.firstLine
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                color: Tokens.memosInk
-                opacity: Tokens.memosBoxOpacity
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.memosCollapsedTextSize
-            }
-
-            MemoBox {
-                id: collapseBox
-                objectName: "memoCollapseBox"
-                anchors {
-                    right: parent.right
-                    rightMargin: Tokens.memosBoxInset
-                    verticalCenter: parent.verticalCenter
-                }
-                visible: strip.showBoxes
-                collapse: true
-                accessibleName: memo.collapsed ? qsTr("Expand") : qsTr("Collapse")
-                onActivated: memo.toggleCollapsed()
+        Connections {
+            target: titlebar.controls
+            function onCloseRequested(): void {
+                titlebar.controls.handled = true;
+                memo.requestClose();
             }
         }
 
@@ -430,7 +393,7 @@ Window {
             anchors {
                 left: parent.left
                 right: parent.right
-                top: strip.bottom
+                top: titlebar.bottom
                 bottom: unsavedBand.visible ? unsavedBand.top : parent.bottom
                 leftMargin: Tokens.memosTextMargin
                 rightMargin: Tokens.memosTextMargin
@@ -537,7 +500,7 @@ Window {
             }
         }
 
-        // The resize grip, bottom right (macOS's notes have one).
+        // The resize grip, bottom right: a memo has no frame to take hold of.
         Canvas {
             id: grip
             objectName: "memoGrip"
@@ -589,9 +552,10 @@ Window {
         visible: memo.confirmingClose
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
         focus: memo.confirmingClose
+        // A destructive button is never the default (docs/specs/system-dialogs.md section 3): Return and Esc cancel.
         Keys.onEscapePressed: memo.cancelClose()
-        Keys.onReturnPressed: memo.manager.deleteMemo(memo)
-        Keys.onEnterPressed: memo.manager.deleteMemo(memo)
+        Keys.onReturnPressed: memo.cancelClose()
+        Keys.onEnterPressed: memo.cancelClose()
 
         // The text below is not reachable through the alert.
         MouseArea {
@@ -622,7 +586,7 @@ Window {
 
             Text {
                 width: parent.width
-                text: qsTr("Its text can't be recovered.")
+                text: qsTr("Its text can’t be recovered.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
@@ -631,14 +595,17 @@ Window {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
+            // An alert's buttons share its full width (docs/design-system.md section 12.10).
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
+                id: deleteButtons
+                width: parent.width
                 spacing: Tokens.spacingSm
 
                 Button {
                     objectName: "memoCancelDelete"
+                    width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
-                    // The paper is light in both appearances: the label is the memo's ink, not the system's (white in dark).
+                    // The paper's ink on the paper (a memo is light in both appearances).
                     labelColor: Tokens.memosInk
                     fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
                     text: qsTr("Cancel")
@@ -647,8 +614,10 @@ Window {
 
                 Button {
                     objectName: "memoConfirmDelete"
+                    width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
-                    primary: true
+                    // It loses the text: destructive, never the default.
+                    destructive: true
                     text: qsTr("Delete")
                     onClicked: memo.manager.deleteMemo(memo)
                 }
@@ -672,6 +641,8 @@ Window {
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
         focus: memo.confirmingQuit
         Keys.onEscapePressed: memo.manager.cancelQuit()
+        Keys.onReturnPressed: memo.manager.cancelQuit()
+        Keys.onEnterPressed: memo.manager.cancelQuit()
 
         MouseArea {
             anchors.fill: parent
@@ -702,7 +673,7 @@ Window {
             Text {
                 objectName: "memoQuitReason"
                 width: parent.width
-                text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn't be saved.")
+                text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
@@ -711,12 +682,15 @@ Window {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
+            // Quit Anyway loses the latest changes: destructive and never the default; the buttons at the alert's full width.
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
+                id: quitButtons
+                width: parent.width
                 spacing: Tokens.spacingSm
 
                 Button {
                     objectName: "memoCancelQuit"
+                    width: Math.max(implicitWidth, (quitButtons.width - quitButtons.spacing) / 2)
                     push: true
                     labelColor: Tokens.memosInk
                     fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
@@ -726,8 +700,9 @@ Window {
 
                 Button {
                     objectName: "memoQuitAnyway"
+                    width: Math.max(implicitWidth, (quitButtons.width - quitButtons.spacing) / 2)
                     push: true
-                    primary: true
+                    destructive: true
                     text: qsTr("Quit Anyway")
                     onClicked: memo.manager.quitAnyway()
                 }

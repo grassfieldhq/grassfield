@@ -10,8 +10,8 @@
 class LaunchGuardTestAccess;
 
 // What opening an item from Grassfield Files may do (GF-AUDIT-001 GF-070, SEC-12, DT-10; amended 2026-11-08 by the owner's
-// report "impossible de lancer une AppImage", ADR-0011 amendment "Files opens apps the Gatekeeper way"). macOS model
-// (Gatekeeper): opening a program runs it, and a program that came from the Internet runs only after the user said Open in a
+// report "impossible de lancer une AppImage", ADR-0011 amendment "Files opens apps the Gatekeeper way"). The rule:
+// opening a program runs it, and a program that came from the Internet runs only after the user said Open in a
 // sheet that names where it came from; a script opens in the text editor (Open With > Terminal runs it); a Windows or Java
 // program, a disk image of another system's app and an app launcher are never run by opening. Files decides by content (the
 // ELF header, a "#!" line, the MIME type) and by the execute bit, never by the name alone, before KIO sees the item, and never
@@ -91,7 +91,7 @@ struct RunPlan {
     bool copy = false;       // it cannot run from where it is (noexec, or not executable on a read-only disk or another
                              // user's file): Open copies it to ~/Applications and runs the copy
     bool nameUntrusted = false; // its name holds right-to-left text or a bidi mark (bidiName): it may not show what it is, so
-                                // the sheet is always shown, approved or not (macOS: a name is not trusted as drawn)
+                                // the sheet is always shown, approved or not (a name is not trusted as drawn)
 };
 
 // The ELF header facts of a file (parseElf).

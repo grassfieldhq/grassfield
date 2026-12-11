@@ -5,10 +5,13 @@ import Grassfield.Ui
 import "../../apps/files/qml"
 
 // grassfield-portal's print sheet (apps/files/qml/PrintSheet.qml; ADR-0035 D-7, steps 6a and 6b; docs/specs/system-dialogs.md
-// section 7, PR1-PR4) on a stand-in for Print (apps/portal/src/print.h): looking for printers, the default one and its options,
-// another printer, the pages typed, Print with Return and Cancel with Esc, no printer with Add Printer…, the PDF pull-down (Save
-// as PDF through the Save panel and back, Open in Preview), what the application cannot do left out; step 6b: the Presets, the
-// printer's own options in their sections, and a document sent first with its preview and pages.
+// section 7, PR1-PR6; owner decisions Q-32 and Q-35, UI audit 2026-12-09 section 10.4) on a stand-in for Print
+// (apps/portal/src/print.h): Grassfield's own form (the Mist of the panel class, the title in the window title style, grouped
+// rows, no right-aligned label form, no "PDF" pull-down), looking for printers with the Spinner, the default one and its options,
+// another printer, the pages typed in their own row, Print with Return and Cancel with Esc, no printer with Add a printer…, Save
+// as PDF… (through the Save panel and back) and Open in Viewer as plain buttons, what the application cannot do left out; step
+// 6b: Same settings as last time, the printer's own options as rows of the Paper and Output groups, and a document sent first
+// with its preview and its page arrows.
 TestCase {
     id: test
     name: "PrintSheet"
@@ -175,23 +178,94 @@ TestCase {
         return test.find(sheet.contentItem, it => it.text === text && it.primary !== undefined);
     }
 
+    // The sheet's row (PrintRow) that holds `item`.
+    function rowOf(item: var): var {
+        for (let p = item; p; p = p.parent) {
+            if (p.subtitle !== undefined && p.title !== undefined && p.control !== undefined)
+                return p;
+        }
+        return null;
+    }
+
+    // The sheet's group (PrintGroup) that holds `item`.
+    function groupOf(item: var): var {
+        for (let p = item; p; p = p.parent) {
+            if (p.caption !== undefined && p.rows !== undefined)
+                return p;
+        }
+        return null;
+    }
+
     function test_looking_then_the_default_printer(): void {
         const sheet = test.open({});
         const printer = test.control(sheet, "Printer");
         verify(printer !== null);
         compare(printer.model[0].text, "Looking for printers…");
-        compare(printer.model[printer.model.length - 1].id, "__add", "Add Printer… last");
+        compare(printer.model[printer.model.length - 1].id, "__add", "Add a printer… last");
         const print = test.button(sheet, "Print");
         verify(print !== null);
         verify(!print.enabled, "nothing to print on yet");
         test.ready(sheet);
         compare(printer.value, "Office");
-        compare(printer.model.map(m => m.text), ["Office Printer", "Mono Laser", "Add Printer…"]);
+        compare(printer.model.map(m => m.text), ["Office Printer", "Mono Laser", "Add a printer…"]);
         verify(print.enabled);
         compare(test.control(sheet, "Copies").value, 2, "the choices carried to the printer");
-        verify(test.control(sheet, "Two-Sided").visible, "Office prints on two sides");
+        verify(test.control(sheet, "Both sides").visible, "Office prints on two sides");
         verify(test.control(sheet, "Colour").visible);
-        compare(test.control(sheet, "Paper Size").model.map(m => m.text), ["A4", "A5"]);
+        compare(test.control(sheet, "Colour").model.map(m => m.text), ["Colour", "Black and white"]);
+        compare(test.control(sheet, "Both sides").model.map(m => m.text), ["Off", "Flip on the long edge", "Flip on the short edge"]);
+        compare(test.control(sheet, "Paper size").model.map(m => m.text), ["A4", "A5"]);
+    }
+
+    // Grassfield's own form (Q-35, UI audit 10.4): the Mist of the panel class, the title in the window title style (Inter, never
+    // Fraunces), the settings as grouped rows (Printer, Copies and pages, Layout, Paper) with no right-aligned label form and no
+    // label ending in a colon, the Spinner while the printers are looked for and while the chosen one's options are read.
+    function test_grassfields_own_form(): void {
+        const sheet = test.open({title: "Quarterly Report"});
+        const surface = test.find(sheet.contentItem, it => it.mistClass !== undefined && it.parent === sheet.contentItem);
+        verify(surface !== null, "a Material");
+        compare(surface.mistClass, "panel", "the Mist panel class (docs/design-system.md 12.10)");
+        compare(surface.radius, Tokens.radiusSheet);
+        compare(String(sheet.color), String(Qt.rgba(0, 0, 0, 0)), "the window clear under the Mist");
+        const heading = test.find(sheet.contentItem, it => it.Accessible.role === Accessible.Heading && it.text === "Quarterly Report");
+        verify(heading !== null, "the title over the groups");
+        compare(heading.font.pixelSize, Tokens.windowTitleSize);
+        compare(heading.font.weight, Tokens.typographyTitleWeight);
+        verify(heading.font.family !== HeadingFont.family, "never Fraunces on a sheet");
+        const captions = [];
+        const stack = [sheet.contentItem];
+        while (stack.length) {
+            const it = stack.pop();
+            if (it.caption !== undefined && it.rows !== undefined && it.visible)
+                captions.push(it.caption !== "" ? it.caption : "(" + it.Accessible.name + ")");
+            if (it.horizontalAlignment === Text.AlignRight && it.visible && it.text !== undefined && it.text !== "")
+                fail("a right-aligned label: " + it.text);
+            if (it.text !== undefined && typeof it.text === "string" && it.visible && /:$/.test(it.text))
+                fail("a label ending in a colon: " + it.text);
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        captions.sort();
+        compare(captions, ["(Printer)", "Copies and pages", "Layout", "Paper"], "the groups, the printer's named by its one row");
+        // Each caption is Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' inset.
+        const layoutHeader = test.find(sheet.contentItem, it => it.objectName === "printGroupHeader" && it.text === "Layout");
+        verify(layoutHeader !== null, "the Layout group's section header");
+        compare(layoutHeader.Accessible.role, Accessible.Heading);
+        compare(layoutHeader.inset, Tokens.filesPrintRowInset);
+        const printer = test.control(sheet, "Printer");
+        compare(test.rowOf(printer).title, "Printer");
+        const spinner = test.find(test.rowOf(printer), it => it.Accessible.role === Accessible.ProgressBar);
+        verify(spinner !== null && spinner.visible, "the Spinner while the printers are looked for");
+        fakeHost.printersListed(7, test.printers, "Office", true);
+        verify(spinner.visible, "and while Office's options are read");
+        fakeHost.printerChosen(7, "Office", test.officeCaps, test.choices({printer: "Office"}));
+        verify(!spinner.visible);
+        compare(test.groupOf(test.control(sheet, "Copies")).caption, "Copies and pages");
+        compare(test.groupOf(test.control(sheet, "Orientation")).caption, "Layout");
+        compare(test.groupOf(test.control(sheet, "Both sides")).caption, "Layout");
+        compare(test.groupOf(test.control(sheet, "Paper size")).caption, "Paper");
+        verify(sheet.width >= Tokens.filesPrintSheetWidth, "at least the sheet's width");
+        verify(sheet.height <= Math.max(Screen.height - Tokens.filesPrintScreenRoom, sheet.naturalHeight), "never past its screen's room");
     }
 
     function test_another_printer(): void {
@@ -208,12 +282,12 @@ TestCase {
         fakeHost.printerChosen(7, "Office", test.officeCaps, test.choices({printer: "Office"}));
         verify(sheet.reading);
         fakeHost.printerChosen(7, "Mono", test.monoCaps, test.choices({printer: "Mono", copies: 4, color: false}));
-        verify(!test.control(sheet, "Two-Sided").visible, "Mono has one side");
+        verify(!test.control(sheet, "Both sides").visible, "Mono has one side");
         verify(!test.control(sheet, "Colour").visible);
         compare(test.control(sheet, "Copies").to, 9);
         verify(test.button(sheet, "Print").enabled);
         test.control(sheet, "Printer").picked("__add");
-        compare(fakeHost.added, 1, "Add Printer… opens Settings > Printers");
+        compare(fakeHost.added, 1, "Add a printer… opens Settings > Printers");
         compare(sheet.printer, "Mono", "and changes no printer");
     }
 
@@ -236,9 +310,12 @@ TestCase {
         const sheet = test.open({hasCurrentPage: true});
         test.ready(sheet);
         compare(test.control(sheet, "Pages").model.map(m => m.id), ["all", "current", "ranges"], "no selection to print");
-        test.control(sheet, "Pages").picked("ranges");
+        compare(test.control(sheet, "Pages").model.map(m => m.text), ["All pages", "Current page", "Some pages"]);
         const field = test.control(sheet, "Pages to print, for example 1-3, 5");
-        verify(field.visible);
+        verify(!test.rowOf(field).visible, "the page numbers' row only for Some pages");
+        test.control(sheet, "Pages").picked("ranges");
+        verify(field.visible && test.rowOf(field).visible, "their own row, under Pages");
+        compare(test.rowOf(field).title, "Page numbers");
         field.text = "3-1";
         field.textEdited();
         verify(!test.button(sheet, "Print").enabled, "pages that do not read");
@@ -275,23 +352,26 @@ TestCase {
         const sheet = test.open({});
         fakeHost.printersListed(7, [], "", true);
         const printer = test.control(sheet, "Printer");
-        compare(printer.model.map(m => m.text), ["No Printers Available", "Add Printer…"]);
+        compare(printer.model.map(m => m.text), ["No printers available", "Add a printer…"]);
         verify(!test.button(sheet, "Print").enabled);
-        const pdf = test.control(sheet, "PDF");
-        verify(pdf.visible && pdf.enabled, "the PDF pull-down still");
+        const save = test.button(sheet, "Save as PDF…");
+        verify(save.visible && save.enabled, "Save as PDF… still");
+        verify(test.button(sheet, "Open in Viewer").enabled, "and Open in Viewer");
         printer.picked("__add");
         compare(fakeHost.added, 1);
         fakeHost.printersListed(7, [], "", false);
-        compare(printer.model[0].text, "Printers Not Responding");
+        compare(printer.model[0].text, "Printers aren’t responding");
     }
 
     function test_save_as_pdf(): void {
         const sheet = test.open({outputBasename: "Quarterly Report"});
         test.ready(sheet);
-        const pdf = test.control(sheet, "PDF");
-        compare(pdf.displayText, "PDF", "macOS's pull-down: its label, whatever was picked");
-        compare(pdf.model.map(m => m.text), ["Save as PDF…", "Open in Viewer"]);
-        pdf.picked("save");
+        compare(test.control(sheet, "PDF"), null, "no \"PDF\" pull-down");
+        const save = test.button(sheet, "Save as PDF…");
+        verify(save !== null && save.visible, "a plain button");
+        verify(!save.primary, "never the default");
+        compare(save.parent, test.button(sheet, "Print").parent, "beside Cancel and Print");
+        save.clicked();
         compare(fakeHost.saves.length, 1);
         compare(fakeHost.saves[0].name, "Quarterly Report");
         compare(fakeHost.saves[0].title, "Save as PDF");
@@ -302,12 +382,12 @@ TestCase {
         compare(fakeHost.answers.length, 0);
         // A file the backend refuses (the request ending meanwhile): the sheet comes back the same way.
         fakeHost.refuse = true;
-        pdf.picked("save");
+        save.clicked();
         fakeHost.pdfChosen(7, "file:///home/u/Quarterly%20Report.pdf");
         verify(sheet.visible && !sheet.answered, "refused: the sheet again");
         compare(fakeHost.reshown, [7, 7]);
         fakeHost.refuse = false;
-        pdf.picked("save");
+        save.clicked();
         fakeHost.pdfChosen(7, "file:///home/u/Quarterly%20Report.pdf");
         compare(fakeHost.answers.length, 1);
         compare(fakeHost.answers[0].response, 0);
@@ -317,15 +397,19 @@ TestCase {
         compare(fakeHost.answers[0].choices.preview, false);
 
         const untitled = test.open({});
-        test.control(untitled, "PDF").picked("save");
+        test.button(untitled, "Save as PDF…").clicked();
         compare(fakeHost.saves[0].name, "Untitled");
     }
 
-    // Open in Preview (the PDF pull-down's second item): the document goes to Preview, not to a printer.
-    function test_open_in_preview(): void {
+    // Open in Viewer (a plain button at the footer's leading edge): the document goes to the Viewer, not to a printer.
+    function test_open_in_viewer(): void {
         const sheet = test.open({});
         test.ready(sheet);
-        test.control(sheet, "PDF").picked("preview");
+        const viewer = test.button(sheet, "Open in Viewer");
+        verify(viewer !== null && viewer.visible && viewer.enabled);
+        verify(!viewer.primary);
+        verify(typeof sheet.openInViewer === "function" && sheet.openInPreview === undefined, "the identifier names the Viewer");
+        viewer.clicked();
         compare(fakeHost.answers.length, 1);
         compare(fakeHost.answers[0].response, 0);
         compare(fakeHost.answers[0].choices.preview, true);
@@ -334,57 +418,62 @@ TestCase {
         verify(sheet.answered);
     }
 
-    // Presets: Default Settings, and Last Used Settings once something was printed (chosen first then, as macOS opens on them);
-    // Print applies a preset (it needs the printer's options) and answers with the choices.
-    function test_presets(): void {
+    // Same settings as last time (grassfield-portal's Last Used Settings, no presets menu): a switch row of the Printer group once
+    // something was printed (on at first then, the sheet opening on them); grassfield-portal applies the choice (it needs the
+    // printer's options) and answers with the choices.
+    function test_same_settings_as_last_time(): void {
         const first = test.open({});
         test.ready(first);
-        compare(test.control(first, "Presets").model.map(m => m.id), ["default"], "nothing printed yet");
+        compare(test.control(first, "Presets"), null, "no presets menu");
+        const none = test.control(first, "Same settings as last time");
+        verify(none === null || !test.rowOf(none).visible, "nothing printed yet: no row");
 
         const sheet = test.open({hasLastUsed: true, choices: test.choices({preset: "last"})});
         fakeHost.printersListed(7, test.printers, "Office", true);
         fakeHost.printerChosen(7, "Office", test.officeCaps, test.choices({printer: "Office", preset: "last", duplex: "vertical"}));
-        const presets = test.control(sheet, "Presets");
-        compare(presets.model.map(m => m.text), ["Default Settings", "Last Used Settings"]);
-        compare(presets.value, "last");
-        presets.picked("default");
+        const same = test.control(sheet, "Same settings as last time");
+        verify(same !== null && test.rowOf(same).visible);
+        verify(test.groupOf(same) === test.groupOf(test.control(sheet, "Printer")), "in the printer's group");
+        verify(test.rowOf(same).subtitle !== "", "it says what it brings back");
+        verify(same.checked, "on: the sheet opened on them");
+        same.toggled(false);
         compare(fakeHost.presets.length, 1);
         compare(fakeHost.presets[0].preset, "default");
         compare(fakeHost.presets[0].choices.preset, "default");
         fakeHost.printerChosen(7, "Office", test.officeCaps, test.choices({printer: "Office", preset: "default"}));
-        compare(presets.value, "default");
-        compare(test.control(sheet, "Two-Sided").value, "simplex", "the preset's choices shown");
-        presets.picked("default");
-        compare(fakeHost.presets.length, 1, "the preset shown already: nothing asked");
+        verify(!same.checked);
+        compare(test.control(sheet, "Both sides").value, "simplex", "the printer's own choices shown");
+        same.toggled(false);
+        compare(fakeHost.presets.length, 1, "off already: nothing asked");
+        same.toggled(true);
+        compare(fakeHost.presets.length, 2);
+        compare(fakeHost.presets[1].preset, "last");
     }
 
-    // The printer's own options: in their sections (closed at first), only the ones it reports, its values with their names (the
-    // standard qualities named here), the choice going with the answer.
+    // The printer's own options: rows of the Paper group (paper source, paper type, quality) and of the Output group (output tray,
+    // finishing), only the ones it reports, its values with their names (the standard qualities named here), the choice going with
+    // the answer. No disclosure sections.
     function test_printer_options(): void {
         const sheet = test.open({});
         fakeHost.printersListed(7, test.printers, "Office", true);
         fakeHost.printerChosen(7, "Office", test.optionCaps, test.choices({printer: "Office", options: {"media-source": "auto", "print-quality": "4", "output-bin": "upper"}}));
-        const quality = test.find(sheet.contentItem, it => it.Accessible.name === "Media & Quality" && it.activeFocusOnTab === true);
-        const printerOptions = test.find(sheet.contentItem, it => it.Accessible.name === "Printer Options" && it.activeFocusOnTab === true);
-        verify(quality !== null && printerOptions !== null, "both sections");
-        compare(test.control(sheet, "Quality"), null, "closed at first");
-        // Laid out (the sections came with the printer's options) before a click lands on them.
-        verify(waitForRendering(sheet.contentItem, 2000));
-        mouseClick(quality);
+        compare(test.find(sheet.contentItem, it => it.Accessible.name === "Media & Quality"), null, "no disclosure section");
+        compare(test.find(sheet.contentItem, it => it.Accessible.name === "Printer Options"), null);
         const qualityBox = test.control(sheet, "Quality");
-        verify(qualityBox !== null && qualityBox.visible);
+        verify(qualityBox !== null && qualityBox.visible, "shown at once");
+        compare(test.groupOf(qualityBox).caption, "Paper");
+        compare(test.rowOf(qualityBox).title, "Quality");
         compare(qualityBox.model.map(m => m.text), ["Draft", "Normal", "Best"]);
         compare(qualityBox.value, "4", "the printer's default");
-        compare(test.control(sheet, "Feed From").model.map(m => m.text), ["Automatic", "Tray 1"]);
-        compare(test.control(sheet, "Output Bin"), null, "its section is closed");
+        const source = test.control(sheet, "Paper source");
+        compare(source.model.map(m => m.text), ["Automatic", "Tray 1"]);
+        compare(test.groupOf(source).caption, "Paper");
+        const tray = test.control(sheet, "Output tray");
+        verify(tray !== null && tray.visible);
+        compare(test.groupOf(tray).caption, "Output");
+        verify(test.groupOf(tray).visible);
         qualityBox.picked("5");
         compare(sheet.choices.options["print-quality"], "5");
-        // The keyboard opens a section too.
-        sheet.requestActivate();
-        tryVerify(() => sheet.active, 1000);
-        printerOptions.forceActiveFocus();
-        keyClick(Qt.Key_Space);
-        verify(test.control(sheet, "Output Bin") !== null);
         compare(test.control(sheet, "Finishing").model.map(m => m.text), ["None", "Staple Top Left", "Odd Thing"],
                 "the standard finishings named by their keyword (in the UI language), another one as the printer named it");
         test.button(sheet, "Print").clicked();
@@ -392,11 +481,13 @@ TestCase {
         compare(fakeHost.answers[0].choices.options["print-quality"], "5");
         compare(fakeHost.answers[0].choices.options["output-bin"], "upper");
 
-        // A printer that reports none of its own: no section.
+        // A printer that reports none of its own: no such row, no Output group.
         const mono = test.open({});
         fakeHost.printersListed(7, test.printers, "Mono", true);
         fakeHost.printerChosen(7, "Mono", test.monoCaps, test.choices({printer: "Mono"}));
-        compare(test.find(mono.contentItem, it => it.Accessible.name === "Media & Quality" && it.activeFocusOnTab === true), null);
+        compare(test.control(mono, "Quality"), null);
+        const output = test.find(mono.contentItem, it => it.caption === "Output" && it.rows !== undefined);
+        verify(output !== null && !output.visible, "the Output group hidden");
     }
 
     // A document the application sent first: its preview on the left, its pages turned with the arrows and Page Down; no
@@ -406,36 +497,43 @@ TestCase {
         compare(sheet.width, Tokens.filesPrintSheetWidth + Tokens.filesPrintPreviewWidth, "the preview column on the left");
         verify(!test.control(sheet, "Orientation").visible, "the document is laid out already");
         verify(!test.control(sheet, "Scale, in per cent").visible);
-        verify(test.find(sheet.contentItem, it => it.text === "Preparing Preview…" && it.visible) !== null);
+        const preparing = test.find(sheet.contentItem, it => it.text === "Preparing preview…" && it.visible && it.busy !== undefined);
+        verify(preparing !== null, "the shared state message");
+        verify(preparing.busy, "with the Spinner");
         test.ready(sheet);
         verify(!test.button(sheet, "Print").enabled, "not before the document is kept");
-        verify(!test.control(sheet, "PDF").enabled);
+        verify(!test.button(sheet, "Save as PDF…").enabled);
+        verify(!test.button(sheet, "Open in Viewer").enabled);
         fakeHost.documentRead(7);
         verify(test.button(sheet, "Print").enabled, "as soon as it is kept, before its preview (the counter-review's NIT)");
-        verify(test.control(sheet, "PDF").enabled);
-        verify(test.find(sheet.contentItem, it => it.text === "Preparing Preview…" && it.visible) !== null, "its pages not counted yet");
+        verify(test.button(sheet, "Save as PDF…").enabled);
+        verify(test.find(sheet.contentItem, it => it.text === "Preparing preview…" && it.visible) !== null, "its pages not counted yet");
         // The document's paper, found after the printer's options: taken, unless the user chose one.
         fakeHost.documentPaper(7, test.a5);
-        compare(test.control(sheet, "Paper Size").value, "iso_a5_148x210mm");
-        test.control(sheet, "Paper Size").picked("iso_a4_210x297mm");
+        compare(test.control(sheet, "Paper size").value, "iso_a5_148x210mm");
+        test.control(sheet, "Paper size").picked("iso_a4_210x297mm");
         fakeHost.documentPaper(7, test.a5);
-        compare(test.control(sheet, "Paper Size").value, "iso_a4_210x297mm", "the user's own paper stays");
+        compare(test.control(sheet, "Paper size").value, "iso_a4_210x297mm", "the user's own paper stays");
         fakeHost.documentReady(7, 3);
         compare(fakeHost.rendered.length, 1);
         compare(fakeHost.rendered[0].page, 0);
         verify(fakeHost.rendered[0].width > 0 && fakeHost.rendered[0].height > 0, "drawn for the page area's pixels");
         verify(test.find(sheet.contentItem, it => it.text === "1 of 3" && it.visible) !== null);
         fakeHost.pageRendered(7, 0, "");
-        verify(test.find(sheet.contentItem, it => it.text === "No Preview" && it.visible) !== null, "a page that cannot be drawn");
+        const noPreview = test.find(sheet.contentItem, it => it.text === "No preview" && it.visible && it.busy !== undefined);
+        verify(noPreview !== null && !noPreview.busy, "a page that cannot be drawn");
         const previous = test.control(sheet, "Previous Page");
         const next = test.control(sheet, "Next Page");
+        compare(previous.navigation, "back", "the toolbar's back chevron");
+        compare(next.navigation, "forward");
+        verify(previous.parent === next.parent && previous.parent.parent.dividerXs !== undefined, "in one ToolbarGroup");
         verify(!previous.enabled);
         fakeHost.pageRendered(7, 0, "image://printpreview/first");
         compare(sheet.pageSource, "image://printpreview/first");
         next.clicked();
         compare(fakeHost.rendered[fakeHost.rendered.length - 1].page, 1);
         compare(sheet.pageSource, "", "the page before goes at once, never under the new number");
-        verify(test.find(sheet.contentItem, it => it.text === "Preparing Preview…" && it.visible) !== null, "until the new page is drawn");
+        verify(test.find(sheet.contentItem, it => it.text === "Preparing preview…" && it.visible) !== null, "until the new page is drawn");
         fakeHost.pageRendered(7, 0, "image://printpreview/late");
         compare(sheet.pageSource, "", "a page no longer shown is not shown");
         sheet.requestActivate();
@@ -455,7 +553,8 @@ TestCase {
     function test_what_the_application_cannot_do(): void {
         const sheet = test.open({canSavePdf: false, hasSelection: true, acceptLabel: "Print Now"});
         test.ready(sheet);
-        verify(!test.control(sheet, "PDF").visible, "an application that makes no PDF");
+        verify(!test.button(sheet, "Save as PDF…").visible, "an application that makes no PDF");
+        verify(!test.button(sheet, "Open in Viewer").visible);
         compare(test.control(sheet, "Pages").model.map(m => m.id), ["all", "selection", "ranges"]);
         verify(test.button(sheet, "Print Now") !== null, "the application's own label");
     }

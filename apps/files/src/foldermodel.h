@@ -64,6 +64,8 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(int groupBy READ groupBy WRITE setGroupBy NOTIFY sortChanged)
     // The groups in row order: [{title, first, count}] (empty without groups), for the grouped icon view.
     Q_PROPERTY(QVariantList groups READ groups NOTIFY groupsChanged)
+    // The rows come in groups: Group By, or a Choose Application panel's recommended applications first (`recommendedFirst`).
+    Q_PROPERTY(bool grouped READ grouped NOTIFY groupsChanged)
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -72,6 +74,9 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(qint64 freeSpace READ freeSpace NOTIFY freeSpaceChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // What KIO said when the listing failed (its errorString(), a developer's text), "" otherwise: the view's Show Details only;
+    // `error` is the written sentence (KioPromptLogic::folderError).
+    Q_PROPERTY(QString errorDetail READ errorDetail NOTIFY errorChanged)
     Q_PROPERTY(bool isTrash READ isTrash NOTIFY urlChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY rootChanged)
     Q_PROPERTY(QString title READ title NOTIFY rootChanged)
@@ -91,11 +96,13 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(bool searchContentsUnavailable READ searchContentsUnavailable NOTIFY loadingChanged)
     // The Open and Save panels (grassfield-portal, ADR-0035 D-4): {globs, mimeTypes, foldersOnly, single}, empty in Files.
     // Files the panel cannot take (a folder panel: every file; else those its filter, FileLogic::passesFilter, refuses) are
-    // dimmed (role "dimmed") and never selected, as macOS dims them; `single` keeps at most one item selected. Folders are
+    // dimmed (role "dimmed") and never selected; `single` keeps at most one item selected. Folders are
     // never dimmed: they open. Every item of the Applications location is dimmed in a panel (a launcher, not a file), except
     // in Choose Application: `applications` (desktop ids) names the ones it takes, `allApplications` takes every one, and
     // `listed` (desktop ids) the ones the location lists there even when the Apps grid hides them (NoDisplay=true: the
-    // candidates the Open With submenu shows).
+    // candidates the Open With submenu shows). With `recommendedFirst` (Grassfield's Choose Application, UI audit 2026-12-09
+    // 10.4), the location lists only the ones it takes until `allApplications`, then every one, the `listed` ones first in a
+    // group titled `groupTitles`[0] and the others in one titled `groupTitles`[1].
     Q_PROPERTY(QVariantMap chooser READ chooser WRITE setChooser NOTIFY chooserChanged)
     // The Applications location (grassfield-apps:/, ApplicationsLogic): the desktop entries the user sees, read-only.
     Q_PROPERTY(bool isApplications READ isApplications NOTIFY urlChanged)
@@ -148,6 +155,7 @@ public:
     int groupBy() const { return m_groupBy; }
     void setGroupBy(int by);
     QVariantList groups() const;
+    bool grouped() const { return m_groupBy != 0 || chooserGrouped(); }
     bool showHidden() const;
     void setShowHidden(bool on);
     QString filterText() const { return m_filterText; }
@@ -158,6 +166,7 @@ public:
     bool loading() const { return m_loading; }
     qint64 freeSpace() const { return m_freeSpace; }
     QString error() const { return m_error; }
+    QString errorDetail() const { return m_errorDetail; }
     bool isTrash() const { return m_url.scheme() == QLatin1String("trash"); }
     bool writable() const;
     QString title() const;
@@ -299,7 +308,7 @@ private:
     // A file the panel cannot take (see chooser).
     bool dimmed(const KFileItem &item) const;
     void setCurrent(const QUrl &url);
-    void setError(const QString &error);
+    void setError(const QString &error, const QString &detail = QString());
     void checkExpected();
     void dropExpiredExpectations();
     // A selection made in the listing (not by checkExpected) ends expectAlone's wish.
@@ -409,6 +418,7 @@ private:
     QElapsedTimer m_listTimer;
     qint64 m_freeSpace = -1;
     QString m_error;
+    QString m_errorDetail;
     QSet<QUrl> m_selected;
     QUrl m_current;
     QUrl m_anchor;
@@ -481,4 +491,9 @@ private:
     bool m_chooserAllApplications = false;
     // ...and the ones it lists although the Apps grid hides them (ApplicationsLogic::Environment::alsoListed).
     QSet<QString> m_chooserListed;
+    // Grassfield's Choose Application: the recommended ones first, in groups of these two titles (`recommendedFirst`).
+    bool m_chooserRecommendedFirst = false;
+    QStringList m_chooserGroupTitles;
+    // The rows are a Choose Application panel's, recommended first (both titles given, in the Applications location).
+    bool chooserGrouped() const;
 };

@@ -50,7 +50,7 @@ Singleton {
     }
 
     // The window `address` into the zone the suggestions show (the first empty one). False when nothing was sent. The window
-    // picked is focused once the suggestions close (macOS: the window just chosen becomes key; #48 nested pass, MINOR E), unless
+    // picked is focused once the suggestions close (the window just chosen becomes key; #48 nested pass, MINOR E), unless
     // the plugin refuses the pick.
     function pick(address: string): bool {
         const sg = root.shown ? Popups.data.suggestion : null;

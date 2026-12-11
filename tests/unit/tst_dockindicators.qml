@@ -25,7 +25,8 @@ TestCase {
         compare(Tokens.dockIndicatorOne, 0.25);
         compare(Tokens.dockIndicatorTwo, 0.5);
         compare(Tokens.dockIndicatorMany, 0.7);
-        compare(Tokens.dockMagnificationMax, 1, "no magnification (R-4.2.1)");
+        for (const gone of ["dockMagnificationMax", "dockMagnificationRadius", "dockMagnificationTau", "dockMagnificationMaxDt", "dockIconOversample", "dockFitSlack"])
+            compare(Tokens[gone], undefined, gone + ": no magnification (R-4.2.1)");
         verify(Tokens.dockLaunchingPulseLow > 0 && Tokens.dockLaunchingPulseLow < Tokens.dockLaunchingOpacity, "the pulse stays visible and pale");
     }
 
@@ -80,6 +81,25 @@ TestCase {
         compare(Indicators.ink(-1, false, light, deep), deep);
         compare(Indicators.luminance("#FFFFFF"), 1);
         compare(Indicators.luminance("#000000"), 0);
+    }
+
+    // The ink judged over the strip under the lines (Indicators.inkOver, Dock.qml lineSpan; 2026-12-09 audit): the worst case over the
+    // span decides, never its middle.
+    function test_theInkOverASpan() {
+        const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest;
+        // The default artwork under a bottom Dock: the dark band under the icons (#16391F, about 0.033) with lighter hill cells around it
+        // (about 0.17): the middle of the whole shelf (0.451 there) picked the deep ground, 1.05:1 against the band.
+        compare(Indicators.inkOver(0.033, 0.17, false, light, deep), light, "a dark band under light hills: the light ground");
+        verify(Indicators.worstRatio(Indicators.luminance(light), 0.033, 0.17) >= 3, "and it holds 3:1 over the whole span");
+        compare(Indicators.inkOver(0.7, 0.95, true, light, deep), deep, "a light span: the deep ground");
+        compare(Indicators.inkOver(-1, 0.5, true, light, deep), light, "no reading: the appearance's");
+        compare(Indicators.inkOver(0.5, 0.2, false, light, deep), deep, "no span (high under low): the appearance's");
+        // A span that holds a ground's own luminance gives that ground 1:1, so the other one wins.
+        compare(Indicators.worstRatio(0.5, 0.2, 0.8), 1);
+        compare(Indicators.inkOver(0.03, 0.95, false, light, deep), Indicators.worstRatio(Indicators.luminance(light), 0.03, 0.95) >= Indicators.worstRatio(Indicators.luminance(deep), 0.03, 0.95) ? light : deep);
+        // ink() of one luminance is inkOver() of a span of one.
+        for (const l of [0, 0.05, 0.18, 0.4, 0.7, 1])
+            compare(Indicators.ink(l, false, light, deep), Indicators.inkOver(l, l, false, light, deep), "luminance " + l);
     }
 
     function ratio(a, b) {
@@ -143,10 +163,43 @@ TestCase {
         compare(Indicators.hoverLift("shelf", true, true, 3), 0);
     }
 
+    // One translated sentence, "%1 · %2" (R-0.6, UI audit 2026-12-09 § 10.2): a translation may reorder it.
     function test_theLabelSaysTheWindows() {
-        compare(Indicators.label("Files", 0, "1 window", "%1 windows"), "Files");
-        compare(Indicators.label("Files", 1, "1 window", "%1 windows"), "Files · 1 window");
-        compare(Indicators.label("Files", 3, "1 window", "%1 windows"), "Files · 3 windows");
+        compare(Indicators.label("Files", 0, "%1 · %2", "0 windows"), "Files");
+        compare(Indicators.label("Files", 1, "%1 · %2", "1 window"), "Files · 1 window");
+        compare(Indicators.label("Files", 3, "%1 · %2", "3 windows"), "Files · 3 windows");
+        compare(Indicators.label("Files", 3, "%2 — %1", "3 fenêtres"), "3 fenêtres — Files", "the pattern orders the parts");
+        compare(Indicators.label("50%2 off", 2, "%1 · %2", "2 windows"), "50%2 off · 2 windows", "a name is never read as a pattern");
+    }
+
+    Component {
+        id: labelComponent
+        Tooltip {
+            tail: true
+            shown: true
+            delay: 0
+            maxWidth: Tokens.dockTooltipMaxWidth
+        }
+    }
+
+    // The Dock label never grows past dock.tooltipMaxWidth (the room a side Dock keeps): a long name ends in an ellipsis and the
+    // label's accessible name keeps it whole (R-8.5); a short one keeps its own width.
+    function test_theLabelIsBounded() {
+        const long = createTemporaryObject(labelComponent, this, {text: "Gestionnaire de paquets et de mises à jour du système · 12 fenêtres"});
+        verify(long.width <= Tokens.dockTooltipMaxWidth + 1, "bounded: " + long.width);
+        compare(long.Accessible.name, "Gestionnaire de paquets et de mises à jour du système · 12 fenêtres");
+        const short = createTemporaryObject(labelComponent, this, {text: "Files"});
+        verify(short.width < Tokens.dockTooltipMaxWidth / 2, "a short label keeps its width: " + short.width);
+        verify(dockSource().indexOf("maxWidth: Tokens.dockTooltipMaxWidth") >= 0, "the Dock's label sets the bound");
+        verify(dockSource().indexOf('qsTr("%1 · %2", "an app\'s name, then how many windows it has")') >= 0, "the tooltip is one sentence");
+    }
+
+    // The accessible name: the name and state, then each detail through the translated joiner.
+    function test_theSpokenNameJoinsWholePhrases() {
+        compare(Indicators.spoken("Files, running", ["3 updates", "needs attention"], "%1, %2"), "Files, running, 3 updates, needs attention");
+        compare(Indicators.spoken("Files", ["", "needs attention"], "%1, %2"), "Files, needs attention");
+        compare(Indicators.spoken("Files", [], "%1, %2"), "Files");
+        compare(Indicators.spoken("Files", ["2 notifications"], "%1 (%2)"), "Files (2 notifications)");
     }
 
     // R-4.2.5: the Dock knows each window's desktop. With dock.currentDesktopOnly the line and the count tell the windows of the
@@ -168,14 +221,38 @@ TestCase {
         verify(src.indexOf("Compositor.windowInfo(w)") >= 0, "a window's desktop from the platform (windowInfo.here)");
     }
 
+    // Remove from Dock (docs/design-system.md section 8): the icon dissolves into Mist in motion.normal; under Reduce Motion a fade
+    // within motion.reducedMax and no veil.
+    function test_dissolvePlan() {
+        compare(Indicators.dissolvePlan(false, Tokens.motionNormal, Tokens.motionReducedMax), {duration: Tokens.motionNormal, veil: true});
+        compare(Indicators.dissolvePlan(true, Tokens.motionNormal, Tokens.motionReducedMax), {duration: Tokens.motionReducedMax, veil: false});
+        compare(Indicators.dissolvePlan(true, 80, 100).duration, 80, "never longer than the motion it replaces");
+    }
+
+    // The dissolve fades in place on the exit curve, with the removal sound: no scale, no move, no bounce; the Dock plays the
+    // sound only through it.
+    function test_theDissolveFadesInPlaceWithItsSound() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/dock/DockDissolve.qml"), false);
+        xhr.send();
+        const src = xhr.responseText.replace(/\/\/.*$/gm, "");
+        verify(src.indexOf("Sounds.play(\"dock-remove\")") >= 0, "its sound starts with it");
+        verify(src.indexOf("easing.bezierCurve: Appearance.curveExit") >= 0, "the exit curve");
+        verify(src.indexOf("mistClass: \"dock\"") >= 0, "into the Dock's Mist");
+        for (const gone of ["scale", "property: \"x\"", "property: \"y\"", "Easing.Out", "Easing.In", "rotation"])
+            verify(src.indexOf(gone) < 0, "the dissolve has no " + gone);
+        const dock = dockSource();
+        verify(dock.indexOf("win.dissolve(item, tileItem.label, letGo)") >= 0, "a removal dissolves the icon where it was let go");
+        compare(dock.split("Sounds.play(\"dock-remove\")").length - 1, 1, "the Dock plays the removal sound only when no dissolve could be made");
+    }
+
     // What the direction change retired from the Dock must not come back (R-4.2.1 to R-4.2.4; CLAUDE.md "Never").
     function test_noDotNoPuffNoBounce() {
         const src = dockSource();
         for (const gone of ["dockDotHalo", "Tokens.dockIndicatorGap, Tokens.dockIndicatorSize", "Geometry.dotOrigin", "poof", "Poof", "Easing.OutBounce",
                             "dockBounce", "dockAttentionHeightScale", "setDockMagnification", "cfg.magnification", "StackPile",
-                            "StackWatch"])
+                            "StackWatch", "Magnify", "maxScale", "scaleList", "tileScale", "xScale"])
             verify(src.indexOf(gone) < 0, "the Dock no longer has: " + gone);
-        verify(src.indexOf("readonly property real maxScale: Tokens.dockMagnificationMax") >= 0, "the scale is the token, 1");
         verify(src.indexOf("surfaceVisible: win.form === \"shelf\"") >= 0, "no shelf is drawn with the horizon line");
         verify(src.indexOf("mistClass: \"dock\"") >= 0, "the shelf and the veil are Highland Mist");
     }

@@ -1,4 +1,4 @@
-// One Grassfield Store per user (macOS: one App Store window; step 4, for Files' "Search the Store", ADR-0035 5c-3). The
+// One Grassfield Store per user (one Store window; step 4, for Files' "Search the Store", ADR-0035 5c-3). The
 // pattern of Settings' (apps/settings/src/settingsinstance.h) and Activity Monitor's (ADR-0038 AD34): the running Store
 // owns a name on the session bus, object /org/grassfield/Store, interface org.grassfield.Store; a second launch hands it its
 // --page and its xdg-activation token, and leaves. Open(s page, s token) brings the window forward on that page (the page

@@ -32,7 +32,7 @@ Environment=QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1
 # OnFailure=, no count toward safe mode, and the crashed process keeps its memory charged to this unit. Without it the
 # process ends on the signal: a failure (unlike SIGTERM, which leaves the unit inactive), so systemd restarts it after
 # RestartSec=, runs OnFailure= and counts it, and the journal records the crash (coredumpctl list), with no core file
-# (LimitCORE= below) (macOS: the process dies, launchd restarts it, ReportCrash writes the report).
+# (LimitCORE= below).
 Environment=QS_DISABLE_CRASH_HANDLER=1
 # No core file (the opus delta review of 122f8d67, MAJOR): systemd-coredump stores a crashed process's whole memory under
 # /var/lib/systemd/coredump, readable by its user through an ACL, and this process hosted the polkit agent and the secret sheets until ADR-0041 S3

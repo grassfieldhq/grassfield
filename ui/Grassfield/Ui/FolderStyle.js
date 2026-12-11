@@ -389,7 +389,7 @@ function plateOf(recolored, tint, mode, modeTint, tokens, dark, wall) {
 
 // Which way a plain symbol is engraved in an icon mode, one rule per mode so that the folders of a view agree: Tinted does
 // when the mode's own folder plate (`reference`, the relative luminance of the theme's folder plate through the mode) is
-// dark; Default, Dark and Clear engrave the darker shade (macOS 26; a Dark folder keeps its colour on the dark system plate).
+// dark; Default, Dark and Clear engrave the darker shade (a Dark folder keeps its colour on the dark system plate).
 // A plate that cannot reach the contrast that way (a black folder, a very dark tint) takes the other shade.
 function prefersLighter(mode, reference, tokens) {
     if (mode === "tinted")

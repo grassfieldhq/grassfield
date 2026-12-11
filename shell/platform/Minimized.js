@@ -254,11 +254,16 @@ var motionLeaves = {
     normal: [
         {leaf: "windowsIn", speed: 3.5, bezier: "gfSprout", style: "popin 85%"},
         {leaf: "windowsOut", speed: 1.2, bezier: "gfAccelerate", style: "popin 96%"},
-        {leaf: "fadeIn", speed: 2, bezier: "gfDecelerate"},
+        {leaf: "fadeIn", speed: 2.2, bezier: "gfDecelerate"},
         {leaf: "fadeOut", speed: 1.2, bezier: "gfAccelerate"},
-        {leaf: "windowsMove", speed: 3, bezier: "gfDecelerate"},
-        {leaf: "zoomFactor", speed: 3, bezier: "gfDecelerate"},
-        {leaf: "workspaces", speed: 4, bezier: "gfDecelerate", style: "slide"}
+        {leaf: "windowsMove", speed: 2.2, bezier: "gfStandard"},
+        {leaf: "zoomFactor", speed: 2.2, bezier: "gfStandard"},
+        {leaf: "workspaces", speed: 3.5, bezier: "gfStandard", style: "slide"},
+        // The shell's layers appear at once and leave in motion.fast (looknfeel.lua; menus are instant, R-7.7).
+        {leaf: "layersIn", speed: 1, bezier: "gfStandard", style: "fade", enabled: false},
+        {leaf: "fadeLayersIn", speed: 1, bezier: "gfStandard", enabled: false},
+        {leaf: "layersOut", speed: 1.2, bezier: "gfAccelerate", style: "fade"},
+        {leaf: "fadeLayersOut", speed: 1.2, bezier: "gfAccelerate"}
     ],
     reduced: [
         {leaf: "windowsIn", speed: 1, bezier: "gfStandard", style: "popin 100%"},
@@ -269,7 +274,11 @@ var motionLeaves = {
         {leaf: "windowsMove", speed: 1, bezier: "gfStandard", enabled: false},
         // Screen zoom (Settings > Accessibility > Zoom) jumps to its level instead of gliding.
         {leaf: "zoomFactor", speed: 1, bezier: "gfStandard", enabled: false},
-        {leaf: "workspaces", speed: 1, bezier: "gfStandard", style: "fade"}
+        {leaf: "workspaces", speed: 1, bezier: "gfStandard", style: "fade"},
+        {leaf: "layersIn", speed: 1, bezier: "gfStandard", style: "fade", enabled: false},
+        {leaf: "fadeLayersIn", speed: 1, bezier: "gfStandard", enabled: false},
+        {leaf: "layersOut", speed: 1, bezier: "gfStandard", style: "fade"},
+        {leaf: "fadeLayersOut", speed: 1, bezier: "gfStandard"}
     ]
 };
 
@@ -420,7 +429,7 @@ function validWorkspace(workspace) {
     return /^(?:[1-9][0-9]{0,8}|special:[A-Za-z0-9_-]{1,64})$/.test(String(workspace));
 }
 
-// The Desktop a window restored WITHOUT the plugin goes to (owner decision D-1, the macOS model; audit GF-001): the one the
+// The Desktop a window restored WITHOUT the plugin goes to (owner decision D-1; audit GF-001): the one the
 // display it was minimized from (`screen`, recorded at the minimize) shows now; else (no record, display gone) the focused
 // Desktop. `monitors`: [{name, workspace}] with the id of the Desktop each display shows. "" when neither is valid. The
 // plugin, when present, does this itself (and gives the frame back).

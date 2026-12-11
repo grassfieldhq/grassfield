@@ -3,8 +3,8 @@ import QtQuick
 import Qt.labs.platform as Platform
 
 // The activity monitor's menus in the global menu bar (spec AM6; T1: master-prompt 5.7, ADR-0008), exported by Qt through
-// DBusMenu. Main.qml creates it only while the registrar is there. macOS structure: File, Edit, View, Help; the app menu and
-// Window are the shell's T0 menus. There is no settings window: the View menu holds the options (macOS). Every item runs
+// DBusMenu. Main.qml creates it only while the registrar is there. Menus: File, Edit, View, Help; the app menu and
+// Window are the shell's T0 menus. There is no settings window: the View menu holds the options. Every item runs
 // the same action as the window's shortcuts; a key both register is handled once.
 Platform.MenuBar {
     id: bar
@@ -172,12 +172,18 @@ Platform.MenuBar {
             }
         }
 
-        // The Window menu is the shell's (T0): the app's own window items close the View menu, as Files' (F-10).
+        // The Window menu is the shell's (T0): the window's views close the View menu, as Files' (F-10). Since the UI audit of
+        // 2026-12-09 (T7) they are views of the one window, not windows of their own: the view shown is checked.
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: qsTr("Activity")
+            text: qsTr("Processes")
             shortcut: "Ctrl+1"
-            onTriggered: bar.win.showMain()
+            checkable: true
+            checked: bar.win.view === "processes"
+            onTriggered: {
+                checked = Qt.binding(() => bar.win.view === "processes");
+                bar.win.showMain();
+            }
         }
         // AM71, AM72 (step 5).
         Platform.MenuItem {
@@ -204,12 +210,22 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: qsTr("Performance")
             shortcut: "Ctrl+5"
-            onTriggered: bar.win.showPerformance()
+            checkable: true
+            checked: bar.win.view === "performance"
+            onTriggered: {
+                checked = Qt.binding(() => bar.win.view === "performance");
+                bar.win.showPerformance();
+            }
         }
         Platform.MenuItem {
             text: qsTr("App History")
             shortcut: "Ctrl+6"
-            onTriggered: bar.win.showAppHistory()
+            checkable: true
+            checked: bar.win.view === "history"
+            onTriggered: {
+                checked = Qt.binding(() => bar.win.view === "history");
+                bar.win.showAppHistory();
+            }
         }
         // AM69 (step 4): Settings' pane, a link and not a copy.
         Platform.MenuItem {

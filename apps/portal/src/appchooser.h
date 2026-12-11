@@ -1,7 +1,7 @@
 // org.freedesktop.impl.portal.AppChooser for the Grassfield session (ADR-0035 D-5, step 5b; docs/specs/system-dialogs.md
 // section 2, OW1): xdg-desktop-portal's Open With question (an application opens a document through the OpenURI portal and the
 // frontend cannot pick the application itself: several candidates and no choice made often enough, src/open-uri.c) becomes
-// the macOS Choose Application panel: the Open panel (apps/files/qml/FilePanel.qml) in the Applications location, the
+// a Choose Application panel: the Open panel (apps/files/qml/FilePanel.qml) in the Applications location, the
 // frontend's candidates enabled ("Recommended Applications"), the others dimmed until "All Applications" is chosen. The answer
 // is the chosen application's desktop id; the frontend starts it with the document and counts the choice (its own rule: the
 // same application chosen often enough for the type, and it stops asking).

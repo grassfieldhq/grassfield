@@ -6,7 +6,7 @@ import "Displays.js" as Displays
 // Displays > Arrange…: the displays as tiles in proportion to their logical size; drag one (or move a focused one with the arrow
 // keys) and it snaps beside the nearest other along a whole edge (Displays.snapBeside). Done hands the new positions back
 // (`arranged`), which the page tries as one change (ADR-0031). The main display's tile has the solid menu bar; dragging that
-// bar onto another display makes it the main display on Done (`mainChosen`, macOS 27 Arrange; ADR-0044).
+// bar onto another display makes it the main display on Done (`mainChosen`; ADR-0044).
 Sheet {
     id: root
 
@@ -206,16 +206,15 @@ Sheet {
                             height: Tokens.settingsDisplayMenuBarHeight
                             radius: Tokens.settingsDisplayRadius
                             color: Appearance.colors.text
-                            // The main display's bar is the solid one (macOS: the white bar on the main display's tile).
+                            // The main display's bar is the solid one (the bar on the main display's tile).
                             opacity: tile.isMain ? 1 : Tokens.materialDisabledOpacity
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width - 2 * Tokens.spacingXs
                             horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideRight
                             text: tile.Accessible.name
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily

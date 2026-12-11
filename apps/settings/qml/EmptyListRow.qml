@@ -1,30 +1,11 @@
 import QtQuick
 import Grassfield.Ui
 
-// What an empty list says inside its group (macOS 27: "No VPN configurations", "No paired devices"): centred, in the window's
-// secondary colour, settings.emptyListHeight tall. One style for every empty list of Settings (ADR-0039 step 15; it was a plain
-// row in some lists and centred text in others).
-Item {
-    id: root
-
-    property string text: ""
-
+// What an empty list says inside its group ("No VPN configurations", "No paired devices"): the shared state form (StateMessage,
+// UI audit 2026-12-09, section 10.6), centred, in the window's secondary colour, at least settings.emptyListHeight tall, with no
+// padding of its own (the group gives the room). One style for every empty list of Settings (ADR-0039 step 15).
+StateMessage {
     width: parent ? parent.width : implicitWidth
-    implicitWidth: label.implicitWidth
-    implicitHeight: Tokens.settingsEmptyListHeight
-    Accessible.role: Accessible.StaticText
-    Accessible.name: root.text
-
-    Text {
-        id: label
-        textFormat: Text.PlainText
-        anchors.centerIn: parent
-        width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingMd)
-        elide: Text.ElideRight
-        text: root.text
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.ignored: true
-    }
+    height: Math.max(Tokens.settingsEmptyListHeight, implicitHeight)
+    padding: 0
 }

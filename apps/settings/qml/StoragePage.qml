@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "General.js" as General
 
-// General > Storage (the structure of the macOS 15 capture, docs/audits/settings-parity-2026-10-26.md § Storage): the start-up
+// General > Storage (docs/audits/settings-parity-2026-10-26.md § Storage): the start-up
 // volume ("X of Y used", a bar of what uses it, a legend, All Volumes…), then one row per category with its size. Read-only:
 // the volume from QStorageInfo, the installed packages from `pacman -Qi`, the user's folders from `du` (both read-only queries
 // of systemguard.cpp, in the background for up to settings.storageCountMs); "Other" is the rest of what is used.
@@ -27,7 +27,7 @@ SettingsPage {
     readonly property var categories: root.backend ? General.categories(root.volume, root.folderBytes, root.packageBytes, root.backend.homeDir)
         .filter(c => c.bytes > 0) : []
 
-    // Decimal units, as macOS shows disks ("210.39 GB").
+    // Decimal units, as disks are labelled ("210.39 GB").
     function sizeText(bytes: real): string {
         return Qt.locale().formattedDataSize(bytes, 2, Locale.DataSizeSIFormat);
     }
@@ -59,16 +59,17 @@ SettingsPage {
                 music: "now-playing", videos: "media-play", trash: "trash"})[id] || "drive";
     }
 
-    // The category's colour, the same in the bar, the legend and the row's tile (the vivid color.tile
-    // colours, the bottom of each gradient; no yellow: a white glyph sits on them).
+    // The category's colour, the same in the bar and the legend, from the brand palette (docs/design-system.md section 2.1: Ocre,
+    // Lac, Sauge, Ardoise, Terre, Or, Vert Grassfield; Lichen for the rest). The legend names each one, so the colour is never the
+    // only sign (R-8.4); the rows carry the category's symbol alone, monochrome (UI audit of 2026-12-09, 5.10).
     function tile(id: string): string {
-        return ({applications: "orange", documents: "blue", downloads: "green", desktop: "blue", pictures: "pink", music: "red",
-                videos: "purple"})[id] || "graphite";
+        return ({applications: "ochre", documents: "lake", downloads: "sage", desktop: "slate", pictures: "terre", music: "gold",
+                videos: "green"})[id] || "lichen";
     }
 
     // "used": what is used while the counts run.
     function tileColor(id: string): color {
-        return id === "used" ? Appearance.withAlpha(Appearance.colors.text, 2 * Tokens.settingsStorageFreeOpacity) : Tokens.colorTile[root.tile(id)];
+        return id === "used" ? Appearance.withAlpha(Appearance.colors.text, 2 * Tokens.settingsStorageFreeOpacity) : Tokens.colorBrand[root.tile(id)];
     }
 
     // Shared: the page shown again while the counts run gets their answers instead of starting them again (Backend.query).
@@ -107,7 +108,7 @@ SettingsPage {
             height: Math.max(Tokens.settingsStorageCardHeight, Math.ceil(legend.y + legend.height + Tokens.settingsStorageCardHeight
                 - Tokens.settingsStorageLegendBaseline - legendMetrics.descent))
             readonly property real used: root.volume ? Math.max(0, root.volume.total - root.volume.available) : 0
-            // While the counts run, one segment for what is used (macOS: "Calculating…").
+            // While the counts run, one segment for what is used ("Calculating…").
             readonly property var parts: root.counting > 0 ? [{id: "used", bytes: card.used}] : root.categories
             readonly property var widths: General.barWidths(card.parts.map(p => p.bytes).concat([root.volume ? root.volume.available : 0]),
                 bar.width, Tokens.settingsStorageSegmentGap, Tokens.settingsStorageSegmentMin)
@@ -115,13 +116,12 @@ SettingsPage {
             Accessible.role: Accessible.StaticText
             Accessible.name: name.text + ", " + usedText.text
 
-            Text {
+            ElidedText {
                 id: name
                 textFormat: Text.PlainText
                 x: Tokens.settingsRowInset
                 y: Tokens.settingsStorageNameBaseline - baselineOffset
                 width: Math.min(implicitWidth, usedText.x - x - Tokens.spacingLg)
-                elide: Text.ElideRight
                 text: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
@@ -253,8 +253,7 @@ SettingsPage {
             SettingsRow {
                 required property var modelData
                 title: root.label(modelData.id)
-                glyph: root.glyph(modelData.id)
-                tileColor: root.tile(modelData.id)
+                symbol: root.glyph(modelData.id)
                 valueText: root.sizeText(modelData.bytes)
             }
         }

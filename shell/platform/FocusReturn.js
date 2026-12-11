@@ -89,7 +89,7 @@ function changesFront(name, data, remembered) {
     return false;
 }
 
-// The target of a close after the surface's own action chose a window (the tiling suggestions' pick; macOS: the window just
+// The target of a close after the surface's own action chose a window (the tiling suggestions' pick; the window just
 // chosen becomes key): that window where it is now (`placement` {workspaceId, parked}, null: gone), when its Desktop is shown
 // on an output (`shownWorkspaceIds`: the Desktop each output shows; not only the focused one, which follows the pointer's
 // output: integrator merge note on #48); else null (nothing is requested).
@@ -99,7 +99,7 @@ function chosenTarget(address, placement, shownWorkspaceIds) {
     return {kind: "window", address: address};
 }
 
-// The target a surface's close asks for (macOS: the key window is whatever is frontmost NOW; the remembered window only
+// The target a surface's close asks for (the key window is whatever is frontmost NOW; the remembered window only
 // when nothing changed meanwhile): the window active when the surface opened, or null (nothing is requested and Hyprland
 // focuses what it chooses: no window then, another window focused since, the frontmost changed while the surface was
 // open, or the window is no longer on a visible normal Desktop).

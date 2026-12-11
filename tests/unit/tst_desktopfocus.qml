@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/desktop/KeyboardFocus.js" as Focus
 
-// Keyboard focus of the desktop icons surface, macOS model (docs/decisions/ADR-0012-desktop-focus-model.md,
+// Keyboard focus of the desktop icons surface (docs/decisions/ADR-0012-desktop-focus-model.md,
 // docs/specs/desktop.md "Keyboard focus"): the pure state machine. The surface is click-to-focus: None until a
 // press, then OnDemand; back to None when it loses the keyboard, when the pointer leaves it or when the keyboard
 // is not granted. The context menu is a PopupWindow with a grab (mode "menu"). Test names state the user-visible rule.

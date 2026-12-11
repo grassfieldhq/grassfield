@@ -3,12 +3,12 @@ import QtQuick
 import Grassfield.Ui
 import "TerminalThemes.js" as TerminalThemes
 
-// Settings > Appearance as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Appearance): Light / Dark / Auto
-// thumbnails and the glass (Transparency: a preview over the Grassfield artwork and a slider from clear to tinted); Theme:
-// the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder colour.
-// Then Grassfield's own glass effects (material.profile), and Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme
-// follows the appearance; the shell applies it, services/TerminalTheme.qml). Reduce Transparency and Reduce Motion are in
-// Accessibility > Display, as on macOS.
+// Settings > Appearance: Light / Dark / Auto thumbnails; the Mist (Material: Opaque, Mist or Light Mist, cahier des charges Q-8,
+// docs/design-system.md section 4.2; Transparency: a preview over the Grassfield artwork and a slider from clear to tinted);
+// Theme: the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder
+// colour. Then Live previews (material.profile: how live the window previews and moving wallpapers are) and Density, and
+// Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme follows the appearance; the shell applies it,
+// services/TerminalTheme.qml). Reduce Transparency and Reduce Motion are in Accessibility > Display.
 SettingsPage {
     id: root
 
@@ -78,76 +78,73 @@ SettingsPage {
         return Tokens.iconModeTintColors.map((c, i) => ({id: c, text: root.paletteNames[i], color: c}));
     }
 
-    // A row whose title sits at the top, above taller content placed by the caller from `contentY` (macOS 27: the thumbnails,
-    // the glass, the colours, the icon styles). After the first row, the row starts with its separator line.
-    component TallRow: Item {
-        id: tall
-
-        property string title: ""
-        property real rowHeight: 0
-        readonly property real contentY: tall.Positioner.index > 0 ? 1 : 0
-
-        width: parent ? parent.width : 0
-        height: tall.contentY + tall.rowHeight
-        Accessible.role: Accessible.Grouping
-        Accessible.name: tall.title
-
-        Rectangle {
-            visible: tall.Positioner.index > 0
-            x: Tokens.settingsRowInset
-            width: parent.width - 2 * Tokens.settingsRowInset
-            height: Tokens.appsBorderWidth
-            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+    // A picture choice as a row's control (the appearances, the accent colours, the icon styles): its selection rings reach past
+    // the pictures by `ringPad` on every side, so the row places the pictures, not the rings, at its edges; a name wider than its
+    // picture (the icon styles' captions) is kept inside instead.
+    component RingedChoice: Item {
+        id: ringed
+        default property var picker
+        // How far a centred caption reaches past its picture on each side.
+        readonly property real overhang: ringed.picker && ringed.picker.captionWidth !== undefined ? Math.max(0, (ringed.picker.captionWidth - ringed.picker.pictureWidth) / 2) : 0
+        children: [ringed.picker]
+        implicitWidth: ringed.picker ? ringed.picker.implicitWidth - 2 * ringed.picker.ringPad + 2 * ringed.overhang : 0
+        implicitHeight: ringed.picker ? ringed.picker.implicitHeight - 2 * ringed.picker.ringPad : 0
+        Binding {
+            target: ringed.picker
+            property: "x"
+            value: ringed.overhang - ringed.picker.ringPad
         }
-
-        // Where the title ends (its right edge), for content that must not reach it.
-        readonly property real titleRight: titleText.x + titleText.width
-
-        Text {
-            id: titleText
-            textFormat: Text.PlainText
-            x: Tokens.settingsRowInset
-            y: tall.contentY + Tokens.settingsHeaderRowTitleBaseline - baselineOffset
-            text: tall.title
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
+        Binding {
+            target: ringed.picker
+            property: "y"
+            value: -ringed.picker.ringPad
         }
     }
 
     SettingsGroup {
-        TallRow {
+        SettingsRow {
+            id: appearanceRow
             title: qsTr("Appearance")
-            rowHeight: Tokens.settingsAppearanceRowHeight
 
-            ChoicePicker {
-                anchors.right: parent.right
-                anchors.rightMargin: Tokens.settingsAppearanceThumbInset - ringPad
-                y: parent.contentY + Tokens.settingsAppearanceThumbTop - ringPad
-                accessibleName: qsTr("Appearance")
-                model: [{id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}, {id: "auto", text: qsTr("Auto")}]
-                value: root.store.value("appearance")
-                pictureWidth: Tokens.settingsAppearanceThumbWidth
-                pictureHeight: Tokens.settingsAppearanceThumbHeight
-                pictureRadius: Tokens.settingsAppearanceThumbRadius
-                pitch: Tokens.settingsAppearanceThumbPitch
-                ringGap: Tokens.settingsAppearanceThumbRingGap
-                captionBaseline: Tokens.settingsAppearanceCaptionBaseline
-                picture: Component {
-                    AppearanceThumbnail {}
+            RingedChoice {
+                ChoicePicker {
+                    // The room under the title once the row stacks (fluid layout, R-8.5).
+                    maxWidth: appearanceRow.width - appearanceRow.labelX - Tokens.settingsRowInset
+                    accessibleName: qsTr("Appearance")
+                    model: [{id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}, {id: "auto", text: qsTr("Auto")}]
+                    value: root.store.value("appearance")
+                    pictureWidth: Tokens.settingsAppearanceThumbWidth
+                    pictureHeight: Tokens.settingsAppearanceThumbHeight
+                    pictureRadius: Tokens.settingsAppearanceThumbRadius
+                    pitch: Tokens.settingsAppearanceThumbPitch
+                    captionBaseline: Tokens.settingsAppearanceCaptionBaseline
+                    picture: Component {
+                        AppearanceThumbnail {}
+                    }
+                    onPicked: id => root.store.set("appearance", id)
                 }
-                onPicked: id => root.store.set("appearance", id)
             }
         }
 
-        TallRow {
-            title: qsTr("Transparency")
-            rowHeight: Tokens.settingsGlassRowHeight
+        // The Mist's level (cahier des charges Q-8, docs/design-system.md section 4.2; UI audit of 2026-12-09, 5.10): Opaque (as
+        // Reduce Transparency: no blur, no grain), Mist (the default) or Light Mist; every Mist surface of the shell follows it.
+        SettingsRow {
+            title: qsTr("Material")
 
+            SegmentedControl {
+                accessibleName: qsTr("Material")
+                model: [{id: "opaque", text: qsTr("Opaque")}, {id: "mist", text: qsTr("Mist")}, {id: "light", text: qsTr("Light Mist")}]
+                value: root.store.value("material.level")
+                onPicked: id => root.store.set("material.level", id)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Transparency")
+
+            // Opaque has no transparency to set: the slider rests, dimmed, until a Mist level is chosen again.
             GlassPreview {
-                anchors.right: parent.right
-                anchors.rightMargin: Tokens.settingsRowInset
-                y: parent.contentY + Tokens.settingsGlassPreviewTop
+                enabled: root.store.value("material.level") !== "opaque"
                 transparency: root.store.value("material.transparency")
                 onMoved: t => root.store.setSoon("material.transparency", t)
                 onReleased: root.store.flush()
@@ -158,18 +155,18 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Theme")
 
-        TallRow {
+        SettingsRow {
+            id: colourRow
             title: qsTr("Colour")
-            rowHeight: Tokens.settingsAccentRowHeight
 
-            AccentPicker {
-                anchors.right: parent.right
-                anchors.rightMargin: Tokens.settingsRowInset - ringPad
-                y: parent.contentY + Tokens.settingsAccentSwatchTop - ringPad
-                accessibleName: qsTr("Accent colour")
-                model: Accent.NAMES.map(n => ({color: root.swatchOf(n), name: root.colorNames[n]}))
-                currentIndex: Accent.NAMES.indexOf(Accent.normalize(root.store.value("accent.color")))
-                onChosen: index => root.store.set("accent.color", Accent.NAMES[index])
+            RingedChoice {
+                AccentPicker {
+                    maxWidth: colourRow.width - colourRow.labelX - Tokens.settingsRowInset
+                    accessibleName: qsTr("Accent colour")
+                    model: Accent.NAMES.map(n => ({color: root.swatchOf(n), name: root.colorNames[n]}))
+                    currentIndex: Accent.NAMES.indexOf(Accent.normalize(root.store.value("accent.color")))
+                    onChosen: index => root.store.set("accent.color", Accent.NAMES[index])
+                }
             }
         }
 
@@ -186,42 +183,37 @@ SettingsPage {
     }
 
     SettingsGroup {
-        TallRow {
+        // A choice row never overlaps its title: when the choices do not fit beside it they go under it (SettingsRow's fluid
+        // layout), and the names wrap under their pictures when even that is tight (maxWidth: the room under the title).
+        SettingsRow {
             id: iconRow
             title: qsTr("Icon style")
-            // macOS: a choice row never overlaps its title. When the choices do not fit beside it they go on their own line
-            // under it (and the names wrap under their pictures when even that is tight).
-            readonly property real rightMargin: Tokens.settingsIconStyleInset - Tokens.settingsIconStyleSize / 2 - iconPicker.ringPad
-            readonly property bool stacked: iconRow.width - iconRow.rightMargin - iconPicker.naturalWidth < iconRow.titleRight + Tokens.spacingMd
-            rowHeight: iconRow.stacked ? Tokens.settingsIconStyleStackedTop - iconPicker.ringPad + iconPicker.implicitHeight + Tokens.spacingSm : Tokens.settingsIconStyleRowHeight
 
-            ChoicePicker {
-                id: iconPicker
-                // Stacked: the first name's left edge (it may reach past its picture) at the row's inset.
-                x: iconRow.stacked ? Tokens.settingsRowInset - ringPad + Math.max(0, (captionWidth - pictureWidth) / 2) : iconRow.width - iconRow.rightMargin - implicitWidth
-                maxWidth: iconRow.stacked ? iconRow.width - 2 * Tokens.settingsRowInset : 0
-                y: parent.contentY + (iconRow.stacked ? Tokens.settingsIconStyleStackedTop : Tokens.settingsIconStyleTop) - ringPad
-                accessibleName: qsTr("Icon style")
-                model: [{id: "default", text: qsTr("Default")}, {id: "dark", text: qsTr("Dark")}, {id: "clear", text: qsTr("Clear")}, {id: "tinted", text: qsTr("Tinted")}]
-                value: root.iconMode
-                pictureWidth: Tokens.settingsIconStyleSize
-                pictureHeight: Tokens.settingsIconStyleSize
-                pictureRadius: Tokens.settingsIconStyleSize * Tokens.iconModePreviewRadius / Tokens.iconModePreviewSize
-                pitch: Tokens.settingsIconStylePitch
-                ringGap: Tokens.settingsAccentRingGap
-                captionBaseline: Tokens.settingsIconStyleCaptionBaseline
-                // A real icon through the real pipeline (the same TintedIcon as every app and file icon), in each mode.
-                picture: Component {
-                    TintedIcon {
-                        property string choice: "default"
-                        size: Tokens.settingsIconStyleSize
-                        source: Appearance.iconSampleSource
-                        mode: choice
-                        tint: Appearance.iconTint
-                        solidMaterial: true
+            RingedChoice {
+                ChoicePicker {
+                    id: iconPicker
+                    maxWidth: iconRow.width - iconRow.labelX - Tokens.settingsRowInset
+                    accessibleName: qsTr("Icon style")
+                    model: [{id: "default", text: qsTr("Default")}, {id: "dark", text: qsTr("Dark")}, {id: "clear", text: qsTr("Clear")}, {id: "tinted", text: qsTr("Tinted")}]
+                    value: root.iconMode
+                    pictureWidth: Tokens.settingsIconStyleSize
+                    pictureHeight: Tokens.settingsIconStyleSize
+                    pictureRadius: Tokens.settingsIconStyleSize * Tokens.iconModePreviewRadius / Tokens.iconModePreviewSize
+                    pitch: Tokens.settingsIconStylePitch
+                    captionBaseline: Tokens.settingsIconStyleCaptionBaseline
+                    // A real icon through the real pipeline (the same TintedIcon as every app and file icon), in each mode.
+                    picture: Component {
+                        TintedIcon {
+                            property string choice: "default"
+                            size: Tokens.settingsIconStyleSize
+                            source: Appearance.iconSampleSource
+                            mode: choice
+                            tint: Appearance.iconTint
+                            solidMaterial: true
+                        }
                     }
+                    onPicked: id => root.store.set("icons.mode", id)
                 }
-                onPicked: id => root.store.set("icons.mode", id)
             }
         }
 
@@ -239,8 +231,6 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Folder colour")
-            // Its separator line, then the row (macOS 27: 2 taller than a plain row).
-            height: 1 + Tokens.settingsFolderRowHeight
 
             ColorPopup {
                 accessibleName: qsTr("Folder colour")
@@ -252,13 +242,15 @@ SettingsPage {
     }
 
     SettingsGroup {
+        // material.profile is not the Mist: it sets how live the window previews (Overview, Dock) and moving wallpapers are,
+        // so its row says that (UI audit of 2026-12-09, 5.10: it was "Mist effects").
         SettingsRow {
-            title: qsTr("Mist effects")
-            subtitle: qsTr("Full uses live previews, Balanced refreshes them less often, Reduced uses still images.")
+            title: qsTr("Live previews")
+            subtitle: qsTr("Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.")
 
             ComboBox {
                 inline: true
-                accessibleName: qsTr("Mist effects")
+                accessibleName: qsTr("Live previews")
                 model: [{id: "full", text: qsTr("Full")}, {id: "balanced", text: qsTr("Balanced")}, {id: "reduced", text: qsTr("Reduced")}]
                 value: root.store.value("material.profile")
                 onPicked: id => root.store.set("material.profile", id)
@@ -281,7 +273,7 @@ SettingsPage {
     }
 
     // ADR-0045 OC-11: the rows, switch and pop-ups of every other Settings group (OC-0.7: nothing of Omarchy's own UI). The theme
-    // pop-ups follow the switch (dimmed while it is off, as macOS dims the rows a switch governs). Omarchy's theme is the
+    // pop-ups follow the switch (dimmed while it is off, as every row a switch governs). Omarchy's theme is the
     // Omarchy session's too: the footnote says so.
     SettingsGroup {
         visible: root.terminalThemes.length > 0

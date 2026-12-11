@@ -258,18 +258,6 @@ function condition(code, night) {
     return {key: "unknown", symbol: "cloud"};
 }
 
-// The sky macOS draws behind its Weather widget, one of three gradients (the widget.weatherSky* tokens): "night" after
-// sunset and before sunrise at the place, "day" by day when it is clear or partly cloudy, "cloudy" by day under anything
-// else (overcast, fog, rain, snow, storms, an unknown code). An unavailable report keeps the neutral "cloudy" sky, its last
-// values on it. Before any report the widget asks with the hour of the shell's own clock (nightByHour).
-function sky(key, night, unavailable) {
-    if (unavailable)
-        return "cloudy";
-    if (night)
-        return "night";
-    return key === "clear" || key === "partlyCloudy" ? "day" : "cloudy";
-}
-
 // °F for the formats of the United States, Liberia and Myanmar (Omarchy's localeUsesImperial), °C everywhere else.
 function useFahrenheit(localeName) {
     const name = String(localeName || "").replace(".", "_");
@@ -297,12 +285,6 @@ function placeName(loc, report) {
     if (loc && loc.name)
         return loc.name;
     return report ? report.area : "";
-}
-
-// The hour of a slot for the row of hours: {hour (0..23), twelve} -> a 12-hour clock writes "5PM" (macOS), a 24-hour one
-// the hour alone. `format` is the locale's short time format (Qt: "h:mm AP" or "HH:mm").
-function usesTwelveHours(format) {
-    return /a/i.test(String(format || "").replace(/'[^']*'/g, ""));
 }
 
 // The fetch schedule. State {lastOkAt, lastTryAt, failures} (ms since the epoch, 0 = never). The first fetch is at once;

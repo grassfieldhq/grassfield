@@ -2,11 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The summary at the bottom of the window (spec AM5; ADR-0038 step 2b): the tab's figures and graphs, left to right as the
-// backend lists them, under the same sample as the table. A figure that a graph draws has a square of the graph's colour
-// before its label (the text keeps its 4.5:1). The Disk and Network graphs carry a pop-up above them (IO or Data, Packets or
-// Data, remembered). Blocks and rows are repeated by count, not by model: a new sample changes their texts and shapes in
-// place, so an open pop-up stays open.
+// The summary (spec AM5; ADR-0038 step 2b), Grassfield's own layout since the UI audit of 2026-12-09 (5.13; owner decision
+// Q-35): a band under the toolbar, over the table, that reads from the left: the tab's graph first, in its well under its
+// title, then the tab's figures in columns, each a label and its value, under the same sample as the table; a hairline parts
+// the band from the table. A figure that a graph draws has a square of the graph's colour before its label (the text keeps
+// its 4.5:1). The Disk and Network graphs carry a pop-up above them (IO or Data, Packets or Data, remembered). Blocks and
+// rows are repeated by count, not by model: a new sample changes their texts and shapes in place, so an open pop-up stays
+// open; `order` puts the graphs first whatever the backend's order.
 Item {
     id: root
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -19,8 +21,16 @@ Item {
     readonly property int graphCount: root.blocks.filter(b => b.kind === "graph").length
     readonly property int figureCount: root.blocks.length - root.graphCount
     readonly property real slotWidth: root.figureCount > 0
-        ? Math.max(0, (root.width - 2 * Tokens.spacingLg - root.graphCount * Tokens.activityGraphWidth - (root.blocks.length - 1) * Tokens.spacingLg) / root.figureCount)
+        ? Math.min(Tokens.activityFigureWidth, Math.max(0, (root.width - 2 * Tokens.spacingLg - root.graphCount * Tokens.activityGraphWidth - (root.blocks.length - 1) * Tokens.spacingLg) / root.figureCount))
         : 0
+    // The blocks' indexes, graphs first, then the figures in the backend's order.
+    readonly property var order: {
+        const graphs = [];
+        const figures = [];
+        for (let i = 0; i < root.blocks.length; i++)
+            (root.blocks[i].kind === "graph" ? graphs : figures).push(i);
+        return graphs.concat(figures);
+    }
 
     implicitHeight: Tokens.activitySummaryHeight
 
@@ -30,7 +40,9 @@ Item {
         value: Tokens.activityHistorySamples
     }
 
+    // The band's foot: a hairline over the table.
     Rectangle {
+        anchors.bottom: parent.bottom
         width: parent.width
         height: root.hairline
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
@@ -48,17 +60,17 @@ Item {
             delegate: Item {
                 id: slot
                 required property int index
-                readonly property var block: slot.index < root.blocks.length ? root.blocks[slot.index] : ({})
+                readonly property int at: slot.index < root.order.length ? root.order[slot.index] : slot.index
+                readonly property var block: slot.at < root.blocks.length ? root.blocks[slot.at] : ({})
                 readonly property bool isGraph: slot.block.kind === "graph"
 
                 width: slot.isGraph ? Tokens.activityGraphWidth : root.slotWidth
                 height: parent.height
 
-                // Figures: a label on the left, its value on the right, at most figureWidth wide, centred in the slot.
+                // Figures: a label on the left, its value on the right, at most figureWidth wide, from the slot's top.
                 Column {
                     visible: !slot.isGraph
-                    width: Math.min(slot.width, Tokens.activityFigureWidth)
-                    anchors.centerIn: parent
+                    width: slot.width
                     spacing: Tokens.spacingXs
 
                     Repeater {
@@ -83,14 +95,13 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: row.figure.swatch && Appearance.colors[row.figure.swatch] !== undefined ? Appearance.colors[row.figure.swatch] : "transparent"
                             }
-                            Text {
+                            ElidedText {
                                 id: label
                                 anchors.left: parent.left
                                 anchors.leftMargin: Tokens.activitySwatchSize + Tokens.spacingXs
                                 anchors.right: value.left
                                 anchors.rightMargin: Tokens.spacingSm
                                 textFormat: Text.PlainText
-                                elide: Text.ElideRight
                                 text: row.figure.label || ""
                                 color: Appearance.windowSecondary
                                 font.family: Appearance.fontFamily
@@ -115,18 +126,16 @@ Item {
                     visible: slot.isGraph
                     anchors.fill: parent
 
-                    Text {
+                    ElidedText {
                         id: title
                         visible: !slot.block.modes
                         width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         text: slot.block.title || ""
+                        horizontalAlignment: Text.AlignLeft
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
-                        font.capitalization: Font.AllUppercase
                         Accessible.ignored: true
                     }
                     ComboBox {
@@ -134,7 +143,7 @@ Item {
                         objectName: "graphMode-" + (slot.block.key || "")
                         visible: !!slot.block.modes
                         inline: true
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.left: parent.left
                         anchors.verticalCenter: title.verticalCenter
                         model: (slot.block.modes || []).map(m => ({id: m.key, text: m.title}))
                         value: slot.block.mode || ""

@@ -5,7 +5,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform
 
-// The main display (ADR-0044; macOS: Displays > "Use as" > Main display): the output that holds the Dock, the desktop icons
+// The main display (ADR-0044): the output that holds the Dock, the desktop icons
 // and the notification banners. Chosen in Settings > Displays (`displays.main`: one remembered choice per set of connected
 // displays, keyed by the displays' identity, never by connector alone); with no choice for the connected set it is the newest
 // remembered choice whose display is still connected, else the built-in panel, else the first output (DisplayRole.resolve).

@@ -3,6 +3,8 @@
 #include <QCollator>
 #include <QCoreApplication>
 
+#include <algorithm>
+#include <climits>
 #include <cmath>
 
 namespace FileLogic
@@ -13,6 +15,12 @@ namespace
 QString tr(const char *text)
 {
     return QCoreApplication::translate("FileLogic", text);
+}
+
+// A count: `text` carries %n, each language picks its plural form (docs/specs/i18n.md).
+QString tr(const char *text, const char *disambiguation, int n)
+{
+    return QCoreApplication::translate("FileLogic", text, disambiguation, n);
 }
 
 template<typename T>
@@ -300,7 +308,7 @@ QString formatSize(qint64 bytes, const QLocale &locale)
     if (bytes == 1)
         return tr("1 byte");
     if (bytes < 1000)
-        return tr("%1 bytes").arg(locale.toString(bytes));
+        return tr("%n bytes", "", int(bytes)); // under 1000: no digit grouping to write
 
     static const char *const units[] = {QT_TRANSLATE_NOOP("FileLogic", "%1 KB"), QT_TRANSLATE_NOOP("FileLogic", "%1 MB"),
                                         QT_TRANSLATE_NOOP("FileLogic", "%1 GB"), QT_TRANSLATE_NOOP("FileLogic", "%1 TB"),
@@ -333,17 +341,17 @@ QString copyTitle(const QString &verb, const QString &firstItem, int count, cons
     const bool several = count > 1;
     const QString item = displayName(firstItem);
     if (destination.isEmpty())
-        return several ? tr("%1 %2 items").arg(verb).arg(count) : tr("%1 “%2”").arg(verb, item);
+        return several ? tr("%1 %n items", "", count).arg(verb) : tr("%1 “%2”").arg(verb, item);
     const QString folder = displayName(destination);
-    return several ? tr("%1 %2 items to “%3”").arg(verb).arg(count).arg(folder) : tr("%1 “%2” to “%3”").arg(verb, item, folder);
+    return several ? tr("%1 %n items to “%2”", "", count).arg(verb, folder) : tr("%1 “%2” to “%3”").arg(verb, item, folder);
 }
 
 QString remainingText(qulonglong seconds)
 {
     return seconds < 2     ? tr("About 1 second")
-           : seconds < 60  ? tr("About %1 seconds").arg(seconds)
+           : seconds < 60  ? tr("About %n seconds", "", int(seconds))
            : seconds < 120 ? tr("About 1 minute")
-                           : tr("About %1 minutes").arg(seconds / 60 + 1);
+                           : tr("About %n minutes", "", static_cast<int>(std::min<qulonglong>(seconds / 60 + 1, INT_MAX)));
 }
 
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent)
@@ -524,6 +532,13 @@ QString trashInfoOriginalPath(const QByteArray &trashinfo)
         }
     }
     return {};
+}
+
+QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
+{
+    if (!succeeded || shellIpc.isEmpty())
+        return {};
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("sounds"), QStringLiteral("trashEmptied")};
 }
 
 QString foldForMatch(const QString &text)

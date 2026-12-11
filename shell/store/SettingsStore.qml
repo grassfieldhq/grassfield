@@ -107,6 +107,7 @@ Scope {
         property int dock: 0
         property int windows: 0
         property int notifications: 0
+        property int calm: 0
         property int lock: 0
         property int energy: 0
         property int hotCorners: 0
@@ -131,7 +132,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
+        "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "icons",
         "pointer", "capture", "search", "screensaver", "sound", "store", "updates", "wallpaper"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -187,7 +188,9 @@ Scope {
             void revs[root.sectionOf(path)];
             return JSON.parse(JSON.stringify(SettingsContract.DEFAULTS[path]));
         }
-        return SettingsContract.normalize(path, rawValue(path));
+        // A key renamed by a decision (SettingsContract.MOVED: notifications.dnd is calm.on since Q-42) reads its retired name
+        // when the file has only that one, so a file written before the rename loads into the new key.
+        return SettingsContract.normalize(path, SettingsContract.storedVia(p => root.rawValue(p), path));
     }
 
     // The value at a dotted key of `doc` (undefined when absent).
@@ -328,6 +331,9 @@ Scope {
     readonly property string density: read("density")
     readonly property real transparency: read("material.transparency")
     readonly property string materialProfile: read("material.profile")
+    // The Mist's level (Settings > Appearance > Material; cahier des charges Q-8, docs/design-system.md section 4.2): "opaque",
+    // "mist" (the default) or "light" (Light Mist).
+    readonly property string mistLevel: read("material.level")
     readonly property bool reduceTransparency: read("accessibility.reduceTransparency")
     readonly property bool reduceMotion: read("accessibility.reduceMotion")
     readonly property bool increaseContrast: read("accessibility.increaseContrast")
@@ -335,6 +341,8 @@ Scope {
     readonly property real textSize: read("accessibility.textSize")
     readonly property bool zoomOn: read("accessibility.zoom")
     readonly property real zoomLevel: read("accessibility.zoomLevel")
+    // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
+    readonly property bool visualAlert: read("accessibility.visualAlert")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -368,12 +376,15 @@ Scope {
     readonly property bool updatesAutomaticCheck: read("updates.automaticCheck")
     // Apps the person cannot see get less CPU and I/O (ADR-0048, Settings > Battery > Options…): on by default.
     readonly property bool energySlowHiddenApps: read("energy.slowHiddenApps")
-    // Sound effects (ADR-0047 part B): the alert's id and volume, where effects play, interface sounds, volume feedback.
+    // Sound effects (ADR-0047 part B and A-1): the alert's id and volume, where effects play, interface sounds, volume feedback,
+    // the notification sound.
     readonly property string soundAlert: read("sound.alert")
     readonly property real soundAlertVolume: read("sound.alertVolume")
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    // A sound when a notification banner is posted (Q-38).
+    readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
     // fixed first tile now and Nautilus is no default any more (same rule as DockModel.migratePinned). Any other list, a
     // user's own, is returned as it is. Nothing is written back. The Dock owns this key and its recent list and stack options.
@@ -405,7 +416,13 @@ Scope {
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
-    readonly property bool notificationsDnd: read("notifications.dnd")
+    // Calm (cahier des charges section 13, Q-42: Calm and Quiet are one mode): its switch, its schedule and its allowed apps.
+    readonly property bool calmOn: read("calm.on")
+    readonly property bool calmScheduled: read("calm.scheduled")
+    readonly property int calmFrom: read("calm.from")
+    readonly property int calmUntil: read("calm.until")
+    readonly property string calmDays: read("calm.days")
+    readonly property var calmAllowedApps: stable("calmAllowedApps", read("calm.allowedApps"))
     readonly property var notificationsAppPreviews: stable("notificationsAppPreviews", read("notifications.appPreviews"))
     readonly property var notificationsAppStyles: stable("notificationsAppStyles", read("notifications.appStyles"))
     readonly property string notificationsHistory: read("notifications.history")
@@ -425,8 +442,8 @@ Scope {
     readonly property bool menubarShowSound: read("menubar.showSound")
     readonly property bool menubarShowBattery: read("menubar.showBattery")
     readonly property bool menubarShowBatteryPercentage: read("menubar.showBatteryPercentage")
-    readonly property bool menubarShowFocus: read("menubar.showFocus")
-    // The Screen Capture item (macOS 26/27: the control added to the menu bar), off by default: it opens the capture toolbar.
+    readonly property bool menubarShowCalm: read("menubar.showCalm")
+    // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
     readonly property string menubarClockDate: read("menubar.clockDate")
     readonly property bool menubarClockShowAmPm: read("menubar.clockShowAmPm")
@@ -488,7 +505,7 @@ Scope {
     readonly property bool lockShowMessage: read("lock.showMessage")
     readonly property string lockMessage: read("lock.message")
     // On the power adapter (or without a battery) the computer does not sleep by itself once the displays are off
-    // (macOS 27 Energy, Battery > Options). Sleep only: never read by a lock decision (shell/security/idle).
+    // (Settings > Energy). Sleep only: never read by a lock decision (shell/security/idle).
     readonly property bool energyPreventSleep: read("energy.preventSleep")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).
@@ -527,7 +544,7 @@ Scope {
     readonly property bool captureShowPointer: read("capture.showPointer")
     // The last frame of the Selected Portion modes per display ("NAME=x,y,w,h;..."; CaptureModel.parseSelections reads it).
     readonly property string captureLastSelection: read("capture.lastSelection")
-    // Options > Remember Last Selection (default on): the Selected Portion frame opens on the last one, and the last one is kept.
+    // Options > Keep the Last Area (default on): the Selected Portion frame opens on the last one, and the last one is kept.
     readonly property bool captureRememberSelection: read("capture.rememberSelection")
     // The capture suite's options (ADR-0066 D-11); the Screenshot app and the helper read the same keys.
     readonly property bool captureShowThumbnail: read("capture.showThumbnail")
@@ -536,7 +553,7 @@ Scope {
     readonly property bool captureFreeze: read("capture.freeze")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureSystemAudio: read("capture.systemAudio")
-    readonly property bool captureRecordDnd: read("capture.recordDnd")
+    readonly property bool captureRecordCalm: read("capture.recordCalm")
     readonly property string captureHistoryRetention: read("capture.historyRetention")
     readonly property string captureFormat: read("capture.format")
     readonly property bool captureStandardResolution: read("capture.standardResolution")
@@ -710,8 +727,8 @@ Scope {
         change("pointer.size", PointerSize.snap(value));
     }
 
-    function setNotificationsDnd(value: bool): void {
-        change("notifications.dnd", value);
+    function setCalmOn(value: bool): void {
+        change("calm.on", value);
     }
 
     // One app's Show previews: always | unlocked | never, or "default" to follow the global setting again.

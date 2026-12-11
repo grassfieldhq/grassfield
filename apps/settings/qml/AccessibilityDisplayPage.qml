@@ -1,11 +1,12 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility > Display (macOS: Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
+// Accessibility > Display (Display, Text, then Pointer): Increase contrast and Reduce transparency, Text size, and
 // the pointer's size and colours with Reset Colour. All live in the shell. Reduce transparency is the same key as in
 // Appearance (one setting, two places, as the Quick Settings Appearance section shows it too). The colours are stored
 // (pointer.outlineColor, pointer.fillColor); the shell regenerates the cursor theme for them and reports how that went in
-// pointer-theme.json (docs/specs/settings.md, Pointer).
+// pointer-theme.json (docs/specs/settings.md, Pointer). A pair under cursor.minContrast (3:1, A2 for glyphs) is warned about in
+// the group's footnote and kept (ADR-0014 amendment 2026-12-10): the person's choice is never refused or corrected.
 SettingsPage {
     id: root
 
@@ -13,6 +14,7 @@ SettingsPage {
     readonly property string outlineColor: root.store.value("pointer.outlineColor").toLowerCase()
     readonly property string fillColor: root.store.value("pointer.fillColor").toLowerCase()
     readonly property bool customColors: !PointerColors.isDefault(root.outlineColor, root.fillColor)
+    readonly property bool lowContrast: PointerColors.lowContrast(root.outlineColor, root.fillColor, Tokens.cursorMinContrast)
     readonly property var presets: [
         {color: Tokens.settingsColorSquareWhite, name: qsTr("White")},
         {color: Tokens.settingsColorSquareBlack, name: qsTr("Black")},
@@ -76,11 +78,15 @@ SettingsPage {
 
     SettingsGroup {
         caption: qsTr("Text")
-        footnote: qsTr("Text size scales the text of the shell's panels and of Settings; the menu bar and menus keep their size.")
+        footnote: qsTr("Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.")
 
+        // Four steps sharing the row's trailing half (or its whole width once it stacks: fluid layout, R-8.5).
         SettingsRow {
             title: qsTr("Text size")
+            wide: true
             SegmentedControl {
+                width: parent.width
+                fill: true
                 accessibleName: qsTr("Text size")
                 model: [{id: "1", text: qsTr("100%")}, {id: "1.1", text: qsTr("110%")}, {id: "1.2", text: qsTr("120%")}, {id: "1.3", text: qsTr("130%")}]
                 value: String(root.store.value("accessibility.textSize"))
@@ -89,45 +95,42 @@ SettingsPage {
         }
     }
 
+    // The warning for a pair that is hard to see, first in the footnote: words, never the colour alone.
+    function contrastText(): string {
+        return qsTr("The fill and the outline are close in brightness (%1:1, under %2:1): the pointer may be hard to see. Your colours are kept.")
+            .arg(PointerColors.ratioFloor(root.outlineColor, root.fillColor).toLocaleString(Qt.locale(), "f", 1))
+            .arg(Number(Tokens.cursorMinContrast).toLocaleString(Qt.locale(), "f", 0));
+    }
+
+    function statusText(): string {
+        return themeStatus.result === "failed" ? root.failureText()
+            : themeStatus.result === "building" && root.customColors ? qsTr("Applying the new pointer colours…")
+            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.");
+    }
+
     SettingsGroup {
         caption: qsTr("Pointer")
-        footnote: themeStatus.result === "failed" ? root.failureText()
-            : themeStatus.result === "building" && root.customColors ? qsTr("Applying the new pointer colours…")
-            : qsTr("The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.")
+        footnote: root.lowContrast ? root.contrastText() + "\n" + root.statusText() : root.statusText()
 
+        // A slider row (SettingsRow.wide) with Normal and Large under its ends.
         SettingsRow {
             title: qsTr("Pointer size")
-            Text {
-                textFormat: Text.PlainText
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Normal")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-            Slider {
-                id: size
-                width: Tokens.controlSliderDefaultWidth
-                accessibleName: qsTr("Pointer size")
-                from: PointerSize.MIN
-                to: PointerSize.MAX
-                stepSize: PointerSize.STEP / (PointerSize.MAX - PointerSize.MIN)
-                value: root.store.value("pointer.size")
+            wide: true
+            LabelledSlider {
+                width: parent.width
+                title: qsTr("Pointer size")
+                labels: [{text: qsTr("Normal"), at: 0}, {text: qsTr("Large"), at: 1}]
+                slider.from: PointerSize.MIN
+                slider.to: PointerSize.MAX
+                slider.stepSize: PointerSize.STEP / (PointerSize.MAX - PointerSize.MIN)
+                slider.value: root.store.value("pointer.size")
                 // The knob shows the snapped size at once; the store is written a few times a second while it is dragged.
                 onMoved: v => {
                     const snapped = PointerSize.snap(v);
                     root.store.setSoon("pointer.size", snapped);
-                    size.local = snapped;
+                    slider.local = snapped;
                 }
-                onReleased: root.store.flush()
-            }
-            Text {
-                textFormat: Text.PlainText
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Large")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                slider.onReleased: root.store.flush()
             }
         }
 
@@ -155,11 +158,12 @@ SettingsPage {
 
         SettingsRow {
             title: ""
-            // One preview of the pointer in the chosen colours (the pointer is one thing, as in macOS).
+            // One preview of the pointer in the chosen colours (the pointer is one thing: one preview beside Reset Colour).
             PointerPreview {
                 anchors.verticalCenter: parent.verticalCenter
                 outlineColor: root.outlineColor
                 fillColor: root.fillColor
+                lowContrast: root.lowContrast
             }
             Button {
                 text: qsTr("Reset Colour")

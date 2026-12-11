@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GF-024 / A11Y-04, macOS model: what the focused window receives for the forwarded keys of config/hypr/grassfield/forwarding.lua.
+# GF-024 / A11Y-04: what the focused window receives for the forwarded keys of config/hypr/grassfield/forwarding.lua.
 # NESTED only (scripts/dev/nested-up.sh); never the owner's session. Keys are typed with tests/tools/vkbd (real modifier presses, through
 # the nested compositor's keybind path); a Qt window (tests/compositor/forward-keys-fixture) logs what it receives, a foot
 # window (a terminal class) records the bytes it receives.
@@ -139,7 +139,7 @@ if grep -qF 'from-clipboard' "$cap"; then echo "PASS: in a terminal Super+V past
 : >"$cap"
 keys -M logo -k c -m logo
 if grep -qF '^C' "$cap"; then echo "FAIL: terminal Super+C sent Ctrl+C ($(cat "$cap"))"; fail=1; else echo "PASS: in a terminal Super+C does not send Ctrl+C (interrupt)"; fi
-# Cut, Select All, Undo and Redo do nothing in a terminal (macOS Terminal model): no ^X, ^A, ^Z reach it (the raw byte capture covers Ctrl+Z suspending a job: that is the byte ^Z)
+# Cut, Select All, Undo and Redo do nothing in a terminal: no ^X, ^A, ^Z reach it (the raw byte capture covers Ctrl+Z suspending a job: that is the byte ^Z)
 : >"$cap"
 keys -M logo -k x -m logo
 keys -M logo -k a -m logo

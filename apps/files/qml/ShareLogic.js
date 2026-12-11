@@ -66,8 +66,8 @@ function sendArgv(urls) {
     return LOCALSEND_ARGV.concat(paths);
 }
 
-// The Share menu (the toolbar's Share button, and the item menu's Share…): LocalSend first, where macOS puts its
-// nearby-device sharing. Shown only when LocalSend is installed (`installed`, FilesApp.localSendAvailable at the time the
+// The Share menu (the toolbar's Share button, and the item menu's Share…): LocalSend first: the
+// nearby-device way to share. Shown only when LocalSend is installed (`installed`, FilesApp.localSendAvailable at the time the
 // menu is built); enabled only for a selection canSend takes, and never in a development session (`dev`): there
 // `systemd-run --user` would start LocalSend in the user's service manager, on the owner's real desktop (security review of
 // OC-13, LOW 2). The item stays shown, dimmed, so the nested session still shows the menu as it is; FilesApp refuses the

@@ -12,11 +12,12 @@ PopupMenu {
     readonly property string appId: Popups.data.appId ? Popups.data.appId : ""
     readonly property var ctx: AppMenus.context(appId)
 
-    accessibleName: Popups.kind === "appfile" ? qsTr("File menu") : (Popups.kind === "appwindow" ? qsTr("Window menu") : qsTr("Application menu"))
+    // The kind it was opened as, kept while it fades out after it closed (Popups.shownKind).
+    accessibleName: Popups.shownKind === "appfile" ? qsTr("File menu") : (Popups.shownKind === "appwindow" ? qsTr("Window menu") : qsTr("Application menu"))
     currentIndex: -1
 
     model: {
-        switch (Popups.kind) {
+        switch (Popups.shownKind) {
         case "appfile":
             return AppMenus.model.fileMenu(ctx);
         case "appwindow":

@@ -133,20 +133,19 @@ FocusScope {
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
         }
 
-        Text {
+        ElidedText {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             x: Tokens.spacingSm
             width: parent.width - 2 * Tokens.spacingSm
             text: DisplayName.text(placeDrag.name)
-            elide: Text.ElideRight
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
         }
     }
 
-    // Eject (macOS File > Eject, Cmd+E here Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
+    // Eject (File > Eject, Ctrl+E, and Eject in the sidebar item's context menu): the volume of the row the
     // keyboard is on while the sidebar has the focus, else the one whose folder is shown; -1 when that is not an ejectable,
     // idle volume. The toolbar buttons are out of the Tab chain, so this is the keyboard path to the eject button.
     property int ejectRow: -1
@@ -235,7 +234,7 @@ FocusScope {
         }
     }
 
-    // The window is key (the toolbar's own test); an inactive window greys the sidebar's selection icon (macOS).
+    // The window is key (the toolbar's own test); an inactive window greys the sidebar's selection icon, so the key window stands out.
     readonly property bool keyLook: Appearance.looksKey(root.Window.window, root.Window.active)
 
     // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the content straight
@@ -419,14 +418,25 @@ FocusScope {
         Accessible.selected: entry.current
         Accessible.onPressAction: root.openEntry(entry)
 
-        // The current place: a neutral fill under a bold label (macOS 27 Finder), not the accent.
+        // The current place: a neutral fill under a bold label, not the accent (the sidebar marks where you are, the content
+        // what you chose).
         Rectangle {
             anchors.fill: parent
             radius: Tokens.filesSidebarItemRadius
             color: entry.current ? Appearance.withAlpha(Appearance.colors.fill, Tokens.filesSidebarSelectionOpacity)
                  : mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
-            border.width: entry.keyed || drop.containsDrag ? Tokens.controlFocusOutline : 0
-            border.color: Appearance.focusRingColor
+
+            // The keyboard's focus: outside the row (FocusRing), never inside it.
+            FocusRing {
+                visible: entry.keyed
+                shapeRadius: Tokens.filesSidebarItemRadius
+            }
+
+            // A place under a drag: the one drop target (design-system 12.19).
+            DropRing {
+                active: drop.containsDrag
+                shapeRadius: Tokens.filesSidebarItemRadius
+            }
         }
 
         ThemeIcon {
@@ -436,7 +446,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             name: entry.iconName
             size: Tokens.filesSidebarIconSize
-            // Monochrome in the text colour; the accent only on the selected row of a key window (macOS).
+            // Monochrome in the text colour; the accent only on the selected row of a key window.
             color: entry.current && root.keyLook ? Appearance.colors.accentInk : Appearance.colors.text
         }
 
@@ -452,7 +462,7 @@ FocusScope {
             border.color: Appearance.windowSecondary
         }
 
-        Text {
+        ElidedText {
             textFormat: Text.PlainText
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
@@ -460,7 +470,6 @@ FocusScope {
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
-            elide: Text.ElideRight
             color: entry.mounted ? Appearance.colors.text : Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize

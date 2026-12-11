@@ -29,7 +29,7 @@ function click(launching, key, now, timeoutMs) {
 
 // Windows to activate when a running app is clicked, in the order to activate them: the last one ends focused and in
 // front. Each window is {ref, minimized, here (on the focused Desktop), stamp (recency, higher is more recent)}.
-//   - visible windows on this Desktop: all of them come forward, the most recent last (macOS: every window of the app);
+//   - visible windows on this Desktop: all of them come forward, the most recent last (every window of the app);
 //   - none here: the most recent visible window (the Desktop switches to it);
 //   - everything minimized: only the most recent one is restored.
 function activationPlan(windows) {
@@ -55,7 +55,7 @@ function activationPlan(windows) {
 //   - setting on, nothing of the app shown on this Desktop but some windows minimized: restore all minimized ones, the most recent
 //     ends focused (windows on other Desktops are left alone);
 //   - full-screen windows and Split View members are never minimized (Compositor.minimize refuses them): forward;
-//   - otherwise (setting off, or not frontmost): activationPlan, as macOS.
+//   - otherwise (setting off, or not frontmost): activationPlan.
 function clickPlan(windows, clickMinimizes) {
     const all = windows ? windows : [];
     if (clickMinimizes && all.length > 0) {
@@ -85,7 +85,7 @@ function forceQuitPids(pids) {
     return out;
 }
 
-// The last rows of a running app's Dock menu: Hide and Quit (macOS), with Option Hide Others and Force Quit, and Force Quit
+// The last rows of a running app's Dock menu: Hide and Quit, with Option Hide Others and Force Quit, and Force Quit
 // without Option for an app that does not respond (ADR-0035 decision 3-5). With `endTask` (Settings > Desktop & Dock, owner
 // AQ5, ADR-0038 AM63) End Task follows: Windows' name for the Option + Force Quit (every process of the app), absent with
 // Option (Force Quit is there already) and on the fixed Files tile. `o`: {alt, hung, endTask, fixed}; the rows' ids.
@@ -98,9 +98,9 @@ function quitRows(o) {
     return rows;
 }
 
-// Window list at the top of an app's Dock menu (macOS): one row per window of the app, the most recent first. Each window is
+// Window list at the top of an app's Dock menu: one row per window of the app, the most recent first. Each window is
 // {ref, title, minimized, stamp}; a row is {ref, title (whitespace collapsed, elided to `max` characters, the app name when
-// empty), minimized, checked}. The check goes to the most recently focused window that is not minimized (macOS: the key window);
+// empty), minimized, checked}. The check goes to the most recently focused window that is not minimized (the key window);
 // a minimized window never has it. Choosing a row activates that one window (Compositor.activate restores a minimized window
 // and switches to its Desktop, the same call as a Dock click).
 // The number a window keeps while it lives, per app (appKey -> window ref -> {title, n}): another app's menu never renumbers
@@ -170,7 +170,7 @@ function menuWindows(windows, max, appName, appKey) {
     });
 }
 
-// Which Dock-membership rows the Options submenu of a tile offers (macOS: a running app has Keep in Dock, checked while it is
+// Which Dock-membership rows the Options submenu of a tile offers (a running app has Keep in Dock, checked while it is
 // kept; an app that is not running and is in the Dock, pinned or in the recent section, has Remove from Dock). A recent app
 // that is not kept also has Keep in Dock. The fixed Files tile is always in the Dock: neither row.
 // `tile` = {fixed, running, pinned, recent}; returns {keep, remove} booleans.

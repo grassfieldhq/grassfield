@@ -52,7 +52,7 @@ class PreviewApp : public QObject
     // accent.color: multicolor (the Grassfield green), blue, purple, pink, red, orange, yellow, green or graphite.
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
-    // keyboard.shortcutStyle resolved for this device: "mac" (macOS symbols in menus) or "pc" (text), shortcutstyle.h.
+    // keyboard.shortcutStyle resolved for this device: "mac" (keycap symbols in menus) or "pc" (text), shortcutstyle.h.
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
     // preview.textInImages of grassfield.json (default true): Select Text in Images (ADR-0045 OC-2), off when it is false.
     Q_PROPERTY(bool textInImages READ textInImages NOTIFY appearanceChanged)
@@ -144,6 +144,16 @@ public:
     // preview::isOpenableLink, never from a dev session (ADR-0019). Returns whether it started.
     Q_INVOKABLE bool openLink(const QString &link) const;
 
+    // File > Print… (owner decision Q-32; docs/specs/preview.md P14). Whether file `index` can be printed: a picture, a PDF or
+    // a text (by its kind; nothing is read).
+    Q_INVOKABLE bool canPrint(int index) const;
+    // Makes file `index` a PDF and sends it to the session's Print portal, which opens Grassfield's print sheet with its
+    // preview (apps/printdocument.h): a PDF as it is; a picture on one page and a text or Markdown document laid out on pages,
+    // each made on a worker thread. False when it cannot be printed (canPrint, or the file is no longer a regular file of the
+    // list); printFailed(name) follows when it could not reach the sheet (the reason in the journal). Not named print: QML keeps
+    // that name for its own print().
+    Q_INVOKABLE bool printFile(int index);
+
     // Tests: how many recognition pictures were decoded (one per image for both tools, P5).
     int recognitionDecodes() const { return m_recognitionDecodes; }
 
@@ -158,6 +168,8 @@ signals:
     void inspected(int request, const QVariantMap &info);
     void snippetsChanged();
     void powerChanged();
+    // A print of the file named `name` could not reach the print sheet (printFile()).
+    void printFailed(const QString &name);
 
 private:
     QVariantMap inspectPath(const QString &path) const;

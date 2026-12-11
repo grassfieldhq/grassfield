@@ -36,7 +36,7 @@ QtObject {
         lockRequested(reason);
     }
 
-    // GF-AUDIT-001 GF-116 (DT-08), macOS model: while the session is locked (or locking) nothing but the lock screen
+    // GF-AUDIT-001 GF-116 (DT-08): while the session is locked (or locking) nothing but the lock screen
     // opens. Every shell surface asks this before it opens (Search, Apps, Overview, Notification Center, every Popups
     // kind: Control Center, menus, panels; Dock keyboard mode; window commands), whatever asked: a binding, IPC, a screen
     // corner, a gesture. True (and one log line naming the surface) while locked: the caller then stays closed. Each

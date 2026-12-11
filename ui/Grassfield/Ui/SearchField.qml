@@ -1,19 +1,24 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Search field (macOS 27, an app window's sidebar and toolbar): a RimmedCapsule without an outline: the sidebar's is a flat
-// grey field, a toolbar's (`toolbar: true`) a white capsule lifted by a soft shadow like the other toolbar items; toolbar.searchHeight tall, the search glyph on its left and a clear button on its
-// right while there is text (ADR-0039 step 14: the one search field of Settings, Activity Monitor and the shared controls).
+// The one search field (ADR-0039 step 14; UI audit of 2026-12-09, 5.7: one component): an app window's sidebar and toolbar
+// (Settings, Activity, Files), the Apps panel and Search. A RimmedCapsule without an outline: a flat tinted field, or in a
+// window's toolbar (`toolbar: true`) a toolbar group's flat capsule; toolbar.searchHeight tall, its glyph on its left (the search
+// glyph, or the host's: Search's Clipboard view shows the clipboard) and a clear button on its right while there is text.
 // Escape clears the text first (a second Escape propagates, so a window can close on it); `cleared()` reports it.
 TextField {
     id: root
 
     signal cleared
 
-    // In a window's toolbar: a lifted white capsule instead of the sidebar's flat field.
+    // In a window's toolbar: a toolbar group's capsule instead of the flat field.
     property bool toolbar: false
-    // The 3-px focus ring while the field has the focus (default). A field that holds the focus as the only text input of a
-    // popover over a window that stays key (Emoji & Symbols, ADR-0045 OC-3) draws none, as macOS 27's picker does.
+    // The symbol at the field's start: what is searched (Search's Clipboard view: "clipboard").
+    property string glyph: "search"
+    // The 3-px focus ring while the field has the focus (default, R-8.3). A host that shows the keyboard focus another way may
+    // turn it off (Emoji & Characters shows it since the UI audit of 2026-12-09, 10.4). Search turns it off: its field keeps the
+    // text focus the whole time Search is open, its caret marks it, and the zones the keys reach past it (the chips, More, Not
+    // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
 
     implicitHeight: Tokens.toolbarSearchHeight
@@ -51,7 +56,8 @@ TextField {
     }
 
     Icon {
-        name: "search"
+        objectName: "searchGlyph"
+        name: root.glyph
         size: Tokens.menuIconSize
         color: Appearance.colors.textSecondary
         x: Tokens.spacingSm
@@ -71,10 +77,12 @@ TextField {
         Accessible.name: qsTr("Clear search")
         onClicked: root.clear()
 
-        contentItem: Icon {
-            name: "close-glyph"
-            size: Tokens.menuIconSize - Tokens.spacingXs
-            color: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+        contentItem: Item {
+            CloseGlyph {
+                anchors.centerIn: parent
+                variant: "field"
+                ink: clearButton.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
+            }
         }
     }
 }

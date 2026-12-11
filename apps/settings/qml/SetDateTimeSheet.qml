@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Date & Time > Set… (macOS: a sheet with the date and the time as stepper fields, shown while the automatic time is off).
+// Date & Time > Set… (a sheet with the date and the time as stepper fields, shown while the automatic time is off).
 // The fields hold the time zone's wall clock; Set hands it back (`chosen`) and the page sends it to timedate1 through polkit
 // (ADR-0030). Cancel and Escape change nothing.
 Sheet {

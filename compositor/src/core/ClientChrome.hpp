@@ -127,7 +127,7 @@ namespace gf::chrome {
     // Whether a window draws its own frame, from its frame reads.
     //   Kept: a frame read at the window's first buffer (`firstBuffer`: the map, not the plugin's start over windows already
     //   mapped), or kFrameReadsToKeep consecutive Inside reads, is the window's for its life: only its negotiation can take
-    //   its tag away, as macOS keeps the style mask a window was created with. A first buffer has the size its geometry
+    //   its tag away: a window keeps the style it was created with. A first buffer has the size its geometry
     //   describes, and we assume (not measured) that no geometry-before-buffer transient lasts kFrameReadsToKeep commits; so a
     //   window that draws nothing is never kept unless the client itself declares a frame (an inset geometry) at its first
     //   buffer or keeps declaring one. Accepted exception (ADR-0015 amendment 2026-11-08): a window framed at its first buffer
@@ -213,8 +213,8 @@ namespace gf::chrome {
     bool needsTell(const CapabilityTell& tell, bool withMinimize);
 
     // ---- P4: dragging a zoomed window by its own toolbar ----
-    // The app starts Hyprland's interactive move (xdg_toplevel.move) from a press on its toolbar. macOS takes a window that
-    // fills the screen out of that state at its previous size, under the pointer at the same place in its toolbar row.
+    // The app starts Hyprland's interactive move (xdg_toplevel.move) from a press on its toolbar. A window that
+    // fills the screen leaves that state at its previous size, under the pointer at the same place in its toolbar row.
     // The press is recorded before Hyprland handles it (the window is still zoomed then); the move request that follows
     // answers it when it comes for the same window while the button is still held, soon enough.
     inline constexpr uint64_t kMovePressMaxAgeMs = 3000;
@@ -237,7 +237,7 @@ namespace gf::chrome {
     titlebar::Rect unzoomedBox(const ZoomedPress& press, double restoredW, double restoredH, double pointerX, double pointerY);
 
     // ---- P6: Option(Alt)+click on the zoom light ----
-    // macOS: the green light zooms; with Option held it enters full screen (and the glyph shows the full-screen arrows).
+    // The zoom light zooms; with Alt held it enters full screen (and the glyph shows the full-screen arrows).
     enum class ZoomAction : uint8_t {
         Zoom,             // maximize (FSMODE_MAXIMIZED)
         Unzoom,           // back from maximized
@@ -246,20 +246,20 @@ namespace gf::chrome {
     };
 
     // What a press on the zoom light does, from the window's state and whether Alt is held. A window in full screen
-    // leaves it whatever the modifier (macOS: the green light of a full-screen window exits it).
+    // leaves it whatever the modifier (the zoom light of a full-screen window exits it).
     ZoomAction zoomAction(bool maximized, bool fullscreen, bool altHeld);
 
     // The zoom glyph shows the full-screen arrows while Alt is held (over the group, where glyphs show at all), and always
     // on the titlebar of a full-screen window (its light leaves full screen).
     bool zoomGlyphIsArrows(bool altHeld, bool fullscreen);
 
-    // ---- P6: the titlebar of a full-screen window (macOS) ----
+    // ---- P6: the titlebar of a full-screen window ----
     // In full screen the titlebar is away. The pointer at the top edge of the window's monitor brings it back, below the
     // menu bar and over the window's content; it goes when the pointer leaves it, or with the full screen. Its zoom light
-    // leaves full screen (the pointer's way out); its minimize light is unavailable (greyed and inert, as on macOS).
+    // leaves full screen (the pointer's way out); its minimize light is unavailable (greyed and inert).
     // A Split View member's titlebar is away too (TL33, step 6e, ADR-0036 D73, D74): the pointer at the top edge over its half
     // brings that half's bar alone, and while one half's bar is there the pointer brings the other's by moving across
-    // within the bar's band (macOS, one menu bar over both).
+    // within the bar's band (one menu bar over both).
     inline constexpr double kRevealEdge  = 2.0; // the pointer this close to the monitor's top edge (layout px) reveals it
     inline constexpr double kRevealSlack = 8.0; // it stays until the pointer is this far below it (layout px)
 
@@ -297,7 +297,7 @@ namespace gf::chrome {
     // Whether a light of the plugin's titlebar can be used: drawn in colour with its glyph, its click acting. `fullscreen`: the
     // bar of a window in full screen (lightAvailableInFullscreen); `fixedSize`: the window's minimum is its maximum on both
     // axes (core tiling::fixedSize); `sized`: it is zoomed or in full screen now. The zoom light of a window of fixed size is
-    // disabled, as macOS disables the green button of a window that cannot be resized and the Window menu greys its Zoom and
+    // disabled, as the Window menu greys its Zoom and
     // Enter Full Screen (ADR-0040 step 1b's review: a click zoomed About-like windows); once such a window is zoomed or in full
     // screen anyway, the light brings it back (Unzoom, Exit Full Screen stay in the menu too).
     bool lightAvailable(titlebar::Button button, bool fullscreen, bool fixedSize, bool sized);

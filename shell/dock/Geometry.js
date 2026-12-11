@@ -1,6 +1,5 @@
 .pragma library
 .import "DockModel.js" as DockModel
-.import "Magnify.js" as Magnify
 
 // Dock geometry (pure, unit-tested): the tile size (Settings > Desktop & Dock > Size) and what follows from it.
 // `base` is the dock token set {iconSize, padding, indicatorSize, spacing, bottomMargin, separatorHeight, badgeSize,
@@ -33,11 +32,11 @@ function metrics(size, base) {
     };
 }
 
-// Shrink to fit (macOS: when the icons no longer fit along the screen, the whole Dock gets smaller so the shelf stays on
-// screen). The tile size to use for `requested` px tiles: the requested size while the shelf fits in `available` px along the
-// Dock, else the largest whole size that does, never below `floor`. `tiles` icon tiles, `separators` separators of
-// `separatorWidth` px, `spacing` between neighbours, `padding` at each end. Magnified icons overhang the shelf and are not
-// counted (macOS does not shrink for them either).
+// Shrink to fit (requirement 26): when the icons no longer fit along the screen, the whole Dock gets smaller so the shelf
+// stays on screen. The tile size to use for `requested` px tiles: the requested size while the shelf fits in `available` px
+// along the Dock, else the largest whole size that does, never below `floor`. `tiles` icon tiles, `separators` separators of
+// `separatorWidth` px, `spacing` between neighbours, `padding` at each end. Nothing grows beyond its tile (no magnification,
+// R-4.2.1), so the shelf at rest is the whole length.
 function fitSize(requested, tiles, separators, separatorWidth, spacing, padding, available, floor) {
     if (!(tiles > 0) || !(available > 0))
         return requested;
@@ -46,137 +45,23 @@ function fitSize(requested, tiles, separators, separatorWidth, spacing, padding,
     return Math.max(Math.min(requested, floor), Math.min(requested, fit));
 }
 
-// The widest the shelf gets while magnified (px, padding included): tiles of `size` px (`isSeparator[i]`: a separator, which is
-// never magnified) laid out unmagnified, the pointer anywhere along them (every quarter tile, and past both ends), each tile taking
-// its slot scale (Magnify.slotScales, as the Dock does). `o` = {separatorWidth, spacing, padding, maxScale, radius}. Without
-// magnification (maxScale <= 1) the shelf at rest.
-//
-// Cost (audit A-05): the growth for one pointer position is not a sum over the tiles. Every icon tile is `size` px wide and its slot
-// is one pitch long, so its growth is size / pitch times the integral of (scale - 1) over its slot; the slots of a run of icons
-// (between two separators) tile the line, so the run's growth is one closed-form integral over the whole run (Magnify.extraIntegral
-// at both ends). A Dock has a handful of runs: one position costs O(runs), not O(tiles).
-function magnifiedShelf(size, isSeparator, o) {
-    const widths = isSeparator.map(s => s ? o.separatorWidth : size);
-    const total = Magnify.totalWidth(widths, o.spacing);
-    const rest = total + 2 * o.padding;
-    if (!(o.maxScale > 1) || widths.length === 0)
-        return rest;
-    return rest + magnifiedGrowth(size, isSeparator, o, widths, total);
-}
-
-// The runs of icon tiles: [{a, b}] slot extents along a line whose first tile starts at `left`.
-function iconRuns(widths, isSeparator, spacing, left) {
-    const runs = [];
+// Centres of tiles with the given widths, laid out from `left` with `spacing` between them (the layout along the Dock).
+function centersFor(widths, spacing, left) {
+    const out = [];
     let x = left;
-    let run = null;
     for (let i = 0; i < widths.length; i++) {
-        const a = x - spacing / 2;
-        const b = x + widths[i] + spacing / 2;
-        if (isSeparator[i]) {
-            run = null;
-        } else if (run) {
-            run.b = b;
-        } else {
-            run = {a: a, b: b};
-            runs.push(run);
-        }
+        out.push(x + widths[i] / 2);
         x += widths[i] + spacing;
     }
-    return runs;
+    return out;
 }
 
-// The largest growth of the shelf over every pointer position (see magnifiedShelf).
-function magnifiedGrowth(size, isSeparator, o, widths, total) {
-    const pitch = size + o.spacing;
-    const reach = o.radius * pitch;
-    // A pointer left of the first tile counts as no pointer in Magnify (negative): the line is shifted so that p stays >= 0.
-    const runs = iconRuns(widths, isSeparator, o.spacing, reach);
-    if (runs.length === 0)
-        return 0;
-    const k = size / pitch;
-    const growth = p => {
-        let g = 0;
-        for (let r = 0; r < runs.length; r++) {
-            if (runs[r].b <= p - reach || runs[r].a >= p + reach)
-                continue;
-            g += Magnify.extraIntegral(runs[r].b - p, pitch, o.maxScale, o.radius) - Magnify.extraIntegral(runs[r].a - p, pitch, o.maxScale, o.radius);
-        }
-        return k * g;
-    };
-    // Analytic shortcut: the integral of (scale - 1) over the whole line is (maxScale - 1) * reach, so no position grows the shelf by
-    // more than k times that; a run at least two reaches long reaches it with the pointer at its middle (the curve is symmetric).
-    const bound = k * (o.maxScale - 1) * reach;
-    for (let r = 0; r < runs.length; r++) {
-        if (runs[r].b - runs[r].a >= 2 * reach)
-            return growth((runs[r].a + runs[r].b) / 2);
-    }
-    // The worst case is the maximum of that smooth curve: a sample every quarter tile finds the hill, a search inside the two
-    // steps around the best sample finds its top (no safety margin needed beyond rounding).
-    const step = Math.max(0.5, size / 4);
-    let best = 0;
-    let bestAt = 0;
-    for (let p = 0; p <= total + 2 * reach; p += step) {
-        const g = growth(p);
-        if (g > best) {
-            best = g;
-            bestAt = p;
-        }
-    }
-    let lo = Math.max(0, bestAt - step);
-    let hi = bestAt + step;
-    for (let i = 0; i < 24; i++) {
-        const m1 = lo + (hi - lo) / 3;
-        const m2 = hi - (hi - lo) / 3;
-        if (growth(m1) < growth(m2))
-            lo = m1;
-        else
-            hi = m2;
-    }
-    return Math.min(bound, Math.max(best, growth((lo + hi) / 2)));
-}
-
-// The results of fitSizeMagnified, by their inputs (audit A-05: every Dock window, one per output, asks for the same tiles at
-// every rebuild and at every pointer move of a separator resize). Shared by every importer (.pragma library), bounded.
-var fitCache = new Map();
-var fitCacheMax = 64;
-
-// Shrink to fit with magnification (macOS: the Dock never leaves the screen, magnified or not): the largest whole tile size
-// not above `requested` whose shelf, at its widest while magnified (magnifiedShelf), fits in `available` px, never below
-// `floor` (a requested size under the floor is kept). With no magnification this is fitSize.
-function fitSizeMagnified(requested, isSeparator, available, floor, o) {
-    if (!(available > 0) || isSeparator.length === 0)
-        return requested;
-    const key = [requested, available, floor, o.separatorWidth, o.spacing, o.padding, o.maxScale, o.radius, o.slack, isSeparator.map(s => s ? 1 : 0).join("")].join("|");
-    const known = fitCache.get(key);
-    if (known !== undefined)
-        return known;
-    const size = fitSizeMagnifiedNow(requested, isSeparator, available, floor, o);
-    if (fitCache.size >= fitCacheMax)
-        fitCache.clear();
-    fitCache.set(key, size);
-    return size;
-}
-
-function fitSizeMagnifiedNow(requested, isSeparator, available, floor, o) {
-    // `o.slack` px stay free beyond the computed worst case (the rounding of the search for the top of the curve), and only while
-    // magnification is on: a Dock that does not grow has an exact width, and a shelf that fits exactly is kept as it is.
-    const slack = o.maxScale > 1 && o.slack > 0 ? o.slack : 0;
-    const fits = size => magnifiedShelf(size, isSeparator, o) + slack <= available;
-    if (fits(requested))
-        return requested;
-    const low = Math.min(requested, floor);
-    if (!fits(low))
-        return low;
-    let lo = low;
-    let hi = requested;
-    while (hi - lo > 1) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (fits(mid))
-            lo = mid;
-        else
-            hi = mid;
-    }
-    return lo;
+// Total length of tiles with the given widths and spacing.
+function totalWidth(widths, spacing) {
+    let w = 0;
+    for (let i = 0; i < widths.length; i++)
+        w += widths[i];
+    return w + Math.max(0, widths.length - 1) * spacing;
 }
 
 // ---- Position on screen (Settings > Position on screen: Left / Bottom / Right) ----
@@ -185,9 +70,7 @@ function fitSizeMagnifiedNow(requested, isSeparator, available, floor, o) {
 //   main  = along the Dock (x for a Dock at the bottom, y for one on the left or right edge), first tile at 0
 //   cross = away from the screen edge (0 at the edge, the shelf is `margin` px off it, icons grow to larger values)
 // and `rect()` turns main/cross boxes into window coordinates, so the shelf, the hit area, a tile target and a tooltip
-// are one formula for the three edges. Magnify.js (scales, slots) and AutoHide.js (state machine) work on a coordinate
-// along the main axis and a visible fraction: they are the same for every edge, only the pointer coordinate they get is
-// `mainOf(edge, x, y)`.
+// are one formula for the three edges. AutoHide.js (state machine) works on a visible fraction: it is the same for every edge.
 
 var EDGES = ["left", "bottom", "right"];
 
@@ -254,9 +137,9 @@ function room(edge, tooltipArea, tooltipSideArea, dragArea) {
     return Math.max(isVertical(edge) ? tooltipSideArea : tooltipArea, dragArea);
 }
 
-// Window extent across the Dock: shelf, margin, the growth of magnified icons and the room beside it.
-function depth(thickness, margin, overhang, roomPx) {
-    return thickness + margin + overhang + roomPx;
+// Window extent across the Dock: shelf, margin and the room beside it.
+function depth(thickness, margin, roomPx) {
+    return thickness + margin + roomPx;
 }
 
 // Shelf box in the window: centred along the main axis, `margin` off the edge, slid toward the edge by `slide` px
@@ -266,61 +149,35 @@ function shelfRect(edge, w, h, length, thickness, margin, slide) {
 }
 
 // The input area of the window (mask): the whole strip of `zone` px along the edge while the Dock is away, otherwise the
-// shelf's length and, across, the shelf (plus the room for magnified icons and labels while the pointer is on it, or
-// the whole window while a tile is dragged). `s` = {revealed, dragging, pointerActive, shelfMain0, shelfLength, thickness,
-// margin, overhang, room, zone}.
+// shelf's length and, across, the shelf (plus the room for labels while the pointer is on it, or the whole window while a
+// tile is dragged). `s` = {revealed, dragging, pointerActive, shelfMain0, shelfLength, thickness, margin, room, zone}.
 function hitRect(edge, w, h, s) {
     if (!s.revealed)
         return rect(edge, w, h, 0, mainSize(edge, w, h), 0, s.zone);
-    const cross = s.dragging ? crossSize(edge, w, h) : s.pointerActive ? s.thickness + s.margin + s.overhang + s.room : s.thickness + s.margin;
+    const cross = s.dragging ? crossSize(edge, w, h) : s.pointerActive ? s.thickness + s.margin + s.room : s.thickness + s.margin;
     return rect(edge, w, h, s.shelfMain0, s.shelfLength, 0, cross);
 }
 
-// Where the icon of a tile sits in the tile's own box. The tile is iconSize + indicatorArea across (the running dot on
-// the screen-edge side, then the icon) and iconPx along; a magnified icon (iconPx > iconSize) grows away from the edge.
-function iconOrigin(edge, iconSize, iconPx, indicatorArea) {
-    if (edge === "left")
-        return {x: indicatorArea, y: 0};
-    if (edge === "right")
-        return {x: iconSize - iconPx, y: 0};
-    return {x: 0, y: iconSize - iconPx};
-}
-
-// The box of the tile that takes the pointer (press, hover, drag, drop, menu), in the tile's own coordinates: the tile's box
-// (`tileW` x `tileH`) joined with the drawn icon (`iconPx` square at iconOrigin). A magnified icon grows beyond the tile
-// across the Dock (away from the screen edge; the tile does not grow, so the Grid that lays tiles out stays put), and the
-// whole of it is clickable (macOS). Along the Dock it is the tile's own extent. {x, y, w, h}.
-function hitBox(edge, iconSize, iconPx, indicatorArea, tileW, tileH) {
-    const o = iconOrigin(edge, iconSize, iconPx, indicatorArea);
-    const x0 = Math.min(0, o.x);
-    const y0 = Math.min(0, o.y);
-    return {x: x0, y: y0, w: Math.max(tileW, o.x + iconPx) - x0, h: Math.max(tileH, o.y + iconPx) - y0};
+// Where the icon of a tile sits in the tile's own box. The tile is iconSize along the Dock and iconSize + indicatorArea
+// across: the line indicator on the screen-edge side, then the icon. Nothing is drawn beyond the tile (no magnification,
+// R-4.2.1), so the tile's box is also what takes the pointer (press, hover, drag, drop, menu).
+function iconOrigin(edge, indicatorArea) {
+    return edge === "left" ? {x: indicatorArea, y: 0} : {x: 0, y: 0};
 }
 
 // The tile that owns the point (x, y): of the hit boxes holding it, the one drawn on top (highest `z`, equal z: the later
 // tile, as Qt stacks siblings). `boxes`: one {x, y, w, h, z} per tile in a common space, null for a tile that cannot be
 // pressed. -1 when no box holds the point. Boxes are half-open (x <= px < x + w), so two that touch share no point.
-// Magnification by transforms (audit, Dock fluidity): a tile keeps its unmagnified box (iconSize along the Dock) and its icon is
-// drawn scaled about the middle of its screen-side edge, so the grown icon (iconPx) is centred on the tile along the Dock and grows
-// away from the screen edge. The grown icon's top-left in the tile, the point the scale is taken about (in the unscaled icon, which
-// sits at iconOrigin(edge, iconSize, iconSize, indicatorArea)), and the box that takes the pointer: the tile and the grown icon.
-function grownIconOrigin(edge, iconSize, iconPx, indicatorArea) {
-    const o = iconOrigin(edge, iconSize, iconPx, indicatorArea);
-    const along = (iconSize - iconPx) / 2;
-    return isVertical(edge) ? {x: o.x, y: along} : {x: along, y: o.y};
-}
-function scaleOrigin(edge, iconSize) {
-    if (edge === "left")
-        return {x: 0, y: iconSize / 2};
-    if (edge === "right")
-        return {x: iconSize, y: iconSize / 2};
-    return {x: iconSize / 2, y: iconSize};
-}
-function grownHitBox(edge, iconSize, iconPx, indicatorArea, tileW, tileH) {
-    const o = grownIconOrigin(edge, iconSize, iconPx, indicatorArea);
-    const x0 = Math.min(0, o.x);
-    const y0 = Math.min(0, o.y);
-    return {x: x0, y: y0, w: Math.max(tileW, o.x + iconPx) - x0, h: Math.max(tileH, o.y + iconPx) - y0};
+function hitOwner(boxes, x, y) {
+    let best = -1;
+    for (let i = 0; i < boxes.length; i++) {
+        const b = boxes[i];
+        if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h)
+            continue;
+        if (best < 0 || (b.z || 0) >= (boxes[best].z || 0))
+            best = i;
+    }
+    return best;
 }
 
 // A length rounded up to whole steps of `step` px (the blur region follows a moving shelf by steps, exact at rest).
@@ -335,39 +192,11 @@ function regionStep(pitch) {
     return Math.max(1, Math.round(pitch / 8));
 }
 
-// The widest the shelf gets under the pointer (magnifiedShelf), by its inputs: the input region takes it at once when the pointer
-// arrives, instead of following the shelf frame by frame (audit, Dock fluidity).
-var widestCache = new Map();
-function widestShelf(size, isSeparator, o) {
-    const key = [size, o.separatorWidth, o.spacing, o.padding, o.maxScale, o.radius, isSeparator.map(s => s ? 1 : 0).join("")].join("|");
-    const known = widestCache.get(key);
-    if (known !== undefined)
-        return known;
-    const w = magnifiedShelf(size, isSeparator, o);
-    if (widestCache.size >= fitCacheMax)
-        widestCache.clear();
-    widestCache.set(key, w);
-    return w;
-}
-
-function hitOwner(boxes, x, y) {
-    let best = -1;
-    for (let i = 0; i < boxes.length; i++) {
-        const b = boxes[i];
-        if (!b || x < b.x || x >= b.x + b.w || y < b.y || y >= b.y + b.h)
-            continue;
-        if (best < 0 || (b.z || 0) >= (boxes[best].z || 0))
-            best = i;
-    }
-    return best;
-}
-
 // The label of a tile, in the tile's box: above the icon (bottom), beside it on the side away from the screen edge.
-// `ttW` x `ttH` is the label (its tail included), `gap` the room between its tip and the shelf edge (macOS: the tip is about 8
-// beyond the shelf, not beside the icon). `padding` (the shelf padding, 0 when omitted) puts the shelf edge beyond the icon; a
-// magnified icon that reaches past the shelf pushes the label out with it.
-function tooltipOrigin(edge, tileW, tileH, iconSize, iconPx, indicatorArea, gap, ttW, ttH, padding) {
-    const reach = Math.max(iconPx, iconSize + (padding || 0));
+// `ttW` x `ttH` is the label (its tail included), `gap` the room between its tip and the shelf edge (the tip is beyond the
+// shelf, not beside the icon). `padding` (the shelf padding, 0 when omitted) puts the shelf edge beyond the icon.
+function tooltipOrigin(edge, tileW, tileH, iconSize, indicatorArea, gap, ttW, ttH, padding) {
+    const reach = iconSize + (padding || 0);
     if (edge === "left")
         return {x: indicatorArea + reach + gap, y: (tileH - ttH) / 2};
     if (edge === "right")
@@ -380,13 +209,13 @@ function tooltipTailSide(edge) {
     return edge === "left" ? "left" : edge === "right" ? "right" : "bottom";
 }
 
-// Rectangle (window coordinates) of the unmagnified icon of the tile centred at `mainCenter` on the main axis: the target
+// Rectangle (window coordinates) of the icon of the tile centred at `mainCenter` on the main axis: the target
 // of the minimize animation. `margin`/`padding` as in the metrics, `indicatorArea` = indicator + spacing.
 function tileRect(edge, w, h, mainCenter, iconSize, margin, padding, indicatorArea) {
     return rect(edge, w, h, mainCenter - iconSize / 2, iconSize, margin + padding + indicatorArea, iconSize);
 }
 
-// The rectangle, in the output's own coordinates, of the unmagnified icon of minimized slot `index` (0 = the first minimized
+// The rectangle, in the output's own coordinates, of the icon of minimized slot `index` (0 = the first minimized
 // tile, after the divider and the folder stacks): where a window minimized into the Dock lands (`adding`: the tile does not
 // exist yet and is inserted before the Trash) or leaves from. Pure: it depends on the tiles, not on any window. `items` are
 // the Dock items ({kind, divider}), `o` = {index, adding, iconSize, spacing, separatorWidth, edge, screenW, screenH, depth,
@@ -401,7 +230,7 @@ function minimizedSlotRect(items, o) {
     if (o.adding)
         widths.splice(first + o.index, 0, o.iconSize);
     const room = mainSize(o.edge, o.screenW, o.screenH);
-    const slot = Magnify.centersFor(widths, o.spacing, (room - Magnify.totalWidth(widths, o.spacing)) / 2)[first + o.index];
+    const slot = centersFor(widths, o.spacing, (room - totalWidth(widths, o.spacing)) / 2)[first + o.index];
     if (slot === undefined || !isFinite(slot))
         return null;
     const vertical = isVertical(o.edge);
@@ -457,7 +286,7 @@ function footprint(edge, m, autohide) {
     return {left: edge === "left" ? zone : 0, right: edge === "right" ? zone : 0, bottom: edge === "bottom" ? zone : 0};
 }
 
-// ---- Resize by dragging the separator (macOS) ----
+// ---- Resize by dragging the separator ----
 
 // The tile size while the separator is dragged by (tx, ty) from where it was pressed (a Dock of `start` px tiles). Dragging
 // away from the screen edge makes the Dock larger and toward it smaller; movement along the Dock does nothing. The
@@ -467,7 +296,7 @@ function resizeSize(start, edge, tx, ty, min, max) {
     return clampSize(start + 2 * dragOutward(edge, tx, ty), min, max, start);
 }
 
-// ---- One Dock across displays (macOS: the Dock is on the display where the pointer last reached its edge) ----
+// ---- One Dock across displays (dock.allDisplays off: the Dock is on the display where the pointer last reached its edge) ----
 
 // The output the Dock starts on: the focused one. `preferred` is the dev override (the primary output named by
 // GRASSFIELD_DESKTOP_SCREEN, which only a development session sets: a nested session has two outputs and which one is focused
@@ -535,7 +364,7 @@ function movesDock(isDockScreen, previousState, nextState) {
 
 // ---- Startup: the Dock appears once, in its final place (the owner's report of 2026-10-29) ----
 
-// Whether every input of the Dock's first layout is final: the settings file was read (edge, size, magnification, pinned
+// Whether every input of the Dock's first layout is final: the settings file was read (edge, size, pinned
 // apps), the apps model is ready (the icons of the pinned apps), and the output that has the Dock is known (with several
 // outputs, the focused one; `start` is startScreen()). Until then the window stays unmapped, so nothing is drawn at a default
 // edge or size and then moved. The settings file is always waited for (its read ends in `loaded` whatever the file is, and is

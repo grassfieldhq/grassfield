@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Accent colour follows grassfield.json live (docs/specs/ui.md "Accent colour"): for each accent the Control Center (its
-# toggles: the glyph of an on toggle on its white disk and the Night Light switch, macOS 27) and the Settings app (the Accent
+# toggles: the glyph of an on toggle on its white disk and the Night Light switch) and the Settings app (the Accent
 # colour row, the Apps tile of the Dock, the sidebar selection) are captured with NO restart of the shell, the config file
 # is only rewritten. NOT a regression scenario: it writes .dev/visual/accent-live/<n>-<accent>.{controlcenter,settings}.<lang>.png
 # and exits 1 when an accent's Control Center does not differ from the first accent's by more than the noise.
 #
 # What is compared (a review of the 500 px threshold, 2026-10-31): only the Control Center panel (the top right of GF-REF
 # under the menu bar), not the whole screen, whose Dock and windows change between the captures; and against the noise,
-# measured by capturing the first accent again at the end; every capture is repeated until the panel has settled. Since the macOS 27 Control Center the accent is a small area: the
+# measured by capturing the first accent again at the end; every capture is repeated until the panel has settled. In Quick Settings the accent is a small area: the
 # glyphs of the on toggles (Wi-Fi and Bluetooth with the visual fixtures) and the Night Light switch, some 100 to 200 pixels
 # between two accents, under the old whole-screen 500 px threshold. An accent passes when its panel differs from the first
 # accent's by at least ACCENT_MIN_PX (60) pixels and by more than three times the noise, once the panel has settled.

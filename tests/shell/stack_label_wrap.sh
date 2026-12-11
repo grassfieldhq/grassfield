@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Capture defect 8: the label of a Dock stack's Grid cell (shell/overlay/StackPopup.qml) wraps at word boundaries and is truncated
-# in the middle, as macOS does, never split inside a word. tests/unit/tst_stacklabel.qml proves the behaviour of those Text
+# in the middle, never split inside a word. tests/unit/tst_stacklabel.qml proves the behaviour of those Text
 # properties; this check holds the real label to them: the Text of the Grid cell under the file name must carry wrapMode
 # Text.WordWrap, elide Text.ElideMiddle and maximumLineCount 2, and no Text.WrapAnywhere may come back in the file.
 set -uo pipefail

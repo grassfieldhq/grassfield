@@ -8,7 +8,7 @@ import qs.platform
 import "KeyWindowFile.js" as KeyWindowFile
 import "PopupKinds.js" as PopupKinds
 
-// The window the Grassfield apps draw as key (ADR-0039 step 17; the integrator's macOS decision on #88): the focused window,
+// The window the Grassfield apps draw as key (ADR-0039 step 17; the integrator's decision on #88): the focused window,
 // and, while a shell menu or the Control Center holds the keyboard, the window that was key when it opened. Hyprland withdraws
 // that window's activation meanwhile (Qt follows it), so the apps read this instead: the shell writes the client of that window
 // to a runtime file (KeyWindowFile.js has the format, the location and the rule; apps/keywindow.h reads it). Only another

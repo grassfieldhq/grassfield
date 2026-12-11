@@ -105,8 +105,42 @@ Measured on `design-tokens.json` merged into main `ffab149`: **181 chromatic col
 
 ## 3. Space, size and density
 
-**Spacing primitives**: 4 · 8 · 12 · 16 (`spacing.xs` to `spacing.lg`), plus 24 and 32 to be added in lot 1 as `spacing.xl`
-and `spacing.xxl`. Component tokens refer to primitives.
+**Spacing primitives**: 4 · 8 · 12 · 16 · 24 · 32 (`spacing.xs`, `sm`, `md`, `lg`, `xl`, `xxl`), marked `density`. Component
+tokens refer to primitives.
+
+**Scales are referred to, never copied** (R-5.1.3; UI audit of 2026-12-09, T3). Spacing (above), opacity (3.1), corners
+(section 6), text sizes and line heights (section 5) are defined once, as primitives. A component token whose value is a step
+says so with `"ref"` in `tokens.json`; `Tokens.qml` binds it to the step, and the token follows the step's `density` or
+`textScale` mark. A token on a step whose surface does not yet follow Density or Text Size refers to it with `"fixed": true`:
+it keeps the step's number without the scaling, and the reference still names the step (Density and Text Size reach those
+surfaces with their own checks, R-5.4.2 and R-8.1). A value between two steps that a step would visibly move (a sum along a
+row, an alignment, a gap of 10 between 8 and 12) stays, and its source says why. `tests/ci/token_primitives.py` (in
+`just check-literals`) fails on a token of a scale's kind (told by its name: gap, padding, inset, margin, spacing, radius,
+opacity, alpha, a text size, a line height) that equals a step without a reference; the coincidences are listed with their
+reason in `tests/ci/token-primitives-allowlist.txt`.
+
+### 3.1 Opacity scale
+
+One ladder for every opacity drawn in the interface (the UI audit of 2026-12-09 counted 56 distinct values): `opacity.o05`
+0.05 · `o10` 0.1 · `o14` 0.14 · `o20` 0.2 · `o25` 0.25 · `o30` 0.3 · `o35` 0.35 · `o40` 0.4 · `o50` 0.5 · `o60` 0.6 ·
+`o70` 0.7 · `o85` 0.85. By role:
+
+| Step | Role |
+|---|---|
+| 0.05 | the faintest wash: a table's stripe, a band behind a group, a field's fill in the dark appearance |
+| 0.1 | a quiet rim or fill: a capsule's or a tile's hairline, a dark tile's fill |
+| 0.14 | the material's fill and rim on the Mist (`material.fillOpacity`, `borderOpacity`) |
+| 0.2 | a pressed or marked plate: a rubber band, a selection plate, a toolbar divider |
+| 0.25 | the neutral selection of an item on the Mist (`material.selectionOpacity`) |
+| 0.3 · 0.35 | a scroll bar's thumb, a separator; a selection over the wallpaper or a picture |
+| 0.4 | an item that is not ready: a launching app, a progress track |
+| 0.5 | half: a dragged item, a disabled knob, a scrim |
+| 0.6 · 0.7 | a dim over the wallpaper; a strong fill that still lets the surface through |
+| 0.85 | nearly opaque: a glyph or a title just under the text colour |
+
+0 and 1 (none, whole) are not steps. The Highland Mist's own levels and classes (section 4) and the contrast-tuned opacities
+of text (a secondary ink measured for A2) keep their values; an opacity between two steps stays where moving it would change
+a measured contrast or the look.
 
 **Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
 marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Hit targets
@@ -150,7 +184,7 @@ The grain is **fixed to the screen**: it never moves with content, never animate
 
 | Class | Light | Dark |
 |---|---|---|
-| Menu bar | 0.66 | 0.62 |
+| Menu bar (its band, when shown: 12.5) | 0.66 | 0.62 |
 | Dock (shelf, veil) | 0.60 | 0.58 |
 | Sidebar | 0.72 | 0.74 |
 | Panel, sheet, popover, Quick Settings | 0.80 | 0.80 |
@@ -181,7 +215,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 | Role | Family | Size / weight | Use |
 |---|---|---|---|
 | Heading large | Fraunces | 44 / 500 | First run, About, Store hero |
-| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store, Quoi de neuf) |
+| Heading | Fraunces | 34 / 500 | Page titles (Settings panes, Store) |
 | Heading small | Fraunces | 26 / 500 | Section titles of large pages |
 | Clock | Fraunces | 96 / 400, fixed-width digits | Lock screen, first run |
 | Title | Inter | 15 / 600 | Window titles |
@@ -193,6 +227,9 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 - Tokens: `typography.headingFamily` ("Fraunces"), `headingWeight` 500, `headingSoft` 50, `headingWonk` 0,
   `headingLarge` 44, `heading` 34, `headingSmall` 26, `clockSize` 96, `clockWeight` 400, `headlineSize` 13,
   `calloutSize` 12. Inter keeps its tokens and its dynamic tracking; Inter Display from 20 px where no heading applies.
+- Line heights (the distance between two lines of one size): `typography.captionLineHeight` 14 (Caption),
+  `calloutLineHeight` 15 (Callout), `bodyLineHeight` 17 (Body). They follow Text Size with their text (`textScale`).
+- Every text size and line height of a component refers to these (section 3, "Scales are referred to, never copied").
 - Fraunces axes: optical size follows the size; weight 500; softness 50; wonky off.
 - **Never** Fraunces in running text, menus, controls, tables or the menu bar.
 - The clock uses fixed-width digits from the component if Fraunces' tabular figures are missing (lot 1 check).
@@ -200,7 +237,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 
 ---
 
-## 6. Radii (macOS 27, owner decision Q-11)
+## 6. Radii (owner decision Q-11)
 
 | Element | Radius | Token |
 |---|---|---|
@@ -214,6 +251,27 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 | Capsule | half its height (13) | `window.capsuleRadius` |
 
 Their `source` cites Q-11, never a measurement. D1a does not check radii.
+
+### 6.1 Roles: every other corner comes from the scale
+
+The scale above is fixed (R-4.5.1). Every other corner takes one of these roles, and its token refers to the scale
+(`"ref"` in `tokens.json`, R-5.1.3), so no component invents a radius (the UI audit of 2026-12-09 counted 44 off-scale
+values: 2, 3, 4, 5, 8, 9, 14, 16, 20, 30, 33, 60…):
+
+| Role | Corner | Primitive | Where |
+|---|---|---|---|
+| Row | 7 | `radius.highlight` | a selected or hovered row: menus, sidebars (Settings, Files, the Store, Preview's pages), Emoji cells, the menu bar's open plate |
+| Nested | outer radius less the inset | `ref` + `minus` | a plate that hugs its container's edge: Search's selected row (18 − 12 = 6), the menu highlight (12 − 5 = 7), a focus ring outside a shape (radius + outline) |
+| Card | 12 | `radius.group` | a box inside a window or a panel: Settings groups, Quick Settings tiles and levels, Store cards, hero, categories, notices and hover plates, the Switcher's selection, Plateaus' ring, the Apps panel's Remove plates |
+| Picture | 10, or 6 under 64 px | `radius.artwork`, `radius.control` | thumbnails, previews, wallpapers, screenshots, cover art; a small picture (appearance thumbnails, a notification's thumbnail, Files' small previews) takes the control corner |
+| Floating | 18 | `radius.panel`, `radius.banner` | a surface that floats over the desktop: panels, popovers, banners, widgets (they share the Feed's column with the banners), the capture's floating thumbnail, the Switcher, the OSD, the capture toolbar, the Search panel |
+| Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' row and header tiles (its sidebar has none), a notification's icon, the Store's generic icon |
+| Full | half the height | `ref` + `times` 0.5 | capsules, pills, discs, bars: the window capsule, the countdown disc, sliders |
+| Small | 3 | `radius.small` (control ÷ 2) | a check box, a selected line of text in a picture, a storage bar's segments |
+| Drawing | its own | none | the shapes inside a glyph or an illustration: view glyphs, the tiling miniature, mini windows, the trackpad and display drawings, appearance thumbnails' tiny menus |
+
+A role is chosen by what the shape is, never by matching another system. A token with a `ref` keeps its `value` (the
+generator checks they agree) and its `source` names the role.
 
 ---
 
@@ -248,10 +306,10 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Overview | The desktops row comes down, windows glide to place one after another (70 ms stagger), the minimized strip rises | ≈ 300 ms, enter curve; follows the fingers | snaps, 100 ms fade |
 | New desktop | The + tile moves aside, the desktop grows 60 → 100 %, its name field opens | 220 ms, panel curve | appears |
 | Switch desktop | Horizontal slide of the whole desktop | 350 ms, standard | 100 ms fade |
-| Panel, sheet, Le Fil | Enters from its edge with a slight overshoot | 650 ms, panel curve | 100 ms fade |
+| Panel, sheet, Le Fil | Enters from its edge with a slight overshoot; leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
-| Menus | Instant; 120 ms fade out | — | same |
-| Hover (Dock, capsule) | Mist veil behind the icon, capsule tints | 120 ms | same, no movement |
+| Menus | Instant; fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | 120 ms, standard | same |
+| Hover (every control, the Dock, the capsule) | The hover fill fades in and out; the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | 120 ms, standard | same, no movement |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
@@ -260,13 +318,36 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 Rules: no motion longer than 650 ms; nothing moves under the pointer during a click; the Mist grain never moves; every row
 has its Reduce Motion form, at most `reducedMax`. No Genie, no bounce, no poof, no magnification, no fan.
 
+**One scale.** Every interface motion lasts one of 0, 100 (`reducedMax`, always a fade), 120 (`fast`: hover, a tint, a menu
+leaving), 220 (`normal`: a fade, a slide of the bar or the Dock, a move), 350 (`slow`: a desktop switch, a carousel's turn,
+the entrance and the exit cover, the shrink) and 650 (`panel`), or one of the named gestures of the table (sprout, fold,
+restore, the Overview's stagger). A module token that times a motion refers to the scale (`"ref": "motion.normal"`). The
+compositor's leaves are on the same scale (`looknfeel.lua`: 1.2, 2.2, 3.5; what is not named moves in `normal` on the
+standard curve). **One vocabulary of curves:** every animation names one of `curveStandard` (moves and fades), `curveEnter`,
+`curveExit`, `curvePanel` or `curveSprout`; never Qt's linear fallback or a named Qt curve (`tests/ci/motion_curves.py`, run
+by `just check-literals`). **Ambient** motions are not interface motion and keep their own pace: a wallpaper or phase
+crossfade, the saver's drift and fade, a video settling, the idle dim (they happen while nobody acts). Under Reduce Motion a
+surface that slides (the menu bar, the Dock) fades where it stands instead, within `reducedMax`.
+
 ---
 
 ## 9. Sound
 
 Grassfield's own palette (`branding/sounds/grassfield/`, `ui/Grassfield/Ui/SoundEffects.js`). Alerts: meadow (default),
 dewdrop, reed, lantern, ember, thistle. Interface events: screen-capture, trash-empty, dock-remove, power-plug,
-volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No Apple sound.
+volume-change, notification. Gestures (sprout, fold, Overview) are silent. Sounds are optional and discreet (R-7.4). No
+Apple sound.
+
+- **One tonal family** (mallet, felt mallet, bell, gliding tone, pluck); no noise burst, no shutter clicks (audit 10.3).
+- **Loudness by class**, the loudest 400 ms of the K-weighted signal (ITU-R BS.1770 momentary): alerts −19 LUFS (within
+  1.5 dB of each other), volume feedback −19 (played at the alert volume), events (capture, Empty Trash, Dock removal,
+  power) −21, notification −23 (the most discreet). Peaks ≤ −3 dBFS. `just check-sounds` checks provenance and targets.
+- A sound never restarts while it plays (`SoundEffects.gapFor`).
+- **Calm** (one mode since Q-42) holds the alert and the notification sound; the answers to the person's own action
+  (capture, Empty Trash, Dock removal, power, volume) stay (Q-28). The notification sound has its switch in Settings › Sound
+  (Q-38); an app allowed during Calm keeps its banner and its sound.
+- **Visual alert** (Q-27): Settings › Accessibility › Alerts, off by default; the active display's edge lights up in
+  Mist with the horizon line on each alert sound, at most three times a second, a fade under Reduce Motion (`osd.alert*`).
 
 ---
 
@@ -282,13 +363,27 @@ volume-change. Gestures (sprout, fold, Overview) are silent. Sounds are optional
   only the weight changed. A weight is read in grid units (stroke width × 24 ÷ the side of the square viewBox): 1.75 is
   1.17 px at 16 px and 1.46 px at 20 px; 2.25 is 1.5 px at 16 px. `tests/ci/icon_strokes.py` checks every set and fails on
   a width off the scale or of the other weight, a stroked shape without a width, or caps or joins that are not round.
+- **Chrome weight**: the capsule's symbols are drawn at 10 px, where the grid's weights would be 0.7 and 0.9 px. They take a
+  weight of their own, 1.4 px (section 12.3), outside the grid's scale and outside `icon_strokes.py` (they are tokens, not SVG).
 - **Glyph colour**: monochrome, `text` or `accent`; tiles carry a white glyph at ≥ 3:1 on both ends of their gradient.
+- **Cursors** (`branding/cursors/`, ADR-0014 amendment 2026-12-10): Grassfield's own set on a 32-unit grid, SVG hyprcursor
+  plus XCursor at `cursor.sizes`. Habits kept (an arrow up-left, a hand on links, an I-beam, a busy sign); forms Grassfield's
+  own. Ink: `cursor.fill` black under a `cursor.outline` white rim (21:1); any pair can be chosen in Settings, warned under
+  `cursor.minContrast` 3:1 and kept. One rim: every shape stroked `cursor.rim` 2.8 in the outline colour under its fill; badge
+  glyphs at 1.6. One arrow: `cursor.arrowPath`, hotspot (5,3), scaled `cursor.badgeArrowScale` 0.86 about its hotspot under a
+  badge; badges on a 5.6 disc at (24.5,24.5) that ends inside the grid. One busy form, the horizon arc, shared with `Spinner`
+  and `ProgressRing`'s waiting state (and the boot screen's throbber, ADR-0042 amendment): track at `cursor.busyTrack` 0.45, a
+  100° arc, one turn in 1100 ms over 18 frames; `wait`
+  is the ring, `progress` the arrow with the ring in its badge. Reduce Motion: the still twin `NAME-still`, the arc at the top,
+  switched live. Third-party apps: dconf locks the packaged theme; the Settings portal serves the live theme and size. Never:
+  fading spokes, a spinning colour disc, a pointer traced from another set.
 
 ---
 
 ## 11. Accessibility
 
-- **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3).
+- **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3,
+  `control.focusGap` 2).
   Keyboard focus only, never after a click. Every surface is keyboard-navigable: Ctrl+F2 menu bar, Ctrl+F3 Dock (Tab moves,
   Return opens, Esc leaves), Overview with arrows.
 - **Contrast**: A2 everywhere (4.5:1 text, 3:1 glyphs and rings), on every Mist level.
@@ -315,12 +410,22 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
 - Drawn by `Grassfield.Ui` for apps and by the plugin for third-party titlebars. The line never animates.
 
 ### 12.3 Capsule (window controls, R-4.1)
-- One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (square). Glyph 12 px,
-  stroke 1.6. Left by default, right as a setting.
+- One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (rounded square). Left by
+  default, right as a setting.
+- **Symbols, one optical size** (UI audit of 2026-12-09, section 8.1): in a 10 px box (`window.capsuleGlyphSize`) the cross spans 7
+  (`window.capsuleCloseSpan`), the bar 8 (`window.capsuleMinimizeSpan`), the square's centre line 7 with a 1.25 corner
+  (`window.capsuleZoomSpan`, `window.capsuleZoomRadius`), all centred, one stroke of 1.4 (`window.capsuleGlyphStroke`, the chrome
+  weight of section 10). A stroke along a row or a column of pixels (the bar, the square's sides) sits on the device grid: a
+  pixel's centre for an odd width in device pixels, a pixel edge for an even one. The same drawing in the apps (`WindowGlyph`)
+  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as SVG
+  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_svg`), GTK's own icons hidden.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
 - **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
   (6.1:1); minimize and zoom take the accent.
-- **Pressed**: 28 %. **Inactive window**: outline only, glyphs at 38 %.
+- **Pressed**: 28 %, and the pressed button's disc darkens by 12 % (`window.capsulePressedShade`). **Inactive window**: outline
+  only, glyphs at 38 %.
+- **Motion**: the tint, the outline and the disc come and go on `motion.fast` (120 ms), a fade of at most `reducedMax` under
+  Reduce Motion.
 - **Zoom**: hover 450 ms or long press opens the tiling menu: halves, quarters, full screen, floating, send to desktop.
 - Keyboard: Super+W, Super+M, Super+Alt+F. Accessible names on each button.
 - Tokens: `window.capsule*`, `window.closeColor`, `window.minimizeColor`, `window.zoomColor`.
@@ -336,13 +441,17 @@ Two forms, chosen live in Settings › Desktop and Dock › Dock form (`dock.for
 - **States**: launching = pale line (40 %) pulsing; minimized-only = pale line (45 %); attention = veil pulsing three times
   then a static plate; badges (counter) top right; progress bar under the icon.
 - **Folders**: open in a Mist panel, grid or list. No fan, no pile.
-- **Never**: magnification (not even as an option; `dock.magnificationMax` 1.0 until removed), bounce, poof, dot.
+- **Never**: magnification (not even as an option; no scale, no module, no token), bounce, poof, dot.
 - Position bottom (default), left or right; autohide; one Dock that follows the active display; desktop-aware filtering.
 
 ### 12.5 Menu bar
-24 px, Mist bar class, adapts to the wallpaper. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
-desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid, the clock. Compact mode follows
-density.
+24 px, transparent by default (owner decision of 2026-12-09, cahier Q-19): text and glyphs take the tone of the wallpaper
+strip under the bar. The band, when one is needed, is the Mist bar class and adapts to the wallpaper: the "Show menu bar
+background" setting, a strip over which neither text tone reaches 4.5:1, a full-screen window, Reduce Transparency (Opaque)
+and Increase Contrast. Left: the Grassfield mark, the app name (bold), its menus. Right: the named
+desktop (Inter 13, a small desktop glyph), status glyphs redrawn on the symbol grid at one size (no glyph scaled beside the
+others), the clock. The open item's plate has the menus' highlight radius (7) and one margin, `menubar.highlightPad`, for
+every item. Compact mode follows density.
 
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
@@ -353,32 +462,98 @@ Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 
 Switch, segmented control, slider, checkbox and radio keep their components (`ui/Grassfield/Ui/`) with the new colours.
 Focus ring as section 11.
 
+**Close and dismiss** (R-4.9.2, R-5.4.3): one symbol, `CloseGlyph`, the capsule's cross (section 12.3) at
+`control.closeSpan` (7: banners, cards, the Feed, tabs, a toolbar's Close) or `control.closeSpanField`
+(6: inside a field, a chip or a small filled disc), stroke `window.capsuleGlyphStroke`, round caps. A `ToolButton` with
+`iconName: "close-glyph"` draws it. No filled disc with a knocked-out cross, no octagon. The click target is at least
+`density.minHit` around it, even when the disc drawn is smaller.
+
 ### 12.8 Fields and search
-Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: radius 26. Search panel: width 520, Mist
-overlay class, group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
+Fields: `fieldFill`, radius 6, placeholder `fieldPlaceholder`. Search field: one component, `SearchField` (a flat field
+`toolbar.searchHeight` 26 tall, its glyph, its clear button), in the windows' sidebars and toolbars, the Apps panel and
+Search. Search panel (UI audit of 2026-12-09, 5.7; owner decision Q-35): width 520, Mist overlay class, the Apps panel's
+floating corner (18) and place, the field as its first row (not a separate field above it), results in the type scale (title
+13, line 12, rows of 48), group headers in Inter 13/600 (Fraunces is not used in Search; it is a list).
 
 ### 12.9 Sidebars and toolbars
 Sidebar edge to edge, `sidebarFill` with the sidebar class; section headers Inter 11/600 uppercase tracking +0.06 em;
-selection in `accent` (active) or `inactiveSelection`. Toolbars: unified with the titlebar, 52 px, capsule groups.
+selection in `accent` (active) or `inactiveSelection`. A sidebar row's symbol is monochrome on the Mist, on no tile, in the window's
+secondary ink (the selection's text colour on the accent), one symbol per meaning (UI audit 2026-12-09, 5.10). Toolbars: unified
+with the titlebar, 52 px, capsule groups.
+
+**The toolbar's one grammar** (UI audit 2026-12-09, 8.2). Every app's toolbar is built from the same three pieces, so the
+window capsule's form carries across the whole bar:
+
+| Piece | Anatomy | Tokens |
+|---|---|---|
+| Group (`ToolbarGroup`) | A flat capsule as tall as the window capsule (26), white at `toolbar.capsuleFillOpacity` (light) or `capsuleFillOpacityDark`, a hairline of the text colour at `capsuleRimOpacity`, no shadow; Increase Contrast draws the control outline. No padding of its own. | `toolbar.capsule` (ref `window.capsuleHeight`) |
+| Group button | 32 × 26; its hover, pressed and selected plate is a 28 × 22 pill nested 2 inside the group on every side (concentric, as the window capsule's 22 px buttons in theirs). Glyphs at the tool size. | `toolbar.groupButtonWidth`, `groupButton`, `buttonInset` (ref `window.capsulePadding`) |
+| Divider | A hairline 14 tall between two neighbouring buttons that are shown, never beside a selected one (its pill parts them). | `toolbar.dividerHeight`, `dividerOpacity` |
+
+- A single action is a single-button group (32 × 26), not a bare glyph. The closed search is one too; it opens into the
+  shared field, 26 tall (`toolbar.searchHeight`, ref `toolbar.capsule`). A choice (Files' views, Screenshot's tools, the
+  capture toolbar's Picture | Video and its areas) is a
+  group of radio buttons whose selected one shows its plate.
+- The title is the window title size at the title weight (`window.titleSize`, 15/600), on one line; a subtitle under it is
+  Callout (12) in the window's secondary colour.
+- Retired: the 36 px lifted capsule and its shadow (`toolbar.shadow*`), 34 px group buttons, the 28 px field and segmented
+  control beside 26 px groups, Files' bare Share, Tags and Action glyphs, three private back and forward capsules, Files'
+  own view-switcher geometry (`files.viewSegmentWidth`, `viewGroupPadding`, `viewPill*`, `viewSeparator*`).
 
 ### 12.10 Sheets, alerts, popovers
 Sheets drop from the toolbar, radius 16.7, Mist panel class. Alerts: radius 26, Fraunces never; title Inter 13/600; buttons
-full width. Popovers: radius 18, a tail of 19 × 13.
+full width. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
+destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
+conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
+
+**The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
+two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
+`popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
+hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
+layout menu are menus of the menu class.
+
+**One form for every system prompt** (UI audit of 2026-12-09, section 10.5; ADR-0035 9-18 and 5a-4 amended). The polkit sheet,
+the secret sheets and their notices, the safe-mode alert and the portal's permission alerts draw Grassfield.Ui's `AlertFrame`:
+`panel.alertWidth` 260, `radius.alert`, the panel Mist with the alert elevation, the symbol in a 64 frame at the top left, the
+bold title and the text left-aligned `panel.alertTextInset` from the edges, a little above the middle (`panel.dialogRaise`), the
+alert's entrance (section 8). Its buttons are `AlertButtons`: capsules of one width filling the row, stacked at the row's width
+with the default on top when the widest does not fit in its share (long labels, French, text size 1.3), in the order given
+where none is the default. Identifiers (a polkit action, a program's path, the service that asked) are never on the alert
+itself: a plain sentence says who asks, `AlertDetails` ("Details", closed, reached with Tab) holds the identifiers. An
+application window's alert keeps the window opaque (`paper`: the Mist without blur over its paper). What tells the security
+process's prompts apart is their content, never their frame: the authorization sheet alone shows the lock and the title
+"Authentication required"; every system prompt dims the whole screen from the overlay layer, which no app window can. Their
+fields are one style (`FieldFrame` under `TextField` and `PasswordField`) and one height, `panel.alertFieldHeight` (the
+capsules' 28). A refused password reads "Incorrect password. Try again." everywhere (lock, login, authorization).
 
 ### 12.11 Notifications and Le Fil
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
-from the right edge; groups by app; Silence and Calm toggles at its top. Calm has one mode, Quiet: its switch is on the
-head (a Mist plate with "The Feed" in Fraunces and Clear All); a collapsed group shows its newest card and "N more".
+from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
+schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
+All); a collapsed group shows its newest card and "N more". The OSD
+is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
+name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
 
 ### 12.12 Quick Settings
-Cells of 63, gap 13, Mist panel class; tile radius 30, slider radius 20; details open in place. One panel (radius 18)
+Cells of 63, gap 13, Mist panel class; tiles and the levels are cards (radius 12, section 6.1); details open in place. One panel (radius 18)
 with the tiles on it as its near plane; the toggle disk is concentric with the tile's rounded end; an on tile takes the
 accent tint and outline, its state also in words. It comes in from the right edge on `motion.panel` (650 ms).
 
 ### 12.13 Overview (layout kept, owner decision of 2026-12-01)
 A row of **named desktops** at the top (rename in place, + to add), windows of the current desktop below with their app
 label, and the **minimized strip** under a divider (O7: 144 × 90 thumbnails, gap 16, up to 10). Mist overlay class. What
-makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8.
+makes it Grassfield's: names, the Mist, the horizon-line selection ring, the staggered motion of section 8. The Switcher wears
+the same ring round the chosen app, its name under the row in Inter 13/600 (UI audit 5.8; owner decision Q-35).
+
+**The selection ring** is Grassfield.Ui's `SelectionRing`, one component for every chosen item a keyboard moves through (the
+Overview's desktops, their names, windows and minimized strip, the Switcher's app, Search's selected row, the share picker's
+tile): `selection.ringWidth` 3 (the focus ring's width) in `colors.accentLine` where it holds `control.focusRingMinContrast`
+on the surface under it, else the text colour; outside the item by `selection.ringGap` 1, concentric with its corner, so the
+item keeps its size; or `inside`, on a row's own edge, so it never covers a neighbour. `DropRing` (12.19) is the same ring
+for a drop target, `FocusRing` (section 11) the keyboard focus. No surface draws a ring by hand: `tests/ci/rings.py` (in
+`just check-literals`) fails on a `border.width` taken from a ring width outside the three components (the security process
+and the login screens excepted, R12).
 
 ### 12.14 Plateaux
 Window groups staged on tiers in depth (not a strip of thumbnails on the left). The current group in front, others behind
@@ -386,7 +561,8 @@ on lower tiers, each with its name.
 
 ### 12.15 Apps panel
 A Mist overlay with the search field inside the panel (not a separate capsule above it), Fraunces heading "Apps", grid of
-tiles.
+tiles. The delete mode is static (UI audit 5.7; owner decision Q-35): no icon moves; an app the Store may remove stands on a
+plate of Mist (the panel class, the card corner) with its Remove button.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
@@ -401,18 +577,49 @@ face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent rin
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,
 Tab away, a click elsewhere, typing or the window's end disarm it; the new word fades in (`motion.fast`, at most
-`reducedMax`). Any click focuses the field, as on the lock. What the lock or the login screen does with the password stays
-with each (PAM in shell/security, greetd in packaging/greetd).
+`reducedMax`). Any click focuses the field, as on the lock. With two or more person accounts (owner decision Q-31) the
+account column starts as the account picker: one tile per account, `AccountPicture` over the name (the full name, else the
+login name) in the lock face's white, `lock.accountTileWidth` wide, wrapping within the screen; the arrows move, Return or
+Space chooses, the tile with the keyboard wears the lock face's white ring; Escape on the empty field or the foot's
+Change User goes back to it. What the lock or the login screen does with the password stays with each (PAM in
+shell/security, greetd in packaging/greetd).
 
 ### 12.17 First run and Quoi de neuf
 First run belongs to the ISO (ADR-0045); the seven-step board is the reference for that work. Quoi de neuf shows the signed
-notes of `grassfield-notes.json` (ADR-0033) after an update: Fraunces heading, version, three highlights, "Continuer".
+notes of `grassfield-notes.json` (ADR-0033) after an update as a simple alert, in the one alert form of 12.10 (UI audit
+2026-12-09, 5.8: `AlertFrame` and `AlertButtons`): the Grassfield symbol, the bold title (never Fraunces), the version, three
+highlights after a short horizon line, "Continuer"; it enters as an alert (from 96 %), not as a sprout.
 
 ### 12.18 Desktop
 Icons with labels in `text` on a light wallpaper (and white on a dark one, chosen by the wallpaper luminance), selection
 plate in accent at 20 %. Widgets in the Mist panel class, sizes S / M / L. Third-party widgets are not in v1.
 
 ---
+
+### 12.19 Drop target
+One look for every drop target (Files' rows, icons, columns, sidebar and path bar, the Dock, the Overview's desktops,
+Plateaus, the desktop): `DropRing`, the selection ring outside the target's shape (`drop.ringWidth`, `drop.ringGap`, ref
+`selection.ringWidth` and `selection.ringGap`: the `SelectionRing` of 12.13), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
+Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
+its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
+never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
+opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it). (UI audit 10.6.)
+
+### 12.20 States
+`StateMessage` (Grassfield.Ui) is the one form for empty, loading, failed, missing-service and offline views: an optional
+symbol at 24 px, or the `Spinner` while busy; one sentence at body size in the surface's secondary colour, with an optional
+callout detail; one optional action, and after a failure Show Details for the system's own text. Centred in a column of at
+most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
+known length is a progress bar. Never Fraunces, never colour alone. A missing service: the shell hides the control and
+Settings explains (`docs/specs/ui.md`, States). A failed action in the shell is said in the Feed (`Failures`). (UI audit 10.6.)
+
+### 12.21 Section header
+`SectionHeader` (Grassfield.Ui) is the one caption of a group of rows (UI audit of 2026-12-09, 8.4: one section anatomy):
+the title in the Headline role, Inter 13/600 in the text colour, in sentence case, with an optional description under it in
+Callout (12) in the surface's secondary colour, wrapping on the callout line height; both start at the labels' inset of the
+group below (`inset`). A long title wraps like its description (French, Text Size); the header ends with its gap to the group
+(`spacing.sm`), and its baseline is the title's first. Never Fraunces, never bold 700, never capitals, never a header card that
+repeats the page's title. It is a heading for assistive technologies. The sidebar's own section headers (12.9) are the sidebar's, not this caption.
 
 ## 13. Words
 
@@ -425,8 +632,7 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Force Quit (menu / button) | Arrêter une app… / Arrêter | Stop an App… / Stop |
 | About This Mac | À propos de Grassfield | About Grassfield |
 | Notification Centre | Le Fil | The Feed |
-| Do Not Disturb | Silence | Quiet |
-| Focus | Calme | Calm |
+| Do Not Disturb, Focus (one mode, Q-42) | Calme | Calm |
 | Keychain | Coffre | Vault |
 | Activity Monitor | Activité | Activity |
 | Preview | Visionneuse | Viewer |
@@ -443,6 +649,15 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Spotlight | Recherche | Search |
 | Traffic lights | Capsule | Capsule |
 | Liquid Glass | Brume | Mist |
+| Screenshot (the app) | Capture | Capture |
+| Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
+| Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
+
+**States and casing.** States are in sentence case. A noun phrase, or a state line among controls (a list or menu row, a
+tile), takes no full stop ("No results", "Wi-Fi is off"). Prose (a view's message, a note, a notice, a detail line, a
+footnote) is full sentences that each end with a full stop ("This folder is empty.", "This computer is offline."). Use …
+for work under way, and the typographic ’ “ ” (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
+is offline". A visible string never names a daemon, a protocol or a command.
 
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
 Window, Help, Favourites, Tags) stay.
@@ -534,9 +749,9 @@ Lot 3 (2026-12-02):
   `dock.stackPile*` (5), `color.dark.indicator` and `color.light.indicator` (the running dot's), and
   `settings.dockMagnificationX`, `dockMagnificationSmallAt`, `dockMagnificationSmall`. `dock.magnification` and
   `dock.magnificationEnabled` are retired settings (schema `x-grassfield.retired`: a file written before still loads).
-  `dock.magnificationMax` (1) stays until `Magnify.js`'s plain layout helpers move to `Geometry.js` with the magnification
-  tokens they still read (`dock.magnificationRadius`, `Tau`, `MaxDt`); `dock.tintAlpha*` stay the icon tone's model of a
-  near-clear surface until lot 4 retires the glass.
+  `dock.magnificationMax`, `dock.magnificationRadius`, `Tau`, `MaxDt`, `dock.iconOversample` and `dock.fitSlack` went with
+  `Magnify.js` (2026-12-10: its plain layout helpers `centersFor` and `totalWidth` moved to `Geometry.js`; see §14);
+  `dock.tintAlpha*` stay the icon tone's model of a near-clear surface until lot 4 retires the glass.
 - Tests that pinned what went, updated in this lot: `tst_dockattention` (`test_pulsesAreBounded` replaces the hops' test),
   `tst_dockdesktopfinish` (no `poofAnim`), `tst_dockgeometry` (the line replaces `Geometry.dotOrigin`), `tst_dockmodel`
   (`launchingKeys`), `tst_bartone` (the dot's contrast and pure tones go with it; the indicators' gate is in
@@ -669,8 +884,9 @@ Lot 6 (2026-12-02):
   `contrast-roles.json`, the provenance ratchet (1130).
 - **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
-  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (never built:
-  needs the greeter's D-Bus and an ADR); the SDDM greeter and the screen saver keep the old scrim and Inter clock; the
+  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (the login screen
+  has its account picker since 2026-12-10, Q-31; the lock still has none); the screen saver keeps the old scrim and Inter
+  clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
   Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
   `grassfield-store-run` say "Software Update" (R12 review), past release notes keep their words, and some specs'
@@ -695,6 +911,301 @@ Review of lots 2 to 7 (2026-12-03), fixed with them:
   went, it lagged a frame behind a moving surface and its grain swam).
 - The A2 suite's justification for the 3:1 glyph floor cites WCAG 1.4.11 and section 12.3, not another system.
 
+UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
+- The Dock's lines take their ink over the luminance span of the strip they are drawn on (`Indicators.inkOver`, `lineStrip`),
+  the separator over the shelf's: on the default artwork the horizon line had been Forêt over a dark band, 1.05:1.
+- The capsule's symbols share one optical size (section 12.3, the chrome weight of section 10): `window.capsuleGlyphSize` 12 → 10,
+  `window.capsuleGlyphStroke` 1.6 → 1.4, new `window.capsuleCloseSpan`, `MinimizeSpan`, `ZoomSpan`, `ZoomRadius` and
+  `window.capsulePressedShade`; the tint and the disc fade on `motion.fast`. Updated with them: `tst_windowcontrols` (metrics, the
+  fade, the press, the symbols on the device grid), `compositor/tests/TitlebarLayoutTest.cpp` (`GlyphSize`, `GlyphMask` with the
+  crisp bar at scale 1, `CapsuleLook.APressShowsOnTheButton`). Not verified on a Hyprland session: the plugin's titlebar on a
+  real window at 1.25 (rendered from `core/TitlebarLayout` only).
+- Menus are instant and leave in 120 ms (section 8): Hyprland no longer fades the shell's layers in (`layersIn`, `fadeLayersIn`
+  off: each surface runs its own entrance, and the menus faded in while panels had two entrances) and fades them out in
+  `motion.fast` on the exit curve, at most `reducedMax` under Reduce Motion (`Minimized.js` motionLeaves, `tst_minimized`).
+  Not verified on a Hyprland session. (Superseded for the overlay by the lot D follow-up below: the shell fades its menus and the
+  compositor no longer fades `grassfield-overlay`.)
+- Headings in Fraunces where R-5.3.2 puts them (section 5). Settings' panes show their title as a `Heading` (page role) and the
+  toolbar shows it only once the heading has scrolled away; the header cards no longer repeat it (`SettingsPage.groupsTop`;
+  `tst_settingsmain`, `tst_settingsnotifications`, `tst_settingswallpaper`, `tst_settingssystem` updated). The Store's page
+  titles take the page role at `store.pageHeadingTop` (the height of Settings' headings), its section titles and hero titles
+  the small role; retired: `store.pageTitleSize`, `store.pageTitleInset`, `store.pageTitleBaseline` (Inter 35/700 measured on
+  another store), `store.heroTitleSize`, `store.heroTitleWeight`, `store.shelfTitleSize` (the shelves' titles take the small role too). About Grassfield is Grassfield first (ADR-0040 amendment
+  2026-12-09): the artwork band, the mark and "Grassfield" at the large role, the version, then the facts; retired:
+  `settings.aboutWindowPictureWidth`, `settings.aboutWindowPictureHeight`, `settings.aboutWindowNameSize`; new
+  `settings.aboutWindowArtHeight`, `settings.aboutWindowMarkSize` 14 → 30 (`tst_settingsabout` updated: no Software line, the
+  Computer line, `test_grassfieldFirst`). The clock widget and the screen saver draw their time with `ClockText` (Fraunces,
+  digits in cells of one width), which gains `pixelSize` and `fitWidth`; retired: `saver.clockWeight`.
+- One close symbol (section 12.7; audit section 8.3): `CloseGlyph` with `control.closeSpan` and `control.closeSpanField` in the
+  Feed, banners, cards, the Apps delete badge (gone since the still delete mode, below), the search fields, Files' tabs, chips, Go to Folder and copy progress, the
+  capture toolbar and card, and Activity's Stop; the close targets reach `density.minHit`. Retired: `xmark-circle-fill.svg`,
+  `xmark-octagon.svg`, `notification.closeGlyphInset`, `launcher.deleteBadgeGlyphScale`, `capture.toolbarCloseIconSize`
+  (`tst_closeglyph`). Files' tab close button keeps its 16 px disc and target (a 24 px disc does not fit the 28 px tab).
+- No blank slot for an app without an icon: `TintedIcon.fallback` "app" draws a Sauge tile with the app's initial in the brand
+  ink (Dock, Apps, Search; new `iconMode.fallbackInitialScale`; `tst_iconfallback`). Appearance has its own symbol,
+  `appearance` (a sun on the horizon line), in Quick Settings, its Auto choice and Settings' sidebar: the moon stays Quiet's.
+- The menu bar's forms (section 12.5; audit 5.1): Quick Settings' glyph redrawn (a tile, a lit tile, a slider: no longer two
+  switches); the Wi-Fi as stroked arcs and the speaker redrawn to fill the grid, so `menubar.wifiIconScale` (1.3) and
+  `menubar.volumeIconScale` (1.25) are retired; the open item's plate takes the menus' radius and `menubar.highlightPad` (8)
+  replaces `menubar.highlightOutset` (`tst_visualaudit` updated, `tst_menubarforms`).
+- Quick Settings' finish (section 12.12; audit 5.4): the levels keep one leading and one trailing column so their tracks start
+  and end on one vertical; the Now Playing strip shows only while something plays or a track is paused; the tiles' names and
+  the disks answer the pointer with the shared hover in `motion.fast`; the Appearance tile is a button (role Button), not a
+  switch; `quicksettings.edgeMargin` 14 → 16 and `quicksettings.topGap` 13 → 16, the Feed's inset (`tst_quicksettings`).
+- Corners by role (section 6.1; lot B, R-5.1.3): `tokens.json` gains references (`"ref"`, `"minus"`, `"times"`, checked by
+  `gen-tokens.py`, bound in `Tokens.qml`) and the primitives `radius.highlight` 7, `radius.small` 3 and `radius.tileRatio`
+  0.225; every radius token takes a role. Changed values: Quick Settings tiles 30 and levels 20 → 12; the Switcher's panel 60
+  and selection 33 → 18 and 12; widgets 26 → 18; the capture thumbnail 16 → 18; Search's row 18 → 14 (nested); sidebar rows
+  8 or 9 → 7 (Settings, Files, the Store, Preview's pages 9); Emoji cells 8 → 7; Store cards 14, notices and hover plates 10
+  → 12; pictures 3, 4, 5, 8 or 16 → 6 or 10; sheet buttons 7 → 6; check boxes 4 → 3; Settings' tiles take 0.225 of their
+  edge (they took 0.25). `tst_radiusroles` asserts the roles. `radius.dialog` 14 retired (UI audit 10.5): every system prompt draws
+  `AlertFrame` at `radius.alert`, R12 review pending. Not changed: the drawings' own corners.
+- One motion scale (section 8; audit T5): 47 animations that fell back to Qt's linear curve and three named Qt curves take
+  the standard curve, held by `tests/ci/motion_curves.py`; `menubar.hideDuration` 250 and `revealDuration` 200,
+  `dock.hideDuration` 300 and `revealDuration` 240, `widget.dimMs` 300 → `motion.normal`; `session.revealMs` 250,
+  `session.exitFadeMs` 400 and `store.carouselMoveMs` 250 → `motion.slow`; the compositor's global 300 → 220, border 200 →
+  120, window moves and zoom 300 → 220 on the standard curve, desktops 400 on the decelerating curve → 350 on the standard
+  curve, the scratchpad 300 → 220; the shrink's literal 300 → `motion.slow` (`kMotionSlow`); Shift's slow motion works in a
+  development run only. Under Reduce Motion the menu bar fades instead of cutting (`tst_entrance`, `MinimizeTest` updated).
+  Not changed: the lock and login motions (R12) and the ambient ones.
+- The shell's centred dialogs (About, Force Quit, confirmations) enter as alerts: from `motion.alertFrom` (96 %, new) with a
+  fade, in `motion.normal` on the enter curve (`Overlay.qml`); Button's and ToolButton's hover fill fades in and out in
+  `motion.fast`, a press shows at once.
+- The Store in Grassfield's forms (audit 5.12): its button is the push button (`radius.control`, `control.buttonHeight`, the
+  title weight) and says "Install" (the grey capsule and "Get" were another store's); Installed is a sidebar row (no account
+  row); the carousels show their pages as the line indicator (`CarouselPager`, new `store.pagerLine`, `pagerShown`,
+  `pagerThickness`), with no card peeking and no round arrows; eyebrows in sentence case; story cards' art on an icon tile,
+  not a disc. Retired: `store.account*`, `store.carouselArrow*` and `CarouselArrow.qml`.
+- One toolbar grammar (section 12.9; audit 8.2): `ToolbarGroup` moves into `Grassfield.Ui` (Preview's and Screenshot's
+  copies removed) and draws the flat 26 px capsule, the nested plates and the dividers; Files, Settings, the Store,
+  Preview, Screenshot and Activity build every toolbar group from it (`tst_toolbargroup`, new). Window titles in Preview,
+  Screenshot and Activity at 15/600 with a Callout subtitle. `toolbar.capsule` 36 → 26, `groupButton` 34 → 26 (new
+  `groupButtonWidth` 32, `buttonInset` 2), `searchHeight` 28 → 26, `dividerHeight` 20 → 14; `toolbar.shadow*` and Files'
+  view-switcher tokens retired. The tests that pinned 36, 34, 28 and the bare glyphs (`tst_previewtoolbar`,
+  `tst_visualaudit`, `tst_filesfinish`, `tst_previewviewer`, `tst_toolbarsearch`) now assert the grammar.
+- Memos' chrome (audit 5.13; ADR-0051 amendment 2026-12-09): the 32-pt titlebar row with the capsule and the horizon line
+  replaces the 18-pt strip and its square boxes (`memos.stripHeight` ref `window.titlebarHeight`; `memos.boxSize`,
+  `boxInset`, `collapsedTextSize` and `MemoBox.qml` retired; `windowMinHeight` 72 → 80); Translucent on the paper alone,
+  opaque under Reduce Transparency; Delete and Quit Anyway destructive with full-width buttons (`tst_memos` updated).
+- Long text and plurals (audit 10.2, 10.6): the menu bar's hidden menus go in one "More menus" title in the keyboard cycle
+  (`tst_menubaroverflow`, new); the battery glyph is filled to its level with distinct low and critical shapes, one wording
+  and one duration in `BatteryLogic` (now in Grassfield.Ui; `battery.lowPercent`, `battery.criticalPercent`); about 65 count
+  strings use `%n` plurals with the English singular kept as its own string (`docs/specs/i18n.md`); whole-sentence patterns
+  for the Dock; measured label columns (`files.panelLabelWidth` 96 retired for `files.panelLabelMaxWidth`); SegmentedControl
+  elides with a tooltip; Store, Settings and Capture open no taller than the screen minus `placement.reservedHeight`; French
+  typography (no plain space before `: ; ! ? »`) checked by `check-i18n` part (g), 99 entries corrected.
+- Edge states (audit 10.6): `StateMessage` (new, section 12.20) in the Feed, Quick Settings, the Apps panel, the Weather
+  widget, Settings, Files (`FolderState`), Viewer, Activity and the Store; written failure sentences instead of stderr, KIO,
+  daemon or protocol text (Show Details keeps the raw text); the missing-service rule; silent shell failures said in the Feed
+  (`Failures`, `FailureNotice.js`); typographic apostrophes in every visible string, held by
+  `tests/ci/typographic_apostrophes.py` (allowlist: two R12 files and two files their owners finish). Tests:
+  `tst_statemessage`, `tst_failurenotice` (new) and the surfaces' own.
+- Several displays (audit 10.1; Q-21, Q-22): the active display is the active window's, else the pointer's
+  (`ScreenChoice.active`, `Compositor.activeScreenName`); banners follow it (ADR-0044 amended); desktop widgets keep their
+  display's identity and follow the monitor to another port, an orphan shows on the main display and goes back
+  (`Placements.relink`, `tst_widgets` `test_widgetsFollowTheirDisplay`); a wallpaper is prepared at the output's real scale
+  (`Compositor.outputScale`). `tst_screenchoice` `test_theActiveWindowsOutputWins` (new).
+- Sounds (audit 10.3; Q-27, Q-28, Q-38): one tonal family, a loudness target per class, no stacking; Empty Trash sounds from
+  Files too; the libcanberra bell follows the chosen alert and no longer inherits the freedesktop theme; Quiet and Calm hold
+  the alert and the notification sound; a notification sound and a visual alert, each with its setting. Tests:
+  `tst_soundpalette` (one family, lengths, loudness per class), `tst_visualalert` (new: the flash and three a second at
+  most), `just check-sounds` in check-quick.
+- The screen saver, the Clipboard view, Emoji & Characters and the wallpaper tiles (audit 10.3, 10.4; Q-25, Q-37): banners
+  wait while the saver shows, nothing moves with the displays off, the drift steps on `saver.driftFrameMs`; Clear History…
+  always asks; the clipboard preview never overlaps the panel and has loading and failure states; the emoji field shows its
+  focus ring and each cell is named; the chosen wallpaper wears `colors.accentLine` at 3 px (`settings.wallpaperRingOpacity`
+  retired), a failed thumbnail says so. Tests updated: `tst_settingswallpaper` `test_chosenTileRing`, `tst_emoji`
+  (Emoji & Characters), `tests/shell/search_clipboard`; `search.clipButtonGlyph` 15 → 16; contrast roles for "No Preview".
+- The Dock's magnification module (lot 4 row of the retirement table, audit T7): `shell/dock/Magnify.js` and its scales, smoothing,
+  frame clock and growth are gone; `centersFor` and `totalWidth` moved to `Geometry.js`; shrink to fit is the closed-form
+  `Geometry.fitSize` (`fitSizeMagnified`, `magnifiedShelf`, `widestShelf`, `fitCache` retired); the tile's hit box is the tile
+  (`hitBox`, `grownHitBox`, `grownIconOrigin`, `scaleOrigin` retired; `iconOrigin(edge, indicatorArea)`, `tooltipOrigin` and
+  `depth` lose their magnified arguments). Tokens retired: `dock.magnificationMax`, `magnificationRadius`, `magnificationTau`,
+  `magnificationMaxDt`, `dock.iconOversample` (the Dock decodes like every TintedIcon) and `dock.fitSlack`. Tests updated:
+  `tst_dockgeometry` (`test_theIconStaysInsideItsTile`, `test_centersAndTotalWidth` replace the magnified hit box, the column
+  curve and the magnified fit), `tst_shelluifluidity` (`test_shrinkToFitIsCheap` on `fitSize`), `tst_dockfeel` and
+  `dockfeel_mutants.sh` (auto-hide only), `tst_dockindicators` and `tst_iconmodes` (the retired tokens stay undefined),
+  `tests/shell/dock_forms.sh` (no scale at all), the security scan's remote-import mutant (anchored on `DockModel.js`);
+  `tst_magnify` went with the module (inventory updated).
+- The drop target everywhere (audit 10.6, section 12.19): the Dock's tiles and every Files target (icon, list, column and
+  gallery views, sidebar places, path segments) wear `DropRing`; the Dock's app tile shows the refusal mark for files its app
+  cannot open (the drag kept with no action, so the source gets a cancel). Retired: `dock.dropHighlightOpacity` and the accent
+  borders of Files (`files.dropBorder` stays only as the sidebar's insertion line). The Dock tile's and the Files sidebar's and
+  gallery strip's keyboard focus moved outside, to `FocusRing`. Shift+F10 opens a Dock tile's menu. `tst_dropring`
+  `test_theDockUsesIt` (new case).
+- Cursors and the busy form (audit 10.3, 10.5; ADR-0014 amendment 2026-12-10): `Spinner` draws the horizon arc
+  (`control.spinnerStroke` ref `dock.lineThickness`, `spinnerSweep` and `spinnerTurnMs` ref the progress ring; its `color` is
+  the arc's, the selection colour by default). Retired: `control.spinnerSpokes`, `spinnerSpokeWidth`, `spinnerSpokeLength`,
+  `spinnerTailOpacity`, `spinnerStepMs`. New `cursor` group (grid, fill, outline, rim, arrowPath, badgeArrowScale, busySweep,
+  busyTurnMs, busyFrames, busyTrack, minContrast, sizes), generated into `branding/cursors/tokens.sh`. Tests updated:
+  `tst_reducemotion` (the arc rests instead of the step), `cursors.sh` (sizes, frames and colours from the tokens),
+  `tst_portalvalues` (eleven announced keys with the third-party theming; Reduce Motion also changes cursor-theme),
+  `dconf_profile.sh` (three locks).
+- One alert form for the system prompts (10.5, R12 pending): `AlertFrame`, `AlertButtons`, `AlertDetails`, `FieldFrame`
+  (polkit, the secret sheet, the request-ended notices, safe mode, the portal's permission alert); `panel.alertFieldHeight`,
+  `secret.codeTracking`; `radius.dialog` and `polkit.fieldHeight` retired; one refused-password sentence; jargon behind Details.
+  Tests: `tst_alertframe` (new), `tst_glassclasses` `test_theAlertsShareOneFrame`, `tst_authdialog` 17–19, `lock_palette.py`
+  FieldFrame mutants, `lock_surfaces.sh` (AlertFrame, a fourth `inputEnabled` guard and its Details mutant).
+- Q-35 shell forms (2026-12-10): the switcher's chosen app wears the Overview's horizon ring; the OSD is the first card of
+  the Feed's column with the level as the Dock's line; the capture bar is a Mist plate of `ToolbarGroup`s (kind, then area);
+  the Apps delete mode stands still with one "Remove" button on a Mist plate; Search's field is the first row of its panel
+  (the panel takes the panel corner, 18, R-4.5.1 "panneaux"; the field keeps its capsule, which is what `radius.search` 26
+  gives a field under 52 px). The tests that pinned the copied forms now assert Grassfield's: tst_selectionroles (switcher
+  ring), tst_searchlexicon `test_theFieldIsInThePanel`, tst_visualaudit and tst_tokens (Search rows 48 in 13/12),
+  tst_radiusroles (Search row 18 − 12 = 6), tst_glassclasses (Search: two overlays), tst_capturemodel (kind and area, new
+  words), tst_uninstall (`test_theDeleteModeStandsStill`); new tst_shellforms. Retired tokens: `osd.barHeight`;
+  `capture.toolbarButtonWidth`, `toolbarButtonHeight`, `toolbarButtonSpacing`, `toolbarSeparatorGap`, `toolbarIconSize`;
+  `launcher.jiggleAngle`, `jigglePeriod`, `deleteBadgeSize`; `search.capsule*` (8), `search.panelTop`.
+- Drop targets (continued): one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it; its source no
+  longer cites another system). Notices without a notification server (SS-05): `grassfield-capture` asks `NameHasOwner` and
+  `session.lua` waits with `busctl --auto-start=no`; `tests/shell/capture.sh` (two new checks) and
+  `tests/shell/notify_no_autostart.sh` (two new checks).
+- The print sheet and Choose Application (audit 10.4; Q-32, Q-35): the sheet is Highland Mist with grouped rows in the
+  Settings form, "Same settings as last time" instead of Presets, "Save as PDF…" and "Open in Viewer" instead of the PDF
+  pull-down; Choose Application is one list with Recommended first and "Show all apps"; File › Print… and Super+P in the
+  Viewer and Memos through the print portal (ADR-0072). `files.printPdfMenuWidth` retired; new `files.printRowHeight`,
+  `printRowInset` (refs to the Settings rows) and `printScreenRoom`. `tst_printsheet.qml` updated for the new form;
+  `tst_filesfinish.qml` drops PrintSheet from the window-secondary list (its text on the Mist takes the material's); new
+  `tst_printdocument.cpp`, `FolderChooserApplications.RecommendedFirstThenEveryOne`, `PrintsPicturesPdfsAndTextsOnly`.
+- The focus ring's gap (lot E; section 11): `FocusRing` stands `control.focusGap` 2 px off the shape, then
+  `control.focusOutline` 3 px of ring (it was flush with the shape); the Store sidebar's hand-made ring is a `FocusRing`.
+  Every ring of the shared component moves 2 px out, the lock and login faces' included (R12 review: visual only).
+  `tst_controlsbuttons` `test_oneFocusRingOfTheTokenWidth` asserts the outset; `tst_filesfinish` finds the ring by it;
+  `settings.wallpaperFocusGap` is retired (the wallpaper tile's focus ring takes the shared gap, at the same place as before).
+- Toolbar buttons in the Tab chain (lot E, audit T6; section 16 "every control reachable by keyboard, toolbars included"):
+  `ToolButton` takes `Qt.TabFocus` (Tab reaches it, a click still leaves the focus on the view it acts on); the ring shows on
+  keyboard focus only.
+- Search's selected row (audit 5.7, A2): the neutral fill alone was about 1.14:1; it now wears the one selection ring,
+  `search.selectionRingWidth` (ref `overview.selectionWidth`) of the horizon line's colour, or the text colour where that
+  falls under 3.5:1 on the Mist (`Accent.focusRing`), inside the row so neighbours are never covered. The fill's source no
+  longer cites another system. `tst_selectionroles` `test_theSearchSelectionWearsTheRing` (new case).
+- Settings' forms (audit 5.10; Q-8, Q-35): the sidebar carries no tiles, monochrome symbols in the secondary ink and the
+  `inactiveSelection` role (retired: `settings.sidebarTileRadius`, `sidebarTileInactiveLight`, `sidebarTileInactiveDark`,
+  `sidebarTileRimOpacityDark`, `color.tile.cyan`, `cyanTop`, `black`, `blackTop`, `blackDark`, `blackTopDark`;
+  `settings.sidebarGlyphSize` 14 → 16; the tile family and the sidebar tokens have sources by role). About leads with the
+  brand (retired: `settings.aboutHeaderHeight`, `aboutPictureTop`, `aboutPictureWidth`, `aboutPictureHeight`, `aboutNameSize`,
+  `aboutNameBaseline`; new `settings.aboutArtHeight` ref `aboutWindowArtHeight`, `settings.headingMarkSize` 24; the device
+  picture of Displays in the brand palette). Resolution is a stepped slider (the 15 `settings.displayChoice*` retired). New
+  setting `material.level` (Opaque, Mist, Light Mist; `mist.levelLightScale`); "Mist effects" is "Live previews".
+  `settings.wifiMoreSize` retired, row buttons at `density.minHit`. Tests updated: `tst_settingsmain` (symbols, hub names,
+  pixel snapping, inactive role), `test_contrast_tokens` (sidebar symbols at 3:1; the panel test retired with the tiles),
+  `tst_settingsabout` (`test_generalAboutLeadsWithTheBrand`, `test_detailsInSettingsAsksForGeneralAbout`),
+  `tst_settingsdisplays`, `tst_radiusroles`; `REFERENCE_CITING_MAX` 1023 → 986. The panes' own row tiles still carry the
+  coloured assignment (the SettingsRow lot); the security host does not follow `material.level` yet (hash-pinned, R12).
+- Desktop forms (audit 5.3; Q-35): Weather on the host's Mist with a glyph and a word, high and low in words, the next five
+  slots as a list (Inter Display 44 tabular for the temperature: Fraunces stays the clock's, R-5.3.2); the Calendar marks
+  today with the horizon line; the gallery's size is a `SegmentedControl`; the desktop selection is one plate at 20 % of the
+  accent on the key desktop (`desktopIcon.selectionPlateOpacity`, section 12.18). Tokens retired: `widget.weatherSky*` (6),
+  `weatherTempSize`, `weatherTempWeight`, `widget.sizeButtonWidth`; changed: `weatherHours` 6 → 5, `weatherSymbolSize`
+  18 → 24, `weatherHourSymbolSize` 20 → 16, `widget.radius` ref `radius.panel`. Tests updated: tst_weather (`test_sky` →
+  `test_nightByHour`), tst_widgets (`test_widgetForms`), tst_dockdesktopfinish, contrast roles (Weather and Calendar sites,
+  `weather-sky` removed).
+- Activity (audit T7, 5.13; Q-41): the five annex windows (CPU Usage, CPU History, GPU History, Performance, App History)
+  are three views of the main window, Processes, Performance and App History, chosen by a `ToolbarGroup` of radio buttons
+  (12.9), the View menu or Ctrl+1 to Ctrl+6; their content is kept (Q-24); a view not shown is not built; the summary is
+  a band under the toolbar, graph first. New symbol `chart-line`. Tokens retired: `activity.performanceWidth`,
+  `performanceHeight`, `performanceMinWidth`, `performanceMinHeight`, `appHistoryWidth`, `appHistoryHeight`,
+  `appHistoryMinWidth`, `appHistoryMinHeight`, `cpuUsageBarHeight`, `cpuUsageSegments`, `cpuUsageMinWidth`,
+  `cpuHistoryWidth`, `cpuHistoryHeight`, `gpuHistoryWidth`, `gpuHistoryHeight`; changed: `activity.graphWidth` 200 → 240,
+  `activity.windowMinWidth` 640 → 720 (an estimate, not measured). Tests: tst_activitymain (`test_threeViews`,
+  `test_appHistoryView`, `test_performanceView`), FakeActivityBackend `setAuxShown`. Open: the main window still samples
+  the process table while Performance or App History shows (cost not measured); `activity.json` still stores the old
+  windows' sizes, unread.
+- Updates (Q-40; audit 10.5, 10.6; R12 review pending): the pane is rebuilt, a status row `UpdateStatus` (one sentence,
+  the current step in plain words, the ring and the line at one value, one primary action, Show Details after a failure), a
+  terminal note `UpdateNote` (StateMessage voice) offered only when a step needs Omarchy's terminal, switch rows for the
+  options; no InfoButton or link; Update Now never opens a terminal; ten failure kinds in written sentences; Cancel while the
+  helper prepares; sizes from a read-only query. New tokens `softwareUpdate.detailsMaxChars`, `progressStepGap`. Tests:
+  tst_softwareupdate, tst_settingssoftwareupdate (rewritten), tst_settingsfinish, tst_settingsmain, update_check.sh (sizes),
+  helpers_fuzz; tests/integration/update_helper.sh gains cases (not run: it needs a Docker host and Arch mirrors).
+- Login (Q-30, Q-31; audit 10.5, 5.9; R12 review pending): SDDM is dropped (`packaging/sddm/` deleted; the install script
+  detects a login manager that is not greetd and refuses, or re-checks after Omarchy's own update; it never touches a login
+  manager; ADR-0071 A-13); the greeter starts on an account picker with two or more person accounts (`lock.accountTileWidth`,
+  A-14); greetd and PAM errors are written sentences with the service's words behind Show Details (A-15); the lock clock
+  follows the menu bar's 12/24 h setting; an account without a full name shows its login name and initials; Plymouth's
+  values come from a new `boot` token group (`packaging/plymouth/tokens.sh`), its lock glyph is the shared one at 1.75, its
+  throbber the horizon arc; the installer's French has accents and vous. Tests: tst_accountpicker (new), tst_greeterlogic,
+  tst_lockmachine, tst_lockcontroller, tst_clocktext, tst_settingslock, greeter_ui.py and login_themes.py mutants,
+  public_install.sh, greetd_start.sh, login_session.sh, lock_palette.py.
+- Token sources by role (lot B, CLAUDE.md section 3): 859 sources rewritten to say what the value does and which rule fixes
+  it, ending with a followable pointer, then the widget, Activity and lock groups (sources only: the lock and login faces
+  show the same values); no source cites the reference any more (was 931), `REFERENCE_CITING_MAX` 0;
+  `tests/ci/token_sources.py`'s real-file mutation now renames a design-system pointer (`§ 12.4 Dock` → `§ 12.4 DockX`).
+  The sources now say that `lock.clockSize` is only the screen saver's clock, that `lock.clockWeight` has no reader, and
+  that `lock.focusRingOpacity` is the login foot's white ring. 374 sources say "kept from the first layout": values with no Grassfield reason yet,
+  written as such rather than given an invented one. Retired, read by nothing: `control.checkBoxSpacing`,
+  `iconMode.previewTileWidth`, `previewTileHeight`, `previewGap`, `preview.glanceGlyphPitch`, `files.toolbarButtonSize`,
+  `files.previewWidth`, `files.previewIconSize`. Gaps written into the sources: the Store sidebar pill and Files' current
+  place are neutral where section 12.9 asks the accent; `dock.tintAlpha*` are read only by the icon-shader tests;
+  `dock.indicatorSize` is carried but never drawn; `tiling.hoverDelay` is the menu's close delay.
+- Comments with Grassfield reasons (lot F, CLAUDE.md section 2): 1,201 comment, docstring, schema description and test
+  message lines that justified a choice by macOS now give the habit kept, the cahier rule, the spec or the behaviour; Apple
+  terms in those lines take Grassfield's words (section 13). Left: 19 lines in `shell/security` and 6 in R12 packaging
+  files (for the security review), the D1a sources that state the distance from the reference colours, test inputs and
+  the checks that police the word. `shaders/SOURCES.sha256` follows one shader comment (the built `.qsb` is identical);
+  `gen-settings.py`'s template follows `SettingsContract.js`; `show_desktop_wiring.sh`'s anchor follows `Compositor.qml`.
+- Lot B foundations (2026-12-10): the opacity scale (section 3.1) and line heights (section 5) as primitives; every token on
+  a step refers to it (182 refs added, `fixed` where Density or Text Size do not apply yet; 23 "first layout" values moved
+  by at most 1 px or 0.02 onto a step, 56 kept off the scale with their reason); `tests/ci/token_primitives.py` and
+  `tests/ci/rings.py` in check-literals; `SelectionRing`, `SectionHeader` (12.21) and `Popover` in Grassfield.Ui; the
+  Overview, the switcher, Search, the share picker and Now Playing migrated. Retired: hand-drawn selection rings;
+  `quicksettings.radiusTile` as Now Playing's popover corner. Open: a row-height scale.
+- Third-party apps, KDE (UI audit section 9, lot G): `ui/tools/gen-kde-colors.py` writes 36 colour schemes from the tokens,
+  set by the Qt platform-theme plugin through `KDE_COLOR_SCHEME_PATH` and kept live (no `kdeglobals` written, a user's own
+  scheme kept); `tests/ci/kde_colors.py` (values from tokens, every text role 4.5:1, no Breeze colour, plugin and PKGBUILD
+  agree); `tests/integration/qt_platform_theme.sh` K1 to K6. The Qt palette's AlternateBase moved to
+  `files.stripeOpacity`. Icons: `window-*-symbolic` from the capsule's geometry (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
+- Shell rest (2026-12-10). Q-42: Calm is one mode with its schedule and allowed apps; the keys moved to `calm.*` with a
+  MOVED migration in the settings contract (vectors); `CalmMode.js`, tst_calmmode; DoNotDisturbPage removed, Settings ›
+  Calm holds it. Dock: the removal dissolves into Mist with its sound (DockDissolve, dock_forms); a folder tile takes
+  dropped files and opens under a resting drag (tst_dockstacks). The Mist grain stays still while a sheet slides
+  (tst_sheetbuttons). What's New is in the alert form (tst_whatsnew, tst_glassclasses). Apps: heading, field and chips on
+  the grid column, chips at body size; `launcher.chipTextSize` retired (tst_appsheader). Lot D closed (2026-12-10): every
+  panel leaves by its own exit, `motion.normal` on the exit curve: Quick Settings and the Feed go back to their edge; Search
+  (Clipboard included), Apps, the Now Playing and ongoing popovers and Emoji & Characters fade; Reduce Motion fades within
+  `reducedMax`. Input stops on close, the surface stays mapped until the exit ends, and a reopen reverses
+  (`shell/platform/PanelMotion.qml`, tst_panelmotion, panel_exit_wiring, quick_feed). The compositor's fade is off for those
+  layers (`gf-panels-no-anim`); the overlay keeps it for menus. With the plugin, the Overview's windows glide one after
+  another (`delayMs` per window, OverviewTest). Not verified on a Hyprland session.
+  Lot D follow-up (2026-12-10): menus, status menus and dialogs fade out in the shell over `motion.fast` on the standard
+  curve. Popups keeps the closed kind and payload (`leavingKind`, `shownKind`) while the keyboard and input go at once; any
+  open ends the fade and opens with no wait; the lock ends it at once. The compositor no longer fades the overlay
+  (`gf-overlay-no-anim`); its old fade ran after the menu was already gone. A fading confirmation does not count down.
+  Banners leave on `curveExit` (slide and fade; the slot closes on the move curve). Tests: tst_popupkinds,
+  panel_exit_wiring, tst_feedform. Still compositor-faded: the desktop icons' and widgets' menus (their own layers); at once:
+  menus inside another window (Search's row menus, the Feed's widget menu). Not verified on a Hyprland session.
+- SectionHeader adopted (2026-12-10): Settings' group captions and Wallpaper's sections, Quick Settings' Output/Input, Files'
+  print sheet, preview pane and Show Card, the Store's settings; the header sets `baselineOffset` and its title wraps
+  (R-8.5); tokens retired: `settings.captionToGroup`, `settings.captionDetailGap`, `settings.captionDetailLineHeight`. The In
+  Progress popover is on `Popover` with its tail (`radius.popover`, the tail's blur region). Left: Files' Group By headers,
+  Search's group headers, the Emoji categories (content views). Tests: tst_sectionheader, tst_settingsrow, tst_printsheet,
+  tst_overlayblur, tst_glassclasses.
+- Cut text (lot E, R-8.5): `ElidedText` is the one cut label; 153 sites converted (the R12 surfaces, the Apps cell and
+  the Settings rows follow); `tst_elidedtext`; `qml_scan.py` and `check-textformat.py` read it as text. Menu bar keyboard
+  (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
+  `barnav` holds the keys with the focus ring on the item; `tst_menubarcycle`, `tests/shell/menubar_keyboard.sh`. Text
+  Size 1.3 in French at 1366 × 768: the shell, the Store and Activity hold; Settings' hero, header rows, Keyboard sliders
+  and Language samples broke (handed to the Settings rows work). Open: the menu bar's text does not follow Text Size
+  (`typography.menuSize` has no textScale mark), and row, bar and icon heights are not density tokens yet.
+- Settings' rows (audit 5.10; Q-35): one row anatomy, `SettingsRow` (label and control, label and line, navigation,
+  activatable, slider `wide`, check, symbol or picture, value, count, status dot, selected), one height scale that follows
+  density (`settings.rowHeight` 38 now `density`; new `settings.rowHeightTall` 52, `rowSymbolSize` 18, `rowPictureSize`
+  28, `rowWideControlMinWidth` 160, `rowDotSize` 8); titles and values in `ElidedText`. Fluid layout: controls under the
+  title below the label column, titles in two lines then an ellipsis and a tooltip, the pane heading in two lines,
+  Wallpaper's options under the preview, pickers that close their gaps; no overflow in any pane at 560 × 768, 740 × 690 and
+  1366 × 768 in French at Text Size 1.3. One pane header form: the heading and `headingDetail`. Monochrome symbols on no
+  tile; Storage's bar in the brand palette. Retired: NavigationRow, LargeRow, HeaderRow, ServiceRow, PaneBanner, PaneHero,
+  TileGradient; DockSlider → LabelledSlider; 143 `settings.*` tokens and the 14 `color.tile.*`. Desktop & Dock split into
+  Desktop & Dock, Windows and General › Default Apps (lot F); the shell's Search knows the new panes. The six Settings
+  exemptions of `tests/ci/rings.py` are gone (AccentPicker on SelectionRing, the rings on FocusRing). ChoicePicker and the wallpaper grid wear SelectionRing too (2026-12-10): `settings.choiceRingWidth` and `settings.accentRingGap` now refer to `selection.ringWidth` and `selection.ringGap` (so `rings.py` sees them), the thumbnails' 0.5 px gap (`settings.appearanceThumbRingGap`) is retired for the ring's own 1 px, and the ring's colour is the horizon line's with its fallback, not the plain accent. Tests:
+  tst_settingsrow (new); tst_settings* updated; test_contrast_tokens (row symbols 3:1).
+- Third-party apps (UI audit § 9, Q-26): `tests/ci/gtk_themes.py` (variant files, the capsule's symbol geometry and states,
+  focus ring 3/2 with the new `control.focusGap`, per-GTK-version properties, no macOS, the libadwaita sheet and its 4.5:1
+  accent pairs); `tests/integration/gtk_themes.sh` (GTK 4 variant lookup, no parse error); `tests/integration/portal_settings.sh`
+  1 and 4d plus `tst_portalvalues` (button-layout, text-scaling-factor, the sheet link); `tests/integration/qt_platform_theme.sh`
+  A3 (Qt palette from the tokens through the real backend).
+
 **Deferred to lot 2** (done in lot 2, above): `window.closeColor`, `window.minimizeColor` and `window.zoomColor` (Terre and the accent). They are the
 capsule's hover colours under a white glyph; merged in lot 1, the traffic lights would draw their black glyph over them at
 2.5:1, under A2's 3:1. Lot 1 merges the other 181 tokens (`scripts/dev/apply-design-tokens.py … --except
@@ -709,9 +1220,81 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `window.light*`, the traffic-light glyph tokens, `WindowLight.qml` | 2 (done) |
 | Genie: `compositor/src/GenieDraw.cpp` and its tokens | 2 (done) |
 | `dock.bounce*`, `dock.poof*`, `dock.stackFan*`, `dock.stackPile*`, `dock.dot*`; the magnification settings | 3 (done) |
-| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt` and `Magnify.js` (its plain layout helpers move to `Geometry.js`) | 4 |
+| `dock.magnificationMax`, `Radius`, `Tau`, `MaxDt`, `dock.iconOversample`, `dock.fitSlack` and `Magnify.js` (its plain layout helpers moved to `Geometry.js`) | 4 (done, 2026-12-10) |
 | `glass.*` (`glass.menu`, `glass.contrastFrost`), specular rims, `material.highlightOpacity*`, `material.edgeOpacityDark`; `Material.glassClass` and the class-less glass, `Appearance.glassAlpha()` and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` | 4 and 6 (done): a Material that names no class is the panel class |
 | `notification.stack*`, `notification.title*` (but `titleCloseSize`), the slider-module and detail `quicksettings.*` tokens | 6 (done) |
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |
+
+---
+
+## 16. Finish standard
+
+The bar every surface meets before it ships: the coherence and finish of a Mac (cahier § 1, "la finition et la cohérence
+d'un Mac"), in Grassfield's own form (R-0.4). It covers the whole system, not one component: the shell, Grassfield's apps,
+what the compositor draws, the session from boot to desktop, and the third-party apps as far as Grassfield can act on them.
+A surface that misses one criterion is not finished, whatever else it does well. Status of each surface: section 16.3; the
+evidence behind it: `docs/testing/ui-audit-2026-12-09.md`.
+
+### 16.1 Criteria, by layer
+
+| Layer | The surface meets it when | Checked by |
+|---|---|---|
+| Geometry | Every size, gap, radius and offset is a token that refers to a primitive of sections 3 and 6; edges fall on whole device pixels at 1, 1.25 and 2; strokes that run along a row or a column sit on the device grid; one alignment column per surface (a heading, its controls and its grid start on the same x) | `just check-literals`; a token-reference lint (lot B); `tst_pixelgrid`; captures at 1, 1.25, 2 |
+| Typography | Only the roles of section 5; Fraunces only for headings and the clock; no text under 11 px; changing numbers in tabular figures; one line or a designed wrap; every cut text ends in an ellipsis and shows its full text in a tooltip (R-8.5) | type-role lint (lot E); `ElidedText` (lot E); captures in French |
+| Colour and contrast | A2 in every state the surface shows (rest, hover, pressed, selected, inactive window, disabled), on every Mist level, both appearances; D1a for every colour; information never by colour alone (R-8.4); no information drawn as a disabled row | `just check-contrast`; `contrast-roles.json`; review |
+| Material | Every translucent surface is Highland Mist of its class (section 4.3), over a real blur, grain fixed to the screen; Opaque, Mist and Light Mist; Reduce Transparency and Increase Contrast | `tst_glassclasses`, `tst_mist`; captures per level |
+| Symbols and icons | One drawing per symbol (R-4.9.2), on the grid's weights or the chrome weight of section 10, at the optical sizes 16, 20, 24; app tiles of section 10; a Grassfield fallback tile for an app without an icon; no third-party set that imitates Apple's drawings | `tests/ci/icon_strokes.py`; a one-drawing lint (lot A); review |
+| Components | One implementation per role (button, field, search field, segmented control, toolbar group, popover, menu, sheet, alert, section header, settings row, selection ring, close glyph, focus ring), every state drawn (rest, hover, pressed, focus-visible, disabled, checked, inactive window, dark, Increase Contrast, Reduce Transparency, Reduce Motion), hit targets of at least 24 px (R-5.4.3) | unit tests per component; a reimplementation lint (lot B) |
+| Motion | Durations from the scale of section 8 (0, 100, 120, 220, 350, 650 and the gesture tokens), curves from `motion.curve*`; one owner per surface (the shell or the compositor, never both fading it); a Reduce Motion form that is a fade of at most 100 ms; nothing longer than 650 ms but the ambient class (pulses, progress, saver), which has a still form; a motion that changes target keeps its speed (ADR-0059); nothing moves under the pointer during a click | `tst_motionroles`; `reduce-motion-compositor.sh`; frame captures |
+| Interaction | Hover and press show on the control within one frame and fade out on `motion.fast`; menus open at once; every control reachable by keyboard (toolbars and the menu bar included) with the focus ring of section 11 (3 px, 2 px gap, keyboard only); destructive actions confirm or undo | `tst_*` keyboard tests; Orca pass (R-8.2) |
+| Words | The lexicon of section 13; short sentences in the brand's voice; no daemon, library or protocol name in a visible string; plurals with `%n`; shortcuts written by `keyboard.shortcutStyle` (R-7.6); French complete | `tests/ci/ui_names.py`; `just check-i18n`; review |
+| Layout | Holds at 1366 × 768 and at 2560 × 1600 at 2, at Text Size 1.3, in Compact and Dense, with French (+30 %); empty, error and offline states designed, never a developer message | captures; `tst_*` layout tests |
+| Performance | Gates P1, P2, P3 and P5; the signature gestures (sprout, fold, Overview, panels) at least 99 % of frames on time on the reference machine; every surface shows its final first frame (P-7: nothing jumps) | `just gate-*` |
+| Session | Boot, login, lock and desktop as one sequence: the same artwork, the same Mist, the same face, no flash and no jump between them | captures of the sequence |
+| Third-party apps | GTK 3 and 4, libadwaita, Qt 5 and 6, Electron and Chromium, Firefox: the theme, fonts, cursor, icons, portal dialogs and window controls follow Grassfield where the toolkit lets them; what cannot be reached is written down | third-party captures; `tests/ci/gtk_themes.py` |
+| Sound | The palette of section 9 only, optional, discreet, gestures silent | `tst_soundpalette` |
+
+### 16.2 How a surface is declared finished
+
+1. Its captures exist for the matrix: light and dark; scale 1, 1.25 and 2; English and French; Reduce Motion, Increase
+   Contrast and Reduce Transparency; 1366 × 768. The surface's motions are recorded as frames.
+2. Every criterion of 16.1 is met, or the gap is written in 16.3 with the decision that accepts it.
+3. The owner has looked at it on the reference machine, side by side with the previous version.
+4. Its captures become the visual baselines (`tests/visual/baselines`), so a regression fails `just visual`.
+
+### 16.3 Status (2026-12-09)
+
+"Gaps" points to the section of the UI audit that lists them. No surface is declared finished yet: the captures of 16.2 on a
+Hyprland session are still to be made for every one.
+
+The second pass of 2026-12-10 (UI audit, section 10) adds gaps the first one did not cover: sounds, cursors and the screen
+saver; the clipboard, Emoji & Symbols, the print sheet and the wallpaper chooser; the portals, the security prompts (R12),
+boot and login; edge states (empty, loading, error, missing service, battery), keyboard paths, drag and drop; several
+displays, long translations, plurals and right-to-left; Omarchy coexistence. Its priorities are 16 to 25 there.
+
+| Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
+|---|---|---|
+| Window chrome (capsule, horizon line, plugin titlebar) | Symbols, motion and the toolbar grammar fixed (2026-12-09) | Plugin titlebar unverified on Hyprland |
+| Menu bar and menus | Menu motion, plate and glyphs fixed (2026-12-09) | 5.1 (popover scale, overflow, shortcuts) |
+| Dock | Horizon line ink fixed (2026-12-09); `Magnify.js` and its tokens removed (2026-12-10) | 5.2 |
+| Desktop and widgets | Clock widget in Fraunces (2026-12-09); Weather, Calendar, selection plate, panel corner, segmented size (2026-12-10) | Captures on Hyprland; the desktop icon plate unverified |
+| Quick Settings | Appearance symbol, levels, media strip, hover, inset (2026-12-09) | 5.4 (shared detail components) |
+| The Feed and banners | One close symbol (2026-12-09) | 5.5 |
+| Overview and Plateaus | Gaps | 5.6 |
+| Search and Apps | Field in the panel, type scale, still delete mode, the selection ring (2026-12-10) | 5.7: the shell/apps rename, the grid column |
+| Switcher, OSD, capture, What's New | Switcher, OSD and capture bar recomposed (Q-35, 2026-12-10) | 5.8: What's New's alert form; captures on Hyprland |
+| Lock and login | Gaps (R12) | 5.9 |
+| Settings | Pane headings and About Grassfield (2026-12-09); sidebar, About, resolution, Mist level, one row anatomy, fluid layout, Desktop & Dock split (2026-12-10) | About keeps the opaque window, not the Mist panel class (ADR-0040 amendment 2026-12-09) |
+| Files | One close symbol, the toolbar grammar (2026-12-09) | 5.11; the tab close target is 16 px (R-5.4.3) |
+| Store | Headings, button, sidebar, carousels in Grassfield's forms (2026-12-09) | 5.12: the Store without a catalogue (owner decision 5) |
+| Activity, Memos, Viewer, Screenshot | Toolbar grammar and titles; Memos' titlebar, paper translucency and alerts (2026-12-09) | 5.13: the shared symbol set (Memos' papers from the palette and Activity's three views and summary band done, 2026-12-10) |
+| Grassfield.Ui and tokens | Corners by role, token references (2026-12-09) | T3, T4, 5.14 (lot B: spacing, opacity and type scales; shared components); `radius.dialog` retired, system prompts on `AlertFrame` (R12 review pending); scales referenced, SelectionRing, SectionHeader, Popover (2026-12-10); SectionHeader adopted in Settings, Quick Settings, Files and the Store (left: Files' Group By headers, Search's group headers, Emoji categories); In Progress on Popover with its tail; the sound and layout menus stay menus |
+| Icons | Fallback tile, Appearance symbol (2026-12-09) | 5.15 (owner decision 1) |
+| Motion, system-wide | One scale and one set of curves, alert entrance, hover fades (2026-12-09) | T5: the apps' alerts' 96 % entrance, the Dock's dissolve, the Overview's stagger with the plugin, the grain during a sheet's slide |
+| Third-party apps | GTK 3, GTK 4, libadwaita, Qt and KDE (colour scheme, live) verified on Xvfb in light, dark and HC; window-*-symbolic in the icon theme (2026-12-10) | Not yet on Hyprland or at 1.25; browsers' title buttons not checked |
+| Cursors | One family, horizon-arc busy form, still twin, dconf + portal for GTK/Flatpak (2026-12-10) | Rendering in a live Hyprland session unverified |
+| Portals: print sheet and Choose Application | Recomposed in Grassfield's forms (2026-12-10) | 10.4: Open/Save panels still on the opaque window; the sheet's Mist blur unverified on Hyprland; the sheet opened by the Viewer and Memos is not attached to their window (ADR-0072 decision 4) |
+| Software Update | Recomposed, the run told in the pane, no terminal by itself (2026-12-10) | R12 review of the helper's Cancel and reason tokens; the tool setups still use the terminal sheet |
+| Login, boot and install | SDDM dropped, greetd account picker, written errors, Plymouth from tokens, installer French (2026-12-10) | R12 review; greeter_nested and lock_palette_render need a compositor (not run) |

@@ -220,7 +220,7 @@ namespace gf::chrome {
 
         // P4: the app started Hyprland's interactive move from its toolbar. On a zoomed window (the press recorded before
         // Hyprland handled it) the window leaves the zoom at its floating size, under the pointer at the same place in its
-        // toolbar row (macOS), and the move restarts from there. Hyprland's own handler may already have left the zoom
+        // toolbar row, and the move restarts from there. Hyprland's own handler may already have left the zoom
         // (it centres the window on the pointer, spike step 3): the move it started is ended and begun again from the
         // place computed here, so the pointer keeps its grip on the row.
         void onRequestMove(const PHLWINDOWREF& ref) {

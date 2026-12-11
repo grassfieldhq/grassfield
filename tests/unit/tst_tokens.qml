@@ -116,7 +116,7 @@ TestCase {
         compare(Tokens.typographyFallbackFamily, "Noto Sans");
     }
 
-    // F1 fidelity pass 1 (docs/testing/f1-reference-gaps.md): measured macOS 26 values, in points.
+    // F1 fidelity pass 1 (docs/testing/f1-reference-gaps.md): the measured values, in points.
     function test_referenceMetrics() {
         compare(Tokens.menuItemHeight, 24);
         compare(Tokens.menuSeparatorHeight, 11);
@@ -129,8 +129,8 @@ TestCase {
         compare(Tokens.menubarItemPadding, 10);
         compare(Tokens.panelAlertWidth, 260);
         compare(Tokens.searchWidth, 520);
-        compare(Tokens.searchRowHeight, 63);
-        compare(Tokens.widgetRadius, 26);
+        compare(Tokens.searchRowHeight, 48);
+        compare(Tokens.widgetRadius, Tokens.radiusBanner, "widgets float in the Feed's column, with the banners");
         compare(Tokens.widgetDesktopMargin, 16);
         compare(Tokens.overviewTileWidth, 138);
         compare(Tokens.filesIconCellWidth, 112);

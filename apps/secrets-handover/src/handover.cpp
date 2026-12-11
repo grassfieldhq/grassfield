@@ -313,10 +313,12 @@ QString Handover::move()
     // then. After a question it ends here for good ("incomplete").
     if (failed)
         return stop();
+    // The notices name the Vault, Grassfield's word for the session's password store (docs/design-system.md section 13; the UI
+    // audit of 2026-12-09, section 10.5).
     if (m_moved > 0) {
-        notice(QCoreApplication::translate("SecretsHandover", "Saved passwords moved"),
+        notice(QCoreApplication::translate("SecretsHandover", "Saved passwords moved to your Vault"),
                QCoreApplication::translate("SecretsHandover",
-                                           "Passwords that apps had saved elsewhere on this computer are now kept with your other saved passwords."));
+                                           "Passwords that apps had saved elsewhere on this computer are now in your Vault, with your other saved passwords."));
     }
     return finish(QStringLiteral("moved"));
 }
@@ -461,18 +463,27 @@ QString Handover::finish(const QString &outcome)
     return writeMarker(outcome) ? outcome : QStringLiteral("deferred");
 }
 
+// A move cut short after a question ends for good ("incomplete"), and says so in one notice: what moved stays in the Vault, the
+// rest stays where it was (the UI audit of 2026-12-09, section 10.5). Without a question nothing is said: the next session goes on.
 QString Handover::stop()
 {
-    return m_asked ? finish(QStringLiteral("incomplete")) : QStringLiteral("deferred");
+    if (!m_asked)
+        return QStringLiteral("deferred");
+    const QString outcome = finish(QStringLiteral("incomplete"));
+    notice(QCoreApplication::translate("SecretsHandover", "Saved passwords not all moved"),
+           QCoreApplication::translate("SecretsHandover",
+                                       "The move to your Vault stopped part way. Passwords already moved stay in your Vault; the others stay "
+                                       "where they were. Apps that used them may ask you to sign in again."));
+    return outcome;
 }
 
 QString Handover::declined()
 {
     const QString outcome = finish(QStringLiteral("declined"));
-    notice(QCoreApplication::translate("SecretsHandover", "Saved passwords not moved"),
+    notice(QCoreApplication::translate("SecretsHandover", "Saved passwords not moved to your Vault"),
            QCoreApplication::translate("SecretsHandover",
-                                       "Passwords that apps had saved elsewhere on this computer stay where they were. Apps that used "
-                                       "them may ask you to sign in again."));
+                                       "Passwords that apps had saved elsewhere on this computer stay where they were, outside your Vault. "
+                                       "Apps that used them may ask you to sign in again."));
     return outcome;
 }
 

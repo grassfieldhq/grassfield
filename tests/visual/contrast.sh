@@ -163,7 +163,7 @@ need_json() {
   fail "$target is not $field=$want before the capture (got '$got')"
 }
 
-# notif_state KEY: value of KEY in `notifications status` (server= history= banners= dnd= center=).
+# notif_state KEY: value of KEY in `notifications status` (server= history= banners= calm= center=).
 notif_state() { vs_ipc notifications status 2>/dev/null | tr ' ' '\n' | sed -n "s/^$1=//p"; }
 
 # need_notif KEY WANT [SECONDS]: wait until the notification state KEY equals WANT, else fail.
@@ -349,7 +349,7 @@ if (( ! measure_only )); then
             center open; vs_sleep 3; CAP_CHECK=center_open cap notificationcenter
             # The column is floating cards (no full-height sheet): a light card on the white wallpaper differs by its text only.
             differs "$dir/desktop.png" "$dir/notificationcenter.png" 600
-            # Hover states (macOS model, no permanent Clear All): the pointer on the first card shows its x and the
+            # Hover states (no permanent Clear All): the pointer on the first card shows its x and the
             # group x; the pointer on the group x grows it into the "Clear All" pill. Frames are slow in the nested
             # session, so the pointer is nudged while the reveal animation runs.
             vs_pointer abs 1730 110 sleep 300 abs 1731 111 sleep 300 abs 1730 110 sleep 300 abs 1731 111 sleep 300 abs 1730 110 \

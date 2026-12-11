@@ -45,7 +45,7 @@ namespace {
     };
 
     // When a window last took focus (Hyprland's focus events since the load): the front-most window of a Desktop is the
-    // one activated last (macOS), and Hyprland does not raise a floating window on every focus.
+    // one activated last, and Hyprland does not raise a floating window on every focus.
     struct SFocusMark {
         PHLWINDOWREF window;
         uint64_t     seq = 0;
@@ -265,7 +265,7 @@ namespace {
         return owner.layer && gf::compat::layerMapped(owner.layer) && gf::surfaces::interactivity(owner.layer) != 0;
     }
 
-    // No window gets the keyboard on that Desktop (the desktop; macOS: no app window is key): Hyprland's active window is
+    // No window gets the keyboard on that Desktop (the desktop; no app window is key): Hyprland's active window is
     // cleared and the keyboard goes to nothing (Hyprland's own path, as when its focused window's input is blocked), unless
     // a layer surface that takes the keyboard holds it; the Desktop's monitor becomes the focused one.
     void focusNoWindow(const PHLWORKSPACE& ws) {

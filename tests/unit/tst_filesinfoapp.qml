@@ -165,7 +165,7 @@ TestCase {
             verify(privilege !== undefined);
             verify(n.x >= 0, "the name starts inside the row");
             verify(n.x + n.width + Tokens.spacingSm <= privilege.x + 0.5, "a gap between the name and the privilege (" + n.objectName + ": " + (n.x + n.width) + " + gap > " + privilege.x + ")");
-            // One content margin (the macOS 27 inspector): the table starts where the sections' text starts, not left of it.
+            // One content margin: the table starts where the sections' text starts, not left of it.
             verify(Math.abs(row.mapToItem(win.contentItem, 0, 0).x - Tokens.spacingLg) < 0.5, "the table keeps the window's content margin");
             verify(privilege.x + privilege.width <= row.width + 0.5, "the privilege stays inside the row");
         }
@@ -243,7 +243,7 @@ TestCase {
     }
 
     // Owner report 2026-11-22: Get Info's Open with is shown for every document, also one no application lists, and ends with
-    // Other… (macOS): the app picked there (a web app whose desktop file lists no type) is chosen, and Change All… makes it the
+    // Other…: the app picked there (a web app whose desktop file lists no type) is chosen, and Change All… makes it the
     // type's default.
     function test_openWithOtherChoosesAnyApplication() {
         const w = createTemporaryObject(fileComponent, test);

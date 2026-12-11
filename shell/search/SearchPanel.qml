@@ -1,10 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 import qs.lib
-import qs.launchpad // layering-exception: GF-087
+import qs.apps // layering-exception: GF-087
 import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs
@@ -13,12 +14,17 @@ import "KeyedRows.js" as KeyedRows
 
 // Search window, one per screen, mapped only on the controller's screen while open. Full-screen
 // transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. Search is Grassfield's (cahier des
-// charges section 6.6, ADR-0068; docs/design-system.md section 12.8): the query sits in a field of Highland Mist with the search
-// field's corner (radius.search, R-4.5.1); the chips and results come in a Mist panel of the same width under it, shown once
-// there is something to show, each group of results under its header in Inter 13/600 (never Fraunces: it is a list, R-5.3.2).
-// The Clipboard view (ADR-0034) uses the same field and panel: the clipboard symbol and "Clipboard" in the field, the More
-// button at its right end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
+// charges section 6.6, ADR-0068; docs/design-system.md section 12.8; UI audit of 2026-12-09, 5.7, owner decision Q-35): ONE panel
+// of Highland Mist (the overlay class, the floating corner of the Apps panel) whose first row is the query's field, the shared
+// SearchField of Apps and Settings (the field is in the panel, as in Apps, not a separate capsule above it); the chips and the
+// results follow under it in the same panel, each group of results under its header in Inter 13/600 (never Fraunces: it is a
+// list, R-5.3.2), each row in the type scale (body and callout). The Clipboard view (ADR-0034) uses the same field and panel:
+// the clipboard symbol and "Clipboard" in the field, the More button at the field row's end, the history's rows (a thumbnail with the source app's badge, the title, the kind and time, the pin
 // and copy buttons), the first-use prompt, the row menu and the More menu inside this window, and a preview panel beside it.
+// Motion (docs/design-system.md section 8; PanelMotion): the panel and its preview fade in over motion.fast and leave by a fade
+// where they stand over motion.normal on the exit curve (a centred panel has no edge to go back to); the window stays mapped
+// through it with no input and no keys, and the compositor adds no fade of its own (windows.lua, gf-panels-no-anim). Opened
+// again during the fade, it comes back from where it is. Under Reduce Motion both fades are within motion.reducedMax.
 Variants {
     id: root
 
@@ -35,8 +41,17 @@ Variants {
         required property ShellScreen modelData
 
         readonly property bool shown: root.controller.open && root.controller.screenName === (modelData ? modelData.name : "")
-        readonly property real maxResults: height * Tokens.searchMaxHeightFraction - Tokens.searchCapsuleHeight - Tokens.searchCapsuleGap
+        // The room the results may take: the panel at most searchMaxHeightFraction of the output, less the field's row.
+        readonly property real maxResults: height * Tokens.searchMaxHeightFraction - (Tokens.searchFieldInset + Tokens.toolbarSearchHeight + Tokens.spacingSm)
         readonly property bool clipView: root.controller.clipboardView
+        // The panel's way in and out: a fade in, a fade out where it stands.
+        readonly property PanelMotion panelMotion: PanelMotion {
+            enter: "fade"
+            fades: true
+            shown: win.shown
+        }
+        // Mapped while it holds the keyboard, through the keyboard release, and through the panel's exit.
+        readonly property bool mapped: release.mapped || panelMotion.leaving
 
         // The open menu: "" none, "row" (a clipboard row's menu), "more" (the More button's); the row it is for; where it opens.
         property string menuKind: ""
@@ -50,9 +65,9 @@ Variants {
         readonly property var noResult: ({kind: "", key: "", title: "", subtitle: ""})
 
         screen: modelData
-        // Mapped a moment longer than it holds the keyboard (the fade-out): a layer destroyed while Exclusive leaves the
-        // compositor with no keyboard focus.
-        visible: release.mapped
+        // Mapped a moment longer than it holds the keyboard (and through the fade-out): a layer destroyed while Exclusive leaves
+        // the compositor with no keyboard focus.
+        visible: win.mapped
         anchors {
             top: true
             bottom: true
@@ -74,16 +89,11 @@ Variants {
         Region {
             id: blur
             item: panel
-            radius: Tokens.radiusSearch
-
-            Region {
-                item: capsule
-                radius: Tokens.radiusSearch
-            }
+            radius: Tokens.searchPanelRadius
 
             Region {
                 item: preview.visible ? preview : null
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
             }
 
             // Only while a menu is open: a Loader keeps its last size once it unloads.
@@ -121,13 +131,9 @@ Variants {
         }
 
         // Unmapped after its fade-out: the view it showed resets now, never during the fade (U9).
-        Connections {
-            target: release
-
-            function onMappedChanged(): void {
-                if (!release.mapped)
-                    root.controller.released();
-            }
+        onMappedChanged: {
+            if (!win.mapped)
+                root.controller.released();
         }
 
         // Closed but still mapped (the hold): a press the compositor delivered before the empty mask landed (late whenever
@@ -208,10 +214,35 @@ Variants {
                 if (action === "more" || action === "escape")
                     return true;
             }
+            if (c.clipPrompt && (c.zone === "notNow" || c.zone === "allow")) {
+                // The focus ring is on one of the prompt's buttons (R-8.3): Return or Space presses it, Tab goes on to the next
+                // stop (Not Now, Allow, then the More button), Esc goes back to the field.
+                const button = c.zone;
+                if (action === "paste" || action === "preview") {
+                    c.zone = "field";
+                    if (button === "allow")
+                        c.clipAllow();
+                    else
+                        c.clipNotNow();
+                    return true;
+                }
+                if (action === "more") {
+                    c.zone = button === "notNow" ? "allow" : "more";
+                    return true;
+                }
+                c.zone = "field";
+                if (action === "escape")
+                    return true;
+            }
             if (c.clipPrompt) {
-                // The first-use prompt: Return allows (its default button), Backspace and Esc act as in the view.
+                // The first-use prompt: Return allows (its default button), Tab reaches its buttons, Backspace and Esc act as in
+                // the view.
                 if (action === "paste") {
                     c.clipAllow();
+                    return true;
+                }
+                if (action === "more") {
+                    c.zone = "notNow";
                     return true;
                 }
                 if (action !== "leave" && action !== "escape")
@@ -288,8 +319,9 @@ Variants {
         function moreMenuModel(): var {
             return [
                 {
+                    // It asks first (owner decision Q-37), hence the ellipsis.
                     id: "clear",
-                    text: qsTr("Clear History"),
+                    text: qsTr("Clear History…"),
                     enabled: root.controller.items.some(it => it.clip && !it.clip.pinned)
                 },
                 {
@@ -326,9 +358,10 @@ Variants {
             if (!win.clipView)
                 return;
             root.controller.zone = "field";
-            // Under the capsule, its right edge under the More button's (a pull-down at the right end of a field).
+            // Under the field's row, its right edge under the More button's (a pull-down at the row's right end).
             win.menuItem = null;
-            win.menuAt = Qt.point(capsule.x + capsuleButton.x + capsuleButton.width, capsule.y + capsule.height + Tokens.spacingSm);
+            const at = capsuleButton.mapToItem(win.contentItem, capsuleButton.width, capsuleButton.height);
+            win.menuAt = Qt.point(at.x, at.y + Tokens.spacingSm);
             win.menuKind = "more";
         }
 
@@ -433,8 +466,9 @@ Variants {
             const c = root.controller;
             if (c.clipPrompt || c.rows.length > 0)
                 return "";
+            // Plain words on the screen; the protocols the compositor lacks go to the journal (Clipboard.qml).
             if (Clipboard.state === "unsupported")
-                return qsTr("Clipboard history needs a compositor with ext-data-control and lock notifications");
+                return qsTr("Clipboard history isn’t available in this session");
             if (Clipboard.state === "dev-off")
                 return qsTr("Clipboard history is off in development (set GRASSFIELD_CLIPBOARD_DISPLAY)");
             if (c.query.trim() !== "")
@@ -448,67 +482,93 @@ Variants {
             onPressed: root.controller.hide()
         }
 
-        // The query's field above the results panel: its own Mist and blur region, the search field's corner (R-4.5.1).
+        // The shape a clipboard row's picture is cut to (never drawn; one mask stretched to each thumbnail).
+        Rectangle {
+            id: thumbMask
+            visible: false
+            layer.enabled: true
+            width: Tokens.searchRowIconSize
+            height: Tokens.searchRowIconSize
+            radius: Tokens.searchClipThumbRadius
+        }
+
         Item {
-            id: capsule
+            id: panel
+
+            readonly property bool hasResults: root.controller.rows.length > 0
+            // The field's row: the field searchFieldInset from the panel's top, spacing.sm under it to what follows.
+            readonly property real fieldBlock: Tokens.searchFieldInset + field.height + Tokens.spacingSm
+            // Chips need something to choose between; a lone category is the list itself.
+            readonly property bool chipsShown: root.controller.chipsShown
+            readonly property real chipBlock: chipsShown ? Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
+            // A query nothing answers (file search settled): a centred notice instead of a bare field.
+            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
+            // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
+            readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
+            readonly property bool prompt: win.clipView && root.controller.clipPrompt
+            readonly property bool notice: noResults || clipStatus !== ""
+            readonly property bool footer: root.controller.clipNotice !== "" && hasResults
+            readonly property real listTop: fieldBlock + chipBlock
+            // Something under the field's row; with nothing (an empty query without chips or recents) the panel is the field's row,
+            // the field as far from the panel's foot as from its top.
+            readonly property bool used: chipsShown || hasResults || notice || prompt
 
             x: (win.width - width) / 2
-            y: win.height * Tokens.searchCapsuleTopFraction
-            width: Math.min(Tokens.searchCapsuleWidth, win.width - 2 * Tokens.searchEdgeMargin)
-            height: Tokens.searchCapsuleHeight
-            opacity: win.shown ? 1 : 0
+            // Where Apps opens (cahier des charges section 6.9): Search and Apps are one form.
+            y: win.height * Tokens.searchTopFraction
+            width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
+            // The height the panel glides to (the Behavior below): its Mist is judged over the panel at rest, so a keystroke
+            // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
+            readonly property real restHeight: fieldBlock + chipBlock + (hasResults ? Math.min(list.contentHeight + Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0) + (used ? 0 : Tokens.searchFieldInset - Tokens.spacingSm)
+            height: restHeight
+            opacity: win.panelMotion.opacity
             Accessible.role: Accessible.Pane
             Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
 
-            Behavior on opacity {
+
+            // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
+            Behavior on height {
+                enabled: !Appearance.reduceMotion
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    // A resize: the move curve (ADR-0039 step 20).
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
-            // Swallows clicks on the capsule itself.
+            // Swallows clicks on the panel itself.
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
             }
 
-            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its field, its panel and its preview.
+            // Search is a Mist overlay (docs/design-system.md sections 4.3 and 12.8): its panel and its preview, the floating corner.
             Material {
                 mistClass: "overlay"
                 anchors.fill: parent
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
+                // The window covers the output, so the panel's own coordinates are the output's.
+                backdropRect: Qt.rect(panel.x, panel.y, panel.width, panel.restHeight)
             }
 
-            Icon {
-                id: glass
-                x: Tokens.searchCapsuleGlyphInset
-                y: (parent.height - height) / 2
-                size: Tokens.searchCapsuleGlyph
-                // The Clipboard view shows the clipboard symbol in the field (M-3).
-                name: win.clipView ? "clipboard" : "search"
-                color: Appearance.colors.textSecondary
-            }
-
-            TextInput {
+            // The query's field, the panel's first row: the shared SearchField (its fill, its capsule, the search glyph, its clear
+            // button, the placeholder in the secondary colour), as in Apps (cahier des charges section 6.9, UI audit 5.7). It keeps
+            // the text focus while Search is open, so its ring stays off: the caret marks it (the zones below move a ring of their own).
+            SearchField {
                 id: field
-                TextCursor {}
-                x: Tokens.searchCapsuleTextInset
-                y: 0
-                width: capsule.width - x - Tokens.searchCapsuleGlyphInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
-                height: capsule.height
-                verticalAlignment: TextInput.AlignVCenter
-                color: Appearance.colors.text
-                selectionColor: Appearance.highlight
-                selectedTextColor: Appearance.highlightText
-                font.family: Appearance.fontFamilyFor(Tokens.searchCapsuleTextSize)
-                font.pixelSize: Tokens.searchCapsuleTextSize
-                clip: true
+                x: Tokens.searchFieldInset
+                y: Tokens.searchFieldInset
+                width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
+                // The Clipboard view shows the clipboard symbol in the field (M-3).
+                glyph: win.clipView ? "clipboard" : "search"
+                placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+                accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
+                focusRing: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
                 cursorVisible: activeFocus && !VisualFixtures.active
-                Accessible.role: Accessible.EditableText
-                Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
 
                 onTextChanged: {
                     if (!win.shown)
@@ -591,19 +651,9 @@ Variants {
                         event.accepted = (event.modifiers & (Qt.MetaModifier | Qt.AltModifier)) !== 0;
                     }
                 }
-
-                Text {
-                    anchors.fill: parent
-                    verticalAlignment: Text.AlignVCenter
-                    visible: field.text === "" && field.preeditText === ""
-                    text: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                    textFormat: Text.PlainText
-                    color: Appearance.colors.textSecondary
-                    font: field.font
-                }
             }
 
-            // Right of the field: the Clipboard button while the field is empty (M-1), the More button in the Clipboard view
+            // At the field row's end: the Clipboard button while the field is empty (M-1), the More button in the Clipboard view
             // (M-8, its menu: Clear History, Settings…).
             Item {
                 id: capsuleButton
@@ -611,10 +661,12 @@ Variants {
                 readonly property bool more: win.clipView
                 readonly property bool focused: more && root.controller.zone === "more"
 
-                x: capsule.width - Tokens.searchCapsuleGlyphInset - width
-                y: (capsule.height - height) / 2
-                width: Tokens.searchClipMoreSize
-                height: Tokens.searchClipMoreSize
+                // At the row's end, the field's inset from the panel's edge, on the field's middle; the hit target reaches
+                // density.minHit round the glyph (R-5.4.3).
+                x: panel.width - Tokens.searchFieldInset - width
+                y: field.y + (field.height - height) / 2
+                width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
+                height: width
                 visible: more || field.text === ""
                 Accessible.role: Accessible.Button
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
@@ -634,6 +686,15 @@ Variants {
                     size: Tokens.searchClipMoreSize
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
                     color: buttonMouse.containsMouse ? Appearance.colors.text : Appearance.colors.textSecondary
+
+                    // The hover fades in and out (docs/design-system.md section 8).
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
                 }
 
                 // The shared ring 3 px outside the button (R-8.3): the "more" zone is reached by Tab only, so it is keyboard focus.
@@ -650,68 +711,6 @@ Variants {
                     onClicked: capsuleButton.press()
                 }
             }
-        }
-
-        Item {
-            id: panel
-
-            readonly property bool hasResults: root.controller.rows.length > 0
-            // Chips need something to choose between; a lone category is the list itself.
-            readonly property bool chipsShown: root.controller.chipsShown
-            readonly property real chipBlock: chipsShown ? Tokens.searchPanelTop + Tokens.launcherChipHeight + Tokens.searchChipBottom : 0
-            // A query nothing answers (file search settled): a centred notice instead of a bare field.
-            readonly property bool noResults: !win.clipView && !hasResults && root.controller.query.trim() !== "" && !root.controller.filesPending
-            // The Clipboard view without rows: a notice (No Items, No Results, the helper's state) or the first-use prompt.
-            readonly property string clipStatus: win.clipView ? win.clipStatusText() : ""
-            readonly property bool prompt: win.clipView && root.controller.clipPrompt
-            readonly property bool notice: noResults || clipStatus !== ""
-            readonly property bool footer: root.controller.clipNotice !== "" && hasResults
-            readonly property real listTop: chipBlock + Tokens.spacingSm
-            // Nothing to show under the capsule: no panel at all (an empty query without chips or recents).
-            readonly property bool used: chipsShown || hasResults || notice || prompt
-
-            x: (win.width - width) / 2
-            y: capsule.y + capsule.height + Tokens.searchCapsuleGap
-            width: Math.min(Tokens.searchWidth, win.width - 2 * Tokens.searchEdgeMargin)
-            // The height the panel glides to (the Behavior below): its glass is judged over the panel at rest, so a keystroke
-            // that changes the row count does not measure the backdrop again on every frame of the glide (audit B-03).
-            readonly property real restHeight: chipBlock + (hasResults ? Math.min(list.contentHeight + 2 * Tokens.spacingSm, win.maxResults - chipBlock) : 0) + (notice ? Tokens.searchEmptyHeight : 0) + (prompt ? promptBlock.implicitHeight : 0) + (footer ? footerText.height : 0)
-            height: restHeight
-            visible: used
-            opacity: win.shown ? 1 : 0
-            Accessible.role: Accessible.Pane
-            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                }
-            }
-
-            // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
-            Behavior on height {
-                enabled: !Appearance.reduceMotion
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    // A resize: the move curve (ADR-0039 step 20).
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
-
-            // Swallows clicks on the panel itself.
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.AllButtons
-            }
-
-            Material {
-                mistClass: "overlay"
-                anchors.fill: parent
-                radius: Tokens.radiusSearch
-                // The window covers the output, so the panel's own coordinates are the output's.
-                backdropRect: Qt.rect(panel.x, panel.y, panel.width, panel.restHeight)
-            }
 
             // Filter chips. The field keeps the text focus; Tab past the last result group (Shift+Tab before the first) moves
             // the focus ring to the chips, Left/Right move along them, Space or Return selects, Esc or Tab leaves.
@@ -719,7 +718,7 @@ Variants {
                 id: chipFlick
                 visible: panel.chipsShown
                 x: Tokens.searchFieldInset - Tokens.controlFocusOutline
-                y: Tokens.searchPanelTop - Tokens.controlFocusOutline
+                y: panel.fieldBlock - Tokens.controlFocusOutline
                 width: panel.width - 2 * Tokens.searchFieldInset + 2 * Tokens.controlFocusOutline
                 // Room around the chips for the focus ring outside them (the row clips).
                 height: Tokens.launcherChipHeight + 2 * Tokens.controlFocusOutline
@@ -761,11 +760,11 @@ Variants {
                 }
             }
 
-            Text {
+            ElidedText {
                 id: emptyNotice
                 visible: panel.notice
                 x: Tokens.searchFieldInset
-                y: panel.chipBlock
+                y: panel.fieldBlock + panel.chipBlock
                 width: panel.width - 2 * Tokens.searchFieldInset
                 height: Tokens.searchEmptyHeight
                 horizontalAlignment: Text.AlignHCenter
@@ -789,6 +788,7 @@ Variants {
                 id: promptBlock
                 visible: panel.prompt
                 x: Tokens.searchClipPromptPadding
+                y: panel.fieldBlock + panel.chipBlock
                 width: panel.width - 2 * Tokens.searchClipPromptPadding
                 spacing: Tokens.spacingMd
                 topPadding: Tokens.searchClipPromptPadding
@@ -818,21 +818,41 @@ Variants {
                     font.pixelSize: Tokens.typographyBodySize
                 }
 
+                // The field keeps the text focus; Tab brings the keyboard ring to Not Now, then Allow (the "notNow" and "allow"
+                // zones, clipKey), Return or Space presses the one ringed (R-8.3).
                 Row {
                     anchors.right: parent.right
                     spacing: Tokens.spacingSm
 
                     Button {
+                        id: notNowButton
+                        objectName: "clipNotNow"
+                        readonly property bool ringed: root.controller.zone === "notNow"
                         text: qsTr("Not Now")
                         focusPolicy: Qt.NoFocus
+                        Accessible.focused: ringed
                         onClicked: root.controller.clipNotNow()
+
+                        FocusRing {
+                            shapeRadius: notNowButton.shapeRadius
+                            visible: notNowButton.ringed
+                        }
                     }
 
                     Button {
+                        id: allowButton
+                        objectName: "clipAllow"
+                        readonly property bool ringed: root.controller.zone === "allow"
                         text: qsTr("Allow")
                         primary: true
                         focusPolicy: Qt.NoFocus
+                        Accessible.focused: ringed
                         onClicked: root.controller.clipAllow()
+
+                        FocusRing {
+                            shapeRadius: allowButton.shapeRadius
+                            visible: allowButton.ringed
+                        }
                     }
                 }
             }
@@ -870,8 +890,10 @@ Variants {
                 }
 
                 // One row per result; the first row of a group draws the group's header above itself (Inter 13/600 in the secondary
-                // colour, docs/design-system.md sections 5 and 12.8). The selected row is a neutral fill under the ordinary text
-                // colours (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py), concentric with the panel.
+                // colour, docs/design-system.md sections 5 and 12.8), its title in the body role and its line under it in the
+                // callout role (the type scale, UI audit 5.7). The selected row is a neutral fill under the ordinary text colours
+                // (inside the A2 material fill overlay, tests/visual/test_contrast_tokens.py) with the selection ring, concentric
+                // with the panel.
                 delegate: Item {
                     id: row
 
@@ -900,7 +922,7 @@ Variants {
                     Accessible.onPressAction: root.controller.activate(info, false)
 
                     // The group's header (cahier des charges section 6.6): Inter, never Fraunces (R-5.3.2), level with the icons.
-                    Text {
+                    ElidedText {
                         visible: row.header !== ""
                         x: Tokens.searchRowIconInset - Tokens.searchRowInset
                         width: row.width - x - Tokens.spacingMd
@@ -909,7 +931,6 @@ Variants {
                         verticalAlignment: Text.AlignBottom
                         text: row.header
                         textFormat: Text.PlainText
-                        elide: Text.ElideRight
                         maximumLineCount: 1
                         color: Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
@@ -927,11 +948,20 @@ Variants {
                         width: row.width
                         height: Tokens.searchRowHeight
 
+                        // The selected row: the neutral fill and the one selection ring (UI audit 5.7: the fill alone was about
+                        // 1.14:1), inside the row so it never covers its neighbours, in the horizon line's colour where it holds
+                        // 3.5:1 on the panel's Mist, else the text colour (SelectionRing, the Overview's and the switcher's).
                         Rectangle {
+                            objectName: "searchSelection"
                             visible: row.selected
                             anchors.fill: parent
                             radius: Tokens.searchRowRadius
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
+
+                            SelectionRing {
+                                inside: true
+                                shapeRadius: Tokens.searchRowRadius
+                            }
                         }
 
                         Item {
@@ -947,6 +977,8 @@ Variants {
                                 oversample: Tokens.searchIconOversample
                                 visible: row.info.iconSource !== undefined
                                 source: row.info.iconSource === undefined ? "" : (row.info.appIcon !== undefined ? ThemeIcons.appIcon(row.info.appIcon, "application-x-executable") : row.info.iconSource)
+                                fallback: row.info.appIcon !== undefined ? "app" : ""
+                                fallbackLabel: row.info.title ?? ""
                                 asynchronous: true
                             }
 
@@ -975,14 +1007,15 @@ Variants {
                             }
 
                             // A clipboard item's thumbnail (M-4): a page with the text, the picture (made by the helper's worker), or
-                            // the files' glyph.
+                            // the files' glyph. The page and the picture take the picture role's corner at this size (radius.control
+                            // under 64 px, docs/design-system.md section 6.1).
                             Rectangle {
                                 id: page
                                 anchors.centerIn: parent
                                 width: Tokens.searchClipPageWidth
                                 height: Tokens.searchRowIconSize
                                 visible: row.entry !== null && row.entry.kind === "text"
-                                radius: Tokens.radiusControl / 2
+                                radius: Tokens.searchClipThumbRadius
                                 color: Appearance.colors.windowBackground
                                 border.width: Tokens.searchClipPageBorder
                                 border.color: Appearance.withAlpha(Appearance.colors.text, Tokens.materialFillOpacity)
@@ -1001,15 +1034,27 @@ Variants {
                                 }
                             }
 
-                            Image {
+                            // The picture fills the tile, cropped and cut to the corner (one shared mask, thumbMask).
+                            Item {
+                                id: picture
+                                objectName: "clipThumbnail"
                                 anchors.fill: parent
                                 visible: row.entry !== null && row.entry.kind === "image" && row.entry.thumbnail !== ""
-                                source: visible ? "file://" + row.entry.thumbnail : ""
-                                sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                cache: false
+                                layer.enabled: visible
+                                layer.effect: MultiEffect {
+                                    maskEnabled: true
+                                    maskSource: thumbMask
+                                }
+
+                                Image {
+                                    anchors.fill: parent
+                                    source: picture.visible ? "file://" + row.entry.thumbnail : ""
+                                    sourceSize.width: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                    sourceSize.height: Tokens.searchRowIconSize * Tokens.searchIconOversample
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: false
+                                }
                             }
 
                             Icon {
@@ -1044,11 +1089,10 @@ Variants {
                                 verticalCenter: parent.verticalCenter
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.info.title
                                 textFormat: Text.PlainText
-                                elide: Text.ElideRight
                                 maximumLineCount: 1
                                 color: Appearance.colors.text
                                 font.family: Appearance.fontFamily
@@ -1057,7 +1101,7 @@ Variants {
                                 font.weight: Tokens.typographyMenuWeight
                             }
 
-                            Text {
+                            ElidedText {
                                 width: parent.width
                                 text: row.subtitle
                                 textFormat: Text.PlainText
@@ -1107,16 +1151,36 @@ Variants {
                                     readonly property bool pin: modelData === "pin"
                                     readonly property bool pinned: row.entry !== null && row.entry.pinned === true
 
+                                    // A pinned row shows its pin even when neither selected nor hovered.
+                                    readonly property bool shown: row.buttons || (pin && pinned)
+
                                     width: Tokens.searchClipButtonSize
                                     height: Tokens.searchClipButtonSize
                                     radius: width / 2
-                                    // A pinned row shows its pin even when neither selected nor hovered.
-                                    opacity: row.buttons || (pin && pinned) ? 1 : 0
+                                    // The disc and its glyph fade in and out with the hover and the selection (docs/design-system.md
+                                    // section 8); a press acts at once.
+                                    opacity: shown ? 1 : 0
                                     color: row.buttons ? Appearance.buttonFill : "transparent"
                                     Accessible.role: Accessible.Button
                                     Accessible.name: pin ? (pinned ? qsTr("Unpin") : qsTr("Pin")) : qsTr("Copy")
-                                    Accessible.onPressAction: if (clipButton.opacity > 0)
+                                    Accessible.onPressAction: if (clipButton.shown)
                                         clipButton.press()
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
 
                                     function press(): void {
                                         if (pin)
@@ -1134,7 +1198,7 @@ Variants {
 
                                     MouseArea {
                                         anchors.fill: parent
-                                        enabled: clipButton.opacity > 0
+                                        enabled: clipButton.shown
                                         acceptedButtons: Qt.LeftButton
                                         onClicked: clipButton.press()
                                     }
@@ -1168,7 +1232,7 @@ Variants {
                 // The painted text's rectangle in the window (logical px): the footer centres its lines in its own box.
                 readonly property rect paintRect: {
                     // mapToItem does not track movement: the geometry it depends on is read here so the binding re-runs.
-                    const deps = [x, y, width, height, panel.x, panel.y, panel.width, panel.height, win.width, win.height, capsule.y, capsule.height];
+                    const deps = [x, y, width, height, panel.x, panel.y, panel.width, panel.height, win.width, win.height];
                     const p = footerText.mapToItem(win.contentItem, (width - contentWidth) / 2, (height - contentHeight) / 2 + (deps.length > 0 ? 0 : 1));
                     return Qt.rect(p.x, p.y, contentWidth, contentHeight);
                 }
@@ -1199,28 +1263,31 @@ Variants {
         }
 
         // The item preview (CB-11) beside the results: the plain text (never rendered), a picture of at most 1,024 px made on
-        // demand by the helper's worker, or the files' paths. It follows the selection; Space, Ctrl+Y and Esc close it.
+        // demand by the helper's worker, or the files' paths. It follows the selection; Space, Ctrl+Y and Esc close it. It never
+        // covers the results panel: beside it, narrowed to the room there, or under it on a narrow display (ClipView.previewPlace).
+        // While the helper prepares it, the shared Spinner; when nothing could be made, "No Preview".
         Item {
             id: preview
 
             readonly property var item: root.controller.clipPreview
-            readonly property bool fitsRight: panel.x + panel.width + Tokens.searchClipPreviewGap + width <= win.width - Tokens.searchEdgeMargin
+            readonly property var place: ClipView.previewPlace(win.width, win.height, {x: panel.x, y: panel.y, w: panel.width, h: panel.height}, Tokens.searchClipPreviewGap, Tokens.searchEdgeMargin, Tokens.searchClipPreviewWidth, Tokens.searchClipPreviewMinWidth, Tokens.searchEmptyHeight)
+            readonly property bool picture: item !== null && item.kind === "image"
+            readonly property bool ready: item !== null && root.controller.clipPreviewReady
+            // The helper has not answered yet, or its picture is still being decoded.
+            readonly property bool waiting: item !== null && (!ready || (picture && previewImage.status === Image.Loading))
+            // It answered with nothing to show: no picture (or one that cannot be read), or no text.
+            readonly property bool failed: ready && (picture ? root.controller.clipPreviewPath === "" || previewImage.status === Image.Error : root.controller.clipPreviewText === "")
 
             // It fades out with the panel; the controller drops it once the panel is released (U9).
             visible: item !== null && panel.visible
-            opacity: win.shown ? 1 : 0
-            x: fitsRight ? panel.x + panel.width + Tokens.searchClipPreviewGap : Math.max(Tokens.searchEdgeMargin, panel.x - Tokens.searchClipPreviewGap - width)
-            y: panel.y
-            width: Tokens.searchClipPreviewWidth
-            height: Math.max(panel.height, Tokens.searchEmptyHeight)
+            opacity: win.panelMotion.opacity
+            x: place.x
+            y: place.y
+            width: place.w
+            height: place.h
             Accessible.role: Accessible.Pane
             Accessible.name: qsTr("Preview")
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                }
-            }
 
             MouseArea {
                 anchors.fill: parent
@@ -1230,24 +1297,49 @@ Variants {
             Material {
                 mistClass: "overlay"
                 anchors.fill: parent
-                radius: Tokens.radiusSearch
+                radius: Tokens.searchPanelRadius
             }
 
             Image {
+                id: previewImage
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset
-                visible: preview.item !== null && preview.item.kind === "image" && root.controller.clipPreviewPath !== ""
+                visible: preview.picture && root.controller.clipPreviewPath !== ""
                 source: visible ? "file://" + root.controller.clipPreviewPath : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 cache: false
             }
 
+            Spinner {
+                objectName: "clipPreviewSpinner"
+                anchors.centerIn: parent
+                visible: preview.waiting
+            }
+
+            Text {
+                objectName: "clipPreviewFailed"
+                anchors.fill: parent
+                anchors.margins: Tokens.searchFieldInset
+                visible: preview.failed
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+                text: qsTr("No Preview")
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
             Flickable {
                 id: previewFlick
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset
-                visible: preview.item !== null && preview.item.kind !== "image"
+                visible: preview.item !== null && !preview.picture && !preview.failed
                 contentWidth: width
                 contentHeight: previewText.implicitHeight
                 clip: true

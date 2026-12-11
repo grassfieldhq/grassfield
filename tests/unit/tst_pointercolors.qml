@@ -66,6 +66,68 @@ TestCase {
         compare(PointerColors.baseTheme("Adwaita"), "Adwaita");
     }
 
+    // The defaults are the cursor tokens (cursor.outline, cursor.fill: the packaged theme's colours, branding/cursors/tokens.sh).
+    function test_defaultsAreTheTokens() {
+        compare(PointerColors.DEFAULT_OUTLINE, Tokens.cursorOutline.toLowerCase());
+        compare(PointerColors.DEFAULT_FILL, Tokens.cursorFill.toLowerCase());
+    }
+
+    // Reduce Motion (ADR-0014 amendment 2026-12-10): each Grassfield theme has a still twin, NAME-still; a foreign theme is kept.
+    function test_stillTwins() {
+        compare(PointerColors.variant("grassfield-cursors", true), "grassfield-cursors-still");
+        compare(PointerColors.variant("grassfield-cursors-custom", true), "grassfield-cursors-custom-still");
+        compare(PointerColors.variant("grassfield-cursors-still", false), "grassfield-cursors");
+        compare(PointerColors.variant("grassfield-cursors-custom-still", false), "grassfield-cursors-custom");
+        compare(PointerColors.variant("grassfield-cursors-still", true), "grassfield-cursors-still");
+        compare(PointerColors.variant("Adwaita", true), "Adwaita");
+        compare(PointerColors.variant("", true), "");
+        compare(PointerColors.variant("grassfield-cursors-still-still", true), "grassfield-cursors-still-still");
+        verify(PointerColors.isCustom("grassfield-cursors-custom") && PointerColors.isCustom("grassfield-cursors-custom-still"));
+        verify(!PointerColors.isCustom("grassfield-cursors") && !PointerColors.isCustom("grassfield-cursors-still") && !PointerColors.isCustom(""));
+        compare(PointerColors.themeFor("#ffffff", "#000000", "grassfield-cursors", true), "grassfield-cursors-still");
+        compare(PointerColors.themeFor("#ffff00", "#ff0000", "grassfield-cursors", true), "grassfield-cursors-custom-still");
+        compare(PointerColors.themeFor("#ffff00", "#ff0000", "grassfield-cursors", false), "grassfield-cursors-custom");
+        // A session that started on a still twin still means the packaged theme for the default colours.
+        compare(PointerColors.baseTheme("grassfield-cursors-still"), "grassfield-cursors");
+        compare(PointerColors.baseTheme("grassfield-cursors-custom-still"), "grassfield-cursors");
+        compare(PointerSize.launchEnvironment(24, 24, "grassfield-cursors-still", "grassfield-cursors"), {"XCURSOR_THEME": "grassfield-cursors-still", "HYPRCURSOR_THEME": "grassfield-cursors-still"});
+    }
+
+    // The custom theme counts only with its still twin, both stamped with the same colours (a theme built before the twin
+    // existed is built again).
+    function test_stampsOfTheTwins() {
+        compare(PointerColors.stillStampPath("/icons"), "/icons/grassfield-cursors-custom-still/colors");
+        compare(PointerColors.stillStampPath(""), "");
+        compare(PointerColors.parseStamps("#ffff00 #ff0000\n#ffff00 #ff0000\n"), "#ffff00|#ff0000");
+        compare(PointerColors.parseStamps("#ffff00 #ff0000\n"), "", "no twin");
+        compare(PointerColors.parseStamps("#ffff00 #ff0000\n#ffff00 #00ff00\n"), "", "a twin of other colours");
+        compare(PointerColors.parseStamps("#ffff00 #ff0000\n#ffff00 #ff0000\n#ffff00 #ff0000\n"), "");
+        compare(PointerColors.parseStamps(""), "");
+        compare(PointerColors.parseStamps(undefined), "");
+    }
+
+    // The contrast warning (A2 for glyphs, cursor.minContrast): a pair under 3:1 is flagged, never refused or changed.
+    function test_contrastGuard() {
+        fuzzyCompare(PointerColors.contrast("#ffffff", "#000000"), 21, 0.001);
+        fuzzyCompare(PointerColors.contrast("#000000", "#ffffff"), 21, 0.001);
+        fuzzyCompare(PointerColors.contrast("#777777", "#777777"), 1, 0.001);
+        compare(PointerColors.contrast("red", "#000000"), 0);
+        compare(Tokens.cursorMinContrast, 3);
+        verify(!PointerColors.lowContrast("#ffffff", "#000000", Tokens.cursorMinContrast), "the defaults");
+        verify(PointerColors.lowContrast("#ffffff", "#ffff00", Tokens.cursorMinContrast), "yellow on white");
+        verify(PointerColors.lowContrast("#ff0000", "#00a000", Tokens.cursorMinContrast), "red and green");
+        verify(!PointerColors.lowContrast("#ffffff", "#2f6d5f", Tokens.cursorMinContrast), "a dark green under white");
+        // #949494 on black is about 7:1, #767676 on white 4.5:1, #959595 on white just under 3:1.
+        verify(PointerColors.lowContrast("#ffffff", "#959595", Tokens.cursorMinContrast));
+        verify(!PointerColors.lowContrast("#ffffff", "#767676", Tokens.cursorMinContrast));
+        // Stored values read as the shell reads them: an invalid colour is its default.
+        verify(!PointerColors.lowContrast("garbage", "#000000", Tokens.cursorMinContrast));
+        verify(PointerColors.lowContrast("garbage", "#eeeeee", Tokens.cursorMinContrast));
+        // Written with one decimal, cut: never "3.0" for a pair under the floor.
+        compare(PointerColors.ratioText("#ffffff", "#000000"), "21.0");
+        compare(PointerColors.ratioText("#ffffff", "#959595"), "2.9");
+    }
+
     function test_stamp() {
         compare(PointerColors.stampPath("/icons"), "/icons/grassfield-cursors-custom/colors");
         compare(PointerColors.stampPath(""), "");

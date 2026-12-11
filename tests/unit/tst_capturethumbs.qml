@@ -420,7 +420,7 @@ TestCase {
         verify(!Thumbs.dismissed("left", 60, 48));
     }
 
-    // Letting go of a swipe: far enough toward the edge, or a flick toward it (macOS), never a pull the other way.
+    // Letting go of a swipe: far enough toward the edge, or a flick toward it, never a pull the other way.
     function test_swipeDismissesByDistanceOrFlick() {
         verify(Thumbs.swipeDismisses("right", 48, 0, 48, 600), "the distance");
         verify(!Thumbs.swipeDismisses("right", 20, 100, 48, 600), "short and slow stays");

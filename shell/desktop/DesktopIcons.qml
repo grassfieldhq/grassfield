@@ -23,7 +23,7 @@ import "DesktopSurfaces.js" as Surfaces
 // until a press on the desktop, then OnDemand; it goes back to None when the pointer leaves the surface or the
 // keyboard is not granted. Hyprland decides who holds the keyboard; nothing here guesses.
 // With the compositor capability "desktop-focus-v2" the plugin gives the keyboard to the clicked window or desktop: the
-// kicker and the drop on pointer leave go away and the desktop keeps the keyboard until another click (macOS Finder);
+// kicker and the drop on pointer leave go away and the desktop keeps the keyboard until another click (ADR-0012);
 // the file keys are enabled. Live: the capability can be withdrawn (plugin unload) at any time.
 Scope {
     id: scope

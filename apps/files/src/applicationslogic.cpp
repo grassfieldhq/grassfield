@@ -1321,7 +1321,7 @@ bool seedBundledApps(const QString &configDir, const QString &stateFile, const Q
         const QHash<QString, QString> session = defaults(list);
         if (st == QLatin1String("seeded")) {
             // An entry of the session list that is no more ours (Change All… in Files, a hand edit) is the person's choice: a user
-            // choice, so the seed yields (macOS: a choice in the Get Info panel is the person's); the entry they made stays.
+            // choice, so the seed yields (a choice made by hand always wins); the entry they made stays.
             bool elsewhere = false;
             for (const QString &t : g.types)
                 elsewhere = elsewhere || (session.contains(t) && session.value(t) != g.desktopId);

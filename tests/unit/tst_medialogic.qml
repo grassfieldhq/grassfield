@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/services/MediaLogic.js" as Logic
 
-// Opening the app that plays from the Now Playing artwork and title (macOS model).
+// Opening the app that plays from the Now Playing artwork and title.
 TestCase {
     name: "MediaLogic"
 

@@ -42,6 +42,6 @@ if(GTest_FOUND)
                    ../../tests/unit/preview/tst_previewapp.cpp src/previewlogic.cpp src/previewapp.cpp src/previewapp.h
                    ../files/src/filelogic.cpp)
     target_include_directories(preview-unit-tests PRIVATE src ../files/src ..)
-    target_link_libraries(preview-unit-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick GTest::gtest GTest::gtest_main)
+    target_link_libraries(preview-unit-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::DBus GTest::gtest GTest::gtest_main)
     add_test(NAME preview-unit-tests COMMAND preview-unit-tests)
 endif()

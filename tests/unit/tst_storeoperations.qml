@@ -92,8 +92,8 @@ TestCase {
     // Get: the sheet checks first (its button waits), then lists the plan; Install queues the operation and closes it.
     function test_getShowsThePlanThenInstalls() {
         const t = make({startPage: "app:org.example.Paint"});
-        tryVerify(() => button(t, "Get Paint") !== null);
-        mouseClick(button(t, "Get Paint"));
+        tryVerify(() => button(t, "Install Paint") !== null);
+        mouseClick(button(t, "Install Paint"));
         const s = sheet(t);
         verify(s.visible);
         compare(s.title, "Install “Paint”?");
@@ -108,7 +108,7 @@ TestCase {
         compare(s.message, "These packages will be installed:");
         compare(s.confirmText, "Install");
         verify(!s.destructive);
-        verify(!s.returnCancels, "Return installs a repository's package, as before");
+        verify(!s.returnCancels, "Return installs a repository’s package, as before");
         const list = find(s, i => i.Accessible.role === Accessible.List);
         tryCompare(list, "count", 2);
         compare(list.itemAtIndex(0).Accessible.name, "paint, 1-1, 1.2 MB");
@@ -122,7 +122,7 @@ TestCase {
     // Cancel (Esc) closes it and nothing runs (SR14).
     function test_cancelRunsNothing() {
         const t = make({startPage: "app:org.example.Paint"});
-        tryVerify(() => button(t, "Get Paint") !== null);
+        tryVerify(() => button(t, "Install Paint") !== null);
         t.win.requestGet(t.backend.find("org.example.Paint"));
         const s = sheet(t);
         t.backend.planReady("org.example.Paint", "install", {refusal: "", packages: [{name: "paint", version: "1-1", repo: "extra", size: ""}]});
@@ -141,7 +141,7 @@ TestCase {
         compare(s.title, "Finish the system update first");
         compare(s.confirmText, "Update Now…");
         verify(s.showCancel);
-        verify(find(s, i => i.text === "linux 6.17-1 -> 6.18-1") !== null, "pacman's line");
+        verify(find(s, i => i.text === "linux 6.17-1 -> 6.18-1") !== null, "pacman’s line");
         s.confirm();
         verify(t.backend.calls.indexOf("openSoftwareUpdate") >= 0);
         verify(t.backend.calls.indexOf("install:org.example.Paint") < 0);
@@ -150,7 +150,7 @@ TestCase {
         t.backend.planReady("org.example.Paint", "install", {refusal: "outdated", packages: [], upgrades: ["glib2"],
                             detail: "https://mirror.example/extra/paint-1-1-x86_64.pkg.tar.zst: HTTP 404"});
         compare(s.title, "Update your system first");
-        verify(!find(s, i => i.text !== undefined && String(i.text).indexOf("HTTP 404") >= 0 && i.visible), "the mirror's answer stays in the log");
+        verify(!find(s, i => i.text !== undefined && String(i.text).indexOf("HTTP 404") >= 0 && i.visible), "the mirror’s answer stays in the log");
         // The system older than the mirror (the integrator's note on PR #36): plain words and one action, Software Update.
         compare(s.message, "Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
         compare(s.confirmText, "Update Now…");
@@ -166,7 +166,7 @@ TestCase {
 
         t.win.requestUninstall(t.backend.find("org.example.Photo"));
         t.backend.planReady("org.example.Photo", "remove", {refusal: "dependency", dependents: ["accountsservice", "gtk3"], packages: []});
-        compare(s.title, "“Photo Lab” can't be uninstalled");
+        compare(s.title, "“Photo Lab” can’t be uninstalled");
         compare(s.message, "Other apps need it: accountsservice, gtk3.");
         s.confirm();
         t.win.requestUninstall(t.backend.find("org.example.Photo"));
@@ -200,7 +200,7 @@ TestCase {
             download: "4 MB", installed: "12 MB", detail: ""});
         compare(s.title, "Install “Game Hub”?");
         compare(s.message, "Installs Game Hub and the 32-bit graphics drivers for your graphics card.\n\n"
-                + "Omarchy's “omarchy-install-gaming-hub” runs in a Terminal window, which asks for your password.\n\n"
+                + "Omarchy’s “omarchy-install-gaming-hub” runs in a Terminal window, which asks for your password.\n\n"
                 + "These packages will be installed:");
         compare(s.confirmText, "Install");
         tryCompare(find(s, i => i.Accessible.role === Accessible.List), "count", 1);
@@ -211,7 +211,7 @@ TestCase {
         t.win.requestUninstall(t.backend.find("org.example.Games"));
         t.backend.planReady("org.example.Games", "remove", {refusal: "", packages: [{name: "gamehub", version: "1-1", repo: "", size: ""}]});
         compare(s.title, "Uninstall “Game Hub”?");
-        compare(s.message, "Omarchy's “omarchy-remove-gaming-hub” runs in a Terminal window, which asks for your password.\n\n"
+        compare(s.message, "Omarchy’s “omarchy-remove-gaming-hub” runs in a Terminal window, which asks for your password.\n\n"
                 + "It also deletes: Game Hub's folders in your home folder, with the games.\n\n"
                 + "These packages will be removed:");
         verify(s.destructive);
@@ -219,8 +219,8 @@ TestCase {
 
         t.win.requestGet(t.backend.find("org.example.Games"));
         t.backend.planReady("org.example.Games", "install", {refusal: "omarchyChanged", packages: [], detail: "install/helpers/gpu.sh"});
-        compare(s.title, "“Game Hub” can't be installed now");
-        compare(s.message, "This setup hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(s.title, "“Game Hub” can’t be installed now");
+        compare(s.message, "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
         compare(s.confirmText, "OK");
         verify(find(s, i => i.text === "install/helpers/gpu.sh") !== null, "the file that differs, for whoever checks");
         s.close();
@@ -272,9 +272,9 @@ TestCase {
         verify(s.message.indexOf("Some of what the AUR lists for it could not be read: the build may install more than this.") >= 0);
         s.close();
         for (const c of [["repository", "", "“example-app-bin” is in a repository", "A repository has this package, or one that provides it: the Store installs it from there, without building it."],
-                         ["notOnAur", "python-pytest", "“example-app-bin” can't be installed now", "It needs python-pytest, which neither the repositories nor the AUR have."],
-                         ["omarchyChanged", "bin/omarchy-pkg-aur-add", "“example-app-bin” can't be installed now",
-                          "Installing from the AUR hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."]]) {
+                         ["notOnAur", "python-pytest", "“example-app-bin” can’t be installed now", "It needs python-pytest, which neither the repositories nor the AUR have."],
+                         ["omarchyChanged", "bin/omarchy-pkg-aur-add", "“example-app-bin” can’t be installed now",
+                          "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."]]) {
             t.win.requestGet(app);
             t.backend.planReady("aur:example-app-bin", "install", {refusal: c[0], packages: [], detail: c[1]});
             compare(s.title, c[2]);
@@ -285,8 +285,8 @@ TestCase {
         // A dependency the AUR would build under a name of the deny list (the integrator's note on PR #36).
         t.win.requestGet(app);
         t.backend.planReady("aur:example-app-bin", "install", {refusal: "protected", protected: "omarchy-example-lib", packages: [], detail: ""});
-        compare(s.title, "“example-app-bin” can't be installed from the AUR");
-        compare(s.message, "It would build omarchy-example-lib from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn't install it.");
+        compare(s.title, "“example-app-bin” can’t be installed from the AUR");
+        compare(s.message, "It would build omarchy-example-lib from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.");
         compare(s.confirmText, "OK");
         s.close();
         t.win.requestUninstall(Object.assign({}, app, {installed: true}));
@@ -308,13 +308,13 @@ TestCase {
             {name: "org.example.Notes", version: "stable", repo: "flathub", size: "1.5 MB"}], download: "420.3 MB", installed: "", access: ["network", "home"], detail: "",
             permissions: [{key: "network", name: "", level: 1, detail: ""}, {key: "home", name: "~", level: 2, detail: ""}]});
         compare(s.title, "Install “Notes”?");
-        compare(s.message, "It's installed in your own folder, for you alone, without administrator rights.\n\nIt can reach: "
-                + "Files and Folders, Network.\n\nTake care:\nIt can read and change everything in your home folder, including other apps' data and settings.\n\nThese will be installed:");
+        compare(s.message, "It’s installed in your own folder, for you alone, without administrator rights.\n\nIt can reach: "
+                + "Files and Folders, Network.\n\nTake care:\nIt can read and change everything in your home folder, including other apps’ data and settings.\n\nThese will be installed:");
         compare(s.confirmText, "Install");
-        verify(!s.returnCancels, "the user's own folder, nothing built: Install is the default");
+        verify(!s.returnCancels, "the user’s own folder, nothing built: Install is the default");
         verify(find(s, i => i.text === "Download, at most" && i.visible) !== null);
         verify(find(s, i => i.text === "420.3 MB" && i.visible) !== null);
-        verify(find(s, i => i.text === "Installed size" && i.visible) === null, "flatpak's plan gives no installed size");
+        verify(find(s, i => i.text === "Installed size" && i.visible) === null, "flatpak’s plan gives no installed size");
         const list = find(s, i => i.Accessible.role === Accessible.List);
         tryCompare(list, "count", 2);
         tryVerify(() => list.itemAtIndex(0) !== null);
@@ -347,7 +347,7 @@ TestCase {
         // flatpak could not give its plan: its own words, no Install.
         t.win.requestGet(app);
         t.backend.planReady("org.example.Notes", "install", {refusal: "failed", packages: [], detail: "error: No remote refs found for org.example.Notes"});
-        compare(s.title, "“Notes” can't be installed now");
+        compare(s.title, "“Notes” can’t be installed now");
         verify(find(s, i => i.text === "error: No remote refs found for org.example.Notes" && i.visible) !== null);
         compare(s.confirmText, "OK");
         s.close();
@@ -358,14 +358,20 @@ TestCase {
         compare(s.message, "Its data in ~/.var/app/org.example.Notes stays. Runtimes no other app needs are removed too.");
         compare(s.confirmText, "Uninstall");
         verify(s.destructive);
+        // A destructive button is never the default (system-dialogs.md section 3): Return cancels.
+        verify(s.returnCancels);
         keyClick(Qt.Key_Return);
+        verify(t.backend.calls.indexOf("uninstall:org.example.Notes") < 0);
+        t.win.requestUninstall(Object.assign({}, app, {installed: true}));
+        t.backend.planReady("org.example.Notes", "remove", {refusal: "", packages: [{name: "org.example.Notes", version: "", repo: "flathub", size: ""}]});
+        s.confirm();
         verify(t.backend.calls.indexOf("uninstall:org.example.Notes") >= 0);
     }
 
     // A Flatpak install that runs can stop (SD26): the ring's square, and the queue's menu.
     function test_flatpakStop() {
         const t = make({startPage: "app:org.example.Notes"});
-        tryVerify(() => button(t, "Get Notes") !== null);
+        tryVerify(() => button(t, "Install Notes") !== null);
         t.backend.operations = [{id: "op5", app: "org.example.Notes", name: "Notes", kind: "install", path: "flatpak", state: "running", blocked: false,
                                  done: 1, total: 3, stoppable: true}];
         const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
@@ -406,11 +412,11 @@ TestCase {
         verify(queue);
         verify(!queue.visible);
         t.win.openPage("app:org.example.Paint");
-        tryVerify(() => button(t, "Get Paint") !== null);
+        tryVerify(() => button(t, "Install Paint") !== null);
         t.backend.operations = [{id: "op0", app: "org.example.Photo", name: "Photo Lab", kind: "remove", state: "running", blocked: false, done: 0, total: 1},
                                 {id: "op1", app: "org.example.Paint", name: "Paint", kind: "install", state: "waiting", blocked: false, done: 0, total: 3}];
         verify(queue.visible);
-        verify(button(t, "Get Paint") === null || !button(t, "Get Paint").visible, "the ring in the button's place");
+        verify(button(t, "Install Paint") === null || !button(t, "Install Paint").visible, "the ring in the button’s place");
         const ring = find(t.win.page, i => i.stop !== undefined && i.indeterminate !== undefined && i.visible);
         verify(ring);
         verify(ring.stop);
@@ -442,7 +448,7 @@ TestCase {
         compare(uninstalled(), 0);
         t.backend.planReady("org.example.Photo", "remove", {refusal: "", packages: [{name: "photolab", version: "3-1", repo: "", size: ""},
                                                                                    {name: "photolab-data", version: "3-1", repo: "", size: ""}]});
-        compare(s.title, "Delete “Photo Lab”?", "the Store's own name for the app");
+        compare(s.title, "Delete “Photo Lab”?", "the Store’s own name for the app");
         compare(s.confirmText, "Delete");
         verify(s.handedOver && s.destructive && s.returnCancels, "Cancel is the default");
         compare(s.packages.length, 2, "the packages -Rns takes are listed");
@@ -478,7 +484,7 @@ TestCase {
         compare(s.app.id, "org.example.Photo");
         t.win.openPage("uninstall:paint.desktop");
         compare(s.app.id, "org.example.Photo", "the open alert keeps its app");
-        verify(t.backend.calls.indexOf("plan:remove:org.example.Paint") < 0, "the second app's plan is never asked for");
+        verify(t.backend.calls.indexOf("plan:remove:org.example.Paint") < 0, "the second app’s plan is never asked for");
         t.backend.planReady("org.example.Photo", "remove", {refusal: "", packages: [{name: "photolab", version: "3-1", repo: "", size: ""}]});
         compare(s.title, "Delete “Photo Lab”?");
         s.confirm();
@@ -495,7 +501,7 @@ TestCase {
         const t = make({});
         t.win.openPage("uninstall:nothing.desktop");
         verify(!sheet(t).visible, "no sheet for an app the Store does not know");
-        compare(t.win.transientNotice, "The Store can't uninstall this app.");
+        compare(t.win.transientNotice, "The Store can’t uninstall this app.");
         verify(t.backend.calls.filter(c => c.startsWith("uninstall:")).length === 0);
         t.win.openPage("uninstall:photo.desktop");
         t.backend.planReady("org.example.Photo", "remove", {refusal: "protected", packages: [], protected: "glib2"});
@@ -513,7 +519,7 @@ TestCase {
         const s = sheet(t);
         verify(s.handedOver);
         t.win.requestUninstall(t.backend.find("org.example.Photo"));
-        verify(!s.handedOver, "the product page's Uninstall… is its own alert");
+        verify(!s.handedOver, "the product page’s Uninstall… is its own alert");
         t.backend.planReady("org.example.Photo", "remove", {refusal: "", packages: [{name: "photolab", version: "3-1", repo: "", size: ""}]});
         compare(s.title, "Uninstall “Photo Lab”?");
         compare(s.confirmText, "Uninstall");
@@ -631,7 +637,7 @@ TestCase {
         tryVerify(() => find(t.win.page, i => i.text === "Your system needs to be updated before you can install apps." && i.visible) !== null);
         const update = find(t.win.page, i => i.text === "Update Now…" && i.activated !== undefined && i.visible);
         verify(update);
-        verify(!find(t.win.page, i => i.text === "Details…" && i.visible), "pacman's output stays in the log");
+        verify(!find(t.win.page, i => i.text === "Details…" && i.visible), "pacman’s output stays in the log");
         verify(!find(t.win.page, i => i.text === "Try Again" && i.visible));
         const before = t.backend.calls.filter(c => c === "openSoftwareUpdate").length;
         update.activated();
@@ -645,7 +651,7 @@ TestCase {
         const notice = find(t.win.contentItem, i => i.objectName === "operationNotice");
         t.backend.results = {"org.example.Paint": {kind: "install", name: "Paint", outcome: "failed", present: 0, total: 1, details: "error"}};
         tryVerify(() => find(t.win.page, i => i.text === "The installation failed." && i.visible) !== null);
-        verify(!notice.visible, "the app's own page has the line under its button");
+        verify(!notice.visible, "the app’s own page has the line under its button");
         t.win.openPage("categories");
         tryVerify(() => notice.visible);
         compare(notice.text, "“Paint”: The installation failed.");

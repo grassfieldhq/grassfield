@@ -3,7 +3,7 @@
 and of 0edece99, MINOR-1 and NITs 1-3).
 
 Since S4 the security host binds Appearance.dark to Settings.dark, so the polkit sheet, the secret sheets and the safe-mode
-alert follow light and dark. The lock must not: on macOS the lock screen is the same dark one in both appearances, and its
+alert follow light and dark. The lock must not: the lock screen is the same dark one in both appearances, and its
 white text is what gate A2 measures over the wallpaper. This check is an allowlist over every file that can draw on the lock
 or compute what it draws: the closure of the roots (shell/security/lock/*.qml, the shared password field
 ui/Grassfield/Ui/PasswordField.qml and idle's dim, shell/security/idle/IdleDim.qml) under
@@ -27,10 +27,14 @@ code read with comments removed and string contents blanked:
      LazyLoader `source:`, no setSource(), no Loader's `.source =` (a `sourceComponent:` is an inline component, held to rule 5).
   5. Each QML file instantiates only the types in ALLOWED_TYPES (the Grassfield.Ui parts whose default colours follow the
      appearance, Icon, Button, Material, FocusRing, TextField, ..., are not there, but for PasswordField's own Icon and
-     FocusRing, held below); a JavaScript file imports no module (`.import Grassfield.Ui as Ui` would reach Appearance).
+     FieldFrame, held below); a JavaScript file imports no module (`.import Grassfield.Ui as Ui` would reach Appearance).
   6. LockView reads its palette from Appearance.darkColors (`colors`), and its PasswordField gives every colour itself, from
-     that palette, with no focus ring (the ring's colour follows the appearance); the field's own Icon takes its text colour
-     and its FocusRing shows only when the host asks. Since lot 6 (ADR-0068, the lock screen in Highland Mist): its Mist is the
+     that palette, with no focus ring (the ring's colour follows the appearance); the field's own Icon takes its text colour.
+     Since the UI audit of 2026-12-09 (section 10.5: one field style) the field's box is the shared field's, FieldFrame: the
+     field gives it its fill (`color: root.fillColor`), and its edge and its ring only while the host keeps the ring
+     (`edgeShown: root.focusRing`, `ringShown: root.focusRing && ...`); FieldFrame draws its edge and its one FocusRing only
+     when told (`border.width: root.edgeShown && ...`, `visible: root.ringShown`). The lock turns the ring off, so the box
+     shows the palette's fill and nothing that follows the appearance. Since lot 6 (ADR-0068, the lock screen in Highland Mist): its Mist is the
      dark Mist (the palette's materialTint, the lock class's dark density: every Appearance.mistDensity names it, `true`), its
      grain the dark Mist's (MistGrain given Tokens.mistGrainDark and mistGrainStrengthDark), and its clock (ClockText, which
      has no colour of its own) the palette's text colour.
@@ -65,9 +69,11 @@ ALLOWED_APPEARANCE = {"darkColors", "duration", "effectiveTransparency", "fontFa
                       "mistRaised", "reduceMotion", "trackingFor", "withAlpha"}
 # PasswordField: the defaults of the five colours the lock gives itself (rule 6), and these only.
 FIELD_DEFAULTS = ("textColor", "placeholderColor", "fillColor", "selectionColor", "selectedTextColor")
-# PasswordField's own shared parts, whose colours rule 6 holds (the Icon takes the field's text colour, the FocusRing shows
-# only when the host asks and the lock does not): not followed into Grassfield.Ui, whose defaults follow the appearance.
-FIELD_HELD_PARTS = {"Icon", "FocusRing"}
+# PasswordField's own shared parts, whose colours rule 6 holds (the Icon takes the field's text colour; the field's box,
+# FieldFrame, takes the field's fill and shows its edge and its FocusRing only when the host asks, and the lock does not): not
+# followed into Grassfield.Ui, whose defaults follow the appearance. FieldFrame's own source is held by held_frame_findings.
+FIELD_HELD_PARTS = {"Icon", "FieldFrame"}
+FIELD_FRAME = "ui/Grassfield/Ui/FieldFrame.qml"
 # Lock.qml's one run-time creation (rule 4), followed into the closure.
 ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))', "shell/security/lock/LockStills.qml")}
 ALLOWED_TYPES = {
@@ -89,7 +95,7 @@ ALLOWED_TYPES = {
     # The beat's real-time timer (ADR-0065): draws nothing.
     "shell/security/lock/RealTimer.qml": {"ElapsedTimer", "Scope", "Timer"},
     "shell/security/lock/LockWallpaper.qml": {"FileView", "Process", "Scope", "StdioCollector"},
-    FIELD: {"FocusRing", "FocusScope", "Icon", "Item", "MouseArea", "QtObject", "Rectangle", "Text", "TextInput"},
+    FIELD: {"FieldFrame", "FocusScope", "Icon", "Item", "MouseArea", "QtObject", "Rectangle", "Text", "TextInput"},
     DIM: {"NumberAnimation", "PanelWindow", "Rectangle", "Region", "Scope", "Variants"},
     "shell/security/LockController.qml": {"Connections", "Private", "QtObject", "Timer"},
     "ui/Grassfield/Ui/GrassfieldArtwork.qml": {"Gradient", "GradientStop", "Item", "PathAngleArc", "PathCubic", "PathLine", "PathSvg",
@@ -510,9 +516,12 @@ def findings(files, writers=None):
     icons = blocks(fcode, "Icon")
     if len(icons) != 1 or not re.search(r"^\s*color:\s*root\.textColor\s*$", icons[0][1], re.M):
         out.append(f"{FIELD}: not exactly one Icon, taking the field's text colour (an Icon's default follows the appearance)")
-    rings = blocks(fcode, "FocusRing")
-    if len(rings) != 1 or not re.search(r"^\s*visible:\s*root\.focusRing\s*&&", rings[0][1], re.M):
-        out.append(f"{FIELD}: not exactly one FocusRing, shown only when the host asks (the ring's colour follows the appearance)")
+    frames = blocks(fcode, "FieldFrame")
+    if blocks(fcode, "FocusRing") or len(frames) != 1 or not re.search(r"^\s*color:\s*root\.fillColor\s*$", frames[0][1], re.M) \
+            or not re.search(r"^\s*edgeShown:\s*root\.focusRing\s*$", frames[0][1], re.M) \
+            or not re.search(r"^\s*ringShown:\s*root\.focusRing\s*&&", frames[0][1], re.M) or re.search(r"^\s*fieldBorder:", frames[0][1], re.M):
+        out.append(f"{FIELD}: not exactly one FieldFrame, with the field's fill, its edge and ring only when the host asks, and no "
+                   "FocusRing of the field's own (the box's edge and ring follow the appearance)")
     # Rule 7: nothing outside the lock writes an appearance into it (a Binding on Lock, or Lock.<property> = ...), from any
     # file of the security tree (Idle.qml and SecurityHost.qml write into Lock). A Binding's whole body is read, its braced
     # blocks included (the opus review of 39670f1f, NIT: `value: { return Appearance.dark; }`), and an assignment's whole
@@ -537,12 +546,27 @@ def writers_of(repo, files, overrides=None):
     return out
 
 
+def held_frame_findings(src):
+    """FieldFrame, the field's held box (rule 6): it draws its edge only when told (edgeShown) and its one FocusRing only when
+    told (ringShown), so a field that turns its ring off shows neither."""
+    code = code_of(src or "")
+    out = []
+    rings = blocks(code, "FocusRing")
+    if len(rings) != 1 or not re.search(r"^\s*visible:\s*root\.ringShown\s*$", rings[0][1], re.M):
+        out.append(f"{FIELD_FRAME}: not exactly one FocusRing, shown only when told (ringShown)")
+    if not re.search(r"^\s*border\.width:\s*root\.edgeShown\s*&&", code, re.M) or len(re.findall(r"\bborder\.width\s*:", code)) != 1:
+        out.append(f"{FIELD_FRAME}: its edge is not drawn only when told (border.width: root.edgeShown && ...)")
+    if set(re.findall(r"\b([A-Z]\w*)\s*\{", code)) - {"Rectangle", "FocusRing"}:
+        out.append(f"{FIELD_FRAME}: draws more than its box and its ring")
+    return out
+
+
 def main(argv):
     if argv[:1] == ["--selftest"]:
         repo = argv[1]
         base_files = {}
         files = closure(repo, base_files)
-        base = findings(files, writers_of(repo, files))
+        base = findings(files, writers_of(repo, files)) + held_frame_findings(read(repo, FIELD_FRAME, base_files))
         ok = not base
         print(("PASS" if ok else "FAIL") + ": lock palette selftest: the tree is clean (" + str(len(files)) + " files: " + ", ".join(sorted(files)) + ")"
               + ("" if ok else " [" + "; ".join(base) + "]"))
@@ -566,7 +590,12 @@ def main(argv):
             ("the field's default read from another member", {FIELD: lambda s: s.replace("property color textColor: Appearance.colors.text", "property color textColor: Appearance.inactiveFill", 1)}),
             ("Appearance.colors outside the field's defaults", {FIELD: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
             ("the field's Icon left to its default colour", {FIELD: lambda s: s.replace("            color: root.textColor\n", "", 1)}),
-            ("the field's FocusRing shown whatever the host asks", {FIELD: lambda s: s.replace("visible: root.focusRing && input.activeFocus", "visible: input.activeFocus", 1)}),
+            ("the field's FocusRing shown whatever the host asks", {FIELD: lambda s: s.replace("ringShown: root.focusRing && input.activeFocus", "ringShown: input.activeFocus", 1)}),
+            ("the field's box edged whatever the host asks", {FIELD: lambda s: s.replace("edgeShown: root.focusRing\n", "edgeShown: true\n", 1)}),
+            ("the field's box left to its own fill", {FIELD: lambda s: s.replace("        color: root.fillColor\n", "", 1)}),
+            ("a FocusRing of the field's own beside its box", {FIELD: lambda s: s.rstrip("\n").rstrip("}") + "    FocusRing {\n        visible: root.focusRing && input.activeFocus\n    }\n}\n"}),
+            ("the box's ring shown whatever it is told", {FIELD_FRAME: lambda s: s.replace("visible: root.ringShown", "visible: true", 1)}),
+            ("the box's edge drawn whatever it is told", {FIELD_FRAME: lambda s: s.replace("border.width: root.edgeShown && (", "border.width: (", 1)}),
             ("the idle dim in the current palette", {DIM: lambda s: s.replace("color: Tokens.colorDark.shadow", "color: Appearance.colors.shadow", 1)}),
             ("a FocusRing in LockView", {VIEW: lambda s: s.replace(anchor, "    FocusRing {\n    }\n" + anchor, 1)}),
             # The delta opus review of 0edece99, MINOR-1: the JavaScript the lock imports, and an allowed type that draws.
@@ -651,12 +680,12 @@ def main(argv):
                 ok = False
                 continue
             mfiles = closure(repo, mutated)
-            found = findings(mfiles, writers_of(repo, mfiles, mutated))
+            found = findings(mfiles, writers_of(repo, mfiles, mutated)) + held_frame_findings(read(repo, FIELD_FRAME, mutated))
             print(("PASS" if found else "FAIL") + f": lock palette selftest: {what} is found" + (f" ({found[0]})" if found else ""))
             ok = ok and bool(found)
         return 0 if ok else 1
     files = closure(argv[0])
-    found = findings(files, writers_of(argv[0], files))
+    found = findings(files, writers_of(argv[0], files)) + held_frame_findings(read(argv[0], FIELD_FRAME, {}))
     for f in found:
         print("lock palette: " + f)
     if not found:

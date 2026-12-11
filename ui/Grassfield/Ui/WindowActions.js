@@ -9,6 +9,16 @@
 const MAXIMIZED = 4;
 const FULL_SCREEN = 5;
 
+// A window's first extent on its screen (UI audit 2026-12-09 § 10.2, R-8.5): the size its token asks for, made smaller to fit
+// the screen's free area (`available`: the screen's available extent, less `reserved`: what the menu bar, the Dock and the
+// title-bar margin of config/hypr/grassfield/placement.lua's fit keep), never under the window's minimum. No screen known
+// (0): the token's size.
+function initialExtent(want, minimum, available, reserved) {
+    if (!(available > 0))
+        return want;
+    return Math.max(minimum, Math.min(want, Math.floor(available - reserved)));
+}
+
 function isFullScreen(win) {
     return !!win && win.visibility === FULL_SCREEN;
 }
@@ -104,7 +114,7 @@ function zoomOnRelease(heldMs, delayMs) {
 }
 
 // ADR-0015 Q4(b): minimize needs the compositor plugin (Hyprland does nothing on set_minimized), so an app greys its
-// minimize light when the plugin is absent, as macOS greys an unavailable action. The shell writes its capabilities to one
+// minimize light when the plugin is absent, as every unavailable action is greyed. The shell writes its capabilities to one
 // small file (apps/chromecaps.h holds the location and the same rule in C++). `text` is the file's content, "" when there is
 // none. Only a readable file that says the plugin is absent, or lacks the "minimize" feature, greys the light; anything else
 // is "not known" and leaves it enabled.

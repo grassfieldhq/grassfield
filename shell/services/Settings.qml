@@ -23,6 +23,7 @@ Singleton {
     readonly property bool dark: AutoAppearance.isDark(store.appearance, now, Tokens.autoAppearanceDarkFromHour, Tokens.autoAppearanceDarkToHour)
     readonly property real transparency: store.transparency
     readonly property string materialProfile: store.materialProfile
+    readonly property string mistLevel: store.mistLevel
     readonly property bool reduceTransparency: store.reduceTransparency
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
@@ -30,6 +31,7 @@ Singleton {
     readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
+    readonly property bool visualAlert: store.visualAlert
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -94,6 +96,7 @@ Singleton {
     readonly property string soundEffectsOutput: store.soundEffectsOutput
     readonly property bool soundUiEffects: store.soundUiEffects
     readonly property bool soundVolumeFeedback: store.soundVolumeFeedback
+    readonly property bool soundNotifications: store.soundNotifications
     readonly property var dockRecent: store.dockRecent
     readonly property var dockFolders: store.dockFolders
     readonly property var dockStackOptions: store.dockStackOptions
@@ -137,7 +140,13 @@ Singleton {
     // Wallpaper settings (ADR-0016), complete and valid; see ui/Grassfield/Ui/WallpaperConfig.js.
     readonly property var wallpaper: store.wallpaper
 
-    readonly property bool notificationsDnd: store.notificationsDnd
+    // Calm (Q-42): the one mode that holds banners and the calls' sounds; its schedule and its allowed apps.
+    readonly property bool calmOn: store.calmOn
+    readonly property bool calmScheduled: store.calmScheduled
+    readonly property int calmFrom: store.calmFrom
+    readonly property int calmUntil: store.calmUntil
+    readonly property string calmDays: store.calmDays
+    readonly property var calmAllowedApps: store.calmAllowedApps
     readonly property string notificationsPreviews: store.notificationsPreviews
     readonly property var notificationsAppPreviews: store.notificationsAppPreviews
     readonly property var notificationsAppStyles: store.notificationsAppStyles
@@ -195,7 +204,7 @@ Singleton {
     readonly property bool captureFreeze: store.captureFreeze
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
     readonly property bool captureSystemAudio: store.captureSystemAudio
-    readonly property bool captureRecordDnd: store.captureRecordDnd
+    readonly property bool captureRecordCalm: store.captureRecordCalm
     readonly property string captureHistoryRetention: store.captureHistoryRetention
     readonly property string captureFormat: store.captureFormat
     readonly property bool captureStandardResolution: store.captureStandardResolution
@@ -214,7 +223,7 @@ Singleton {
     readonly property bool menubarShowSound: store.menubarShowSound
     readonly property bool menubarShowBattery: store.menubarShowBattery
     readonly property bool menubarShowBatteryPercentage: store.menubarShowBatteryPercentage
-    readonly property bool menubarShowFocus: store.menubarShowFocus
+    readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm
@@ -361,8 +370,8 @@ Singleton {
         store.setFolderColor(value);
     }
 
-    function setNotificationsDnd(value: bool): void {
-        store.setNotificationsDnd(value);
+    function setCalmOn(value: bool): void {
+        store.setCalmOn(value);
     }
 
     function setNotificationsAppPreview(app: string, value: string): void {
@@ -373,7 +382,7 @@ Singleton {
         store.setNotificationsPreviews(value);
     }
 
-    // key: any capture.* key the toolbar writes: mode, location, timer, microphone, showPointer, lastSelection, rememberSelection, showThumbnail, hideDesktopIcons, recordDnd; an invalid value is refused.
+    // key: any capture.* key the toolbar writes: mode, location, timer, microphone, showPointer, lastSelection, rememberSelection, showThumbnail, hideDesktopIcons, recordCalm; an invalid value is refused.
     function setCaptureOption(key: string, value: var): void {
         store.setCaptureOption(key, value);
     }

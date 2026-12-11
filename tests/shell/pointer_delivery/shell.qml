@@ -172,6 +172,22 @@ ShellRoot {
         function () {
             root.check("colours: rebuilt theme requested again under the same name, once", root.requests.length === root.mark + 1 && root.last() === "/setcursor grassfield-cursors-custom 28");
             root.check("colours: the compositor has the colours of the second build", Pointer.appliedKey === "#ffeedd|#223344");
+            // Reduce Motion: the still twin of the custom theme (built with it), at once, nothing rebuilt.
+            root.mark = root.requests.length;
+            root.builds = Pointer.builder.started;
+            Pointer.still = true;
+            idle.start();
+        },
+        function () {
+            root.check("still: Reduce Motion asks for the custom theme's still twin, once", root.requests.length === root.mark + 1 && root.last() === "/setcursor grassfield-cursors-custom-still 28");
+            root.check("still: nothing rebuilt, the colours kept", Pointer.builder.started === root.builds && Pointer.appliedKey === "#ffeedd|#223344");
+            root.check("still: new apps get the still twin", Pointer.launchEnvironment()["XCURSOR_THEME"] === "grassfield-cursors-custom-still");
+            root.mark = root.requests.length;
+            Pointer.still = false;
+            idle.start();
+        },
+        function () {
+            root.check("still: off again, back to the moving custom theme", root.requests.length === root.mark + 1 && root.last() === "/setcursor grassfield-cursors-custom 28");
             // A failing build: nothing is sent, the pointer keeps what it has, apps still match it.
             root.mark = root.requests.length;
             Pointer.fillColor = "#ff0000";
@@ -195,7 +211,7 @@ ShellRoot {
             // stored colours of that theme: the stamp matches, nothing is built, the custom theme is asked for once.
             root.mark = root.requests.length;
             root.builds = Pointer.builder.started;
-            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#ffeedd #112233' > \"$d/grassfield-cursors-custom/colors\"", "sh", root.sock + ".icons"], () => {
+            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#ffeedd #112233' | tee \"$d/grassfield-cursors-custom-still/colors\" > \"$d/grassfield-cursors-custom/colors\"", "sh", root.sock + ".icons"], () => {
                 Pointer.theme = "grassfield-cursors-custom";
                 Pointer.builder.dirty = true;
                 Pointer.outlineColor = "#ffeedd";
@@ -227,7 +243,7 @@ ShellRoot {
             // that never ran): the compositor gets the packaged theme, the directory goes.
             root.rem = Pointer.builder.removals;
             root.mark = root.requests.length;
-            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#aa0000 #0000aa' > \"$d/grassfield-cursors-custom/colors\"", "sh", root.sock + ".icons"], () => {
+            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#aa0000 #0000aa' | tee \"$d/grassfield-cursors-custom-still/colors\" > \"$d/grassfield-cursors-custom/colors\"", "sh", root.sock + ".icons"], () => {
                 Pointer.theme = "grassfield-cursors-custom";
                 Pointer.builder.dirty = true;
                 Pointer.compositorReset();
@@ -241,7 +257,7 @@ ShellRoot {
         function () {
             root.check("login with defaults: the custom theme directory is gone", root.out.trim() === "1");
             // The settings were not read yet (colours not known): nothing is deleted.
-            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
+            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
                 root.rem = Pointer.builder.removals;
                 Pointer.colorsKnown = false;
                 Pointer.builder.dirty = true;
@@ -268,7 +284,7 @@ ShellRoot {
             root.rem = Pointer.builder.removals;
             root.mark = root.requests.length;
             root.mode = "silent";
-            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
+            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
                 Pointer.theme = "grassfield-cursors";
                 Pointer.builder.dirty = true;
                 Pointer.compositorReset();
@@ -301,7 +317,7 @@ ShellRoot {
             root.mode = "ok";
             root.mark = root.requests.length;
             root.rem = Pointer.builder.removals;
-            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
+            root.run(["sh", "-c", "d=\"$1\"; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"", "sh", root.sock + ".icons"], () => {
                 Pointer.settingsFailed = true;
                 Pointer.colorsKnown = false;
                 Pointer.theme = "grassfield-cursors-custom";

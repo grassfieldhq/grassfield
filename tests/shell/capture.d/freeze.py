@@ -83,6 +83,11 @@ elif name == "xdg-user-dir":
 elif name == "notify-send":
     print(17, flush=True)
 ''')
+# SS-05: the helper asks the bus whether a notification server holds the name before its notice; this fake bus says yes
+# (tests/shell/capture.d/check.py covers the case without one). Not logged: it is not a call of a tool.
+write(os.path.join(fake, "gdbus"), """#!/bin/sh
+case "$*" in *org.freedesktop.DBus.NameHasOwner*) echo "(true,)" ;; esac
+""")
 
 # DP-1: 1200x800 device pixels at 1.25 (960x640 logical) at 0,0; DP-2: 600x400 at 1.0 at x = 1000 (a gap of 40 between them)
 MONITORS = json.dumps([

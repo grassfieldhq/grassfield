@@ -108,6 +108,9 @@ elif name == "xdg-user-dir":
         print(env["FAKE_" + sys.argv[1]])
     else:
         sys.exit(1)
+elif name == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in sys.argv:
+    # SS-05: the helper asks the bus whether a notification server is there before it posts; FAKE_NO_SERVER=1: none.
+    print("(false,)" if env.get("FAKE_NO_SERVER") == "1" else "(true,)")
 elif name == "pkill":
     sys.exit(0 if env.get("FAKE_SELECTING") == "1" else 1)
 elif name == "notify-send":
@@ -179,11 +182,20 @@ PIP = json.dumps([
 
 
 def calls(name=None):
+    # The SS-05 question to the bus (NameHasOwner, answered by the bus itself) is not a call of the tool: owner_asks() counts it.
     try:
         lines = [json.loads(l) for l in open(os.path.join(log, "calls"))]
     except FileNotFoundError:
         return []
-    return [c for c in lines if name is None or c["name"] == name]
+    return [c for c in lines if (name is None or c["name"] == name) and "org.freedesktop.DBus.NameHasOwner" not in c["argv"]]
+
+
+def owner_asks():
+    try:
+        lines = [json.loads(l) for l in open(os.path.join(log, "calls"))]
+    except FileNotFoundError:
+        return []
+    return [c for c in lines if c["name"] == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in c["argv"]]
 
 
 def capture(mode, program=None, path=None, **extra):
@@ -225,7 +237,7 @@ saved = files(desktop)
 base = [f for f in saved if " (" not in f]
 check(r.returncode == 0 and [g["argv"][:2] for g in grim] == [["-o", "HDMI-A-1"], ["-o", "DP-1"]] and len(saved) == 2
       and all(name.fullmatch(f) for f in saved) and len(base) == 1 and base[0][:-4] + " (2).png" in saved,
-      "Shift-Cmd-3: every display, the focused one first, as macOS names them (the next one \" (2)\") [%r %r]"
+      "Shift-Cmd-3: every display, the focused one first, named in order (the next one \" (2)\") [%r %r]"
       % ([g["argv"] for g in grim], saved))
 first = os.path.join(desktop, base[0]) if base else ""
 second = first[:-4] + " (2).png" if first else ""
@@ -452,6 +464,15 @@ check(r.returncode == 0 and bus and "org.freedesktop.Notifications.Notify" in bu
       and any(a.startswith("{'image-path': <\"" + desktop) for a in bus[0]["argv"]),
       "without notify-send: the notice through gdbus, with the picture [%r]" % (bus[0]["argv"] if bus else None))
 
+# SS-05: no notification server holds the name (the shell restarting, safe mode): the capture is saved, no notice is posted,
+# neither through notify-send nor through gdbus, so D-Bus activation never starts another notification daemon.
+count = len(files(desktop))
+r, _ = capture("screen", FAKE_NO_SERVER="1")
+check(r.returncode == 0 and len(files(desktop)) > count and calls("notify-send") == [] and calls("gdbus") == []
+      and len(owner_asks()) == 1, "no notification server: the capture is saved and no notice is posted (SS-05)")
+r, _ = capture("screen", path=quiet, FAKE_NO_SERVER="1")
+check(r.returncode == 0 and calls("gdbus") == [], "no server, no notify-send either: no Notify through gdbus (SS-05)")
+
 # Failures leave nothing behind, and never end in a traceback.
 count = len(files(desktop))
 r, _ = capture("screen", FAKE_GRIM="fail")
@@ -482,7 +503,7 @@ for bad in (home, "/", "", "relative/dir"):
     check(len(files(desktop)) == count + 2 and not any(f.endswith(".png") for f in os.listdir(home)),
           "xdg-user-dir answering %r: ~/Desktop" % bad)
 
-# The shutter (ADR-0047 B-5): pw-play once a picture is saved, as Settings > Sound says (the defaults without a sound group).
+# The capture sound (ADR-0047 B-5, A-1): pw-play once a picture is saved, as Settings > Sound says (the defaults without a sound group).
 def played():
     # pw-play is started in its own session and not waited for: give it a moment to record itself.
     for _ in range(40):
@@ -492,26 +513,26 @@ def played():
     return [c["argv"] for c in calls("pw-play")]
 
 
-SHUTTER = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
+CAPTURE_SOUND = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
 r, _ = capture("screen")
-check(played() == [["--media-role", "Notification", "--volume", "0.422", "--", SHUTTER]],
-      "the shutter plays once per capture at the default alert volume (0.75 cubed) [%r]" % played())
+check(played() == [["--media-role", "Notification", "--volume", "0.422", "--", CAPTURE_SOUND]],
+      "the capture sound plays once per capture at the default alert volume (0.75 cubed) [%r]" % played())
 with open(os.path.join(config, "grassfield.json"), "w") as f:
     json.dump(dict({"version": 1}, **ON_DESKTOP, sound={"uiEffects": True, "alertVolume": 0.5, "effectsOutput": "bluez_output.AA_BB_CC_DD_EE_FF.1"}), f)
 r, _ = capture("screen")
-check(played() == [["--media-role", "Notification", "--volume", "0.125", "--target", "bluez_output.AA_BB_CC_DD_EE_FF.1", "--", SHUTTER]],
+check(played() == [["--media-role", "Notification", "--volume", "0.125", "--target", "bluez_output.AA_BB_CC_DD_EE_FF.1", "--", CAPTURE_SOUND]],
       "it follows the alert volume and the effects output [%r]" % played())
 with open(os.path.join(config, "grassfield.json"), "w") as f:
     json.dump(dict({"version": 1}, **ON_DESKTOP, sound={"alertVolume": 7, "effectsOutput": "-x", "uiEffects": "no"}), f)
 r, _ = capture("screen")
-check(played() == [["--media-role", "Notification", "--volume", "1.000", "--", SHUTTER]],
+check(played() == [["--media-role", "Notification", "--volume", "1.000", "--", CAPTURE_SOUND]],
       "the contract's rules: a volume clamped, an invalid output or switch is the default [%r]" % played())
 for sound in ({"uiEffects": False}, {"alertVolume": 0}):
     with open(os.path.join(config, "grassfield.json"), "w") as f:
         json.dump(dict({"version": 1}, **ON_DESKTOP, sound=sound), f)
     r, _ = capture("screen")
     time.sleep(0.3)
-    check(r.returncode == 0 and calls("pw-play") == [], "no shutter with %r" % sound)
+    check(r.returncode == 0 and calls("pw-play") == [], "no capture sound with %r" % sound)
 os.unlink(os.path.join(config, "grassfield.json"))
 os.mkfifo(os.path.join(config, "grassfield.json"))
 r, _ = capture("screen")
@@ -519,7 +540,16 @@ check(r.returncode == 0 and len(played()) == 1, "a FIFO in place of grassfield.j
 os.unlink(os.path.join(config, "grassfield.json"))
 r, _ = capture("screen", FAKE_GRIM="fail")
 time.sleep(0.3)
-check(calls("pw-play") == [], "no shutter when no picture was saved")
+check(calls("pw-play") == [], "no capture sound when no picture was saved")
+# A development session runs on the owner's machine: nothing plays (ADR-0019; GRASSFIELD_SESSION=1 closes dev again).
+r, _ = capture("screen", GRASSFIELD_DEV="1")
+time.sleep(0.3)
+check(r.returncode == 0 and calls("pw-play") == [], "no capture sound in a development session")
+r, _ = capture("screen", GRASSFIELD_DEV="1", GRASSFIELD_SESSION="1")
+check(len(played()) == 1, "a GRASSFIELD_DEV leaked into a real session plays the capture sound [%r]" % played())
+# The notice asks for no notification sound: the capture sound already answered (Q-38).
+note = calls("notify-send")
+check(note and "boolean:suppress-sound:true" in note[0]["argv"], "the capture's notice asks for no notification sound")
 
 # French: the names and the notice.
 set_config(dict({"version": 1}, **ON_DESKTOP))

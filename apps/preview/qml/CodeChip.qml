@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// One QR code of the picture (ADR-0045 OC-2, docs/specs/preview.md P13), as macOS's data detector button: a glass capsule
+// One QR code of the picture (ADR-0045 OC-2, docs/specs/preview.md P13): a glass capsule
 // (the material of the view's play control) at the bottom right of the image, a glyph, what the code is, and one push
 // button. A web link names its host ("example.org", never what a user-information part would show) and opens it ("Open
 // Link"); any other code (a Wi-Fi network, a contact, a one-time-password secret) is never shown on screen, only copied
@@ -43,7 +43,7 @@ Item {
             kind: root.code.link ? "link" : "qrcode"
         }
 
-        Text {
+        ElidedText {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, Tokens.previewCodeChipLabelWidth)
             textFormat: Text.PlainText

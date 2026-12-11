@@ -6,7 +6,8 @@ import qs.overlay.controlcenter
 import "Model.js" as Model
 
 // Expanded Sound section (CC6): output devices (PipeWire sinks) and input devices (sources),
-// the default one is checked; picking one makes it the default.
+// the default one is checked; picking one makes it the default. An empty list says so in the shared state form (StateMessage);
+// the last row opens Sound Settings.
 Column {
     id: root
 
@@ -16,11 +17,16 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
-    Caption {
+    // Each list's caption: Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' labels.
+    SectionHeader {
+        width: root.width
+        inset: Tokens.spacingSm
         text: qsTr("Output")
     }
 
-    Caption {
+    StateMessage {
+        width: root.width
+        leading: true
         visible: root.outputs.length === 0
         text: qsTr("No output devices")
     }
@@ -39,11 +45,15 @@ Column {
         }
     }
 
-    Caption {
+    SectionHeader {
+        width: root.width
+        inset: Tokens.spacingSm
         text: qsTr("Input")
     }
 
-    Caption {
+    StateMessage {
+        width: root.width
+        leading: true
         visible: root.inputs.length === 0
         text: qsTr("No input devices")
     }
@@ -60,5 +70,10 @@ Column {
             accessibleName: qsTr("Input: %1").arg(modelData.label)
             onActivated: Audio.selectSource(modelData.node)
         }
+    }
+
+    SettingsRow {
+        section: "sound"
+        text: qsTr("Sound Settings…")
     }
 }

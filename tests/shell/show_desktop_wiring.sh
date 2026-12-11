@@ -27,7 +27,7 @@ desc="the press, the shell's own activations, the screens changing and the recor
 check bash -c 'for c in "showDesktopFlow.press();" "return showDesktopFlow.endForActivation();" "showDesktopFlow.screensChanged();" "onLoaded: showDesktopFlow.recordsLoaded(desktopFile.text())"; do grep -qF "$c" "$1" || { echo "missing: $c"; exit 1; }; done' _ "$f"
 
 desc="the Show Desktop block takes no decision of its own: no callLater, no flow call, no focus request, no rule of ShowDesktop.js"
-check bash -c 'b=$(awk "/---- Show Desktop \\(macOS/,/\"Hide Others\"/" "$1"); [ "$(wc -l <<<"$b")" -gt 60 ] && ! grep -qE "Qt.callLater|ShowDesktopFlow\\.on[A-Z]|focusWindowRequest|moveRequest|hideParkingRequest|endsOn|checksSpaces|spaceChanged|toRestore|survivors|stragglerRecords|recoverStep|parkingShownAfter|captureAll|Date.now" <<<"$b"' _ "$f"
+check bash -c 'b=$(awk "/---- Show Desktop \\(Super/,/\"Hide Others\"/" "$1"); [ "$(wc -l <<<"$b")" -gt 60 ] && ! grep -qE "Qt.callLater|ShowDesktopFlow\\.on[A-Z]|focusWindowRequest|moveRequest|hideParkingRequest|endsOn|checksSpaces|spaceChanged|toRestore|survivors|stragglerRecords|recoverStep|parkingShownAfter|captureAll|Date.now" <<<"$b"' _ "$f"
 
 desc="the only focus requests in the Compositor are activate() giving the focus to the window it activates (after the ending), showTileGroup()'s focus step (after its own root.endShowDesktop(), TL29) and the plain focus action"
 check bash -c 'a=$(awk "/function activate\\(/,/^    }/" "$1" | grep -c "focusWindowRequest("); t=$(awk "/function showTileGroup\\(/,/^    }/" "$1" | sed "s#//.*##"); ! grep -q "if (false" <<<"$t" && grep -qE "^        root\\.endShowDesktop\\(\\);\$" <<<"$t" && [ "$(grep -c "focusWindowRequest(" "$1")" = 3 ] && [ "$a" = 1 ] && [ "$(grep -c "focusWindowRequest(" <<<"$t")" = 1 ] && [ "$(grep -n "root.endShowDesktop()" <<<"$t" | head -1 | cut -d: -f1)" -lt "$(grep -n "focusWindowRequest(" <<<"$t" | head -1 | cut -d: -f1)" ]' _ "$f"
@@ -39,7 +39,7 @@ desc="no clock in the flow, its rules or its controller (what is right before is
 check bash -c '! grep -nE "Date\\.now|new Date|performance\\.now|getTime\\(" shell/platform/ShowDesktopFlow.js shell/platform/ShowDesktop.js shell/platform/showdesktop/ShowDesktopController.qml' _
 
 desc="no clock in the Show Desktop block of the Compositor either"
-check bash -c '! awk "/---- Show Desktop \\(macOS/,/\"Hide Others\"/" "$1" | grep -nE "Date\\.now|new Date"' _ "$f"
+check bash -c '! awk "/---- Show Desktop \\(Super/,/\"Hide Others\"/" "$1" | grep -nE "Date\\.now|new Date"' _ "$f"
 
 desc="every wait of the controller is a Tokens one (no literal interval)"
 check bash -c 'for p in "property int checkMs: Tokens.showDesktopCheckMs" "property int verifyMs: Tokens.showDesktopVerifyMs" "property int refreshMs: Tokens.showDesktopRefreshMs" "property int recoverMs: Tokens.showDesktopRecoverMs" "property int recoverTries: Tokens.showDesktopRecoverTries"; do grep -qF "$p" "$1" || exit 1; done; for t in activation check verify refresh recover; do awk "/id: $t\$/,/^    }/" "$1" | grep -qE "interval: root\\.[a-z]+Ms" || exit 1; done' _ "$c"

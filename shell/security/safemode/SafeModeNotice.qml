@@ -30,9 +30,14 @@ Scope {
         // Room for the alert's shadow (its Material's shadowMargin: the alert elevation of docs/design-system.md section 7)
         // around it.
         readonly property int margin: card.shadowMargin
+        // A little above the middle, as every alert (panel.dialogRaise of the output's height, the UI audit of 2026-12-09,
+        // section 10.5): the compositor centres the window, so it holds twice that room, transparent, under the alert. The mask
+        // keeps that room out of the input region and the blur region is the alert's, so it covers and takes nothing. Before
+        // the window knows its output (a height of 0) the alert sits in the middle.
+        readonly property int raise: Math.round(Tokens.panelDialogRaise * card.Screen.height)
 
         implicitWidth: card.width + 2 * win.margin
-        implicitHeight: card.height + 2 * win.margin
+        implicitHeight: card.height + 2 * win.margin + 2 * win.raise
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay

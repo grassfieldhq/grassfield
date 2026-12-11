@@ -166,10 +166,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   inside their squares (the capsule's padding and the gaps are drag area). Never three coloured discs (R-4.1.1).
 - **FR4b** Look (R-4.1.2, R-4.1.3, R-4.1.7): monochrome at rest, the ink (the title colour at full strength) at
   `window.capsuleFillOpacity*` inside and `window.capsuleOutlineOpacity` round it, drawn as two opaque rounded rects
-  composited over the bar's opaque background; the symbols × − and a square always shown (`glyphMask`, 12 px box, 1.6 px
-  strokes, round caps, cached per colour); with the pointer over the capsule of the topmost window under it, the accent at
+  composited over the bar's opaque background; the symbols × − and a rounded square always shown (`glyphMask`: one optical size in a 10 px box, the cross 7, the
+  bar 8, the square 7 with a 1.25 corner, 1.4 px strokes with round caps, the straight strokes on the device grid; cached per
+  colour; docs/design-system.md, the Capsule component); with the pointer over the capsule of the topmost window under it, the accent at
   `window.capsuleHoverTintOpacity` (outline `window.capsuleHoverOutlineOpacity`; `window.capsulePressedOpacity` while a
-  button is pressed) and the button under the pointer filled: Terre (`window.closeColor`) with a white symbol for close,
+  button is pressed, when the pressed button's disc also darkens by `window.capsulePressedShade`) and the button under the pointer filled: Terre (`window.closeColor`) with a white symbol for close,
   the accent with its text colour for minimize and zoom. The accent is the user's: the shell pushes
   `config("accentColors", "#accent,#accentText,#accentLine")` (lower case; the tokens' default accent until then). An
   unavailable button (`core/ClientChrome.hpp` lightAvailable) keeps a dimmed symbol and no disc. Only the titlebars whose hover state or button changes are
@@ -234,7 +235,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   Hyprland rendered (render.preChecks to RENDER_POST, the plugin's draws included, the GPU's time not; 1024 per output),
   and the Overview marks its phases (`overview-opening`, `overview-open`, `overview-closing`, `overview-closed`; the last
   64, names cut at 32 bytes). `tests/visual/presented-frames.sh` measures real shell animations with it (Overview
-  open/close, Launchpad open, Dock magnification) through `tests/visual/frame-stats.py`, each over its animation's own
+  open/close, Launchpad open, the Dock hover sweep) through `tests/visual/frame-stats.py`, each over its animation's own
   window (ADR-0006 amendment 2026-10-24, D-5, macOS model: a static screen owes no frames): from the first frame after the
   request to it + the animation's token duration + one refresh period, or to the Overview's end mark when later
   (`tests/visual/animation-windows.py`); the tail after it is reported, never judged. `tests/visual/frame-attribution.py`
@@ -373,7 +374,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 - **FR25** `hl.plugin.grassfield.overview(json)`: one Lua string of at most 16 KiB, copied out of Lua with non-raising
   calls, parsed by a strict JSON reader (`core/Overview.*`): an object with `on` (bool) and `durationMs` (integer
   0..2000) required, `windows` (array of at most 64 objects `{"address","x","y","w","h"}`: address as in FR14, finite
-  numbers, w and h ≥ 1, no address twice) required when `on` is true, optional `curve` (4 finite numbers, x in [0, 1],
+  numbers, w and h ≥ 1, no address twice, optional `delayMs`, an integer 0..2000, default 0) required when `on` is true, optional `curve` (4 finite numbers, x in [0, 1],
   y in [-1, 2]); unknown keys are skipped, a key given twice, nesting deeper than 16, strings over 256 bytes, NaN /
   Infinity / out-of-range numbers and trailing characters are refused. A refused request changes nothing and posts the
   current state with `"reason":"invalid"`. Always returns `hl.dsp.no_op()`. Log lines go through the request log budget
@@ -397,7 +398,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
 - **FR27** Windows animate from their live box to their rect (opening) and back from where they are drawn to their
   live box (closing) over `durationMs` with the cubic-bezier `curve` (default 0.2, 0, 0, 1 = the shell's
   `Tokens.motionCurveStandard`), interpolated every frame by the plugin (no per-frame IPC); `durationMs` 0 jumps to the
-  end state. `on:true` while open, opening or closing retargets: listed windows continue from where they are drawn,
+  end state. A window entering the overview starts its glide `delayMs` after the request and stays at its live box until
+  then (the opening's stagger, docs/design-system.md section 8: the shell sends `motion.overviewStagger` apart in reading
+  order, `core/Motion.hpp` tracks with their own start); the phase is `opening` until the last window has settled. A window
+  already in the overview is retargeted at once, whatever its delay (`OverviewTest` `AWindowsDelayIsOptionalAndValidated`,
+  `Motion.ADelayedTrackWaitsAtItsStartThenRunsItsCurve`). `on:true` while open, opening or closing retargets: listed windows continue from where they are drawn,
   windows no longer listed go back at once. Events (FR24 channel `overview`, one key):
   `{"v":"gfc/1","type":"overview","state":"opening|open|closing|closed","windows":N}` with `"reason"` when a request is
   refused (`invalid`, `no-windows`, `no-chrome`), the plugin unloads (`unavailable`), the overview is interrupted
@@ -910,7 +915,7 @@ not bound for the virtual keyboard in nested: foot received `ESC TAB`). Fixed bu
 | shell → plugin | `hl.plugin.grassfield.appmenu("0x<hex>")` | re-posts that window's appmenu event (FR22) |
 | client → plugin | Wayland global `org_kde_kwin_appmenu_manager` v2 (`create(new_id, wl_surface)`, `release` since 2); `org_kde_kwin_appmenu.set_address(s, s)`, `release` | FR18–FR21 |
 | client → plugin | Wayland global `xdg_toplevel_drag_manager_v1` v1 (wayland-protocols staging: `get_xdg_toplevel_drag(new_id, wl_data_source)`, `destroy`); `xdg_toplevel_drag_v1.attach(xdg_toplevel, i, i)`, `destroy`; feature `toplevel-drag` while it is up | FR58 |
-| shell → plugin | `hl.plugin.grassfield.overview("<json>")` | `{"on":bool,"durationMs":int,"curve":[x1,y1,x2,y2]?,"windows":[{"address":"0x<hex>","x","y","w","h"}…]}` (FR25-FR27) |
+| shell → plugin | `hl.plugin.grassfield.overview("<json>")` | `{"on":bool,"durationMs":int,"curve":[x1,y1,x2,y2]?,"windows":[{"address":"0x<hex>","x","y","w","h","delayMs"?}…]}` (FR25-FR27) |
 | plugin → shell | socket2 event `grassfield` (overview state) | `{"v":"gfc/1","type":"overview","state":"opening\|open\|closing\|closed","windows":N}` (+ `"reason"`: `invalid`, `no-windows`, `no-chrome`, `unavailable`, `interrupted`, `fullscreen`; FR27) |
 | plugin → shell | socket2 event `grassfield` at unload (FR32) | `{"v":"gfc/1","type":"capabilities","features":[]}` |
 | plugin (no verb) | feature `desktop-focus` (+ `desktop-focus-v2`): click-to-focus for the layer surface `grassfield-desktop-icons` on pointer presses | FR30; contract `docs/specs/desktop.md` "Compositor focus policy" |

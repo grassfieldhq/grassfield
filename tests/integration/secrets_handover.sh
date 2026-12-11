@@ -246,7 +246,7 @@ check test "$(created move)" = "kwallet-chromium-key kwallet-legacy"
 desc="2 KWallet was unlocked through its own prompt (it was locked), and read only for the items that moved"
 check test "$(calls move Unlock) $(calls move GetSecret)" = "1 2"
 desc="2 one notice, in the session's words [$(notified move)]"
-check bash -c '[[ $1 == "Saved passwords moved" ]] && grep -q "\"app\": \"Grassfield\"" "$2/calls.log"' _ "$(notified move)" "$tmp/move"
+check bash -c '[[ $1 == "Saved passwords moved to your Vault" ]] && grep -q "\"app\": \"Grassfield\"" "$2/calls.log"' _ "$(notified move)" "$tmp/move"
 desc="2 the marker: moved, with counts only"
 check marked move "moved moved=2 kept=1 skipped=0"
 desc="2 readiness came before the move ended (KWallet's question was answered 1.5 s after it)"
@@ -271,7 +271,7 @@ WALLET=yes KWALLET="--locked --answer dismiss" KEYCHAIN="" LEFTOVER=none run ref
 desc="4 KWallet's question refused: nothing created, the handover ends for good ('declined') [$(cat "$tmp/refused/out")]"
 check bash -c "$(declare -f said marked); tmp=\$1; said refused 'declined moved=0 kept=1 skipped=0' && marked refused 'declined moved=0 kept=1 skipped=0' && [[ ! -s \$1/refused/store.log ]]" _ "$tmp"
 desc="4 ... with its own notice, once [$(notified refused)]"
-check test "$(notified refused)" = "Saved passwords not moved"
+check test "$(notified refused)" = "Saved passwords not moved to your Vault"
 mkdir -p "$tmp/refused2/state/grassfield"; cp "$tmp/refused/marker" "$tmp/refused2/state/grassfield/secrets-handover"
 WALLET=yes KWALLET="--locked --answer dismiss" KEYCHAIN="" LEFTOVER=none run refused2
 desc="4 ... and the next login asks nothing again"
@@ -306,9 +306,13 @@ check bash -c '[[ $1 == kwallet-legacy ]] && grep -qx "grassfield-secrets-handov
 WALLET=yes KWALLET="--locked --fail-get" KEYCHAIN="" LEFTOVER=none run failasked
 desc="8 an error after KWallet's question ends the handover for good ('incomplete'): the question never comes back [$(cat "$tmp/failasked/out")]"
 check bash -c 'grep -qx "incomplete moved=0 kept=1 skipped=0" "$1/marker" && [[ ! -s $1/store.log ]]' _ "$tmp/failasked"
+desc="8 ... and says so in one notice, naming the Vault [$(notified failasked)]"
+check test "$(notified failasked)" = "Saved passwords not all moved"
 WALLET=yes KWALLET="--fail-get" KEYCHAIN="" LEFTOVER=none run failunasked
 desc="8 the same error without a question: no marker, the next session tries again [$(cat "$tmp/failunasked/out")]"
 check bash -c '[[ ! -s $1/marker && ! -s $1/store.log ]] && grep -qx "grassfield-secrets-handover: deferred moved=0 kept=1 skipped=0" "$1/out"' _ "$tmp/failunasked"
+desc="8 ... and says nothing [$(notified failunasked)]"
+check test -z "$(notified failunasked)"
 
 # 9 --------------------------------------------------------------------------------------------------------------------
 WALLET=yes KWALLET="" KEYCHAIN="--no-default" LEFTOVER=none run newkeychain
@@ -344,10 +348,10 @@ mkdir -p "$tmp/qm"
 if [[ -x $lrelease ]] && "$lrelease" -silent "$root/translations/grassfield_fr.ts" -qm "$tmp/qm/grassfield_fr.qm" >/dev/null 2>&1; then
   WALLET=yes KWALLET="" KEYCHAIN="" LEFTOVER=none run french GRASSFIELD_LANG=fr GRASSFIELD_TRANSLATIONS_DIR="$tmp/qm"
   desc="13 in a French session the notice is French [$(notified french)]"
-  check test "$(notified french)" = "Mots de passe enregistrés déplacés"
+  check test "$(notified french)" = "Mots de passe enregistrés déplacés dans votre Coffre"
   WALLET=yes KWALLET="--locked --answer dismiss" KEYCHAIN="" LEFTOVER=none run frenchdeclined GRASSFIELD_LANG=fr GRASSFIELD_TRANSLATIONS_DIR="$tmp/qm"
   desc="13 ... and so is the notice of a refused question [$(notified frenchdeclined)]"
-  check test "$(notified frenchdeclined)" = "Mots de passe enregistrés non déplacés"
+  check test "$(notified frenchdeclined)" = "Mots de passe enregistrés non déplacés dans votre Coffre"
 else
   echo "SKIP: secrets_handover: lrelease missing (the French notices not checked)"
 fi

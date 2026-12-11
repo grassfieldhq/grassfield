@@ -83,7 +83,7 @@ namespace gf::minimize {
     // "fold" for one release: a shell older than lot 2 of ADR-0068 still sends it.
     std::optional<Effect> parseEffect(std::string_view key, std::string_view value);
 
-    // Shift held when a minimize or restore starts plays it in slow motion (any effect).
+    // Shift held when a minimize or restore starts plays it in slow motion (any effect), in a development run only (Minimize.cpp).
     inline constexpr double kSlowMotionFactor = 10.0;
 
     struct Frame {
@@ -92,9 +92,10 @@ namespace gf::minimize {
         bool  done  = false; // elapsed >= duration: the animation is over
     };
 
-    // The shrink's timing (the "shrink" effect, unchanged by lot 2 of ADR-0068).
-    inline constexpr double kMinimizeDurationMs = 300.0;
-    inline constexpr double kRestoreDurationMs  = 300.0;
+    // The shrink's timing (the "shrink" effect): motion.slow, the motion scale's step (docs/design-system.md section 8; the UI
+    // audit of 2026-12-09, T5: a literal 300 off the scale).
+    inline constexpr double kMinimizeDurationMs = gf::theme::tokens::kMotionSlow;
+    inline constexpr double kRestoreDurationMs  = gf::theme::tokens::kMotionSlow;
     inline constexpr double kFadeFraction       = 0.2; // share of the duration spent fading (end / start); the fold's travel too
     double                  durationMs(Kind kind);
     // The exit curve (motion.curveExit, docs/design-system.md section 8) for Minimize, its time-reverse for Restore.

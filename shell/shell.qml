@@ -17,7 +17,7 @@ import qs.capture
 import qs.desktop
 import qs.dock
 import qs.lib
-import qs.launchpad
+import qs.apps
 import qs.menubar
 import qs.notifications
 import qs.osd
@@ -132,7 +132,7 @@ ShellRoot {
         property: "securityKeyboard"
         value: LockClient.securityKeyboard
     }
-    // A sheet opened (published fresh): the menus and panels close, as a system dialog dismisses them on macOS (the polkit
+    // A sheet opened (published fresh): the menus and panels close, so the sheet alone takes the attention (the polkit
     // agent closed them in process before S3).
     Connections {
         target: LockClient
@@ -169,6 +169,13 @@ ShellRoot {
         target: Appearance
         property: "reduceTransparency"
         value: Settings.reduceTransparency
+    }
+
+    // The Mist's level (Q-8): Opaque, Mist or Light Mist for every Mist surface of the shell.
+    Binding {
+        target: Appearance
+        property: "mistLevel"
+        value: Settings.mistLevel
     }
 
     Binding {
@@ -222,7 +229,7 @@ ShellRoot {
         value: Backdrop.known
     }
 
-    // Menu shortcuts: the macOS symbols on a Mac, the text on a PC (keyboard.shortcutStyle, owner decision 2026-10-26).
+    // Menu shortcuts: keycap symbols on an Apple keyboard, the text on a PC (keyboard.shortcutStyle, owner decision 2026-10-26).
     Binding {
         target: Appearance
         property: "shortcutStyle"
@@ -272,6 +279,13 @@ ShellRoot {
         target: Pointer
         property: "size"
         value: Settings.pointerSize
+    }
+
+    // Reduce Motion: the pointer's still twin (the busy pointer stands still, ADR-0014 amendment 2026-12-10).
+    Binding {
+        target: Pointer
+        property: "still"
+        value: Settings.reduceMotion
     }
 
     // Pointer colours: the cursor theme is regenerated (debounced, off the UI thread) and switched to; the state of the
@@ -353,7 +367,7 @@ ShellRoot {
         const rebuild = key.endsWith("-rebuilding");
         switch (key) {
         case "stale-rebuilding":
-            // GF-083's wording: an update finishes at the next login (macOS: "Restart to finish installing").
+            // GF-083's wording: an update finishes at the next login.
             degradedNoticeKey = Notifications.postInternal(qsTr("Updating the compositor extension"), qsTr("Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login."));
             break;
         case "stale-manual":
@@ -427,8 +441,8 @@ ShellRoot {
         }
     }
 
-    // GF-083: a package update leaves the old shell and compositor plugin running until the next login (macOS: "Restart to
-    // finish installing"). One notice per run; nothing is shown while the versions are unknown. While an Update Now run goes
+    // GF-083: a package update leaves the old shell and compositor plugin running until the next login; the notice asks for that login.
+    // One notice per run; nothing is shown while the versions are unknown. While an Update Now run goes
     // on, the notice waits for its end, which says what finishes the update (a restart covers the log out, ADR-0033 s3.7):
     // onRunEnded below. A run still going on after an hour (its runner gone) no longer holds it.
     UpdateNotice {
@@ -473,9 +487,9 @@ ShellRoot {
             const open = () => SettingsApp.openSection("software-update");
             const name = SoftwareUpdate.releaseName(version, installed);
             if (kind === "blocking")
-                Notifications.postInternalAction(qsTr("Updates are stopped"), qsTr("Grassfield's update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off."), open);
+                Notifications.postInternalAction(qsTr("Updates are stopped"), qsTr("Grassfield’s update repository cannot be used, and this stops every system update. Open Updates to turn Grassfield updates off."), open);
             else if (kind === "grassfield")
-                Notifications.postInternalAction(qsTr("Grassfield %1 is available").arg(name), qsTr("See what's new in Updates."), open);
+                Notifications.postInternalAction(qsTr("Grassfield %1 is available").arg(name), qsTr("See what’s new in Updates."), open);
             else if (kind === "security")   // ADR-0050: a Grassfield release its descriptor marks as a security release
                 Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Updates.").arg(name), open);
             else if (kind === "omarchy")
@@ -497,16 +511,16 @@ ShellRoot {
                 && Compositor.frontToplevel !== Compositor.taggedToplevel("org.grassfield.Settings", "info");
             const open = () => SettingsApp.openSection("software-update");
             const notices = {
-                "restart": [qsTr("Restart to finish updating"), qsTr("The updates are installed. Restart when you're ready.")],
+                "restart": [qsTr("Restart to finish updating"), qsTr("The updates are installed. Restart when you’re ready.")],
                 "logout": [qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Log out and back in to use the new version.")],
-                "migrations": [qsTr("Some of Omarchy's last steps need its terminal"), qsTr("The updates are installed. Open Updates to finish them.")],
-                "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy's terminal. Open Updates to update them.")],
+                "migrations": [qsTr("Some of Omarchy’s last steps need its terminal"), qsTr("The updates are installed. Open Updates to finish them.")],
+                "aur": [qsTr("Updates installed"), qsTr("Apps from the AUR are updated in Omarchy’s terminal. Open Updates to update them.")],
                 "installed": [qsTr("Updates installed"), qsTr("This computer is up to date.")],
-                "bootimage": [qsTr("Don't restart this computer yet"), qsTr("The update could not prepare the computer's startup files. Open Updates for details.")],
+                "bootimage": [qsTr("Don’t restart this computer yet"), qsTr("The update could not prepare the computer’s startup files. Open Updates for details.")],
                 "incompatible": [qsTr("This update needs a newer version of Grassfield"), SoftwareUpdate.holdWaitOver()
-                    ? qsTr("It's taking longer than expected. Open Updates to allow system updates Grassfield hasn't tested.")
-                    : qsTr("A compatible Grassfield update is expected soon. You'll be told when it's ready.")],
-                "terminal": [qsTr("This update needs Omarchy's terminal"), qsTr("Open Updates to continue it in Omarchy's terminal.")],
+                    ? qsTr("It’s taking longer than expected. Open Updates to allow system updates Grassfield hasn’t tested.")
+                    : qsTr("A compatible Grassfield update is expected soon. You’ll be told when it’s ready.")],
+                "terminal": [qsTr("This update needs Omarchy’s terminal"), qsTr("Open Updates to continue it in Omarchy’s terminal.")],
                 "stopped": [qsTr("The update stopped before it finished"), qsTr("Open Updates to try again.")],
                 "failed": [qsTr("The update could not be installed"), qsTr("Open Updates to see why.")]
             };
@@ -518,7 +532,7 @@ ShellRoot {
     }
 
     // ADR-0044 A-1: displays connected together for the first time (settled, two or more, never seen, not while locked): one
-    // notice whose click opens Settings > Displays (macOS extends without asking; the arrangement is one click away).
+    // notice whose click opens Settings > Displays (the displays extend without asking; the arrangement is one click away).
     DisplayArrival {
         onOffered: key => Notifications.postInternalAction(qsTr("New display arrangement"), qsTr("These displays are connected together for the first time. Open Displays Settings to arrange them and choose the main display."), () => SettingsApp.openSection("displays"))
     }
@@ -532,7 +546,7 @@ ShellRoot {
             if (noticeKey !== "")
                 Notifications.clear(noticeKey);
             // Singular/plural pair (the catalogs carry no numerus forms).
-            const rest = more === 0 ? "" : (more === 1 ? qsTr("and 1 more") : qsTr("and %1 more").arg(more));
+            const rest = more === 0 ? "" : qsTr("and %n more", "", more);
             noticeKey = Notifications.postInternal(qsTr("Some settings could not be applied"), noticeBody(lines, rest));
         }
         onCleared: {
@@ -547,6 +561,19 @@ ShellRoot {
 
         function onMissing(): void {
             Notifications.postInternal(qsTr("Grassfield Settings is not installed"), qsTr("Install the grassfield-desktop package to open Settings."));
+        }
+    }
+
+    // A failed operation of the shell (Empty Trash, Night Light, a Bluetooth connection): one notice in the Feed, written by
+    // Failures (docs/specs/notifications.md, Shell notices); a click opens the Settings pane that explains, when there is one.
+    Connections {
+        target: Failures
+
+        function onReported(title: string, body: string, section: string): void {
+            if (section !== "")
+                Notifications.postInternalAction(title, body, () => SettingsApp.openSection(section));
+            else
+                Notifications.postInternal(title, body);
         }
     }
 
@@ -633,6 +660,12 @@ ShellRoot {
         }
         OsdWindow {}
     }
+    // The visual alert's flash (Settings > Accessibility > Hearing, Q-27; docs/specs/osd.md): built while the setting is on, so an
+    // alert never waits for it, and mapped only while a flash shows.
+    LazyLoader {
+        activeAsync: Settings.visualAlert && !root.deferredHeld
+        EdgeFlashWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
     // within a tick of the first frame, long before a person can end the session.
@@ -666,11 +699,17 @@ ShellRoot {
     }
     // Idle (dim, lock, display off) and the lock before sleep run in the security process (ADR-0041 S2), and so do the polkit
     // agent and the secret sheets with their one queue (S3: security/host/SecurityHost.qml).
-    // The screen saver (ADR-0032): the applications' inhibitors keep it off; its slideshow stops while the displays are off.
+    // The screen saver (ADR-0032): the applications' inhibitors keep it off; nothing in it moves while the displays are off.
     Saver {
         id: saver
         busInhibited: MenuBridge.screenSaverInhibited
         displaysOff: LockClient.displaysOff
+    }
+    // While it shows, notification banners wait (UI audit 2026-12-09, 10.3): no sender or preview on an unattended screen.
+    Binding {
+        target: Notifications
+        property: "bannersHeld"
+        value: saver.shown
     }
     SurfaceDemand {
         id: overviewDemand

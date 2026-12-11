@@ -305,7 +305,8 @@ QtObject {
             return priv.pamError;
         switch (detail) {
         case "failed":
-            return qsTr("Incorrect password");
+            // The session's one sentence for a refused password (the lock, the login screen and the authorization sheet).
+            return qsTr("Incorrect password. Try again.");
         case "maxtries":
             return qsTr("Too many attempts. Try again later.");
         case "timeout":

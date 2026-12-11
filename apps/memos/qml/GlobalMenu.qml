@@ -4,8 +4,8 @@ import Qt.labs.platform as Platform
 import "MemoLogic.js" as MemoLogic
 
 // A memo's menus in the global menu bar (T1: master-prompt 5.7, ADR-0008), exported by Qt through DBusMenu; each memo window
-// has its own (MemoWindow.qml creates it only while the registrar is there). macOS structure: File, Edit, Font, Color, then
-// the Window menu's own items (Translucent, Collapse) in a Note menu (Stickies' own name for it): the shell owns Window (T0), and a second
+// has its own (MemoWindow.qml creates it only while the registrar is there). Menus: File, Edit, Font, Color, then
+// the Window menu's own items (Translucent, Collapse) in a Note menu: the shell owns Window (T0), and a second
 // one would show twice (ADR-0051 D-5). Every item runs the same action as the window's keys.
 Platform.MenuBar {
     id: bar
@@ -22,6 +22,14 @@ Platform.MenuBar {
             text: qsTr("New Memo")
             shortcut: "Ctrl+N"
             onTriggered: bar.win.manager.newMemo()
+        }
+        Platform.MenuSeparator {}
+        // Print… (owner decision Q-32): Super+P, written "Meta+P" for Qt (Super is Qt's Meta), exported as Super+P.
+        Platform.MenuItem {
+            text: qsTr("Print…")
+            shortcut: "Meta+P"
+            enabled: bar.win.canPrint
+            onTriggered: bar.win.printMemo()
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
@@ -59,7 +67,7 @@ Platform.MenuBar {
             enabled: bar.expanded && bar.editor.selectedText !== ""
             onTriggered: bar.editor.copy()
         }
-        // The only paste is plain text (macOS's Paste and Match Style; ADR-0051 D-4).
+        // The only paste is plain text (ADR-0051 D-4).
         Platform.MenuItem {
             text: qsTr("Paste")
             shortcut: StandardKey.Paste
@@ -121,63 +129,63 @@ Platform.MenuBar {
         title: qsTr("Color")
 
         Platform.MenuItem {
-            text: qsTr("Yellow")
+            text: qsTr("Gold")
             shortcut: MemoLogic.colorShortcut(0)
             checkable: true
-            checked: bar.win.colorName === "yellow"
+            checked: bar.win.colorName === "gold"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "yellow");
-                bar.win.setColor("yellow");
+                checked = Qt.binding(() => bar.win.colorName === "gold");
+                bar.win.setColor("gold");
             }
         }
         Platform.MenuItem {
-            text: qsTr("Blue")
+            text: qsTr("Sage")
             shortcut: MemoLogic.colorShortcut(1)
             checkable: true
-            checked: bar.win.colorName === "blue"
+            checked: bar.win.colorName === "sage"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "blue");
-                bar.win.setColor("blue");
+                checked = Qt.binding(() => bar.win.colorName === "sage");
+                bar.win.setColor("sage");
             }
         }
         Platform.MenuItem {
-            text: qsTr("Green")
+            text: qsTr("Lichen")
             shortcut: MemoLogic.colorShortcut(2)
             checkable: true
-            checked: bar.win.colorName === "green"
+            checked: bar.win.colorName === "lichen"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "green");
-                bar.win.setColor("green");
+                checked = Qt.binding(() => bar.win.colorName === "lichen");
+                bar.win.setColor("lichen");
             }
         }
         Platform.MenuItem {
-            text: qsTr("Pink")
+            text: qsTr("Lake")
             shortcut: MemoLogic.colorShortcut(3)
             checkable: true
-            checked: bar.win.colorName === "pink"
+            checked: bar.win.colorName === "lake"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "pink");
-                bar.win.setColor("pink");
+                checked = Qt.binding(() => bar.win.colorName === "lake");
+                bar.win.setColor("lake");
             }
         }
         Platform.MenuItem {
-            text: qsTr("Purple")
+            text: qsTr("Earth")
             shortcut: MemoLogic.colorShortcut(4)
             checkable: true
-            checked: bar.win.colorName === "purple"
+            checked: bar.win.colorName === "earth"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "purple");
-                bar.win.setColor("purple");
+                checked = Qt.binding(() => bar.win.colorName === "earth");
+                bar.win.setColor("earth");
             }
         }
         Platform.MenuItem {
-            text: qsTr("Grey")
+            text: qsTr("Light")
             shortcut: MemoLogic.colorShortcut(5)
             checkable: true
-            checked: bar.win.colorName === "grey"
+            checked: bar.win.colorName === "light"
             onTriggered: {
-                checked = Qt.binding(() => bar.win.colorName === "grey");
-                bar.win.setColor("grey");
+                checked = Qt.binding(() => bar.win.colorName === "light");
+                bar.win.setColor("light");
             }
         }
     }

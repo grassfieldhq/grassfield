@@ -1,5 +1,5 @@
 // Appearance of the Grassfield apps for the stored `appearance` setting (shared by Files and Preview; the shell and Settings use
-// ui/Grassfield/Ui/AutoAppearance.js, the same rule). "light" is light, "auto" follows the macOS fallback schedule (no location
+// ui/Grassfield/Ui/AutoAppearance.js, the same rule). "light" is light, "auto" follows a fixed schedule (no location
 // service: dark at night by the local clock), anything else is dark. The hours are the tokens `autoAppearance.darkFromHour` and
 // `darkToHour` of ui/tokens/tokens.json (tests/shell/auto_appearance_tokens.sh keeps this copy equal to them).
 #pragma once

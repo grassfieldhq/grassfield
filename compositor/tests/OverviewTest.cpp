@@ -71,6 +71,26 @@ TEST(OverviewRequest, CurveIsOptionalAndValidated) {
     EXPECT_NE(errorOf(R"({"on":false,"durationMs":300,"curve":"ease"})"), "");
 }
 
+TEST(OverviewRequest, AWindowsDelayIsOptionalAndValidated) {
+    // The opening's stagger (docs/design-system.md section 8): each window may start later, by a whole number of ms.
+    const auto r = parseRequest(R"({"on":true,"durationMs":300,"windows":[{"address":"0x1","x":0,"y":0,"w":10,"h":10,"delayMs":70},)"
+                                R"({"address":"0x2","x":20,"y":0,"w":10,"h":10}]})");
+    ASSERT_TRUE(r) << r.error();
+    EXPECT_EQ(r->windows[0].delayMs, 70);
+    EXPECT_EQ(r->windows[1].delayMs, 0) << "no delay: at once";
+    const auto with = [](std::string_view delay) {
+        return std::format(R"({{"on":true,"durationMs":300,"windows":[{{"address":"0x1","x":0,"y":0,"w":10,"h":10,"delayMs":{}}}]}})", delay);
+    };
+    EXPECT_EQ(errorOf(with("0")), "");
+    EXPECT_EQ(errorOf(with(std::format("{}", kMaxDurationMs))), "");
+    EXPECT_NE(errorOf(with("-70")), "");
+    EXPECT_NE(errorOf(with("70.5")), "");
+    EXPECT_NE(errorOf(with(std::format("{}", kMaxDurationMs + 1))), "");
+    EXPECT_NE(errorOf(with("\"70\"")), "");
+    EXPECT_NE(errorOf(with("1e400")), "");
+    EXPECT_NE(errorOf(R"({"on":true,"durationMs":300,"windows":[{"address":"0x1","x":0,"y":0,"w":10,"h":10,"delayMs":70,"delayMs":70}]})"), "") << "given twice";
+}
+
 TEST(OverviewRequest, UnknownKeysAreSkipped) {
     const auto r = parseRequest(R"({"future":{"a":[1,2,{"b":null}],"c":"x\"y"},"on":true,"durationMs":10,"windows":[)"
                                 R"({"address":"0x1f","x":0,"y":0,"w":10,"h":10,"title":"ignored","n":-1.5e3,"t":true}],"z":false})");
@@ -438,6 +458,23 @@ TEST(Motion, AReversalRightAfterTheStartIsShort) {
     auto late = mo::start(std::nullopt, rect, 0, 300, kStandard);
     ASSERT_TRUE(mo::retarget(late, std::nullopt, live, 290, 300, kStandard));
     EXPECT_GT(late.durationMs, 300 * 0.9);
+}
+
+TEST(Motion, ADelayedTrackWaitsAtItsStartThenRunsItsCurve) {
+    // The Overview's stagger: a window whose track starts 140 ms after the request (third in reading order, 70 ms apart).
+    const Box   live{0, 0, 100, 100}, target{400, 200, 50, 50};
+    const Curve curve{0.32, 0.72, 0, 1};
+    const auto  t = gf::motion::start(std::nullopt, target, 1000 + 140, 300, curve);
+    expectBox(gf::motion::positionAt(t, live, 1000), live);
+    expectBox(gf::motion::positionAt(t, live, 1139), live);
+    EXPECT_FALSE(gf::motion::settled(t, 1000)) << "waiting is not settled: the opening is not over";
+    EXPECT_EQ(gf::motion::endMs(t), 1000 + 140 + 300) << "the watchdog and the Open phase wait for the last window";
+    const Box mid = gf::motion::positionAt(t, live, 1140 + 150);
+    expectBox(mid, gf::overview::interpolate(live, target, live, gf::overview::eased(curve, 0.5)));
+    expectBox(gf::motion::positionAt(t, live, 1440), target);
+    EXPECT_TRUE(gf::motion::settled(t, 1440));
+    // Reduce Motion (duration 0): at its target at once, whatever the delay.
+    expectBox(gf::motion::positionAt(gf::motion::start(std::nullopt, target, 1000 + 140, 0, curve), live, 1000), target);
 }
 
 TEST(Motion, ZeroDurationIsAtItsTargetAtOnce) {

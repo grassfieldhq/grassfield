@@ -152,3 +152,16 @@ and a memo window offscreen with a fake backend (strip, collapse, close alert, c
 The Lua placement rule (the collapse resize, the square corners and the Cancel button were checked in nested, review fix 2026-11-06), the
 global menu export, the window's look on screen (visual NOT verified unless the spec says otherwise), multi-display
 positions (a memo whose display is gone is fitted onto the display it opens on).
+
+## Amendment 2026-12-09: the window's chrome (UI audit 5.13)
+
+D-5's strip (a darker band of the memo's colour with a square close box and a square collapse box) read as another
+system's desktop notes and broke R-4.1.3 and R-4.1.6 (one capsule, the same visuals in every window). A memo now has the
+32-pt titlebar row of every Grassfield window (`UnifiedToolbar` style "titlebar") on its paper: the capsule, the horizon
+line while key, the first line as its title while collapsed. The capsule's close keeps D-5's Close (an empty memo goes,
+one with text asks); a double-click on the titlebar's empty space still collapses. A memo window takes the light
+appearance, its paper being light in both. Translucent applies to the paper alone and gives way to Reduce Transparency
+(R-5.2.1). The alerts' Delete and Quit Anyway are destructive and never the default (Return and Esc cancel, as
+docs/specs/system-dialogs.md section 3 requires), with full-width buttons. The six papers are drawn
+from Grassfield's palette since owner decision Q-33 (Gold, Sage, Lichen, Lake, Earth, Light, in that order); memos saved
+with the former names migrate on load.

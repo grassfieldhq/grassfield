@@ -1,13 +1,13 @@
 import QtQuick
 import Grassfield.Ui
 
-// The red count of available updates (docs/specs/updates.md U19, macOS: System Settings' sidebar and General's Software Update
+// The red count of available updates (docs/specs/updates.md U19: the sidebar and General's Updates
 // row): a capsule with the number in white, hidden at 0. `spoken` is what assistive technology reads after the row's name.
 Rectangle {
     id: root
 
     property int count: 0
-    readonly property string spoken: root.count === 1 ? qsTr("1 update") : qsTr("%1 updates").arg(root.count)
+    readonly property string spoken: root.count === 1 ? qsTr("1 update") : qsTr("%n updates", "", root.count)
 
     visible: root.count > 0
     implicitHeight: Tokens.settingsCountBadgeSize

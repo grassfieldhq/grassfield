@@ -14,12 +14,12 @@ PopupMenu {
     signal choose(string action)
 
     accessibleName: qsTr("Widget menu")
-    // No row highlighted until the pointer or a key selects one (macOS).
+    // No row highlighted until the pointer or a key selects one: opening the menu chooses nothing.
     currentIndex: -1
 
     model: {
         const items = [];
-        // A widget's own edit item first, as macOS puts "Edit “Weather”": the Weather widget's place (ADR-0045 OC-14), only
+        // A widget's own edit item first ("Edit “Weather”"): the Weather widget's place (ADR-0045 OC-14), only
         // when Omarchy's omarchy-weather-location is there to save it.
         if (entry && entry.id === "weather" && WeatherSampler.canEditLocation) {
             items.push({id: "weather:location", text: qsTr("Edit Location…")});

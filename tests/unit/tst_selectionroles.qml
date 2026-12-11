@@ -3,10 +3,10 @@ import QtTest
 import Grassfield.Ui
 
 // Hover and selection roles (ADR-0039 step 12, G6; docs/audits/design-polish-2026-10-29.md § 3.10): one token per role where
-// eight fills stood in for three. macOS 27 draws a light hover on a control, a neutral selection of an item on glass (its App
-// Switcher: black at 0.25, #ACACAC on #E5E5E5) and the accent in menus. The surfaces that carried multipliers of the panel
-// fill or a rim token (the stack popup, the Overview's minimized windows, the switcher, the tiling suggestions) need
-// Quickshell: their sources are read here, the token is measured.
+// eight fills stood in for three: a light hover on a control, a neutral selection of an item on the Mist and the accent in
+// menus. The surfaces that carried multipliers of the panel fill or a rim token (the stack popup, the Overview's minimized
+// windows, the tiling suggestions) need Quickshell: their sources are read here, the token is measured. The Switcher left the
+// neutral selection for the horizon ring (UI audit of 2026-12-09, 5.8; owner decision Q-35).
 TestCase {
     name: "SelectionRoles"
 
@@ -40,9 +40,9 @@ TestCase {
     }
 
     function test_theSelectionToken() {
-        compare(Tokens.materialSelectionOpacity, 0.25, "macOS 27's App Switcher");
+        compare(Tokens.materialSelectionOpacity, 0.25, "the neutral selection on the Mist");
         verify(Tokens.materialSelectionOpacity > Tokens.materialHoverOpacity, "a selection reads stronger than a hover");
-        // macOS 27 measures 1.8:1 on its glass; on the opaque material tint of each appearance the role reads at least as much.
+        // On the opaque material tint of each appearance the role reads at least as much.
         for (const palette of [Tokens.colorLight, Tokens.colorDark]) {
             const r = ratio(over(palette.hover, Tokens.materialSelectionOpacity, palette.materialTint), Qt.color(palette.materialTint));
             verify(r >= 1.7, palette.materialTint + ": " + r.toFixed(2));
@@ -51,7 +51,7 @@ TestCase {
 
     function test_theSurfacesTakeTheRole_data() {
         return [
-            {tag: "the switcher's tile", path: "shell/switcher/SwitcherWindow.qml", count: 1},
+            {tag: "the switcher's tile wears the horizon ring instead", path: "shell/switcher/SwitcherWindow.qml", count: 0},
             {tag: "the stack grid's cell", path: "shell/overlay/StackPopup.qml", count: 1},
             {tag: "an Overview Desktop tile and minimized window", path: "shell/overview/OverviewWindow.qml", count: 2},
             {tag: "the tiling suggestions' window", path: "shell/overlay/TilingSuggestions.qml", count: 1}
@@ -68,6 +68,39 @@ TestCase {
 
     function tc_selection() {
         return selection;
+    }
+
+    // The Switcher's own form (UI audit of 2026-12-09, 5.8; owner decision Q-35): the floating corner, the horizon ring round the
+    // chosen app (the Overview's selection ring, in the horizon line's colour with the text colour as its fallback) and the
+    // name in the headline role, Inter 13/600; no neutral plate, no ring kept for Increase Contrast alone.
+    function test_theSwitcherWearsTheHorizonRing() {
+        compare(Tokens.switcherPanelRadius, Tokens.radiusPanel, "the floating role");
+        compare(Tokens.switcherRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
+        compare(Tokens.switcherRingGap, Tokens.overviewRingGap);
+        compare(Tokens.switcherNameSize, Tokens.typographyHeadlineSize, "the headline role");
+        // Two neighbouring rings never touch: the card and its ring fit in a tile with room to spare.
+        const ring = Tokens.switcherSelectionSize + 2 * (Tokens.switcherRingWidth + Tokens.switcherRingGap);
+        verify(ring < Tokens.switcherPitch, ring + " in " + Tokens.switcherPitch);
+        verify(Tokens.switcherIconSize < Tokens.switcherSelectionSize, "the card holds the icon");
+        const text = source("shell/switcher/SwitcherWindow.qml");
+        verify(/SelectionRing \{\s*objectName: "switcherRing"[\s\S]{0,200}shapeRadius: Tokens\.switcherSelectionRadius[\s\S]{0,120}ringColor: win\.ringColor/.test(text), "the one selection ring, round the card");
+        verify(!/border\.width: Tokens\.switcherRingWidth/.test(text), "not redrawn by hand");
+        verify(text.indexOf("Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)") >= 0, "the horizon line's colour, the text colour where it falls short");
+        verify(/font\.pixelSize: Tokens\.switcherNameSize[\s\S]{0,120}font\.weight: Tokens\.typographyTitleWeight/.test(text), "Inter 13/600");
+        verify(!/\bFocusRing \{/.test(text), "no second ring for Increase Contrast alone");
+        verify(text.indexOf("Tokens.materialSelectionOpacity") < 0, "no neutral plate");
+        verify(!/macOS/.test(text), "no macOS justification");
+    }
+
+    // Search's selected row wears the one selection ring (UI audit 5.7: the neutral fill alone was about 1.14:1), inside the row.
+    function test_theSearchSelectionWearsTheRing() {
+        compare(Tokens.searchSelectionRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
+        const text = source("shell/search/SearchPanel.qml");
+        verify(/objectName: "searchSelection"[\s\S]{0,400}SelectionRing \{\s*inside: true\s*shapeRadius: Tokens\.searchRowRadius\s*\}/.test(text),
+               "the one selection ring, inside the row, in the horizon line's colour or the text colour where it falls short on the Mist");
+        verify(!/border\.width: Tokens\.searchSelectionRingWidth/.test(text), "not redrawn by hand");
+        // Inside the row: two neighbouring rows' rings never overlap (the ring is the row's own border).
+        verify(Tokens.searchSelectionRingWidth * 2 < Tokens.searchRowHeight);
     }
 
     function test_theStacksBackRowIsAControl() {

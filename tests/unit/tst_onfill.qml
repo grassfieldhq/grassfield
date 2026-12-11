@@ -2,8 +2,8 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// One fill for "on" (ADR-0039 step 11, D-Q4: "the same as on macOS 27", which draws its switches, check boxes, slider fills,
-// default buttons and selected rows in one accent fill with white marks; the dark macOS 27 captures show one green for the
+// One fill for "on" (ADR-0039 step 11, D-Q4: the switches, check boxes, slider fills,
+// default buttons and selected rows take one accent fill with white marks, and one green for the
 // menu highlight, the selected row and the swatch). A switch that is on, a slider's fill, a checked box and a default button
 // share the selection colour, in both appearances and for every accent: before, a switch and a slider took the bright dark
 // accent, on which the white knob held 1.5 to 2.8:1. The knob's edge reaches 3:1 (WCAG 1.4.11) against that fill: the white

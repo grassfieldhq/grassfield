@@ -517,7 +517,7 @@ TEST(HelperProperty, TheMarginTakesRemovalsWithoutAScan)
     }
 }
 
-// In the date orders a folder's own date follows what is created and removed in it: it moves up the pile (macOS: a folder's date in a
+// In the date orders a folder's own date follows what is created and removed in it: it moves up the pile (a folder's date in a
 // stack is its own modification date). The sub-folders are watched for it.
 TEST(HelperProperty, ASubFolderMovesUpWhenSomethingIsCreatedInIt)
 {

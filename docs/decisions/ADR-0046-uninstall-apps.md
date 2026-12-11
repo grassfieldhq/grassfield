@@ -84,6 +84,10 @@ the jiggle. Apps that are system, Omarchy, Grassfield, or unknown to the Store s
 "Move to Trash" is enabled on one removable app and hands it to the Store (Finder: moving an app to the Trash uninstalls it);
 dimmed otherwise. Alert text, in the Store: "Delete “App”?" with the packages listed; the product page's own Uninstall… keeps
 its sheet.
+*Amendment 2026-12-10 (owner decision Q-35; UI audit of 2026-12-09, 5.7):* the Apps panel's delete mode is static. The
+icons no longer rock and the red badge is retired: a removable app stands on a plate of Highland Mist with its Remove button
+(`docs/specs/apps.md` A12); Return on the selected removable app is its button. The hand-over to the Store and its alert are
+unchanged.
 **D7. Settings → Storage → Applications**: no Storage pane exists, so none is added.
 **D8. Dev-only seams** (ADR-0019): `GRASSFIELD_STORE_CMD` (the Store the launcher runs in a dev session, default
 `.dev/build/grassfield-store`) and `GRASSFIELD_FILES_REMOVABLE_JSON` (Files takes the Store's answer from this text instead of

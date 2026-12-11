@@ -97,6 +97,18 @@ add PasswordField
 add LockMessage
 add ShakeCue
 add LockFace
+add CloseGlyph
+add ToolbarGroup
+add DropRing
+add StateMessage
+add BatteryLogic
+add AlertFrame
+add AlertButtons
+add AlertDetails
+add SelectionRing
+add SectionHeader
+add Popover
+add ElidedText
 ```
 
 ## Property changes of public types
@@ -187,6 +199,78 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `lock.focusRingOpacity`, 3.48:1 where the accent ring falls to 2.06:1; ADR-0071). Existing users unchanged (the default is the
   former binding). Test: `tests/visual/test_contrast_tokens.py` `test_login_screen_draws_the_lock_face` and the role "login
   screen foot buttons' focus ring".
+
+- 2026-12-09 `ToolButton.closeVariant` (string, default `"regular"`): with `iconName: "close-glyph"` the button draws the one
+  close symbol, `CloseGlyph` (R-4.9.2), instead of the icon file, at that variant ("regular" or "field"). Existing users of
+  `close-glyph` now draw the capsule's cross. Test: `tests/unit/tst_closeglyph.qml`.
+
+- 2026-12-09 `ClockText.pixelSize` (int, default `typography.clockSize`; was read-only) and `ClockText.fitWidth` (real, default
+  0): a smaller clock (the Feed's widget, the screen saver) and a width it shrinks to fit, never under `typography.bodySize`.
+  Existing users unchanged. Test: `tests/unit/tst_clocktext.qml` `test_aSmallerSizeFitsAWidth`.
+
+- 2026-12-09 `ToolButton.plateInset` (real, default `0`): how far inside the button its hover, pressed and checked plate is
+  drawn; `ToolbarGroup` sets `toolbar.buttonInset` so the plate is nested in the group. Existing users unchanged. Test:
+  `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolButton.buttonWidth` (real, default `buttonSize`): the button's width without a caption; `ToolbarGroup`
+  sets `toolbar.groupButtonWidth`. Existing users unchanged. Test: `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `ToolbarGroup.dividers` (bool, default `true`): the group's divider between two shown buttons, neither of
+  them checked (docs/design-system.md section 12.9). Test: `tests/unit/tst_toolbargroup.qml`.
+
+- 2026-12-09 `UnifiedToolbar.emptyDoubleClicked` (signal): a double-click on the toolbar's empty space, before
+  `doubleClickAction` runs; a memo (`doubleClickAction: "none"`) collapses on it (ADR-0051 D-5). Existing users unchanged.
+  Test: `tests/unit/tst_memos.qml`.
+
+- 2026-12-10 `SearchField.focusRing`: false only for a host that shows the focus another way; no shipped field sets it any more
+  (Emoji & Characters shows the ring since the UI audit of 2026-12-09, 10.4).
+
+- 2026-12-10 `SoundEffects.js`: `DURATION_MS`, `gapFor(name)`, `held`, `dataHome`, `bellLink`, `bellLinkArgvs`, the
+  `notification` event and an optional `file` argument to `allowed` (audit 10.3; Q-27, Q-28, Q-38). Test:
+  `tests/unit/tst_soundslogic.qml`, `tst_soundpalette.qml`.
+
+- 2026-12-10 `Tooltip.maxWidth` (real, default 0 = unbounded): past it the tooltip's text elides; the accessible name keeps the
+  whole text. The Dock sets `dock.tooltipMaxWidth`. Existing users unchanged. Test: `tests/unit/tst_dock*.qml`.
+
+- 2026-12-10 `Spinner`: `angle` (readonly real, the arc's turn) added, `step` removed; `color` is now the arc's colour (the
+  selection colour by default; the Weather widget passes its ink). The horizon arc replaces the spokes (audit 10.3). Test:
+  `tests/unit/tst_reducemotion.qml`.
+
+- 2026-12-10 `PointerColors.js`: `STILL_SUFFIX`, `plainTheme`, `variant`, `isCustom`, `stillStampPath`, `parseStamps`,
+  `luminance`, `contrast`, `lowContrast`, `ratioFloor`, `ratioText` added; `themeFor` gains a `still` argument (the Reduce
+  Motion twin). Test: `tests/unit/tst_pointercolors.qml`.
+
+- 2026-12-10 `SearchField.glyph` (string, default "search"): the symbol at the field's start (the Clipboard view passes its
+  own). Search's panel now sets `SearchField.focusRing: false` (the panel's row is the focus; the reason is in SearchField's
+  comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
+  mode stands still). Test: `tests/unit/tst_shellforms.qml`.
+
+- 2026-12-10 `ToolButton` takes the focus by Tab (`focusPolicy: Qt.TabFocus`, was `Qt.NoFocus`): every toolbar button is in
+  the Tab chain, a click still does not take the focus (audit T6). `FocusRing` gains `outset` (readonly real,
+  `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,
+  `tst_filesfinish`, `tst_settingswallpaper`.
+
+- 2026-12-10 `Slider.pressed` (readonly bool). `Appearance.mistLevel` also takes "opaque" (the `material.level` setting), and
+  `effectiveTransparency` is 0 at Opaque, as under Reduce Transparency. `DevicePicture`'s implicit size is the Displays
+  picture's. Tests: `tst_settingsdisplays`, `tst_settingsappearance`.
+
+- 2026-12-10 `SoftwareUpdateLogic`: `logTail(text, max)` and `sizeParts(bytes)` added; `runView` gains `op`, `reason`, `need`,
+  `step`, `cancellable`; `view` gains `downloadSize`, `grassfieldSize`, `omarchySize` (Q-40). Tests:
+  `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`.
+
+- 2026-12-10 `LockClock.hours` ("auto", "12" or "24": the menu bar's setting on the lock; the greeter keeps "auto");
+  `AccountPicture.loginName` (string) and read-only `shownName` (the full name, else the login name; initials from it).
+  Tests: `tst_clocktext`, `tst_accountpicker`, `tst_lockmachine`.
+
+- 2026-12-10 `Material.grainHeld` (bool), read-only `grainColor`, `grainStrength` (the grain stays still while a sheet
+  slides); `NotificationPrefs.problemNames`, `normalizeNames`, `allowedIn`, `withAllowed` (Calm's allowed apps);
+  `SettingsContract.MOVED`, `rawAt`, `storedVia` (a key moved by a decision loads from its old name). Tests:
+  `tst_sheetbuttons`, `tst_calmmode`, `tst_settingscontract`.
+
+- 2026-12-10 add ElidedText: a Text that elides and, only while cut, shows its whole text in the shared Tooltip on hover or
+  keyboard focus of its host (`host`, `hostFocused`, `hostHovered`, `tipEnabled`, `tipDelay`, `tipShown`); accessible name
+  whole; R-8.5; `tests/unit/tst_elidedtext.qml`.
+- 2026-12-10 `SectionHeader.baselineOffset`: the title's first baseline, for hosts that place a caption on a baseline; the title now wraps instead of eliding (R-8.5).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

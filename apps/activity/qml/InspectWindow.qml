@@ -213,7 +213,7 @@ Window {
         onPicked: id => root.inspection.tab = id
     }
 
-    // The tab's rows, in a group box as macOS's inspector.
+    // The tab's rows, in a group box.
     Rectangle {
         id: box
         x: Tokens.spacingLg

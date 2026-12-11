@@ -51,7 +51,7 @@ TestCase {
     function test_layouts() {
         const l = Keyboard.parseLayouts("! model\n  pc105 Generic 105-key PC\n! layout\n  us              English (US)\n  fr              French\n"
             + "! variant\n  intl            us: English (US, intl., with dead keys)\n  bepo            fr: French (BEPO)\n! option\n  grp:ctrl_space_toggle Ctrl+Space\n");
-        // Sorted in the user's collation, as the UI lists them (macOS does): the order of "English (US)" and
+        // Sorted in the user's collation, as the UI lists them: the order of "English (US)" and
         // "English (US, intl., ...)" depends on the locale (")" before "," in C, after it in en_US), so the test checks
         // what holds in every locale: the same entries, each one not after the next under that collation, the language
         // groups apart and a name before the names it prefixes.

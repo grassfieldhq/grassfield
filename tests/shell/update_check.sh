@@ -49,13 +49,15 @@ if [ -e "$FAKE/checkupdates-sleep" ]; then echo $$ >"$FAKE/checkupdates.pid"; ex
 [ -s "$FAKE/updates" ] || exit 2
 cat "$FAKE/updates"
 SH
-# pacman -Q <name> from state/installed; pacman … -Sql grassfield from state/grassfield-names.
+# pacman -Q <name> from state/installed; pacman … -Sql grassfield from state/grassfield-names; pacman -Sup --print-format (the
+# sizes, Q-40) from state/sizes, its database folder logged to state/sizes.db (exit 1 without the file).
 cat >"$tmp/bin/pacman" <<'SH'
 #!/bin/sh
 PATH=/usr/bin:/bin
 case "$*" in
   "-Q "*) line=$(grep "^$2 " "$FAKE/installed") || exit 1; echo "$line" ;;
   *"-Sql grassfield") cat "$FAKE/grassfield-names" ;;
+  "-Sup --noconfirm --print-format %n %s --dbpath "*" --logfile /dev/null") echo "$6" >"$FAKE/sizes.db"; [ -e "$FAKE/sizes" ] || exit 1; cat "$FAKE/sizes" ;;
   *) exit 1 ;;
 esac
 SH
@@ -153,7 +155,7 @@ R102 = {"version": "1.0.2-1", "date": "2026-11-09", "notes": {"en": "Later."}}
 setup(listed=False, conf=False); r = run()
 check("no [grassfield] and no file -> not-set-up", r["state"] == "not-set-up" and r["channel"] is None, r)
 # Turned off (or never set up): the system's updates are still listed, without any [grassfield] sync (integrator decision
-# of 2026-10-28: macOS always offers its system updates; ADR-0033 "Step 2 as built").
+# of 2026-10-28: the system's own updates are always offered; ADR-0033 "Step 2 as built").
 setup(listed=False, conf=False)
 put("updates", "omarchy 4.0.4-1 -> 4.0.6-1\nlinux 6.18.1-1 -> 6.18.2-1\ngrassfield-desktop 1.0.0-1 -> 1.0.1-1\n")
 r = run()
@@ -214,6 +216,16 @@ check("otherPackages: the list behind the count, with its versions", r["otherPac
 check("notes: only the releases above the installed one and up to the available one", [n["version"] for n in gf["notes"]] == ["1.0.1-1"], gf)
 check("notes: control and bidirectional characters removed, line feeds kept, fr kept",
       gf["notes"] and gf["notes"][0]["notes"] == {"en": "Fixes.\nTabbed[31m red", "fr": "Corrections."}, gf)
+check("sizes (Q-40): pacman cannot plan them -> none said", "downloadSize" not in r and "size" not in gf and "size" not in r["omarchy"], r)
+put("sizes", "grassfield-desktop 12000000\ngrassfield-icons 3000000\nomarchy 2500000\nlinux 140000000\nlinux-firmware 5\n")
+r = run()
+check("sizes: the whole update's download and the two releases', from checkupdates' databases",
+      r.get("downloadSize") == 157500005 and r["grassfield"].get("size") == 12000000 and r["omarchy"].get("size") == 2500000
+      and open(S + "/sizes.db").read().strip() == tmp + "/cache/grassfield/checkup-db", r)
+put("sizes", "grassfield-desktop 12000000\nerror: something else\n")
+r = run()
+check("sizes: a line that is not `<name> <bytes>` -> none said", "downloadSize" not in r and "size" not in r["grassfield"], r)
+rm("sizes")
 setup(); put("updates", "grassfield-desktop 1.0.0-1 -> 1.0.2-1\n"); notes([R101, R102])
 r = run()
 check("notes newest first", [n["version"] for n in r["grassfield"]["notes"]] == ["1.0.2-1", "1.0.1-1"], r)

@@ -11,7 +11,7 @@
 
 #include <functional>
 
-// The Applications location of Files (macOS: the Applications folder in the Finder sidebar): the applications the shell's Apps
+// The Applications location of Files: the applications the shell's Apps
 // grid lists, by the grid's own behaviour. Qt Core only. The location is virtual and read-only: its items are never files to
 // rename, move or delete, and opening one starts the application (FilesApp::launchApplication).
 //
@@ -32,12 +32,12 @@
 //      - listed: Type=Application exactly, a Name (localized by Name[fr_FR] then Name[fr]; else Name; else the first Name[...]
 //        of the file), not NoDisplay=true, not Hidden=true. TryExec is NOT read (the grid lists an entry whose TryExec program is
 //        missing; the desktop entry specification says to hide it. Not changed here: the grid is the reference).
-//   2. shell/launchpad/hidden-entries.sh, which reads OnlyShowIn, NotShowIn, Categories and Exec by its own lenient rules (a
+//   2. shell/apps/hidden-entries.sh, which reads OnlyShowIn, NotShowIn, Categories and Exec by its own lenient rules (a
 //      trailing blank and CR are cut, "Key = value" is accepted, the last of a repeated key wins, every [Desktop Entry] group
 //      counts) and hides: OnlyShowIn / NotShowIn against XDG_CURRENT_DESKTOP, the helper ids (below), and terminal emulators'
 //      server and client launchers (Categories listing TerminalEmulator with a ';' after it, and an Exec whose program ends in
 //      "client" or that has "--server" or "--daemon" as an argument).
-//   3. Model.disambiguate (shell/launchpad/Model.js): two apps with one Name (case-insensitive) are told apart, "Files (GNOME)";
+//   3. Model.disambiguate (shell/apps/Model.js): two apps with one Name (case-insensitive) are told apart, "Files (GNOME)";
 //      Grassfield's own (id org.grassfield.*) keeps the plain name. The grid compares names with JS String.trim (jsTrim here:
 //      a Name that ends in U+FEFF collides with the same name without it, as in the grid).
 //
@@ -164,9 +164,9 @@ QString withDefault(const QString &listText, const QString &type, const QString 
 QString withSeeds(const QString &listText, const QList<QPair<QString, QString>> &seeds);
 // The MimeType list of a .desktop file's text (its [Desktop Entry] group).
 QStringList desktopMimeTypes(const QString &desktopText);
-// The types a Grassfield app is the session's default for, among its MimeType list: Preview for its pictures and PDF (the
-// macOS Preview's), Files for folders; none otherwise (text, web pages, audio and video keep the user's editor, browser and
-// player: Preview shows them, the macOS model opens them in their own apps).
+// The types a Grassfield app is the session's default for, among its MimeType list: Preview for its pictures and PDF,
+// Files for folders; none otherwise (text, web pages, audio and video keep the user's editor, browser and
+// player: Preview shows them, but opening them belongs to their own apps).
 QStringList seededTypes(const QString &desktopId, const QStringList &mimeTypes);
 // The defaults of several lists in their lookup order: each type's entry from the first list that names one.
 QHash<QString, QString> mergedDefaults(const QStringList &listTexts);
@@ -236,7 +236,7 @@ bool seedBundledApps(const QString &configDir, const QString &stateFile, const Q
 // The one writer of the Grassfield session's defaults (owner report 2026-11-22): Files' Change All… and Always Open With, and
 // Settings > Desktop & Dock > Default Apps (its file types and mail) all go through it. Sets every type of `types` to `desktopId`
 // in the list at `path` (normally <configDir>/grassfield-mimeapps.list; the caller checks where it may write), every other line
-// kept, written whole and atomically. Whether the app lists the type does not matter (macOS: Other… takes any application):
+// kept, written whole and atomically. Whether the app lists the type does not matter (Other… takes any application):
 // GLib, KService, xdg-mime and xdg-open honour a [Default Applications] entry either way. False when a type or the id is not
 // well formed, `path` is a symbolic link (never written through), the file is no readable UTF-8 regular file of at most 1 MiB,
 // or the write failed.

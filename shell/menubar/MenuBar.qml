@@ -33,7 +33,8 @@ Scope {
     property bool captureActive: false
     signal captureRequested(string screen)
 
-    // Test and keyboard hook: qs ipc call menubar open <system|app|volume|network|battery|controlcenter> <output|"">.
+    // Test and keyboard hook: qs ipc call menubar open <system|app|volume|network|battery|controlcenter|status|focus> <output|"">
+    // ("focus": the bar's keyboard focus ring on the Grassfield mark, no menu open).
     IpcHandler {
         target: "menubar"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
@@ -269,7 +270,7 @@ Scope {
                 transparency: Math.round(Settings.transparency * 100) / 100,
                 reduceTransparency: Settings.reduceTransparency,
                 reduceMotion: Settings.reduceMotion,
-                dnd: Notifications.dnd,
+                calm: Notifications.calm,
                 nightShift: NightShift.available ? (NightShift.on ? "on" : "off") : "hidden"
             });
         }
@@ -329,15 +330,15 @@ Scope {
             readonly property var bridgeMenus: MenuBridge.menus.length > 0 && hasApp && MenuBridge.windowAppId.toLowerCase() === shownAppId.toLowerCase() ? MenuBridge.menus : []
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
             readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
-            // Transparent by default (like macOS 26/27); `menubar.showBackground` restores the frosted band, and so does a wallpaper
-            // strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that output until the wallpaper changes).
-            // Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone was measured on: the frosted band then (macOS does the same).
-            // Reduce Transparency and Increase Contrast show the band too, as macOS does (ADR-0039 step 25): the opaque band under
-            // the first, the frosted one under the second.
+            // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
+            // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that
+            // output until the wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the
+            // wallpaper the tone was measured on: the band then. Reduce Transparency and Increase Contrast show the band too (A2,
+            // ADR-0039 step 25): the opaque band under the first, the Mist one under the second.
             readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
-            // output's bar (BarTone, the macOS model): white text over a dark wallpaper, black over a light one, with a faint
+            // output's bar (BarTone, ADR-0016): white text over a dark wallpaper, black over a light one, with a faint
             // shadow of the opposite colour (gate A2). On the material it is the appearance's text colour.
             // The Mist band judged over the strip under the bar (a picture or a video), only while that strip is what lies behind it
             // (BarHide.bandOnWallpaper); else the appearance's own Mist at the worst case (Appearance.barBand).
@@ -359,7 +360,7 @@ Scope {
             readonly property color barTint: foreground.hover
             readonly property color barShadow: darkTone ? barPalette.materialHighlight : barPalette.shadow
             readonly property var battery: UPower.displayDevice
-            // Now Playing (macOS: "Show When Active"): while a player has a session (playing, or paused with a track).
+            // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
@@ -394,10 +395,10 @@ Scope {
             // name, "Desktop N" by its position, or a full-screen pair's apps (Desktops.labelOf); "" when the display shows none.
             // It follows the display's desktop as it changes (Hyprland's active workspace of the output).
             readonly property string desktopLabel: Desktops.shownLabelOn(win.outputName, Compositor.topologyRevision)
-            // The Input menu (macOS: shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
+            // The Input menu (shown as soon as there are two input sources, Settings > Keyboard > Input Sources can hide
             // it): the source in use, FR or US.
             readonly property bool showInput: InputSource.available && Settings.keyboardShowInputMenu
-            // Crowding (macOS: status items that would collide with the menus are hidden): the status area gets the width
+            // Crowding (status items that would collide with the menus are hidden): the status area gets the width
             // between the application menus and the right inset; optional items (third-party, Now Playing, Search) give way
             // leftmost first, never the system items, Quick Settings or the clock (StatusLogic.hiddenItems). Implicit widths
             // only: a hidden item never changes the decision.
@@ -413,7 +414,7 @@ Scope {
                 const kind = ClockFormat.dateKind(withDate, Settings.menubarClockShowDayOfWeek);
                 const d = FixedTime.date(clock.date);
                 let dateText = "";
-                // Day and month in the region's order (macOS: "Mon Oct 26" in the US, "Mon 26 Oct" in the UK).
+                // Day and month in the region's order ("Mon Oct 26" in the US, "Mon 26 Oct" in the UK).
                 const monthFirst = ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.ShortFormat));
                 if (kind === "both")
                     dateText = Qt.locale().toString(d, ClockFormat.orderDate(qsTr("ddd MMM d"), monthFirst));
@@ -462,7 +463,7 @@ Scope {
                     list.push({key: "recording", width: recordingButton.implicitWidth, optional: false});
                 if (showScreenShare)
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
-                list.push({key: "system", width: (showFocus ? dndButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
+                list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
                 list.push({key: "core", width: ccButton.implicitWidth + clockPadding + clockWidth, optional: false});
@@ -479,35 +480,40 @@ Scope {
                 }
                 return sum;
             }
-            // Room for the application name: the bar minus the insets, the fixed titles and the mandatory status items.
-            readonly property real appTitleMax: Math.max(0, win.width - (Tokens.menubarInsetLeft - Tokens.menubarItemPadding) - (Tokens.menubarInsetRight - Tokens.menubarItemPadding)
+            // Room for the application name and the app's own menus: the bar minus the insets, the fixed titles and the
+            // mandatory status items.
+            readonly property real titlesRoom: Math.max(0, win.width - (Tokens.menubarInsetLeft - Tokens.menubarItemPadding) - (Tokens.menubarInsetRight - Tokens.menubarItemPadding)
                 - systemButton.implicitWidth - (hasFileMenu ? fileButton.implicitWidth : 0) - (hasApp ? windowButton.implicitWidth : 0)
                 - 2 * Tokens.menubarItemPadding - statusMandatoryShortWidth - 2 * Tokens.menubarItemPadding)
-            // The app's own menus that fit (UI audit 2026-11-05 U15): after the application name, in the app's order, as long
-            // as they end before the status items that never give way; the trailing ones that would run under them are
-            // hidden (macOS cuts an app's menus where the bar has no more room). The name keeps its own room first (it
-            // only elides when even the shell's menus leave it none).
-            readonly property int bridgeShown: {
-                const count = bridgeRepeater.count;
-                let room = appTitleMax - appTitle.width;
-                let n = 0;
-                for (let i = 0; i < count; i++) {
+            // The widths of the app's own menu titles, in the app's order.
+            readonly property var bridgeWidths: {
+                const out = [];
+                for (let i = 0; i < bridgeRepeater.count; i++) {
                     const b = bridgeRepeater.itemAt(i);
-                    if (!b)
-                        break;
-                    room -= b.implicitWidth;
-                    if (room < 0)
-                        break;
-                    n++;
+                    out.push(b ? b.implicitWidth : 0);
                 }
-                return n;
+                return out;
             }
+            // Some of the app's menus do not fit beside the whole name: the overflow title then keeps its room.
+            readonly property bool bridgeCrowded: bridgeWidths.reduce((sum, w) => sum + w, appTitle.implicitWidth) > titlesRoom
+            // Room for the application name: the name keeps its own room first (it only elides when even the shell's menus and
+            // the overflow title leave it none).
+            readonly property real appTitleMax: Math.max(0, titlesRoom - (bridgeCrowded ? overflowButton.implicitWidth : 0))
+            // The app's own menus that fit (UI audit 2026-11-05 U15, 2026-12-09 § 10.2): after the application name, in the
+            // app's order, as long as they end before the status items that never give way; the trailing ones that would run
+            // under them go into the overflow menu (the » title, StatusLogic.menusShown), which keeps them in the keyboard cycle.
+            readonly property var bridgeLayout: Logic.menusShown(titlesRoom - appTitle.width, bridgeWidths, overflowButton.implicitWidth)
+            readonly property int bridgeShown: bridgeLayout.shown
+            // The titles the overflow menu holds: [{dbusId, title, enabled}].
+            readonly property var bridgeHidden: bridgeLayout.overflow ? bridgeMenus.slice(bridgeShown) : []
             readonly property real statusAvailable: win.width - (Tokens.menubarInsetRight - Tokens.menubarItemPadding) - (leftRow.x + leftRow.width) - Tokens.menubarItemPadding
             readonly property var hiddenStatus: Logic.hiddenItems(statusAvailable, statusItems, 0)
+            // The overflow menu has something to open: one of the hidden titles is enabled.
+            readonly property bool overflowEnabled: bridgeHidden.some(m => m.enabled)
             readonly property bool hasBattery: !VisualFixtures.active && battery !== null && battery.isPresent && battery.isLaptopBattery
             // Settings > Menu Bar: which system items the bar shows (Focus only while it is on, as before).
             readonly property bool showBattery: hasBattery && Settings.menubarShowBattery
-            readonly property bool showFocus: Notifications.dnd && Settings.menubarShowFocus
+            readonly property bool showCalm: Notifications.calm && Settings.menubarShowCalm
 
             // SingleMainWindow of the app's desktop entry decides whether File has New Window.
             onShownAppIdChanged: {
@@ -544,7 +550,7 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
-            // Auto-hide (macOS "Automatically hide and show the menu bar", BarHide.js): the Dock's state machine (AutoHide.js) per
+            // Auto-hide (setting "Automatically hide and show the menu bar", BarHide.js): the Dock's state machine (AutoHide.js) per
             // output. The bar window keeps its size; only the content slides, and only the edge strip takes input while it is
             // away. Over a full-screen window it sits on the overlay layer (Hyprland draws full-screen windows above the top layer).
             readonly property string hideMode: BarHide.normalize(Settings.menubarForScreen(win.outputName).autoHide)
@@ -552,7 +558,7 @@ Scope {
             readonly property bool autoHides: BarHide.hides(hideMode, fullscreen)
             property var hideMachine: AutoHide.create()
             // Over a full-screen window the bar comes and goes with that window's titlebar the plugin reveals at the top edge
-            // (ADR-0036 D65, macOS): in view at once while it is revealed, and leaving with it without the grace.
+            // (ADR-0036 D65): in view at once while it is revealed, and leaving with it without the grace.
             readonly property bool titlebarRevealed: fullscreen && Compositor.titlebarRevealedOn(win.outputName)
             onTitlebarRevealedChanged: {
                 if (!titlebarRevealed)
@@ -562,24 +568,27 @@ Scope {
                 if (!win.titlebarRevealed)
                     win.hideMachine = AutoHide.leaveNow(win.hideMachine, win.hideInhibitors, win.autoHides);
             }
-            // A menu of this bar open (or Notification Center from the clock) keeps it in view; the pointer on the bar or its edge
-            // strip too; a revealed full-screen titlebar below it too.
+            // A menu of this bar open, or its keyboard focus ring (or Notification Center from the clock) keeps it in view; the
+            // pointer on the bar or its edge strip too; a revealed full-screen titlebar below it too.
             readonly property var hideInhibitors: ({
                     pointer: winHover.hovered,
-                    popup: tracking || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
+                    popup: tracking || navButton !== null || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
                     forced: titlebarRevealed
                 })
             readonly property var hideTiming: ({
                     hideGrace: Tokens.menubarHideGrace,
-                    hideDuration: Appearance.reduceMotion ? 0 : Tokens.menubarHideDuration,
+                    hideDuration: Appearance.duration(Tokens.menubarHideDuration),
                     revealDwell: Tokens.menubarRevealDwell,
-                    revealDuration: Appearance.reduceMotion ? 0 : Tokens.menubarRevealDuration
+                    revealDuration: Appearance.duration(Tokens.menubarRevealDuration)
                 })
             readonly property bool away: autoHides && hideMachine.state === "hidden" && !AutoHide.forcing(hideInhibitors)
-            readonly property real slideY: BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            // Under Reduce Motion the bar does not slide: it fades within motion.reducedMax where it stands (cahier des charges
+            // R-7.3; it was cut at once), as the Dock does.
+            readonly property real slideY: Appearance.reduceMotion ? (hideMachine.visible > 0 ? 0 : -Tokens.menubarHeight) : BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
+            readonly property real hideFade: Appearance.reduceMotion ? AutoHide.ease(hideMachine.visible) : 1
             // The screen-sharing indicator stays in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
             // desktop with a bar that hides there, its own piece of the band at the bar's right end comes as the bar leaves and
-            // goes as it comes back with its status item, as macOS keeps its privacy indicator in the corner of a full-screen app.
+            // goes as it comes back with its status item, so the privacy indicator stays in view over a full-screen app.
             readonly property real pinnedShareOpacity: BarHide.pinnedIndicatorOpacity(showScreenShare, AutoHide.ease(hideMachine.visible))
 
             // The Now Playing item went away (player closed, switched off in Settings): its open popover would act on nothing.
@@ -604,8 +613,8 @@ Scope {
                 return Popups.kind === kind && Popups.screenName === (win.screen ? win.screen.name : "");
             }
 
-            // macOS menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
-            // its menu without a click. The clock (Notification Center) and the Do Not Disturb indicator are not menus.
+            // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
+            // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
             readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
             readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
 
@@ -619,19 +628,27 @@ Scope {
                     win.openBridge(button, menu);
             }
 
+            function hoverSwitchOverflow(button: Item): void {
+                if (win.tracking && !(Popups.kind === "appbridge" && Popups.data.overflow === true))
+                    win.openOverflow(button);
+            }
+
             function hoverSwitchOngoing(button: Item): void {
                 if (win.tracking && !(Popups.kind === "ongoing" && Popups.data.id === button.ongoingId))
                     win.openOngoing(button);
             }
 
-            // Opens (or closes, if it is open) an ongoing activity's popover, aligned to the right edge of its item (ADR-0052).
+            // Opens (or closes, if it is open) an ongoing activity's popover, aligned to the right edge of its item (ADR-0052), a
+            // tail's height under the bar: the popover's tail (Popover, docs/design-system.md section 12.10) rises from its top
+            // edge to the bar's foot under the item's centre (`tipX`).
             function openOngoing(button: Item): void {
                 if (isOpen("ongoing") && Popups.data.id === button.ongoingId) {
                     Popups.close();
                     return;
                 }
                 const x = button.mapToItem(null, button.width, 0).x;
-                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {id: button.ongoingId});
+                const tipX = button.mapToItem(null, button.width / 2, 0).x;
+                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight + Tokens.popoverTailHeight, "right", {id: button.ongoingId, tipX: tipX});
             }
 
             function hoverSwitchTray(button: Item, item: var): void {
@@ -649,36 +666,33 @@ Scope {
                 Popups.open("tray", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "right", {item: item});
             }
 
-            // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null).
+            // Left titles that open a menu, in bar order: [{kind, button, menu}] (menu: the bridge entry, else null). A title past
+            // the bar's room is hidden and reached through the overflow title (StatusLogic.cycleTitles).
             function menuTitles(): var {
-                const out = [];
                 const kids = leftRow.children;
+                const titles = [];
                 let bridge = 0;
                 for (let i = 0; i < kids.length; i++) {
-                    const k = kids[i];
-                    const name = k.objectName;
-                    if (name.indexOf("menubar-") !== 0)
-                        continue;
-                    const sep = name.indexOf(":");
-                    const kind = sep < 0 ? name.slice(8) : name.slice(8, sep);
-                    const menu = kind === "bridge" ? win.bridgeMenus[bridge++] : null;
-                    if (!k.visible || (menu && !menu.enabled))
-                        continue;
-                    out.push({kind: kind, button: k, menu: menu});
+                    const name = kids[i].objectName;
+                    const menu = name.indexOf("menubar-bridge:") === 0 ? win.bridgeMenus[bridge++] : null;
+                    titles.push({name: name, visible: kids[i].visible, enabled: menu ? menu.enabled : name === "menubar-overflow" ? win.overflowEnabled : true});
                 }
-                return out;
+                return Logic.cycleTitles(titles).map(t => ({kind: t.kind, button: kids[t.at], menu: t.bridge >= 0 ? win.bridgeMenus[t.bridge] : null}));
             }
 
-            // Every item the keyboard cycle reaches, in bar order: the left titles, then the status items that open a menu
-            // (third-party tray items first). Search, the clock and Do Not Disturb are not menus: they have their own keys.
+            // Every item the keyboard cycle reaches, in bar order (R-8.3, the UI audit of 2026-12-09, T6): the left titles, then
+            // every status item in view, the named desktop, third-party tray items, Search, Calm and the clock included. An item
+            // that opens no menu is kind "button": the cycle puts the focus ring on it and Return acts (focusEntry, activateFocused).
             function navEntries(): var {
                 const out = win.menuTitles();
                 const kids = rightRow.children;
                 for (let i = 0; i < kids.length; i++) {
                     const k = kids[i] as BarButton;
-                    if (!k || !k.visible || !k.opensMenu)
+                    if (!k || !k.visible)
                         continue;
-                    if (k.objectName === "menubar-tray")
+                    if (!k.opensMenu)
+                        out.push({kind: "button", button: k, menu: null});
+                    else if (k.objectName === "menubar-tray")
                         out.push({kind: "tray", button: k, menu: null});
                     else if (k.objectName === "menubar-ongoing")
                         out.push({kind: "ongoing", button: k, menu: null});
@@ -688,12 +702,50 @@ Scope {
                 return out;
             }
 
-            readonly property var popupKindOf: ({system: "system", app: "app", bridge: "appbridge", file: "appfile", window: "appwindow"})
+            // The bar item the keyboard's focus ring is on while no menu is open (popup kind "barnav", drawn by the overlay as a
+            // key holder: shell/overlay/BarNav.qml), null otherwise.
+            readonly property Item navButton: Popups.kind === "barnav" && Popups.screenName === win.barScreenName && Popups.data.button ? Popups.data.button : null
+
+            // Puts the focus ring on an item of the cycle, with no menu open: the overlay holds the keyboard for the bar.
+            function focusEntry(t: var): void {
+                const x = t.button.mapToItem(null, 0, 0).x;
+                Popups.open("barnav", win.barScreenName, x, Tokens.menubarHeight, "left", {button: t.button});
+            }
+
+            // Down, Return or Space on the item the ring is on: its menu opens; an item that opens none acts (the named desktop
+            // opens the Overview, Search toggles Search, the clock opens the Feed) and the bar lets the keyboard go.
+            function activateFocused(): void {
+                const b = win.navButton;
+                if (!b) {
+                    Popups.close();
+                    return;
+                }
+                const all = win.navEntries();
+                for (let i = 0; i < all.length; i++) {
+                    if (all[i].button === b && all[i].kind !== "button") {
+                        win.openEntry(all[i]);
+                        return;
+                    }
+                }
+                Popups.close();
+                (b as BarButton).activated();
+            }
+
+            // Ctrl+F2's bar mode without a menu (IPC `menubar open focus`): the ring on the first item, the Grassfield mark.
+            function focusFirst(): void {
+                const all = win.navEntries();
+                if (all.length > 0)
+                    win.focusEntry(all[0]);
+            }
+
+            readonly property var popupKindOf: ({system: "system", app: "app", bridge: "appbridge", overflow: "appbridge", file: "appfile", window: "appwindow"})
 
             function isEntryOpen(t: var): bool {
                 const popupKind = win.popupKindOf[t.kind] !== undefined ? win.popupKindOf[t.kind] : t.kind;
                 if (popupKind !== Popups.kind)
                     return false;
+                if (t.kind === "overflow")
+                    return Popups.data.overflow === true;
                 if (t.menu)
                     return Popups.data.dbusId === t.menu.dbusId;
                 if (t.kind === "tray")
@@ -704,7 +756,9 @@ Scope {
             }
 
             function openEntry(t: var): void {
-                if (t.menu)
+                if (t.kind === "overflow")
+                    win.openOverflow(t.button);
+                else if (t.menu)
                     win.openBridge(t.button, t.menu);
                 else if (t.kind === "tray")
                     win.openTray(t.button, t.button.item);
@@ -714,20 +768,26 @@ Scope {
                     win.popup(t.kind === "file" ? "appfile" : t.kind === "window" ? "appwindow" : t.kind);
             }
 
-            // Left/Right in an open menu (macOS): the previous or next item's menu, wrapping around.
+            // Left/Right: the previous or next item of the bar, wrapping around (StatusLogic.cycleStep). From an open menu, the next
+            // item's menu opens, or the ring goes to an item that opens none; with the ring shown, the ring moves.
             function stepMenu(direction: int): void {
-                const titles = win.navEntries();
+                const all = win.navEntries();
+                const ring = win.navButton;
                 let at = -1;
-                for (let i = 0; i < titles.length; i++) {
-                    if (win.isEntryOpen(titles[i]))
+                for (let i = 0; i < all.length; i++) {
+                    if (ring ? all[i].button === ring : win.isEntryOpen(all[i]))
                         at = i;
                 }
-                if (at < 0 || titles.length < 2)
+                const step = Logic.cycleStep(all.map(t => t.kind !== "button"), at, direction, ring === null);
+                if (!step)
                     return;
-                win.openEntry(titles[(at + direction + titles.length) % titles.length]);
+                if (step.action === "open")
+                    win.openEntry(all[step.at]);
+                else
+                    win.focusEntry(all[step.at]);
             }
 
-            // Ctrl+F8 (macOS "move focus to the status menus"): the first status item's menu; no status menu: nothing.
+            // Ctrl+F8 ("move focus to the status menus"): the first status item's menu; no status menu: nothing.
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
@@ -766,7 +826,7 @@ Scope {
 
             // The overlay's share of the bar strip while a popup is open (Popups.bars): moving onto a menu item switches to
             // its menu; a press acts like a click on that item (the open one closes, another opens), and a press on the
-            // clock, the Do Not Disturb item or empty bar closes the open menu first.
+            // clock, Calm's item or empty bar closes the open menu first.
             function trackAt(x: real): void {
                 const b = win.buttonAt(x);
                 if (b && b.opensMenu)
@@ -841,6 +901,8 @@ Scope {
             Behavior on entrance {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.sessionRevealMs)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -863,7 +925,26 @@ Scope {
                 MenuBridge.aboutToShow(menu.dbusId);
             }
 
-            // Left titles in output coordinates (test hook): [{kind, title, x, y, w, h}], kind app|bridge|file|window.
+            // The overflow menu (UI audit 2026-12-09 § 10.2): opens (or closes, if it is open) under the » title, with the titles the
+            // bar had no room for; each one's menu is a submenu there. The application hears about-to-show for each, as when its
+            // title opens its menu.
+            function openOverflow(button: Item): void {
+                if (isOpen("appbridge") && Popups.data.overflow === true) {
+                    Popups.close();
+                    return;
+                }
+                const hidden = win.bridgeHidden.slice();
+                if (hidden.length === 0)
+                    return;
+                const x = button.mapToItem(null, 0, 0).x;
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden});
+                for (let i = 0; i < hidden.length; i++) {
+                    if (hidden[i].enabled)
+                        MenuBridge.aboutToShow(hidden[i].dbusId);
+                }
+            }
+
+            // Left titles in output coordinates (test hook): [{kind, title, x, y, w, h}], kind app|bridge|overflow|file|window.
             function titleRects(): var {
                 const out = [];
                 const kids = leftRow.children;
@@ -901,6 +982,9 @@ Scope {
                 switch (kind) {
                 case "status":
                     win.openFirstStatus();
+                    break;
+                case "focus":
+                    win.focusFirst();
                     break;
                 case "system":
                     openFor("system", systemButton, "left", {});
@@ -1019,7 +1103,7 @@ Scope {
                     PointerTracker.report(win.screen.name, point.position.x, point.position.y)
             }
 
-            // Press, drag, release (macOS): a title opens its menu on the press and the button is still down, so the pointer
+            // Press, drag, release: a title opens its menu on the press and the button is still down, so the pointer
             // stays with this window (implicit grab) as it moves down onto the menu. Relay it to the open menu (it highlights
             // the row under the pointer) and, on the release, let it run that row; a release on no row leaves the menu open.
             PointHandler {
@@ -1069,7 +1153,7 @@ Scope {
                 text: ClockFormat.layoutText(win.clockString(false, false))
             }
 
-            // macOS: with several displays the menu bar of the one that is not active is dimmed (band and content). A single
+            // With several displays the menu bar of the one that is not active is dimmed (band and content). A single
             // output, no focused output known, or a bar with one of its menus open (the user is using it, whatever output
             // Hyprland counts as focused) is never dimmed.
             readonly property bool dimmed: Screens.list.length > 1 && Compositor.focusedScreenName !== "" && Compositor.focusedScreenName !== win.outputName
@@ -1079,6 +1163,8 @@ Scope {
             Behavior on dimOpacity {
                 NumberAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
 
@@ -1089,7 +1175,7 @@ Scope {
                 height: parent.height
                 // Dimmed with the bar on a display that is not the active one, but never made see-through under Reduce
                 // Transparency (ADR-0039 step 25): the opaque band stays opaque, its content dims. It comes in with the bar.
-                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance
+                opacity: (Appearance.reduceTransparency ? 1 : win.dimOpacity) * win.entrance * win.hideFade
                 visible: win.showBackground
                 // The band is Mist of the bar class (cahier des charges § 6.1, docs/design-system.md sections 4.3 and 12.5): its density,
                 // raised to keep the text at 4.5:1 over the wallpaper strip; the strip under the bar is what lies behind it.
@@ -1124,7 +1210,7 @@ Scope {
                 y: win.slideY
                 width: parent.width
                 height: parent.height
-                opacity: win.dimOpacity * win.entrance
+                opacity: win.dimOpacity * win.entrance * win.hideFade
 
                     Row {
                         id: leftRow
@@ -1141,7 +1227,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             accessibleName: qsTr("Grassfield menu")
                             active: win.isOpen("system")
                             onActivated: win.popup("system")
@@ -1161,7 +1246,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-app"
                             accessibleName: qsTr("Application menu: %1").arg(win.appName)
                             active: win.isOpen("app")
@@ -1169,15 +1253,16 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("app")
 
-                            Text {
+                            ElidedText {
                                 id: appTitle
+                                // The bar's own tooltip shows the whole name (a popup of the bar's surface: barTipWanted).
+                                tipEnabled: false
                                 textFormat: Text.PlainText
                                 text: win.appName
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuBoldWeight
-                                elide: Text.ElideRight
                                 // A name too long for the room the always-present status items leave is elided.
                                 width: Math.min(implicitWidth, win.appTitleMax)
                             }
@@ -1193,13 +1278,12 @@ Scope {
                                 tint: win.barTint
                                 shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
 
                                 required property var modelData
                                 required property int index
 
-                                // Hidden when it would run under the status items (win.bridgeShown); out of the keyboard
-                                // cycle then too (menuTitles skips hidden titles).
+                                // Hidden when it would run under the status items (win.bridgeShown): the overflow title holds
+                                // it then (menuTitles skips hidden titles, the overflow menu reaches it).
                                 visible: index < win.bridgeShown
                                 objectName: "menubar-bridge:" + modelData.title
                                 accessibleName: qsTr("%1 menu").arg(modelData.title)
@@ -1219,12 +1303,36 @@ Scope {
                             }
                         }
 
+                        // The overflow title (UI audit 2026-12-09 § 10.2, R-8.5): shown when some of the app's menus have no room;
+                        // its menu holds them, each as a submenu, and it takes their place in the keyboard cycle.
+                        BarButton {
+                            id: overflowButton
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            objectName: "menubar-overflow"
+                            visible: win.bridgeHidden.length > 0
+                            accessibleName: qsTr("More menus")
+                            active: win.isOpen("appbridge") && Popups.data.overflow === true
+                            onActivated: win.openOverflow(overflowButton)
+                            opensMenu: true
+                            onEntered: win.hoverSwitchOverflow(overflowButton)
+
+                            Text {
+                                textFormat: Text.PlainText
+                                text: "»" // i18n-ignore: a sign; the accessible name says it
+                                color: win.overflowEnabled ? win.barText : win.barTextDisabled
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+                        }
+
                         BarButton {
                             id: fileButton
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-file"
                             visible: win.hasFileMenu
                             accessibleName: qsTr("File menu")
@@ -1248,7 +1356,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             objectName: "menubar-window"
                             visible: win.hasApp
                             accessibleName: qsTr("Window menu")
@@ -1298,11 +1405,12 @@ Scope {
                                 name: "desktop"
                             }
 
-                            Text {
+                            ElidedText {
                                 id: desktopText
+                                // The bar's own tooltip shows the whole name (barTipWanted).
+                                tipEnabled: false
                                 textFormat: Text.PlainText
                                 text: win.desktopLabel
-                                elide: Text.ElideRight
                                 width: Math.min(implicitWidth, Tokens.menubarDesktopMaxWidth)
                                 color: win.barText
                                 font.family: Appearance.fontFamily
@@ -1311,7 +1419,7 @@ Scope {
                             }
                         }
 
-                        // Third-party status items (StatusNotifierItem), leftmost: macOS keeps them left of the system's.
+                        // Third-party status items (StatusNotifierItem), leftmost: the system's own items keep fixed places at the right.
                         Repeater {
                             model: Settings.menubarShowTrayItems ? TrayHost.items : []
 
@@ -1439,10 +1547,10 @@ Scope {
                             }
                         }
 
-                        // Screen Capture (macOS 26/27: the control added to the menu bar; Settings > Menu Bar, off by default): opens
+                        // Screen Capture (Settings > Menu Bar, off by default): opens
                         // the capture toolbar on this display, as Shift-Super-5. The open toolbar covers the display and takes its clicks
                         // (an Entire Screen mode captures the display clicked), so this item gets no second click: Esc or the toolbar's
-                        // Close button dismisses it, as macOS. Not a menu: Return or Space from the keyboard. Optional: it gives way first
+                        // Close button dismisses it. Not a menu: Return or Space from the keyboard. Optional: it gives way first
                         // when the bar is crowded.
                         BarButton {
                             id: captureButton
@@ -1488,16 +1596,16 @@ Scope {
                             }
                         }
 
-                        // The Quiet indicator (notifications.dnd; cahier R-4.8.5); click turns it off.
+                        // Calm's indicator (calm.on; cahier R-4.8.5 and Q-42); a click turns it off.
                         BarButton {
-                            id: dndButton
+                            id: calmButton
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
-                            visible: win.showFocus
-                            accessibleName: qsTr("Quiet is on")
-                            onActivated: Notifications.setDnd(false)
+                            visible: win.showCalm
+                            accessibleName: qsTr("Calm is on")
+                            onActivated: Notifications.setCalm(false)
 
                             Icon {
                                 size: Tokens.menubarIconSize
@@ -1548,7 +1656,7 @@ Scope {
                             onEntered: win.hoverSwitch("network")
 
                             Icon {
-                                size: Connectivity.iconName.indexOf("wifi") === 0 ? Tokens.menubarIconSize * Tokens.menubarWifiIconScale : Tokens.menubarIconSize
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Connectivity.iconName
@@ -1571,7 +1679,7 @@ Scope {
                             onScrolled: delta => Audio.adjust(delta > 0 ? 0.05 : -0.05)
 
                             Icon {
-                                size: Tokens.menubarIconSize * Tokens.menubarVolumeIconScale
+                                size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
                                 name: Audio.iconName
@@ -1586,7 +1694,8 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showBattery
-                            accessibleName: qsTr("Battery %1%").arg(win.battery ? Math.round(win.battery.percentage * 100) : 0)
+                            // The charge, its low or critical level in words and the state, as the glyph and the menu show them.
+                            accessibleName: Battery.spoken
                             active: win.isOpen("battery")
                             onActivated: win.popup("battery")
                             opensMenu: true
@@ -1596,13 +1705,15 @@ Scope {
                                 size: Tokens.menubarIconSize
                                 heavy: true
                                 color: win.barText
-                                name: win.battery && win.battery.state === UPowerDeviceState.Charging ? "battery-charging" : "battery"
+                                // Filled to the level; an exclamation beside the body when low or critical; the charging shape
+                                // while it charges (BatteryLogic.glyphName, R-8.4: a shape, never a colour alone).
+                                name: Battery.glyphName
                             }
 
                             Text {
                                 textFormat: Text.PlainText
                                 visible: Settings.menubarShowBatteryPercentage
-                                text: win.battery ? qsTr("%1%").arg(Math.round(win.battery.percentage * 100)) : ""
+                                text: Battery.percentText
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
@@ -1610,7 +1721,7 @@ Scope {
                             }
                         }
 
-                        // Search (macOS shows the Spotlight magnifier by default): toggles Search, not a menu.
+                        // Search (shown by default: keyboard search is a habit kept, CLAUDE.md §2): toggles Search, not a menu.
                         BarButton {
                             id: searchButton
                             objectName: "menubar-search"
@@ -1657,7 +1768,6 @@ Scope {
                             tint: win.barTint
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
-                            highlightOutset: Tokens.menubarHighlightOutset
                             leftPadding: Tokens.menubarStatusItemPadding
                             accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
@@ -1703,24 +1813,33 @@ Scope {
                     }
             }
 
-            // The desktop's full name under its item while the pointer rests on it and the name is elided (R-8.5): a popup of the
-            // bar's surface (the bar is one row high), without a grab, after the tooltip's delay; gone with the pointer.
-            readonly property bool desktopTipWanted: desktopButton.visible && desktopButton.hovered && desktopText.truncated && !Popups.active && win.entered
-            onDesktopTipWantedChanged: {
-                if (desktopTipWanted) {
-                    desktopTipDelay.restart();
-                } else {
+            // The full text of a cut bar item, the named desktop or the app's name, under it while the pointer rests on it or the
+            // keyboard's ring is on it (R-8.5): a popup of the bar's surface (the bar is one row high), without a grab, after the
+            // tooltip's delay (at once for the keyboard); gone with the pointer or the ring. Not over an open menu.
+            readonly property Item tipButton: desktopButton.visible && desktopText.truncated && (desktopButton.hovered || desktopButton.navFocused) ? desktopButton : appButton.visible && appTitle.truncated && (appButton.hovered || appButton.navFocused) ? appButton : null
+            readonly property string tipText: win.tipButton === appButton ? win.appName : win.desktopLabel
+            readonly property bool barTipWanted: win.tipButton !== null && (!Popups.active || win.navButton !== null) && win.entered
+            onBarTipWantedChanged: win.placeBarTip()
+            onTipButtonChanged: win.placeBarTip()
+            function placeBarTip(): void {
+                desktopTip.visible = false;
+                if (!win.barTipWanted) {
                     desktopTipDelay.stop();
-                    desktopTip.visible = false;
+                    return;
                 }
+                desktopTipDelay.interval = win.navButton !== null ? 0 : Tokens.controlTooltipDelay;
+                desktopTipDelay.restart();
             }
             Timer {
                 id: desktopTipDelay
                 interval: Tokens.controlTooltipDelay
                 onTriggered: {
-                    const at = desktopButton.mapToItem(null, 0, 0);
-                    desktopTip.anchorRect = Qt.rect(at.x, at.y, desktopButton.width, desktopButton.height);
-                    desktopTip.visible = win.desktopTipWanted;
+                    const b = win.tipButton;
+                    if (!b)
+                        return;
+                    const at = b.mapToItem(null, 0, 0);
+                    desktopTip.anchorRect = Qt.rect(at.x, at.y, b.width, b.height);
+                    desktopTip.visible = win.barTipWanted;
                 }
             }
             // qmllint disable uncreatable-type
@@ -1743,14 +1862,14 @@ Scope {
                 Tooltip {
                     id: desktopTipLabel
                     objectName: "menubar-desktop-tip"
-                    text: win.desktopLabel
+                    text: win.tipText
                     shown: desktopTip.visible
                     delay: 0
                 }
             }
 
             // The screen-sharing indicator while the bar is away (pinnedShareOpacity, ADR-0035 7-14): the status item's glyph on
-            // a capsule of the band's Mist (the bar class), where a status item's capsule sits, at the bar's right inset. Never dimmed with an
+            // a plate of the band's Mist (the bar class) shaped as the bar's highlight plate, where a status item sits, at the bar's right inset. Never dimmed with an
             // inactive display's bar; it takes no input (the edge strip still brings the bar, and its status item, back).
             Material {
                 id: pinnedShare
@@ -1759,7 +1878,7 @@ Scope {
                 y: Tokens.menubarHoverInsetTop
                 width: win.statusIconWidth
                 height: Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
-                radius: height / 2
+                radius: Tokens.radiusHighlight
                 opacity: win.pinnedShareOpacity
                 visible: win.pinnedShareOpacity > 0
                 mistClass: "bar"

@@ -148,14 +148,13 @@ FocusScope {
         }
     }
 
-    Text {
+    ElidedText {
         id: label
         textFormat: Text.PlainText
         x: Tokens.menuItemPadding
         y: row.y + row.height + Tokens.spacingXs
         width: root.width - 2 * Tokens.menuItemPadding
         text: root.captionText
-        elide: Text.ElideRight
         color: Appearance.colors.textSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCaptionSize

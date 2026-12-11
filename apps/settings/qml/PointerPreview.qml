@@ -2,23 +2,26 @@ import QtQuick
 import QtQuick.Shapes
 import Grassfield.Ui
 
-// The pointer arrow of the Grassfield cursor theme (branding/cursors/src/arrow.svg.in, 32 unit grid) in the chosen
-// outline and fill colours: a live preview next to the colour wells. The outline is the arrow stroked 3 units wide with
-// round joins in the outline colour, the fill is the arrow itself on top, as in the SVG.
+// The pointer arrow of the Grassfield cursor theme in the chosen outline and fill colours: a live preview next to the colour
+// wells. The same arrow and rim as the theme (cursor.arrowPath on the cursor.grid of 32 units, stroked cursor.rim wide with
+// round joins in the outline colour, the fill on top: branding/cursors/src/arrow.svg.in). `lowContrast` (the pane's warning)
+// adds it to the accessible description.
 Item {
     id: root
 
     property string outlineColor: PointerColors.DEFAULT_OUTLINE
     property string fillColor: PointerColors.DEFAULT_FILL
-    // Edge of the 32 unit grid of the cursor sources.
-    readonly property real grid: 32
-    readonly property string arrow: "M5 3 L5 24.2 L10.1 19.6 L13.5 27.2 L17.3 25.6 L13.9 18.1 L20.6 18.1 Z"
+    property bool lowContrast: false
+    // Edge of the drawing grid of the cursor sources.
+    readonly property real grid: Tokens.cursorGrid
+    readonly property string arrow: Tokens.cursorArrowPath
 
     implicitWidth: Tokens.settingsPointerPreviewSize
     implicitHeight: Tokens.settingsPointerPreviewSize
     Accessible.role: Accessible.Graphic
     Accessible.name: qsTr("Pointer preview")
-    Accessible.description: qsTr("Outline %1, fill %2").arg(root.outlineColor).arg(root.fillColor)
+    Accessible.description: root.lowContrast ? qsTr("Outline %1, fill %2, hard to tell apart").arg(root.outlineColor).arg(root.fillColor)
+        : qsTr("Outline %1, fill %2").arg(root.outlineColor).arg(root.fillColor)
 
     Rectangle {
         anchors.fill: parent
@@ -36,7 +39,7 @@ Item {
         ShapePath {
             fillColor: root.outlineColor
             strokeColor: root.outlineColor
-            strokeWidth: 3 // literal-ok geometry: the cursor source's own stroke, in its 32-unit grid (arrow.svg.in)
+            strokeWidth: Tokens.cursorRim
             joinStyle: ShapePath.RoundJoin
             PathSvg {
                 path: root.arrow

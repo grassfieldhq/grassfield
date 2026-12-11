@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// A surface that follows its trackpad gesture (CIO-01 R2, macOS: Mission Control and Launchpad move with the fingers):
+// A surface that follows its trackpad gesture (CIO-01 R2: Overview and Apps move with the fingers):
 // Overview (target "overview") and Apps ("apps") each hold one. While it exists the router leaves the gesture's end to it
 // (Shortcuts.follow: no discrete open or close). It asks the surface to `show()` at the begin of `<target>-open` (refused over
 // the lock screen by the surface itself, SessionState.refuses, as for the key), sets `progress` (0..1) from the fingers, and

@@ -61,7 +61,7 @@ PopupMenu {
     }
 
     // The app's processes that do not respond (NotResponding, ADR-0035 D-3): the menu starts with "Application Not
-    // Responding" and offers Force Quit in place of Quit, for those processes only (macOS).
+    // Responding" and offers Force Quit in place of Quit, for those processes only.
     readonly property var notResponding: NotResponding.markedAmong((info.windows ? info.windows : []).map(t => Compositor.pidOf(t)))
     // The classes Hyprland reports for the app's windows: the confirmation checks that each pid still owns a window of one.
     readonly property var appClasses: (info.windows ? info.windows : []).map(t => {
@@ -71,7 +71,7 @@ PopupMenu {
 
     readonly property bool isTrash: info.kind === "trash"
     readonly property bool isFolder: info.kind === "folder"
-    // The documents this app used (macOS lists them in the app's Dock menu), newest first.
+    // The documents this app used, listed in its Dock menu as a way back to recent work, newest first.
     readonly property var recentDocs: entry && !isTrash && !isFolder && DockModel.opensDocuments(entry) ? RecentItems.documentsFor(entry, Tokens.dockRecentDocsMax) : []
 
     // Radio rows of the stack menu's submenus: the chosen value is checked.
@@ -113,11 +113,11 @@ PopupMenu {
     model: {
         if (isFolder)
             return folderModel();
-        // macOS Trash menu: Open, Empty Trash… (disabled while the Trash is empty).
+        // Trash menu: Open, Empty Trash… (disabled while the Trash is empty).
         if (isTrash)
             return [{id: "trashOpen", text: qsTr("Open")}, {id: "trashEmpty", text: qsTr("Empty Trash…"), enabled: !Trash.empty}];
         const items = [];
-        // macOS: an app that does not respond says so first, greyed out.
+        // An app that does not respond says so first, greyed out.
         if (notResponding.length > 0)
             items.push({id: "notResponding", text: qsTr("Application Not Responding"), enabled: false}, {separator: true});
         // The app's windows come first (a check on the front window, a mark on minimized ones), grouped under their desktops'
@@ -131,7 +131,7 @@ PopupMenu {
             }
             items.push({separator: true});
         }
-        // macOS: the documents the app used come next, under their own header.
+        // The documents the app used come next, under their own header.
         if (recentDocs.length > 0) {
             // A section title (MenuHeader), not a greyed row (ADR-0039 step 25, the menu grammar of step 8).
             items.push({id: "recentHeader", text: qsTr("Recent Documents"), header: true});
@@ -151,7 +151,7 @@ PopupMenu {
             text: qsTr("Options"),
             submenu: root.optionItems()
         });
-        // The window rows exist only while the app runs (macOS omits them; it never shows them greyed out).
+        // The window rows exist only while the app runs (omitted otherwise, never shown greyed out).
         if (info.running !== true)
             return items;
         items.push({separator: true});
@@ -161,7 +161,7 @@ PopupMenu {
             if (ref)
                 items.push({id: "tileGroup", ref: ref, members: g.members, text: root.tileGroupText(g)});
         }
-        // Option (Alt) variants, live while the menu is open (macOS): Hide becomes Hide Others, Quit becomes Force Quit.
+        // Option (Alt) variants, live while the menu is open: Hide becomes Hide Others, Quit becomes Force Quit.
         // An app that does not respond offers Force Quit without Option; End Task follows when Settings shows it (AM63).
         for (const id of Launch.quitRows({alt: altHeld, hung: notResponding.length > 0, endTask: Settings.dockEndTask, fixed: info.fixed === true})) {
             if (id === "hideOthers")
@@ -178,7 +178,7 @@ PopupMenu {
         return items;
     }
 
-    // Options submenu (macOS): a running app has "Keep in Dock" (checked when kept; unchecking removes it once the app quits);
+    // Options submenu: a running app has "Keep in Dock" (checked when kept; unchecking removes it once the app quits);
     // a kept app that is not running has "Remove from Dock" and no "Keep in Dock"; a recent app that is not kept has both
     // (Launch.optionRows); Remove from Dock on a recent forgets it until it is launched and quits again.
     function optionItems(): var {
@@ -313,7 +313,7 @@ PopupMenu {
             FocusReturn.skip();
         // Force Quit asks first (the same confirmation and kill path as the Grassfield menu's Force Quit…): the confirmation
         // replaces this menu, nothing is killed before its button.
-        // Empty Trash asks first, macOS wording, destructive (Cancel has the focus). The Trash it empties is the isolated one in dev.
+        // Empty Trash asks first, destructive (Cancel has the focus). The Trash it empties is the isolated one in dev.
         if (item.id === "trashEmpty") {
             Popups.confirm(qsTranslate("DockMenu", "Are you sure you want to permanently erase the items in the Trash?"), qsTranslate("DockMenu", "You can’t undo this action."), qsTranslate("DockMenu", "Empty Trash"), "emptytrash", {}, true);
             return;
@@ -344,7 +344,7 @@ PopupMenu {
             Apps.openDetached(["gio", "open", data.path]);
             break;
         case "recentDocument":
-            // macOS: a recent document opens in the app that used it (its Exec line with the file field code). When that app
+            // A recent document opens in the app that used it (its Exec line with the file field code). When that app
             // cannot take the file the failure is shown; another app never opens it instead.
             if (!data.entry || !Apps.openDocument(data.entry, item.path))
                 Popups.notice(qsTr("The document can’t be opened"), qsTr("%1 can’t open “%2”.").arg(data.entry && Apps.displayName(data.entry) !== "" ? Apps.displayName(data.entry) : qsTr("This app")).arg(DisplayName.text(Stacks.baseName(item.path))), "document");

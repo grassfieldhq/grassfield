@@ -6,7 +6,7 @@ import Quickshell.Io
 import Grassfield.I18n
 import "InputSource.js" as Logic
 
-// Keyboard layout (input source) changes from the compositor, for the input source HUD of shell/osd (macOS shows the
+// Keyboard layout (input source) changes from the compositor, for the input source HUD of shell/osd (it shows the
 // input source name when it changes). Event-driven (`activelayout`), never polls. Only a CHANGE of a layout the keyboard
 // already had is announced (Logic.step): a session with one layout never shows anything. The name is shown in the shell's
 // language: Hyprland names a layout by its English xkb description, layout-names.py reads xkeyboard-config's own translation
@@ -182,7 +182,7 @@ QtObject {
         send(request, null);
     }
 
-    // The previous or next source (macOS: Control-Space and Control-Option-Space), around the list.
+    // The previous or next source (Ctrl+Space and Ctrl+Alt+Space, config/hypr/grassfield/bindings.lua), around the list.
     function stepSource(by: int): void {
         select(Logic.stepIndex(activeIndex < 0 ? 0 : activeIndex, sources.length, by));
     }

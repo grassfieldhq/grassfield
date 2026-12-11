@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "MouseTrackpad.js" as MT
 
-// Trackpad as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): the device and the desktop
+// Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): the device and the desktop
 // in two cards, three tabs and their rows; the row under the pointer, or holding the focus, shows its gesture on the device card
 // (the tab's first row otherwise). The choices go to the Grassfield-owned mouse-trackpad.lua next to grassfield.json
 // (MouseTrackpad.js, GF-066), which Mouse writes too; the shell has Hyprland read its configuration again when the file changes
@@ -165,7 +165,7 @@ SettingsPage {
         }
     }
 
-    // The push button under the groups, right-aligned (macOS 27: Set Up Bluetooth Trackpad… and ?).
+    // The push button under the groups, right-aligned.
     Item {
         width: parent ? parent.width : implicitWidth
         height: Tokens.settingsPushRowGap - Tokens.settingsGroupGap + setUpButton.height

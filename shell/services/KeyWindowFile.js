@@ -1,7 +1,7 @@
 .pragma library
 
 // The file the shell writes so that the Grassfield apps know which window to draw as key (ADR-0039 step 17; the integrator's
-// macOS decision on #88): a window keeps its key look while a shell menu or the Control Center holds the keyboard, and only
+// decision on #88): a window keeps its key look while a shell menu or the Control Center holds the keyboard, and only
 // another window taking the focus makes it inactive. Hyprland withdraws the window's activation as soon as a shell layer takes
 // the keyboard, so the app cannot tell a menu from another window by itself. Pure functions, unit-tested
 // (tests/unit/tst_keywindowfile.qml); shell/services/KeyWindow.qml writes the file, apps/keywindow.h reads it.
@@ -48,7 +48,7 @@ function isNone(c) {
 
 // The surfaces holding the keyboard (FocusReturn's holder names) leave the key look where it was: the Overlay's popup alone
 // ("popup") while it shows a menu, a status menu, the Control Center or a popover (any kind it draws but a dialog: an alert or
-// a sheet is a window of its own, as on macOS).
+// a sheet is a window of its own).
 function keepsLook(holders, popupKind, kinds, dialogs) {
     if (!Array.isArray(holders) || holders.length === 0 || !holders.every(h => h === "popup"))
         return false;

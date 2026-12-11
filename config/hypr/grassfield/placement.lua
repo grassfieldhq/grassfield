@@ -1,4 +1,4 @@
--- Placement (macOS model): an application's first window opens large and centred, never smaller than the application's
+-- Placement (floating-first windows, CLAUDE.md §2): an application's first window opens large and centred, never smaller than the application's
 -- usual default, and a window that arrives with a size of its own keeps it.
 --
 -- Every new window floats (windows.lua) and Hyprland gives a floating window the size its client committed. A browser
@@ -8,7 +8,7 @@
 --     a size the browser restores from its own state is kept. Popups (empty title), dialogs and any later window of an
 --     application (a sibling already mapped), Picture-in-Picture and pinned or xdg-tagged windows are skipped.
 -- Other applications decide their own size (Grassfield apps, terminals, dialogs, panels).
---   * Every new floating window is then fitted (macOS model): its title bar opens below the menu bar and the window on its
+--   * Every new floating window is then fitted: its title bar opens below the menu bar and the window on its
 --     screen, made smaller when it is larger than the free area. See `fit`.
 
 -- Fraction of the monitor's usable area. The window never covers the whole screen.
@@ -123,7 +123,7 @@ local function grow(window)
   return true
 end
 
--- macOS model: a window opens with its title bar below the menu bar and on its screen, never under the bar or off the
+-- A window opens with its title bar below the menu bar and on its screen, never under the bar or off the
 -- screen, and a window larger than the free area is made to fit it. Hyprland centres a floating window that is taller
 -- than the free area over it (a 1080-px window on a 1080-px screen opened at y -29) and keeps the position an X11 client
 -- asks for (an application restoring a stored geometry at the top-left corner opened under the bar): either way the
@@ -192,7 +192,7 @@ end
 -- Grassfield Memos' collapse (ADR-0051 D-6): a Wayland client cannot resize its own floating window, and Hyprland 0.56 keeps a
 -- floating window at the size it has when the client only commits a smaller or larger surface (a collapsed memo sat on an empty
 -- rectangle). So a memo that collapses or expands sends its tag again with the size it wants, "...!<w>x<h>"; when that suffix
--- changes, the window is resized to it with its top-left corner kept (macOS's notes shrink to their strip in place). The
+-- changes, the window is resized to it with its top-left corner kept (a memo shrinks to its strip in place). The
 -- request is only ever for the window that sent it, and the size is bounded: nothing here gives a client more than it could
 -- take by resizing its own window. Only a change of the suffix acts, so a resize by the user is never undone.
 local MEMO_SIZE_MAX = 16384

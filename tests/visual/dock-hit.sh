@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The whole drawn (magnified) Dock icon takes the pointer (owner report 2026-10-25: "an app is open, I click it in the Dock and
-# nothing happens"; the owner runs magnification and auto-hide). Real virtual-pointer clicks on GF-REF (the rendering output) at the
-# top, the middle and the bottom of a magnified icon (cross axis: "top" is the far side from the screen edge, the part that sticks
-# out of the tile box), for magnification 1.6 and 2.5 on a Dock at the bottom, left and right, with auto-hide on and magnification
-# on. Each click must run the tap handler of exactly the tile whose drawn icon holds the pointer (`dock iconrect`), once, no other.
+# The whole Dock tile takes the pointer (owner report 2026-10-25: "an app is open, I click it in the Dock and nothing happens").
+# Real virtual-pointer clicks on GF-REF (the rendering output) at the top, the middle and the bottom of an icon (cross axis: "top"
+# is the far side from the screen edge), in both Dock forms on a Dock at the bottom, left and right, with auto-hide on (there is no
+# magnification, R-4.2.1). Each click must run the tap handler of exactly the tile whose drawn icon holds the pointer
+# (`dock iconrect`), once, no other.
 # Nothing is started or opened by the clicks: `dock noactivate` (fixtures) makes the Dock's activation a no-op after the tap handler
 # logged "dock-launch: tapped <tile key>" (the key form `dock tiles` prints). One more click, on the Apps tile (key "grid") with
-# activation back on, must open the Apps panel from the top of its magnified icon. The Dock's folder stack is pointed at a
+# activation back on, must open the Apps panel from the top of its icon. The Dock's folder stack is pointed at a
 # throwaway Downloads under .dev/apps-home/home (the owner's files are never listed; the test stops, exit 2, if a tile still names
 # the real ~/Downloads).
 # Run as a BARE command (reference machine only). The nested session this script starts is torn down on exit.

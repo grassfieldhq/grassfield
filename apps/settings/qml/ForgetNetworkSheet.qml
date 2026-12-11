@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// Wi-Fi > Forget This Network…: the confirmation (macOS asks before it removes a known network and its password).
+// Wi-Fi > Forget This Network…: the confirmation (asked before a known network and its password are removed).
 Sheet {
     id: root
 

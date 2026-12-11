@@ -99,7 +99,7 @@ TEST(Applications, AgreesWithTheShellsHiddenEntriesScript)
     write(sa + QStringLiteral("mailclient.desktop"), "[Desktop Entry]\nType=Application\nName=Mail Client\nExec=mailclient\nCategories=Network;Email;\n");
     all << QStringLiteral("foot") << QStringLiteral("footclient") << QStringLiteral("foot-server") << QStringLiteral("kitty") << QStringLiteral("mailclient");
 
-    const QString script = QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../../shell/launchpad/hidden-entries.sh")));
+    const QString script = QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../../shell/apps/hidden-entries.sh")));
     ASSERT_TRUE(QFileInfo::exists(script)) << script.toStdString();
     QProcess sh;
     QProcessEnvironment penv;
@@ -127,7 +127,7 @@ TEST(Applications, AgreesWithTheShellsHiddenEntriesScript)
 
 TEST(Applications, DefaultHelperIdsAreTheScriptsDefaults)
 {
-    const QString script = QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../../shell/launchpad/hidden-entries.sh")));
+    const QString script = QDir::cleanPath(QFileInfo(QStringLiteral(__FILE__)).absoluteDir().filePath(QStringLiteral("../../../shell/apps/hidden-entries.sh")));
     QFile f(script);
     ASSERT_TRUE(f.open(QIODevice::ReadOnly));
     const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("GRASSFIELD_HELPER_IDS-([^}]*)\\}")).match(QString::fromUtf8(f.readAll()));

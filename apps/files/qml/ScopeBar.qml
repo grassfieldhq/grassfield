@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The scope bar of a search location (ADR-0027, macOS 27 Finder-Search): "Search:", This Computer and the folder the
+// The scope bar of a search location (ADR-0027): "Search:", This Computer and the folder the
 // search started from as pills (the chosen one filled), Save and + at the trailing edge. Below it, the filter rows the +
 // adds (Kind, dates, Name, Contents, Size, Tags), each with its pop-ups, its value and its - and + buttons. Measured on
 // Finder-Search (tokens files.scope*); the rows have no reference capture (tokens marked estimate).
@@ -61,7 +61,7 @@ Item {
             }
         }
 
-        Text {
+        ElidedText {
             id: pillText
             textFormat: Text.PlainText
             anchors.centerIn: parent

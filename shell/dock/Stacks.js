@@ -262,6 +262,55 @@ function insertFolders(list, add, index, home, max) {
     return rest.slice(0, before).concat(incoming, rest.slice(before)).slice(0, max);
 }
 
+// ---- Files dropped on a folder tile (docs/specs/dock.md requirement 27; UI audit 2026-12-09 10.6) ----
+
+// The home a drop on a folder tile writes under: the session's, or in a development session the isolated home the apps there
+// get (AppLaunch.isolatedEnvironment: `appsHome`/home), never the owner's (ADR-0011, ADR-0019).
+function dropHome(devSession, appsHome, home) {
+    return devSession ? String(appsHome).replace(/\/+$/, "") + "/home" : home;
+}
+
+// The folder files dropped on the folder tile of `path` (as folderList made it with `realHome`) go to, or "" for none. A kept
+// folder written ~/... goes through expandHome with `dropHome`; an absolute one stays. When `dropHome` is not the real home (a
+// development session) only a folder inside `dropHome` takes files: the owner's folders are never written.
+function dropFolder(path, stored, realHome, dropHome) {
+    const target = cleanPath(path);
+    const n = stored && typeof stored.length === "number" ? stored.length : 0;
+    let out = target;
+    for (let i = 0; i < n; i++) {
+        if (typeof stored[i] !== "string" || cleanPath(expandHome(stored[i], realHome)) !== target)
+            continue;
+        if (stored[i] === "~" || stored[i].startsWith("~/"))
+            out = cleanPath(expandHome(stored[i], dropHome));
+        break;
+    }
+    if (out.split("/").indexOf("..") >= 0 || out === "/")
+        return "";
+    if (dropHome !== realHome && out !== cleanPath(dropHome) && !out.startsWith(cleanPath(dropHome) + "/"))
+        return "";
+    return out;
+}
+
+// The copies of dropped `paths` into the folder `target`, as the desktop's import does (shell/desktop/DesktopFiles.importInto):
+// one `cp -a --no-clobber` argument vector a file (never a shell), the file keeping its name. A path that is not absolute, has
+// a "." or ".." part, is the folder itself, holds it, or is already in it is left out.
+function copyArgvs(target, paths) {
+    const dir = cleanPath(target);
+    const out = [];
+    for (const raw of Array.from(paths || [])) {
+        if (typeof raw !== "string")
+            continue;
+        const src = raw.replace(/\/+$/, "");
+        if (!src.startsWith("/") || src.split("/").some(part => part === "." || part === ".."))
+            continue;
+        const parent = src.substring(0, src.lastIndexOf("/")) || "/";
+        if (src === dir || dir.startsWith(src + "/") || parent === dir)
+            continue;
+        out.push(["cp", "-a", "--no-clobber", "--no-target-directory", "--", src, (dir === "/" ? "" : dir) + "/" + baseName(src)]);
+    }
+    return out;
+}
+
 // Whether dragged `paths` can be added: "yes" when every one is known to be a folder, "no" when one is known not to be (a
 // file, an unreadable path) or there is nothing, "pending" while some type is not looked up yet. `resolved` maps a path to its
 // type (dock/file-types.sh: inode/directory for a folder).

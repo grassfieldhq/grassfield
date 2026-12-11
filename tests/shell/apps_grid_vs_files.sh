@@ -23,14 +23,14 @@ python3 -I "$here/fixtures.py" "$tmp/fx" >/dev/null
 mkdir -m 700 "$tmp/rt"
 mkdir -p "$tmp/home" "$tmp/cache" "$tmp/cfg"
 # The probe is a Quickshell config of its own; Quickshell reads only below the config directory, so the shell is linked in.
-sed 's#"../../../../shell/launchpad/Model.js"#"shell/launchpad/Model.js"#; s#"../../../shell/launchpad/Model.js"#"shell/launchpad/Model.js"#' "$here/probe.qml" >"$tmp/cfg/shell.qml"
+sed 's#"../../../../shell/apps/Model.js"#"shell/apps/Model.js"#; s#"../../../shell/apps/Model.js"#"shell/apps/Model.js"#' "$here/probe.qml" >"$tmp/cfg/shell.qml"
 ln -s "$root/shell" "$tmp/cfg/shell"
 
 xdg_env=(XDG_DATA_HOME="$tmp/fx/home" XDG_DATA_DIRS="$tmp/fx/sys:$tmp/fx/sys2" XDG_CURRENT_DESKTOP=Hyprland)
 # grid LANG OUT: "<id>\t<name>" per app of the grid, sorted by id
 grid() {
   local hidden
-  hidden=$(env "${xdg_env[@]}" sh "$root/shell/launchpad/hidden-entries.sh")
+  hidden=$(env "${xdg_env[@]}" sh "$root/shell/apps/hidden-entries.sh")
   env -i PATH="$PATH" HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" XDG_RUNTIME_DIR="$tmp/rt" "${xdg_env[@]}" LANG="$1" \
     QT_QPA_PLATFORM=offscreen GF_HIDDEN="$hidden" timeout 90 qs -p "$tmp/cfg" 2>&1 |
     sed -n 's/.*GRID|\([^|]*\)|\(.*\)$/\1\t\2/p' | LC_ALL=C sort >"$2"

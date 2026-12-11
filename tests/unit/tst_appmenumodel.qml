@@ -98,7 +98,7 @@ TestCase {
         compare(list[1].ref, "w2");
     }
 
-    // macOS window tiling (docs/specs/tiling.md TL25), only with the plugin's "window-tiling": Fill, Center, Move & Resize (the
+    // Window tiling (docs/specs/tiling.md TL25), only with the plugin's "window-tiling": Fill, Center, Move & Resize (the
     // headed sections Halves, Quarters and, with "tiling-arrange", Arrange; then Return to Previous Size) and one Move to
     // <display> row per other output; disabled in full screen and for a zoomed window.
     function test_windowMenuTilingItems() {
@@ -108,7 +108,7 @@ TestCase {
         compare(items.filter(i => i.id === "tile").map(i => i.place).join(","), "fill,center");
         compare(items.find(i => i.place === "fill").shortcut, "Super+Ctrl+Return");
         compare(items.find(i => i.place === "center").shortcut, "Super+Ctrl+C");
-        // macOS order: Minimize, Zoom, Fill, Center, then a separator before Move & Resize and one after its section.
+        // Order: Minimize, Zoom, Fill, Center, then a separator before Move & Resize and one after its section.
         compare(items.slice(0, 7).map(i => i.separator ? "-" : i.id).join(","), "minimize,zoom,tile,tile,-,moveResize,-");
         const sub = items.find(i => i.id === "moveResize").submenu.filter(i => !i.separator);
         compare(sub.map(i => i.header ? "[" + i.text + "]" : i.place).join(","),
@@ -419,7 +419,7 @@ TestCase {
         verify(!model.windowMenu(ctx({canTile: true, canSplit: true, inSplit: true, focusedWindow: null})).find(i => i.id === "exitSplit").enabled);
     }
 
-    // Step 6d (ADR-0036 D71): with the plugin's tiling-split-rows, a Split View window's popover offers the macOS rows, and the
+    // Step 6d (ADR-0036 D71): with the plugin's tiling-split-rows, a Split View window's popover offers the Split View rows, and the
     // Window menu adds Make Window Full Screen and Replace Tiled Window after Exit Full Screen; Replace only while the other half
     // holds a window. Without the feature, Exit Full Screen alone as before.
     function test_splitViewRows() {

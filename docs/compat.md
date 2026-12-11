@@ -80,7 +80,7 @@ presence of the modules in the first rows.
 | Omarchy 4.6+: `/usr/share/omarchy/default/splash/login-session` (executable; Omarchy's session under greetd), then `/usr/share/omarchy/default/wayland-sessions/omarchy.desktop` | `grassfield-login set omarchy` starts it first (ADR-0071 D-4) | the 4.5 and stock session files, then Grassfield |
 | Omarchy 4.6+ greetd login: `bin/omarchy-system-login` writes `/etc/greetd/config.toml` (`[default_session] command = "/usr/share/omarchy/default/splash/greeter[ <user>]"`, `[initial_session] command = "/usr/share/omarchy/default/splash/login-session"`, `[general] service = "omarchy-login"`); `display-manager.service` → `greetd.service`; drop-ins `10-omarchy-wait-drm.conf`, `20-omarchy-shutdown-splash.conf` (no ExecStart) | `greetd.service.d/zz-grassfield.conf` + `grassfield-greetd-start` derive greetd's configuration with Grassfield's greeter and `login-session` (ADR-0071 D-1); the install script and `grassfield-login-check` detect greetd by `display-manager.service` | a changed command line or a new section: greetd runs Omarchy's configuration unchanged (fail safe, journal line); `grassfield-login-check` warns |
 | Omarchy 4.6+: `default/splash/layouts <vconsole.conf>` (prints `XKBLAYOUT=`, `XKBVARIANT=`, password-friendly order) | Grassfield's greeter (`packaging/greetd/greeter`) | `/etc/vconsole.conf`'s XKB values as they are |
-| SDDM theme `omarchy`: `Main.qml` picks the first session whose name contains `uwsm`; no session list (GF-015) | `/etc/sddm.conf.d/grassfield.conf` (SessionDir, autologin session), entry `Grassfield (uwsm)` | the check fails; `grassfield-login-check` explains |
+| (retired by owner decision Q-30, ADR-0071 A-13) SDDM, Omarchy before 4.6 | nothing: Grassfield ships no SDDM file; the install script refuses a login manager other than greetd unless Omarchy's update moves it | `grassfield-login-check` warns that the login screen starts Omarchy and says how Omarchy moves to greetd |
 | `/usr/share/uwsm/env.d/10-omarchy` (OMARCHY_PATH, TERMINAL, EDITOR, mise) | both sessions through uwsm | information only |
 | `gpu-screen-recorder` (Omarchy base package; arguments after `bin/omarchy-capture-screenrecording`, pinned) | `packaging/bin/grassfield-capture record` (ADR-0045 OC-1); the shell asks `command -v` each time the capture toolbar opens | the toolbar's Record buttons are hidden; the helper exits 3 and runs nothing |
 | `uwsm-app` (Omarchy's uwsm) | `shell/services/CaptureState.qml` (the capture helper in its own scope, as app launches) | the helper runs unscoped, inside grassfield-shell's unit |
@@ -116,7 +116,11 @@ screen recording in the capture toolbar (gpu-screen-recorder), text and QR codes
 key, Remote Login, disk encryption password and hibernation setups (Omarchy's scripts in Omarchy's terminal), Wi-Fi sharing
 by QR code, terminal themes that follow the appearance, per-application window rules, LocalSend, weather. Clipboard history
 is Grassfield's own (ADR-0034). Deferred to M6 (ADR-0045 OC-15): factory reset and first-run provisioning.
-Not provided (Omarchy features without a macOS counterpart): Omarchy menu, tmux/herdr key menus, 1Password lock on lock.
+Not provided in the Grassfield session: the Omarchy menu, the tmux/herdr key menus and the 1Password lock on lock (Grassfield
+has its own menu bar, Search and lock). The person's own Hyprland additions for the Grassfield session go in
+`~/.config/grassfield/hypr/user.lua`, loaded last (owner decision Q-39); Omarchy's `bindings.lua`, `autostart.lua` and
+`looknfeel.lua` in `~/.config/hypr` stay Omarchy's, and a notice says so once at the first Grassfield login
+(`~/.local/state/grassfield/hypr-user-notice`).
 
 ### Updating Omarchy with Grassfield installed
 Run the Omarchy update from the **Omarchy session** (or a TTY): it restarts the Omarchy shell at its end and Omarchy's

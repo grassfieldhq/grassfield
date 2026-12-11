@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Search as macOS 27 lays out its Spotlight pane (docs/audits/settings-parity-2026-10-26.md § Search): one switch
+// Settings > Search (docs/audits/settings-parity-2026-10-26.md § Search): one switch
 // per kind of result, each writing its search.show* key, and Delete Search History…, which only asks (Main confirms, then
 // writes search.historyResetAt). The clipboard history's group (ADR-0034 step 3): Results from Clipboard, the time the history
 // is available, Keep clipboard history after logging out (both inactive while the history is off), and Clear Clipboard
@@ -103,14 +103,20 @@ TestCase {
         verify(!toggle.checked);
     }
 
-    // The rows keep macOS's pitch: 42 from one separator to the next, the switches 14 under each.
+    // The kinds of result are rows of the one anatomy (UI audit of 2026-12-09, 5.10): one line, settings.rowHeight from one
+    // separator to the next, each with its monochrome symbol; the group's caption says what the switches are for.
     function test_rowPitch() {
         const t = make();
         const a = named(t.page.contentItem, "Show Applications in Search");
         const b = named(t.page.contentItem, "Show Calculator in Search");
         const ya = a.mapToItem(t.page.contentItem, 0, 0).y;
         const yb = b.mapToItem(t.page.contentItem, 0, 0).y;
-        compare(yb - ya, Tokens.settingsResultRowHeight);
+        compare(yb - ya, Tokens.settingsRowHeight + 1);
+        const group = find(t.page.contentItem, i => i.caption === "Search Results" && i.captionDetail !== undefined);
+        verify(group);
+        compare(group.captionDetail, "Allows these results to appear in Search.");
+        const row = find(t.page.contentItem, i => i.title === "Calculator" && i.symbol !== undefined);
+        compare(row.symbol, "calculator");
     }
 
     function test_deleteHistory() {

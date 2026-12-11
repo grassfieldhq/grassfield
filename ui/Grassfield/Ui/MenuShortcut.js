@@ -1,13 +1,13 @@
 .pragma library
 
 // Menu shortcut labels (owner decision 2026-10-26, ADR-0024 C-8). Menus hold a shortcut as text ("Ctrl+Shift+N", "Super+L",
-// with translated key names: "Ctrl+Maj+N") and show it in the style of the device: the text itself on a PC, the macOS symbols
-// on a Mac ("⌃⇧N", "⌘L"). Pure functions, no I/O: the host reads the device facts and the `keyboard.shortcutStyle` setting.
+// with translated key names: "Ctrl+Maj+N") and show it in the style of the device: the text itself on a PC, keycap symbols
+// on an Apple keyboard ("⌃⇧N", "⌘L"). Pure functions, no I/O: the host reads the device facts and the `keyboard.shortcutStyle` setting.
 // apps/shortcutstyle.h is the C++ copy of macDevice() and style() for Files and Preview.
 
 const STYLES = ["automatic", "mac", "pc"];
 
-// The modifiers in the macOS order (Control, Option, Shift, Command), with the names the menus use, English and translated
+// The modifiers in the order of the symbol style (Control, Option, Shift, Command), with the names the menus use, English and translated
 // (lower case). Super plays Command (ADR-0002).
 const MODIFIERS = [
     {symbol: "⌃", names: ["ctrl", "control", "strg"]},
@@ -16,7 +16,7 @@ const MODIFIERS = [
     {symbol: "⌘", names: ["super", "meta", "win", "cmd", "command"]}
 ];
 
-// Keys macOS draws as symbols (lower case, English and French names of the catalog). Other keys keep their name, letters
+// Keys drawn as symbols in the "mac" style (lower case, English and French names of the catalog). Other keys keep their name, letters
 // are upper case.
 const KEYS = {
     "left": "←", "gauche": "←",
@@ -62,8 +62,8 @@ function style(setting, mac) {
     return mac ? "mac" : "pc";
 }
 
-// The label of a shortcut text in a style: unchanged for "pc" (and for anything that is not a shortcut), the macOS form for
-// "mac" (modifiers as symbols in the macOS order, then the key, no separators).
+// The label of a shortcut text in a style: unchanged for "pc" (and for anything that is not a shortcut), the symbol form for
+// "mac" (modifiers as symbols in the order above, then the key, no separators).
 function label(text, styleName) {
     const t = String(text || "");
     if (styleName !== "mac" || t === "")

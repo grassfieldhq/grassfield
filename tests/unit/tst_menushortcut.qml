@@ -2,8 +2,8 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Menu shortcut labels by device (owner decision 2026-10-26, ADR-0024 C-8; MenuShortcut.js): the text on a PC, the macOS symbols on
-// a Mac, the device read from the firmware vendor and the input devices, and the setting that forces either.
+// Menu shortcut labels by device (owner decision 2026-10-26, ADR-0024 C-8; MenuShortcut.js): the text on a PC, keycap symbols on
+// an Apple keyboard, the device read from the firmware vendor and the input devices, and the setting that forces either.
 TestCase {
     id: testCase
 
@@ -83,7 +83,7 @@ TestCase {
         const walk = item => {
             for (let i = 0; i < item.children.length; i++) {
                 const c = item.children[i];
-                if (String(c).indexOf("QQuickText") === 0 && c.visible)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(c)) && c.visible)
                     texts.push(c.text);
                 walk(c);
             }

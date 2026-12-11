@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 
-// The preview pane at the right of a view (macOS 27 Finder, View > Show Preview, Shift+Cmd+P; docs/specs/files.md
+// The preview pane at the right of a view (View > Show Preview, Shift+Cmd+P; docs/specs/files.md
 // "Preview pane"): the selected item's preview (large in the icon and list views, a small one beside the name in the
 // gallery, whose own preview is the view), its name, kind and size, an Information section (Show More adds the rest),
 // its tags, and the quick actions of the selection at the bottom (Rotate Left for pictures; More… adds Rotate Right).
@@ -21,7 +21,7 @@ Item {
     property bool large: true
     // The pane's own fill (the column view's preview column sits on the window's white instead).
     property bool filled: true
-    // How far the fill reaches up behind the toolbar (macOS 27: the pane runs to the top of the window, the toolbar's
+    // How far the fill reaches up behind the toolbar (the pane runs to the top of the window, the toolbar's
     // items over it); 0 with the tab bar or a banner shown.
     property real topExtension: 0
     property bool showMore: false
@@ -199,7 +199,7 @@ Item {
                 height: Math.max(nameColumn.implicitHeight, root.large ? 0 : smallBox.height)
 
                 // The small preview, centred on the name block (a two-line name in the capture): the picture fitted in
-                // 42, rounded, on a soft shadow (macOS 27); the type icon until a thumbnail exists. The box is as high as
+                // 42, rounded, on a soft shadow; the type icon until a thumbnail exists. The box is as high as
                 // what it shows, so a one-line name is not pushed down by an empty square.
                 Item {
                     id: smallBox
@@ -267,13 +267,12 @@ Item {
                     width: parent.width - x
                     spacing: Tokens.filesPreviewNameGap
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         width: parent.width
-                        text: root.selectedCount > 1 ? qsTr("%1 items").arg(root.selectedCount) : root.info ? DisplayName.text(root.info.name) : ""
+                        text: root.selectedCount > 1 ? qsTr("%n items", "", root.selectedCount) : root.info ? DisplayName.text(root.info.name) : ""
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         maximumLineCount: Tokens.filesPreviewNameLines
-                        elide: Text.ElideRight
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.filesPreviewNameLineHeight * Appearance.textScale // with the name under Text size (ADR-0039 step 23)
                         color: Appearance.colors.text
@@ -308,16 +307,13 @@ Item {
                 height: Tokens.filesPreviewRowHeight
                 visible: root.info !== null
 
-                Text {
-                    textFormat: Text.PlainText
-                    anchors.verticalCenter: parent.verticalCenter
+                // Grassfield.Ui's one section header (docs/design-system.md section 12.21), its title line centred in the row
+                // (its height ends with its gap to a group, spacing.sm).
+                SectionHeader {
+                    objectName: "previewInfoHeader"
+                    width: parent.width - more.width - Tokens.spacingSm
+                    y: (parent.height - (height - Tokens.spacingSm)) / 2
                     text: qsTr("Information")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
                 }
 
                 Text {
@@ -363,7 +359,7 @@ Item {
                     Accessible.role: Accessible.StaticText
                     Accessible.name: line.modelData.label + " " + line.modelData.value
 
-                    // A hairline above every row but the first (macOS 27 Finder).
+                    // A hairline above every row but the first.
                     Rectangle {
                         visible: line.index > 0
                         width: parent.width
@@ -371,19 +367,18 @@ Item {
                         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                     }
 
-                    Text {
+                    ElidedText {
                         id: lineLabel
                         textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         width: Tokens.filesInfoLabelWidth
                         text: line.modelData.label
-                        elide: Text.ElideRight
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
                     }
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         x: lineLabel.width + Tokens.spacingSm
@@ -404,7 +399,7 @@ Item {
                 visible: tagsBlock.visible
             }
 
-            // Tags: the item's tags and a field that adds one (macOS 27: "Add Tags…"). Return adds what was typed (a
+            // Tags: the item's tags and a field that adds one ("Add Tags…"). Return adds what was typed (a
             // colour's name is that colour tag), Backspace in the empty field removes the last tag of a single item.
             Column {
                 id: tagsBlock
@@ -418,16 +413,12 @@ Item {
                     width: parent.width
                     height: Tokens.filesPreviewRowHeight
 
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.verticalCenter: parent.verticalCenter
+                    // The same section header as Information's.
+                    SectionHeader {
+                        objectName: "previewTagsHeader"
+                        width: parent.width
+                        y: (parent.height - (height - Tokens.spacingSm)) / 2
                         text: qsTr("Tags")
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        font.weight: Tokens.typographyMenuBoldWeight
-                        Accessible.role: Accessible.Heading
-                        Accessible.name: text
                     }
                 }
 
@@ -461,14 +452,13 @@ Item {
                             colors: root.selectedCount <= 1 && root.info && root.info.tagColors ? root.info.tagColors : []
                         }
 
-                        Text {
+                        ElidedText {
                             id: tagNames
                             textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             visible: text !== ""
                             width: Math.min(implicitWidth, tagRow.width / 2)
                             text: tagsBlock.names.join(", ")
-                            elide: Text.ElideRight
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -524,7 +514,7 @@ Item {
         }
     }
 
-    // Quick actions of the selection (macOS: Rotate Left, Markup, More…). Markup needs an annotation editor that
+    // Quick actions of the selection (Rotate Left, More…). Markup needs an annotation editor that
     // Grassfield does not have (docs/specs/preview.md non-goals), so it is not offered.
     Rectangle {
         id: actions
@@ -576,12 +566,11 @@ Item {
                             color: actionMouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
                             text: action.modelData.text
-                            elide: Text.ElideRight
                             color: actionMouse.pressed ? Appearance.colors.text : Appearance.windowSecondary
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyCaptionSize

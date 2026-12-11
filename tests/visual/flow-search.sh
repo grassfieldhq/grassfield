@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GF-009 functional flow: Search, used the way a user does (macOS model: open, type, pick a result with the arrow keys,
+# GF-009 functional flow: Search, used the way a user does (open, type, pick a result with the arrow keys,
 # Return). Nested session only.
 #
 # Proves, with the shell's own state (`search status`) and the windows the compositor reports:

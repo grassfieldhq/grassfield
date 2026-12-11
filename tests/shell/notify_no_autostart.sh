@@ -6,6 +6,8 @@
 # starts nothing) and sends nothing while no server is there:
 #   grassfield-battery-watch   NameHasOwner before notify-send; a warning not sent is not counted as given (retried)
 #   grassfield-migrate-notify  waits for the server with busctl --auto-start=no; none within its wait: nothing sent
+#   config/hypr/session.lua    its notices wait the same way (checked in the text: the Lua runs only in Hyprland)
+#   grassfield-capture         NameHasOwner before its notice (tests/shell/capture.sh runs it against the fakes)
 # (grassfield-crash-watch and grassfield-session-end: tests/shell/crash_watch.sh, tests/shell/session_end.sh). Stubs only:
 # no bus, no session. Plain shell test: PASS/FAIL lines, non-zero on failure.
 set -euo pipefail
@@ -63,5 +65,13 @@ check bash -c '[[ $(grep -c "^busctl --user --auto-start=no call org.freedesktop
 desc="migrate-notify: the server is there: one look, then the notice"
 FAKE_SERVER=1 migrate
 check bash -c '[[ $(grep -c "^busctl" "$1/log") == 1 ]] && grep -q "^notify-send -a Grassfield -u critical -w" "$1/log"' _ "$tmp"
+
+# --- session.lua's notices ------------------------------------------------------------------------------------------------
+desc="session.lua: every notify-send waits for the server with busctl --auto-start=no, and runs only once it answered"
+check bash -c 'n=$(grep -c "notify-send" "$1"); w=$(grep -c "busctl --user --auto-start=no call org.freedesktop.Notifications" "$1"); a=$(grep -c "&& exec notify-send" "$1"); [[ $n -ge 1 && $w -ge 1 && $n == "$a" ]]' _ "$root/config/hypr/session.lua"
+
+# --- grassfield-capture ---------------------------------------------------------------------------------------------------
+desc="capture: the notice asks NameHasOwner first and is not posted without a server"
+check bash -c 'grep -q "org.freedesktop.DBus.NameHasOwner\", \"org.freedesktop.Notifications\"" "$1" && grep -q "if not notifications_owned():" "$1"' _ "$pk/bin/grassfield-capture"
 
 exit "$fail"

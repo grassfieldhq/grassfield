@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../shell/menubar/ClockFormat.js" as Clock
 
-// Values of the visual audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, "Priorities" 1-7): the measured macOS
+// Values of the visual audit 2026-10-25 (docs/audits/visual-tahoe-2026-10-25.md, "Priorities" 1-7): the measured
 // numbers the tokens now carry, and the geometry derived from them. A change here is a design decision, not a refactor.
 TestCase {
     name: "VisualAudit"
@@ -15,28 +15,24 @@ TestCase {
         verify(inset + Tokens.menuIconSize + Tokens.spacingSm >= 37);
     }
 
-    // Priority 2: Search rows; since the owner's decision of 2026-10-26 the macOS 27 layout (docs/audits/ui-finesse-2026-10-25/
-    // f1-macos27.md § Search): 63-pt rows in a results panel under the search capsule, the text 80 in.
+    // Priority 2: Search rows, in the type scale since the UI audit of 2026-12-09 (5.7; owner decision Q-35): the title in the body
+    // role, its line in the callout role, rows of 48 in one Search panel whose first row is the query's field, as in Apps.
     function test_searchRowMetrics() {
-        compare(Tokens.searchTitleSize, 17);
-        compare(Tokens.searchSubtitleSize, 15);
-        compare(Tokens.searchRowTextInset, 80);
-        compare(Tokens.searchRowRadius, 18);
-        compare(Tokens.searchRowInset, 12);
-        compare(Tokens.searchRowHeight, 63);
-        // Two lines of the row type fit the row.
-        verify(Tokens.searchTitleSize * 1.2 + Tokens.searchSubtitleSize * 1.2 < Tokens.searchRowHeight);
-        // The icon ends before the text starts, with a gap.
+        compare(Tokens.searchTitleSize, Tokens.typographyBodySize, "the body role");
+        compare(Tokens.searchSubtitleSize, Tokens.typographyCalloutSize, "the callout role");
+        compare(Tokens.searchRowRadius, Tokens.searchPanelRadius - Tokens.searchRowInset, "nested in the panel");
+        compare(Tokens.searchRowInset, Tokens.spacingMd);
+        compare(Tokens.searchRowHeight, 48);
+        // Two lines of the row type fit the row, with room above and below.
+        verify(Tokens.searchTitleSize * 1.2 + Tokens.searchSubtitleSize * 1.2 + 2 * Tokens.spacingXs < Tokens.searchRowHeight);
+        // The icon ends before the text starts, with a gap; the icon stands inside the selected row's plate.
         const iconEnd = Tokens.searchRowIconInset + Tokens.searchRowIconSize;
-        verify(Tokens.searchRowTextInset - iconEnd >= Tokens.spacingMd);
-        // The query starts after the glyph of the capsule.
-        verify(Tokens.searchCapsuleTextInset >= Tokens.searchCapsuleGlyphInset + Tokens.searchCapsuleGlyph);
-        // Search's field: 520 x 85, 11 above its panel (lot 5: the field keeps its size, its corner is the search field's 26,
-        // R-4.5.1; tests/unit/tst_searchlexicon.qml); the field was shared with Apps until lot 5 moved Apps' field into its panel.
-        compare(Tokens.searchCapsuleWidth, 520);
-        compare(Tokens.searchCapsuleHeight, 85);
-        compare(Tokens.searchCapsuleGap, 11);
-        verify(Tokens.radiusSearch < Tokens.searchCapsuleHeight / 2, "a rounded field, not a capsule");
+        compare(Tokens.searchRowTextInset - iconEnd, Tokens.spacingMd);
+        compare(Tokens.searchRowIconInset - Tokens.searchRowInset, Tokens.spacingMd);
+        // The field is in the panel: the shared search field, Apps' panel corner and place, no capsule of its own.
+        compare(Tokens.searchPanelRadius, Tokens.radiusPanel);
+        compare(Tokens.searchTopFraction, Tokens.launcherTopFraction, "where Apps opens");
+        verify(Tokens.searchPanelRadius < (2 * Tokens.searchFieldInset + Tokens.toolbarSearchHeight) / 2, "the empty panel is no pill");
     }
 
     // Priority 3: notifications. Cards 6 apart, banners start at the column's top, equal 22-pt capsules.
@@ -46,8 +42,8 @@ TestCase {
         verify(Tokens.notificationCenterInset >= Tokens.notificationBannerGap);
     }
 
-    // Priority 5: Dock. No band under the icons, the dot inside the padding with its centre 6 above the shelf edge (macOS 27,
-    // docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock; macOS 26 read 5).
+    // Priority 5: Dock. No band under the icons, the dot inside the padding with its centre 6 above the shelf edge (
+    // docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Dock).
     function test_dockMetrics() {
         compare(Tokens.dockIndicatorArea, 0);
         verify(Tokens.dockIndicatorGap >= 0 && Tokens.dockIndicatorGap + Tokens.dockIndicatorSize <= Tokens.dockPadding);
@@ -79,7 +75,7 @@ TestCase {
         Appearance.dark = dark;
     }
 
-    // Priority 8: Quick Settings. The glyph in a disk is about 20 (macOS), a 1x1 module is a circle one cell wide.
+    // Priority 8: Quick Settings. The glyph in a disk is about 20, a 1x1 module is a circle one cell wide.
     function test_quickSettingsMetrics() {
         compare(Tokens.quicksettingsDiskGlyph, 20);
         verify(Tokens.quicksettingsDiskGlyph < Tokens.quicksettingsIconDisk);
@@ -101,7 +97,7 @@ TestCase {
         verify(toIcons >= 30 && toIcons <= 42, String(toIcons));
     }
 
-    // Priority 10, ADR-0024 lot 1: the Settings sidebar is a floating panel since the 2026-11-03 amendment (10 pt inset for the selection, 32-pt rows, 20-pt tiles); Files rows 32.
+    // Priority 10, ADR-0024 lot 1: the Settings sidebar (10 pt inset for the selection, 32-pt rows, a 20-pt column for its symbols, which carry no tile since the UI audit of 2026-12-09, 5.10); Files rows 32.
     function test_sidebarMetrics() {
         compare(Tokens.settingsSidebarInset, 10);
         compare(Tokens.settingsSidebarItemHeight, 32);
@@ -111,15 +107,16 @@ TestCase {
         verify(Tokens.settingsSidebarItemRadius > Tokens.radiusControl);
     }
 
-    // Priority 11: toolbar capsules are 36 pt; two 34-pt buttons make the 72-pt back/forward capsule.
+    // Priority 11, amended by the UI audit of 2026-12-09 (section 8.2): toolbar capsules are as tall as the window capsule,
+    // and their buttons fill them.
     function test_toolbarCapsules() {
-        compare(Tokens.toolbarCapsule, 36);
-        compare(2 * Tokens.toolbarGroupButton + Tokens.spacingXs, 72);
+        compare(Tokens.toolbarCapsule, Tokens.windowCapsuleHeight);
+        compare(Tokens.toolbarGroupButton, Tokens.toolbarCapsule);
         verify(Tokens.filesSearchWidth >= 180);
     }
 
-    // Priority 12: Overview. The wallpaper is not dimmed (macOS 27, docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission
-    // Control; macOS 26 read about 0.1), a desktop is a miniature of its windows.
+    // Priority 12: Overview. The wallpaper is not dimmed (docs/audits/ui-finesse-2026-10-25/f1-macos27.md § Mission
+    // Control), a desktop is a miniature of its windows.
     function test_overviewMetrics() {
         compare(Tokens.overviewBackdropOpacity, 0);
         // Reduce Transparency keeps its opaque dim.
@@ -136,16 +133,19 @@ TestCase {
     }
 
     // Priority 7: menu bar. 16-pt glyphs with heavier strokes (our own SVGs, icons-bar/ copies of branding/icons/symbolic with
-    // only the stroke changed), a wider Wi-Fi glyph, a floating capsule, desktop icons 10 from the edge.
+    // only the stroke changed), every status glyph at that one size (the UI audit of 2026-12-09, 5.1: the Wi-Fi and the speaker
+    // were scaled 1.3 and 1.25 beside the others; they are drawn to fill the grid instead), a floating highlight, desktop icons
+    // 10 from the edge.
     function test_menuBarMetrics() {
         compare(Tokens.menubarIconSize, 16);
-        // The app name starts at 55 and the mark is centred at 27 (macOS): inset + icon + two paddings.
+        // The app name starts at 55 and the mark is centred at 27: inset + icon + two paddings.
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 55);
         compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 27);
-        // The speaker is drawn larger than the others: ink 12-13.5 tall (the drawing is 15/24 of the box).
-        const speakerInk = Tokens.menubarIconSize * Tokens.menubarVolumeIconScale * 15 / 24;
+        // The speaker's body fills the grid: its ink (17 units and the stroke, 18.75 of 24) is 12-13.5 tall at the one size.
+        const speakerInk = Tokens.menubarIconSize * 18.75 / 24;
         verify(speakerInk >= 12 && speakerInk <= 13.5, String(speakerInk));
-        verify(Tokens.menubarIconSize * Tokens.menubarWifiIconScale * 19 / 24 >= 16);
+        const bar = readFile(Qt.resolvedUrl("../../shell/menubar/MenuBar.qml"));
+        verify(!/IconScale/.test(bar), "no status glyph is scaled beside the others");
         verify(Tokens.menubarHoverInsetTop >= 1 && Tokens.menubarHoverInsetBottom >= 1);
         compare(Tokens.desktopIconMargin, 10);
     }
@@ -235,11 +235,11 @@ TestCase {
     function test_searchTextFollowsTheTextSize() {
         const saved = Appearance.textScale;
         Appearance.textScale = 1;
-        compare(Tokens.searchTitleSize, 17);
-        compare(Tokens.searchSubtitleSize, 15);
+        compare(Tokens.searchTitleSize, 13);
+        compare(Tokens.searchSubtitleSize, 12);
         Appearance.textScale = 1.3;
-        compare(Tokens.searchTitleSize, 22);
-        compare(Tokens.searchSubtitleSize, 20);
+        compare(Tokens.searchTitleSize, 17);
+        compare(Tokens.searchSubtitleSize, 16);
         verify((Tokens.searchTitleSize + Tokens.searchSubtitleSize) * 1.2 < Tokens.searchRowHeight);
         Appearance.textScale = saved;
     }

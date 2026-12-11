@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/widgets/Registry.js" as Registry
 import "../../shell/widgets/Placements.js" as Placements
 import "../../shell/widgets/Calendar.js" as Calendar
@@ -10,6 +11,14 @@ import "../../shell/widgets/SystemStats.js" as Stats
 TestCase {
     id: testCase
     name: "Widgets"
+
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText;
+    }
 
     function readJson(url) {
         const xhr = new XMLHttpRequest();
@@ -115,7 +124,7 @@ TestCase {
         compare(Placements.parse("{not json").state.center.length, 0);
     }
 
-    // macOS model: Notification Center shows the Calendar widget on the first day; the parsed empty state stays empty so
+    // Notification Center shows the Calendar widget on the first day; the parsed empty state stays empty so
     // that a user who removed every widget keeps it that way.
     function test_firstRunShowsCalendar() {
         const s = Placements.firstRun();
@@ -443,5 +452,68 @@ TestCase {
         verify(!Placements.coveredBy(tile, [{x: 25, y: 48, w: 1000, h: 1000}]), "one px short");
         verify(!Placements.coveredBy(tile, [{x: 0, y: 0, w: 200, h: 1080}, {x: 190, y: 0, w: 1000, h: 1080}]), "two windows do not add up");
         verify(!Placements.coveredBy(tile, []));
+    }
+
+    // Audit 10.1: a desktop widget follows its display, not its connector; one whose display is gone shows on the main display
+    // and goes back when its display returns.
+    function test_widgetsFollowTheirDisplay() {
+        const st = {version: 1, center: [], desktop: [
+            {uid: "clock-1", id: "clock", size: "small", screen: "DP-1", display: "s:Mon|A1", col: 0, row: 0},
+            {uid: "clock-2", id: "clock", size: "small", screen: "DP-2", display: "", col: 1, row: 0}
+        ]};
+        // The monitor A1 is now on HDMI-A-1; DP-2 has no identity yet (a file from before): it keeps its connector and takes
+        // the identity of the display on it.
+        let r = Placements.relink(st, [{name: "HDMI-A-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "HDMI-A-1");
+        compare(r.desktop[0].display, "s:Mon|A1");
+        compare(r.desktop[1].screen, "DP-2");
+        compare(r.desktop[1].display, "s:Other|B2");
+        // A1 unplugged: its widget shows on the main display and keeps its identity.
+        r = Placements.relink(r, [{name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "DP-2");
+        compare(r.desktop[0].display, "s:Mon|A1");
+        // A1 back on DP-1: the widget goes home.
+        r = Placements.relink(r, [{name: "DP-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2");
+        compare(r.desktop[0].screen, "DP-1");
+        // Nothing to move: the same object.
+        compare(Placements.relink(r, [{name: "DP-1", key: "s:Mon|A1"}, {name: "DP-2", key: "s:Other|B2"}], "DP-2"), r);
+        // The identity survives a write and a read.
+        const back = Placements.parse(Placements.serialize(r), 40, 65536);
+        compare(back.state.desktop[0].display, "s:Mon|A1");
+    }
+
+    // The UI audit of 2026-12-09 (5.3; owner decision Q-35): the widgets' own forms. The widgets load Quickshell, which is not
+    // here: their sources are read.
+    function test_widgetForms() {
+        const weather = source("shell/widgets/builtin/weather/Weather.qml");
+        compare(weather.indexOf("Gradient"), -1, "no sky of its own: the host's Mist tile");
+        compare(weather.indexOf("H:%1 L:%2"), -1, "no shorthand high and low");
+        verify(weather.indexOf('qsTranslate("Weather", "High %1, low %2")') > 0, "the high and low in words");
+        verify(weather.indexOf("StateMessage {") > 0, "the shared state form for a failure with nothing known");
+        verify(/Spinner \{[^}]*color: Appearance\.colors\.textSecondary/.test(weather), "the shared Spinner while loading, with its colour");
+        verify(weather.indexOf('"tnum": 1') > 0, "the temperature's digits are tabular");
+        compare(weather.indexOf("ClockText"), -1, "Fraunces is for the clock, not for the temperature (R-5.3.2)");
+        compare(weather.indexOf("Partly Cloudy"), -1, "conditions in sentence case");
+        verify(weather.indexOf("Tokens.widgetWeatherHours") > 0, "the medium list's rows");
+        compare(Tokens.widgetWeatherHours, 5);
+        compare(Tokens.widgetWeatherSymbolSize, 24, "the symbols' largest optical size");
+        compare(Tokens.widgetWeatherHourSymbolSize, 16, "the symbols' smallest optical size");
+        compare(typeof Tokens.widgetWeatherSkyDayTop, "undefined", "the skies are retired");
+        compare(typeof Tokens.widgetWeatherTempWeight, "undefined", "and the light temperature");
+
+        const calendar = source("shell/widgets/builtin/calendar/Calendar.qml");
+        verify(calendar.indexOf("height: Tokens.windowActiveLineHeight") > 0 && calendar.indexOf("color: Appearance.colors.accentLine") > 0,
+               "today under the horizon line");
+        compare(calendar.indexOf("radius: width / 2"), -1, "no disc behind today");
+        verify(calendar.indexOf('objectName: "weekStrip"') > 0, "the small size's week strip");
+        verify(calendar.indexOf('objectName: "todayWeekPlate"') > 0 && calendar.indexOf("radius: Tokens.radiusHighlight") > 0, "today's week on a row plate");
+
+        const gallery = source("shell/widgets/WidgetGallery.qml");
+        verify(gallery.indexOf("SegmentedControl {") > 0, "the size is the shared segmented control");
+        compare(gallery.indexOf("SizePicker"), -1, "no hand-made picker");
+        compare(source("shell/widgets/qmldir").indexOf("SizePicker"), -1);
+
+        compare(Tokens.widgetRadius, Tokens.radiusPanel, "the panel's corner (26 was a measurement)");
+        verify(source("ui/tokens/tokens.json").indexOf('"radius": {"value": 18, "ref": "radius.panel"') > 0, "by reference");
     }
 }

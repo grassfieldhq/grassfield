@@ -53,8 +53,8 @@ FocusScope {
     readonly property var entries: {
         const out = [];
         root.content.sections.forEach((section, s) => section.items.forEach((item, c) => out.push({key: "s" + s + ":" + c, line: "s" + s, column: c, enabled: item.enabled !== false, item: item})));
-        // A zone the window does not fit (ADR-0036 D69: the layout's disabledZones) is shown unavailable, as macOS greys a tile it
-        // cannot make.
+        // A zone the window does not fit (ADR-0036 D69: the layout's disabledZones) is shown unavailable: the tile it cannot make
+        // keeps its place, greyed.
         root.content.layouts.forEach((layout, l) => layout.zones.forEach((zone, z) => {
                     const zoneEnabled = layout.enabled !== false && (layout.disabledZones || []).indexOf(z) < 0;
                     out.push({
@@ -201,7 +201,7 @@ FocusScope {
         return WindowTiling.inLight(root.light, x, y);
     }
 
-    // A click on the green light while the popover is open (ADR-0036 D64, macOS: the button under its popover still works; the
+    // A click on the green light while the popover is open (ADR-0036 D64: the button under its popover still works; the
     // overlay above it takes the click, the plugin never sees it): the light's own action (WindowTiling.greenAction), then the
     // popover closes. `alt`: Alt held at the click (the popover also follows Alt from its keys).
     function greenClick(alt: bool): void {
@@ -335,7 +335,7 @@ FocusScope {
                     width: parent.width
                 }
 
-                // Section titles in the menus' header style (docs/specs/tiling.md; macOS 27 "Move & Resize"; ADR-0039 step 8).
+                // Section titles in the menus' header style (docs/specs/tiling.md; ADR-0039 step 8).
                 MenuHeader {
                     width: parent.width
                     text: section.modelData.title
@@ -369,7 +369,7 @@ FocusScope {
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: Tokens.menuPadding
-                                radius: Tokens.radiusMenu - Tokens.menuPadding
+                                radius: Tokens.radiusHighlight
                                 color: Appearance.colors.accent
                                 visible: glyphButton.highlighted && glyphButton.enabledHere
                             }
@@ -487,7 +487,7 @@ FocusScope {
                 // (docs/specs/tiling.md; docs/design-system.md section 12.6).
                 Rectangle {
                     anchors.fill: parent
-                    radius: Tokens.radiusMenu - Tokens.menuPadding
+                    radius: Tokens.radiusHighlight
                     color: Appearance.colors.accent
                     visible: row.highlighted && row.enabledHere
                 }
@@ -511,13 +511,12 @@ FocusScope {
                     color: rowLabel.color
                 }
 
-                Text {
+                ElidedText {
                     id: rowLabel
                     textFormat: Text.PlainText
                     x: Tokens.menuItemPadding + Tokens.menuIconSize + Tokens.spacingSm
                     width: parent.width - x - Tokens.menuItemPadding
                     anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
                     rightPadding: row.modelData.submenu ? Tokens.menuIconSize : 0
                     text: row.modelData.text
                     color: !row.enabledHere ? Appearance.withAlpha(Appearance.colors.text, Tokens.materialDisabledOpacity)

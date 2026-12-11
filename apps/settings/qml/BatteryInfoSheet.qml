@@ -15,7 +15,7 @@ Sheet {
     signal limitRequested(bool on)
 
     title: root.topic === "health" ? qsTr("Battery Health") : qsTr("Charging")
-    message: root.topic === "health" ? qsTr("Batteries hold less charge as they age. The maximum capacity is measured against the battery's design capacity.")
+    message: root.topic === "health" ? qsTr("Batteries hold less charge as they age. The maximum capacity is measured against the battery’s design capacity.")
         : root.power && root.power.limitSupported ? qsTr("Stopping the charge before the battery is full helps it last longer when the computer stays on its power adapter.")
         : qsTr("This battery does not offer a charge limit.")
     confirmText: qsTr("Done")

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Notifications > an app (macOS 27: the app's sub-pane, opened from its row; the toolbar's back button returns): its alert
+// Notifications > an app (the app's sub-pane, opened from its row; the toolbar's back button returns): its alert
 // style and its previews. Writes notifications.appStyles and notifications.appPreviews through NotificationPrefs.
 SettingsPage {
     id: root

@@ -12,7 +12,8 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   Locations with volumes and the network, Tags), a unified toolbar (back/forward, folder title, view switcher for
   icons/list/columns/gallery, action menu, search field), the folder contents, and optional path and status bars
   at the bottom ("12 items, 120 GB available").
-- Toolbar (macOS 26/27, ADR-0024 lot 5, C-12): the items sit in 36-pt capsules (see "Toolbar capsules" below); the last
+- Toolbar (ADR-0024 lot 5, C-12; the toolbar's one grammar, docs/design-system.md section 12.9): the items sit in the
+  shared 26-pt groups (see "Toolbar capsules" below); the last
   item is 8 from the trailing edge (`window.itemsInset`), and there is no line under the toolbar until the icons or the
   list scroll under it (or a tab bar sits there).
 - Window and sidebar (macOS 27 Finder, ADR-0024 lot 2): a white content area (#292929 in the dark appearance); the sidebar
@@ -30,7 +31,7 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   when every item has it). Tagged items show small coloured dots next to their names in every view; the sidebar's
   Tags section lists the tags in use, and clicking one shows the tagged items.
 - Tabs appear from the second tab (Cmd+T), or always with View > Show Tab Bar (Shift+Cmd+T); a tab drags to reorder,
-  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item. Space opens
+  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item; its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
   Glance. Type-to-select jumps to the first matching name. Drag and drop moves on the same volume and copies
   across volumes.
 
@@ -84,7 +85,7 @@ selection").
    Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
    **Applications** (`grassfield-apps:/`, macOS: Finder's Applications): a virtual, read-only location listing the desktop
    applications the shell's Apps grid lists, by the grid's own behaviour (`ApplicationsLogic`: Quickshell 0.3.2's
-   DesktopEntries as measured, `shell/launchpad/hidden-entries.sh`, `Model.disambiguate`; the header of
+   DesktopEntries as measured, `shell/apps/hidden-entries.sh`, `Model.disambiguate`; the header of
    `applicationslogic.h` lists the rules). Not the desktop entry specification: Quickshell does not read TryExec, so an entry
    whose program is missing is listed here as in the grid, and it trims each line but not the blanks around `=` (a CRLF file
    is listed as GLib and KConfig read it, `Name = x` is not understood, and a `Categories` list that ends without `;` behaves
@@ -150,6 +151,10 @@ selection").
     Recents refuses every drop (no target, the drag shows it); spring-loaded folders open under a resting drag. Every view
     is a drag source (icons, list, columns, gallery strip); the column view keeps its columns until a drag that started in
     one has ended (`ColumnView.dragging`), so a spring-loaded folder never frees the column the platform drag runs in.
+    A target under a drag (a folder of the icon, list, column or gallery view, a sidebar place, a path segment) shows the one
+    drop target, `DropRing` (design-system 12.19): `drop.ringWidth` outside its plate, in the horizon line's colour; the
+    accent border it used to have (`files.dropBorder`, kept only for the sidebar's insertion line) is gone. The sidebar's and
+    the gallery strip's keyboard focus is a `FocusRing` outside the row, no longer a border inside it.
 12. F12 Glance: Space and the menu item "Glance at “name”" call `FilesApp.glance(urls)`, which starts
     `grassfield-preview --glance -- <paths>` detached for the local regular files of the selection (folders and remote
     items are skipped, at most 50 files). The Glance window takes the focus; Space or Esc there closes it. Blocked by
@@ -330,6 +335,12 @@ Solid), gtest (tests only). No new package. Build: `apps/files/build-direct.sh` 
 installed (not built here).
 
 ## Degraded behavior
+- A folder KIO cannot list (UI audit 2026-12-09, section 10.6): the view shows a written sentence for the kind of failure
+  (`KioPromptLogic::folderError`: "This folder can’t be found.", "You don’t have permission to see what’s in this folder.", "The
+  server isn’t responding."…, `tests/unit/files/tst_kioprompts.cpp`), never KIO's `errorString()`, which goes to the journal and
+  behind the view's Show Details (`FolderModel.errorDetail`). A listing stopped on purpose says nothing. The list, icon, gallery
+  and column views say their states with one component, `FolderState` (StateMessage, docs/specs/ui.md, States): "No results",
+  that sentence, or "This folder is empty.".
 - No thumbnailer for a type: the theme icon for the MIME type.
 - No udisks2/Solid backend: only Computer under Locations.
 - No KIO network worker: no Network entry.
@@ -470,7 +481,7 @@ installed (not built here).
   through `kdeglobals` `[General] TerminalApplication` (default konsole, not installed on Omarchy). Observed in a
   nested run as the banner "Terminal konsole not found…". Workaround: set `TerminalApplication` (owner config).
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
-  Get Info's Open with: ends with Other… for every document, and Change All… then makes the chosen application the default
+  Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
   either way). Change All… confirms in a sheet that never exceeds the Get Info window (it narrows, its text wraps).
 - Mount, eject and removable media are implemented with Solid but not exercised (only ignored internal volumes here).
@@ -869,9 +880,10 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Gallery (macOS 27, 2 px per pt).
 - **Measured** (pt): the pane 250 wide on the right, its own fill (235/255, the sidebar fill), no dividing line; content 11 from
   both edges and 16.5 under the toolbar; in the gallery a 42-wide preview beside the name (the name 65 from the edge, about
-  15 bold, two lines), the kind and size under it (secondary); 24 to "Information" (13 bold) with Show More at the right in
+  15 bold, two lines), the kind and size under it (secondary); 24 to "Information" (the section header, SectionHeader 13/600,
+  docs/design-system.md section 12.21) with Show More at the right in
   the accent colour; rows every 22.75 (label secondary at the left, value at the right), a hairline between rows; 31 to
-  "Tags"; at the bottom a 70-high bar on the window background with the quick actions in three equal columns, glyphs 14
+  "Tags" (the same section header); at the bottom a 70-high bar on the window background with the quick actions in three equal columns, glyphs 14
   tall at 16.5, labels 10.5 under them. Tokens `files.preview*`.
 - **Where it shows** (View > Show Preview, Shift+Cmd+P; each view keeps its own setting as in the Finder): beside the icon
   and list views with a large preview at the top (`view/preview`, off by default), in the gallery with the small preview
@@ -958,17 +970,16 @@ Finder-Home and Finder-Search (toolbar), the macOS
   icon cell takes drops on its icon and name, like clicks; elsewhere a drop goes to the shown folder. Groups are cached
   per item and dropped item by item when an item changes, goes or is renamed (KDirModel reports each type it finds); at
   midnight (or the first grouping after it) the date groups are made again.
-- **Group By button** (FP-19, measured on Finder-Home at 2 px/pt): a 46.5 x 36 capsule after the view switcher, the
+- **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
   groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;
   its menu lists Group By, then Sort By. Disabled in the column view and the gallery. Tokens `files.group*`.
-- **View switcher** (FP-18, measured on Finder-Home at 2 px/pt): a 161 x 36 capsule of four segments 39.5 apart (1.5
-  from its ends); the selected view a 34 x 28 pill darker than the capsule (the fill colour at 0.09: 230 on the
-  reference's 252), a 1 x 20 rule between two views that are not selected (the fill colour at 0.22); outlined glyphs
+- **View switcher** (FP-18; docs/design-system.md section 12.9): a `ToolbarGroup` of four radio buttons, 128 x 26; the
+  selected view shows its 28 x 22 plate, the group's divider stands between two views that are not selected; outlined glyphs
   (strokes 1.5): icons four 7-pt squares 1 apart, list three bullets of 2 with lines 13 x 1.25 every 5, columns a
   19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. While the search field is open
   (Finder-Search), or where the whole switcher would leave the title less than its room (`files.toolbarTitleMinWidth`,
-  estimate), it is one 46 x 36 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
-  View As as its menu. Tokens `files.view*`.
+  estimate), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
+  View As as its menu. Tokens `toolbar.*`, the glyphs `files.view*`.
 - **Rubber band** (FP-41): icon view (also grouped; from any point outside an item's icon and name, between icons
   included: an icon cell takes clicks on its icon and name only), list view (from the empty space or a row outside its
   icon and name; a click there selects the row), column view (from a column's empty space; the columns after it follow
@@ -1067,6 +1078,6 @@ one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages
   send to a device.
 
 ## Toolbar capsules (visual audit 2026-10-25, priority 11)
-macOS model, measured: back/forward are one 72 x 36 capsule (`toolbar.groupButton` 34 each), the view switcher a 36-pt capsule whose selected view is a lighter pill, the search a 36-pt circle that expands to `files.searchWidth` 200 while it has the focus or text. Settings has the same back/forward capsule over its detail pane (history of the panes, `apps/settings/qml/NavHistory.js`, `tst_navhistory.qml`). Fills are `Appearance.buttonFill` (6 % grey in light), the pill `Appearance.chipFill`; contrast in `WindowSurfacePairs`.
+The toolbar's one grammar (docs/design-system.md section 12.9; UI audit 2026-12-09, 8.2, which retired the 36-pt lifted capsules and the bare glyphs): back and forward are one `ToolbarGroup` with its divider (`NavCapsule.qml`, 64 x 26), as Settings' and the Store's; the view switcher a group of four radio buttons; Share, Tags and Action one group (`tagsGroup`); the closed search a single-button group (32 x 26) that opens to `files.searchWidth` 200 while it has the focus or text, with the shared focus ring outside it and a clear button. Every group is the flat `RimmedCapsule` (white at `toolbar.capsuleFillOpacity`, a hairline rim, no shadow; Increase Contrast draws the control outline), its buttons 32 x 26 with their plate nested 2 inside. Settings has the same back/forward group over its detail pane (history of the panes, `apps/settings/qml/NavHistory.js`, `tst_navhistory.qml`). Tests: `tst_toolbargroup.qml`, `tst_filesfinish.qml`.
 
-Design polish step 23 (ADR-0039): every toolbar capsule is the shared `RimmedCapsule` (`toolbar.*`: a white fill lifted by a soft shadow, no outline; ADR-0024 amendment 2026-11-03), Tags and Action are two bare glyphs with no capsule (as Finder draws Share, Tags and Action on a white window), and the search circle is a lifted capsule that stays one once open, with the shared focus ring outside it and a clear button. A folder that has listed nothing after `files.loadingDelay` shows the shared `Spinner` and "Loading…" in its view. Files reads Increase Contrast and Text size; the path bar's segments and the preview pane's actions take the keyboard.
+Design polish step 23 (ADR-0039): A folder that has listed nothing after `files.loadingDelay` shows the shared `Spinner` and "Loading…" in its view. Files reads Increase Contrast and Text size; the path bar's segments and the preview pane's actions take the keyboard.

@@ -25,7 +25,7 @@ Singleton {
 
     Component.onCompleted: versionFile.waitForJob()
 
-    // The device is a Mac (Apple hardware or an Apple keyboard, MenuShortcut.macDevice): menu shortcuts then show the macOS
+    // The device is Apple hardware or has an Apple keyboard (MenuShortcut.macDevice): menu shortcuts then show the keycap
     // symbols while `keyboard.shortcutStyle` is automatic. Read at start; a keyboard attached later counts from the next start.
     // Never in a visual fixture session, whose captures must not depend on the machine.
     readonly property bool macDevice: !VisualFixtures.active && MenuShortcut.macDevice(vendorFile.loaded ? vendorFile.text() : "", inputFile.loaded ? inputFile.text() : "")

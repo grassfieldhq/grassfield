@@ -51,7 +51,7 @@ TestCase {
     function test_submenuKeys() {
         compare(MenuNav.handleKey(items, 4, "right", false).action, "openSubmenu");
         compare(MenuNav.handleKey(items, 4, "return", false).action, "openSubmenu");
-        // macOS: Right on a row without a submenu (in a submenu too) and Left in a top-level menu move to the neighbouring
+        // Right on a row without a submenu (in a submenu too) and Left in a top-level menu move to the neighbouring
         // menu bar title; Left in a submenu closes it.
         compare(MenuNav.handleKey(items, 3, "right", false).action, "nextMenu");
         compare(MenuNav.handleKey(items, 3, "right", true).action, "nextMenu");

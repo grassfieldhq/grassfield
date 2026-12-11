@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.desktop
-import qs.launchpad
+import qs.apps
 import qs.overlay
 import qs.services
 import "security/LockMachine.js" as Machine

@@ -238,7 +238,7 @@ namespace {
     // the Dock tile rectangle, so it is asked to minimize (it answers with hl.plugin.grassfield.minimize, or
     // parks the window on special:minimized itself when the plugin lacks the feature). Clicks can come from a
     // virtual pointer at any rate: the request is coalesced per window (spec FR24). A member of a Split View Desktop is not
-    // minimized: its minimize light is grey, as in full screen (macOS; ADR-0036 D56).
+    // minimized: its minimize light is grey, as in full screen (ADR-0036 D56).
     void requestMinimize(const PHLWINDOW& w) {
         if (gf::tiler::inSplit(w)) {
             gf::logRequest(Log::DEBUG, "titlebar minimize: refused for a Split View member (D56)");
@@ -277,7 +277,7 @@ namespace {
     // The zoom light (ADR-0015 P6, REQ-ADR0002-6): zoom (maximized) and back; with Alt held, true full screen (the shell
     // hides the menu bar as in any full screen); a window in full screen leaves it.
     void zoomLight(const PHLWINDOW& w) {
-        // A window of a Split View Desktop leaves it, with or without Alt (macOS: its green button exits full screen; tiling.md
+        // A window of a Split View Desktop leaves it, with or without Alt (its zoom light exits full screen; tiling.md
         // TL33, ADR-0036 D49): back on its Desktop as an ordinary window, the other filling the Split View Desktop.
         if (gf::tiler::leaveSplit(w)) {
             gf::logRequest(Log::DEBUG, "titlebar zoom of a Split View window -> back to its Desktop");
@@ -287,7 +287,7 @@ namespace {
         if (!fs)
             return;
         const auto mode = fullscreenMode(w);
-        // A window of fixed size: the light is drawn disabled and its click does nothing, Alt included (macOS; ADR-0040 step
+        // A window of fixed size: the light is drawn disabled and its click does nothing, Alt included (ADR-0040 step
         // 1b's review), unless the window is zoomed or in full screen already: then it brings it back.
         if (!gf::chrome::lightAvailable(tb::Button::Zoom, false, gf::tiler::fixedSize(w), mode != Fullscreen::FSMODE_NONE)) {
             gf::logRequest(Log::DEBUG, "titlebar zoom: refused for a window of fixed size");
@@ -305,7 +305,7 @@ namespace {
     }
 
     // A move that starts on a maximized window: leave the maximized mode first (the layout gives the window
-    // back its floating size), then place that size under the pointer (macOS). Moving the maximized box
+    // back its floating size), then place that size under the pointer. Moving the maximized box
     // itself would write it into the floating geometry the zoom toggle restores (FR8 regression, 2026-10-17).
     // Measured in 0.56.2: a floating window's layout box is its surface box, a maximized one's is the work
     // area (decorations included), hence the surface box recorded at the press as the reference.
@@ -322,7 +322,7 @@ namespace {
     }
 
     // A move that starts on a tiled window gives it back its size from before tiling, under the pointer at the same
-    // relative place on the titlebar (macOS), like the un-zoom above. Its tile record is Moving until the release
+    // relative place on the titlebar, like the un-zoom above. Its tile record is Moving until the release
     // (docs/specs/tiling.md TL10): a release in a drag zone tiles it again with the same box from before, elsewhere it is Free.
     void untileUnderPointer(SPointerGrab& grab, const PHLWINDOW& w, const SP<Layout::ITarget>& target, const Vector2D& pointer) {
         grab.untile        = false;
@@ -391,7 +391,7 @@ namespace {
             g_layoutManager->performSnap(pos, size, target, MBIND_MOVE, -1, grab.startBox.size());
             box = CBox{pos.round(), size};
         }
-        // The titlebar stops at the menu bar while the pointer goes on, and follows it again on the way down (macOS). A Split
+        // The titlebar stops at the menu bar while the pointer goes on, and follows it again on the way down. A Split
         // View member is not held there: its half starts at the output's top edge, under the menu bar (no band, D73), and it
         // never goes above where it was (step 6e, D75).
         if (grab.member)
@@ -453,7 +453,7 @@ namespace {
             if (!snap)
                 gf::tiler::fitAfterDrop(grab.window.lock(), grab.pressBox);
         }
-        // Released on the Stages strip (macOS: a window dragged onto the strip becomes a stage of its own): the plugin does
+        // Released on the Stages strip (a window dragged onto the strip becomes a stage of its own): the plugin does
         // what the shell's op move "new" does; the shell cannot see a titlebar drag (stages.md, Shell side work item 1).
         if (grab.dragging && grab.moved) {
             if (const auto w = grab.window.lock()) {
@@ -1028,8 +1028,8 @@ void CGrassfieldTitlebar::drawGf(PHLMONITOR monitor, float alpha) {
 }
 
 // A drag of this window over a tiling place: the place's frame under the window and over the windows behind it (this
-// decoration is drawn under the window's surface, after the windows below it), as the blurred material (owner decision D-8,
-// macOS's frosted pane): its edge, then a plate of Hyprland's blur of the windows behind under the appearance's tint.
+// decoration is drawn under the window's surface, after the windows below it), as the blurred material (owner decision D-8):
+// its edge, then a plate of Hyprland's blur of the windows behind under the appearance's tint.
 // Cheap: one blurred element, only while a drag shows a place, damage limited to the frame (gf::tiler). Drawn for a window
 // whose bar is hidden too: Hyprland's move of a client-chrome window shows the same preview (tiling.md TL16).
 void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
@@ -1083,7 +1083,7 @@ void CGrassfieldTitlebar::drawTitlebar(const PHLMONITOR& monitor, float alpha) {
     drawBar(monitor, w, bar, scale, rounding, power, alpha, hovered, gf::tiler::inSplit(w)); // a member's lights are those of full screen (D56)
 
     // 2. The surface's rounded top corners, under the surface: Hyprland cuts them away with the window's rounding, so the
-    //    bar colour fills them, then the content's own pixels are drawn there unrounded (macOS: bar and content are one
+    //    bar colour fills them, then the content's own pixels are drawn there unrounded (bar and content are one
     //    shape, square where they meet). Where the content is transparent the bar colour stays. Below the bar: nothing
     //    drawBar draws overlaps them.
     if (rounding > 0) {
@@ -1408,7 +1408,7 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
 
     // Drag area: a double-click does what Settings say (windows.titlebarDoubleClick, pushed by the shell with
     // hl.plugin.grassfield.config): Fill (tiling.md M40, the default since ADR-0036 D78) and Zoom are the zoom button's
-    // toggle (Zoom is Fill: the window fills, a second double-click brings back its box from before, as macOS 15+), the
+    // toggle (Zoom is Fill: the window fills, a second double-click brings back its box from before), the
     // minimize button's path, or nothing (the press is then a single press). Otherwise the press starts an interactive move.
     if (m_clicks.press(e.timeMs, coords.x, coords.y)) {
         switch (gf::state().doubleClickAction) {

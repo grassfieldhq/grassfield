@@ -1,10 +1,10 @@
 import QtQuick
 import Grassfield.Ui
 
-// Accessibility as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Accessibility): a header card, then the
-// sub-panes by section as rows: Vision (Zoom, Display, Motion), Physical and Motor (Keyboard). A row opens its sub-pane
-// (open, Main.qml); the toolbar's back button returns here. Not built: macOS's VoiceOver, Hover Text, Read & Speak, Audio
-// Descriptions, Voice Control, Pointer Control, Switch Control and the Hearing, Speech and General sections.
+// Accessibility (docs/audits/settings-parity-2026-10-26.md § Accessibility): a header card, then the sub-panes by section as
+// rows: Vision (Zoom, Display, Motion), Hearing (Alerts: the visual alert, cahier des charges section 13, Q-27), Physical and
+// Motor (Keyboard). A row opens its sub-pane (open, Main.qml); the toolbar's back button returns here. Not built: a screen
+// reader of its own, spoken text, voice and switch control, and the Speech and General sections.
 SettingsPage {
     id: root
 
@@ -12,46 +12,51 @@ SettingsPage {
     signal open(string id)
 
     title: qsTr("Accessibility")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.")
 
-    PaneBanner {
-        icon: "person"
-        tileColor: "blue"
-        title: qsTr("Accessibility")
-        text: qsTr("Adapt this computer to the way you see and the way you move: zoom, the display, motion and the keyboard.")
-    }
 
     SettingsGroup {
         caption: qsTr("Vision")
 
-        NavigationRow {
-            compact: true
-            text: qsTr("Zoom")
-            glyph: "zoom-in"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Zoom")
+            symbol: "zoom-in"
             onClicked: root.open("accessibility-zoom")
         }
-        NavigationRow {
-            compact: true
-            text: qsTr("Display")
-            glyph: "display"
-            tileColor: "blue"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Display")
+            symbol: "eye"
             onClicked: root.open("accessibility-display")
         }
-        NavigationRow {
-            compact: true
-            text: qsTr("Motion")
-            glyph: "motion"
-            tileColor: "green"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Motion")
+            symbol: "motion"
             onClicked: root.open("accessibility-motion")
+        }
+    }
+
+    SettingsGroup {
+        caption: qsTr("Hearing")
+
+        SettingsRow {
+            navigation: true
+            title: qsTr("Alerts")
+            symbol: "flag"
+            onClicked: root.open("accessibility-alerts")
         }
     }
 
     SettingsGroup {
         caption: qsTr("Physical and Motor")
 
-        NavigationRow {
-            compact: true
-            text: qsTr("Keyboard")
-            glyph: "keyboard"
+        SettingsRow {
+            navigation: true
+            title: qsTr("Keyboard")
+            symbol: "key"
             onClicked: root.open("accessibility-keyboard")
         }
     }

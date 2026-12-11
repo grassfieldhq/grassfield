@@ -6,7 +6,7 @@ import Quickshell
 // warmed while the window is hidden, then the opening calls toBeginning(); the first row must sit below the chips
 // (contentY = -topMargin), not under them, and must stay there once the first frames are drawn (no jump). Run by
 // scripts/dev/test.sh: `qs -p tests/shell/apps_grid_first` (offscreen); prints "apps-grid-first: PASS" or FAIL.
-// AppsGrid.qml and AppsCell.qml are symlinks to shell/launchpad, next to links to the shell modules (as apps_panel_perf).
+// AppsGrid.qml and AppsCell.qml are symlinks to shell/apps, next to links to the shell modules (as apps_panel_perf).
 ShellRoot {
     id: root
 

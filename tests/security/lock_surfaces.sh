@@ -139,7 +139,7 @@ _search_ipc = code(ipc(read("shell/search/Search.qml"), "search") or "")
 for _fn, _route in (("addItem", 'root.commandRequest("add"'), ("updateItem", 'root.commandRequest("update"'), ("removeItem", 'root.commandRequest("remove"'),
                     ("importFile", 'root.commandRequest("import"'), ("importResult", "root.commandImportResult()")):
     expect(f"shell/search/Search.qml: IPC search {_fn} goes through the refusing entry point", _route in (function(_search_ipc, _fn) or ""))
-first_decision("shell/launchpad/AppsController.qml", "show", R)
+first_decision("shell/apps/AppsController.qml", "show", R)
 first_decision("shell/overview/Overview.qml", "show", R)
 first_decision("shell/notifications/Notifications.qml", "openWidgetGallery", R)
 first_decision("shell/dock/Dock.qml", "enterKeyboardMode", R)
@@ -268,9 +268,12 @@ expect("shell/desktop/DesktopWidgets.qml: the widget menu refuses while locked f
 # Closing when the lock engages.
 def closes(path, pattern, what):
     expect(f"{path}: {what}", re.search(pattern, code(read(path)), re.S) is not None)
-closes("shell/services/Popups.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.close\(\)", "closes when the session locks")
+closes("shell/services/Popups.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.closeNow\(\)", "closes when the session locks, at once (closeNow: no fade outlives the lock)")
+# closeNow() is close() and the end of any fade, in that order (lot D: a closing menu fades out, never across the lock).
+expect("shell/services/Popups.qml: closeNow() closes and ends the fade at once",
+       re.search(r"root\.close\(\);\s*root\.leaveDone\(\);", code(function(read("shell/services/Popups.qml"), "closeNow") or "")) is not None)
 closes("shell/search/Search.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
-closes("shell/launchpad/AppsController.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
+closes("shell/apps/AppsController.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.hide\(\)", "closes when the session locks")
 closes("shell/notifications/Notifications.qml", r"onSessionLockedChanged:.*?sessionLocked\s*&&\s*centerOpen.*?closeCenter\(\)", "closes the Center when the session locks")
 closes("shell/overview/Overview.qml", r"onLockedChanged:.*?if\s*\(locked\)\s*requestCloseForOther\(\)", "closes when the session locks")
 closes("shell/dock/Dock.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?keyboardMode\s*=\s*false", "leaves keyboard mode when the session locks")
@@ -288,8 +291,8 @@ def route(path, target, name, pattern):
 route("shell/search/Search.qml", "search", "toggle", r"root\.toggle\(\)")
 route("shell/search/Search.qml", "search", "open", r"root\.show\(")
 route("shell/search/Search.qml", "search", "clipboard", r"root\.toggleClipboard\(\)")
-route("shell/launchpad/AppsController.qml", "apps", "toggle", r"root\.toggle\(\)")
-route("shell/launchpad/AppsController.qml", "apps", "open", r"root\.show\(\)")
+route("shell/apps/AppsController.qml", "apps", "toggle", r"root\.toggle\(\)")
+route("shell/apps/AppsController.qml", "apps", "open", r"root\.show\(\)")
 route("shell/overview/Overview.qml", "overview", "toggle", r"root\.toggle\(\)")
 route("shell/overview/Overview.qml", "overview", "open", r"root\.show\(\)")
 route("shell/notifications/Notifications.qml", "notifications", "toggleCenter", r"root\.toggleCenter\(")
@@ -303,7 +306,7 @@ search =read("shell/search/Search.qml")
 expect("Search.toggle() opens only through show()", re.search(r"else\s+show\(", code(function(search, "toggle") or "")) is not None)
 expect("Search.toggleClipboard() opens only through show()", re.search(r"if\s*\(!open\)\s*show\(", code(function(search, "toggleClipboard") or "")) is not None
        and re.search(r"\bview\s*=", code(function(search, "toggleClipboard") or "")) is None)
-apps = read("shell/launchpad/AppsController.qml")
+apps = read("shell/apps/AppsController.qml")
 expect("AppsController.toggle() opens only through show()", re.search(r"else\s+show\(\)", code(function(apps, "toggle") or "")) is not None)
 overview = read("shell/overview/Overview.qml")
 expect("Overview.toggle() opens only through show()", re.search(r"else\s+show\(\)", code(function(overview, "toggle") or "")) is not None)
@@ -323,7 +326,8 @@ expect("polkit sheet: shown only while active and unlocked", re.search(r"propert
 # Security counter-review of f9e24e1 (LOW-1): they read the agent's `requestOpen`, which only arrive writes (after the sink at
 # an end), never the model's `active`: a request that ends unanswered under the user's typing never unmaps the window before
 # the sink holds the keys.
-notice_m = re.search(r"\bMaterial\s*\{\s*id:\s*endedNotice\b", agent)
+# The notice is drawn in the alert's form (Grassfield.Ui's AlertFrame, the UI audit of 2026-12-09, section 10.5).
+notice_m = re.search(r"\bAlertFrame\s*\{\s*id:\s*endedNotice\b", agent)
 notice = block_after(agent, notice_m.start()) if notice_m else ""
 window_props = agent.replace(notice, "") if notice else agent
 expect("polkit sheet: mapped only when a request is open, or while the sink lingers (never while locked), from the base state",
@@ -468,7 +472,8 @@ expect("polkit sheet: the field is focused only where it may be (the agent: when
        and len(re.findall(r"\bfocusField\(\)", dialog_src)) == 4 and re.search(r"Component\.onCompleted:\s*focusField\(\)", dialog_src) is not None
        and len(re.findall(r"\bfield\.forceActiveFocus\(\)", dialog_src)) == 1 and "forceActiveFocus" not in dialog_src.replace("field.forceActiveFocus()", "", 1)
        and re.search(r"function focusField\(\):\s*void\s*\{\s*if\s*\(root\.inputEnabled\)\s*field\.forceActiveFocus\(\);\s*\}", dialog_src) is not None
-       and len(re.findall(r"enabled:\s*root\.inputEnabled\b", dialog_src)) == 3 and re.search(r"id:\s*identityList\s*enabled:\s*root\.inputEnabled\b", dialog_src) is not None and re.search(r"property bool inputEnabled:\s*true\s*\n", dialog_src) is not None
+       and len(re.findall(r"enabled:\s*root\.inputEnabled\b", dialog_src)) == 4 and re.search(r"id:\s*identityList\s*enabled:\s*root\.inputEnabled\b", dialog_src) is not None
+       and re.search(r"AlertDetails\s*\{\s*id:\s*details\s*objectName:\s*\"polkitDetails\"\s*enabled:\s*root\.inputEnabled\s*\n", dialog_src) is not None and re.search(r"property bool inputEnabled:\s*true\s*\n", dialog_src) is not None
        and re.search(r"id:\s*field\s*enabled:\s*root\.inputEnabled\s*&&\s*!root\.model\.awaitingDevice\s*\n", dialog_src) is not None
        and re.search(r"function onFailed\(\):\s*void\s*\{\s*shakeAnimation\.restart\(\);\s*root\.focusField\(\);\s*\}", dialog_src) is not None
        and re.search(r"function onAwaitingDeviceChanged\(\):\s*void\s*\{\s*if\s*\(!root\.model\.awaitingDevice\s*&&\s*root\.model\.responseRequired\)\s*root\.focusField\(\);\s*\}", dialog_src) is not None)
@@ -833,7 +838,7 @@ done <<<"$out"
 
 # Mutation: the checker must fail when one refusal is removed (a copy of the files it reads).
 mut=$tmp/mutant
-for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/launchpad/AppsController.qml \
+for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.qml shell/search/Search.qml shell/apps/AppsController.qml \
   shell/overview/Overview.qml shell/notifications/Notifications.qml shell/dock/Dock.qml shell/platform/Compositor.qml shell/switcher/Switcher.qml \
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
@@ -1019,8 +1024,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#        priv.submitted = false;\n        priv.answered = true;#        priv.submitted = false;' \
   'shell/security/polkit/AuthDialogModel.qml#            root.priv.submitted = false;\n            root.priv.answered = false;\n            root.priv.error#            root.priv.submitted = false;\n            root.priv.error' \
   'shell/security/polkit/AuthAgent.qml#            visible: root.lingering#            visible: root.sinkingKeys' \
-  'shell/security/polkit/AuthAgent.qml#            radius: Tokens.radiusDialog\n\n            Column {#            radius: Tokens.radiusDialog\n            MouseArea { anchors.fill: parent }\n\n            Column {' \
-  'shell/security/polkit/AuthAgent.qml#                    text: qsTr("Request cancelled")#                    text: dialogModel.message' \
+  'shell/security/polkit/AuthAgent.qml#            objectName: "polkitEndedNotice"\n#            objectName: "polkitEndedNotice"\n            MouseArea { anchors.fill: parent }\n' \
+  'shell/security/polkit/AuthDialog.qml#            objectName: "polkitDetails"\n            enabled: root.inputEnabled#            objectName: "polkitDetails"' \
+  'shell/security/polkit/AuthAgent.qml#                text: qsTr("Request cancelled")#                text: dialogModel.message' \
   'shell/security/lock/Lock.qml#secureGrace.restart();#root.securedAt = Date.now();' \
   'shell/security/lock/Lock.qml#if (!holding || secureGrace.running) {#if (!holding || Date.now() - root.securedAt < 500) {' \
   'shell/security/lock/Lock.qml#if (!holding || !hyprland || secureGrace.running)#if (!holding || !hyprland)' \

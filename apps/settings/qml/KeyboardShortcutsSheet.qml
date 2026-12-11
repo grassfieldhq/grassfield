@@ -3,8 +3,8 @@ import QtQuick
 import Grassfield.Ui
 import "Bindings.js" as Bindings
 
-// Keyboard > Keyboard Shortcuts…: the Grassfield shortcuts, read-only, from the bindings file (macOS shows its shortcuts in a sheet
-// too; Grassfield's are defined in the session configuration, not edited here).
+// Keyboard > Keyboard Shortcuts…: the Grassfield shortcuts, read-only, from the bindings file (they
+// are defined in the session configuration, not edited here).
 Sheet {
     id: root
 

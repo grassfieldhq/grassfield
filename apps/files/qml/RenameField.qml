@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Inline name editor. Opens with the name selected up to its extension (folders: the whole name).
-// Commits only on an explicit action, as the Finder (audit F15): Return, Tab, or a click elsewhere in the window (the keyboard
+// Commits only on an explicit action (audit F15): Return, Tab, or a click elsewhere in the window (the keyboard
 // moves to another item of the window while it is active). Esc cancels. The window losing its activation (another app, a
 // shell menu) commits nothing: the field stays, and has the keyboard again when the window comes back. A field taken out of
 // the window (its row scrolled out of the view, the folder changed) cancels: a half-typed name is never committed.
@@ -18,9 +18,9 @@ Rectangle {
     signal canceled
 
     implicitHeight: input.implicitHeight + 2 * Tokens.spacingXs / 2
-    radius: Tokens.radiusControl / 2
+    radius: Tokens.radiusSmall
     color: Appearance.windowFill
-    border.width: Tokens.controlFocusOutline
+    border.width: Tokens.controlFocusOutline // ring-ok: the field's own edge while it edits, a filled field, not a ring round another shape
     border.color: Appearance.focusRingColor
 
     function finish(commit: bool): void {

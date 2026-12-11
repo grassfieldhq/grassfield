@@ -240,7 +240,7 @@ function released(entry, name) {
     return {entry: e, start: argv};
 }
 
-// The output a brightness key acts on, and how. macOS changes the active display (the one with the key window, where the
+// The output a brightness key acts on, and how. It changes the active display (the one with the key window, where the
 // pointer last went: Hyprland's focused monitor, Compositor.activeScreenName, where the OSD already shows) when it can, and
 // leaves the keys to the built-in panel's backlight when the active display cannot be changed (an external display without
 // DDC/CI). `active`: the active output ("" unknown); `names`: the connected outputs; `backlight`: a backlight exists; `ddc`:
@@ -255,7 +255,7 @@ function keyTarget(active, names, backlight, ddc) {
     return {kind: "none", output: a};
 }
 
-// The output Quick Settings' Display slider drives. macOS Control Center's Display slider is the built-in display's, and on a
+// The output Quick Settings' Display slider drives. It is the built-in display's, and on a
 // computer without one the main display's: the backlight when there is one, else the main display (ADR-0044) when it answers
 // DDC/CI, else none (the module hides). `main`: MainDisplay.screenName ("" unknown).
 function sliderTarget(names, backlight, ddc, main) {

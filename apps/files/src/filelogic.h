@@ -5,6 +5,7 @@
 #include <QLocale>
 #include <QHash>
 #include <QSet>
+#include <QStringList>
 #include <QString>
 #include <QUrl>
 #include <QVariant>
@@ -79,7 +80,7 @@ Group groupOf(const SortEntry &e, GroupBy by, const QDateTime &now, const QLocal
 // Negative when group a comes before b.
 int compareGroups(const Group &a, const Group &b, const QCollator &collator);
 
-// Decimal (SI) sizes like the macOS file manager: "Zero bytes", "1 byte", "999 bytes", "12 KB",
+// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 KB",
 // "1.23 MB", "12.3 GB", "123 TB". Negative sizes (folders) give "--".
 QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 
@@ -120,7 +121,7 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
 QString displayName(const QString &name);
 
 // Names that differ only by Unicode normalization (NFC "e acute" and NFD "e" + combining acute) are the same name to a
-// person: macOS compares them equal (GF-105). The file system keeps them apart, so Files checks collisions with this.
+// person, so they compare equal (GF-105). The file system keeps them apart, so Files checks collisions with this.
 bool sameName(const QString &a, const QString &b);
 
 // The entry of `names` that is the same name as `name` to a person but not the same string (an NFC/NFD twin), or "".
@@ -151,6 +152,11 @@ private:
 // The original path of a trashed item from its .trashinfo (the `Path=` line of the [Trash Info] group, percent-decoded), or ""
 // (no such line, or a relative path: a trash outside the home volume, left to the system).
 QString trashInfoOriginalPath(const QByteArray &trashinfo);
+// The call into the running shell that plays the Trash's "emptied" sound once Files' Empty Trash has succeeded, the sound the
+// Dock and Search play (ADR-0047 A-1; shell/services/Sounds.qml): `qs ipc -p <shell> call sounds trashEmptied`, from
+// `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there
+// is no shell to call (a dev session without GRASSFIELD_SHELL_DIR): then nothing plays.
+QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

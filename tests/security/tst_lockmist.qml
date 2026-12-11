@@ -166,23 +166,29 @@ TestCase {
         compare((v.match(/\bLockClock \{/g) || []).length, 1);
         const inst = block(v, "LockClock {");
         verify(/id: dateClock\n/.test(inst) && /date: FixedTime\.date\(clock\.date\)\n/.test(inst) && /textColor: root\.colors\.text\n/.test(inst), inst);
+        // 12 or 24 h by the menu bar clock's own setting, which Lock.qml passes (UI audit 2026-12-09, 5.9).
+        verify(/hours: root\.clockHours\n/.test(inst), inst);
+        verify(/clockHours: Settings\.menubarClockHours\n/.test(source("shell/security/lock/Lock.qml")));
         verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
         const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\)\)\)\n/.test(clock));
+        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
-        // The former Inter clock tokens are not the lock's any more (the SDDM greeter still reads them: ADR-0042).
+        // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
         verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
+        verify(!("lockClockWeight" in Tokens), "the former Inter clock's weight is retired (wave 7)");
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
         verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
-        verify(/readonly property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
+        // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
+        verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
+        verify(!/\bpixelSize:|\bfitWidth:/.test(clock), "the lock's clock is the clock role's size");
         verify(/font\.family: HeadingFont\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
-        verify(/readonly property var axes: HeadingFont\.axes\(root\.pixelSize, Tokens\.typographyClockWeight\)\n/.test(ct));
+        verify(/readonly property var axes: HeadingFont\.axes\(root\.drawnSize, Tokens\.typographyClockWeight\)\n/.test(ct));
         verify(/width: digit \? root\.cell : implicitWidth\n/.test(ct), "fixed-width digits (R-5.3.4)");
         verify(!/\bAppearance\b/.test(ct), "palette-free");
     }
@@ -200,16 +206,20 @@ TestCase {
     }
 
     // The security process's other surfaces: Mist of the panel class with an alert's elevation; no glass left in shell/security.
+    // Since the UI audit of 2026-12-09 (section 10.5) every system prompt draws the one alert form, Grassfield.Ui's AlertFrame,
+    // whose one Material is the panel class with an alert's elevation; none draws a Material of its own.
     function test_theSecuritySurfacesAreMist() {
         for (const path of ["shell/security/polkit/AuthDialog.qml", "shell/security/polkit/AuthAgent.qml", "shell/security/secret/SecretSheet.qml",
                  "shell/security/secret/SecretAgent.qml", "shell/security/safemode/SafeModeCard.qml"]) {
             const s = source(path);
-            const all = (s.match(/\bMaterial \{/g) || []).length;
-            compare(all, 1, path);
-            const m = block(s, "Material {");
-            verify(/mistClass: "panel"\n/.test(m) && /elevation: "alert"\n/.test(m), path + ": " + m);
+            compare((s.match(/\bMaterial \{/g) || []).length, 0, path + ": no Material of its own");
+            compare((s.match(/\bAlertFrame \{/g) || []).length, 1, path + ": the alert frame");
             verify(s.indexOf("glassClass") < 0, path);
         }
+        const frame = source("ui/Grassfield/Ui/AlertFrame.qml");
+        compare((frame.match(/\bMaterial \{/g) || []).length, 1);
+        const m = block(frame, "Material {");
+        verify(/mistClass: "panel"\n/.test(m) && /elevation: "alert"\n/.test(m), m);
         verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")), "room for the alert's shadow");
     }
 }

@@ -7,6 +7,8 @@
 #include <QPointer>
 #include <QWindow>
 
+#include <algorithm>
+#include <climits>
 #include <ctime>
 
 namespace activity {
@@ -345,7 +347,8 @@ void Inspection::refreshTexts()
     else if (m_filesRead && !d.hasFiles)
         m_filesNote = tr("The open files of this process can't be read.");
     else if (d.moreFiles > 0)
-        m_filesNote = tr("%1 more descriptors aren't listed.").arg(formatCount(static_cast<double>(d.moreFiles), l));
+        m_filesNote = d.moreFiles == 1 ? tr("1 more descriptor isn't listed.")
+                                       : tr("%Ln more descriptors aren't listed.", "", static_cast<int>(std::min<size_t>(d.moreFiles, INT_MAX)));
     else
         m_filesNote.clear();
     emit changed();

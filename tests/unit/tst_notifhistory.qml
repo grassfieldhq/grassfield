@@ -218,6 +218,27 @@ TestCase {
         compare(History.bannerTimeout(0, -1, 5000), 5000);
     }
 
+    // Q-38 (cahier des charges section 13): a new banner of normal or critical urgency plays the notification sound; a low-urgency
+    // one, a replacement (a progress bar updating) and one whose sender asked for silence (suppress-sound) do not.
+    function test_bannerSound() {
+        verify(History.bannerSound(true, 1, {}));
+        verify(History.bannerSound(true, 2, undefined));
+        verify(!History.bannerSound(true, 0, {}), "low urgency");
+        verify(!History.bannerSound(false, 1, {}), "a replacement");
+        verify(!History.bannerSound(true, 1, {"suppress-sound": true}), "the sender asked for silence");
+        verify(!History.bannerSound(true, 1, {"suppress-sound": 1}), "as a number");
+        verify(History.bannerSound(true, 1, {"suppress-sound": false}));
+        verify(History.bannerSound(true, 1, {"suppress-sound": 0}));
+        verify(!History.bannerSound("yes", 1, {}), "only an exact true is new");
+        // Notifications.qml asks only when the banner shows, and lists the hint for Quickshell (extraHints).
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
+        xhr.send();
+        verify(/if \(timeout !== null\) \{\s*showBanner\(entry, timeout\);[\s\S]{0,400}History\.bannerSound\(isNew, entry\.urgency, n\.hints\)\)\s*Sounds\.playNotice\("notification", calm && !recordingCalm && NotificationPrefs\.allowedIn\(Settings\.calmAllowedApps, entry\.appName\)\)/.test(xhr.responseText),
+               "the sound with the banner; through Calm only for one of its allowed apps (Q-42)");
+        verify(/extraHints: \["suppress-sound"\]/.test(xhr.responseText));
+    }
+
     // GF-114 / DT-07: only local files, the image data the app sent and theme names; never a URL to fetch.
     function test_imageRef_data() {
         return [

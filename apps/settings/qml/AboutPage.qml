@@ -1,13 +1,16 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Grassfield.Ui
 import "SysInfo.js" as SysInfo
 import "General.js" as General
 
-// General > About (macOS 27; the structure of the macOS 15 capture, docs/audits/settings-parity-2026-10-26.md § About): the
-// device picture and the model name, then the computer's name (editable: hostname1 through polkit, ADR-0030), processor,
-// graphics and memory; Grassfield and the components it runs on; the displays; the start-up disk. Read once when the page
-// opens; the name again after a change.
+// General > About, the brand first (cahier des charges R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10, which retired the picture
+// of a computer with its model name as the title): the Grassfield mark in the brand green and "Grassfield" in Fraunces at the
+// page role, the version under them, the Grassfield artwork in the appearance's light; then the facts: the computer's name
+// (editable: hostname1 through polkit, ADR-0030; not shown until hostname1 has named it), the computer's model, processor,
+// graphics and memory; the components Grassfield runs on; the displays; the start-up disk. Read once when the page opens; the
+// name again after a change.
 SettingsPage {
     id: root
 
@@ -15,6 +18,11 @@ SettingsPage {
     required property var system
 
     title: qsTr("About")
+    heading: qsTr("Grassfield")
+    headingDetail: qsTr("Version %1").arg(root.backend.appVersion)
+    headingMark: "grassfield-logo"
+    // The brand green of the appearance, whatever accent is chosen (ADR-0040 ID-11, IQ-B1 B), as the About window's mark.
+    headingMarkColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
 
     property var info: ({})
     property var host: null
@@ -53,7 +61,7 @@ SettingsPage {
         backend: root.backend
     }
 
-    // Decimal units, as macOS shows disks ("210.39 GB").
+    // Decimal units, as disks are sold ("210.39 GB").
     function diskText(bytes: real): string {
         return Qt.locale().formattedDataSize(bytes, 2, Locale.DataSizeSIFormat);
     }
@@ -125,46 +133,46 @@ SettingsPage {
 
     readonly property string unknown: qsTr("Unknown")
 
-    // The picture and the model name (macOS: the Mac's picture and its name).
+    // The brand's picture (R-0.4): the Grassfield artwork in the appearance's light, a band as wide as the groups with the
+    // picture's corner (docs/design-system.md section 6.1), where a picture of the computer stood.
     Item {
+        id: artBand
+        objectName: "aboutArtwork"
         width: parent.width
-        height: Tokens.settingsAboutHeaderHeight
-
-        DevicePicture {
-            x: Math.round((parent.width - width) / 2)
-            y: Tokens.settingsAboutPictureTop
-            width: Tokens.settingsAboutPictureWidth
-            height: Tokens.settingsAboutPictureHeight
-            kind: General.deviceKind(root.host ? root.host.chassis : "")
+        height: Tokens.settingsAboutArtHeight
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: artMask
         }
+        Accessible.ignored: true
 
-        Text {
-            textFormat: Text.PlainText
-            x: Tokens.settingsHeroTextInset
-            y: Tokens.settingsAboutNameBaseline - baselineOffset
-            width: parent.width - 2 * Tokens.settingsHeroTextInset
-            horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
-            text: General.modelName(root.host) || qsTr("Computer")
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamilyFor(Tokens.settingsAboutNameSize)
-            font.pixelSize: Tokens.settingsAboutNameSize
-            font.weight: Tokens.typographyMenuBoldWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.settingsAboutNameSize)
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+        GrassfieldArtwork {
+            anchors.fill: parent
+            variant: WallpaperConfig.artworkVariantFor("grassfield", "automatic", Appearance.dark, "")
         }
+    }
+
+    Rectangle {
+        id: artMask
+        visible: false
+        layer.enabled: true
+        width: artBand.width
+        height: artBand.height
+        radius: Tokens.radiusArtwork
     }
 
     SettingsGroup {
         footnote: root.system.errors["host.act"] !== undefined ? qsTr("The name could not be changed: %1.").arg(root.system.errors["host.act"]) : ""
 
+        // Not shown before hostname1 has named the computer (UI audit of 2026-12-09, 5.10: an empty Name row).
         SettingsRow {
+            visible: root.host !== null
             title: qsTr("Name")
             subtitle: root.waiting ? qsTr("Waiting for permission…") : ""
 
-            // The name reads as text and becomes a field while it is edited (macOS); Return or leaving it applies, Escape
-            // gives the name back.
+            // The name reads as text and becomes a field while it is edited; Return or leaving it applies, Escape gives the
+            // name back.
             TextField {
                 id: nameField
                 width: Math.min(Tokens.settingsGroupLabelWidth * 2, Math.max(Tokens.settingsGroupLabelWidth, contentWidth + leftPadding + rightPadding))
@@ -186,6 +194,12 @@ SettingsPage {
                 }
             }
         }
+        // The model hostname1 names (firmware placeholders dropped): a fact among the others, not a title.
+        SettingsRow {
+            visible: valueText !== ""
+            title: qsTr("Computer")
+            valueText: General.modelName(root.host)
+        }
         SettingsRow {
             title: qsTr("Processor")
             valueText: root.facts.processor || root.unknown
@@ -203,12 +217,6 @@ SettingsPage {
     SettingsGroup {
         caption: qsTr("Software")
 
-        SettingsRow {
-            title: qsTr("Grassfield")
-            glyph: "grassfield-logo"
-            tileColor: "grassfield"
-            valueText: qsTr("Version %1").arg(root.backend.appVersion)
-        }
         SettingsRow {
             title: qsTr("Omarchy")
             valueText: root.info.omarchy || root.unknown
@@ -237,8 +245,7 @@ SettingsPage {
             SettingsRow {
                 required property var modelData
                 title: modelData.model !== "" ? modelData.model : modelData.name
-                glyph: "display"
-                tileColor: "blue"
+                symbol: "display"
                 valueText: root.displayText(modelData)
             }
         }
@@ -250,13 +257,13 @@ SettingsPage {
 
         SettingsRow {
             title: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
-            glyph: "drive"
+            symbol: "drive"
             valueText: root.volume ? qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total)) : ""
         }
     }
 
-    // macOS keeps System Report… at the end of About; here the report a beta tester attaches (ADR-0053): one private file in the
-    // Downloads folder, shown in Files; nothing is sent.
+    // At the end of About, the report a beta tester attaches (ADR-0053): one private file in the Downloads folder, shown in
+    // Files; nothing is sent.
     SettingsGroup {
         visible: root.backend.reportTool === true || root.system.dev === true
 

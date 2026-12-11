@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Mutation check of tests/unit/tst_dockfeel.qml (headless Dock feel). Copies Magnify.js, AutoHide.js and the test into a
-# temporary tree, breaks the scripts on purpose (one mutant at a time) and requires the test to FAIL for each one; the
+# Mutation check of tests/unit/tst_dockfeel.qml (headless Dock feel). Copies AutoHide.js and the test into a
+# temporary tree, breaks the script on purpose (one mutant at a time) and requires the test to FAIL for each one; the
 # unmodified copy must pass. Offscreen, no compositor. Plain shell test: prints a mutant table, PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -15,21 +15,9 @@ python3 -I - "$root" "$tmp" /usr/lib/qt6/bin/qmltestrunner <<'PY'
 import os, shutil, subprocess, sys
 
 root, tmp, runner = sys.argv[1:4]
-MAG = "shell/dock/Magnify.js"
 AUTO = "shell/dock/AutoHide.js"
-SLOT_OLD = "out.push(meanScale(centers[i] - half - pointerX, centers[i] + half - pointerX, pitch, max, radiusIcons));"
-SLOT_MEAN = "meanScale(centers[i] - half - pointerX, centers[i] + half - pointerX, pitch, max, radiusIcons)"
 # (name, file, old text, new text)
 MUTANTS = [
-    ("cosine-falloff", MAG, "return 1 - x * x * x * (x * (x * 6 - 15) + 10);", "return (Math.cos(Math.PI * x) + 1) / 2;"),
-    ("unclamped-dt", MAG, "Math.min(Math.max(dt, 0), maxDt)", "Math.max(dt, 0)"),
-    ("slow-tau", MAG, "/ tau);", "/ (tau * 8));"),
-    ("frame-based-alpha", MAG, "1 - Math.exp(-Math.min(Math.max(dt, 0), maxDt) / tau)", "0.4"),
-    ("scale-stairs", MAG, SLOT_OLD, "out.push(Math.round(" + SLOT_MEAN + " * 10) / 10);"),
-    ("overlap", MAG, "(scalesList[i] !== undefined ? scalesList[i] : 1) + spacing;", "(scalesList[i] !== undefined ? scalesList[i] : 1);"),
-    ("overshoot-gain", MAG, "out.push(c + (target[i] - c) * k);", "out.push(c + (target[i] - c) * k * 2.5);"),
-    ("dead-band", MAG, "out.push(c + (target[i] - c) * k);", "out.push(Math.abs(target[i] - c) < 0.03 ? c : c + (target[i] - c) * k);"),
-    ("sampled-not-integrated", MAG, SLOT_OLD, "out.push(scale(centers[i] - pointerX, pitch, max, radiusIcons));"),
     ("ignore-drag", AUTO, "inh.pointer || inh.drag ||", "inh.pointer ||"),
     ("ignore-hold", AUTO, "inh.popup || inh.hold ||", "inh.popup ||"),
     ("ignore-attention", AUTO, "inh.keyboard || inh.forced || inh.attention);\n}\n\n// Inhibitors other", "inh.keyboard || inh.forced);\n}\n\n// Inhibitors other"),
@@ -57,8 +45,7 @@ def tree(name):
     d = os.path.join(tmp, name)
     os.makedirs(os.path.join(d, "shell/dock"))
     os.makedirs(os.path.join(d, "tests/unit"))
-    for f in (MAG, AUTO):
-        shutil.copy(os.path.join(root, f), os.path.join(d, f))
+    shutil.copy(os.path.join(root, AUTO), os.path.join(d, AUTO))
     shutil.copy(os.path.join(root, "tests/unit/tst_dockfeel.qml"), os.path.join(d, "tests/unit/tst_dockfeel.qml"))
     return d
 

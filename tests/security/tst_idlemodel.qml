@@ -220,7 +220,7 @@ TestCase {
         verify(IdleModel.DIM_UNTIL_LOCK_MAX_MS > 0 && IdleModel.DIM_UNTIL_LOCK_MAX_MS <= 10000);
     }
 
-    // ---- Automatic sleep (macOS 27 Energy / Battery > Options…: Prevent automatic sleeping when the display is off;
+    // ---- Automatic sleep (Settings > Energy / Battery > Options…: Prevent automatic sleeping when the display is off;
     // energy.preventSleep, default true; on battery and on the power adapter alike, integrator decision 2026-11-04). ----
 
     // Only an exact false lets the computer sleep, on battery as on the power adapter; anything else (the default, a value
@@ -454,7 +454,7 @@ TestCase {
         verify(/if \(!sleepMonitor\.enabled \|\| !IdleModel\.autoSleepDue\(root\.autoSleepArmed, sleepMonitor\.isIdle, root\.autoSleepWaited, root\.autoSleepAsked\)\)\s*return;/.test(text));
     }
 
-    // The owner's rc6 report ("waking from sleep is very slow"). macOS: waking the computer lights its displays on the lock
+    // The owner's rc6 report ("waking from sleep is very slow"). Waking the computer lights its displays on the lock
     // screen; without input they go off again after the lock screen's delay. Hyprland keeps the displays off across a suspend
     // that started with them off (the automatic sleep always does), and the key that woke the computer is usually not delivered
     // as input, so they stayed dark until a second input. Only a session that is locked is lit, and only when this module had

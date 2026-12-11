@@ -62,7 +62,7 @@ measurements.
   (format pop-up, check boxes) when it has any, Cancel, the default button ("Open" or the app's label).
 - Folder mode: only folders can be chosen; the default button reads "Open" or the app's label ("Choose").
 - Multiple selection when the app allows it (Shift/Cmd click, Cmd-A).
-- Save panel: compact by default (Save As field with the name selected without its extension, Tags, Where pop-up with recent
+- Save panel: compact by default (its labels, Save As and Where, right-aligned in a column as wide as the widest of them and never past `files.panelLabelMaxWidth`, eliding past it: UI audit 2026-12-09 § 10.2; Save As field with the name selected without its extension, Tags, Where pop-up with recent
   places) with a disclosure button that expands it to the full browser (remembered per app). New Folder in the expanded panel.
   A Format pop-up when the app offers formats; changing it changes the extension. "Hide extension". Saving over an existing
   file asks "“name” already exists. Do you want to replace it?" with "A file or folder with the same name already exists in
@@ -214,9 +214,10 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
 
 ## 2. Open With and permission alerts (AppChooser, Access; P4–P7; ADR-0035 D-5)
 
-### macOS reference behavior
-- Choose Application: an Open panel rooted at Applications with "Enable: Recommended Applications / All Applications" and
-  "Always Open With"; Return opens with the selected app.
+### Reference behavior
+- Choose Application, in Grassfield's form (UI audit 2026-12-09, 10.4; owner decision Q-35): one list of the applications under
+  a search field, the recommended ones first under a section header, every other one added by a "Show all apps" switch row;
+  Return opens with the selected app. No "Always Open With" (5b-3).
 - Privacy alert (TCC): the alert shape (app icon at the top left, bold title "“App” would like to access the camera.", the app's
   purpose as the message), "Don't Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
   the default (Return does nothing until a button has focus); asked once per app and category, the answer is changeable in
@@ -251,7 +252,10 @@ Grassfield's language and its button labels as the alert's own (ADR-0035 5a-9); 
 comes until it is added.
 
 Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`; the decisions are ADR-0035 5a-1 to 5a-9):
-- AC1 as written: the alert shape of the shell's alerts, the frontend's title in bold, its question, its note in the secondary
+- AC1 as written: the one form of every alert (Grassfield.Ui's AlertFrame since the UI audit of 2026-12-09, section 10.5:
+  `panel.alertWidth`, `radius.alert`, the panel Mist drawn over the window's paper, an application window staying opaque; the
+  window transparent outside the alert's corners, no compositor border round it: `windows.lua` gf-access-alert-frame; the
+  alert's entrance), the frontend's title in bold, its question, its note in the secondary
   colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
   name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
@@ -271,14 +275,18 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):
-- OW1 as the macOS panel: the Open panel in the Applications location, titled "Choose Application", the document named over the
-  browser ("Choose an application to open the document “notes.txt”."); the Enable pop-up's "Recommended Applications" (the
-  frontend's candidates and its last choice) and "All Applications" (every one), the others dimmed; the last choice selected
-  once listed; the candidates and the last choice are listed under both even when the Apps grid hides them (NoDisplay=true,
+- OW1 (recomposed with the UI audit of 2026-12-09, 10.4, owner decision Q-35; step 5b built it as an Open panel with an
+  "Enable:" pop-up, now gone): the panel titled "Choose Application", the document named over the list ("Choose an
+  application to open the document “notes.txt”."); one list of the Applications location in the list view whatever Files'
+  view, under the search field, with no sidebar, no Back, Forward or location pop-up, no view controls and none of their keys
+  (Go to Folder, the place keys, Back, Forward, Up, Ctrl+1 to Ctrl+4); the frontend's candidates and its last choice under
+  the section header "Recommended"; the "Show all apps" switch row under the list adds every other application under "Other
+  apps" (FolderModel's chooser `recommendedFirst` and `groupTitles`: the location lists only what the panel takes until
+  then); the last choice selected once listed; the candidates and the last choice are listed under both even when the Apps grid hides them (NoDisplay=true,
   OnlyShowIn elsewhere: Omarchy's image viewer imv is NoDisplay and the type's default, which the Open With submenu offers;
   FolderModel.chooser `listed`, 2026-10-30); Open, Return or a double-click answers the application's desktop id, Cancel or Esc answers 1; UpdateChoices
-  changes the candidates of the open panel; the search field and the views are the Open panel's. No "Always Open With" box
-  (5b-3).
+  changes the candidates of the open panel (the list follows); the search field filters the list by name. No "Always Open
+  With" box (5b-3).
 - A-OW1: `tests/unit/portal/tst_appchooser.cpp` (every option in, the answer and its token out, a desktop id that is not one
   never listed or answered), and `tests/integration/portal_filechooser.sh` scenario 8 through the real frontend's OpenFile: the
   panel answers the type's default application, the frontend starts it with the document and counts the choice; Cancel starts
@@ -369,7 +377,8 @@ it), Esc cancels; while sharing, the menu bar shows the screen-recording indicat
   picker cannot know which app); "Remember this choice" unticked at opening (owner decision Q14; opening it ticked when
   xdph passes `--allow-token`, as xdph intends that flag for its picker's "Allow a restore token" box, is built behind
   `SharePickerPanel.followAllowToken` = false and waits for the owner's agreement, see "After rc6" below); Cancel / Share (default once something is selected); double-click shares at
-  once.
+  once. The selected thumbnail wears the one selection ring outside it (Grassfield.Ui's `SelectionRing`, docs/design-system.md
+  section 12.13; it was a hand-drawn ring of the selection colour touching the tile).
 - SP7 keyboard: arrows move in the grid, Return shares, Esc cancels, Cmd-1/2/3 switch tabs.
 - SP8 the recording indicator in the menu bar while an app shares through the portal (xdph's PipeWire streams, ADR-0035 7-9:
   Hyprland's screencast event comes from every capture, the shell's thumbnails too); its menu says what is shared (the
@@ -629,9 +638,12 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   `GetConnectionCredentials` (`ProcessFD` → PID → `/proc/<pid>/exe`, the pidfd checked alive after the read; trusted only when
   the executable and its parent directories are root-owned and not writable by the user, mapped only to a root-owned desktop
   entry; "Vault" for gnome-keyring (fr « Coffre »; the Grassfield lexicon, cahier R-4.8.5, lot 6 of ADR-0068: "Keyring" /
-  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the line under the title names
-  the program the bridge resolved: "Requested by gnome-keyring", fr « Demandé par gnome-keyring », the name its own text uses
-  and one an app named "Vault" never gets), "GnuPG" for gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
+  « Trousseau » before; the role stays `keyring`, R-4.8.3; "Vault" being Grassfield's word, the vault's sheet says so in a
+  plain line under the title, "Asked by your Vault, the password store of this session.",
+  which no app can write: an app's own line quotes its name, "Asked by the app “<name>”." (security review of the UI audit's
+  wave 7, low 1: an app named after the vault's sentence once got the vault's exact line), and the program the bridge resolved, gnome-keyring, the name its own text uses, is
+  under the sheet's Details since the UI audit of 2026-12-09, section 10.5; "Requested by gnome-keyring" before), "GnuPG" for
+  gpg-agent, "SSH" for gcr-ssh-agent, "KIO" for KIO's worker executable
   `/usr/lib/kf6/kioworker` (role `kio`, step 9e, only while every file it maps executable is trusted: security review of
   step 9e, MINOR-2), each only for a process in the bridge's own mount and user namespaces (as an app's row: the
   integrator's review of PR #95); "Disks" for udiskie's helper `grassfield-askpass` in any namespaces (udiskie's unit runs
@@ -641,7 +653,11 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   frame (step 9b, decision 9-18: under the field it read as the sheet's own error); a secure field (`password-new`: New and
   Verify fields and a strength bar from the length, decision 9-17); `choice-label` as a check box; the buttons are always
   Grassfield's "Cancel" and "OK", never the caller's `continue-label` / `cancel-label` (step 9b, decision 9-16); a `confirm`
-  prompt has no field. Built in step 9b as a macOS alert (`shell/security/secret/SecretSheet.qml`, decision 9-18). A
+  prompt has no field. Built in step 9b as an alert (`shell/security/secret/SecretSheet.qml`, decision 9-18), since the UI
+  audit of 2026-12-09 (section 10.5) the one form of every alert (Grassfield.Ui's AlertFrame, shared with the authorization
+  sheet, which keeps its own content: the lock and its fixed title; decision 9-18 amended): its fields one style and one height
+  (`panel.alertFieldHeight`), its buttons stacked, the default on top, when they do not fit, the program behind the plain
+  "Asked by …" line under Details, a little above the middle, the alert's entrance with its dim. A
   confirmation is always shown held, no key answering it before a click past the guard (decision 9-23); Return in New moves
   on to Verify, and an empty new password is sent only from OK (decision 9-24).
 - SC3b the row names the program whose process opened the bus connection, not proof of whose code is asking (opus review
@@ -678,7 +694,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   `wep-key<wep-tx-keyidx>`) and `802-1x` (the password, an EAP method that takes a name and a password, the connection's
   username shown read-only: NetworkManager keeps only secrets from an agent's reply, opus review of step 9c) of a Wi-Fi connection, when
   the flags allow interaction, with the sheet's Wi-Fi alert ("The Wi-Fi network “%1” requires a WPA2 password." / "… a WPA3
-  password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Requested by NetworkManager", "Username: …"
+  password." / "… a WEP password." / "… requires WPA2 enterprise credentials.", "Asked by this computer’s network service."
+  (NetworkManager under Details), "Username: …"
   for enterprise (read-only), Show password (never selectable or copyable, 9-34), Cancel / Join), always held until a click
   past the guard (9-28); Join answers the secrets, Cancel
   `UserCanceled`; `CancelGetSecrets` closes it (shown or queued, `AgentCanceled`); a request unanswered after 110 s is
@@ -697,7 +714,8 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   connected, or while kiod6 runs without it (9-36); it keeps kpasswdserver's rules (sequence numbers, the session cache and
   its quirks, one prompt per window and per server, checks that wait for a query of their server, the user's Cancel kept, a
   changed name moving its entry) and shows the server sheet: "Enter your name and password for the server “%1”." (a host
-  name only, 9-42), who asked from the caller's credentials ("Requested by KIO for an app" for KIO's worker running only
+  name only, 9-42), who asked from the caller's credentials ("Asked by the file service for an app." for KIO's worker, KIO under
+  Details, running only
   trusted code, an app's name, or an unidentified program and its executable, 9-43), the realm framed as the server's
   unverified words, the name field (read-only or absent as the caller says; a field of its own, unlike a network's read-only
   username), the password field (no Show password), Remember this password (offered when the caller offers it; off at first,
@@ -740,11 +758,15 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   with the same attributes, the most recently changed; never an empty value). KWallet keeps its copies. A user whose own
   `kwalletrc` gives the Secret Service back to KWallet is left alone. KWallet asks for its password only when something must
   move and the wallet is locked (its own dialog, K2), the keychain only when it is locked or does not exist yet, and the
-  handover asks at most once, ever (decision 2c-9). When something moved, one notice: "Saved passwords moved" / "Passwords
-  that apps had saved elsewhere on this computer are now kept with your other saved passwords." A refused or unanswered
-  question ends it for good, with one notice: "Saved passwords not moved" / "Passwords that apps had saved elsewhere on
-  this computer stay where they were. Apps that used them may ask you to sign in again." A peer that is not the expected
-  program, or an error before any question, leaves everything as it was, and the handover runs again at the next session.
+  handover asks at most once, ever (decision 2c-9). The notices name the Vault (design-system section 13; the UI audit of
+  2026-12-09, section 10.5). When something moved, one notice: "Saved passwords moved to your Vault" / "Passwords that apps
+  had saved elsewhere on this computer are now in your Vault, with your other saved passwords." A refused or unanswered
+  question ends it for good, with one notice: "Saved passwords not moved to your Vault" / "Passwords that apps had saved
+  elsewhere on this computer stay where they were, outside your Vault. Apps that used them may ask you to sign in again." An
+  error after a question ends it for good too ("incomplete"), with one notice: "Saved passwords not all moved" / "The move to
+  your Vault stopped part way. Passwords already moved stay in your Vault; the others stay where they were. Apps that used
+  them may ask you to sign in again." A peer that is not the expected program, or an error before any question, leaves
+  everything as it was, says nothing, and the handover runs again at the next session.
   No item, label or value is logged; the helper is not dumpable and its unit allows no core file and no swap. Code quality:
   `just check-tidy` covers the compositor only; the helper is built with `-Wall -Wextra` (no warning), its tests run under
   ASan and UBSan, and a one-off clang-tidy run with the compositor's checks (`clang-analyzer-*`, `bugprone-*`,
@@ -789,7 +811,7 @@ Bridge to shell:
 - `{"type":"prompt","id":"p<N>","kind":"nm","network":{"ssid":"...","security":"wpa"|"wpa3"|"wep"|"enterprise",
   "identity":"..."}}` (step 9c): a NetworkManager request, sent only for a call whose sender is the current owner of
   `org.freedesktop.NetworkManager` on the system bus, so it carries no requester object (the shell draws its own row:
-  "Wi-Fi", "Requested by NetworkManager"); `ssid` the connection's SSID, plain, at most 64 UTF-16 code units, never empty,
+  "Wi-Fi", "Asked by this computer’s network service."); `ssid` the connection's SSID, plain, at most 64 UTF-16 code units, never empty,
   shown only as a quoted field of the sheet's sentence; `security` WPA/WPA2 Personal, WPA3 Personal, WEP or WPA2 Enterprise;
   `identity` the connection's own username for `enterprise`, never empty there (a connection without one is not asked),
   shown read-only (NetworkManager keeps only secrets from an agent's reply), empty otherwise.
@@ -986,7 +1008,7 @@ Rules (fail closed: no answer is ever invented):
   bus> GF_TEST_BUS_DIR=/tmp python3 -I tests/fixtures/fake-networkmanager.py --log /tmp/nm.log --commands /tmp/nm.cmd`), the
   bridge started with the same `DBUS_SYSTEM_BUS_ADDRESS`; once `/tmp/nm.log` says `#register`, `echo 'get w1
   802-11-wireless-security 0x1 ssid=Café' >/tmp/nm.cmd`: `just shot wifi-sheet` (the Wi-Fi glyph, the sentence with the SSID,
-  "Requested by NetworkManager", held), click past the guard, type a password, tick Show password (`just shot
+  "Asked by this computer’s network service.", held), click past the guard, type a password, tick Show password (`just shot
   wifi-sheet-shown`), Return (`/tmp/nm.log` gets the psk); then `.dev/build/grassfield-askpass udiskie /dev/sdz1 >/tmp/disk.out`
   on the nested session's bus: `just shot disk-sheet` (the drive glyph, "Disks asks for a password", the helper's text framed
   as another program's). Visual NOT verified in step 9c; a real NetworkManager, a real udiskie with a LUKS image and the
@@ -1022,7 +1044,7 @@ Rules (fail closed: no answer is ever invented):
   `tests/visual/ipc.sh secrets state` says `ready owned`, build KIO's client (the `g++` line of `tests/security/kio_passwd.sh`)
   and run it on that bus (`env DBUS_SESSION_BUS_ADDRESS=$(cat .dev/bus.address) .dev/build/kio-passwd-client`), typing
   `query sftp://files.example/home - - keep skipcache`: `just shot server-sheet` (the globe glyph, "Enter your name and
-  password for the server “files.example”.", "Requested by KIO for an app", Remember, held), click past the guard, type a
+  password for the server “files.example”.", "Asked by the file service for an app.", Remember, held), click past the guard, type a
   name and a password, `just shot server-sheet-typed`, Connect (the client prints them); then the same query with
   `Login_failed` as its third field: `just shot server-sheet-retry` (the retry line); with a keyring without a password as
   the nested bus's Secret Service (gnome-keyring started on that bus in a scratch home holding Omarchy's plain-text
@@ -1157,6 +1179,14 @@ apply to every app.
   (decision 2b-9); it answers x-d-p-gtk's `SettingChanged` (by its bus name) for a key it owns and a value other than its own
   with its own value (decision 2b-13). A dev run refuses any bus but a private test bus. Budget: ≤ 4 MB private and ≤ 20 MB
   resident memory, no CPU while nothing changes but a clock check a minute under `auto` (decision 2b-11).
+- AP1c (UI audit of 2026-12-09, sections 9 and 10.5) it also serves `org.gnome.desktop.wm.preferences` `button-layout` from
+  `windows.controlsSide` (`close,minimize,maximize:` on the left, the default; `:close,minimize,maximize` on the right: the
+  capsule's own order on either side, R-4.1.5, R-4.1.6; any other value keeps the left) for GTK 3, GTK 4, libadwaita and the
+  browsers through GTK, and `org.gnome.desktop.interface` `text-scaling-factor` (d) from `accessibility.textSize`, kept within
+  1 to 1.3 (Text Size). It keeps the link of the libadwaita sheet (AP4b) on the accent: `$RUNTIME_DIRECTORY/gtk.css`, its unit's
+  `RuntimeDirectory=grassfield-libadwaita`, a symbolic link to `/usr/share/themes/Grassfield-<accent>/gtk-4.0/libadwaita.css`,
+  made beside it and renamed into place, never over a file that is not a link (`src/libadwaitasheet.h`); without
+  `RUNTIME_DIRECTORY` (a run outside the unit) nothing is written.
 - AP1b its unit has `Restart=on-failure` (`RestartSec=1`; counter-review of PR #13): a crashed backend is back within about a
   second, so live changes resume without waiting for a read. The frontend's proxy is bound to the bus name, not to the process,
   and follows its new owner (xdg-desktop-portal 1.22.1 `src/settings.c:333-339`, `G_DBUS_PROXY_FLAGS_NONE`; GLib 2.90.1
@@ -1181,12 +1211,56 @@ apply to every app.
   Default, or Default-hc) and setting only Grassfield's colours where that stylesheet draws its accent, with the shell's
   colour roles (decision 2b-5): the GTK 4 focus ring opaque (`control.focusOutlineOpacity`, decision 2b-15), hover, pressed
   and border shades as the shell's overlays, the selected tab's indicator at GTK's own width (`gtk.tabIndicatorWidth`); no
-  CSS colour function; the radii stay GTK's (decision 2b-7). MIT, no copy of Adwaita. `gtk-theme` names the matching one.
-  Every theme but `-hc` also lays the warm grounds of ADR-0040 (window `groupFill`, views, lists, menus and popovers
+  CSS colour function. MIT, no copy of Adwaita. `gtk-theme` names the matching one.
+  Every theme but `-hc` also lays the vegetal grounds (window `groupFill`, views, lists, menus and popovers
   `windowBackground`, header bars `titlebar.background*`, text `text`; `tests/ci/gtk_themes.py` checks them and 7:1 for the
-  text); libadwaita apps keep their own.
+  text) and, since the UI audit of 2026-12-09, the widgets from the tokens (decision 2b-7's "radii stay GTK's" is retired):
+  fields `fieldFill` (light; the control fill in dark) at `radius.control`, buttons the control fill with hover and pressed
+  overlays, tabs, menus at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, popovers at
+  `radius.popover`, the header bar's bottom line, and GTK 3's selection of a window that is not active in `inactiveSelection`.
+  Every theme draws the keyboard focus ring `control.focusOutline` wide at `control.focusGap` off the shape (R-8.3).
+- AP4a every theme ships the variant files GTK looks for: GTK 4.24 picks `gtk.css`, `gtk-dark.css`, `gtk-hc.css` or
+  `gtk-hc-dark.css` by the interface's colour scheme and contrast and falls back to its own Default stylesheet when the file is
+  missing; GTK 3 loads `gtk-dark.css` for an app that prefers dark. Each variant file imports the `gtk.css` of the theme of the
+  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast). The title buttons of GTK 3 header bars and
+  GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
+  (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
+  1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
+  pressed disc darkened by `window.capsulePressedShade`. GTK 3's stylesheet holds only properties GTK 3 reads. What draws the
+  title buttons, or a close button, from the icon theme instead (browsers, GTK's close buttons on tabs, bars and dialogs) gets the
+  same three symbols: `window-close-symbolic`, `window-minimize-symbolic`, `window-maximize-symbolic` and
+  `window-restore-symbolic` (the zoom square) in `branding/icons/theme/scalable/actions`, filled outlines of the shared geometry
+  that GTK recolours (`ui/tools/gen-gtk-themes.py --icons`), in the first layer of `grassfield-icons`
+  (`packaging/arch/icons-compose.py`), ahead of every other theme's chevrons or dots (`tests/ci/gtk_themes.py`,
+  `tests/shell/icon_theme.sh`, `tests/shell/icons_compose.sh`).
+- AP4b (owner decision Q-26) the libadwaita sheet: `Grassfield-<accent>/gtk-4.0/libadwaita.css`, one per accent, generated with the
+  themes: libadwaita's named colours for both appearances (`@media (prefers-color-scheme: dark)`: accent and its text colour,
+  4.5:1 or more, the accent as text where it holds 4.5:1 on the grounds, else the text colour; window, view, header bar,
+  sidebars, cards, popovers, dialogs), the radii by role (window `radius.sheet`, controls, cards `radius.group`, popovers, menus
+  and their rows, alerts), selected text in the accent, links blue, the focus ring and the capsule (Increase Contrast: its outline
+  doubled). libadwaita's header bar takes GTK's metrics (46 px of content) so the capsule keeps its height. The session links
+  `$XDG_CONFIG_HOME/gtk-4.0/gtk.css` to `$XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css` (`grassfield-portal-config`, in the
+  Grassfield session only; a `gtk.css` of the user's, file or link, is kept; a link of ours into an older runtime directory is
+  replaced), and the backend points that one at the accent's sheet (AP1c). Outside the session the link dangles and GTK skips it
+  without a word: the Omarchy session is left as it is. Never `GTK_THEME`. GTK reads the user's stylesheet once per process: a
+  running libadwaita app takes a new accent when it restarts; the appearance follows at once.
 - AP5 a change of appearance, accent, contrast or motion in Settings or Quick Settings reaches running GTK 3 (with the
-  variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s.
+  variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s; the
+  side of the window controls and Text Size reach GTK 3, GTK 4, libadwaita and the browsers through GTK the same way.
+- AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
+  tokens for the portal's appearance and accent and followed at each change: window `groupFill`, views `windowBackground`, text,
+  buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
+  the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
+  grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
+  names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
+  themes' names and roles, every text role 4.5:1 on its grounds) in the application property `KDE_COLOR_SCHEME_PATH`, which
+  KColorScheme reads before any file and which keeps KDE's colour scheme manager from applying Breeze. It changes the property
+  with the portal's appearance, accent and contrast, before the new palette reaches the widgets, and names it again at once
+  when KDE's manager empties it (at each change of Qt's colour scheme or contrast): a running KDE app follows live, with no
+  Breeze in between. A scheme the user chose in an app's own menu (their `kdeglobals`, `[UiSettings] ColorScheme`) stays;
+  no file of the user's is read or written; outside the session the plugin is not loaded and KDE apps keep KDE's colours.
+  Schemes not installed: one warning on the app's stderr, KDE's colours.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
@@ -1205,6 +1279,13 @@ apply to every app.
   marks 3:1 except the light yellow accent's (1.86:1 on GTK's window, 1.99:1 under high contrast; the shell's own yellow,
   pinned) (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
+- A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
+  the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
+  PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme
+  manager running, through the real frontend and Settings backend: KColorScheme gives the scheme of the portal's settings,
+  follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
+  and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
+  (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
@@ -1243,14 +1324,43 @@ an instant before Grassfield's (decision 2b-13); GTK and libadwaita apps keep GT
 accent). Code quality: `just check-tidy` covers the compositor only; a one-off clang-tidy run with its checks over the
 backend left only Qt's idiom.
 
-## 7. Print sheet (Print portal; P11; ADR-0035 D-7, owner decision Q6)
+## 7. Print sheet (Print portal; P11; ADR-0035 D-7, owner decisions Q6, Q-32 and Q-35)
 
-### macOS reference behavior
-The print sheet attaches to the document's window: a preview of the pages on the left (page arrows under it), on the right
-Printer, Presets, Copies, Pages (All, From–to, Selection), then Paper Size, Orientation, Scale, Two-Sided and the printer's
-options in collapsible sections; at the bottom "PDF" (a menu: Save as PDF…, Open in Preview) and Cancel / Print (default).
-The last printer used is shown first; Last Used Settings, a preset of the Presets menu shared by every application, brings the
-last print's settings back (ADR-0035 6-18).
+### Grassfield's print sheet (recomposed after the UI audit of 2026-12-09, section 10.4)
+The habit kept: Print… opens a sheet on the document's window, with the document's pages on the left when the application sent
+them, the settings beside them, Return to print and Esc to cancel. The form is Grassfield's own (cahier des charges § 2,
+owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
+- **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
+  window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
+  shadow.
+- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style (Inter
+  15/600, `window.titleSize`); Fraunces is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
+- **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
+  a hairline between rows, the title at the row's leading edge and its control at its trailing edge; `files.printRowHeight`
+  and `files.printRowInset` refer to Settings' rows). No right-aligned label form, no label ending in a colon:
+  - the printer's group (no caption: its one row names it): **Printer** (CUPS's printers, the default first, then
+    **Add a printer…**, which opens Settings > Printers), the shared `Spinner` in the row while the printers are looked for
+    and while the chosen one's options are read; **Same settings as last time**, a switch row shown once something was
+    printed (grassfield-portal's Last Used Settings: the last print's two sides, colour, collation and printer options; on
+    when the sheet opens on them, off for the printer's own defaults). There is no presets menu;
+  - **Copies and pages**: Copies; Pages (All pages, Current page and Selection when the application has them, Some pages);
+    for Some pages, a **Page numbers** row under it with the field ("1-3, 5"), Print dimmed until the numbers read;
+  - **Layout**: Orientation (Portrait, Landscape) and Scale (not for a document sent first: it is laid out already), **Both
+    sides** (Off, Flip on the long edge, Flip on the short edge) and **Colour** (Colour, Black and white) when the printer has
+    them;
+  - **Paper**: Paper size, then the printer's own **Paper source**, **Paper type** and **Quality** when it reports them;
+  - **Output**: the printer's own **Output tray** and **Finishing**, when it reports them (the group is hidden otherwise).
+  No disclosure sections: a printer's options are rows like the others.
+- **Footer** (a hairline over `panel.sheetFooterHeight`): **Open in Viewer** at the leading edge; **Save as PDF…**, Cancel and
+  Print (the default) at the trailing edge. All plain buttons; there is no "PDF" pull-down. The settings column grows when
+  the footer's buttons need it (French, R-8.5).
+- **Preview** (a document sent first only): the page on the left in `files.printPreviewWidth`, the shared `StateMessage` with
+  its `Spinner` ("Preparing preview…") until a page is drawn, "No preview" when it cannot be; under it the page arrows, the
+  toolbar's back and forward chevrons in one `ToolbarGroup`, and "n of N". Page Up and Page Down turn the pages too.
+- **Short screens.** The sheet never grows past its screen less `files.printScreenRoom` (1366 × 768 included): the title and
+  the groups scroll above the footer, and the control that takes the keyboard is scrolled into view.
+- **Words** (`docs/design-system.md` section 13, sentence case): "No printers available", "Printers aren’t responding",
+  "Looking for printers…", "Preparing preview…", "No preview".
 
 ### Functional requirements
 - PR1 `PreparePrint`: the sheet without preview (the document is not sent yet), every option the destination reports through
@@ -1263,13 +1373,17 @@ last print's settings back (ADR-0035 6-18).
 - PR4 no printer: the sheet says "No printers available" with "Add Printer…" (opens Settings > Printers).
 - PR5 never blocks: CUPS calls run off the UI thread with deadlines (a dead network printer never freezes the sheet); the UI
   falls back to forwarding the call to x-d-p-gtk as D-4.
+- PR6 Grassfield's own apps print (owner decision Q-32, ADR-0072): File > Print… (Super+P) in the Viewer and in Memos makes the
+  document a PDF and sends it to the session's Print portal without a token, so the sheet above opens with its preview
+  (`apps/printdocument.h`; `docs/specs/preview.md`, `docs/specs/memos.md`).
 
 ### Acceptance criteria
 - A-PR1 (L0) a fake CUPS (a scratch `cupsd` with a file-backed queue, or a mocked libcups seam) gets the job with the chosen
   options; option mapping tested in both directions with GTK's key names.
 - A-PR2 (L1) evince with `GTK_USE_PORTAL=1` in a nested session prints a test page to a file-backed queue through the
   Grassfield sheet (screenshot).
-- A-PR3 F1 against the reference print sheet captures (both appearances).
+- A-PR3 captures of the recomposed sheet in light and dark, at 1x and 1.25, with French and at 1366 × 768 (Q-35: captures at
+  every change).
 
 ### Built in step 6a (ADR-0035 6-1 to 6-9)
 - PR1 done without Presets and the printer's own options (6b): Printer (the application's last printer, else the default; Add
@@ -1282,13 +1396,13 @@ last print's settings back (ADR-0035 6-18).
 - PR2 with a token done: the job, named after the application, carries the copies, collation, paper, two sides and colour,
   never the pages, scale or orientation GTK already applied (6-4); only a PDF, sent as one, at most 2 GiB; a job the printer
   refuses is response 2. Without a token: x-d-p-gtk's dialog (6b).
-- PR3 done: Save as PDF… (a button, 6-3) opens D-4's Save panel through FileChooser with the application's name for the file;
+- PR3 done: Save as PDF… (a plain button beside Cancel and Print since the recomposition; 6-3) opens D-4's Save panel through FileChooser with the application's name for the file;
   Cancel there brings the sheet back, under the application's id. Only a PDF, at most 2 GiB, is written, only in the folder the
   Save panel's answer named (resolved then), never through a link: the folder opened with `O_NOFOLLOW` all the way from "/", a
   temporary file made there with `O_EXCL | O_NOFOLLOW`, synced and renamed over the name (a link at the name is replaced; a file
   that may not be written stays) (6-3). The application never gets the path (its `output-uri` is `file:///dev/null`).
-- PR4 done: "No Printers Available" (or "Printers Not Responding"), Add Printer… opens Settings > Printers, Print dimmed, Save
-  as PDF kept.
+- PR4 done: "No printers available" (or "Printers aren’t responding"), Add a printer… opens Settings > Printers, Print dimmed,
+  Save as PDF… and Open in Viewer kept.
 - PR5 done: CUPS's calls run on threads of their own with deadlines (listing 3 s and its own 2, a printer's options 8 s and 2,
   a job's connection 10 s and 30 s without progress, from its first request) and libcups' cancel flag; a sheet that cannot show sends the call to
   x-d-p-gtk (RequestHost).
@@ -1299,11 +1413,12 @@ last print's settings back (ADR-0035 6-18).
   `tests/integration/print_cups.sh` (libcups against a scratch cupsd: printers, options, a job with its options kept on it, a
   printer language refused before any job). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9 (the real frontend, the sheet's test answer, the
   job in the scratch scheduler with its copies); evince in a nested session is the integrator's. A-PR3: the integrator's.
-- `tests/unit/tst_printsheet.qml`: the sheet's states, keys, Save as PDF and the late-keyboard hold.
+- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class, the title style, the groups, no right-aligned
+  label, no colon), its states, keys, Save as PDF… and the late-keyboard hold.
 
 ### Built in step 6b (ADR-0035 6-10 to 6-30)
 - PR2 without a token done: Print with no sheet before it (libportal's callers) opens the sheet with the document's preview on
-  the left, one page at a time with "‹ 1 of N ›" and Page Up / Page Down (6-14); Orientation and Scale are not offered (the
+  the left, one page at a time with the page arrows and "1 of N", and Page Up / Page Down (6-14); Orientation and Scale are not offered (the
   document is laid out), Pages is All Pages or a range, which the printer applies (`page-ranges`), and the paper of the
   document's first page is chosen where the printer has it (6-13). The document is kept in an unlinked private file on disk
   (the user's cache folder), within one 2 GiB budget for every document waiting (6-11, 6-21), and its pages are drawn by a
@@ -1315,42 +1430,44 @@ last print's settings back (ADR-0035 6-18).
   them (6-13, 6-28). Print sends the job at once from that file and the sheet goes (6-15); a document that is not a PDF goes to
   x-d-p-gtk as it came, or fails when it came on a pipe, as does one whose sheet does not show in time once part of a pipe was
   read (6-12, 6-24); one the full budget refuses goes to x-d-p-gtk as it came when it is a file (6-28).
-- PR3 done with macOS's "PDF" pull-down (6-16): Save as PDF… (6-3's Save panel and writer) and Open in Preview: a private copy
-  in `$XDG_CACHE_HOME/grassfield/preview` (a name within 255 bytes; the copies older than a day, or beyond 16, removed), written
-  as Save as PDF writes, opened in Preview started as the Dock starts an application (`systemd-run --expand-environment=no`)
-  (6-17, 6-22). In both flows.
-- PR1 done with the Presets (6-18): Default Settings and Last Used Settings (one for every printer, kept in grassfield-portal's
-  state when Print sends a job: two sides, colour, collation and the printer's own options, never the copies, pages, paper,
-  orientation or scale), the sheet opening on Last Used Settings when there are some; and with a printer's own options (6-19):
-  Feed From, Media Type and Quality in "Media & Quality", Output Bin and Finishing in "Printer Options", disclosure sections
-  closed at first, only what the printer reports with two values or more, its defaults first (the user's lpoptions, else the
-  queue's), each value sent as CUPS takes it, only one the printer listed and only when the queue would not apply it by itself
-  (the user's lpoptions value goes; 6-23); the standard finishings named in the UI language.
-- A-PR1 extended: `tst_printlogic.cpp` (options, page ranges, Open in Preview, presets and their JSON, file names within 255
+- PR3 done (6-16; the "PDF" pull-down of step 6b became two plain buttons with the recomposition): Save as PDF… (6-3's Save
+  panel and writer) and Open in Viewer: a private copy in `$XDG_CACHE_HOME/grassfield/preview` (a name within 255 bytes; the
+  copies older than a day, or beyond 16, removed), written as Save as PDF writes, opened in the Viewer started as the Dock
+  starts an application (`systemd-run --expand-environment=no`) (6-17, 6-22). In both flows.
+- PR1 done with Last Used Settings (6-18; shown since the recomposition as the switch row "Same settings as last time"
+  instead of a Presets menu): one for every printer, kept in grassfield-portal's state when Print sends a job (two sides,
+  colour, collation and the printer's own options, never the copies, pages, paper, orientation or scale), the sheet opening on
+  them when there are some; and with a printer's own options (6-19): Paper source, Paper type and Quality as rows of the Paper
+  group, Output tray and Finishing as rows of the Output group (step 6b's "Media & Quality" and "Printer Options" disclosure
+  sections are gone), only what the printer reports with two values or more, its defaults first (the user's lpoptions, else
+  the queue's), each value sent as CUPS takes it, only one the printer listed and only when the queue would not apply it by
+  itself (the user's lpoptions value goes; 6-23); the standard finishings named in the UI language.
+- A-PR1 extended: `tst_printlogic.cpp` (options, page ranges, Open in Viewer, presets and their JSON, file names within 255
   bytes), `tst_print.cpp` (the confinement against the security review's probes, the child's environment and session, the
   private file and its budget, the pages drawn by the child, a document sent first through the D-Bus interface, one that is not
-  a PDF, one on a pipe never sent on truncated, Open in Preview and its copies' bounds, Last Used Settings, a printer's
+  a PDF, one on a pipe never sent on truncated, Open in Viewer and its copies' bounds, Last Used Settings, a printer's
   options), `print_cups.sh` (the scratch scheduler reports the queue's
-  own options with their names and defaults, and keeps them on the job), `tst_printsheet.qml` (the Presets, the sections, the
-  PDF pull-down, the preview and its pages). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9b (Print with
+  own options with their names and defaults, and keeps them on the job), `tst_printsheet.qml` (Same settings as last time, the
+  printer's options in the Paper and Output groups, Save as PDF… and Open in Viewer, the preview and its pages). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9b (Print with
   no token through the real frontend: the sheet, the backend's child counting the pages, the job in the scratch scheduler with
   the document as sent). Evince or a libportal application in a nested session, and A-PR3, are the integrator's.
 
 ### Known limitations
 Only portal clients get it (Chromium's and Firefox's own previews, LibreOffice, Electron and Qt apps keep their dialogs); no
 preview when the app asks for settings before it renders (the portal sends the document later); printer setup stays in
-Settings. Step 6b: no named presets (Save Current Settings as Preset…), no Layout (pages per sheet) or Paper Handling (page
-order, odd or even pages) sections, and a PPD's vendor options with no IPP name are not shown (the printer's defaults apply);
+Settings. Step 6b: no named presets, no pages per sheet, page order or odd and even pages, and a PPD's vendor options with no IPP name are not shown (the printer's defaults apply);
 a document sent first that is not a PDF gets x-d-p-gtk's dialog; the preview needs Landlock (a kernel from 5.13 with Landlock
-enabled, as Arch's is) and x86_64 or aarch64 (the allow-list is measured on x86_64 only), else it says "No Preview" and the
+enabled, as Arch's is) and x86_64 or aarch64 (the allow-list is measured on x86_64 only), else it says "No preview" and the
 document still prints; the child can still learn a path's metadata (whether a file exists, its size, times and mode; never its
-contents: Landlock does not cover stat); Open in Preview's copies stay in the user's cache folder for up to a day (16 at most), where an
+contents: Landlock does not cover stat); Open in Viewer's copies stay in the user's cache folder for up to a day (16 at most), where an
 application allowed to read that folder can read them; a finishing that is neither standard nor named by CUPS is shown as its
 keyword in English words. When the sheet cannot show and PreparePrint goes to x-d-p-gtk,
 a GTK 3 application asking for n copies gets n × n (GTK renders the n copies its answer names and x-d-p-gtk's job asks for n
 again): upstream's behaviour, relayed unchanged (ADR-0035 6-4). Save as PDF goes to the folder the Save panel's answer named as
 it resolves a moment later: an application that can write in the folder above can swap the chosen folder for a link in that
-moment (6-3). A raw print queue passes a document's bytes to the device as they are (6-4).
+moment (6-3). A raw print queue passes a document's bytes to the device as they are (6-4). The recomposed sheet's Mist and
+its blur behind the window are not verified in a nested session yet (the compositor blurs a translucent client window by its
+global `decoration.blur`; a session that turns it off shows the Mist's tint without blur).
 
 ## 8. Bluetooth pairing (BlueZ Agent1; inventory O7; ADR-0035 D-11, owner decision Q9; built in step 10, decisions 10-1 to 10-16)
 A security module (the secret sheets fed by grassfield-prompter, "BlueZ pairing" in the amended rule, owner decision Q12): R12
@@ -1374,8 +1491,9 @@ nothing is accepted silently.
   (10-1): with no agent at all (the shell not connected) bluetoothd makes the adapter non-bondable and refuses every step that
   needs an agent; nothing is accepted silently, so `bt-agent` is not kept as a fallback (it would accept incoming pairings
   without asking exactly then).
-- BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet, macOS's connection request: the device's
-  glyph, "Connection Request from “Name”", "Bluetooth device <address>", then Grassfield's sentence:
+- BT2 (10-4 to 10-7, 10-10, 10-11) each Agent1 method is one form of the secret sheet: the device's glyph, "The Bluetooth
+  device “Name” asks to connect" (the UI audit of 2026-12-09, section 10.5; "Connection Request from “Name”" before), "Device
+  address: <address>" (kept on the sheet: a device names itself, its address tells two apart), then Grassfield's sentence:
   - `RequestPinCode`: "Enter the device's PIN code.", a PIN field (1 to 16 letters and digits), Cancel / Connect;
   - `RequestPasskey`: "Enter the code shown on the device.", a code field (6 digits), Cancel / Connect;
   - `DisplayPinCode`, `DisplayPasskey`: "Type this code on the device, then press Return on it.", the code large, for a
@@ -1426,8 +1544,8 @@ nothing is accepted silently.
   DBUS_SYSTEM_BUS_ADDRESS=<that bus> GF_TEST_BUS_DIR=/tmp python3 -I tests/fixtures/fake-bluez.py --log /tmp/bz.log --commands
   /tmp/bz.cmd`), the bridge started with the same `DBUS_SYSTEM_BUS_ADDRESS`, the dev shell restarted on its socket; once
   `/tmp/bz.log` says `#default`, `echo 'device AA_BB_CC_DD_EE_01 alias=Desk-Keyboard icon=input-keyboard' >/tmp/bz.cmd`, then
-  `echo 'confirm c1 AA_BB_CC_DD_EE_01 42' >/tmp/bz.cmd`: `just shot pairing-confirm` (the keyboard glyph, "Connection Request
-  from “Desk-Keyboard”", the address, 000042, held), click past the guard, Connect (`/tmp/bz.log` gets `c1 ok`); `echo
+  `echo 'confirm c1 AA_BB_CC_DD_EE_01 42' >/tmp/bz.cmd`: `just shot pairing-confirm` (the keyboard glyph, "The Bluetooth device
+  “Desk-Keyboard” asks to connect", the address, 000042, held), click past the guard, Connect (`/tmp/bz.log` gets `c1 ok`); `echo
   'passkey c2 AA_BB_CC_DD_EE_01' >/tmp/bz.cmd`: `just shot pairing-passkey`, type six digits, Return (`c2 ok <number>`); `echo
   'display-passkey AA_BB_CC_DD_EE_01 123456 0' >/tmp/bz.cmd` then the same line with 1, 2 and 3 typed: `just shot
   pairing-display` (Cancel alone, "Digits typed on the device: 3 of 6"; the keyboard stays where it was), `echo 'paired
@@ -1537,15 +1655,11 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
 
 ## 10. Screenshots and screen recording (inventory O1, O2, P8; ADR-0035 D-10, owner decision Q4; built in step 8; the toolbar and recording: ADR-0045 OC-1)
 
-### macOS reference behavior
-Shift-Cmd-3 captures the screen, and Shift-Cmd-4 a selection: a drag captures an area, and the window mode captures a window.
-The picture is saved to the Desktop as "Screenshot <date> at <time>.png". Shift-Cmd-5 opens the capture toolbar (macOS 27):
-a floating bar centred near the bottom of the screen, over the Dock, with Close, then Capture Entire Screen, Capture Selected
-Window and Capture Selected Portion, then Record Entire Screen and Record Selected Portion, then Options and the Capture or
-Record button. Options holds Save to (Desktop, Documents, Clipboard, Mail, Messages, Preview, Other Location), Timer (None, 5
-Seconds, 10 Seconds), Microphone (recordings: None and the inputs) and Show Mouse Pointer, and the toolbar remembers them. Esc
-closes it, Return captures. A recording shows a stop button in the menu bar until Control-Command-Esc or that button stops
-it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no system audio.
+### Habit kept (cahier des charges R-0.4)
+Shift-Super-3 captures the screen and Shift-Super-4 an area or a window; Shift-Super-5 opens a capture toolbar near the bottom
+of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, Return captures. A
+recording shows a stop item in the menu bar until it is stopped. The forms and the words are Grassfield's (SC7, SC9; UI audit
+of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 
 ### Functional requirements
 - SC1 Shift-Cmd-3 captures every display, one picture each, as macOS does (8-4). Shift-Cmd-4 and Print capture a
@@ -1555,9 +1669,9 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   - A click captures the window drawn on top under the pointer (on a workspace with a fullscreen or zoomed window, that
     window or one pinned over it), or the display under it when no window is there (the Desktop, the menu bar, the Dock).
   - Esc, or a second press while the crosshair shows, cancels without saving; only this helper's crosshair is cancelled.
-- SC2 Each file is saved where Save to says (SC11; by default the Screenshots folder in the Pictures folder, not the Desktop:
+- SC2 Each file is saved where Destination says (SC11; by default the Screenshots folder in the Pictures folder, not the Desktop:
   owner 2026-11-07) as macOS names it, translated (the next display's " (2)"), and never overwrites a file; the folder never
-  shows a picture being written. The keys follow the toolbar's Save to (`capture.location`). The user's folders are
+  shows a picture being written. The keys follow the toolbar's Destination (`capture.location`). The user's folders are
   xdg-user-dir's, never the home folder.
 - SC3 The focused display's picture, or the selection, is copied to the clipboard as PNG.
 - SC4 A notice shows the picture, as the shell's ordinary banner (then in the Notification Center). A click or its "Open in
@@ -1574,20 +1688,33 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Overview, Apps, Search and the app switcher (ExclusiveSurfaces) and an open menu; the key focus returns to the window that
   had it when it closes. It never opens while the session is locked (`SessionState.refuses("capture")`) and closes when the
   session locks.
-- SC7 Layout (macOS 27): a floating bar of Highland Mist (the panel class, ADR-0068 lot 4; `capture.toolbarHeight` 48 with round ends,
-  `capture.toolbarPadding` 8 inside), centred `capture.toolbarBottomGap` above the Dock's band (or the display's bottom edge):
-  Close (`xmark-circle-fill`: a grey filled disc, the secondary text colour, with the cross knocked out) | Capture Entire
-  Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected Portion | Options and its
-  chevron, then the action, Capture or Record (the shared `Button`, primary capsule, as tall as the bar's other controls,
-  `capture.toolbarButtonHeight` 32). The mode buttons are the shared `ToolButton` (capsules
-  `capture.toolbarButtonWidth` x `capture.toolbarButtonHeight`, own glyphs `capture-screen`, `capture-window`,
-  `capture-selection`, `record-screen`, `record-selection`), one checked at a time with the neutral selection on glass; each
-  names itself in a tooltip; groups are split by the toolbar hairline (`toolbar.dividerHeight`, the menus' separator colour).
-  Hover, pressed and disabled are the shared controls'; Increase Contrast outlines them and frosts the glass; Reduce
-  Transparency makes it opaque; the bar does not move (Reduce Motion has nothing to change).
+- SC7 Layout, Grassfield's own bar (UI audit of 2026-12-09, 5.8: the former bar repeated another system's layout and labels word
+  for word; owner decision Q-35; R-0.4): a floating plate of Highland Mist (the panel class, `docs/design-system.md` § 4.3) with
+  the floating corner (`capture.toolbarRadius`, ref `radius.panel` 18: not a capsule), `capture.toolbarHeight` 50 (a toolbar
+  group with `capture.toolbarPadding` = `spacing.md` above and below and at the ends), centred `capture.toolbarBottomGap`
+  (`spacing.xl`) above the Dock's band (or the display's bottom edge). It is built of the toolbar's one grammar
+  (`docs/design-system.md` § 12.9: `ToolbarGroup`, groups `capture.toolbarGroupGap` = `spacing.md` apart), named "Capture"
+  for a screen reader (Q-25):
+  - **Close**: a single-button group with the one close symbol (`CloseGlyph` through `ToolButton`'s `close-glyph`, R-4.9.2);
+  - **what is made**: a group of two radio buttons, "Picture" and "Video" (captions), shown only with the recorder (SC17);
+    Video is disabled while a recording runs;
+  - **of what**: a group of four radio buttons with their glyphs, named for a screen reader and in their tooltips: "Whole
+    Screen" (`capture-screen`), "One Window" (`capture-window`), "An Area" (`capture-selection`), "Text in an Area"
+    (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
+    the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
+    and both video areas while a recording runs;
+  - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
+    is open;
+  - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).
+  The kind and the area are one mode (`CaptureModel.modeFor`, `kindOf`, `areaOf`, `areasFor`): Picture with the four areas
+  are the modes `screen`, `window`, `selection`, `text`; Video with Whole Screen and An Area are `recordScreen` and
+  `recordSelection`. Changing the kind keeps the area where the new kind offers it, else takes An Area. A selected button
+  shows its group's plate; hover, pressed and disabled are the shared controls'; Increase Contrast outlines them and raises
+  the Mist; Reduce Transparency makes it opaque; the bar does not move (Reduce Motion has nothing to change).
 - SC8 Keys: Esc closes (an open Options menu first), Return and Enter run the action, Left and Right choose the previous or
-  next mode. A click on a mode chooses it; the mode is kept (`capture.mode`) and the toolbar opens in it next time.
-- SC8a The modes act on the toolbar's own surface, as macOS 27's do (the design review of OC-1, H1; `CaptureToolbar.qml`, the
+  next mode, in the bar's order (a picture of each area, then a video of each). A click on a kind or an area chooses the mode
+  they make; the mode is kept (`capture.mode`) and the toolbar opens in it next time.
+- SC8a The modes act on the toolbar's own surface (the design review of OC-1, H1; `CaptureToolbar.qml`, the
   pure decisions in `CaptureModel.js`):
   - Capture and Record Selected Portion: as soon as the mode is chosen a frame shows on the toolbar's display, the rest of the
     display dimmed (`capture.frameVeil` around it, black at 45 percent: the helper's crosshair keeps `capture.veil`, `capture.border` and `capture.borderWidth` on it), with eight handles (discs of
@@ -1595,7 +1722,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
     (past the opposite edge it turns over), inside it moves it, outside it draws a new one; it stays on the display and at
     least `capture.frameMinSize` each way. While dragging, the size readout (W × H of the picture, in pixels: the logical size
     at the output's real scale: Hyprland's monitor scale, 1.25 gives 1145 × 630 for a 916 × 504 frame, never the layer
-    surface's integer ratio) shows beside the pointer on a small glass plate (`capture.readout*`). The pointer is a crosshair
+    surface's integer ratio) shows beside the pointer on a small Mist plate (`capture.readout*`). The pointer is a crosshair
     outside the frame, a move pointer inside, a resize pointer on a handle. The frame opens on the display's last one
     (`capture.lastSelection`, per display name, brought back on the display), else a centred frame half the display each way (from the screen's own logical size: the toolbar's window is 0x0, then 100x100, while it maps).
     Capture, Record and Return act on its geometry.
@@ -1612,20 +1739,22 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
     display clicked as `--output NAME`; the helper refuses (exit 2, nothing captured) a geometry that is not wholly on one
     enabled display or has no size. Its crosshair stays only as the fallback when the surface has no geometry to give.
 - SC9 Options (the shared `PopupMenu` with section headers and check marks, opened above the button, inside the toolbar's
-  surface): Save to (Screenshots, Desktop, Documents, Clipboard, Preview; a recording mode lists Videos, Desktop, Documents and
-  Preview: Screenshots and Videos are one choice, the default place, named after its folder), Timer (None, 3 Seconds, 5
-  Seconds, 10 Seconds), Microphone in a recording mode (None, and the default input by its name), then Options: Show Floating
-  Thumbnail, Remember Last Selection (the frame modes), Show Mouse Pointer, Hide Desktop Icons, Do Not Disturb (a recording mode)
-  and, in Capture Selected Portion, the action Capture Previous Area (ADR-0066 A8; unavailable while Remember Last Selection is
-  off). Capture Text has Options only (its text goes to the clipboard: no Save to, Timer or pointer). A choice is saved at once
+  surface), in Grassfield's words (UI audit 5.8: the former rows were another system's, word for word): Destination
+  (Screenshots, Desktop, Documents, Clipboard, Viewer; a video lists Videos, Desktop, Documents and Viewer: Screenshots and
+  Videos are one choice, the default place, named after its folder), Delay (None, 3 Seconds, 5 Seconds, 10 Seconds),
+  Microphone for a video (None, and the default input by its name), then Options: Show a Thumbnail Afterwards, Keep the Last
+  Area (the area modes), Include the Pointer, Hide Icons on the Desktop, Calm While Recording (a video) and, for a picture of
+  an area, the action Capture the Last Area Again (ADR-0066 A8; unavailable while Keep the Last Area is off). French: Destination,
+  Délai, Microphone, Options; « Afficher une vignette ensuite », « Garder la dernière zone », « Inclure le pointeur »,
+  « Masquer les icônes du bureau », « Calme pendant l’enregistrement », « Capturer à nouveau la dernière zone ». Capture Text has Options only (its text goes to the clipboard: no Destination, Delay or pointer). A choice is saved at once
   (`capture.location`, `capture.timer`, `capture.microphone`, `capture.showPointer`, `capture.showThumbnail`,
-  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordDnd`). Hide Desktop Icons hides the desktop icons while
-  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Do Not Disturb
-  silences notification banners while it runs, as macOS does while the screen is shared: a runtime fact only (the notification
-  service's silence is the user's own Do Not Disturb, as saved, or a recording with `capture.recordDnd` on). Nothing is saved and
-  `notifications.dnd` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
-  overwritten. The notifications are held as under Do Not Disturb (kept in the Notification Center, critical ones still shown); the
-  menu bar's and the Control Center's Do Not Disturb indicators follow the user's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Desktop Icons
+  `capture.rememberSelection`, `capture.hideDesktopIcons`, `capture.recordCalm`). Hide Icons on the Desktop hides the desktop icons while
+  the toolbar is open, for 2 s after it started the helper and while the helper's phase is not idle. Under a recording, the option Calm While Recording
+  silences notification banners while it runs, while the screen is being filmed: a runtime fact only (the notification
+  service's silence is the person's own Calm, as saved, or a recording with `capture.recordCalm` on, `CaptureFile.recordingCalm`; no allowed app breaks it). Nothing is saved and
+  `calm.on` is never written, so a crash, a restart or a log out cannot leave anything on, and the user's own choice is never
+  overwritten. The notifications are held as under Calm (kept in the Feed, critical ones still shown); the
+  menu bar's and Quick Settings' Calm indicators follow the person's own setting only. A shot started by a key (Shift-Super-3 or 4) with Hide Icons on the Desktop
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
 - SC10 The action hides the toolbar first, then (once its surface has given the keyboard back and gone,
@@ -1635,7 +1764,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   clicked, else the toolbar's> | record selection --geometry <the frame>` with `--mic` too. Without a geometry the window mode
   is the helper's crosshair over the windows only (slurp -r). In a real session the helper runs in its own
   scope (uwsm-app, as the Dock starts apps), never in the shell's unit (its CPU and memory limits, its restarts).
-- SC11 Save to (`capture.location`; owner 2026-11-07: screenshots no longer land on the Desktop by default): Screenshots, the
+- SC11 Destination (`capture.location`; owner 2026-11-07: screenshots no longer land on the Desktop by default): Screenshots, the
   default (a folder of that name in xdg-user-dir's Pictures, named in the session's language when it is made, « Captures
   d’écran » in French, on first use; a folder already there under any of its names, English or a translation, is used as it
   is, so that changing the session's language never starts a second folder; something else of that name, a
@@ -1647,7 +1776,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   its Desktop moves to the Screenshots folder, because every file the shell created held that old default and it cannot be
   told from a choice (`shell/store/CaptureLocation.js`, `grassfield-capture` stored_location). A file the shell reads as its
   defaults (a key twice in one object, an integer beyond 2^53, an integer-like key: `JsonSafety.js`) reads as the defaults in
-  the helper too (`settings_group`), so the keys and the toolbar never disagree on Save to.
+  the helper too (`settings_group`), so the keys and the toolbar never disagree on Destination.
 - SC12 Timer: after the choice (the window clicked, the area dragged), the helper counts down; the shell shows the seconds
   left on a plate of Mist (`capture.countdownSize`, the panel class of the OSD, ADR-0068 lot 4, `grassfield-capture-countdown`, no keyboard, clicks pass
   through) centred on what will be captured, and drops it when the time is up; the picture or the recording waits half a
@@ -1658,13 +1787,13 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
 - SC13 Record Entire Screen records the display clicked, else the toolbar's display; Record Selected Portion the toolbar's
   frame (a frame that is a whole display is recorded as that display, an area as `WxH+X+Y`), with gpu-screen-recorder and the
   backend arguments of Omarchy's `omarchy-capture-screenrecording` (pinned): `-w <display> -s <its size, 4K at most>` or
-  `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Show Mouse Pointer), and the
+  `-w WxH+X+Y`, `-k auto -f 60 -fm cfr -fallback-cpu-encoding yes`, `-cursor yes|no` (Include the Pointer), and the
   microphone as `-a default_input -ac aac` when chosen. The desktop's sound is never recorded (macOS).
 - SC14 The movie is written to a hidden file of the helper's in the destination (by default the Videos folder, xdg-user-dir's
   VIDEOS; the Desktop, Documents; the clipboard is not offered and means the Videos folder) and then takes the name "Screen
   Recording <date> at <time>.mp4" (the start time, « Enregistrement de l’écran … à … » in French), never replacing a file; a
   notice "Screen Recording", "Saved to Videos." (the folder by its name; "Saved to the Desktop.", "Saved to Documents.") with
-  "Open" follows, whose click plays it in Preview; with Save to Preview it opens in Preview at once. A
+  "Open" follows, whose click plays it in Preview; with Destination Viewer it opens in Preview at once. A
   recorder that writes nothing leaves no file and a notice says the recording could not be saved.
 - SC15 While it records, the menu bar shows a stop item at the left of the system items (`record-stop` and the elapsed time,
   m:ss, then h:mm:ss; never hidden when the bar is crowded, as a privacy indicator); a click stops the recording, and so does
@@ -1709,7 +1838,7 @@ it; it is saved as "Screen Recording <date> at <time>.mov". macOS records no sys
   Desktop and in the clipboard; the notice and Preview.
 - A-SC4 (L0) `tests/shell/capture.sh` (`capture.d/options.py`, ADR-0045 OC-1): the toolbar's argv only (anything else is the
   usage, nothing run); the window mode (slurp -r over the windows only; a click outside every window, Esc); the pointer;
-  Save to Screenshots, Documents (and xdg-user-dir answering the home folder), Clipboard (no file, no notice), Preview
+  Destination Screenshots, Documents (and xdg-user-dir answering the home folder), Clipboard (no file, no notice), Preview
   (opened at once, kept in the Screenshots folder); a recording's default place (the Videos folder), the clipboard meaning it;
   (`capture.d/check.py`) the keys following `capture.location`, the Screenshots folder made in Pictures, its French name, an
   English one kept, a file or a link in its place, the older `capture.saveTo`;
@@ -1760,17 +1889,17 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
   when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
   pointer (none in Grassfield's cursor theme): the arrow shows.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
-- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Save to (Other
+- No floating thumbnail after a capture (the notice stands for it); no Mail, Messages or Other Location in Destination (Other
   Location needs a folder chooser the shell does not have: the portal's FileChooser answers on D-Bus asynchronously, and the
   toolbar has no clean way to wait for it; not offered rather than half done); no
-  Remember Last Selection and no Show Floating Thumbnail options; the microphone list holds the default input only.
-- Save to Preview keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
+  Keep the Last Area and no Show a Thumbnail Afterwards options; the microphone list holds the default input only.
+- Destination Viewer keeps the file in the Screenshots folder (Preview cannot save a document); macOS keeps it unsaved in Preview.
 - A stored `capture.saveTo` of Desktop from before 1.0.0-rc7 moves to the Screenshots folder even if it was chosen: it cannot
   be told from the default every file the shell created held. Choosing Desktop again keeps it (`capture.location`).
 - Recordings are MP4 (gpu-screen-recorder's container, as Omarchy's), not MOV; no system audio (as macOS); no mouse clicks
   shown. gpu-screen-recorder's `-cursor` option and its exit on SIGINT are taken from its documented behaviour and Omarchy's
   use, not run in the cloud session that built this (no recorder there): NOT VERIFIED until the owner's session.
-- Show Mouse Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the
+- Include the Pointer off: on a GPU where Hyprland draws the pointer in software, grim's picture holds the pointer all the
   same (Omarchy's screenshot forces hardware cursors around grim; Grassfield's helper changes no compositor setting).
 - Esc does not cancel the countdown (the plate takes no keyboard, so that the window being captured stays the key window);
   Ctrl-Super-Esc does. The countdown is not shown while another recording runs (one state at a time); the timer still runs.

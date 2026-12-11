@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // A folder icon: a TintedIcon (icon appearance mode, unchanged) recoloured with the folder colour, plus an optional
-// symbol or emoji on the body of the folder (macOS 26, Customize Folder). The folder colour is the folder's own
+// symbol or emoji on the body of the folder (Customize Folder). The folder colour is the folder's own
 // (`folderColor`, "" = none) else the global `icons.folderColor`; "theme" keeps the theme's colour and then no layer or
 // effect exists (no extra cost, no change for folders without a colour). The colour step runs after the mode step.
 Item {
@@ -230,6 +230,8 @@ Item {
             Behavior on color {
                 ColorAnimation {
                     duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

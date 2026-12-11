@@ -6,10 +6,10 @@
 Frames come with DIR/NAME.log ("index ms-before ms-after" per frame) and DIR/NAME.events ("down MS" and "up MS": the button
 press and release of the click, same clock). The icon is tracked by its pure colour; the running dot is the white run below it.
 Measured and checked (exit status 1 on failure):
-  press     mean colour of the icon while the button is held is darker than at rest (macOS: the icon darkens slightly)
+  press     mean colour of the icon while the button is held is darker than at rest (the icon darkens slightly)
   start     time from the release (the click) to the first frame with the icon lifted (a frame is 25-50 ms on the reference machine)
-  rise      highest lift as a fraction of the icon height (macOS: about a third)
-  period    time between two lift maxima (macOS: about 0.5 s per bounce)
+  rise      highest lift as a fraction of the icon height (about a third)
+  period    time between two lift maxima (about 0.5 s per bounce)
   dot       the running dot appears after the click, once the window maps, and the icon is at rest again at the end
 """
 import sys

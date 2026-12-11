@@ -47,7 +47,7 @@ enum class Column {
 
 struct TabColumns {
     std::vector<Column> all;      // every column of the tab, the name first, in the default order
-    std::vector<Column> defaults; // the ones shown by default (macOS's; the others are View > Columns' optional ones)
+    std::vector<Column> defaults; // the ones shown by default (the others are View > Columns' optional ones)
     Column sort;                  // AM10: the default sort, descending
 };
 

@@ -7,7 +7,7 @@
 post_install() {
   echo "grassfield: checking the login path (also: /usr/lib/grassfield/grassfield-login-check)"
   /usr/lib/grassfield/grassfield-login-check 2>&1 | sed 's/^/grassfield: /' || true
-  echo "grassfield: restart the computer once: the login manager (greetd on Omarchy 4.6 and later, SDDM before) reads its configuration only when it starts, so until then the login screen still starts your previous session. After that it starts Grassfield; Omarchy stays one command away: grassfield-login set omarchy"
+  echo "grassfield: restart the computer once: the login manager (greetd) reads its configuration only when it starts, so until then the login screen still starts your previous session. After that it starts Grassfield; Omarchy stays one command away: grassfield-login set omarchy"
 }
 
 post_upgrade() {
@@ -52,6 +52,13 @@ post_upgrade() {
       echo "grassfield: $f is still there and applies to every session, Omarchy's included, although Grassfield no longer needs it: delete it (sudo rm $f) unless you want it."
     fi
   done
+  # Owner decision Q-30 (ADR-0071 A-13): SDDM was dropped and this upgrade removed the SDDM theme. The install script of earlier
+  # versions wrote /etc/sddm.conf.d/zz-grassfield-theme.conf, which names it; on a machine whose login manager is still SDDM,
+  # SDDM then draws its built-in theme. Said here, never deleted (the file is not the package's); --uninstall removes it too.
+  f=/etc/sddm.conf.d/zz-grassfield-theme.conf
+  if [ -e "$f" ]; then
+    echo "grassfield: $f names the Grassfield SDDM theme, which is gone: Grassfield's login screen runs on greetd since Omarchy 4.6. Delete it (sudo rm $f) so that SDDM, if it is still your login manager, shows Omarchy's own theme."
+  fi
   # A /etc/pacman.d/grassfield.conf whose primary Server is a previous host of this build is written again for its channel.
   /usr/lib/grassfield/grassfield-channel-scriptlet upgrade || echo "grassfield: the [grassfield] configuration was not migrated (see above)"
 }

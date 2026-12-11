@@ -47,8 +47,16 @@ namespace gf::theme {
     inline constexpr double kTitlePadding    = 8.0; // min gap between the capsule and the title
 
     // ---- Symbols: x (close), - (minimize), a square (zoom), always shown (R-4.1.7) ----
-    inline constexpr double kGlyphSize   = 12.0; // the symbol's box
-    inline constexpr double kGlyphStroke = 1.6;  // its stroke
+    // One optical size for the three (docs/design-system.md, the Capsule component; the UI audit of 2026-12-09, section 8.1): in a
+    // kGlyphSize box the cross spans kCloseSpan, the bar kMinimizeSpan, the square's centre line kZoomSpan with a kZoomRadius corner,
+    // all centred, one kGlyphStroke. The apps' WindowGlyph.qml draws the same.
+    inline constexpr double kGlyphSize    = 10.0; // the symbol's box
+    inline constexpr double kGlyphStroke  = 1.4;  // its stroke
+    inline constexpr double kCloseSpan    = 7.0;
+    inline constexpr double kMinimizeSpan = 8.0;
+    inline constexpr double kZoomSpan     = 7.0;
+    inline constexpr double kZoomRadius   = 1.25;
+    inline constexpr double kPressedShade = 0.12; // black over the disc of a pressed button
     inline constexpr int    kMaxGlyphPx  = 256;  // larger glyph textures are refused (device px)
 
     // ---- Title text ----
@@ -83,6 +91,12 @@ namespace gf::theme {
     static_assert(kTitlePadding == tokens::kWindowTitleGap, "kTitlePadding must equal window.titleGap");
     static_assert(kGlyphSize == tokens::kWindowCapsuleGlyphSize, "kGlyphSize must equal window.capsuleGlyphSize");
     static_assert(kGlyphStroke == tokens::kWindowCapsuleGlyphStroke, "kGlyphStroke must equal window.capsuleGlyphStroke");
+    static_assert(kCloseSpan == tokens::kWindowCapsuleCloseSpan, "kCloseSpan must equal window.capsuleCloseSpan");
+    static_assert(kMinimizeSpan == tokens::kWindowCapsuleMinimizeSpan, "kMinimizeSpan must equal window.capsuleMinimizeSpan");
+    static_assert(kZoomSpan == tokens::kWindowCapsuleZoomSpan, "kZoomSpan must equal window.capsuleZoomSpan");
+    static_assert(kZoomRadius == tokens::kWindowCapsuleZoomRadius, "kZoomRadius must equal window.capsuleZoomRadius");
+    static_assert(kPressedShade == tokens::kWindowCapsulePressedShade, "kPressedShade must equal window.capsulePressedShade");
+    static_assert(kCloseSpan <= kGlyphSize && kMinimizeSpan <= kGlyphSize && kZoomSpan + kGlyphStroke <= kGlyphSize, "the symbols fit their box");
     static_assert(kCapsuleButton + (2 * kCapsulePadding) == kCapsuleHeight, "the buttons fill the capsule's height");
 
     enum class Appearance : uint8_t {
@@ -99,7 +113,7 @@ namespace gf::theme {
         Rgba ink;
         // Window-tiling preview (core/Tiling.hpp, FR48; owner decision D-8): the frame of the place a titlebar drag would
         // tile into, drawn under the dragged window as the blurred material (Hyprland's blur of what is behind it, under
-        // this tint, as macOS's frosted pane), and its edge.
+        // this tint), and its edge.
         Rgba previewTint;
         Rgba previewRim;
         // The hairline under the bar (ADR-0039 Q8, step 21): the apps' toolbar rule, the bar itself the window's own colour.

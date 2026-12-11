@@ -6,7 +6,7 @@
 # The same statistics as the frame-callback probe (tests/visual/overview-frames.sh): tests/visual/frame-stats.py, per
 # scenario and overall, the share of frames within 1.2 refresh periods (a dropped frame shows as two periods), PASS at 95 %.
 #   overview-open, overview-close   the Overview (Mission Control) opened and closed through the shell's IPC
-#   launchpad-open                  the Apps panel (Launchpad) opened (then closed, not measured)
+#   apps-open                       the Apps panel opened (then closed, not measured)
 #   dock-hover              the pointer glides along the Dock's icons and back twice (the horizon line form: the veil
 #                                   rises behind each icon and the blur follows it; auto-hide off), from the first tile's centre to the last one's (`qs ipc call dock centre`). Not the
 #                                   middle of the Dock's layer: it spans the output's width and, above the shelf, the room for
@@ -29,13 +29,13 @@
 #                                   what Hyprland's own live resize costs here; information, the shared edge's reference.
 #                                   PERF_DRAG=1: one `perf record -g` of Hyprland's main thread during the first glide of
 #                                   each (shared-edge.perf.txt, edge-baseline.perf.txt; needs perf)
-# The Dock and the Launchpad in the same run tell the nested output's own pacing apart from the cost of an animation.
-# The window measured is the animation itself (ADR-0006 amendment, integrator decision 2026-10-24 under D-5, the macOS
-# model: a static screen owes no frames, so sparse frames once the animation is over are not misses): from the first frame
+# The Dock and the Apps panel in the same run tell the nested output's own pacing apart from the cost of an animation.
+# The window measured is the animation itself (ADR-0006 amendment, integrator decision 2026-10-24 under D-5:
+# a static screen owes no frames, so sparse frames once the animation is over are not misses): from the first frame
 # presented after the request (the request's own latency, the qs ipc process and the shell's reaction, is printed, not
 # measured) to that frame + the animation's token duration + one refresh period (tests/visual/animation-windows.py), or to
 # the plugin's end mark of the Overview's phase when later (its windows start moving once the chrome holds the keyboard).
-# Durations: Overview motion.slow (shell/overview/Overview.qml), Launchpad motion.normal (shell/launchpad/AppsWindow.qml),
+# Durations: Overview motion.slow (shell/overview/Overview.qml), the Apps panel motion.normal (shell/apps/AppsWindow.qml),
 # the Dock hover sweep the glide as timed here + motion.fast (the Dock's settle). The interval that spans a request is left
 # out. The tail, from the animation's end to WINDOW_MS after the request, is reported as information (its frames and its
 # longest interval), never a verdict, so a late stall stays visible; frame-attribution.py attributes both.
@@ -163,7 +163,7 @@ for ((c = 1; c <= cycles; c++)); do
   vs_ipc overview close >/dev/null
   sleep 1.6
   collect
-  event launchpad-open
+  event apps-open
   vs_ipc apps open >/dev/null
   sleep 1.6
   vs_ipc apps close >/dev/null
@@ -270,10 +270,10 @@ drop_spanning "$out/frames.all" "$out/events.txt" >"$out/frames.txt"
 echo "profile $profile, $cycles cycles, $(wc -l <"$out/frames.txt") frames ($(($(wc -l <"$out/frames.all") - $(wc -l <"$out/frames.txt"))) intervals spanning a request left out), refresh $hz Hz, tail to $window ms"
 # Each request's animation window (and its tail).
 python3 -I "$VS_HERE/animation-windows.py" "$out/frames.all" "$out/events.txt" "$out/marks.all" "$hz" \
-  "overview=$slow_ms,launchpad=$normal_ms,dock-hover=$((1200 + fast_ms)),shared-edge=$((900 + fast_ms)),edge-baseline=$((900 + fast_ms))" \
+  "overview=$slow_ms,apps=$normal_ms,dock-hover=$((1200 + fast_ms)),shared-edge=$((900 + fast_ms)),edge-baseline=$((900 + fast_ms))" \
   "$window" "$out/events.anim" | tee "$out/windows.txt"
 # The shared edge's drag is judged on its own cost and against Hyprland's own resize (ADR-0036 D34 as amended by the
-# integrator: the windows show each app's buffer at its own pace, macOS's live resize); its share on time and the
+# integrator: the windows show each app's buffer at its own pace, a live resize); its share on time and the
 # baseline's are information.
 python3 -I "$VS_HERE/frame-stats.py" "$out/frames.txt" "$out/events.anim" "$hz" --info=shared-edge --info=edge-baseline | tee "$out/stats.txt"
 rc=${PIPESTATUS[0]}

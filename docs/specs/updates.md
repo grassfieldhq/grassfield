@@ -110,16 +110,19 @@ When it runs (shell)
   checker itself and keeps the result in memory.
 
 Actions (never in a dev session)
-- U11. Without the step 3 runner (U24: a build before it, or no pkexec), "Update Now" runs exactly
-  `omarchy-launch-floating-terminal-with-presentation omarchy-update`, in Omarchy's floating terminal; with it, "Update in
-  Terminal…" (U28) runs the same command. Omarchy asks "Continue with update?" there; the user can cancel. While the update lock is held the button is
-  disabled and the pane says the update runs in the terminal. The pane checks again when the lock is released: 5 s after the
-  launch it asks for a check, which finds the lock held and waits for it (U4). While `blocking` (U22) the button is disabled
-  with a sentence, since every Omarchy update fails then.
-- U12. "Beta Updates" (Off / Grassfield Beta) runs `grassfield-channel-set beta` or `grassfield-channel-set stable` as a child
-  process of Settings, with no terminal. The polkit dialog asks for the administrator's password; the row says "Waiting for
-  permission…" meanwhile, up to 120 s. A refusal or a cancel shows one line ("Beta updates were not changed: not allowed"),
-  and nothing is retried. The shown value is read from `/etc/pacman.d/grassfield.conf` (watched), never stored per user; the
+- U11. "Update in Terminal…" (U28, U46: only from the pane's terminal note, chosen by the person) runs exactly
+  `omarchy-launch-floating-terminal-with-presentation omarchy-update`, in Omarchy's floating terminal. Update Now never runs it
+  (owner decision Q-40, U44): without the step 3 runner (U24: a build before it, or no pkexec) there is no Update Now, and the
+  terminal note says why and offers Update in Terminal…. Omarchy asks "Continue with update?" there; the user can cancel.
+  While the update lock is held the button is gone and the status says the update runs in the terminal. The pane checks again
+  when the lock is released: 5 s after the launch it asks for a check, which finds the lock held and waits for it (U4). While
+  `blocking` (U22) neither is offered, since every Omarchy update fails then.
+- U12. "Beta versions of Grassfield" (a switch row, Q-40) runs `grassfield-channel-set beta` or `grassfield-channel-set stable`
+  as a child process of Settings, with no terminal. The polkit dialog asks for the administrator's password; the row says
+  "Waiting for permission…" meanwhile, up to 120 s. A refusal or a cancel shows one written line under the group, the
+  Backend's translated reason after it ("Beta updates were not changed: not allowed: the system refused the request"; the
+  sentence alone when the Backend gave no reason), with Show Details for the tool's own words (`SystemService.details`, never
+  on the pane: UI audit 2026-12-09, section 10.5), and nothing is retried. The shown value is read from `/etc/pacman.d/grassfield.conf` (watched), never stored per user; the
   switch shows the old value until the file changes. Switching installs nothing (O2); the pane then checks.
 - U13. "Set Up…" (`not-set-up`) runs `grassfield-channel-set stable`; "Repair…" (`repair`, `custom`) runs
   `grassfield-channel-set repair` (in `custom` it rewrites the file, U15); "Turn Off Grassfield Updates…" (`blocking`, and in the Beta Updates info sheet) runs
@@ -192,16 +195,25 @@ Badge, menu, notification (step 2)
   (`software-update.json` keeps the announced versions): title "Grassfield 1.0.1 is available" (fr « Grassfield 1.0.1 est
   disponible »), a click opens Settings > General > Software Update. No banner for a check the user started.
 
-Pane (step 2)
-- U21. Layout per the macOS 27 panes (tokens only, light and dark, keyboard, `qsTr` en and fr). First group:
-  - "Automatic Updates": value "Check for updates" or "Off"; an info sheet with the one switch Grassfield can honour, and a
-    sentence saying that downloading and installing stay manual;
-  - "Beta Updates": value "Off" or "Grassfield Beta"; an info sheet with the menu and a sentence on leaving the beta
-    (U12, Known limitations).
-  Status area: the U2 states; "Grassfield X.Y.Z" with "More Info…" (the notes, U6), "Omarchy X.Y.Z" (the text "Omarchy's
-  release notes are on its project page", no link opened by Grassfield), "N other updates", "Update Now"; the installed
-  version and the time of the last check when up to date. With Grassfield updates off (`not-set-up`), Omarchy's release and
-  the other updates are listed with "Update Now" under "Set Up…", and the badge counts Omarchy's release.
+Pane (step 2; recomposed in Grassfield's form by owner decision Q-40 and the UI audit of 2026-12-09, section 10.5)
+- U21. Layout (tokens only, light and dark, keyboard, `qsTr` en and fr; Fraunces only in the page's heading), top to bottom:
+  - what finishes the last update (U14, U29), when one is needed;
+  - the status group: the status (U44: one sentence for the U2 state or the run, its detail line, the step a run is at, the
+    shared indicator, one primary action, at most one other, Show Details after a failure), the terminal note when only
+    Omarchy's terminal can do something (U46), and "Last checked: …" with "Check Now" (U8);
+  - "What will change": "Grassfield X.Y.Z" with "Release Notes…" (the notes, U6), "Omarchy X.Y.Z" (the text "Omarchy's
+    release notes are on its project page", no link opened by Grassfield), "N other updates" with "Show All…" (the list);
+  - "Options", plain switch rows each with the line that says what it does: "Check for updates automatically"
+    (`updates.automaticCheck`; "Grassfield tells you when it finds updates. It never downloads or installs anything by
+    itself."), "Beta versions of Grassfield" (U12; locked on while a beta version is installed, with the line that says so;
+    "Set up Grassfield updates first." while off; hidden in a build that cannot set updates up), and "Grassfield's own
+    updates" with "Turn Off Grassfield Updates…" (U13) while they are set up;
+  - the hold row (U39).
+  No info buttons and no "More Info…" link. The primary action is Turn Off Grassfield Updates… while `blocking` (drawn
+  destructive, never as the default), else Update Now when there is something to install and the runner is there, else the
+  fix (Set Up…, Repair…); the fix stands beside Update Now as the other action. Up to date, the status's line gives the
+  installed versions. With Grassfield updates off (`not-set-up`), Omarchy's release and the other updates are listed with
+  Update Now, Set Up… beside it, and the badge counts Omarchy's release.
 
 Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 - U24. "Update Now" starts exactly `/usr/lib/grassfield/grassfield-update-run`, detached, with no argument (Settings'
@@ -217,9 +229,12 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `OMARCHY_UPDATE_PACMAN=1` (Omarchy's guard hook). Nothing is changed before the snapshot. After the helper, the runner runs
   Omarchy's `omarchy-migrate`, `omarchy-hook post-update` and `omarchy-update-mise` as the user, without a terminal.
 - U25. While it runs, the status shows the phase ("Waiting for permission…", "Preparing the update…", "Saving a snapshot of
-  this computer…", "Downloading updates…", "Installing updates…", "Finishing the update…"), "12 of 132" when a count is known,
-  and one bar (0-5 % preparing, 5-45 % downloading, 45-95 % installing, 95-100 % finishing; indeterminate when nothing is
-  counted). No pacman output is shown. The pane reads the runner's state and the helper's progress every 500 ms while the run
+  this computer…", "Updating the signing keys…", "Downloading updates…", "Installing updates…", "Finishing the update…"),
+  "12 of 132 packages, 45%" when a count is known (else "Enter an administrator's password to start the update." while the
+  dialog is up, then "You can keep working; the update goes on if you close Settings."), the step in plain words (U44), and
+  one value in two shared forms, the ProgressRing beside the sentence and the ProgressBar line under it (0-5 % preparing,
+  5-45 % downloading, 45-95 % installing, 95 % finishing, 96 % Omarchy's migrations, 97 % Omarchy's steps for the user;
+  turning while nothing is counted). No pacman output is shown on the pane (U44: behind Show Details after a failure). The pane reads the runner's state and the helper's progress every 500 ms while the run
   goes on, and when it opens: closing Settings stops nothing, and opening it again shows the run where it is. A runner that
   ended without its last state (a log out) shows the helper while it runs; a process id reused by another process (another
   start time) is not the run. Update Now is hidden while it runs.
@@ -246,8 +261,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `usr/share/omarchy/bin/`, Omarchy 4.x's layout); a pending migration the scan cannot read (not a regular file, no command
   file to read, a new package with no migration, a migration or file name outside the scan's forms, more than 64 pending,
   a name the helper refuses); Omarchy's key missing; a package conflict or files no
-  package owns (pacman stops before changing a package). The update stops with nothing installed and the pane says "This update asks
-  questions that need Omarchy's terminal." with "Update in Terminal…" (U11's command). A migration that fails anyway leaves
+  package owns (pacman stops before changing a package; a conflict pacman finds while it plans, too, Q-40). The update stops with nothing installed and the pane's terminal note (U46) says "This update asks
+  questions that need Omarchy's terminal." with why, and "Update in Terminal…" (U11's command). A migration that fails anyway leaves
   the update installed and says "Some of Omarchy's last steps need its terminal." with "Finish in Terminal…"
   (`omarchy-launch-floating-terminal-with-presentation omarchy-migrate`). When apps from the AUR are installed, the end says
   "Apps from the AUR are updated in Omarchy's terminal." with "Update in Terminal…". Orphans are kept (Omarchy's own
@@ -315,10 +330,10 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   reloads of the session configuration (a display trial, the input files) wait while pacman holds its database lock
   (`/var/lib/pacman/db.lck`), at most 10 s, so a trial never reloads a half-written tree.
 - U30. A failure before any change says "The update could not be installed. Nothing was changed." (offline, a mirror, a
-  download, a plan pacman refuses or that cannot be read); once the checked sync databases became the system's, it says "The
-  update could not be installed." and "The updates were not installed…" instead (and the terminal answer of U28 the same);
-  one during the transaction "The update stopped before it finished.", and names the snapshot only when one was taken.
-  Update Now stays available to try again after every outcome.
+  download, a plan pacman refuses or that cannot be read), with the sentence of its kind (U44); once the checked sync
+  databases became the system's, it says "The update could not be installed." instead (and the terminal answer of U28 says
+  "The updates were not installed."); one during the transaction "The update stopped before it finished.", and names the
+  snapshot only when one was taken. Update Now stays available to try again after every outcome.
 - U41. Update Now never waits without end (rc11 field report: "it spins but nothing happens"). Each wait has a bound, and
   each bound ends in a sentence with a next step; the run's state (`result`, `step`) and its log say which step stalled.
   Nothing installed and the order of the steps are unchanged; the run keeps Omarchy's update lock throughout.
@@ -446,8 +461,11 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 
 What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 - U40. After an update, the first time the shell runs the new version it presents that release's signed notes once, in a
-  window on the main display: the title "What's New" in Fraunces (`Heading`), "Grassfield 1.0.1", three new things and
-  "Continue" (fr « Quoi de neuf », « Grassfield 1.0.1 », « Continuer »). Absent or invalid notes: no window.
+  window on the main display, as a simple alert in the one alert form (`AlertFrame`, `AlertButtons`; docs/design-system.md
+  12.10 and 12.17; UI audit 2026-12-09, 5.8): the sparkle symbol (the subject's, as every alert; the Grassfield mark keeps its few places, ADR-0040 IQ-B1 B), the bold title "What's New", "Grassfield 1.0.1", three new
+  things and "Continue" (fr « Quoi de neuf », « Grassfield 1.0.1 », « Continuer »). It enters as every alert, from
+  `motion.alertFrom` while it fades in (a fade within `motion.reducedMax` under Reduce Motion), and leaves by a fade; it does not
+  sprout (R-7.2: nothing on screen started it). Absent or invalid notes: no window.
   - The notes are the checker's (U6): verified while the release was offered, they are the `grassfield.notes` entry whose
     version is the one offered, in the last successful answer of `software-update.json` (`SoftwareUpdateLogic.lastSuccess`).
     That answer goes once the release is installed, so the shell keeps the entry in `whats-new.json` (its state folder, 0600,
@@ -480,6 +498,71 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
   - Code: `shell/whatsnew/` (`WhatsNewLogic.js`, `WhatsNew.qml`, `WhatsNewWindow.qml`, `WhatsNewPanel.qml`); tests
     `tests/unit/tst_whatsnew.qml`, the sprout's `tests/unit/tst_sprout.qml`. Not verified: the window on a compositor (no
     nested pass).
+
+The run told in the pane (owner decision Q-40, 10 December: a Grassfield interface drives the steps, progress and errors in
+place of Omarchy's terminal; R12 review: the helper and the runner changed)
+- U44. The status (`apps/settings/qml/UpdateStatus.qml`) says where things stand in the voice of the shared state form
+  (`docs/design-system.md` section 12.20): one sentence in sentence case, Inter 13/600, its detail line, and while a run goes
+  on the step it is at in plain words: preparing "Checking what will change, and that it works with this version of
+  Grassfield."; the snapshot "If something goes wrong, this computer can start from the snapshot."; the keys "The keys that
+  check where packages come from are brought up to date first."; finishing "Running the last steps, such as preparing the
+  startup files."; Omarchy's migrations (the helper's `migrating`) "Running Omarchy's steps for this update."; Omarchy's
+  steps for the user (the runner's `step`): "Running Omarchy's steps for your account." (`migrate`), "Running the steps you
+  added to Omarchy's updates." (`hook`), "Updating your development tools." (`tools`). Its indicator: the ProgressRing while a
+  run goes on, the Spinner while a check runs, else a symbol (`checkmark`, `arrow-down-circle`, `exclamationmark-triangle`,
+  `wrench`, `info`); the sentence always says what the symbol shows. Update Now never opens a terminal. Every failure is a
+  written sentence of the pane, by kind, never a program's words: the helper names the kind of a failure with one token
+  (`reason`, the runner copies it into its state) and the pane says:
+  - `servers` "The package servers could not be reached. Check that this computer is online, then try again.";
+  - `dependencies` "Some updates need packages the servers don't offer yet. This usually sorts itself out within a day; try
+    again later.";
+  - `plan` "The package manager could not work out this update. Try again later.";
+  - `download` "A package could not be downloaded. Check that this computer is online, then try again.";
+  - `signature` "A package could not be verified, so nothing was installed from it. Try again later.";
+  - `keyring` "The keys that verify packages could not be updated. Try again later.";
+  - `space` "There isn't enough free space for the packages. Free some space, then try again.";
+  - `config` "The system's package settings could not be read.";
+  - `stopped` "The update was stopped before it changed anything. You can try again.";
+  - `pacman`, none or an older runner's state: "Check that this computer is online, then try Update Now again.".
+  The helper reads the kinds from pacman's English lines (LC_ALL=C), as it reads the conflict lines: a signature or key
+  ("invalid or corrupted package", "is unknown trust", "signature from … is invalid", "could not be looked up remotely",
+  "required key missing from keyring") before the free space ("not enough free disk space", "too full: ") before a download
+  ("failed retrieving file", "failed to retrieve some files"); a plan refused with "could not satisfy dependencies" or "unable to
+  satisfy dependency" is `dependencies`. After a failed run, Show Details reveals the programs' own text, as they wrote it, in
+  the monospace face, selectable: the end of the helper's log (`/run/grassfield-update/<op>.log`) then of the runner's
+  (`software-update-run.log`), at most `softwareUpdate.detailsMaxChars` characters each, from a line's start, control
+  characters dropped (`SoftwareUpdateLogic.logTail`; read only when the details open; a log past Backend.readText's 4 MiB is
+  read from its start). After a failed check, Show Details holds the checker's message (the journal has it too).
+- U45. Cancel. While the helper prepares (its progress says `checking`: the password was given, nothing has changed), the
+  status offers Cancel beside nothing else. Cancel writes an empty file, `$XDG_RUNTIME_DIR/grassfield/software-update-cancel.<op>`
+  (Backend.writeText; never in a dev session), and the button reads "Cancelling…", disabled, with the step "Stopping before
+  anything changes…". The helper looks for that file at the fixed points of its plan (after the preconditions, after the
+  copy's sync, after the plan, after the compatibility check, and last right before the snapshot) and, finding it, ends the
+  run with nothing changed (exit 8, `cancelled`); the runner then concludes `cancelled`, and the pane says nothing more (as for
+  a dismissed dialog) and offers Update Now again. A run already past the last point goes on to its end, and the step says
+  "It was too late to cancel: the update had started changing this computer, so it goes on to the end.". While the dialog is
+  up, its own Cancel is the way; from the snapshot on there is no Cancel. The runner removes the request when the run ends, and
+  any older one when it starts. The file's only effect is that stop (`docs/specs/security.md`, "Software Update's run in the
+  pane").
+- U46. The terminal is the exception the person chooses. When only Omarchy's terminal can do something, the status group shows
+  a note (`UpdateNote.qml`: the shared state form, leading, a symbol, one sentence, why, the one button, Show Details for the
+  run's text) with the button that opens it; nothing opens a terminal by itself. The steps that stay Omarchy's terminal's:
+  - a migration that asks a person (U28) or needs root this run cannot give it (U32): "One of Omarchy's steps in this update
+    asks questions, or needs your password there." (`need` `migration`);
+  - Omarchy's signing key missing (a trust decision Omarchy asks): "Omarchy's signing key has to be added first, and you
+    confirm it there." (`keyring`);
+  - a package conflict or files no package owns, in the plan or the transaction: "A package conflicts with one already
+    installed, and you choose what to do there." (`conflict`);
+  - a migration the scan cannot read, or the runner's own refusal of the migrations already pending: "Omarchy's update asks
+    them there and installs everything listed here." (`scan`, `pending`);
+  each followed by "Nothing was changed." or "The updates were not installed.", with "Update in Terminal…"; a `db.lck` left by
+  a pacman that stopped ("An earlier update stopped before it finished.", Update in Terminal…); migrations that failed after the
+  update ("Some of Omarchy's last steps need its terminal.", "Finish in Terminal…"); apps from the AUR ("Apps from the AUR are
+  updated in Omarchy's terminal.", Update in Terminal…); and a build without the update helper ("Updating here needs
+  Grassfield's update helper, which isn't installed.", "Omarchy's update can install everything listed here in its terminal.
+  It asks before it starts.", Update in Terminal…). Without Omarchy's launcher the note says the same with no button. While an
+  update runs (one started in the terminal included) the button is gone. Settings' tool setups that only Omarchy's terminal can
+  run are the same exception, in their own sheet (`docs/specs/settings.md`, "Omarchy's terminal: the exceptions").
 
 ## Refusals (what is refused, and what the user sees)
 | Case | Behaviour |
@@ -534,14 +617,15 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
 | A9 | checker output parsing, states, announced versions, schedule (fake clock), dev guard of the actions | `tests/unit/tst_softwareupdate.qml`; `tests/shell/software_update_service.sh` (the service under Quickshell with a fake checker, its IPC); `tests/unit/tst_settingssoftwareupdate.qml` (the dev guard) | L0 |
 | A10 | grassfield-packages' real packages: stable install, update, beta and back, bad signature, the client sees each update | grassfield-packages end-to-end (step 1b) | L0 |
 | A11 | pane, badge, menu count, notification, light and dark, en and fr, keyboard | `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`, `tst_dockmodel.qml`; the Backend's doors in `tests/unit/settings/tst_systemguard.cpp` and `tst_backend.cpp`; captures `docs/audits/settings-parity-2026-10-26/software-update*.png` (offscreen; nested: visual NOT verified) | L0/L1 |
-| A12 | real flows: the polkit dialog of Set Up…, Beta Updates and Turn Off… (cancel once, a wrong password once, then accept), Update in Terminal… in Omarchy's floating terminal | owner, real session | L2 |
+| A12 | real flows: the polkit dialog of Set Up…, the beta switch and Turn Off… (cancel once, a wrong password once, then accept), Update in Terminal… in Omarchy's floating terminal | owner, real session | L2 |
 | A13 | the update helper as root: usage and privilege refusals, a hostile environment dropped, up to date without touching the sync databases, a `db.lck` held (busy) or left behind (stale) before anything is read, its own lock busy, Omarchy's key missing (after an incompatible update is said so), a plan line it cannot read, pacman's lock taken for the swap and gone after it, Omarchy's 4.x layout (commands in `usr/bin`, links in `usr/share/omarchy/bin`), a migration reading `/dev/tty`, no command file to scan, a migration that is a link, more than 64 pending (the runner), an update through Omarchy's real guard hook, the compatibility check (a toolkit change refused; joined by a matching Grassfield build; major.minor; Quickshell whole; a build without a record), Omarchy's migrations (a new one that calls a `sudo` command through another; a plain one; one named pending), conflicts inside the transaction, the 16 newest operations kept; through real polkitd and pkexec (a password each time, a wrong one, a user refused); the runner as a user (its state file, migrations run as the user without a terminal, a pending one that asks, Omarchy's lock held) | `tests/integration/update_helper.sh` (throwaway Arch container) | L0 (container) |
 | A14 | the pane's run: Update Now's one launch, each phase and count, the bar, the pane opened again mid-run, a runner gone with or without its helper, a reused process id, each outcome's sentence and action, the end's sheet, no restart after a failed startup image, the dev guard | `tests/unit/tst_softwareupdate.qml` (the run's logic), `tst_settingssoftwareupdate.qml`, `tst_settingsmain.qml`; the launch vectors in `tst_systemguard.cpp`, `tst_backend.cpp`; captures `software-update-run.png` | L0/L1 |
 | A18 | the update hold (U39): the bounds from BUILD-DEPS (quickshell without pkgrel, Qt major.minor, an epoch kept, never hyprland or kcoreaddons, a record that cannot be bounded gives no bound); the helper's verbs and arguments; the swap against a pacman stand-in (every refusal leaves the install unstarted; `--ask 4`; explicit repository); `hold-state`; pacman's refusal read as exit 6 only when it names the hold; the pane's row, its failures, the greyed button; BUILD-DEPS, the hold's depends and the s3.4 table name the same packages; in a container: a first install pulls the hold, a refused upgrade, the update helper's exit 6, the matching build joining the transaction, `unhold` and `hold` in one transaction, a hold of another repository never taken | `tests/shell/update_hold.sh`, `tests/ci/hold_parity.py`, `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/settings/tst_systemguard.cpp`; `tests/integration/update_hold.sh` (throwaway Arch container, run bare) | L0 / L0 (container) |
 | A16 | one password (U32): the migrations' sudo inside its unit (root, input, folder, status, arguments, temporary files, options, lookup; other names, verbs and operations refused) and refused everywhere else without a dialog; the person's other processes kept out of the unit's `/proc` entries; the real helper from a runner through pkexec: a non-administrator, a group with a member, an older migration pending, a rule that grants nothing or none, all to the terminal; an administrator's migration as the person with its sudo as root, `migrations ran`, its output root's; a failed sudo left pending; `gum` to the terminal; `sudo` with `omarchy-hook` to the terminal, its sudo never run (R7-SEC-01); a migration on no list, and a listed one with a changed byte, to the terminal, their sudo never run; root commands from `/`; root without a person; the unit form outside the unit | `tests/integration/update_migrate.sh` (throwaway Arch container run by systemd); the user-code scan on a fixture and on the installed Omarchy: `tests/shell/update_scan.sh` | L0 (container), L0 |
 | A17 | staged rollout (U34-U38): the root enrollment (wariness drawn once, kept, a damaged one redrawn, a link refused; a link or another user's state folder refused; cohort bounds; marker present, absent, of another scheme, or no listing: pacman failing or no synced database (unchanged); plain↔cohort; a custom or administrator-changed file untouched; the synced files never deleted inside the transaction, their time set to the epoch on every change of form or cohort and a host migration (GF-045); a previous host's cohort form migrated); the descriptor's schema, bounds, freshness, anti-replay and signature; the reach formula and cohort offering; staged, withdrawn, security; the pane's rows; the battery gate; the Store's channel | `tests/shell/staged_rollout_root.sh`, `tests/shell/update_check.sh`, `tests/shell/channel_set_rule.sh`, `tests/fuzz/fuzz_helpers.py` (update-check), `tests/unit/tst_softwareupdate.qml`, `tst_settingssoftwareupdate.qml`, `tests/unit/store/tst_channel.cpp`; end to end with a publisher: NOT VERIFIED | L0 |
 | A15 | real flow: Update Now with a published test channel (the dialog once, the snapshot, the progress, closing and reopening Settings mid-run, Restart Later then Restart); a toolkit update without a matching build refused; an Omarchy release with a `sudo` migration sent to the terminal | owner, real session (the integrator's L2) | L2 |
-| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the panel's words, keys, screen reader names, sprout and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml`; `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
+| A19 | What's New (U40): the notes kept while offered, shown once for the version running, never over the lock or a security sheet, the stored texts filtered, absent or invalid notes not shown, French when there is French, the alert's form, words, keys, screen reader names, entrance and Reduce Motion fade; the window built, shown and gone under Quickshell, whats-new.json 0600 | `tests/unit/tst_whatsnew.qml`, `tests/unit/tst_sprout.qml` (no sprout), `tests/unit/tst_glassclasses.qml` (the alert frame); `tests/shell/whats_new_service.sh` (offscreen, a PanelWindow stand-in) | L0; the window on a compositor: not verified |
+| A20 | the run told in the pane (U44-U46, owner decision Q-40): the pane's form (no info button, no link, switch rows, Fraunces in the heading only); each phase's sentence, the step in plain words, the count and percentage on the ring and the line; each failure kind's sentence, never the programs' words; Show Details with the end of the two logs, read only when asked; Cancel while preparing only (the request file, the wait, too late, never in a dev session); the terminal note for each need, its button, none without the launcher, none while an update runs, no Update Now without the runner; the helper's `reason`, `cancelled` and `needs conflict` in the plan, the cancel file taken only from the person, for the operation, not a link | `tests/unit/tst_softwareupdate.qml` (test_runReasonNeedAndStep, test_runCancellable, test_logTail), `tests/unit/tst_settingssoftwareupdate.qml`, `tst_settingsfinish.qml`; `tests/integration/update_helper.sh` (throwaway Arch container, run bare) | L0; the container cases: not verified on this branch |
 
 ## Interfaces / contracts (versions)
 - ADR-0033 § g (the repository contract; `grassfield-notes.json` version 1).
@@ -556,12 +640,17 @@ What's New (cahier des charges section 6.11; lot 6 of ADR-0068)
   State class, ADR-0020.
 - `grassfield.json`: `updates.automaticCheck` (boolean, default true), schema-generated (ADR-0020).
 - Step 3: `/usr/share/grassfield/BUILD-DEPS` (`<name> <version>` lines, U27); `/run/grassfield-update/<op>.progress`
-  (`checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing`), `<op>.exit` (the code,
-  then `key value` lines: `packages`, `snapshot`, `restart`, `logout`, `bootimage`, `needs`, `incompatible`, `stalled`), `<op>.started`,
-  `<op>.stalled` (U41: `transaction`), `last`; `$XDG_RUNTIME_DIR/grassfield/software-update-run.json` (version 1: `op`,
-  `pid`, `startTime`, `phase` (`authorizing`, `installing`, `configuring`, `done`), `phaseAt`, `result` (U41 adds `noauth`,
-  `noagent`, `stalled`), `step` (`download`, `prepare` for `stalled`), `restart`, `snapshot`, `deferred`, `startedAt`,
-  `finishedAt`; a reader ignores what it does not know). The polkit action `org.grassfield.packages.update-system`.
+  (`checking | snapshot | keyring | downloading <done> <total> | installing <done> <total> | finishing | migrating`), `<op>.exit`
+  (the code, then `key value` lines: `packages`, `snapshot`, `restart`, `logout`, `bootimage`, `needs`, `incompatible`,
+  `stalled`, and since Q-40 `reason <kind>` and `cancelled`), `<op>.started`, `<op>.stalled` (U41: `transaction`), `last`;
+  `$XDG_RUNTIME_DIR/grassfield/software-update-run.json` (version 1: `op`, `pid`, `startTime`, `phase` (`authorizing`,
+  `installing`, `configuring`, `done`), `phaseAt`, `result` (U41 adds `noauth`, `noagent`, `stalled`), `step` (`download`,
+  `prepare` for `stalled`), `restart`, `snapshot`, `deferred`, since Q-40 `reason` (servers, dependencies, plan, download,
+  signature, keyring, space, config, stopped, pacman), `need` (keyring, conflict, migration, scan, pending) and `userStep`
+  (migrate, hook, tools: Omarchy's step for the user while `configuring`), `startedAt`, `finishedAt`; Settings reads each token
+  against its list, anything else as none). Q-40's cancel request, `$XDG_RUNTIME_DIR/grassfield/software-update-cancel.<op>`
+  (empty; Settings writes it, the runner removes it, the helper only looks for it). The polkit action
+  `org.grassfield.packages.update-system`.
 - Shell IPC: `update check` (Settings → shell). The `omarchy-shell` shim forwards `omarchy.system-update refresh|clear` to it.
 
 ## Dependencies (verified versions)

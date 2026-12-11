@@ -2,7 +2,7 @@
 
 // The front app of the Stages state (gfc/1 `stages`, docs/specs/stages.md "Shell contract" 4), for the menu bar only.
 // While an Exclusive layer holds the keyboard after a Stages swap Hyprland has no active window; the bar then names the
-// front app of the shown Desktop (macOS: the frontmost app stays named behind a system modal). Pure, no compositor access.
+// front app of the shown Desktop (the frontmost app stays named behind a system modal). Pure, no compositor access.
 
 // Plain text of at most this many characters (the plugin already sanitizes and caps at 256 bytes; this is untrusted
 // text all the same).

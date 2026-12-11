@@ -2,24 +2,28 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import qs.notifications
+import qs.platform
 import qs.services
 import qs.overlay.controlcenter
 import "controlcenter/Model.js" as Model
 import "../services/BrightnessLogic.js" as BrightnessLogic
+import "../menubar/StatusLogic.js" as StatusLogic
 
 // Quick Settings (cahier des charges § 6.7, R-7.7; docs/design-system.md sections 4.3, 8 and 12.12; spec controlcenter.md): ONE
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
-//  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Quiet (the Calm mode of
-//    notifications.dnd) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
+//  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
+//    mode of Q-42) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
 //  * the battery's line and the dev guard's note, as text on the panel.
 // Opening Wi-Fi, Bluetooth, Sound or Appearance shows its detail in place, in the same panel (back button in its header); Esc
 // goes back, then closes. Values come live from the services.
-// Entrance (R-7.7, section 8): the panel comes in from the screen's right edge over motion.panel on the panel curve, its slight
-// overshoot included; under Reduce Motion it fades in where it stands, within motion.reducedMax (R-7.3). It leaves at once.
+// Motion (R-7.3, R-7.7, section 8; PanelMotion): the panel comes in from the screen's right edge over motion.panel on the panel
+// curve, its slight overshoot included, and leaves back towards that edge over motion.normal on the exit curve; the Overlay keeps
+// it loaded and drawn through the exit, with no input (Overlay.qml, leaving). Under Reduce Motion it fades in and out where it
+// stands, within motion.reducedMax.
 FocusScope {
     id: root
 
@@ -37,11 +41,12 @@ FocusScope {
     readonly property real pad: Tokens.quicksettingsPadding
     readonly property real gridWidth: Tokens.panelControlCenterWidth
 
-    // The entrance: how far right of its place the panel starts (off the screen's right edge: its own width and the inset that
-    // separates it from that edge), and the fade that stands in for it under Reduce Motion.
+    // The way in and out: how far right of its place the panel is at its edge (off the screen's right edge: its own width and
+    // the inset that separates it from that edge). The Overlay sets `panelMotion.shown` (false plays the exit).
     readonly property real entranceTravel: panel.width + Tokens.quicksettingsEdgeMargin
-    property real slide: Appearance.reduceMotion ? 0 : entranceTravel
-    property real entrance: Appearance.reduceMotion ? 0 : 1
+    readonly property PanelMotion panelMotion: PanelMotion {
+        enter: "panel"
+    }
     // The panel at rest, in its window: its Mist is judged over that area while it slides (Material.backdropRect).
     property rect restRect: Qt.rect(0, 0, 0, 0)
 
@@ -111,8 +116,6 @@ FocusScope {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
         Qt.callLater(root.measureRest);
-        root.slide = 0;
-        root.entrance = 1;
     }
     onWidthChanged: Qt.callLater(root.measureRest)
     onHeightChanged: Qt.callLater(root.measureRest)
@@ -181,24 +184,6 @@ FocusScope {
     readonly property bool scanWanted: expanded === "wifi" && Connectivity.wifiEnabled
     onScanWantedChanged: Connectivity.setScanning(scanWanted)
 
-    // The panel slides in on the panel motion (motion.panel, the panel curve); under Reduce Motion it does not move.
-    Behavior on slide {
-        enabled: !Appearance.reduceMotion
-        NumberAnimation {
-            duration: Appearance.duration(Tokens.motionPanel)
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.curvePanel
-        }
-    }
-
-    // Reduce Motion: a fade in place instead, within motion.reducedMax (Appearance.duration caps it).
-    Behavior on entrance {
-        enabled: Appearance.reduceMotion
-        NumberAnimation {
-            duration: Appearance.duration(Tokens.motionNormal)
-        }
-    }
-
     Timer {
         id: noteTimer
         interval: Tokens.panelCcNoteTimeout
@@ -244,10 +229,36 @@ FocusScope {
     }
 
     // One level: a leading glyph (or control), a knobless slider, an optional trailing control. Its height keeps the hit target.
+    // Every row keeps the same leading and trailing columns (the mute button's and the devices chevron's widths), so the tracks
+    // of all the levels start and end on one vertical (the UI audit of 2026-12-09, 5.4: they started 4 px apart and the sound's
+    // ended 26 px short).
     component LevelRow: Row {
+        readonly property real leadWidth: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+        readonly property real trailWidth: Tokens.menuIconSize + Tokens.spacingXs
+        readonly property real trackWidth: width - leadWidth - trailWidth - 2 * spacing
         width: parent ? parent.width : 0
         height: Tokens.quicksettingsLevelRowHeight
         spacing: Tokens.spacingSm
+    }
+
+    // A level's leading glyph, centred in the leading column.
+    component LevelGlyph: Item {
+        property alias name: glyph.name
+        anchors.verticalCenter: parent.verticalCenter
+        width: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+        height: width
+
+        Icon {
+            id: glyph
+            anchors.centerIn: parent
+            size: Tokens.quicksettingsLevelGlyph
+        }
+    }
+
+    // The empty trailing column of a level without a control there.
+    component LevelTrail: Item {
+        width: Tokens.menuIconSize + Tokens.spacingXs
+        height: 1
     }
 
     Material {
@@ -255,11 +266,11 @@ FocusScope {
         objectName: "quickSettingsPanel"
         mistClass: "panel"
         elevation: "menu"
-        x: root.slide
+        x: root.panelMotion.away * root.entranceTravel
         width: root.gridWidth + 2 * Tokens.quicksettingsPanelPadding
         height: body.implicitHeight + 2 * Tokens.quicksettingsPanelPadding
         radius: Tokens.radiusPanel
-        opacity: root.entrance
+        opacity: root.panelMotion.opacity
         // While it slides, its Mist is judged over its place at rest (the backdrop under it does not change under it).
         backdropRect: root.restRect
 
@@ -282,10 +293,11 @@ FocusScope {
                     cols: 2
                     iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
                     title: qsTr("Wi-Fi")
-                    subtitle: !Connectivity.available || Connectivity.wifiDevice === null ? qsTr("Unavailable")
-                        : !Connectivity.wifiEnabled ? qsTr("Off")
+                    subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
                         : Connectivity.wifiConnected ? Connectivity.wifiConnected.name : qsTr("Not connected")
                     toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
+                    // Without the network service or a Wi-Fi adapter the tile is hidden, never shown dead: Settings › Wi-Fi
+                    // explains why (docs/specs/controlcenter.md, States).
                     available: Connectivity.available && Connectivity.wifiDevice !== null
                     expandable: true
                     expanded: root.expanded === "wifi"
@@ -307,22 +319,26 @@ FocusScope {
                     onExpandToggled: root.toggleSection("bluetooth")
                 }
 
-                // Quiet (cahier des charges R-4.8.5: Ne pas déranger -> Silence / Quiet), the Calm mode Grassfield has: banners
-                // are held back but critical ones (notifications.dnd, a settings key that keeps its name).
+                // Calm (cahier des charges R-4.8.5 and section 13, Q-42: one mode, the former Quiet merged into it): banners are
+                // held back but critical ones and those of its allowed apps (calm.on); its schedule is in Settings > Calm.
                 ToggleTile {
-                    id: quiet
+                    id: calm
                     cols: 2
                     iconName: "moon"
-                    title: qsTr("Quiet")
-                    subtitle: Notifications.dnd ? qsTr("On") : qsTr("Off")
-                    toggleOn: Notifications.dnd
-                    onToggled: Notifications.setDnd(!Notifications.dnd)
+                    title: qsTr("Calm")
+                    subtitle: Notifications.calm ? qsTr("On") : qsTr("Off")
+                    toggleOn: Notifications.calm
+                    onToggled: Notifications.setCalm(!Notifications.calm)
                 }
 
+                // Its own symbol, a sun on the horizon line (light and dark at once): the moon is Calm's, and one symbol has one
+                // meaning (UI audit 2026-12-09, 5.4).
                 ToggleTile {
                     id: appearance
                     cols: 2
-                    iconName: Appearance.dark ? "moon" : "sun"
+                    iconName: "appearance"
+                    // Not a switch: the tile opens the Appearance detail and says so (role Button).
+                    switches: false
                     title: qsTr("Appearance")
                     subtitle: Model.appearanceLabel(Settings.appearance, {light: qsTr("Light"), dark: qsTr("Dark"), auto: qsTr("Auto")})
                     // Not a switch: the disk and the text open the Appearance detail.
@@ -393,10 +409,7 @@ FocusScope {
                         id: displayRow
                         visible: root.brightnessTarget.kind !== "none"
 
-                        Icon {
-                            id: displayIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Tokens.quicksettingsLevelGlyph
+                        LevelGlyph {
                             name: "sun"
                         }
 
@@ -405,7 +418,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - displayIcon.width - parent.spacing
+                            width: displayRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Display brightness")
                             value: root.brightnessTarget.kind === "ddc" ? Math.max(0, Brightness.outputLevel(root.brightnessTarget.output)) : Brightness.level
@@ -421,16 +434,15 @@ FocusScope {
                                 }
                             }
                         }
+
+                        LevelTrail {}
                     }
 
                     LevelRow {
                         id: keyboardRow
                         visible: Brightness.kbdAvailable
 
-                        Icon {
-                            id: kbdIcon
-                            anchors.verticalCenter: parent.verticalCenter
-                            size: Tokens.quicksettingsLevelGlyph
+                        LevelGlyph {
                             name: "keyboard"
                         }
 
@@ -439,7 +451,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - kbdIcon.width - parent.spacing
+                            width: keyboardRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Keyboard brightness")
                             value: Brightness.kbdLevel
@@ -451,6 +463,8 @@ FocusScope {
                                 }
                             }
                         }
+
+                        LevelTrail {}
                     }
 
                     LevelRow {
@@ -461,7 +475,7 @@ FocusScope {
                         NavItem {
                             id: mute
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Tokens.quicksettingsLevelGlyph + Tokens.spacingXs
+                            width: soundRow.leadWidth
                             height: width
                             ringRadius: width / 2
                             accessibleName: Audio.muted ? qsTr("Unmute") : qsTr("Mute")
@@ -488,7 +502,7 @@ FocusScope {
                             trackHeight: Tokens.controlSliderTrackCompact
                             knobless: true
                             verticalKeys: false
-                            width: parent.width - mute.width - soundChevron.width - 2 * parent.spacing
+                            width: soundRow.trackWidth
                             anchors.verticalCenter: parent.verticalCenter
                             accessibleName: qsTr("Output volume")
                             value: Audio.volume
@@ -501,7 +515,7 @@ FocusScope {
                         NavItem {
                             id: soundChevron
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Tokens.menuIconSize + Tokens.spacingXs
+                            width: soundRow.trailWidth
                             height: width
                             ringRadius: width / 2
                             accessibleName: qsTr("Sound devices")
@@ -536,9 +550,11 @@ FocusScope {
                 }
             }
 
+            // Only while something plays or a track is paused (the bar's Now Playing item's rule): an empty strip with disabled
+            // controls was noise (the UI audit of 2026-12-09, 5.4; cahier des charges R-7.1).
             NowPlaying {
                 id: nowPlaying
-                visible: root.expanded === ""
+                visible: root.expanded === "" && StatusLogic.nowPlayingShown(true, Media.available, Media.playing, Media.title)
             }
 
             // The opened detail, in place: Wi-Fi and Bluetooth lists, sound devices, Appearance and Material.
@@ -651,19 +667,20 @@ FocusScope {
                 width: parent.width - 2 * root.pad
                 spacing: Tokens.spacingSm
                 Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("Battery %1%").arg(Battery.percent) + ", " + Battery.description
+                // One sentence: the charge, its level in words and the state (the source follows from the state).
+                Accessible.name: Battery.spoken
 
                 Icon {
                     id: batteryGlyph
                     anchors.verticalCenter: parent.verticalCenter
                     size: Tokens.menuIconSize
-                    name: Battery.iconName
+                    name: Battery.glyphName
                 }
 
                 Label {
                     id: batteryPercent
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("%1%").arg(Battery.percent)
+                    text: Battery.percentText
                     font.weight: Tokens.typographyTitleWeight
                 }
 

@@ -45,9 +45,13 @@ struct FileRead {
     Input input;
     QString watchDir;        // the file's directory, or its nearest existing parent while it does not exist yet
     bool fileExists = false;
+    QString cursorStamp;     // the colours the custom cursor theme on disk was built for ("" none; pointer::stampKey)
 };
 // The read of ADR-0020 §2 (settingsbackend.cpp): never without a bound; a missing file is Missing, anything unusable Malformed.
 FileRead readSettingsFile(const QString &path);
+// The custom cursor theme's stamps in ICONS_DIR (grassfield-cursors-custom/colors and its still twin's), read with the same bound
+// (a regular file of at most a few bytes): their key, "" when either is missing or they differ (pointer::stampKey).
+QString readCursorStamp(const QString &iconsDir);
 
 class SettingsBackend : public QObject, protected QDBusContext
 {
@@ -63,7 +67,15 @@ public:
         // One read of the file, on a worker thread (the tests pass one that hangs or counts).
         std::function<FileRead(const QString &)> reader = readSettingsFile;
         int readCutMs = 5000;              // ADR-0020 §2: a read that takes longer is not waited for (logged once)
+        // Where the shell writes the custom cursor theme (PointerColors.iconsDir), "" for none; read with each read of the file
+        // (the shell writes pointer-theme.json next to grassfield.json after each build, so a new theme is a change in the
+        // directory already watched).
+        QString cursorIconsDir;
+        std::function<QString(const QString &)> stampReader = readCursorStamp;
         int startWaitMs = 3000;            // how long the start waits for the first read (the unit allows 5 s)
+        // Called with the values once the first read is done, then at each change (main.cpp points the libadwaita sheet at
+        // the accent: libadwaitasheet.h).
+        std::function<void(const Values &)> applied;
     };
     // Reads the file once, waiting at most startWaitMs for it (the schema's defaults until it answers).
     explicit SettingsBackend(Options options, QObject *parent = nullptr);
@@ -105,6 +117,7 @@ private:
 
     Options m_options;
     Input m_input; // the last good settings of the file
+    QString m_cursorStamp; // the key of the custom cursor theme on disk
     QFileSystemWatcher m_watcher;
     QTimer m_debounce;
     QTimer m_recheck;

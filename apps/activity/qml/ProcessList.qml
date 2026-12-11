@@ -105,7 +105,7 @@ FocusScope {
                     color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.spacingSm
@@ -114,7 +114,6 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: column.modelData.numeric ? Text.AlignRight : Text.AlignLeft
                     text: column.modelData.title
-                    elide: Text.ElideRight
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -208,21 +207,14 @@ FocusScope {
         }
     }
 
-    // A search that matches no process says so in the list, as Files' list does (ADR-0039 step 27's checklist).
-    Text {
+    // A search that matches no process says so in the list, in the shared state form as Files' views do (StateMessage; UI audit
+    // 2026-12-09, section 10.6; ADR-0039 step 27's checklist).
+    StateMessage {
         objectName: "noResults"
-        anchors.centerIn: list
+        anchors.fill: list
         visible: list.count === 0 && String(root.backend.search || "") !== ""
-        width: list.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        textFormat: Text.PlainText
-        text: qsTr("No Results")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
-        Accessible.role: Accessible.StaticText
-        Accessible.name: text
+        glyph: "search"
+        text: qsTr("No results")
     }
 
     ListView {
@@ -232,7 +224,7 @@ FocusScope {
         anchors.topMargin: root.hairline
         anchors.left: parent.left
         anchors.right: parent.right
-        // The overlay scroll bar floats over the rows (macOS), no lane of its own (UI audit 2026-11-05 U32); the rows keep
+        // The overlay scroll bar floats over the rows, no lane of its own (UI audit 2026-11-05 U32); the rows keep
         // their inner padding.
         anchors.bottom: parent.bottom
         model: root.table
@@ -269,7 +261,7 @@ FocusScope {
             case Qt.Key_End:
                 root.move(list.count, extend);
                 break;
-            case Qt.Key_Right: // an outline's row opens, as in a macOS outline view
+            case Qt.Key_Right: // an outline's row opens, as in any outline view
             case Qt.Key_Left:
                 if (!root.outline || root.table.currentRow < 0)
                     return;
@@ -369,7 +361,7 @@ FocusScope {
                             smooth: true
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             anchors.left: glyph.shown ? glyph.right : parent.left
                             anchors.leftMargin: cell.isName ? (!glyph.shown ? Tokens.spacingSm + Tokens.spacingXs + cell.lead : Tokens.spacingXs) : Tokens.spacingSm
@@ -380,7 +372,7 @@ FocusScope {
                             // AM17: a name is elided in the middle; the other values at their end.
                             elide: cell.isName ? Text.ElideMiddle : Text.ElideRight
                             text: row.cells[cell.index] ?? ""
-                            // AM27: a process that does not respond has its name in the destructive colour (macOS).
+                            // AM27: a process that does not respond has its name in the destructive colour.
                             color: cell.isName && row.notResponding && !row.emphasized ? Appearance.colors.danger : row.foreground
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Notification Center comes in from the right edge (macOS model) and never sweeps across the screen from the left
+# The Notification Center comes in from the right edge and never sweeps across the screen from the left
 # (owner, real session 2026-10-22: on an open the column came in from the left: its x was animated while the window
 # was still 0 wide). For each of several opens on a fresh shell, GF-REF is captured as fast as possible while the
 # column slides in. Every capture's LEFT half must equal the closed state; at least one capture must show the column

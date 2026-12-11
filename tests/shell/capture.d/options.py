@@ -106,6 +106,9 @@ elif name == "xdg-user-dir":
     if not answer:
         sys.exit(1)
     print(answer)
+elif name == "gdbus" and "org.freedesktop.DBus.NameHasOwner" in sys.argv:
+    # SS-05: the helper asks the bus whether a notification server is there before it posts; FAKE_NO_SERVER=1: none.
+    print("(false,)" if env.get("FAKE_NO_SERVER") == "1" else "(true,)")
 elif name == "pkill":
     sys.exit(1)
 elif name == "notify-send":
@@ -288,15 +291,15 @@ grim, copied = calls("grim"), calls("wl-copy")
 check(r.returncode == 0 and len(grim) == 1 and grim[0]["argv"] == ["-o", "HDMI-A-1", "-"] and copied
       and copied[0]["argv"] == ["--type", "image/png"] and copied[0]["stdin"].startswith("�PNG fake -o HDMI-A-1")
       and calls("notify-send") == [] and (files(desktop), files(documents)) == before,
-      "Save to Clipboard: the focused display's picture copied as PNG, no file, no notice (macOS) [%r]"
+      "Save to Clipboard: the focused display's picture copied as PNG, no file, no notice [%r]"
       % (grim[0]["argv"] if grim else None))
-# The shutter plays for a picture copied alone too (ADR-0047 B-5; pw-play is not waited for).
+# The capture sound plays for a picture copied alone too (ADR-0047 B-5; pw-play is not waited for).
 for _ in range(40):
     if calls("pw-play"):
         break
     time.sleep(0.05)
 check(len(calls("pw-play")) == 1 and calls("pw-play")[0]["argv"][-1] == "/usr/share/sounds/grassfield/stereo/screen-capture.wav",
-      "Save to Clipboard: the shutter plays once")
+      "Save to Clipboard: the capture sound plays once")
 before, on_desktop = set(files(screenshots)), files(desktop)
 r, _ = capture(["selection", "--save", "preview"], FAKE_SLURP="10,20 300x200")
 run = calls("systemd-run")

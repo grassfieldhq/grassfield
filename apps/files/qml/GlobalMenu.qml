@@ -5,7 +5,7 @@ import Grassfield.Ui
 
 // A browser window's menus in the global menu bar (T1: master-prompt 5.7, ADR-0008), exported by Qt through DBusMenu.
 // BrowserWindow.qml creates one per window, only while the registrar is there, and a fresh one when the registrar
-// restarts (src/main.cpp, apps/globalmenu.h); the toolbar, context menus and Action menu stay either way. macOS structure: File, Edit, View, Go; the app menu and
+// restarts (src/main.cpp, apps/globalmenu.h); the toolbar, context menus and Action menu stay either way. Menus: File, Edit, View, Go; the app menu and
 // Window are the shell's T0 menus (tab switching is under View). Every item runs the same BrowserTab action as the
 // window's own menus and shortcuts. A shortcut that an in-window Shortcut also registers is handled once: Qt hands an
 // ambiguous key to one of them per press and the window's Shortcut also acts on activatedAmbiguously.
@@ -127,7 +127,7 @@ Platform.MenuBar {
             onTriggered: bar.tab.newFolder(null)
         }
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("New Folder with Selection (%1 Items)").arg(bar.count) : qsTr("New Folder with Selection")
+            text: bar.count > 1 ? qsTr("New Folder with Selection (%n Items)", "", bar.count) : qsTr("New Folder with Selection")
             shortcut: "Ctrl+Meta+N"
             enabled: bar.selectionKeysHere && bar.writable && bar.count > 0 && !bar.inTrash && !bar.folder.isSearch
             onTriggered: bar.tab.newFolderWithSelection()
@@ -242,13 +242,13 @@ Platform.MenuBar {
             onTriggered: bar.tab.customizeSelection()
         }
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Rename %1 Items…").arg(bar.count) : qsTr("Rename")
+            text: bar.count > 1 ? qsTr("Rename %n Items…", "", bar.count) : qsTr("Rename")
             shortcut: bar.count > 1 ? "" : "F2"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.editable
             onTriggered: bar.count > 1 ? bar.win.renameItems(bar.tab.selection(), bar.folder) : bar.tab.renameSelection()
         }
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Compress %1 Items").arg(bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")
+            text: bar.count > 1 ? qsTr("Compress %n Items", "", bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")
             enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
             onTriggered: bar.app.compress(bar.tab.selection(), bar.folder)
         }
@@ -278,7 +278,7 @@ Platform.MenuBar {
             onTriggered: bar.tab.addToSidebar()
         }
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Glance at %1 Items").arg(bar.count) : bar.count === 1 ? qsTr("Glance at “%1”").arg(bar.firstName) : qsTr("Glance")
+            text: bar.count > 1 ? qsTr("Glance at %n Items", "", bar.count) : bar.count === 1 ? qsTr("Glance at “%1”").arg(bar.firstName) : qsTr("Glance")
             // Finder's File > Quick Look (Cmd+Y); Space in the views too.
             shortcut: "Ctrl+Y"
             enabled: bar.selectionKeysHere && bar.count > 0 && !bar.inTrash && !bar.inApplications
@@ -358,33 +358,33 @@ Platform.MenuBar {
         // Cut (owner request 2026-11-07, which wins over the Finder here): the items fade until Paste moves them; Esc or a new
         // Copy cancels.
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Cut %1 Items").arg(bar.count) : bar.count === 1 ? qsTr("Cut “%1”").arg(bar.firstName) : qsTr("Cut")
+            text: bar.count > 1 ? qsTr("Cut %n Items", "", bar.count) : bar.count === 1 ? qsTr("Cut “%1”").arg(bar.firstName) : qsTr("Cut")
             shortcut: "Ctrl+X"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.editable && !bar.inApplications
             onTriggered: bar.tab.copySelection(true)
         }
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Copy %1 Items").arg(bar.count) : bar.count === 1 ? qsTr("Copy “%1”").arg(bar.firstName) : qsTr("Copy")
+            text: bar.count > 1 ? qsTr("Copy %n Items", "", bar.count) : bar.count === 1 ? qsTr("Copy “%1”").arg(bar.firstName) : qsTr("Copy")
             shortcut: "Ctrl+C"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.tab.copySelection(false)
         }
         // Finder's Copy as Pathname (⌥⌘C; the Finder shows it while ⌥ is held): the paths as text.
         Platform.MenuItem {
-            text: bar.count > 1 ? qsTr("Copy %1 Items as Pathnames").arg(bar.count) : qsTr("Copy as Pathname")
+            text: bar.count > 1 ? qsTr("Copy %n Items as Pathnames", "", bar.count) : qsTr("Copy as Pathname")
             shortcut: "Ctrl+Alt+C"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.app.copyPaths(bar.tab.selection())
         }
         Platform.MenuItem {
-            text: bar.app.clipboardCount > 1 ? qsTr("Paste %1 Items").arg(bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : qsTr("Paste")
+            text: bar.app.clipboardCount > 1 ? qsTr("Paste %n Items", "", bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : qsTr("Paste")
             shortcut: "Ctrl+V"
             enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
             onTriggered: bar.tab.paste(null)
         }
         // The Finder's Move Item Here (shown there while ⌥ is held; the menu bar has no Option items): the copied items moved here.
         Platform.MenuItem {
-            text: bar.app.clipboardCount > 1 ? qsTr("Move %1 Items Here").arg(bar.app.clipboardCount) : qsTr("Move Item Here")
+            text: bar.app.clipboardCount > 1 ? qsTr("Move %n Items Here", "", bar.app.clipboardCount) : qsTr("Move Item Here")
             shortcut: "Ctrl+Alt+V"
             enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
             onTriggered: bar.tab.moveHere(null)
@@ -576,7 +576,7 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         // The sidebar places (Favorites, then Locations), opened like a sidebar click (an unmounted volume is mounted).
-        // The sidebar's tags are not places of the Go menu (as on macOS).
+        // The sidebar's tags are not places of the Go menu.
         Instantiator {
             model: bar.app.places
 

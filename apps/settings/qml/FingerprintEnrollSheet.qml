@@ -4,7 +4,7 @@ import QtQuick.Shapes
 import Grassfield.Ui
 import "Fingerprint.js" as Fingerprint
 
-// Fingerprint & Security Key > Add Fingerprint… (ADR-0045 OC-0.7), as macOS 27 enrols a finger: the fingerprint glyph in a
+// Fingerprint & Security Key > Add Fingerprint… (ADR-0045 OC-0.7): the fingerprint glyph in a
 // ring that fills with each touch the reader accepted, one line that says what to do next, Cancel, and Done once fprintd said
 // the print is complete. fprintd does the work over D-Bus (systembus.h enrollFinger: Claim, EnrollStart, each EnrollStatus as
 // Backend.progress, EnrollStop, Release); it asks polkit first, so Grassfield's polkit sheet may come up before the reader
@@ -54,7 +54,7 @@ Sheet {
         return Fingerprint.NAMES[finger] !== undefined ? qsTranslate("Fingerprint", Fingerprint.NAMES[finger]) : finger;
     }
 
-    // The line under the ring for a message key (Fingerprint.js); "the sensor" where macOS names its own (ADR-0045 OC-0.5).
+    // The line under the ring for a message key (Fingerprint.js); "the sensor" for the reader (ADR-0045 OC-0.5).
     function messageText(state: var): string {
         if (state === null)
             return "";
@@ -182,7 +182,8 @@ Sheet {
                             Behavior on sweepAngle {
                                 NumberAnimation {
                                     duration: Appearance.duration(Tokens.motionNormal)
-                                    easing.type: Easing.OutCubic
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.curve
                                 }
                             }
                         }

@@ -93,8 +93,21 @@ TestCase {
         keyClick(Qt.Key_Escape);
     }
 
+    // The row buttons are hit targets of density.minHit at least (R-5.4.3; UI audit of 2026-12-09, 5.10: 17 to 22), their glyphs
+    // one size, centred.
+    function test_theRowButtonsAreMinimumHitTargets_data() {
+        return [{tag: "(i)", button: info}, {tag: "(…)", button: more}];
+    }
+
+    function test_theRowButtonsAreMinimumHitTargets(data) {
+        verify(data.button.width >= Tokens.densityMinHit && data.button.height >= Tokens.densityMinHit, data.button.width + " x " + data.button.height);
+        const glyph = find(data.button, it => it.name !== undefined && it.size !== undefined);
+        compare(glyph.size, Tokens.settingsInfoSize);
+        compare(glyph.x + glyph.width / 2, data.button.width / 2);
+    }
+
     function test_anEmptyListSaysSoCentredAndSecondary() {
-        const label = find(empty, it => String(it).indexOf("QQuickText") === 0 && it.text === "No printers");
+        const label = find(empty, it => /^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(it)) && it.text === "No printers");
         verify(label !== null);
         compare(empty.height, Tokens.settingsEmptyListHeight);
         verify(Math.abs(label.mapToItem(empty, label.width / 2, 0).x - empty.width / 2) < 1, "centred");
@@ -121,8 +134,9 @@ TestCase {
         verify(preview.tint >= Appearance.mistAlpha("panel", preview.transparency, "", none) - 1e-9, "never clearer");
     }
 
-    // Software Update's three files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page
-    // is built from the shared pieces (Button, InfoButton, the shared Spinner and ProgressBar), no colour or radius of its own.
+    // Software Update's files on the same rules (ADR-0039 step 26): its sheet's lists are groups (radius.group), its page and its
+    // status (owner decision Q-40) are built from the shared pieces (Button, Toggle, StateMessage, the shared Spinner,
+    // ProgressRing and ProgressBar), no colour or radius of their own, no info button (UI audit 2026-12-09, section 10.5).
     function test_softwareUpdateOnTheSettingsRules() {
         const read = path => {
             const xhr = new XMLHttpRequest();
@@ -136,7 +150,12 @@ TestCase {
         const page = read("SoftwareUpdatePage.qml");
         compare(page.indexOf("colors.textSecondary"), -1);
         compare(page.indexOf("radius:"), -1, "no radius of its own");
-        verify(page.indexOf("Spinner {") > 0 && page.indexOf("ProgressBar {") > 0, "the shared indicators");
+        compare(page.indexOf("InfoButton"), -1, "no (i) button");
+        const status = read("UpdateStatus.qml") + read("UpdateNote.qml");
+        compare(status.indexOf("colors.textSecondary"), -1);
+        compare(status.indexOf("radius:"), -1, "no radius of their own");
+        verify(status.indexOf("Spinner {") > 0 && status.indexOf("ProgressBar {") > 0 && status.indexOf("ProgressRing {") > 0, "the shared indicators");
+        verify(status.indexOf("StateMessage {") > 0, "the shared state form");
     }
 
     function test_errorNoteIsInTheWindowsSecondary() {
@@ -148,46 +167,46 @@ TestCase {
         verify(Qt.colorEqual(note.color, Appearance.windowSecondary));
     }
 
-    // Text size reaches every app's text (ADR-0039 Q7, step 18): Settings' hero, banner, explanations, legends, Bluetooth's
-    // header and charts follow it with their line pitches, and a hero's title and text never overlap at 130 %.
+    // Text size reaches every app's text (ADR-0039 Q7, step 18): Settings' explanations, legends and charts follow it with their
+    // line pitches, and the pane header (its heading and the line under it, the one header form of the UI audit of 2026-12-09,
+    // 5.10) never overlaps at 130 %.
     Component {
-        id: heroComponent
-        SettingsQml.PaneHero {
+        id: paneComponent
+        SettingsQml.SettingsPage {
             width: 400
-            icon: "gear"
+            height: 300
             title: "General"
-            text: "Manage your overall setup and preferences, such as software updates and the device's language."
+            headingDetail: "Manage your overall setup and preferences, such as software updates and the device's language."
         }
     }
 
     function test_settingsTextFollowsTextSize() {
         const was = Appearance.textScale;
         Appearance.textScale = 1;
-        const base = [Tokens.settingsHeroTitleSize, Tokens.settingsHeroTextSize, Tokens.settingsCaptionDetailSize,
-                      Tokens.settingsStorageLegendSize, Tokens.settingsBtHeaderTextSize, Tokens.settingsChartLabelSize,
-                      Tokens.settingsHeroTextLineHeight, Tokens.settingsCaptionDetailLineHeight, Tokens.settingsBannerTextLineHeight];
+        const base = [Tokens.settingsCaptionDetailSize, Tokens.settingsStorageLegendSize, Tokens.settingsChartLabelSize,
+                      Tokens.typographyCalloutLineHeight, Tokens.typographyCalloutSize];
         Appearance.textScale = 1.3;
-        const big = [Tokens.settingsHeroTitleSize, Tokens.settingsHeroTextSize, Tokens.settingsCaptionDetailSize,
-                     Tokens.settingsStorageLegendSize, Tokens.settingsBtHeaderTextSize, Tokens.settingsChartLabelSize,
-                     Tokens.settingsHeroTextLineHeight, Tokens.settingsCaptionDetailLineHeight, Tokens.settingsBannerTextLineHeight];
+        const big = [Tokens.settingsCaptionDetailSize, Tokens.settingsStorageLegendSize, Tokens.settingsChartLabelSize,
+                     Tokens.typographyCalloutLineHeight, Tokens.typographyCalloutSize];
         for (let i = 0; i < base.length; i++)
             compare(big[i], Math.round(base[i] * 1.3), "token " + i);
-        const hero = createTemporaryObject(heroComponent, tc);
+        const pane = createTemporaryObject(paneComponent, tc);
         wait(0);
         const texts = [];
-        const stack = [hero];
+        const stack = [pane.contentItem];
         while (stack.length > 0) {
             const it = stack.shift();
-            if (String(it).indexOf("QQuickText") === 0)
+            if (it.objectName === "paneHeading" || it.objectName === "paneHeadingDetail")
                 texts.push(it);
             for (let i = 0; i < it.children.length; i++)
                 stack.push(it.children[i]);
         }
-        const heading = texts.find(t => t.text === "General");
-        const body = texts.find(t => t.text.indexOf("Manage") === 0);
+        const heading = texts.find(t => t.objectName === "paneHeading");
+        const body = texts.find(t => t.objectName === "paneHeadingDetail");
         verify(heading && body);
-        verify(body.y + body.baselineOffset - body.font.pixelSize * 0.75 > heading.y + heading.baselineOffset,
-               "at 130 % the text's caps start under the title's baseline");
+        verify(body.lineCount > 1, "the line under the heading wraps instead of ending in an ellipsis");
+        const headingBottom = heading.mapToItem(pane.contentItem, 0, heading.height).y;
+        verify(body.mapToItem(pane.contentItem, 0, 0).y >= headingBottom, "at 130 % the line starts under the heading");
         Appearance.textScale = was;
     }
 }

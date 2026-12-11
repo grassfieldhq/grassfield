@@ -46,7 +46,7 @@ accepted only in shell/security/lock and shell/security/idle, only on a raw Hypr
 An unknown tag, a tag where it is not accepted, and a marker on a line that is not a violation are failures, so no marker
 outlives its violation. A marker covers exactly one import: a violating line that holds another import is a failure.
 
-Limit: a test tree whose module is made of file links plus a `qmldir` link (no directory link, like tests/security/lock_surfaces/launchpad)
+Limit: a test tree whose module is made of file links plus a `qmldir` link (no directory link, like tests/security/lock_surfaces/apps)
 is not covered by the test-tree `lib` check; only a link to a module directory is.
 """
 import hashlib
@@ -602,7 +602,7 @@ def modules(*names):
 
 def selftest():
     failures = []
-    base_mods = modules("lib", "platform", "store", "services", "dock", "desktop", "search", "launchpad", "notifications", "security", "security.lock", "security.idle", "security.polkit")
+    base_mods = modules("lib", "platform", "store", "services", "dock", "desktop", "search", "apps", "notifications", "security", "security.lock", "security.idle", "security.polkit")
 
     def run(name, files, expect):
         with tempfile.TemporaryDirectory() as t:

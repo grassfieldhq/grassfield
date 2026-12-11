@@ -14,20 +14,23 @@ Item {
     // material.transparency, 0 (opaque) to 1 (the most transparent).
     property real transparency: Tokens.materialDefaultTransparency
 
+    // Opaque: Reduce Transparency, or the Opaque level of the Mist (docs/design-system.md section 4.2).
+    readonly property bool opaque: Appearance.reduceTransparency || Appearance.mistLevel === "opaque"
+
     signal moved(real transparency)
     // The knob was let go: the host writes the last position now.
     signal released
 
     // The tint of the panel class (mist.classPanel*), as the shell draws it at this transparency over a backdrop it has not
-    // measured (the worst case of its legibility floor); Opaque under Reduce Transparency.
-    readonly property real tint: Appearance.mistAlpha("panel", Appearance.reduceTransparency ? 0 : root.transparency, "", Qt.rect(0, 0, 0, 0))
+    // measured (the worst case of its legibility floor), at the Mist's level; Opaque under Reduce Transparency or at that level.
+    readonly property real tint: Appearance.mistAlpha("panel", root.opaque ? 0 : root.transparency, "", Qt.rect(0, 0, 0, 0))
 
     implicitWidth: Tokens.settingsGlassPreviewWidth
     implicitHeight: Tokens.settingsGlassSliderCenter - Tokens.settingsGlassPreviewTop + Tokens.controlSliderKnob
 
     component Glass: Material {
         mistClass: "panel"
-        transparency: Appearance.reduceTransparency ? 0 : root.transparency
+        transparency: root.opaque ? 0 : root.transparency
         radius: height / 2
         shadowEnabled: false
     }
@@ -51,7 +54,7 @@ Item {
         MultiEffect {
             anchors.fill: parent
             source: artwork
-            blurEnabled: !Appearance.reduceTransparency
+            blurEnabled: !root.opaque
             blur: 1
             blurMax: Tokens.settingsGlassControlHeight
             maskEnabled: true
@@ -162,12 +165,11 @@ Item {
             height: Tokens.settingsGlassCaptionHeight
             color: Appearance.withAlpha(Appearance.colors.windowBackground, Tokens.settingsGlassCaptionOpacity)
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: Tokens.settingsGlassCaptionX
                 y: Tokens.settingsGlassCaptionBaseline - baselineOffset
                 width: parent.width - 2 * x
-                elide: Text.ElideRight
                 text: qsTr("Welcome to Grassfield")
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily

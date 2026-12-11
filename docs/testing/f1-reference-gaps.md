@@ -407,7 +407,7 @@ Ordered by how often the surface is seen, then by how cheap the change is. "Toke
     - Change: menubar confirmation dialogs, Files sheets, polkit (security review required).
 14. **Apps launcher layout.** An 844-pt floating panel with radius 28 instead of a full-screen paged grid. It has category
     chips, a recents row, an alphabetical scrolling 7-column grid (115 x 102 cells, 62-pt visible icons) and a grid/list
-    option; typing filters the grid in place. Change: tokens `launcher.*`, `shell/launchpad/`, `docs/specs/apps.md`. This is
+    option; typing filters the grid in place. Change: tokens `launcher.*`, `shell/apps/`, `docs/specs/apps.md`. This is
     a UX change: owner decision (done 2026-10-19).
 15. **Overview spaces bar.** Thumbnails 138 x 90 (from 168 x 104), gap 32 (from 14), names under the thumbnails, a
     full-width tinted band, a 32-pt round add button 18 from the edge. Change: tokens `overview.tile*`,

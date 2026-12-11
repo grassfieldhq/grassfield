@@ -11,25 +11,25 @@ namespace gf::theme::tokens {
     inline constexpr uint32_t kTitlebarBackgroundDark = 0x1F2722;
     // R-5.2, palette v2 (owner, 2026-12-01): plugin titlebar on window paper [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kTitlebarBackgroundLight = 0xFBFCFA;
-    // window title on the dark titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #ECECEE at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the window title on the plugin's dark titlebar, drawn at titlebar.titleOpacity: the same title as the apps' (docs/design-system.md section 12.1: plugin titlebar 32 px, same capsule, same line); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #ECECEE at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Functional requirements]
     inline constexpr uint32_t kTitlebarTitleDark = 0xEFECE7;
-    // window title on the light titlebar, drawn at titleOpacity; warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #28282C at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the window title on the plugin's light titlebar, drawn at titlebar.titleOpacity (docs/design-system.md section 12.1); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #28282C at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Functional requirements]
     inline constexpr uint32_t kTitlebarTitleLight = 0x2A2824;
-    // estimate: the title a little softer than full ink, both appearances [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the plugin titlebar's title a little softer than full ink, both appearances, so the capsule's glyphs lead [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Functional requirements]
     inline constexpr double kTitlebarTitleOpacity = 0.85;
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kTitlebarPreviewTintDark = 0x17221C;
     // R-5.2: tiling preview in Brume [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kTitlebarPreviewTintLight = 0xE8F1E6;
-    // estimate: opacity of the preview's tint over the blur: frosted, the windows behind it stay recognisable (pending F1 review) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the tiling preview drawn by the plugin, the frosted pane of owner decision D-8: its tint's opacity over the blur, so the windows behind it stay recognisable [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr double kTitlebarPreviewTintAlpha = 0.45;
-    // the preview's edge, dark appearance (color.dark.materialBorder) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the tiling preview's edge, dark appearance: the Mist's edge colour (color.dark.materialBorder) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr uint32_t kTitlebarPreviewRimDark = 0xFFFFFF;
-    // the preview's edge, light appearance (color.light.materialBorder) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the tiling preview's edge, light appearance: the neutral edge colour (color.light.materialBorder) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr uint32_t kTitlebarPreviewRimLight = 0x000000;
-    // estimate: the edge readable over light and dark windows (pending F1 review) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the tiling preview's edge: readable over light and dark windows at this opacity, so the target reads by its outline, not by its tint alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr double kTitlebarPreviewRimOpacity = 0.22;
-    // the preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8) [ref: docs/specs/compositor.md § Functional requirements; docs/testing/f1-reference-gaps.md § Window chrome]
+    // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr int kTitlebarPreviewRimWidth = 2;
     // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
     inline constexpr uint32_t kTitlebarRuleLight = 0x000000;
@@ -41,11 +41,11 @@ namespace gf::theme::tokens {
     inline constexpr double kTitlebarRuleOpacityDark = 0.16;
     // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
     inline constexpr int kTitlebarRuleWidth = 1;
-    // ADR-0015 / f1-reference-gaps.md:107: unified toolbar row, 52 pt, holds the lights and the toolbar items
+    // the unified toolbar row, px: the capsule and the toolbar's groups in one 52 px row (docs/design-system.md sections 3 and 12.1: window unified toolbar 52 px; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowUnifiedHeight = 52;
     // ADR-0015: titlebar-only style, the plugin's kTitlebarHeight (32); also overview.windowTitlebarHeight
     inline constexpr int kWindowTitlebarHeight = 32;
-    // plugin kTitlePadding: least gap between the lights and the title [ref: ADR-0015; docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/compositor.md § Plugin work item: client chrome]
+    // the least gap between the capsule and the title in the plugin's titlebar (kTitlePadding), px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/compositor.md § Plugin work item: client chrome; ADR-0015]
     inline constexpr int kWindowTitleGap = 8;
     // R-4.1.3, Q-10: Terre, close on hover, white glyph 6.1:1 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kWindowCloseColor = 0x9B4A35;
@@ -53,43 +53,43 @@ namespace gf::theme::tokens {
     inline constexpr uint32_t kWindowMinimizeColor = 0x27723F;
     // R-4.1.3: accent tint of the capsule on hover [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kWindowZoomColor = 0x27723F;
-    // ADR-0015 / f1-reference-gaps.md:109: toolbar window title, about 15 pt bold
+    // the toolbar's window title, px: Title, Inter 15/600 (docs/design-system.md sections 5 and 12.1; section 12.9: the title is the window title size; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowTitleSize = 15;
     // estimate: gap between toolbar items and groups
     inline constexpr int kWindowItemsGap = 8;
-    // toolbar trailing inset 8 +-2 to the last item (was 14: 15) [ref: docs/audits/visual-tahoe-2026-10-25.md § Files — partly close, 4/10]
+    // the toolbar's trailing inset to its last group, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowItemsInset = 8;
-    // the floating sidebar panel's distance from the window's left, top and bottom edges, and the gutter between it and the content: macOS 26 System Settings panel at x 16, y 16, bottom 1785 of 1801 px at 2 px/pt = 8 pt (ss-004-005, measured 2026-11-03; Finder 8-9 px at 1.07) [ref: ADR-0024 amendment 2026-11-03]
+    // the sidebar's gutter: its distance from the window's left, top and bottom edges and the gap between it and the content, px; on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowSidebarPanelInset = 8;
-    // the window's contact edge in the dark appearance: macOS 27 draws one device pixel of near black outside the window (its light inner rim inside it is drawn by the compositor plugin, window.rimDark*, ADR-0024 note 2026-11-03); Hyprland's border colour, pushed by the shell with the appearance (C-4); the config's own (config/hypr/grassfield/looknfeel.lua); was the white rim at 0.15 (ADR-0024 note 2026-11-03) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; docs/decisions/ADR-0039-design-polish.md step 6; tests/compositor/window_edge.sh]
+    // the window's contact edge in the dark appearance: black, a hairline outside the window that parts it from a dark window or wallpaper under it (its light inner rim inside is the plugin's, window.rimDarkWidth); Hyprland's border colour, pushed by the shell with the appearance (C-4); the config's own (config/hypr/grassfield/looknfeel.lua); was a white rim at 0.15 [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; ADR-0039 step 6; tests/compositor/window_edge.sh]
     inline constexpr uint32_t kWindowEdgeDark = 0x000000;
-    // the window's contact edge in the light appearance: macOS 27 draws it dark (C-4) [ref: docs/decisions/ADR-0039-design-polish.md step 6; docs/audits/ui-finesse-2026-10-25.md 7.3]
+    // the window's contact edge in the light appearance: black (C-4), at the edge opacities of docs/design-system.md section 7 (1 px edge at 12 %, inactive 10 %) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; ADR-0039 step 6]
     inline constexpr uint32_t kWindowEdgeLight = 0x000000;
-    // the active window's edge, dark appearance: macOS 27 darkens the shadow under its outer pixel by 0.92 (Notes in the Appearance Dark release captures, 2 px per pt), half a point; the same darkness per point in Hyprland's one-point border, one device pixel (0.8 pt) at 1.25: 0.92 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
+    // the active window's edge, dark appearance: Hyprland's one-point border, one device pixel at 1.25, at this opacity of window.edgeDark, darker than the light appearance's so it reads against the dark shadow (docs/design-system.md section 7: active, dark 50 %); off the opacity scale (docs/design-system.md section 3.1), kept at 0.58: the active window's Hyprland border, measured against the titlebar in tests/compositor/chrome_measure.py (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     inline constexpr double kWindowEdgeActiveOpacityDark = 0.58;
     // an inactive window's edge, dark appearance: 0.83 over its shadow in the same captures (the inactive Settings window), 0.83 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
     inline constexpr double kWindowEdgeInactiveOpacityDark = 0.52;
-    // the active window's edge, light appearance: macOS 27 darkens the shadow under its contact pixel by 0.20 on every side (Settings General, Finder Home and Force Quit window crops, 2 px per pt), half a point; the same darkness per point in Hyprland's one-point border, one device pixel (0.8 pt) at 1.25: 0.2 x 0.5 / 0.8; was 0.25, twice that (ADR-0024 note 2026-11-03) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
+    // the active window's edge, light appearance: Hyprland's one-point border at this opacity of window.edgeLight, the 1 px edge at 12 % of docs/design-system.md section 7 (one device pixel at 1.25) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     inline constexpr double kWindowEdgeActiveOpacityLight = 0.125;
     // an inactive window's edge in the light appearance: 0.18 over its shadow (the inactive Settings window of the Finder App Switcher release capture), 0.18 x 0.5 / 0.8 [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
     inline constexpr double kWindowEdgeInactiveOpacityLight = 0.11;
-    // the dark appearance's light inner rim, in points: macOS 27 draws 1 pt of white (two device pixels at 2 px per pt in the Appearance Dark release captures) just inside every window's edge, continuous round the corner arcs; the compositor plugin draws it over the window and its titlebar (CGrassfieldRim), in whole device pixels as Hyprland's border is (1 at 1 and 1.25, 2 at 1.5 and 2); none in the light appearance, none in full screen [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
+    // the dark appearance's light inner rim, in points: a 1 pt line just inside every window's edge, continuous round the corner arcs, so a dark window parts from the dark window under it; the compositor plugin draws it over the window and its titlebar (CGrassfieldRim), in whole device pixels as Hyprland's border is (1 at 1 and 1.25, 2 at 1.5 and 2); none in the light appearance, none in full screen; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     inline constexpr int kWindowRimDarkWidth = 1;
-    // the rim's white per point, active window: macOS 27's Notes in the Appearance Dark release captures, window 41 and rim 62 over its two device pixels (white 0.10); the plugin draws the same light per point in its whole device pixels (0.125 in the one device pixel, 0.8 pt, at 1.25) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
+    // the dark inner rim's white per point, active window: quiet enough to be an edge, not a highlight (no specular rim, R-4.4.1); the plugin draws the same light per point in its whole device pixels (0.125 in the one device pixel, 0.8 pt, at 1.25); on the opacity scale's 0.1 (opacity.o10, docs/design-system.md section 3.1) [ref: docs/cahier-des-charges.md; docs/design-system.md § 7. Elevation and shadow; docs/specs/compositor.md § Plugin work item: client chrome; tests/compositor/window_edge.sh]
     inline constexpr double kWindowRimDarkActiveOpacity = 0.1;
     // the same, a window that is not key: white 0.08 per point (the inactive Settings window of the same captures; 0.10 in one device pixel at 1.25) [ref: docs/decisions/ADR-0024-visual-direction-27-structure-26-glass.md; tests/compositor/window_edge.sh]
     inline constexpr double kWindowRimDarkInactiveOpacity = 0.08;
-    // a window that is not key, light appearance: its toolbar title and glyphs in the text colour at this opacity (macOS 27's inactive Finder and Settings: the title #B8B8B8 on white, the glyphs #B0B0B0 on #F0F0F0, black at 0.27-0.28; 512 Pixels release capture Finder-App-Switcher); an inactive control, exempt from WCAG 1.4.3 (ADR-0039 step 17) [ref: docs/audits/design-polish-2026-10-29.md § 3.13 Inactive windows]
+    // a window that is not key, light appearance: its toolbar title and glyphs in the text colour at this opacity, so the key window reads at a glance (docs/design-system.md section 12.2: inactive, no line); an inactive control, exempt from WCAG 1.4.3 (ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowInactiveTextOpacityLight = 0.28;
-    // the same, dark appearance: macOS 27's inactive Settings title #747373 on #333131, white at 0.32 (512 Pixels release capture Apperance-Dark-Green) (ADR-0039 step 17) [ref: docs/audits/design-polish-2026-10-29.md § 3.13 Inactive windows]
+    // a window that is not key, dark appearance: its toolbar title and glyphs in the text colour at this opacity (docs/design-system.md section 12.2; ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowInactiveTextOpacityDark = 0.32;
-    // a window that is not key, light appearance: its selection turns neutral, the hover ink at this opacity over its background with the label in the text colour (macOS 27's inactive Settings: #E8E7E6 on its #F3F2F1 sidebar, black at 0.045; 512 Pixels release capture Finder-App-Switcher) (ADR-0039 step 17) [ref: docs/audits/design-polish-2026-10-29.md § 3.13 Inactive windows]
+    // a window that is not key, light appearance: a sidebar's selection turns neutral, the hover ink at this opacity over its background, the label in the text colour (docs/design-system.md section 12.2: selection in inactiveSelection; ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowInactiveSelectionOpacityLight = 0.045;
-    // estimate: the same, dark appearance (macOS's unemphasized dark selection, about #464646 on a #2B2B2B sidebar, white at 0.11; no dark macOS 27 inactive selection measured) (ADR-0039 step 17) [ref: docs/audits/design-polish-2026-10-29.md § 3.13 Inactive windows]
+    // a window that is not key, dark appearance: a sidebar's selection turns neutral, white at this opacity (docs/design-system.md section 12.2; ADR-0039 step 17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowInactiveSelectionOpacityDark = 0.11;
-    // a selected row, cell or icon of a content view (list, columns, icons, gallery, processes) that is not focused or whose window is not key, light appearance: the hover ink at this opacity over the white content (macOS unemphasizedSelectedContentBackgroundColor #DCDCDC on #FFFFFF, black at 0.137); a sidebar keeps inactiveSelectionOpacity (UI audit 2026-11-05 U16) [ref: docs/audits/ui-audit-2026-11-05.md]
+    // a selected row, cell or icon of a content view (list, columns, icons, gallery, processes) that is not focused or whose window is not key, light appearance: the hover ink at this opacity over the white content, one neutral fill in every app; a sidebar keeps window.inactiveSelectionOpacityLight (UI audit 2026-11-05 U16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowUnemphasizedSelectionOpacityLight = 0.137;
-    // estimate: the same, dark appearance (macOS #464646 on its dark content, white at about 0.14 over the window background) (UI audit 2026-11-05 U16) [ref: docs/audits/ui-audit-2026-11-05.md]
+    // the same, dark appearance: white at this opacity over the window background (UI audit 2026-11-05 U16) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr double kWindowUnemphasizedSelectionOpacityDark = 0.14;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowCapsuleHeight = 26;
@@ -99,12 +99,22 @@ namespace gf::theme::tokens {
     inline constexpr int kWindowCapsulePadding = 2;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowCapsuleGap = 1;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // the full role (docs/design-system.md section 6.1): the window capsule (R-4.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kWindowCapsuleRadius = 13;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    inline constexpr int kWindowCapsuleGlyphSize = 12;
-    // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    inline constexpr double kWindowCapsuleGlyphStroke = 1.6;
+    // the box of each symbol; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleGlyphSize = 10;
+    // one stroke for the three symbols, a chrome weight of its own at this size (the symbol grid's 1.75/24 would be 0.7 px); R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsuleGlyphStroke = 1.4;
+    // the cross: its diagonals span 7 of the 10 px box, centred; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleCloseSpan = 7;
+    // the bar: 8 of the 10 px box, centred, on the middle row of device pixels; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleMinimizeSpan = 8;
+    // the square: its outline's centre line is 7 across (about 8.4 outside), centred, sides on device pixel centres; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kWindowCapsuleZoomSpan = 7;
+    // the square's corner, so that no sharp corner stands in a round capsule; R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsuleZoomRadius = 1.25;
+    // the disc under a pressed button darkens by this share of black (a press shows on the button, not only on the capsule); R-4.1.3, R-4.1.7: the capsule's symbols drawn to one optical size (design-system section 12.3; the UI audit of 2026-12-09, section 8.1: the three symbols filled one 12 px box, the square outweighed the cross and the 1.6 stroke fell between pixels) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr double kWindowCapsulePressedShade = 0.12;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr double kWindowCapsuleFillOpacityLight = 0.06;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -153,21 +163,21 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingEdge = 4;
     // logical px at the top and bottom of a free side edge where a drag tiles a quarter (kCorner before ADR-0036 step 1; compared with the owner's captures in nested, F1) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingCornerBand = 96;
-    // logical px around and between tiled windows while Tiled windows have margins is on (macOS 8 ± 1) [ref: docs/testing/f1-reference-gaps.md § Window chrome; docs/specs/tiling.md § Functional requirements]
+    // logical px round and between tiled windows while Tiled windows have margins is on: on the spacing scale (spacing.sm, docs/design-system.md section 3), so tiled windows keep their shadows and their horizon line apart (R-4.1.8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 3. Space, size and density; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingMargin = 8;
     // Center keeps the window's size, at most this fraction of the work area (kCenterMaxFraction before ADR-0036 step 1) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr double kTilingCenterMaxFraction = 0.9;
-    // estimate until measured in nested against the owner's captures: a drag's tiling preview shows after the pointer rests this long on a place (ms); Alt shows it at once (parity row M08: macOS shows a short delay, U) [ref: docs/specs/tiling.md § Drags; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a drag's tiling preview shows after the pointer rests this long on a place, ms, so crossing a zone on the way elsewhere shows nothing; Alt shows it at once (a dwell, not a motion) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Drags]
     inline constexpr int kTilingPreviewDelay = 250;
-    // estimate until measured in nested against the owner's captures: the pointer rests this long on the zoom light before the tiling popover opens (ms; about a second on macOS, parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // a tiling menu opened by hovering the capsule's zoom button closes once the pointer has stayed away from both the button and the menu this long, ms (shell/overlay/TilingPopover.qml); the hover that opens it is window.capsuleMenuDelayMs (docs/design-system.md section 12.3: hover 450 ms) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingHoverDelay = 1000;
     // the tiling popover's width (pt; owner's captures gs-068-161 and gs-069-175, parity row M19: 230 x 251) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingPopoverWidth = 230;
-    // estimate until measured in nested against the owner's captures: the zoom light's centre from the popover's left edge (pt; about 25 of 230 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the capsule's zoom button's centre from the tiling menu's left edge, pt: the menu opens under the button that called it (R-4.1.4, docs/design-system.md section 12.3: the zoom button opens the tiling menu); off the spacing scale (docs/design-system.md section 3), kept at 25: it lines the menu up under the capsule's zoom button: a position, not a gap (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingPopoverLightInset = 25;
     // a tiling glyph of the popover, the miniature screen's width (pt; parity row M19: 26-pt glyphs) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphWidth = 26;
-    // estimate until measured in nested against the owner's captures: the miniature screen's height (pt; about 26 x 20 in public macOS 27 captures, never committed) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the miniature screen's height in a layout glyph of the tiling menu, pt: a drawing of its own (docs/design-system.md section 6.1, Drawing: the tiling miniature), its width tiling.glyphWidth; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/tiling.md § Popover and Window menu]
     inline constexpr int kTilingGlyphHeight = 20;
     // between the centres of two glyphs of a popover row (pt; parity row M19: 52 pitch) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphPitch = 52;
@@ -177,7 +187,7 @@ namespace gf::theme::tokens {
     inline constexpr double kTilingGlyphInset = 1.5;
     // estimate until measured: the space between two zones of an arrangement glyph (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingGlyphGap = 1;
-    // estimate until measured: the miniature screen's corner radius (pt, at the popover size) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
+    // the drawing role (docs/design-system.md section 6.1): the miniature screen of the layout menu [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kTilingGlyphRadius = 4;
     // the zones of an arrangement glyph other than the window's own (the window's own area dark, the others light: parity row M19) [ref: docs/specs/tiling.md § Popover and Window menu; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr double kTilingGlyphOtherOpacity = 0.35;
@@ -193,29 +203,29 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingSuggestTileWidth = 240;
     // own value: a suggestion thumbnail's box, width over height (16:10; the window is fitted inside it with its own aspect, TL28) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr double kTilingSuggestThumbAspect = 1.6;
-    // a tiling suggestion's window thumbnail rounded as the Overview's (overview.thumbRadius 10); it was square (ADR-0039 step 13, G5) [ref: docs/audits/design-polish-2026-10-29.md § 3.11 Radius roles]
+    // the picture role (docs/design-system.md section 6.1): a suggestion's window thumbnail [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     inline constexpr int kTilingSuggestThumbRadius = 10;
     // estimate until measured in nested against the owner's captures: the middle of the stretch two windows of a tile group share along an edge where a drag resizes every window along it (pt; outside it the edge resizes one window, TL30; parity rows M43 and W18) [ref: docs/specs/tiling.md § Functional requirements; docs/audits/tiling-2026-10-27/parity-matrix.md]
     inline constexpr int kTilingHandleLength = 120;
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingHandleBand = 8;
-    // Left & Right (macOS Arrange; also the halves of the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftRight[][4] = {{0, 0, 6, 12}, {6, 0, 6, 12}};
-    // Right & Left (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutRightLeft[][4] = {{6, 0, 6, 12}, {0, 0, 6, 12}};
-    // Top & Bottom (macOS Arrange; the stacked halves of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Bottom (the stacked halves of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutTopBottom[][4] = {{0, 0, 12, 6}, {0, 6, 12, 6}};
-    // Bottom & Top (macOS Arrange): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Top, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutBottomTop[][4] = {{0, 6, 12, 6}, {0, 0, 12, 6}};
-    // Quarters (macOS Arrange and the Layouts section): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Quarters (also in the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutQuarters[][4] = {{0, 0, 6, 6}, {6, 0, 6, 6}, {0, 6, 6, 6}, {6, 6, 6, 6}};
-    // Left & Quarters (macOS Fill & Arrange, Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Left & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftQuarters[][4] = {{0, 0, 6, 12}, {6, 0, 6, 6}, {6, 6, 6, 6}};
-    // Right & Quarters (macOS, with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Right & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutRightQuarters[][4] = {{6, 0, 6, 12}, {0, 0, 6, 6}, {0, 6, 6, 6}};
-    // Top & Quarters (macOS Arrange with Option; the 2 + 1 of portrait outputs): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Top & Quarters (with Alt; the 2 + 1 of portrait outputs), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutTopQuarters[][4] = {{0, 0, 12, 6}, {0, 6, 6, 6}, {6, 6, 6, 6}};
-    // Bottom & Quarters (macOS Arrange with Option): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
+    // Bottom & Quarters (with Alt), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters, their mix): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutBottomQuarters[][4] = {{0, 6, 12, 6}, {0, 0, 6, 6}, {6, 0, 6, 6}};
     // two thirds and one third (Layouts section, owner decision T1f): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutWideLeft[][4] = {{0, 0, 8, 12}, {8, 0, 4, 12}};
@@ -247,4 +257,6 @@ namespace gf::theme::tokens {
     inline constexpr double kMotionCurveEnter[] = {0.32, 0.72, 0.0, 1.0, 1.0, 1.0};
     // estimate: an element leaving (accelerating), one curve for the role: the compositor's windows and layers close on it (looknfeel.lua gfAccelerate) (ADR-0039 step 20) [ref: docs/audits/design-polish-2026-10-29.md § 3.16 Motion roles]
     inline constexpr double kMotionCurveExit[] = {0.4, 0.0, 1.0, 1.0, 1.0, 1.0};
+    // estimate, no measured value yet, F1 sign-off pending (no F1 capture) [ref: docs/specs/ui.md § Functional requirements; no F1 capture of motion exists]
+    inline constexpr int kMotionSlow = 350;
 } // namespace gf::theme::tokens

@@ -5,6 +5,7 @@
 
 #include "kiopromptlogic.h"
 
+#include <kio/global.h>
 #include <kio/workerbase.h>
 
 using namespace KioPromptLogic;
@@ -149,4 +150,25 @@ TEST(KioPrompts, SheetsShowPlainText)
     EXPECT_EQ(plainText(QStringLiteral("Access denied to “invoice\u202Efdp.exe”")), QStringLiteral("Access denied to “invoice<U+202E>fdp.exe”"));
     EXPECT_EQ(plainText(QStringLiteral("a\u2066b\u2069c\u2028d")), QStringLiteral("a<U+2066>b<U+2069>c<U+2028>d"));
     EXPECT_EQ(plainText(QStringLiteral("line one\nline\ttwo\x07\x1b[31m")), QStringLiteral("line one\nline\ttwo[31m"));
+}
+
+// A folder KIO could not list says a written sentence for the kind of failure (UI audit 2026-12-09, section 10.6), never KIO's
+// own text (which names workers and protocols); a listing stopped on purpose says nothing.
+TEST(KioPrompts, AFolderThatCannotBeListedSaysWhyInWords)
+{
+    EXPECT_EQ(folderError(KIO::ERR_DOES_NOT_EXIST), QStringLiteral("This folder can’t be found."));
+    EXPECT_EQ(folderError(KIO::ERR_ACCESS_DENIED), folderError(KIO::ERR_CANNOT_ENTER_DIRECTORY));
+    EXPECT_EQ(folderError(KIO::ERR_CANNOT_CONNECT), QStringLiteral("The server isn’t responding."));
+    EXPECT_EQ(folderError(KIO::ERR_SERVER_TIMEOUT), folderError(KIO::ERR_CONNECTION_BROKEN));
+    EXPECT_EQ(folderError(KIO::ERR_USER_CANCELED), QString());
+    EXPECT_EQ(folderError(KIO::ERR_ABORTED), QString());
+    EXPECT_EQ(folderError(KIO::ERR_WORKER_DEFINED), QStringLiteral("This folder can’t be shown."));
+    for (int e : {int(KIO::ERR_DOES_NOT_EXIST), int(KIO::ERR_ACCESS_DENIED), int(KIO::ERR_UNKNOWN_HOST), int(KIO::ERR_CANNOT_LOGIN),
+                  int(KIO::ERR_UNSUPPORTED_PROTOCOL), int(KIO::ERR_WORKER_DIED), 9999}) {
+        const QString s = folderError(e);
+        EXPECT_TRUE(s.endsWith(QLatin1Char('.'))) << e << " " << s.toStdString();
+        EXPECT_FALSE(s.contains(QLatin1Char('\''))) << "a typographic apostrophe: " << s.toStdString();
+        for (const char *jargon : {"KIO", "kio", "worker", "slave", "protocol", "smb:", "sftp"})
+            EXPECT_FALSE(s.contains(QLatin1String(jargon))) << e << " " << s.toStdString();
+    }
 }

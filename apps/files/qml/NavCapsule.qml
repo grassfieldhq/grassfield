@@ -1,41 +1,31 @@
 import QtQuick
 import Grassfield.Ui
 
-// Back and forward of a Files toolbar: one 72 x 36 capsule (macOS). The browser window's and the Open and Save panels'
-// (FilePanel.qml).
-// The toolbar's rimmed capsule, as Settings' (ADR-0039 step 23).
-RimmedCapsule {
+// Back and forward of a Files toolbar, the browser window's and the Open and Save panels' (FilePanel.qml): the toolbar's one
+// group with its divider, as Settings' and the Store's (ToolbarGroup; docs/design-system.md section 12.9).
+ToolbarGroup {
     id: root
 
     // The BrowserTab it moves (null: both disabled).
     required property var tab
 
-    width: navRow.width + Tokens.spacingXs
-    height: Tokens.toolbarCapsule
-    fillOpacity: Tokens.toolbarCapsuleFillOpacity
+    dividers: true
     Accessible.role: Accessible.Grouping
     Accessible.name: qsTr("Navigation")
 
-    Row {
-        id: navRow
-        anchors.centerIn: parent
+    ToolButton {
+        capsule: true
+        navigation: "back"
+        enabled: root.tab !== null && root.tab.canBack
+        accessibleName: qsTr("Back")
+        onClicked: root.tab.back()
+    }
 
-        ToolButton {
-            capsule: true
-            buttonSize: Tokens.toolbarGroupButton
-            navigation: "back"
-            enabled: root.tab !== null && root.tab.canBack
-            accessibleName: qsTr("Back")
-            onClicked: root.tab.back()
-        }
-
-        ToolButton {
-            capsule: true
-            buttonSize: Tokens.toolbarGroupButton
-            navigation: "forward"
-            enabled: root.tab !== null && root.tab.canForward
-            accessibleName: qsTr("Forward")
-            onClicked: root.tab.forward()
-        }
+    ToolButton {
+        capsule: true
+        navigation: "forward"
+        enabled: root.tab !== null && root.tab.canForward
+        accessibleName: qsTr("Forward")
+        onClicked: root.tab.forward()
     }
 }

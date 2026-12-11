@@ -395,7 +395,7 @@ Verdict verdict(const Facts &f)
         return Verdict::Open;
     // Desktop entries are never handed to KIO, a web link included: KIO downloads a link's target and runs the handler of
     // the type the server announces, or the application named in X-KDE-LastOpenedWith (review of a5646b8). A web link
-    // (a .webloc on macOS) opens its address in the default web browser only (FilesApp::open); everything else is refused.
+    // opens its address in the default web browser only (FilesApp::open); everything else is refused.
     if (f.desktopEntry || f.mimeType == QLatin1String("application/x-desktop") || f.mimeAncestors.contains(QLatin1String("application/x-desktop"))
         || desktopName(name) || desktopName(f.fileName))
         return webLink(f).isValid() ? Verdict::OpenWebLinkInBrowser : Verdict::RefuseLauncher;
@@ -421,7 +421,7 @@ Verdict verdict(const Facts &f)
         return Verdict::JavaProgram;
     if (windowsType(f) || windowsName(name))
         return Verdict::WindowsFile;
-    // An executable script opens in the text editor, as on macOS (a .sh or .py opens in its editor; Open With > Terminal runs
+    // An executable script opens in the text editor (a .sh or .py opens in its editor; Open With > Terminal runs
     // it). Without the permission bit it is a document for KIO, which opens it in its type's application. An ELF file is never
     // a script (a shared library or an object with the bit is a document below).
     if (f.executable && !f.elf && (f.shebang || scriptType(f)))
@@ -440,7 +440,7 @@ RunPlan plan(const Facts &f)
     p.downloaded = !f.originUrl.isEmpty() || !f.referrerUrl.isEmpty();
     const bool needsExec = !f.executable;
     // It cannot run from where it is: a noexec mount, or the execute bit is missing and can't be set here (a read-only disk, a
-    // file of another user). Open then copies it to ~/Applications (macOS: an app is copied to /Applications from its disk image).
+    // file of another user). Open then copies it to ~/Applications.
     p.copy = f.noexecMount || (needsExec && (f.readOnlyMount || !f.ownedByUser));
     p.allowRun = needsExec && !p.copy;
     // A name that can be drawn in another order is not trusted as drawn (fifth check of fd5823de, V1): always the sheet, which

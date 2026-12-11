@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Power.js" as Power
 import "General.js" as General
 
-// Battery as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Battery): Low Power Mode, Battery Health and
+// Battery (docs/audits/settings-parity-2026-10-26.md § Battery): Low Power Mode, Battery Health and
 // Charging with their (i) sheets, and the level of the last 24 hours or 10 days. UPower over D-Bus (`power.state`, read-only;
 // the charge limit through UPower's own polkit action, ADR-0030). Low Power Mode keeps Omarchy's model: a power profile
 // remembered for the power adapter and one for the battery (read from Omarchy's state files, set with
@@ -20,7 +20,7 @@ SettingsPage {
     // in its terminal (TerminalSetupSheet, ADR-0045 OC-9).
     signal infoRequested(string topic, var power)
     signal setupRequested(string id)
-    // Options… (macOS 27): Main.qml opens PowerOptionsSheet (Prevent automatic sleeping when the display is off; battery and power adapter).
+    // Options…: Main.qml opens PowerOptionsSheet (Prevent automatic sleeping when the display is off; battery and power adapter).
     signal optionsRequested
 
     title: qsTr("Battery")
@@ -29,8 +29,9 @@ SettingsPage {
     readonly property string hibernation: hibernationGroup.status
 
 
-    // The state of the battery for the toolbar, under the pane's title (macOS 27).
+    // The state of the battery for the toolbar, under the pane's title.
     readonly property string subtitle: root.statusText
+    headingDetail: root.subtitle
 
     property var power: null
     property bool answered: false
@@ -44,19 +45,13 @@ SettingsPage {
     property var queue: []
 
     readonly property string mode: root.pendingMode !== "" ? root.pendingMode : Power.lowPowerMode(root.acProfile, root.batteryProfile)
+    // The charge, then the state, in the words the menu bar, Quick Settings and the Battery widget use (BatteryLogic: one
+    // wording, one duration; UI audit 2026-12-09 § 10.6).
     readonly property string statusText: {
         if (!root.power || !root.power.present)
             return "";
-        const time = Power.duration(root.power.state === 1 ? root.power.timeToFull : root.power.timeToEmpty);
-        switch (Power.kind(root.power.state)) {
-        case "full":
-            return qsTr("Fully Charged");
-        case "charging":
-            return time !== "" ? qsTr("%1 % · %2 until full").arg(root.power.percent).arg(time) : qsTr("%1 % · Charging").arg(root.power.percent);
-        case "discharging":
-            return time !== "" ? qsTr("%1 % · %2 remaining").arg(root.power.percent).arg(time) : qsTr("%1 %").arg(root.power.percent);
-        }
-        return qsTr("%1 %").arg(root.power.percent);
+        const state = BatteryLogic.stateText(root.power.state, root.power.timeToEmpty, root.power.timeToFull, root.power.onBattery);
+        return qsTr("%1 · %2", "the battery's charge, then its state").arg(BatteryLogic.percentText(root.power.percent)).arg(state);
     }
 
     function refresh(): void {
@@ -174,7 +169,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.power !== null && root.power.present
-        footnote: root.power !== null && root.power.present && root.profiles.length === 0 ? qsTr("Power profiles are not available: power-profiles-daemon is not running.") : ""
+        footnote: root.power !== null && root.power.present && root.profiles.length === 0 ? qsTr("Power profiles are not available: the power profiles service is not running.") : ""
 
         SettingsRow {
             title: qsTr("Low Power Mode")
@@ -274,7 +269,7 @@ SettingsPage {
         onSetupRequested: id => root.setupRequested(id)
     }
 
-    // The push button under the groups, right-aligned (macOS 27: Options… and ?).
+    // The push button under the groups, right-aligned (Options… and ?).
     Item {
         visible: root.power !== null && root.power.present
         width: parent ? parent.width : implicitWidth
@@ -291,16 +286,13 @@ SettingsPage {
         }
     }
 
-    Text {
-        textFormat: Text.PlainText
+    // The missing service or the missing battery, in the shared state form (StateMessage, at the start of the column).
+    StateMessage {
         visible: root.answered && (root.power === null || !root.power.present)
-        width: parent.width
-        leftPadding: Tokens.settingsRowInset
-        wrapMode: Text.Wrap
-        text: root.power === null ? qsTr("The battery cannot be read: UPower did not answer.") : qsTr("This computer has no battery.")
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyCaptionSize
+        x: Tokens.settingsRowInset
+        width: parent.width - Tokens.settingsRowInset
+        leading: true
+        text: root.power === null ? qsTr("The battery cannot be read: the power service does not answer.") : qsTr("This computer has no battery.")
     }
 
     ErrorNote {

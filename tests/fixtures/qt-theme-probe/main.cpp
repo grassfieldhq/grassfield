@@ -4,7 +4,9 @@
 //                             QFileDialog would get), the palette's window and text colours, the default font, the colour scheme
 //   qt-theme-probe --theme-plugin FILE  loads the platform-theme plugin FILE (QPluginLoader) and calls create("grassfield") and create("other"):
 //                             prints `created=1|0` (the theme was returned), `other=1|0` and, when created, the theme's own
-//                             `window=`, `text=` and `font=` (its palette and system font, not the application's)
+//                             `window=`, `text=` and `font=` (its palette and system font, not the application's), and the
+//                             palette's other roles (`base=`, `button=`, `highlight=`, `highlighted-text=`, `accent=`, `link=`,
+//                             `placeholder=`, `inactive-highlight=`), `theme-color-scheme=` and `menu-palette=1|0`
 //   qt-theme-probe --dialog   opens QFileDialog::getExistingDirectory() (the native dialog; the portal backend of the test answers the folder it shows) and prints `chosen=<path>`
 #include <QtCore/QByteArrayView>
 #include <QtCore/QDeadlineTimer>
@@ -26,6 +28,7 @@
 #include <qpa/qplatformtheme.h>
 #include <qpa/qplatformthemeplugin.h>
 #include <typeinfo>
+#include <utility>
 
 // The portal theme asks the portal for the FileChooser's version asynchronously when it starts; a dialog created before the answer
 // falls back to the base theme's. A real application has run its event loop long before a user opens a dialog.
@@ -82,7 +85,17 @@ int main(int argc, char **argv)
             if (const QPalette *p = theme->palette(QPlatformTheme::SystemPalette)) {
                 std::printf("window=%s\ntext=%s\n", p->color(QPalette::Window).name().toUtf8().constData(),
                             p->color(QPalette::WindowText).name().toUtf8().constData());
+                // The other roles the Grassfield palette sets (ADR-0054 amendment of 2026-12-10).
+                const std::pair<const char *, QPalette::ColorRole> roles[] = {
+                    {"base", QPalette::Base}, {"button", QPalette::Button}, {"highlight", QPalette::Highlight},
+                    {"highlighted-text", QPalette::HighlightedText}, {"accent", QPalette::Accent}, {"link", QPalette::Link},
+                    {"placeholder", QPalette::PlaceholderText}};
+                for (const auto &[key, role] : roles)
+                    std::printf("%s=%s\n", key, p->color(role).name().toUtf8().constData());
+                std::printf("inactive-highlight=%s\n", p->color(QPalette::Inactive, QPalette::Highlight).name().toUtf8().constData());
             }
+            std::printf("theme-color-scheme=%d\n", static_cast<int>(theme->colorScheme()));
+            std::printf("menu-palette=%d\n", theme->palette(QPlatformTheme::MenuPalette) ? 1 : 0);
             if (const QFont *f = theme->font(QPlatformTheme::SystemFont)) {
                 std::printf("font=%s\n", f->family().toUtf8().constData());
             }

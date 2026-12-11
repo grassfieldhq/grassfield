@@ -119,8 +119,8 @@ function fingerprintOfferedOnResume(fileAvailable, spent, lockState) {
 
 // Lid closed (Hyprland switch binding `switch:on:Lid Switch` in config/hypr/grassfield/system.lua, which runs
 // /usr/lib/grassfield/grassfield-lid closed -> `lock lid`): lock unless a
-// physical external display is active, which is clamshell mode, still in use on that display (macOS does not lock or
-// sleep then; Omarchy's omarchy-system-lid-close makes the same choice). `names` are the shell's output names
+// physical external display is active, which is clamshell mode, still in use on that display (the person is still at
+// the machine; Omarchy's omarchy-system-lid-close makes the same choice). `names` are the shell's output names
 // (Quickshell.screens). External connectors are the DRM names Hyprland gives physical outputs (DP-1, HDMI-A-1,
 // DVI-D-1, VGA-1, ...); the built-in panel (eDP, LVDS, DSI), headless and nested outputs (HEADLESS-1, WAYLAND-1, any
 // custom name) are not. Anything unreadable locks (fail closed).
@@ -336,6 +336,22 @@ function displayName(passwd, user) {
         }
     }
     return String(user || "");
+}
+
+// The login name of the account whose home is `home` (the first passwd line with that home and a plain login name), "" when
+// none or `home` is empty: what the lock draws when the session's environment has neither USER nor LOGNAME (UI audit
+// 2026-12-09, 5.9). Display only.
+function loginForHome(passwd, home) {
+    var h = String(home || "");
+    if (h === "")
+        return "";
+    var lines = String(passwd || "").split("\n");
+    for (var i = 0; i < lines.length; i++) {
+        var f = lines[i].split(":");
+        if (f.length >= 6 && f[5] === h && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}[$]?$/.test(f[0]))
+            return f[0];
+    }
+    return "";
 }
 
 // The AccountsService picture of login `user`: "" unless `user` is a plain login name (no "/", no leading ".").

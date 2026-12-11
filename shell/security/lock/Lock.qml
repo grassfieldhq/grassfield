@@ -100,6 +100,10 @@ Singleton {
 
     readonly property string loginName: Quickshell.env("USER")
     property string userName: loginName
+    // The login name the lock draws for an account without a full name: USER, else LOGNAME, else the passwd account whose home
+    // is HOME (read with /etc/passwd below; a development container sets neither variable). Display only: never the PAM user
+    // (UI audit 2026-12-09, 5.9).
+    property string shownLogin: (Quickshell.env("USER") ?? "") !== "" ? Quickshell.env("USER") : (Quickshell.env("LOGNAME") ?? "")
     // Account picture: ~/.face, else the AccountsService icon, else "" (initials). Never loaded where it lies: shown only
     // as a PNG this process made from it (LockAvatar.qml: services/image-copy.py `file`, the helper the UI's ThemeIcons uses;
     // review of 423766f: a ~/.face that is a FIFO, or an SVG naming one, stalled the image loader). Cosmetic only: until the
@@ -328,7 +332,7 @@ Singleton {
     }
 
     // The lid was closed (Hyprland binding `switch:on:Lid Switch`, D-4): lock at once, whether or not logind suspends
-    // (HandleLidSwitchExternalPower=ignore, a delay inhibitor, a failed suspend), as macOS does, except in clamshell
+    // (HandleLidSwitchExternalPower=ignore, a delay inhibitor, a failed suspend): a closed lid means the person left, except in clamshell
     // mode: a physical external display is active and still in use (Machine.lidShouldLock). When logind does suspend,
     // the lock is then already on its way before PrepareForSleep. Returns lock()'s answer or "docked".
     function lockOnLid(): string {
@@ -794,6 +798,8 @@ Singleton {
                 sourceComponent: LockView {
                     id: view
                     userName: root.userName
+                    loginName: root.shownLogin
+                    clockHours: Settings.menubarClockHours
                     avatarSource: root.avatarReady
                     offeredBackdrop: root.backdrops >= 0 ? root.backdropOf(surface.screen ? surface.screen.name : "") : null
                     moving: root.moving
@@ -1065,7 +1071,11 @@ Singleton {
     FileView {
         path: "/etc/passwd"
         printErrors: false
-        onLoaded: root.userName = Machine.displayName(text(), root.loginName)
+        onLoaded: {
+            if (root.shownLogin === "")
+                root.shownLogin = Machine.loginForHome(text(), Quickshell.env("HOME") ?? "");
+            root.userName = Machine.displayName(text(), root.loginName);
+        }
     }
 
     Connections {

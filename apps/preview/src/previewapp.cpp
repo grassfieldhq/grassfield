@@ -2,6 +2,7 @@
 
 #include "previewlogic.h"
 #include "appscope.h"
+#include "printdocument.h"
 #include "runmode.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
@@ -11,11 +12,13 @@
 #include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QDebug>
 #include <QGuiApplication>
 #include <QMutexLocker>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QImageReader>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -86,6 +89,72 @@ QByteArray recognitionImage(const QString &path)
     if (!buffer.open(QIODevice::WriteOnly) || !flat.convertToFormat(QImage::Format_Grayscale8).save(&buffer, "pgm"))
         return {};
     return out;
+}
+
+// A picture as Print lays it out: the first frame decoded by Qt with the caps of the viewer, EXIF orientation applied, at most
+// kPrintMaxSide per side (a page at 300 per inch is about 3500 pixels tall: more would only weigh on the PDF). Null when it
+// cannot be decoded.
+constexpr int kPrintMaxSide = 4096;
+QImage printImage(const QString &path)
+{
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    const QSize native = displaySize(reader);
+    if (native.isValid() && !preview::imageSizeAllowed(native))
+        return {};
+    const QSize raw = reader.size();
+    if (raw.isValid() && !reader.supportsAnimation() && (raw.width() > kPrintMaxSide || raw.height() > kPrintMaxSide))
+        reader.setScaledSize(raw.scaled(kPrintMaxSide, kPrintMaxSide, Qt::KeepAspectRatio));
+    QImage image = reader.read();
+    if (image.isNull() || !preview::imageSizeAllowed(image.size()))
+        return {};
+    if (image.width() > kPrintMaxSide || image.height() > kPrintMaxSide)
+        image = image.scaled(kPrintMaxSide, kPrintMaxSide, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    return image;
+}
+
+// A text document that loads no resource: a Markdown document's pictures are left out of the print (the viewer shows them
+// through its own checks, preview::markdownImagePath; a print never reads a file the document names).
+class PrintTextDocument : public QTextDocument
+{
+public:
+    using QTextDocument::QTextDocument;
+
+protected:
+    QVariant loadResource(int, const QUrl &) override { return {}; }
+};
+
+// The PDF a print of `path` sends (a picture or a text; a PDF goes as it is): made on a worker thread. Empty when it cannot be
+// made.
+QByteArray printPdf(const QString &path, preview::Kind kind, const QString &title)
+{
+    QByteArray out;
+    QBuffer buffer(&out);
+    if (!buffer.open(QIODevice::WriteOnly))
+        return {};
+    bool ok = false;
+    if (kind == preview::Kind::Image) {
+        const QImage image = printImage(path);
+        ok = !image.isNull() && grassfield::apps::printing::writeImage(&buffer, image, title);
+    } else if (kind == preview::Kind::Text) {
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        const QByteArray bytes = file.read(preview::kMaxTextBytes + 1);
+        if (!preview::textSizeAllowed(bytes.size()))
+            return {};
+        const QString text = QString::fromUtf8(bytes);
+        PrintTextDocument document;
+        if (preview::isMarkdown(path) && text.size() <= preview::kMaxMarkdownChars) {
+            document.setDefaultFont(QFontDatabase::systemFont(QFontDatabase::GeneralFont));
+            document.setMarkdown(text, QTextDocument::MarkdownFeatures(QTextDocument::MarkdownDialectGitHub | QTextDocument::MarkdownNoHTML));
+        } else {
+            document.setDefaultFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+            document.setPlainText(text);
+        }
+        ok = grassfield::apps::printing::writeText(&buffer, document, title);
+    }
+    return ok ? out : QByteArray();
 }
 
 QVariantList filesFor(const QStringList &paths, const PreviewApp *app)
@@ -427,7 +496,9 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
             // A few formats only know their size after decoding; the allocation limit still applies.
             const QImage probe = reader.read();
             if (probe.isNull()) {
-                out[QStringLiteral("error")] = tr("This image cannot be decoded: %1").arg(reader.errorString());
+                // The decoder's own words go to the journal; the view says the written sentence (UI audit 2026-12-09, 10.6).
+                qWarning().noquote() << "preview: decoding failed:" << reader.errorString();
+                out[QStringLiteral("error")] = tr("This image cannot be decoded.");
                 return out;
             }
             size = probe.size();
@@ -694,6 +765,54 @@ bool PreviewApp::openLink(const QString &link) const
     if (!preview::isOpenableLink(link) || grassfield::apps::runmode::dev())
         return false;
     return grassfield::apps::startApplication(QStringLiteral("xdg-open"), {link});
+}
+
+bool PreviewApp::canPrint(int index) const
+{
+    const QString path = pathAt(index);
+    if (path.isEmpty())
+        return false;
+    const preview::Kind kind = preview::classify(path);
+    return kind == preview::Kind::Image || kind == preview::Kind::Pdf || kind == preview::Kind::Text;
+}
+
+bool PreviewApp::printFile(int index)
+{
+    // Only a file of the list, as a regular local file (it may have changed since the list was made).
+    const QString path = pathAt(index);
+    const QFileInfo info(path);
+    if (path.isEmpty() || !info.isAbsolute() || !info.isFile() || preview::isSystemPath(info.canonicalFilePath()) || !canPrint(index))
+        return false;
+    const QString name = info.fileName();
+    const auto done = [this, name](const QString &why) {
+        if (!why.isEmpty())
+            emit printFailed(name);
+    };
+    const preview::Kind kind = preview::classify(path);
+    if (kind == preview::Kind::Pdf) {
+        grassfield::apps::printing::sendFile(path, name, this, done);
+        return true;
+    }
+    // A picture is decoded and a text laid out on a worker thread; the PDF is sent from this one (or not at all once the backend
+    // goes: the destructor joins the worker first).
+    QThread *maker = QThread::create([this, path, kind, name, done] {
+        const QByteArray pdf = printPdf(path, kind, name);
+        QMetaObject::invokeMethod(this, [this, pdf, name, done] {
+            if (pdf.isEmpty()) {
+                qWarning().noquote() << "print: the document could not be made into a PDF";
+                done(QStringLiteral("the document could not be made into a PDF"));
+                return;
+            }
+            grassfield::apps::printing::sendWritten([pdf](QIODevice *device) { return device->write(pdf) == pdf.size(); }, name, this, done);
+        }, Qt::QueuedConnection);
+    });
+    m_decoders.append(maker);
+    connect(maker, &QThread::finished, this, [this, maker] {
+        m_decoders.removeOne(maker);
+        maker->deleteLater();
+    });
+    maker->start(QThread::LowPriority);
+    return true;
 }
 
 // Always on Qt Quick's image reader thread: a TextEdit's rich-text picture (a Markdown document's) asks a plain provider on

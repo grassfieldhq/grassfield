@@ -99,7 +99,7 @@ TestCase {
         return null;
     }
 
-    // Shortcuts form a right-aligned column whatever the label's length (docs/specs/ui.md), as on macOS.
+    // Shortcuts form a right-aligned column whatever the label's length (docs/specs/ui.md).
     function test_shortcutsAlignRight() {
         const short = createTemporaryObject(itemComponent, testCase, {text: "Open", shortcut: "Ctrl+O"});
         const long = createTemporaryObject(itemComponent, testCase, {text: "Glance at “Report.pdf”", shortcut: "Space"});
@@ -110,7 +110,7 @@ TestCase {
         }
     }
 
-    // macOS 27 menu layout (ADR-0024): the label sits menuItemPadding inside the row; a section that holds a checkable row
+    // Menu layout (ADR-0024): the label sits menuItemPadding inside the row; a section that holds a checkable row
     // moves its labels after the check column; an icon moves only its own row; the highlight is concentric with the menu.
     Component {
         id: layoutMenuComponent
@@ -140,7 +140,7 @@ TestCase {
         // The label Text of a row (a MenuItem carries the same `text`, so look for the QQuickText itself).
         const label = (root, name) => {
             for (const child of root.children) {
-                if (String(child).indexOf("QQuickText") === 0 && child.text === name)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text === name)
                     return child;
                 const found = label(child, name);
                 if (found)
@@ -178,7 +178,7 @@ TestCase {
         wait(50);
         const find = root => {
             for (const child of root.children) {
-                if (String(child).indexOf("QQuickText") === 0 && child.text.indexOf("A section header") === 0)
+                if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text.indexOf("A section header") === 0)
                     return child;
                 const found = find(child);
                 if (found)
@@ -211,7 +211,7 @@ TestCase {
 
     function quickText(root, text) {
         for (const child of root.children) {
-            if (String(child).indexOf("QQuickText") === 0 && child.text === text)
+            if (/^(QQuickText|ElidedText)(?![A-Za-z])/.test(String(child)) && child.text === text)
                 return child;
             const found = quickText(child, text);
             if (found)
@@ -511,7 +511,7 @@ TestCase {
         compare(closeSpy.count, 0);
     }
 
-    // Option (Alt) variants (macOS Dock menu): the menu reports whether Alt is down, live, and nothing else changes.
+    // Option (Alt) variants (the Dock menu): the menu reports whether Alt is down, live, and nothing else changes.
     function test_altHeldFollowsTheKey() {
         const m = makeMenu();
         verify(!m.altHeld);
@@ -545,7 +545,7 @@ TestCase {
         return m;
     }
 
-    // Alt shows each row's alternate in place and runs it; the rows come back on release (macOS Option alternates, M28).
+    // Alt shows each row's alternate in place and runs it; the rows come back on release (Option alternates, M28).
     function test_alternatesWhileAltIsHeld() {
         const m = makeTilingMenu();
         compare(m.displayModel[2].id, "plain");
@@ -614,7 +614,7 @@ TestCase {
         compare(stepSpy.signalArguments[1][0], -1);
     }
 
-    // macOS: no row is highlighted when a menu opens, and a submenu opened by the pointer has none either, until the pointer
+    // No row is highlighted when a menu opens, and a submenu opened by the pointer has none either, until the pointer
     // or a key selects one (a submenu opened with Right or Return highlights its first row).
     function test_noHighlightUntilSelected() {
         const m = makeMenu();

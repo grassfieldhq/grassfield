@@ -9,6 +9,11 @@ import "LockFace.js" as Face
 // In Grassfield.Ui since the login screen shares it (ADR-0071, amendment of the shared lock face): moved from
 // shell/security unchanged, the two words below added (busyText, submitName). What the host does with the password it is handed
 // (PAM, polkit, greetd) stays with the host. R12: a change here is a change of every password entry of the session.
+// Its box is the shared field's (FieldFrame, the one TextField draws): a password field beside a name field is one field style,
+// one height (panel.alertFieldHeight) in an alert (UI audit of 2026-12-09, section 10.5). The box takes this field's fill, and
+// shows its edge and its ring only while the host keeps the ring (`focusRing`): the lock face's form (the lock and the login
+// screen: the dark inset, radius 26, no ring) gives every colour itself and turns the ring off, so nothing of the box follows the
+// appearance there (tests/security/lock_palette.py), and keeps its wider text inset. Nothing of the box reaches the text input.
 FocusScope {
     id: root
 
@@ -20,11 +25,15 @@ FocusScope {
     property string submitName: qsTr("Unlock")
     property color textColor: Appearance.colors.text
     property color placeholderColor: Appearance.colors.textSecondary
-    property color fillColor: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+    // The shared field's fill (FieldFrame.fieldFill: the window paper in the light appearance, the text colour at fillOpacity in
+    // the dark one), unless the host gives its own.
+    property color fillColor: box.fieldFill
     // The shared keyboard focus ring (FocusRing: outside the field, as on every other field) while the field has the focus.
     // Off on the lock, whose field always holds the keyboard: its blinking caret is the cue (UI audit 2026-11-05 U23).
     // Display only: it never changes the field's geometry, focus or input.
     property bool focusRing: true
+    // The inset of its text: the shared field's, or the wider one of the lock face's capsule (no ring).
+    property real textInset: root.focusRing ? Tokens.spacingSm : Tokens.spacingMd
     // Where the placeholder (and "Checking…") sits: centred in the lock's capsule; leading elsewhere.
     property int placeholderAlignment: Text.AlignLeft
     // Selection (Shift+arrows, Ctrl+A) as in every other text field of the shell, where it follows the
@@ -65,7 +74,7 @@ FocusScope {
     signal edited
 
     implicitWidth: Tokens.lockFieldWidth
-    implicitHeight: Tokens.polkitFieldHeight
+    implicitHeight: Tokens.panelAlertFieldHeight
     opacity: enabled ? 1 : Tokens.materialDisabledOpacity
     Accessible.role: Accessible.EditableText
     Accessible.name: root.accessibleName
@@ -93,15 +102,14 @@ FocusScope {
             root.submitted(secret);
     }
 
-    Rectangle {
+    // The shared field box: fill, edge and the ring outside it (display only).
+    FieldFrame {
+        id: box
         anchors.fill: parent
-        radius: root.radius
+        fieldRadius: root.radius
         color: root.fillColor
-    }
-
-    FocusRing {
-        shapeRadius: root.radius
-        visible: root.focusRing && input.activeFocus
+        edgeShown: root.focusRing
+        ringShown: root.focusRing && input.activeFocus
     }
 
     TextInput {
@@ -109,8 +117,8 @@ FocusScope {
         anchors {
             left: parent.left
             right: submitButton.visible ? submitButton.left : parent.right
-            leftMargin: Tokens.spacingMd
-            rightMargin: submitButton.visible ? Tokens.spacingXs : Tokens.spacingMd
+            leftMargin: root.textInset
+            rightMargin: submitButton.visible ? Tokens.spacingXs : root.textInset
             verticalCenter: parent.verticalCenter
         }
         focus: true

@@ -139,8 +139,8 @@ namespace gf::overviewfocus {
 
     PlanResult plan(Target target, WindowVerdict window, const WorkspaceFacts& workspace);
 
-    // The Desktop whose front window a fallback picks: the remembered Desktop when it is still shown (macOS: leaving
-    // Mission Control returns to the Desktop you were on), else the Desktop shown on the focused monitor.
+    // The Desktop whose front window a fallback picks: the remembered Desktop when it is still shown (leaving
+    // the overview returns to the Desktop you were on), else the Desktop shown on the focused monitor.
     enum class FallbackSpace : uint8_t { Remembered, FocusedMonitor };
 
     FallbackSpace fallbackSpace(Target target, bool rememberedShown);
@@ -156,7 +156,7 @@ namespace gf::overviewfocus {
         uint64_t focusSeq    = 0;     // when it last took focus (higher: more recent; 0: not since the plugin loaded)
     };
 
-    // The windows to try, in order, for a Desktop's front window (macOS: the front-most window is the one activated last):
+    // The windows to try, in order, for a Desktop's front window (the front-most window is the one activated last):
     // the eligible windows by their last focus (most recent first), then the eligible windows not focused since the load
     // from the top of the stack down. Hyprland does not raise a floating window on every focus, so the stack alone is not
     // the activation order, and its CWorkspace::m_lastFocusedWindow is not either: CFocusState::rawWindowFocus sets it to the

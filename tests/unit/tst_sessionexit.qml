@@ -28,7 +28,7 @@ TestCase {
     }
 
     function test_theTimesHoldTogether() {
-        compare(Tokens.sessionExitCountdownSeconds, 60, "macOS's 60 seconds (ID-21)");
+        compare(Tokens.sessionExitCountdownSeconds, 60, "60 seconds (ID-21)");
         verify(Tokens.sessionExitFadeMs <= Tokens.sessionExitWaitMs, "the helper waits for the whole fade");
         verify(Tokens.sessionExitCoverHoldMs > 10 * Tokens.sessionExitWaitMs, "a slow but real exit is never uncovered");
         Appearance.reduceMotion = true;

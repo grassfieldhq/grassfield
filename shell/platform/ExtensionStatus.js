@@ -30,7 +30,7 @@ function parse(text) {
 }
 
 // The degraded notice: "stale" when the user's build is made for this Hyprland but from an older Grassfield (after a
-// Grassfield update: the extension is being updated, Hyprland is not the cause; macOS: an update finishes at the next
+// Grassfield update: the extension is being updated, Hyprland is not the cause; an update finishes at the next
 // login), "mismatch" when no build is made for the installed Hyprland (the rebuild is the recovery for both), else
 // "absent" (the plain notice: the check is unavailable, or a build matches and was not loaded).
 function notice(status) {

@@ -10,6 +10,7 @@ singleton Journal 1.0 Journal.qml
 singleton ShellHealth 1.0 ShellHealth.qml
 singleton Entrance 1.0 Entrance.qml
 singleton Trash 1.0 Trash.qml
+singleton Failures 1.0 Failures.qml
 singleton Audio 1.0 Audio.qml
 singleton Sounds 1.0 Sounds.qml
 singleton Apps 1.0 Apps.qml
@@ -50,3 +51,4 @@ singleton KeyWindow 1.0 KeyWindow.qml
 singleton Emoji 1.0 Emoji.qml
 singleton CaptureState 1.0 CaptureState.qml
 singleton AppEnergy 1.0 AppEnergy.qml
+singleton VisualAlert 1.0 VisualAlert.qml

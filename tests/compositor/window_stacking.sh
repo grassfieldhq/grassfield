@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stacking scenario (macOS model, config/hypr/grassfield/stacking.lua): a press on the visible part of a window that sits
+# Stacking scenario (config/hypr/grassfield/stacking.lua): a press on the visible part of a window that sits
 # behind another one brings that window to the front, whole.
 #
 # Usage: tests/compositor/window_stacking.sh
@@ -152,7 +152,7 @@ colour=$(pixel "$ox" "$oy")
 say "5 B activated through the focus dispatcher"
 check "B in front after activation" "$([[ $colour == 0000ff ]] && echo 0 || echo 1)" "pixel ($ox,$oy) = $colour, order: $(order)"
 
-# 5a Zoomed windows stack like any other (macOS: a zoomed window is an ordinary window; owner report 2026-10-23,
+# 5a Zoomed windows stack like any other (a zoomed window is an ordinary window; owner report 2026-10-23,
 # Spotify zoomed behind Chrome stayed behind when clicked). B zoomed (Grassfield Zoom = Hyprland maximized), A put in
 # front of it, then a press on the part of B that A does not cover brings B to the front.
 dispatch "hl.dsp.window.fullscreen({ mode = 'maximized', window = 'address:$b_addr' })"

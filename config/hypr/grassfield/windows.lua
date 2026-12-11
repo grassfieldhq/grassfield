@@ -25,8 +25,8 @@ hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "nega
 -- Grassfield Memos (ADR-0051) draws a memo's strip instead of lights; its tag is the memo's (`memo:<id>...`, any tag matches).
 hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)$", xdg_tag = ".+" }, tag = "+grassfield-client-chrome" })
 
--- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). macOS: a window has one
--- set of traffic lights, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
+-- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). A window has one
+-- set of controls, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the
 -- system. Since the 1.0.0-rc6 report (two title bars on Telegram and the ArtCraft suite) the compositor plugin reads what each
 -- client negotiated (docs/specs/compositor.md P9) and gives the same tag, whatever the app id, only where the request proves a
 -- bar of the app's own: a KDE server-decoration client request (GTK header bars, Firefox's own frame) or a decoration
@@ -100,8 +100,13 @@ hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-ch
 hl.window_rule({ name = "gf-client-chrome-panel", match = { xdg_tag = "^file-panel$" }, tag = "+grassfield-client-chrome" })
 
 -- The permission alerts (grassfield-portal, ADR-0035 D-5) draw the alert shape, its own buttons and no lights: no plugin
--- titlebar. Their radius is every window's (17, R-4.5.1): a rule cannot go past decoration.rounding (ADR-0035 5a-4).
+-- titlebar.
 hl.window_rule({ name = "gf-client-chrome-alert", match = { xdg_tag = "^access-alert$" }, tag = "+grassfield-client-chrome" })
+-- They draw the one form of every alert themselves (Grassfield.Ui's AlertFrame: radius.alert 26 on its own paper with its own
+-- matt edge; docs/design-system.md section 12.10, the UI audit of 2026-12-09, section 10.5), in a window transparent outside
+-- the alert's corners, since a rule cannot round a window past 20 (ADR-0035 5a-4): no border round the window (its corner, 17,
+-- would show outside the alert's) and no blur behind those transparent corners. The window's shadow stays.
+hl.window_rule({ name = "gf-access-alert-frame", match = { xdg_tag = "^access-alert$" }, border_size = 0, no_blur = true })
 
 -- Get Info and Customize Folder draw the titlebar-only style (role "info"). One radius for every window (cahier des charges
 -- R-4.5.1, owner decision Q-11; ADR-0024 C-1 replaced ADR-0015 Q5's 26 / 12): 17, the global decoration.rounding
@@ -129,8 +134,18 @@ hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menu
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
 hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
 
--- The menu bar and dock must appear instantly; panels fade.
+-- The menu bar and dock must appear instantly, and never fade out either (they are not unmapped in use). The other shell layers
+-- appear at once too and leave by a fade of motion.fast (looknfeel.lua layersIn, fadeLayersOut), but the overlay and the panels
+-- below, which run their own exit.
 hl.layer_rule({ name = "gf-bar-no-anim", match = { namespace = "^grassfield-(menubar|dock)$" }, no_anim = true })
+-- The panels that run their own exit (docs/design-system.md section 8, lot D; shell/platform/PanelMotion.qml): Le Fil (the
+-- Feed), Search and its Clipboard view, the Apps panel. Each stays mapped until its 220 ms exit has ended, so the compositor's
+-- fade-out would only follow the shell's: one owner of the motion, the shell.
+hl.layer_rule({ name = "gf-panels-no-anim", match = { namespace = "^grassfield-(notification-center|search|apps)$" }, no_anim = true })
+-- The overlay (menus, status menus, dialogs, Quick Settings and the popovers; shell/overlay/Overlay.qml) fades its menus and
+-- dialogs out itself over motion.fast ("Menus: instant; 120 ms fade out", docs/design-system.md section 8) and its panels run
+-- their own exit; it stays mapped until they end, so the compositor adds no fade (one owner of the motion).
+hl.layer_rule({ name = "gf-overlay-no-anim", match = { namespace = "^grassfield-overlay$" }, no_anim = true })
 -- The wallpaper maps with its final first frame and changes by the shell's own crossfade (ADR-0040 ID-3, ID-4): the
 -- compositor never fades it in under that.
 hl.layer_rule({ name = "gf-wallpaper-no-anim", match = { namespace = "^grassfield-wallpaper$" }, no_anim = true })
@@ -151,7 +166,7 @@ hl.layer_rule({ name = "gf-capture-selection-no-anim", match = { namespace = "^s
 hl.layer_rule({ name = "gf-capture-countdown-no-anim", match = { namespace = "^grassfield-capture-countdown$" }, no_anim = true })
 -- The capture toolbar's per-display surfaces are re-mapped when the keyboard follows the pointer to another display (a mapped
 -- layer set to Exclusive does not get the focus); Hyprland's layer fade made the bar blink for about half a second each time.
--- macOS shows and hides the screenshot toolbar at once, so its surfaces map and unmap without the compositor's fade.
+-- The capture toolbar shows and hides at once, so its surfaces map and unmap without the compositor's fade.
 hl.layer_rule({ name = "gf-capture-toolbar-no-anim", match = { namespace = "^grassfield-capture$" }, no_anim = true })
 -- The floating thumbnail's cards (ADR-0066 A2) are unmapped before the next picture is taken (the shooting acknowledgement):
 -- a fade would leave a card in that picture.

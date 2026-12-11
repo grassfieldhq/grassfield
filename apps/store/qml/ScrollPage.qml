@@ -1,10 +1,10 @@
 import QtQuick
 import Grassfield.Ui
 
-// A page of the Store: its large title where macOS 27 puts Discover's (cap top 67 pt from the window's top), then its
-// content 40 pt in from both edges, scrolled under the toolbar (a fade of the window's colour there once it moves). The
+// A page of the Store: its Fraunces heading at the height of Settings' pane headings (store.pageHeadingTop, R-5.3.2), then
+// its content 40 pt in from both edges, scrolled under the toolbar (a fade of the window's colour there once it moves). The
 // keys scroll it: Page Up and Down, Home and End, and the arrows when nothing inside takes them; an item the keyboard
-// focuses (Tab, Shift+Tab) is scrolled into view, as macOS does.
+// focuses (Tab, Shift+Tab) is scrolled into view.
 FocusScope {
     id: root
 
@@ -54,8 +54,9 @@ FocusScope {
     default property alias content: column.data
     readonly property real contentWidth: Math.max(0, root.width - 2 * Tokens.storeContentMargin)
     property real spacing: Tokens.storeBlockGap
-    // Where the content starts: under the large title (the hero's top in Discover), or higher on a page without one.
-    property real headerHeight: Tokens.storeHeroTop
+    // Where the content starts: spacing.xl under the heading (a section title in the small role comes next, one step further
+    // than Settings' groups so the two headings read as two levels); at the hero's top on a page without one.
+    property real headerHeight: root.title !== "" ? Math.round(pageTitle.y + pageTitle.height + Tokens.spacingXl) : Tokens.storeHeroTop
 
     Keys.onPressed: event => {
         const page = flick.height - Tokens.windowUnifiedHeight;
@@ -98,9 +99,11 @@ FocusScope {
             height: root.headerHeight
 
             PageTitle {
+                id: pageTitle
+                objectName: "pageHeading"
                 visible: root.title !== ""
-                x: Tokens.storeContentMargin + Tokens.storePageTitleInset
-                y: Tokens.storePageTitleBaseline - baselineOffset
+                x: Tokens.storeContentMargin
+                y: Tokens.storePageHeadingTop
                 width: root.contentWidth
                 text: root.title
             }
@@ -115,7 +118,7 @@ FocusScope {
         }
     }
 
-    // macOS 27's scroll edge under the toolbar: the window's colour fading out over what scrolls beneath.
+    // The scroll edge under the toolbar: the window's colour fading out over what scrolls beneath.
     Rectangle {
         width: parent.width
         height: Tokens.windowUnifiedHeight

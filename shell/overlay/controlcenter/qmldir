@@ -12,3 +12,4 @@ SoundList 1.0 SoundList.qml
 NowPlaying 1.0 NowPlaying.qml
 AppearanceSection 1.0 AppearanceSection.qml
 PlateausToggle 1.0 PlateausToggle.qml
+SettingsRow 1.0 SettingsRow.qml

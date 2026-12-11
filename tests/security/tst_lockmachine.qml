@@ -309,6 +309,18 @@ TestCase {
         compare(Machine.displayName(passwd, "bob"), "bob");
         compare(Machine.displayName(passwd, "eve"), "eve");
         compare(Face.initials("Ada Lovelace"), "AL");
+        // An account without a full name: its login name, and the initials from it (UI audit 2026-12-09, 5.9).
+        compare(Face.accountName("", "builder"), "builder");
+        compare(Face.accountName("  ", "builder"), "builder");
+        compare(Face.accountName("Ada Lovelace", "ada"), "Ada Lovelace");
+        compare(Face.accountName(undefined, undefined), "");
+        compare(Face.initials(Face.accountName("", "builder")), "B");
+        // The login name of HOME's account, when the environment gives none.
+        const homes = "root:x:0:0::/root:/bin/bash\nbuilder:x:1000:1000::/home/builder:/usr/bin/bash\n../x:x:1:1::/home/bad:/bin/sh";
+        compare(Machine.loginForHome(homes, "/home/builder"), "builder");
+        compare(Machine.loginForHome(homes, "/home/bad"), "");
+        compare(Machine.loginForHome(homes, ""), "");
+        compare(Machine.loginForHome(homes, "/nowhere"), "");
         compare(Face.initials("alex"), "A");
         compare(Face.initials("  "), "");
         // The login screen's case (ADR-0071): extra spaces between the names.
@@ -352,6 +364,13 @@ TestCase {
     function test_clockFormat() {
         compare(Face.clockFormat("h:mm AP"), "h:mm");
         compare(Face.clockFormat("HH:mm"), "H:mm");
+        // The menu bar's own setting wins over the locale (UI audit 2026-12-09, 5.9); "auto" or anything else is the locale's.
+        compare(Face.clockFormat("h:mm AP", "24"), "H:mm");
+        compare(Face.clockFormat("HH:mm", "12"), "h:mm");
+        compare(Face.clockFormat("HH:mm", "auto"), "H:mm");
+        compare(Face.clockFormat("h:mm AP", "auto"), "h:mm");
+        compare(Face.clockFormat("h:mm AP", "bogus"), "h:mm");
+        compare(Face.clockFormat("HH:mm", undefined), "H:mm");
     }
 
     // UI audit 2026-11-05 U24: the month first where the region writes it first, else the pattern as translated.
@@ -449,7 +468,7 @@ TestCase {
             verify(!Machine.fingerprintOfferedOnResume(true, false, junk[i]), "unknown state " + String(junk[i]));
     }
 
-    // D-4: the lid locks unless a physical external display is active (clamshell, macOS); unreadable input locks.
+    // D-4: the lid locks unless a physical external display is active (clamshell); unreadable input locks.
     function test_lidShouldLock() {
         verify(Machine.lidShouldLock(["eDP-1"]));
         verify(Machine.lidShouldLock([]));

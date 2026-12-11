@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 import "../../apps/settings/qml/TerminalThemes.js" as TerminalThemes
 
-// Settings > Appearance as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Appearance): every control writes
+// Settings > Appearance (docs/audits/settings-parity-2026-10-26.md § Appearance): every control writes
 // its key (the appearance thumbnails, the glass slider from clear to tinted, the accent swatches and their keys, the text
 // highlight, the icon style, the tint and folder colours as pop-ups), the tint row shows only with Tinted, and a stored colour
 // in another case still names its palette entry. Terminal and Developer Apps (ADR-0045 OC-11): Omarchy's theme names read with
@@ -25,6 +25,7 @@ TestCase {
                     "appearance": "light",
                     "material.transparency": 0.25,
                     "material.profile": "balanced",
+                    "material.level": "mist",
                     "density": "comfort",
                     "accent.color": "multicolor",
                     "accent.highlight": "automatic",
@@ -169,10 +170,14 @@ TestCase {
         verify(items.some(i => i.clip && i.x === Math.round(w * Tokens.settingsAppearanceThumbAutoSplit)));
         compare(Tokens.settingsAppearanceThumbLightX.length, 3);
         const s = createTemporaryObject(saverThumb, testCase, {choice: "clock"});
-        const clock = all(s, []).find(i => i.font !== undefined && i.visible);
+        // The time as the saver draws it: ClockText (the heading face's clock role, R-5.3.2) at the thumbnail's scale.
+        const clock = all(s, []).find(i => i.drawnSize !== undefined && i.cell !== undefined && i.visible);
         verify(clock);
-        compare(clock.font.pixelSize, Math.round(s.height * Tokens.settingsSaverThumbClockSize));
+        compare(clock.pixelSize, Math.round(s.height * Tokens.settingsSaverThumbClockSize));
         compare(clock.x, Math.round(s.width * Tokens.settingsSaverThumbClockOnlyX));
+        const glyph = all(clock, []).find(i => i.font !== undefined && i.visible);
+        verify(glyph);
+        compare(glyph.font.family, HeadingFont.family);
         s.choice = "slideshow";
         const photos = all(s, []).filter(i => i.rotation !== 0 && i.visible);
         compare(photos.length, 1);
@@ -183,7 +188,7 @@ TestCase {
         const t = make();
         const slider = named(t.page, "Transparency");
         verify(slider);
-        // macOS: clear glass on the left, tinted on the right; the stored value is the transparency.
+        // Clear glass on the left, tinted on the right; the stored value is the transparency.
         compare(slider.value, 0.75);
         compare(slider.ticks, 2);
         slider.moved(0.4);
@@ -206,8 +211,8 @@ TestCase {
         compare(last(t.store), ["accent.color", "graphite"]);
     }
 
-    // ADR-0040 step 1c (IQ-B3 A): the default is named "Grassfield" and drawn as one swatch of the brand green, in place of
-    // macOS's Multicolour wheel; the pickable Green is a light green apart from it (the owner's choice B of 2026-10-30).
+    // ADR-0040 step 1c (IQ-B3 A): the default is named "Grassfield" and drawn as one swatch of the brand green;
+    // the pickable Green is a light green apart from it (the owner's choice B of 2026-10-30).
     function test_theDefaultAccentIsGrassfield() {
         const t = make();
         const swatches = named(t.page, "Accent colour");
@@ -271,12 +276,48 @@ TestCase {
         }
     }
 
-    function test_glassEffects() {
+    // material.profile is named for what it does (UI audit of 2026-12-09, 5.10: it was "Mist effects").
+    function test_livePreviews() {
         const t = make();
-        const profile = named(t.page, "Mist effects");
+        verify(!named(t.page, "Mist effects"));
+        const profile = named(t.page, "Live previews");
         verify(profile);
+        compare(profile.value, "balanced");
         profile.picked("reduced");
         compare(last(t.store), ["material.profile", "reduced"]);
+    }
+
+    // The Mist's level (cahier des charges Q-8, docs/design-system.md section 4.2): a segmented control of three, Opaque, Mist
+    // and Light Mist, in that order, writing material.level; Opaque rests the transparency slider, and the preview's tint follows
+    // the level the Settings process reads (Appearance.mistLevel): Light Mist lighter than Mist, Opaque the Opaque tint.
+    function test_mistLevel() {
+        const t = make();
+        const level = named(t.page, "Material");
+        verify(level);
+        compare(level.model.map(m => m.id), ["opaque", "mist", "light"]);
+        compare(level.model.map(m => m.text), ["Opaque", "Mist", "Light Mist"]);
+        compare(level.value, "mist");
+        const preview = find(t.page, i => i.tint !== undefined && i.opaque !== undefined);
+        verify(preview);
+        verify(preview.enabled);
+        const was = Appearance.mistLevel;
+        Appearance.mistLevel = "mist";
+        const mist = Appearance.mistDensity("panel", Tokens.materialDefaultTransparency, false);
+        const mistTint = preview.tint;
+        level.picked("light");
+        compare(last(t.store), ["material.level", "light"]);
+        Appearance.mistLevel = "light";
+        fuzzyCompare(Appearance.mistDensity("panel", Tokens.materialDefaultTransparency, false), mist * Tokens.mistLevelLightScale, 1e-9);
+        verify(preview.tint <= mistTint, "Light Mist is never denser: " + preview.tint + " <= " + mistTint);
+        level.picked("opaque");
+        compare(last(t.store), ["material.level", "opaque"]);
+        compare(level.value, "opaque");
+        verify(!preview.enabled, "Opaque: no transparency to set");
+        Appearance.mistLevel = "opaque";
+        verify(preview.opaque);
+        compare(preview.tint, Tokens.mistLevelOpaque);
+        compare(Appearance.effectiveTransparency, 0, "Opaque is Reduce Transparency's transparency");
+        Appearance.mistLevel = was;
     }
 
     // Density (cahier des charges R-5.4, R-8.1): the pop-up shows the stored density and writes the one picked.
@@ -303,7 +344,6 @@ TestCase {
             pictureWidth: Tokens.settingsIconStyleSize
             pictureHeight: Tokens.settingsIconStyleSize
             pitch: Tokens.settingsIconStylePitch
-            ringGap: Tokens.settingsAccentRingGap
             captionBaseline: Tokens.settingsIconStyleCaptionBaseline
             picture: Component {
                 Rectangle {
@@ -332,14 +372,16 @@ TestCase {
         }
     }
 
-    // A choice row never overlaps its title (macOS): at Settings' minimum window width (its rows are 288 wide), in French as in
-    // English, the icon styles sit beside the title when they fit and on their own line under it when they do not, never over
-    // the title, never past the row, and no two names touch.
+    // A choice row never overlaps its title: at Settings' minimum window width (its rows are 288 wide), in French as in
+    // English, the icon styles sit beside the title when they fit and on their own line under it when they do not (the one row's
+    // fluid layout, SettingsRow), never over the title, never past the row, and no two names touch.
     function checkIconRow(title, names) {
         const t = make();
         const picker = named(t.page, "Icon style");
         verify(picker);
-        const row = picker.parent;
+        let row = picker.parent;
+        while (row && row.wide === undefined)
+            row = row.parent;
         // The page width at which the group's rows are Settings' minimum 288 wide.
         const delta = row.width - t.page.width;
         t.page.width = 288 - delta;
@@ -347,12 +389,13 @@ TestCase {
         picker.model = names.map((n, i) => ({id: ["default", "dark", "clear", "tinted"][i], text: n}));
         waitForRendering(t.page);
         compare(row.width, 288);
-        const label = find(row, i => i.text === title && i.baselineOffset !== undefined && i.visible && i !== picker);
+        const label = find(row, i => i.objectName === "rowTitle");
         verify(label);
         const titleBox = label.mapToItem(row, 0, 0);
+        const origin = picker.mapToItem(row, 0, 0);
         const pictures = [];
         for (let i = 0; i < names.length; i++)
-            pictures.push({x: picker.x + picker.ringPad + i * picker.usedPitch, y: picker.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
+            pictures.push({x: origin.x + picker.ringPad + i * picker.usedPitch, y: origin.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
         for (const p of pictures) {
             const apart = p.x >= titleBox.x + label.contentWidth || p.x + p.w <= titleBox.x || p.y >= titleBox.y + label.height || p.y + p.h <= titleBox.y;
             verify(apart, "a picture at " + p.x + "," + p.y + " overlaps the title " + titleBox.x + "," + titleBox.y + " " + label.contentWidth + "x" + label.height);
@@ -363,8 +406,8 @@ TestCase {
             const box = c.mapToItem(row, 0, 0);
             verify(box.x >= 0 && box.x + c.width <= row.width, n + " is inside the row (" + box.x + " to " + (box.x + c.width) + ")");
         }
-        verify(picker.x >= 0 && picker.x + picker.implicitWidth <= row.width, "the picker is inside the row");
-        verify(row.height >= picker.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
+        verify(origin.x >= 0 && origin.x + picker.implicitWidth <= row.width, "the picker is inside the row");
+        verify(row.height >= origin.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
         return row.stacked;
     }
 

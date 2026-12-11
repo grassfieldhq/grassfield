@@ -36,7 +36,7 @@ text_ratio("settings.en.png", [645, 253, 55, 15], "Settings sidebar Search place
 text_ratio("settings.en.png", [850, 271, 220, 30], "Settings row subtitle (windowSecondary on group)")
 text_ratio("settings.en.png", [850, 316, 80, 16], "Settings group caption (windowSecondary on window)")
 text_ratio("settings.en.png", [850, 410, 420, 30], "Settings footnote (windowSecondary on window)")
-pair("settings.en.png", [1230, 252, 30, 4], [1232, 292, 30, 4], "Settings group fill vs window (light 3 %, macOS look)")
+pair("settings.en.png", [1230, 252, 30, 4], [1232, 292, 30, 4], "Settings group fill vs window (light 3 %)")
 pair("controlcenter.en.png", [1660, 312, 80, 3], [1800, 312, 50, 3], "Quick Settings Display slider: fill vs track")
 pair("controlcenter.en.png", [1670, 388, 60, 3], [1790, 388, 40, 3], "Quick Settings Sound slider: fill vs track")
 pair("controlcenter.en.png", [1655, 312, 40, 3], [1625, 322, 20, 3], "Quick Settings track vs module")

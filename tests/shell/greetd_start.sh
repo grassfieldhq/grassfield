@@ -236,6 +236,20 @@ desc="greeter: a user name that is no account, or no name at all, gives the firs
 first=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
 o1=$(greeter 'nobody-here-x'); o2=$(greeter 'a;b'); o3=$(greeter)
 check bash -c 'for o in "$2" "$3" "$4"; do grep -qx "GRASSFIELD_GREETER_USER=$1" <<<"$o" || exit 1; done' _ "$first" "$o1" "$o2" "$o3"
+# Owner decision Q-31 (ADR-0071 A-14): the account picker's list.
+desc="greeter: the picker's accounts are the person accounts (login.defs' UID range, no nologin or false shell), as login:Name, the dry run's last list"
+want=$(getent passwd | awk -F: '$3 >= 1000 && $3 <= 60000 && $7 !~ /(nologin|false)$/ { n = $5; sub(/,.*/, "", n); gsub(/[[:cntrl:]]/, "", n); print $1 ":" n }' | head -n 24 | paste -sd ';')
+out=$(greeter "$me")
+check bash -c 'grep -qxF "GRASSFIELD_GREETER_ACCOUNTS=$2" <<<"$1" && [[ $(grep -c "^GRASSFIELD_GREETER_ACCOUNTS=" <<<"$1") == 1 ]]' _ "$out" "$want"
+desc="greeter: login.defs' UID_MIN and UID_MAX bound the accounts and the default account (none above every UID: no account at all)"
+printf '# useradd\nUID_MIN\t\t999999998\nUID_MAX 999999999\n' >"$g/etc/login.defs"
+out=$(greeter 'nobody-here-x')
+check bash -c 'grep -qx "GRASSFIELD_GREETER_ACCOUNTS=" <<<"$1" && grep -qx "GRASSFIELD_GREETER_USER=" <<<"$1"' _ "$out"
+desc="greeter: a login.defs value that is not a number is ignored (the default range)"
+printf 'UID_MIN 1000;rm\nUID_MAX x\n' >"$g/etc/login.defs"
+out=$(greeter "$me")
+check bash -c 'grep -qxF "GRASSFIELD_GREETER_ACCOUNTS=$2" <<<"$1"' _ "$out" "$want"
+rm "$g/etc/login.defs"
 
 # ---- the greeter's Hyprland configuration --------------------------------------------------------------------------------
 if command -v Hyprland >/dev/null 2>&1; then

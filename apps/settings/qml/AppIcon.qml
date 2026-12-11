@@ -1,14 +1,15 @@
 import QtQuick
 import Grassfield.Ui
 
-// A desktop entry's icon (image://icon: the icon theme, or an absolute path), else a graphite tile with the apps glyph.
+// A desktop entry's icon (image://icon: the icon theme, or an absolute path), else the apps symbol, monochrome in the window's
+// secondary ink on no tile (Settings' rows carry no coloured tiles; UI audit of 2026-12-09, 5.10).
 Item {
     id: root
 
     property string icon: ""
 
-    implicitWidth: Tokens.settingsNavTileSize
-    implicitHeight: Tokens.settingsNavTileSize
+    implicitWidth: Tokens.settingsRowPictureSize
+    implicitHeight: Tokens.settingsRowPictureSize
 
     Image {
         id: picture
@@ -22,17 +23,12 @@ Item {
         visible: status === Image.Ready && implicitWidth > 1
     }
 
-    Rectangle {
-        anchors.fill: parent
+    Icon {
+        objectName: "appIconFallback"
+        anchors.centerIn: parent
         visible: !picture.visible
-        radius: Tokens.settingsNavTileRadius
-        color: Tokens.colorAccentLight.graphite
-
-        Icon {
-            anchors.centerIn: parent
-            name: "apps"
-            size: Tokens.settingsNavGlyphSize
-            color: Tokens.settingsSidebarTileGlyph
-        }
+        name: "apps"
+        size: Math.min(root.width, Tokens.settingsRowSymbolSize)
+        color: Appearance.windowSecondary
     }
 }

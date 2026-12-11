@@ -77,11 +77,12 @@ Singleton {
 
     Process {
         id: emptier
+        // A failure is said (Failures: one notice in the Feed), never silent (UI audit 2026-12-09, section 10.6).
         onExited: exitCode => {
             if (exitCode === 0)
                 Sounds.play("trash-empty");
             else
-                console.warn("grassfield-shell: empty trash failed (" + exitCode + ")");
+                Failures.report("trash", "", (emptier.command[0] || "") + " exit status " + exitCode);
             refreshTimer.restart();
         }
     }

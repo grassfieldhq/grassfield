@@ -85,9 +85,10 @@ PY
 
 # The shard table of test.sh lists every gtest suite once (a suite missing from it still runs, in its K mod N shard, but the
 # balance is then a guess), and every shard of four has a suite.
-suites=$(grep -o '^gtest_suite tests/unit/[a-z-]*' "$root/scripts/dev/test.sh" | cut -d' ' -f2 | sort)
-table=$(grep -o '\[tests/unit/[a-z-]*\]=[0-9]' "$root/scripts/dev/test.sh" | sort)
-if [[ $suites == "$(sed 's/\]=.*//;s/^\[//' <<<"$table")" && $(sed 's/.*=//' <<<"$table" | sort -u | tr -d '\n') == 0123 ]]; then
+# Names are compared once stripped and sorted in the C locale (a collating locale orders "[a]=1" and "a" differently).
+suites=$(grep -o '^gtest_suite tests/unit/[a-z-]*' "$root/scripts/dev/test.sh" | cut -d' ' -f2 | LC_ALL=C sort)
+table=$(grep -o '\[tests/unit/[a-z-]*\]=[0-9]' "$root/scripts/dev/test.sh")
+if [[ $suites == "$(sed 's/\]=.*//;s/^\[//' <<<"$table" | LC_ALL=C sort)" && $(sed 's/.*=//' <<<"$table" | LC_ALL=C sort -u | tr -d '\n') == 0123 ]]; then
   echo "  ok   test.sh: the shard table lists every gtest suite, and each of the four shards has some"
 else
   echo "  FAIL test.sh: the shard table (gtest_shard4) and the gtest_suite calls differ, or a shard has no suite"

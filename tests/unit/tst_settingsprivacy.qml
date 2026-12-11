@@ -308,7 +308,7 @@ TestCase {
         const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
         const camera = createTemporaryObject(categoryComp, testCase, {backend: backend, system: system, key: "camera"});
         answer({backend: backend});
-        find(camera, i => i.title === "Booth Camera" && i.checked !== undefined).toggled(true);
+        find(camera, i => i.title === "Booth Camera" && i.checked !== undefined).switched(true);
         backend.failed("privacy.camera.act", "Rejected");
         backend.finished("privacy.camera.act", false, "");
         verify(find(camera, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("Rejected") >= 0));
@@ -336,10 +336,10 @@ TestCase {
         const t = make(hubComp);
         compare(t.backend.busQueries.filter(q => q.what === "privacy.state").length, 1);
         compare(t.backend.busQueries.filter(q => q.what === "disk.state").length, 1);
-        const location = find(t.page, i => i.text === "Location Services" && i.value !== undefined);
-        compare(location.value, "", "nothing until the store answers");
+        const location = find(t.page, i => i.title === "Location Services" && i.valueText !== undefined);
+        compare(location.valueText, "", "nothing until the store answers");
         answer(t);
-        compare(location.value, "1", "Maps; Weather, Studio and Ghost are not allowed");
+        compare(location.valueText, "1", "Maps; Weather, Studio and Ghost are not allowed");
         compare(row(t.page, "Background Apps").subtitle, "None");
         compare(row(t.page, "Camera").subtitle, "1 app");
         compare(row(t.page, "Remote Desktop").subtitle, "Not used on this system", "its portal is not there");
@@ -372,12 +372,12 @@ TestCase {
         const meet = find(t.page, i => i.title === "org.example.Meet" && i.checked !== undefined);
         verify(meet, "no desktop entry: its id");
         compare(meet.subtitle, "", "the id is not repeated");
-        booth.toggled(true);
+        booth.switched(true);
         compare(t.backend.busActions.length, 1);
         compare(t.backend.busActions[0].op, {op: "privacy.allow", category: "camera", app: "org.example.Booth", on: true});
         compare(t.backend.busActions[0].tag, "privacy.camera.act", "a tag per category");
         verify(!booth.toggleEnabled, "busy until the store answers");
-        meet.toggled(false);
+        meet.switched(false);
         compare(t.backend.busActions.length, 1, "one change at a time");
         const queries = t.backend.busQueries.length;
         t.backend.finished("privacy.screencast.act", true, "");
@@ -450,7 +450,7 @@ TestCase {
         const t = make(categoryComp, {key: "location"}, true);
         answer(t);
         const maps = find(t.page, i => i.title === "org.example.Maps" && i.checked !== undefined);
-        maps.toggled(false);
+        maps.switched(false);
         compare(t.backend.busActions.length, 0);
         verify(t.system.suppressedNote);
         verify(maps.toggleEnabled, "not left busy");

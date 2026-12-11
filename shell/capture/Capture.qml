@@ -19,7 +19,7 @@ Scope {
     id: root
 
     property bool open: false
-    // Key focus returns to the window that was active when this opened (FocusReturn), as on macOS: a window capture then
+    // Key focus returns to the window that was active when this opened (FocusReturn): a window capture then
     // shows it as the key window.
     onOpenChanged: {
         if (open)
@@ -49,7 +49,7 @@ Scope {
             showThumbnail: Settings.captureShowThumbnail,
             rememberSelection: Settings.captureRememberSelection,
             hideDesktopIcons: Settings.captureHideDesktopIcons,
-            recordDnd: Settings.captureRecordDnd
+            recordCalm: Settings.captureRecordCalm
         })
     // The Entire Screen modes take a click on any display, Capture Selected Window a click on a window of any display: every
     // display's surface takes input then (the bar and the keyboard stay on the toolbar's display). The Selected Portion modes
@@ -106,7 +106,7 @@ Scope {
 
     // The menu bar's Screen Capture item: the toolbar on that bar's display. It only opens: once open, the toolbar covers the
     // display and takes every click there (an Entire Screen mode captures the display clicked), so the bar never gets a second
-    // click; Esc or the toolbar's Close button dismisses it (macOS).
+    // click; Esc or the toolbar's Close button dismisses it.
     function openOn(screen: string): void {
         if (open)
             return;
@@ -179,9 +179,9 @@ Scope {
         value: root.armed
     }
 
-    // Do Not Disturb while recording (Options > Do Not Disturb) writes nothing: Notifications silences its banners while the helper
-    // records and the option is on (CaptureFile.silenced), as macOS does while the screen is shared. The user's own Do Not Disturb is
-    // never read back or changed here.
+    // Calm while recording (Options > Calm While Recording) writes nothing: Notifications silences its banners while the helper
+    // records and the option is on (CaptureFile.recordingCalm), while the screen is being filmed. The person's own Calm is never
+    // read back or changed here.
 
     // The window list of Capture Selected Window comes from Hyprland's window data, read again when the mode shows (a window
     // moved since the shell last read it).

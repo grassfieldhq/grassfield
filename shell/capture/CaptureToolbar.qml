@@ -14,22 +14,23 @@ import "../platform/WindowTiling.js" as WindowTiling
 
 // The capture toolbar's window (spec docs/specs/system-dialogs.md "Capture toolbar", ADR-0045 OC-1), one per screen, mapped
 // only on the controller's screen while open. As Search, a full-screen transparent overlay that holds the keyboard (exclusive)
-// and swallows the clicks around the bar (macOS: the screen is in capture mode while the toolbar shows). macOS 27's layout: a
-// floating bar of the macOS 26 glass (the menus' class), centred over the Dock's band, its ends round:
-//   Close | Capture Entire Screen, Capture Selected Window, Capture Selected Portion | Record Entire Screen, Record Selected
-//   Portion | Options and its chevron, then Capture or Record.
-// The modes are the shared ToolButton (capsules, one checked, the neutral selection on glass, a tooltip each), the action the
-// shared primary Button, and Options opens the shared PopupMenu (section headers, check marks) above itself, inside this window.
-// Without gpu-screen-recorder the recordings' group is not shown (OC-0 rule 3).
-// The modes act on this surface as macOS 27's do (the design review of OC-1, H1):
-// - Selected Portion: a frame over the dimmed display (capture.frameVeil around it, capture.border on it, eight handles), opened on
+// and swallows the clicks around the bar (the display is in capture mode while the toolbar shows). Grassfield's own bar (UI
+// audit of 2026-12-09, 5.8; owner decision Q-35): a floating plate of Highland Mist (the panel class, the floating corner, not a
+// capsule), centred over the Dock's band, built of the toolbar's one grammar (docs/design-system.md section 12.9: ToolbarGroup):
+//   [Close]  [Picture | Video]  [Whole Screen | One Window | An Area | Text in an Area]  [Options]  Capture or Record
+// What is made (a picture or a video) and of what (an area of the display) are two choices, each a group of radio buttons whose
+// selected one shows its plate; together they are one mode (CaptureModel.modeFor). A video is of the whole screen or an area. The action is the shared primary
+// Button, and Options opens the shared PopupMenu (section headers, check marks) above itself, inside this window. Without
+// gpu-screen-recorder the Picture | Video group is not shown (OC-0 rule 3).
+// The modes act on this surface (the design review of OC-1, H1):
+// - An area (a picture, a video, the text of an area): a frame over the dimmed display (capture.frameVeil around it, capture.border on it, eight handles), opened on
 //   the display's last frame (capture.lastSelection) or centred; a drag on a handle resizes it, inside moves it, outside draws a
 //   new one, with the size readout beside the pointer; Capture/Record and Return act on its geometry.
-// - Selected Window: the window under the pointer is tinted with the accent (every display's surface takes input then); a click
+// - One window: the window under the pointer is tinted with the accent (every display's surface takes input then); a click
 //   captures it. Grassfield's cursor theme has no camera pointer: the arrow shows.
-// - Entire Screen: a click on a display captures or records that display; Capture keeps every display, Record this one.
-// The geometry goes to grassfield-capture (--geometry, --output); its crosshair stays the fallback (Return in Capture Selected
-// Window with no window known).
+// - The whole screen: a click on a display captures or records that display; Capture keeps every display, Record this one.
+// The geometry goes to grassfield-capture (--geometry, --output); its crosshair stays the fallback (Return on One Window with no
+// window known).
 Variants {
     id: root
 
@@ -44,21 +45,6 @@ Variants {
     }
 
     model: Screens.list
-
-    // A hairline between two groups of the bar (the toolbar's divider height, the menus' separator colour).
-    component Divider: Item {
-        implicitWidth: 2 * Tokens.captureToolbarSeparatorGap + Tokens.controlBorderWidth
-        implicitHeight: Tokens.captureToolbarButtonHeight
-        Accessible.role: Accessible.Separator
-        Accessible.ignored: true
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: Tokens.controlBorderWidth
-            height: Tokens.toolbarDividerHeight
-            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-        }
-    }
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -166,7 +152,7 @@ Variants {
         function windowUnder(x: real, y: real): var {
             const list = Compositor.windowsOn(win.name, Compositor.topologyRevision).map(w => {
                 // The window as it looks: the plugin's titlebar strip lies above the window's own box (none on a window that
-                // draws its own chrome, none without the plugin), and macOS tints and captures the window with its title bar.
+                // draws its own chrome, none without the plugin): the window is tinted and captured with its title bar.
                 const away = WindowTiling.splitTitleAway(TilingLink.splits, w.address, Compositor.splitTitlesAway);
                 const band = Capabilities.pluginPresent && !w.fullscreen ? ClientChrome.band(w, Capabilities.has(ClientChrome.FEATURE), Tokens.windowTitlebarHeight, away) : 0;
                 return {
@@ -199,7 +185,7 @@ Variants {
         }
 
         // A click on the display (outside the bar): in an Entire Screen mode it captures or records this display, in Capture
-        // Selected Window the window under it (nothing there: nothing happens, as macOS).
+        // Selected Window the window under it (nothing there: nothing happens).
         function clickAt(x: real, y: real): void {
             const mode = root.controller.mode;
             if (mode === "screen" || mode === "recordScreen") {
@@ -232,7 +218,7 @@ Variants {
         property bool menuOpen: false
         property point menuAt: Qt.point(0, 0)
         readonly property var menuModel: menuOpen ? Model.menuModel(root.controller.mode, root.controller.options, {
-            saveTo: qsTr("Save to"),
+            saveTo: qsTr("Destination"),
             // The default places by their folders' names (grassfield-capture makes "Screenshots" in Pictures, translated).
             screenshots: qsTr("Screenshots"),
             videos: qsTr("Videos"),
@@ -240,33 +226,33 @@ Variants {
             documents: qsTr("Documents"),
             clipboard: qsTr("Clipboard"),
             preview: qsTr("Viewer"),
-            timer: qsTr("Timer"),
+            timer: qsTr("Delay"),
             none: qsTr("None"),
             three: qsTr("3 Seconds"),
             five: qsTr("5 Seconds"),
             ten: qsTr("10 Seconds"),
             microphone: qsTr("Microphone"),
             micNone: qsTr("None"),
-            // The default input by the name the sound settings give it (macOS lists the inputs by name).
+            // The default input by the name the sound settings give it.
             micDefault: Audio.source ? Audio.describe(Audio.source) : qsTr("Default Input"),
             options: qsTr("Options"),
-            showThumbnail: qsTr("Show Floating Thumbnail"),
-            rememberSelection: qsTr("Remember Last Selection"),
-            showPointer: qsTr("Show Mouse Pointer"),
-            hideDesktopIcons: qsTr("Hide Desktop Icons"),
-            doNotDisturb: qsTr("Quiet"),
-            previousArea: qsTr("Capture Previous Area")
+            showThumbnail: qsTr("Show a Thumbnail Afterwards"),
+            rememberSelection: qsTr("Keep the Last Area"),
+            showPointer: qsTr("Include the Pointer"),
+            hideDesktopIcons: qsTr("Hide Icons on the Desktop"),
+            recordCalm: qsTr("Calm While Recording"),
+            previousArea: qsTr("Capture the Last Area Again")
         }) : []
-        readonly property var modeNames: ({
-                "screen": qsTr("Capture Entire Screen"),
-                "window": qsTr("Capture Selected Window"),
-                "selection": qsTr("Capture Selected Portion"),
-                "text": qsTr("Capture Text"),
-                "recordScreen": qsTr("Record Entire Screen"),
-                "recordSelection": qsTr("Record Selected Portion")
+        // The areas by their names: each area button's name for a screen reader and its tooltip.
+        readonly property var areaNames: ({
+                "screen": qsTr("Whole Screen"),
+                "window": qsTr("One Window"),
+                "area": qsTr("An Area"),
+                "text": qsTr("Text in an Area")
             })
-        // The neutral selection of an item on glass (macOS 27, ADR-0039 step 12: one role with the switcher's).
-        readonly property color selectedFill: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
+        // What the bar makes now, and of what (CaptureModel: a mode is one kind and one area).
+        readonly property string kind: Model.kindOf(root.controller.mode)
+        readonly property string area: Model.areaOf(root.controller.mode)
 
         screen: modelData
         // Mapped a moment longer than it holds the keyboard: a layer destroyed while Exclusive leaves the compositor with no
@@ -293,7 +279,7 @@ Variants {
         Region {
             id: blur
             item: bar
-            radius: Tokens.captureToolbarHeight / 2
+            radius: Tokens.captureToolbarRadius
 
             // Only while the menu is open: a Loader keeps its last size once it unloads.
             Region {
@@ -366,7 +352,7 @@ Variants {
             acceptedButtons: Qt.AllButtons
         }
 
-        // The display around the bar (macOS 27: the screen is in capture mode). In the Selected Portion modes a drag on a
+        // The display around the bar (the display is in capture mode). In the Selected Portion modes a drag on a
         // handle resizes the frame, inside it moves it, outside it draws a new one; in Capture Selected Window the window under
         // the pointer is highlighted and a click captures it; in an Entire Screen mode a click captures or records this display.
         // Other presses go nowhere.
@@ -433,7 +419,7 @@ Variants {
             onExited: win.hovered = null
         }
 
-        // Capture Selected Window: the window under the pointer, tinted with the accent (macOS 27), its outline the window's own
+        // Capture Selected Window: the window under the pointer, tinted with the accent, its outline the window's own
         // (Hyprland's superellipse corners, CaptureModel.windowOutline): a circular corner would leave notches at the title bar.
         Shape {
             visible: win.windowMode && win.hovered !== null
@@ -461,7 +447,7 @@ Variants {
             anchors.fill: parent
             visible: win.framing
 
-            // The dimmed display around the frame and the frame's line. They are in this window, so under the Options menu its glass
+            // The dimmed display around the frame and the frame's line. They are in this window, so under the Options menu its Mist
             // would show them unblurred (the compositor blurs only what is behind the window): while the menu is open the group is
             // cut with the menu's own rounded shape (the one its blur region has), so no pixel is neither dimmed nor blurred.
             Item {
@@ -572,7 +558,7 @@ Variants {
                 Accessible.role: Accessible.StaticText
                 Accessible.name: readoutText.text
 
-                // A small text plate that follows the pointer, as a tooltip: the menu class (docs/design-system.md section 4.3).
+                // A small text plate of Mist that follows the pointer, as a tooltip: the menu class (docs/design-system.md section 4.3).
                 Material {
                     mistClass: "menu"
                     anchors.fill: parent
@@ -623,28 +609,27 @@ Variants {
             }
         }
 
-        // A mode of the toolbar: a capsule with its glyph, checked while it is the mode; a recording mode is disabled while a
-        // recording runs (the helper refuses a second one too).
+        // One area: a radio button of the areas' group (the toolbar's one grammar), its glyph, named for a screen reader and in its
+        // tooltip. Every area stays in the group whatever the kind, so the bar keeps its width and nothing moves under the pointer
+        // when the kind changes: an area the kind does not offer (a video of one window, or of a text) is disabled, and so is
+        // every video's area while a recording runs (the helper refuses a second one too).
         Component {
-            id: modeButton
+            id: areaButton
 
             ToolButton {
                 id: button
 
                 required property var modelData
 
-                width: Tokens.captureToolbarButtonWidth
-                height: Tokens.captureToolbarButtonHeight
+                objectName: "area_" + button.modelData.id
                 capsule: true
                 radio: true
                 checkable: true
-                checked: root.controller.mode === button.modelData.id
-                checkedColor: win.selectedFill
-                enabled: !button.modelData.record || root.controller.canRecord
+                checked: win.area === button.modelData.id
+                enabled: Model.areasFor(win.kind).some(a => a.id === button.modelData.id) && (win.kind !== "video" || root.controller.canRecord)
                 iconName: button.modelData.glyph
-                glyphSize: Tokens.captureToolbarIconSize
-                accessibleName: win.modeNames[button.modelData.id]
-                onClicked: root.controller.choose(button.modelData.id)
+                accessibleName: win.areaNames[button.modelData.id]
+                onClicked: root.controller.choose(Model.modeFor(win.kind, button.modelData.id))
             }
         }
 
@@ -658,124 +643,139 @@ Variants {
             // Above the Dock's band (where the Dock lies at the bottom), else above the display's bottom edge.
             y: win.height - Settings.dockFootprintFor(win.name, false).bottom - Tokens.captureToolbarBottomGap - height
             Accessible.role: Accessible.ToolBar
-            Accessible.name: qsTr("Screenshot")
+            Accessible.name: qsTr("Capture")
 
-            // Swallows presses on the bar itself (between its buttons).
+            // Swallows presses on the bar itself (between its groups).
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
                 onPressed: win.closeMenu()
             }
 
-            // The bar's Mist: a floating bar of controls, the panel class (docs/design-system.md section 4.3).
+            // The bar's Mist: a floating plate of controls, the panel class (docs/design-system.md section 4.3) with the floating
+            // corner (section 6.1), not a capsule.
             Material {
                 mistClass: "panel"
                 anchors.fill: parent
-                radius: Tokens.captureToolbarHeight / 2
+                radius: Tokens.captureToolbarRadius
             }
 
             Row {
                 id: row
 
                 anchors.centerIn: parent
+                spacing: Tokens.captureToolbarGroupGap
 
-                // Close: a grey filled disc with the cross knocked out (macOS 27), in the secondary text colour.
-                ToolButton {
-                    width: Tokens.captureToolbarButtonHeight
-                    height: Tokens.captureToolbarButtonHeight
-                    capsule: true
-                    iconName: "xmark-circle-fill"
-                    glyphSize: Tokens.captureToolbarCloseIconSize
-                    tint: Appearance.colors.textSecondary
-                    accessibleName: qsTr("Close")
-                    onClicked: root.controller.hide()
+                // Close: a single action is a single-button group, the one close symbol (CloseGlyph, R-4.9.2).
+                ToolbarGroup {
+                    objectName: "closeGroup"
+
+                    ToolButton {
+                        capsule: true
+                        iconName: "close-glyph"
+                        accessibleName: qsTr("Close")
+                        onClicked: root.controller.hide()
+                    }
                 }
 
-                Divider {}
+                // What is made: a picture or a video (only with the recorder). A video is disabled while a recording runs.
+                ToolbarGroup {
+                    objectName: "kindGroup"
+                    visible: root.controller.recorder
 
-                Row {
-                    spacing: Tokens.captureToolbarButtonSpacing
+                    ToolButton {
+                        objectName: "kind_picture"
+                        capsule: true
+                        radio: true
+                        checkable: true
+                        checked: win.kind === "picture"
+                        text: qsTr("Picture")
+                        onClicked: root.controller.choose(Model.modeFor("picture", win.area))
+                    }
+
+                    ToolButton {
+                        objectName: "kind_video"
+                        capsule: true
+                        radio: true
+                        checkable: true
+                        checked: win.kind === "video"
+                        enabled: root.controller.canRecord
+                        text: qsTr("Video")
+                        onClicked: root.controller.choose(Model.modeFor("video", win.area))
+                    }
+                }
+
+                // Of what: the whole screen, one window, an area, the text of an area (a video: the whole screen or an area).
+                ToolbarGroup {
+                    objectName: "areaGroup"
 
                     Repeater {
-                        model: Model.MODES.filter(m => !m.record)
-                        delegate: modeButton
+                        model: Model.AREAS
+                        delegate: areaButton
                     }
                 }
 
-                Divider {
-                    visible: root.controller.recorder
-                }
+                // Options: its menu above it; pressed in while the menu is open. Its name is its label (no tooltip).
+                ToolbarGroup {
+                    objectName: "optionsGroup"
 
-                Row {
-                    visible: root.controller.recorder
-                    spacing: Tokens.captureToolbarButtonSpacing
+                    ToolButton {
+                        id: optionsButton
 
-                    Repeater {
-                        model: Model.MODES.filter(m => m.record)
-                        delegate: modeButton
-                    }
-                }
-
-                Divider {}
-
-                ToolButton {
-                    id: optionsButton
-
-                    width: optionsLabel.implicitWidth + 2 * Tokens.captureToolbarTextPadding
-                    height: Tokens.captureToolbarButtonHeight
-                    capsule: true
-                    checkedColor: win.selectedFill
-                    // Pressed in while its menu is open; its name is its label (no tooltip, as a text button).
-                    checked: win.menuOpen
-                    accessibleName: qsTr("Options")
-                    tooltip: ""
-                    onClicked: {
-                        if (win.menuOpen)
-                            win.closeMenu();
-                        else
-                            win.openMenu();
-                    }
-
-                    Row {
-                        id: optionsLabel
-
-                        anchors.centerIn: parent
-                        spacing: Tokens.captureToolbarChevronGap
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            textFormat: Text.PlainText
-                            text: qsTr("Options")
-                            color: optionsButton.foreground
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                        width: optionsLabel.implicitWidth + 2 * Tokens.captureToolbarTextPadding
+                        capsule: true
+                        checked: win.menuOpen
+                        accessibleName: qsTr("Options")
+                        tooltip: ""
+                        onClicked: {
+                            if (win.menuOpen)
+                                win.closeMenu();
+                            else
+                                win.openMenu();
                         }
 
-                        Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "chevron-down"
-                            size: Tokens.captureToolbarChevronSize
+                        Row {
+                            id: optionsLabel
+
+                            anchors.centerIn: parent
+                            spacing: Tokens.captureToolbarChevronGap
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: qsTr("Options")
+                                color: optionsButton.foreground
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyBodySize
+                                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                            }
+
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                name: "chevron-down"
+                                size: Tokens.captureToolbarChevronSize
+                                color: optionsButton.glyphColor
+                            }
                         }
                     }
                 }
 
+                // The action: Capture, or Record for a video (the default button), on the groups' middle line.
                 Item {
-                    width: Tokens.captureToolbarSeparatorGap
-                    height: Tokens.captureToolbarButtonHeight
-                }
+                    width: action.width
+                    height: Tokens.toolbarCapsule
 
-                // The action: Capture, or Record in a recording mode (the default button, as macOS draws it).
-                Button {
-                    anchors.verticalCenter: parent.verticalCenter
-                    // As tall as the bar's other controls, a capsule concentric with the bar.
-                    height: Tokens.captureToolbarButtonHeight
-                    primary: true
-                    capsule: true
-                    focusPolicy: Qt.NoFocus
-                    text: win.recordMode ? qsTr("Record") : qsTr("Capture")
-                    enabled: !win.recordMode || root.controller.canRecord
-                    onClicked: win.act()
+                    Button {
+                        id: action
+                        objectName: "captureAction"
+                        anchors.centerIn: parent
+                        primary: true
+                        push: true
+                        focusPolicy: Qt.NoFocus
+                        text: win.recordMode ? qsTr("Record") : qsTr("Capture")
+                        enabled: !win.recordMode || root.controller.canRecord
+                        onClicked: win.act()
+                    }
                 }
             }
         }

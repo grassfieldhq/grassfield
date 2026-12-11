@@ -84,7 +84,7 @@ The drag state is read from the Dock (`qs ipc call dock dragstate GF-REF`, fixtu
 Surfaces: `menubar`, `systemmenu`, `appmenu`, `controlcenter` (Quick Settings modules), `controlcenter-detail` (the Wi-Fi
 module opened by a click on its text), `notificationcenter` (3 test notifications on a cleared history: 2 Calendar and 1 Mail, so the top group has two cards and
 shows its group controls; the floating column, opened by a click on the clock) with `notificationcenterhover` (pointer on the first card: its x and the group x) and
-`notificationcenterclear` (pointer on the group x: the "Clear All" pill), `dock` (magnification 1.7, pointer at x=927), `search` (query "files"), `apps`
+`notificationcenterclear` (pointer on the group x: the "Clear All" pill), `dock` (pointer at x=927, the hover veil), `search` (query "files"), `apps`
 (page 1), `overview` (4 foot windows), `lock` (never typed into; the nested instance is torn down afterwards
 because a locked nested session cannot be unlocked without a password; in dev the lock shows "dev: password checks
 disabled" under the field: PAM is suppressed unless `GRASSFIELD_DEV_ALLOW_PAM=1`, which no automated test sets, see
@@ -129,7 +129,7 @@ Light and dark for each item when possible:
 | Surface | What to capture |
 |---|---|
 | `menubar` | menu bar at rest; `menubar-appmenu`: an app menu open; `menubar-system`: the Apple menu open |
-| `dock` | Dock with 6–8 apps, running indicators, one folder stack; `dock-hover`: magnification off, tooltip shown |
+| `dock` | Dock with 6–8 apps, running indicators, one folder stack; `dock-hover`: the label shown |
 | `titlebar` | a Finder window, active and inactive (`-inactive`), traffic lights at rest and hovered (`-hover`) |
 | `quicksettings` | Control Center open; `quicksettings-module`: one module expanded (Wi-Fi or Display) |
 | `notifications` | one banner; Notification Center open with 3 notifications and widgets |

@@ -7,10 +7,10 @@
 #      and the notification is in the history;
 #   2. act: a notification with actions (notify-send -A) is invoked through the dev hook as a click on its button, and the
 #      SENDER receives the action id (notify-send prints it): the full D-Bus round trip, ActionInvoked included;
-#   3. history: the Notification Center (`toggleCenter`, the macOS date-and-time click / SUPER+N) opens and holds what was
+#   3. history: the Notification Center (`toggleCenter`, the click on the date and time / SUPER+N) opens and holds what was
 #      received, and closes again;
 #   4. Do Not Disturb hides banners: while on, a normal notification goes to the history but no banner appears; a critical
-#      one still shows (macOS: time-sensitive alerts break through); with DND off banners show again;
+#      one still shows (time-sensitive alerts break through); with DND off banners show again;
 #   5. dismissing banners keeps the history; clearing empties it.
 # Captures: $VS_SHOTS/flow-notifications-*.en.png.
 # Run (bare command, starts a nested session when none is up, cleans up after itself):  tests/visual/flow-notifications.sh
@@ -25,7 +25,7 @@ n_ge() { [[ $(fl_notif "$1") -ge $2 ]]; }
 out=$VS_STATE/flow-notifications-action.out
 
 vs_ipc notifications clearAll >/dev/null
-vs_ipc notifications dnd false >/dev/null
+vs_ipc notifications calm false >/dev/null
 fl_check_wait "the notification server is up and empty (status: $(vs_ipc notifications status))" 10 n_is history 0
 fl_check "no banner before anything is sent" n_is banners 0
 vs_park
@@ -58,7 +58,7 @@ wait "$sender" 2>/dev/null
 # 3. history in the Notification Center
 vs_ipc notifications dismissAll >/dev/null
 fl_check_wait "banners are dismissed (banners=0)" 5 n_is banners 0
-fl_check_wait "acting on a notification clears it from the history, as on macOS (history=1: only the first is left)" 5 n_is history 1
+fl_check_wait "acting on a notification clears it from the history (history=1: only the first is left)" 5 n_is history 1
 vs_ipc notifications toggleCenter >/dev/null
 fl_check_wait "the Notification Center opens (center=true)" 5 n_is center true
 vs_sleep 2
@@ -70,18 +70,18 @@ fl_check_wait "the Center closes (center=false)" 5 n_is center false
 
 # 4. Do Not Disturb hides banners
 hist=$(fl_notif history)
-vs_ipc notifications dnd true >/dev/null
-fl_check_wait "Do Not Disturb is on" 5 n_is dnd true
+vs_ipc notifications calm true >/dev/null
+fl_check_wait "Calm is on" 5 n_is calm true
 send -a Mail -t 0 "Silenced" "This one must not show a banner."
 fl_check_wait "the notification still reaches the history while DND is on" 10 n_is history $((hist + 1))
 vs_sleep 2
 fl_check "no banner shows while DND is on (banners=$(fl_notif banners))" n_is banners 0
-fl_shot dnd-quiet >/dev/null
+fl_shot calm-on >/dev/null
 send -a "Software Update" -u critical -t 0 "Critical alert" "Breaks through Do Not Disturb."
 fl_check_wait "a critical notification still shows its banner (banners=1)" 10 n_is banners 1
 vs_ipc notifications dismissAll >/dev/null
-vs_ipc notifications dnd false >/dev/null
-fl_check_wait "Do Not Disturb is off" 5 n_is dnd false
+vs_ipc notifications calm false >/dev/null
+fl_check_wait "Calm is off" 5 n_is calm false
 send -a Mail -t 0 "Back again" "Banners show again."
 fl_check_wait "with DND off the banner shows again (banners=1)" 10 n_is banners 1
 

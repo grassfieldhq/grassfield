@@ -237,7 +237,7 @@ private:
     void previewPick(const QString &color);
     // Puts in the text being typed, if any.
     void finishText();
-    // Selecting a layer makes its style the style of the next one (macOS: the style well shows the selection's).
+    // Selecting a layer makes its style the style of the next one (the style controls show the selection's).
     void adoptStyle(const screenshot::Layer &layer);
     void beginText(int id, const QPointF &pos, const QString &text);
     // The style change `edit` makes to the selection, as one step.

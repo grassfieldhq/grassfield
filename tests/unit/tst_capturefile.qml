@@ -129,7 +129,7 @@ TestCase {
             "a shooting state with a bad seq is still stopped");
     }
 
-    // Do Not Disturb while recording is a runtime silence only: the user's own setting decides alone otherwise, and is never an output.
+    // Calm while recording is a runtime silence only: the user's own setting decides alone otherwise, and is never an output.
     function test_silencedWhileRecording() {
         verify(CaptureFile.silenced(false, "recording", "recording", true), "recording with the option on: silenced");
         verify(CaptureFile.silenced(false, "recording", "", true), "the phase alone is enough");
@@ -146,7 +146,7 @@ TestCase {
         for (const phase of ["idle", "countdown", "recording"]) {
             for (const kind of ["", "shot", "recording"]) {
                 for (const enabled of [true, false])
-                    verify(CaptureFile.silenced(true, phase, kind, enabled), "the user's own Do Not Disturb always silences");
+                    verify(CaptureFile.silenced(true, phase, kind, enabled), "the person's own Calm always silences");
             }
         }
         verify(!CaptureFile.silenced(undefined, "recording", "recording", 1), "only booleans count");

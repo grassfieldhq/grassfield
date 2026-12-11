@@ -7,7 +7,7 @@ import "../../apps/files/qml" as FilesQml
 // are step 14's rimmed capsule, the search with the shared ring outside it and a clear button; the path bar's segments take the
 // keyboard; the window's secondary text, the Customize Folder wells, the tags ring, the loading note in the view and the
 // preview pane's actions are read in the source (their hosts need the whole FilesApp). The list's sort keeps its keyboard path
-// in View > Sort By, as macOS (the headers are no Tab stops without Full Keyboard Access).
+// in View > Sort By (the headers are no Tab stops).
 TestCase {
     id: tc
 
@@ -120,16 +120,16 @@ TestCase {
 
     function test_theToolbarCapsulesAreRimmed() {
         compare(nav.fillOpacity, Tokens.toolbarCapsuleFillOpacity);
-        verify(!nav.field, "a lifted capsule, not a field");
-        compare(nav.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : 0, "no outline in the standard appearance");
+        verify(!nav.field, "a group, not a field");
+        compare(nav.border.width, Appearance.increaseContrast ? Tokens.controlBorderWidth : nav.hairline, "the group's hairline rim");
         tc.forceActiveFocus(); // the window may give the field the first focus
         tryVerify(() => !search.expanded, 1000, "collapsed without the focus or text");
         compare(search.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
-        tryCompare(search, "width", Tokens.toolbarCapsule);
+        tryCompare(search, "width", Tokens.toolbarGroupButtonWidth, 1000, "closed: a single-button group");
     }
 
     function test_theSearchOpensRingsAndClears() {
-        const ring = find(search, it => it.shapeRadius !== undefined && it.border !== undefined && it.anchors.margins === -Tokens.controlFocusOutline);
+        const ring = find(search, it => it.shapeRadius !== undefined && it.border !== undefined && it.anchors.margins === -(Tokens.controlFocusOutline + Tokens.controlFocusGap));
         verify(ring !== null, "the shared focus ring");
         verify(!ring.visible);
         search.focusField();
@@ -168,7 +168,7 @@ TestCase {
         tryVerify(() => segments().length === 2, 1000, "each segment a Tab stop");
         const home = segments()[0];
         home.forceActiveFocus(Qt.TabFocusReason);
-        const ring = find(home, it => it.shapeRadius !== undefined && it.anchors.margins === -Tokens.controlFocusOutline);
+        const ring = find(home, it => it.shapeRadius !== undefined && it.anchors.margins === -(Tokens.controlFocusOutline + Tokens.controlFocusGap));
         verify(ring !== null && ring.visible, "the ring on keyboard focus");
         keyClick(Qt.Key_Return);
         compare(tabStub.navigated, "file:///home/me");
@@ -187,9 +187,11 @@ TestCase {
     }
 
     function test_theWindowsSecondaryText_data() {
-        // ColumnView, FileList and PrintSheet followed once #67 merged.
+        // ColumnView and FileList followed once #67 merged. PrintSheet left the list with its recomposition (owner decision Q-35,
+        // UI audit 2026-12-09 10.4): it is Highland Mist of the panel class, so the text drawn on the Mist itself takes the
+        // material's secondary colour; its rows on the group fill keep the window's.
         return ["AccessAlert", "BrowserWindow", "ColumnView", "CustomizeFolderWindow", "FileList", "FilePanel", "GalleryView", "GoToFolderPanel", "IconView",
-                "InfoWindow", "KioSheets", "PathBar", "PreviewPane", "PrintSheet", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
+                "InfoWindow", "KioSheets", "PathBar", "PreviewPane", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar", "TabBar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
     }
 
     function test_theWindowsSecondaryText(data) {
@@ -200,17 +202,17 @@ TestCase {
         const customize = source("apps/files/qml/CustomizeFolderWindow.qml");
         compare(customize.indexOf("Tokens.materialFillOpacity"), -1, "Customize Folder's wells are no longer the dark fill");
         compare(customize.split("Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)").length - 1, 2, "both wells on the appearance's fill");
-        compare(customize.split("FocusRing {").length - 1, 2, "both wells ring outside");
+        compare(customize.split("FocusRing {").length - 1, 3, "both wells and the symbol grid's keyboard cell ring outside");
+        compare(customize.indexOf("? Tokens.controlFocusOutline : 0"), -1, "no focus border drawn inside a cell");
         const pane = source("apps/files/qml/PreviewPane.qml");
         compare(pane.indexOf("shapeRadius: 0"), -1, "the tags ring is rounded");
         verify(/delegate: Item \{\s*id: action[\s\S]*?activeFocusOnTab: true[\s\S]*?ActivationKeys\.activation[\s\S]*?KeyFocus/.test(pane), "the preview pane's actions take the keyboard");
         const tab = source("apps/files/qml/BrowserTab.qml");
         verify(/id: loadingNote[\s\S]*?Tokens\.filesLoadingDelay[\s\S]*?Spinner \{/.test(tab), "a slow listing shows the shared spinner in the view");
         const win = source("apps/files/qml/BrowserWindow.qml");
-        // Share, Tags and Action are bare glyphs with no capsule, as macOS 27 Finder draws them on a white window (Share since
-        // ADR-0045 OC-13, while LocalSend is installed).
-        verify(/Item \{[^}]*?\n\s*Row \{[^}]*?ToolButton \{\s*id: shareButton[\s\S]*?ToolButton \{\s*id: tagsButton[\s\S]*?ToolButton \{\s*id: actionButton/.test(win), "Share, Tags and Action in a row");
-        verify(!/RimmedCapsule \{\s*width: 2 \* Tokens\.toolbarCapsule/.test(win), "no capsule round Tags and Action");
+        // Share, Tags and Action are one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9; Share
+        // since ADR-0045 OC-13, while LocalSend is installed).
+        verify(/ToolbarGroup \{\s*id: tagsGroup[\s\S]*?ToolButton \{\s*id: shareButton[\s\S]*?ToolButton \{\s*id: tagsButton[\s\S]*?ToolButton \{\s*id: actionButton/.test(win), "Share, Tags and Action in one group");
         compare(win.indexOf("Appearance.buttonFill"), -1, "no plain capsule left in the toolbar");
         const tabs = source("apps/files/qml/TabBar.qml");
         verify(tabs.indexOf("!Appearance.reduceMotion") > 0 && tabs.indexOf("Easing.OutQuad") < 0, "the tabs do not slide under Reduce Motion, and move on the move curve");

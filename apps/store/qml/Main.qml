@@ -43,7 +43,8 @@ Window {
                 title: s.builtIn ? qsTr("Discover") : s.title,
                 icon: Store.symbolIcon(s.symbol)
             })).concat([{key: "categories", page: "categories", id: "", title: qsTr("Categories"), icon: "grid"},
-                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0}])
+                {key: "updates", page: "updates", id: "", title: qsTr("Updates"), icon: "arrow-down-circle", count: root.backend.updates.count || 0},
+                {key: "installed", page: "installed", id: "", title: qsTr("Installed"), icon: "checkmark"}])
 
     // A new snapshot (SU-06): the page shown is not made again; its data bindings read the backend again (dataRevision),
     // and its lists change in place (AppGrid's keyed model), so nothing under the pointer is re-created and the scroll stays.
@@ -106,7 +107,7 @@ Window {
 
     function openInstalled(): void {
         sidebar.search.text = "";
-        root.visit({page: "installed", id: "", tab: ""});
+        root.visit({page: "installed", id: "", tab: "installed"});
     }
 
     function goBack(): void {
@@ -162,7 +163,7 @@ Window {
         const id = root.backend.appForEntry(entry);
         const app = id === "" ? null : root.backend.app(id);
         if (!app || app.id === undefined) {
-            root.transientNotice = qsTr("The Store can't uninstall this app.");
+            root.transientNotice = qsTr("The Store can’t uninstall this app.");
             return;
         }
         opSheet.show(Object.assign({}, app, root.backend.app(id)), "remove", true);
@@ -254,7 +255,7 @@ Window {
     function showBuildScript(app: var): void {
         root.buildScriptFor = app.id;
         textSheet.show(qsTr("Build Script of “%1”").arg(app.name),
-                       qsTr("The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package's other files, such as a script run with administrator rights when it is installed, are not shown here."),
+                       qsTr("The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here."),
                        qsTr("Loading…"));
         root.backend.requestBuildScript(app.id);
     }
@@ -348,6 +349,10 @@ Window {
     }
 
     Component.onCompleted: {
+        // The first height fits the screen's free area (UI audit 2026-12-09 § 10.2, R-8.5; WindowActions.initialExtent, the free area
+        // of placement.lua's fit): once, at creation, so a later change of screen never resizes a window the person sized.
+        if (root.height === Tokens.storeWindowHeight) // a height given at creation is kept
+            root.height = WindowActions.initialExtent(Tokens.storeWindowHeight, Tokens.storeWindowMinHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight);
         root.waitingPage = root.startPage;
         root.reload();
     }
@@ -515,10 +520,7 @@ Window {
         win: root
         items: root.sidebarItems
         selectedKey: root.current.tab || ""
-        user: root.backend.user
-        installedShown: root.current.page === "installed"
         onPicked: key => root.pick(key)
-        onAccountPicked: root.openInstalled()
         onQueryEdited: text => root.search(text)
         onQueryAccepted: {
             if (pageLoader.page === "search" && pageLoader.item) {
@@ -634,7 +636,7 @@ Window {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
                     textSheet.show(qsTr("A package manager stopped mid-way"),
-                                   qsTr("pacman's lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
+                                   qsTr("pacman’s lock file is still there, but no pacman is running. If nothing is installing or updating (Updates in Settings included), remove the lock in a terminal, then try again:"),
                                    "sudo rm /var/lib/pacman/db.lck");
                 }
             }
@@ -650,12 +652,12 @@ Window {
             text: {
                 const c = root.backend.catalog;
                 if (!root.backend.online)
-                    return c.inUse ? qsTr("You're offline. The catalog is from %1.").arg(c.date) : qsTr("You're offline.");
+                    return c.inUse ? qsTr("This computer is offline. The catalog is from %1.").arg(c.date) : qsTr("This computer is offline.");
                 if (c.inUse && c.old)
                     return qsTr("The catalog is from %1 and may be out of date.").arg(c.date);
                 // No catalog, Discover from Arch's app data alone (ADR-0037 "Offline"); an empty page says it itself.
                 if (!c.inUse && root.sections.length > 0 && (root.sections[0].blocks || []).length > 0)
-                    return qsTr("The Grassfield catalog isn't available: Arch's apps are shown.");
+                    return qsTr("The Grassfield catalog isn’t available: Arch’s apps are shown.");
                 return "";
             }
         }
@@ -669,53 +671,40 @@ Window {
             canMinimize: root.backend.canMinimize
             doubleClickAction: root.backend.titlebarDoubleClick
 
-            // Back and forward: one glass capsule with a hairline between them (macOS 27), shown once there is somewhere to go.
-            leading: RimmedCapsule {
+            // Back and forward: the toolbar's one group with its divider (docs/design-system.md section 12.9), shown once there is
+            // somewhere to go.
+            leading: ToolbarGroup {
                 visible: root.canBack || root.canForward
-                width: navRow.width + Tokens.spacingXs
-                height: Tokens.toolbarCapsule
-                fillOpacity: Tokens.toolbarCapsuleFillOpacity
+                dividers: true
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Navigation")
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.hairline
-                    height: Tokens.toolbarDividerHeight
-                    color: Appearance.withAlpha(Appearance.colors.shadow, Tokens.toolbarDividerOpacity)
+                ToolButton {
+                    capsule: true
+                    navigation: "back"
+                    enabled: root.canBack
+                    accessibleName: qsTr("Back")
+                    onClicked: root.goBack()
                 }
 
-                Row {
-                    id: navRow
-                    anchors.centerIn: parent
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "back"
-                        enabled: root.canBack
-                        accessibleName: qsTr("Back")
-                        onClicked: root.goBack()
-                    }
-
-                    ToolButton {
-                        capsule: true
-                        buttonSize: Tokens.toolbarGroupButton
-                        navigation: "forward"
-                        enabled: root.canForward
-                        accessibleName: qsTr("Forward")
-                        onClicked: root.goForward()
-                    }
+                ToolButton {
+                    capsule: true
+                    navigation: "forward"
+                    enabled: root.canForward
+                    accessibleName: qsTr("Forward")
+                    onClicked: root.goForward()
                 }
             }
 
-            trailing: Row {
-                spacing: Tokens.spacingXs
+            // The queue and the settings: one toolbar group (docs/design-system.md section 12.9).
+            trailing: ToolbarGroup {
+                visible: root.backend.operations.length > 0 || !root.globalMenu
 
                 // The queue (SR18): what runs and what waits; a waiting operation can leave it, a running Flatpak install stop.
                 ToolButton {
                     id: queueButton
                     visible: root.backend.operations.length > 0
+                    capsule: true
                     iconName: "arrow-down-circle"
                     accessibleName: qsTr("Installations: %1").arg(root.backend.operations.length)
                     onClicked: {
@@ -723,7 +712,7 @@ Window {
                         for (const op of root.backend.operations) {
                             items.push({id: "", text: (op.name || op.app) + " — " + Store.operationText(op), enabled: false});
                             if (op.state === "waiting")
-                                items.push({id: op.id, text: op.kind === "remove" ? qsTr("Don't Uninstall “%1”").arg(op.name) : qsTr("Don't Install “%1”").arg(op.name)});
+                                items.push({id: op.id, text: op.kind === "remove" ? qsTr("Don’t Uninstall “%1”").arg(op.name) : qsTr("Don’t Install “%1”").arg(op.name)});
                             else if (op.stoppable)
                                 items.push({id: "stop:" + op.id, text: op.kind === "update" ? qsTr("Stop Updating “%1”").arg(op.name)
                                                                                          : qsTr("Stop Installing “%1”").arg(op.name)});
@@ -737,7 +726,9 @@ Window {
 
                 // Without a global menu bar (no registrar), the way to the settings that File > Settings… gives.
                 ToolButton {
+                    id: settingsButton
                     visible: !root.globalMenu
+                    capsule: true
                     iconName: "gear"
                     accessibleName: qsTr("Store Settings")
                     onClicked: root.openSettings()

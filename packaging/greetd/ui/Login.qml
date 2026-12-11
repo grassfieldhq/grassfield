@@ -2,8 +2,13 @@ import QtQuick
 import Quickshell.Services.Greetd
 import "Login.js" as Logic
 
-// The conversation with greetd (ADR-0071): the one account, the password handed to greetd once, the one fixed session command.
+// The conversation with greetd (ADR-0071): the account, the password handed to greetd once, the one fixed session command.
 // It holds no field and draws nothing; GreeterScreen.qml hands it the typed password through begin().
+//
+// The account (owner decision Q-31, ADR-0071 A-14): with one person's account it is the launcher's (GRASSFIELD_GREETER_USER),
+// as before; with two or more the screen shows the account picker and `user` is "" until choose() takes one of `accounts`, the
+// launcher's list validated by Logic.accounts(). Nothing else sets it, so greetd is only ever asked for an account the launcher
+// listed or named.
 //
 // The password's life: begin() keeps the copy in `held`, greetd asks (the first secret prompt), the copy is answered and
 // emptied in the same step. Any other end (a failure, an error, a cancel, a second secret prompt, a visible prompt) empties
@@ -11,8 +16,13 @@ import "Login.js" as Logic
 QtObject {
     id: root
 
-    // The account greetd authenticates (the launcher validated it) and the name drawn for it.
+    // The account greetd authenticates (the launcher validated it, or choose() took it from `accounts`); "" while the picker shows.
     property string user: ""
+    // The name drawn for `user`: its full name, else its login name.
+    property string shownName: ""
+    // The person accounts (Logic.accounts(): [{user, name}]); the picker shows when there are two or more.
+    property var accounts: []
+    readonly property bool canChoose: root.accounts.length > 1
     // The greeter's window waits for greetd: busy while the password is checked and the session starts.
     property bool busy: false
     // The line under the field: what PAM said, or why the attempt ended. "" when there is nothing to say.
@@ -25,19 +35,30 @@ QtObject {
     property string held: ""
     // The last error line PAM printed during this attempt (a locked account says so before it fails).
     property string lastError: ""
+    // The login service's or PAM's own words behind the sentence of `message` (UI audit 2026-12-09, 10.5: never the raw text as
+    // the message; GreeterScreen's Show Details reveals it). "" when there is nothing more to say. Never the password: greetd and
+    // PAM do not echo what was typed.
+    property string details: ""
+    // The session was asked for (greetd accepted the password): an error now is the session's, not the password's.
+    property bool launching: false
     // PAM refused the password: the screens play the field's wrong-password cue.
     signal failed
 
     // The words, translated (the strings the Connections below show).
-    readonly property string wrongPassword: qsTr("Wrong password")
+    readonly property string wrongPassword: qsTr("Incorrect password. Try again.")
     readonly property string signingIn: qsTr("Signing in…")
     readonly property string unavailable: qsTr("The login service is not available.")
     readonly property string needsMore: qsTr("This account asks for more than a password. This screen cannot answer that.")
     readonly property string needsName: qsTr("The login service asked for something other than the password. This screen cannot answer that.")
     readonly property string noAccount: qsTr("No account was given to this screen. Nothing can be signed in.")
+    // A failure in the StateMessage voice (what happened, what to do), the service's own words behind Show Details.
+    readonly property string refused: qsTr("Signing in was refused for this account. Try again later, or ask the computer’s administrator.")
+    readonly property string serviceFailed: qsTr("The login service stopped this attempt. Try again; if it happens again, restart the computer.")
+    readonly property string sessionFailed: qsTr("Your session could not start. Try again; if it happens again, restart the computer.")
 
     // The session greetd starts once PAM has accepted: this exact command, never anything given by the user or the environment.
     function launchSession(): void {
+        root.launching = true;
         Greetd.launch(["/usr/lib/grassfield/greetd/login-session"], [], true);
     }
 
@@ -53,6 +74,7 @@ QtObject {
         root.held = secret;
         root.lastError = "";
         root.message = "";
+        root.details = "";
         root.busy = true;
         Greetd.createSession(root.user);
     }
@@ -61,6 +83,8 @@ QtObject {
     function end(text: string): void {
         root.held = "";
         root.lastError = "";
+        root.details = "";
+        root.launching = false;
         if (Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
         root.busy = false;
@@ -71,6 +95,25 @@ QtObject {
     // Escape: cancel whatever runs and empty the field.
     function cancel(): void {
         root.end(Greetd.available ? "" : root.unavailable);
+    }
+
+    // The picker's choice: one of `accounts`, by its index, never a name from anywhere else. Not while greetd works.
+    function choose(index: int): void {
+        if (root.busy || !root.canChoose || index < 0 || index >= root.accounts.length)
+            return;
+        root.user = root.accounts[index].user;
+        root.shownName = Logic.shownName(root.accounts[index]);
+        root.message = Greetd.available ? "" : root.unavailable;
+        root.details = "";
+    }
+
+    // Back to the picker (Escape, Change User): the attempt ends as on Escape, then no account is chosen.
+    function unchoose(): void {
+        if (!root.canChoose)
+            return;
+        root.cancel();
+        root.user = "";
+        root.shownName = "";
     }
 
     Component.onCompleted: {
@@ -84,9 +127,12 @@ QtObject {
         function onAuthMessage(message: string, error: bool, responseRequired: bool, echoResponse: bool): void {
             const action = Logic.promptAction(responseRequired, echoResponse, root.held !== "");
             if (action === "show") {
-                root.message = Logic.clean(message);
+                // PAM's information lines (a fingerprint prompt) are shown as PAM wrote them; its error lines are kept for the
+                // failure that follows, which says it in a sentence of its own with them behind Show Details.
                 if (error)
                     root.lastError = message;
+                else
+                    root.message = Logic.clean(message);
             } else if (action === "answer") {
                 Greetd.respond(root.held);
                 root.held = "";
@@ -100,13 +146,20 @@ QtObject {
             root.launchSession();
         }
 
+        // A wrong password says so; any other refusal (a locked or expired account) says it was refused, PAM's words behind
+        // Show Details.
         function onAuthFailure(message: string): void {
-            root.end(Logic.failureText(message, root.lastError, root.wrongPassword));
+            const reason = Logic.failureReason(message, root.lastError);
+            root.end(reason === "" ? root.wrongPassword : root.refused);
+            root.details = reason;
             root.failed();
         }
 
+        // greetd's own error: a sentence for the step it stopped (the password's or the session's), its text behind Show Details.
         function onError(error: string): void {
-            root.end(qsTr("The login service reported an error: %1").arg(Logic.clean(error)));
+            const sentence = root.launching ? root.sessionFailed : root.serviceFailed;
+            root.end(sentence);
+            root.details = Logic.clean(error);
         }
     }
 }

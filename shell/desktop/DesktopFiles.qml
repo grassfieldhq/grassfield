@@ -194,6 +194,30 @@ Scope {
         return added;
     }
 
+    // Copy (or move, with `move`) files into the desktop folder `folder` (a drop on a folder icon; audit 10.6): each one
+    // under its own name inside it, never over an item of that name (cp --no-clobber, mv --update=none-fail: the source then
+    // stays). A source that is the folder itself, or holds it, is skipped. Returns how many were started.
+    function importInto(folder: string, paths: var, move: bool): int {
+        if (!isDir(folder))
+            return 0;
+        const target = path(folder);
+        let n = 0;
+        for (const raw of paths) {
+            if (typeof raw !== "string")
+                continue;
+            const src = raw.replace(/\/+$/, "");
+            if (!src.startsWith("/") || src.split("/").some(part => part === "." || part === ".."))
+                continue;
+            if (src === target || target.startsWith(src + "/") || Logic.dirName(src) === target)
+                continue;
+            const dest = target + "/" + Logic.baseName(src);
+            const argv = move ? ["mv", "--update=none-fail", "--no-target-directory", "--", src, dest] : ["cp", "-a", "--no-clobber", "--no-target-directory", "--", src, dest];
+            run(argv, move ? "move" : "copy", () => {});
+            n++;
+        }
+        return n;
+    }
+
     // Open a file with its default application. A .desktop file is never executed: it opens as text in
     // the default text editor (the GNOME trust model needs metadata::trusted, not implemented in v1).
     function open(name: string): void {
@@ -238,7 +262,7 @@ Scope {
     }
 
     // Paste Item(s): copies of the clipboard's files on the desktop, under unclaimed names (never overwrites); an item
-    // that already lives on the desktop gets a "copy" next to it, as on macOS. Cut items are moved here instead, as
+    // that already lives on the desktop gets a "copy" next to it, so nothing is replaced. Cut items are moved here instead, as
     // Files' Paste moves them, and the cut is forgotten once one of them has moved; the clipboard is emptied then only if
     // it still holds that very list (anything copied while a slow move ran stays). An item already on the desktop stays
     // where it is; a cut where nothing moved keeps the clipboard.
@@ -261,7 +285,7 @@ Scope {
         return importPaths(clipboardPaths, false, null).concat(duplicate(here));
     }
 
-    // Get Info: Grassfield Files' Get Info window of each path (macOS model). A dev session runs the dev build
+    // Get Info: Grassfield Files' Get Info window of each path (one card for a file wherever it is shown). A dev session runs the dev build
     // (GRASSFIELD_FILES_CMD) with the isolated environment.
     function showInfo(paths: var): void {
         const list = paths.filter(p => typeof p === "string" && p.startsWith("/"));
@@ -312,7 +336,7 @@ Scope {
         return added;
     }
 
-    // Compress: one zip archive of the items ("Report.pdf.zip", or "Archive.zip" for several), as macOS does. Names are
+    // Compress: one zip archive of the items ("Report.pdf.zip", or "Archive.zip" for several), named after what it holds. Names are
     // given as ./name so that none is read as an option.
     function compress(itemNames: var): string {
         if (itemNames.length === 0)

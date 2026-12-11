@@ -21,7 +21,7 @@ FocusScope {
     readonly property int columns: Math.max(1, Math.floor(grid.width / Tokens.filesIconCellWidth))
     readonly property real cellWidth: Math.floor(grid.width / root.columns)
     readonly property int pageRows: Math.max(1, Math.floor(grid.height / grid.cellHeight))
-    readonly property bool grouped: root.model !== null && root.model.groupBy > 0
+    readonly property bool grouped: root.model !== null && (root.model.groupBy > 0 || root.model.grouped === true)
     readonly property var groups: root.grouped ? root.model.groups : []
     // Groups shown in full (Show All), by title; forgotten with the folder.
     property var expanded: ({})
@@ -33,7 +33,7 @@ FocusScope {
     readonly property var groupTops: Nav.groupedIconTops(root.navGroups, Tokens.filesIconGroupHeight, Tokens.filesIconCellHeight)
     // The flickable that holds the items now.
     readonly property Flickable flick: root.grouped ? groupedView : grid
-    // The content has moved up under the toolbar (the window draws the toolbar's hairline then, macOS).
+    // The content has moved up under the toolbar (the window draws the toolbar's hairline then).
     readonly property bool scrolled: root.flick.contentY > root.flick.originY
 
     Accessible.role: Accessible.List
@@ -249,7 +249,7 @@ FocusScope {
         id: grid
         anchors.fill: parent
         anchors.margins: Tokens.spacingSm
-        // The overlay scroll bar floats over the icons (macOS), no lane of its own (UI audit 2026-11-05 U32).
+        // The overlay scroll bar floats over the icons, no lane of its own (UI audit 2026-11-05 U32).
         visible: !root.grouped
         cellWidth: root.cellWidth
         cellHeight: Tokens.filesIconCellHeight
@@ -413,14 +413,13 @@ FocusScope {
                             body.place();
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.spacingSm
                             anchors.verticalCenter: header.verticalCenter
                             // Up to "Show All" when it shows, else the row's width (UI audit 2026-11-05, LOW).
                             width: (showAll.visible ? showAll.x : parent.width) - x - Tokens.spacingSm
                             text: section.title
-                            elide: Text.ElideRight
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyBodySize
@@ -558,17 +557,12 @@ FocusScope {
         anchors.margins: Tokens.spacingXs
     }
 
-    Text {
-        textFormat: Text.PlainText
-        anchors.centerIn: parent
+    FolderState {
+        objectName: "folderState"
+        anchors.fill: parent
         visible: root.model !== null && root.model.count === 0 && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        width: parent.width - 2 * Tokens.spacingLg
-        horizontalAlignment: Text.AlignHCenter
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+        tab: root.tab
+        model: root.model
     }
 
     // One item: icon or thumbnail, name, tag dots, inline rename, drop target and drag source.
@@ -658,9 +652,16 @@ FocusScope {
             height: width
             radius: Tokens.radiusControl
             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-            visible: cell.selected || drop.containsDrag
-            border.width: drop.containsDrag ? Tokens.filesDropBorder : 0
-            border.color: Appearance.colors.accent
+            visible: cell.selected
+        }
+
+        // A folder under a drag: the one drop target (design-system 12.19) around the icon's plate.
+        Item {
+            anchors.fill: backdrop
+            DropRing {
+                active: drop.containsDrag
+                shapeRadius: Tokens.radiusControl
+            }
         }
 
         FileIcon {
@@ -683,7 +684,7 @@ FocusScope {
             y: label.y - Tokens.spacingXs / 2
             width: Math.min(label.paintedWidth + 2 * Tokens.spacingXs, cell.width - Tokens.spacingXs)
             height: label.paintedHeight + Tokens.spacingXs
-            radius: Tokens.radiusControl / 2
+            radius: Tokens.radiusSmall
             color: cell.focused ? Appearance.colors.selection : Appearance.unemphasizedSelection
         }
 
@@ -696,7 +697,7 @@ FocusScope {
             y: label.y + (label.paintedHeight / Math.max(1, label.lineCount) - height) / 2
         }
 
-        Text {
+        ElidedText {
             id: label
             textFormat: Text.PlainText
             visible: !cell.renaming
@@ -709,7 +710,6 @@ FocusScope {
             text: DisplayName.text(cell.name)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: Tokens.filesIconLabelLines
-            elide: Text.ElideRight
             color: cell.selected && cell.focused ? Appearance.colors.selectionText : Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.filesIconLabelSize

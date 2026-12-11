@@ -219,3 +219,41 @@ TEST(PreviewApp, InspectFirstReadsNoTextAndRendersNoMarkdown)
     EXPECT_EQ(p.value(QStringLiteral("width")).toInt(), 30);
     EXPECT_EQ(p.value(QStringLiteral("height")).toInt(), 10);
 }
+
+// File > Print… (owner decision Q-32, docs/specs/preview.md P14): a picture, a PDF or a text can be printed, a sound or a file of
+// another kind cannot; in a dev session nothing reaches the session's Print portal (ADR-0019), and the window hears of it
+// (printFailed), after the picture was made into a PDF on a worker thread.
+TEST(PreviewApp, PrintsPicturesPdfsAndTextsOnly)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    QImage picture(64, 48, QImage::Format_RGB32);
+    picture.fill(Qt::darkGreen);
+    ASSERT_TRUE(picture.save(dir.filePath(QStringLiteral("picture.png"))));
+    write(dir.filePath(QStringLiteral("notes.md")), "# Notes\n\n![remote](https://example.org/x.png) and *words*\n");
+    write(dir.filePath(QStringLiteral("song.mp3")), QByteArray("ID3") + QByteArray(64, '\0'));
+    PreviewApp app({dir.filePath(QStringLiteral("picture.png")), dir.filePath(QStringLiteral("notes.md")), dir.filePath(QStringLiteral("song.mp3"))},
+                   {}, false);
+    EXPECT_TRUE(app.canPrint(0));
+    EXPECT_TRUE(app.canPrint(1));
+    EXPECT_FALSE(app.canPrint(2)) << "a sound";
+    EXPECT_FALSE(app.canPrint(7)) << "no such file";
+    EXPECT_FALSE(app.printFile(2));
+    const QByteArray dev = qgetenv("GRASSFIELD_DEV");
+    const QByteArray session = qgetenv("GRASSFIELD_SESSION");
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    QStringList failed;
+    QObject::connect(&app, &PreviewApp::printFailed, &app, [&failed](const QString &name) { failed.append(name); });
+    EXPECT_TRUE(app.printFile(0));
+    EXPECT_TRUE(waitFor([&] { return failed.size() == 1; })) << "made into a PDF, then refused by the dev guard";
+    EXPECT_EQ(failed.value(0), QStringLiteral("picture.png"));
+    EXPECT_TRUE(app.printFile(1));
+    EXPECT_TRUE(waitFor([&] { return failed.size() == 2; })) << "a Markdown document too";
+    if (dev.isNull())
+        qunsetenv("GRASSFIELD_DEV");
+    else
+        qputenv("GRASSFIELD_DEV", dev);
+    if (!session.isNull())
+        qputenv("GRASSFIELD_SESSION", session);
+}

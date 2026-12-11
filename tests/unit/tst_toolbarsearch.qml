@@ -70,11 +70,15 @@ TestCase {
         return null;
     }
 
+    // The toolbar's one grammar (docs/design-system.md section 12.9): groups, their buttons and the search field share the
+    // window capsule's height; a button's plate is nested in its group.
     function test_theToolbarTokens() {
-        compare(Tokens.toolbarCapsule, 36);
-        compare(Tokens.toolbarGroupButton, 34);
-        compare(Tokens.toolbarSearchHeight, 28);
-        compare(Tokens.toolbarDividerHeight, 20);
+        compare(Tokens.toolbarCapsule, Tokens.windowCapsuleHeight);
+        compare(Tokens.toolbarGroupButton, Tokens.toolbarCapsule);
+        compare(Tokens.toolbarSearchHeight, Tokens.toolbarCapsule);
+        compare(Tokens.toolbarButtonInset, Tokens.windowCapsulePadding);
+        compare(Tokens.toolbarGroupButtonWidth - 2 * Tokens.toolbarButtonInset, Tokens.controlToolButtonSize, "the plate is a tool button wide");
+        verify(Tokens.toolbarDividerHeight < Tokens.toolbarCapsule - 2 * Tokens.toolbarButtonInset);
     }
 
     function test_theSearchFieldIsTheRimmedCapsule() {

@@ -444,14 +444,22 @@ FocusScope {
                 Accessible.selected: entry.selected
 
                 Rectangle {
+                    id: entryPlate
                     anchors.fill: parent
                     anchors.leftMargin: Tokens.spacingXs
                     anchors.rightMargin: Tokens.spacingXs
                     radius: Tokens.radiusControl
-                    visible: entry.selected || entryDrop.containsDrag
+                    visible: entry.selected
                     color: entry.emphasized ? Appearance.colors.selection : Appearance.unemphasizedSelection
-                    border.width: entryDrop.containsDrag ? Tokens.filesDropBorder : 0
-                    border.color: Appearance.colors.accent
+                }
+
+                // A folder under a drag: the one drop target (design-system 12.19).
+                Item {
+                    anchors.fill: entryPlate
+                    DropRing {
+                        active: entryDrop.containsDrag
+                        shapeRadius: Tokens.radiusControl
+                    }
                 }
 
                 FileIcon {
@@ -467,7 +475,7 @@ FocusScope {
                     emblem: entry.emblem
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     visible: !entry.renaming
                     anchors.left: entryIcon.right
@@ -665,18 +673,12 @@ FocusScope {
             }
         }
 
-        // A column that could not be listed says why, centred in it, as the list view's empty text (U33).
-        Text {
-            textFormat: Text.PlainText
-            anchors.centerIn: lv
+        // A column that could not be listed says why, centred in it, in the views' shared state form (FolderState, U33).
+        FolderState {
+            objectName: "columnState"
+            anchors.fill: lv
             visible: lv.count === 0 && col.model !== null && !col.model.loading && col.model.error !== ""
-            text: col.model ? col.model.error : ""
-            width: lv.width - 2 * Tokens.spacingSm
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            color: Appearance.windowSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
+            model: col.model
         }
     }
 }

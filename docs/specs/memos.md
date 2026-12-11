@@ -16,16 +16,16 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 ## Requirements
 | # | Requirement | Status |
 |---|---|---|
-| MM1 | One window per memo, its strip with a close box (left) and a collapse box (right), drawn with tokens (`memos.*`) | built |
+| MM1 | One window per memo, its titlebar row the 32-pt titlebar of every Grassfield window (`UnifiedToolbar` style "titlebar", `memos.stripHeight` ref `window.titlebarHeight`): the capsule (R-4.1.3, R-4.1.6) and the horizon line while key, on the paper. The capsule's close is the memo's Close (MM10); minimize and zoom are every window's. A memo is paper, light in both appearances: its window takes the light appearance (`Theme.paper`) so the capsule, ring and selection read on it (A2). The UI audit of 2026-12-09 (5.13) retired the 18-pt strip with its two square boxes | built |
 | MM2 | Drag the strip to move (`startSystemMove`); the bottom-right grip resizes (`startSystemResize`) | built (compositor side NOT VERIFIED) |
-| MM3 | Double-click on the strip, the collapse box or Note > Collapse: the window becomes the strip, with the first line; again expands to the stored height. The window really resizes: the tag is sent again with `!<w>x<h>` and `placement.lua` `memo_resize` applies it (ADR-0051 D-6) | built, proved in nested at 1.25 |
-| MM4 | Six colours, paper and strip tokens, ink 4.5:1 or more on each (`tests/visual/test_contrast_tokens.py`) | built |
+| MM3 | Double-click on the titlebar's empty space (`UnifiedToolbar.emptyDoubleClicked`, `doubleClickAction: "none"`), Note > Collapse or Ctrl+Alt+C: the window becomes its titlebar, with the first line as its title ("Not saved" while a write fails); again expands to the stored height. The window really resizes: the tag is sent again with `!<w>x<h>` and `placement.lua` `memo_resize` applies it (ADR-0051 D-6) | built, proved in nested at 1.25 |
+| MM4 | Six papers drawn from the palette (owner decision Q-33), in Color menu order on Ctrl+1 to Ctrl+6: Gold (Or), Sage (Sauge), Lichen, Lake (Lac), Earth (Terre), Light (Surface claire); keys `gold`, `sage`, `lichen`, `lake`, `earth`, `light`. Paper and band tokens, ink 4.5:1 or more on each (`tests/visual/test_contrast_tokens.py`). A memo saved with a former name (yellow, green, purple, blue, pink, grey) opens as the paper it now is (`MemoLogic.legacyColors`, `memostore.cpp legacyColor`) and is saved with the new name | built |
 | MM5 | Rich text: Bold, Italic, Underline, Bigger, Smaller, Bulleted List (`MemoFormatter`, `QTextCursor`) | built |
 | MM6 | Every paste and drop is plain text; stored HTML is cleaned of images, links and background images on load (ADR-0051 D-4) | built |
-| MM7 | Translucent per memo, with a check mark (Note menu). Float on Top is not shipped (ADR-0051 D-6) | built |
+| MM7 | Translucent per memo, with a check mark (Note menu): the paper alone lets the desktop through (`memos.translucentOpacity`), never the text, the capsule or the alerts (R-5.2.1); Reduce Transparency makes it opaque. Float on Top is not shipped (ADR-0051 D-6) | built |
 | MM8 | Memos restored at launch with size, colour, collapsed state, flags; position through the tag and `placement.lua` | built (positions NOT VERIFIED) |
 | MM9 | A new memo opens `memos.cascadeStep` down and right of the front memo (when its position is known) | built (NOT VERIFIED on screen) |
-| MM10 | Close on an empty memo deletes it; with text, the in-memo alert "Delete this memo?" (Cancel, Delete) | built |
+| MM10 | Close on an empty memo deletes it; with text, the in-memo alert "Delete this memo?" (Cancel, Delete: destructive and never the default, so Return and Esc cancel, system-dialogs.md section 3; the buttons share the alert's width, design-system 12.10). "Quit Anyway" is destructive too, and Return cancels it | built |
 | MM11 | Quit keeps every memo; the last memo deleted quits the app; a compositor close (the Dock's Quit) keeps the memo; SIGTERM and SIGINT save first. Quit (Ctrl+Q, the last window closed) waits for a write that passes: while it fails the memos come back if the compositor had closed them and the front one shows "Quit without saving?" with the reason (Cancel, Quit Anyway); a later write that passes lets Quit go on by itself. With no memo left (only a deletion unsaved) it quits | built, gtest + tst_memos.qml |
 | MM12 | Global menus T1 (File, Edit, Font, Color, Note) while the registrar exists, the same keys without it | built (export NOT VERIFIED) |
 | MM13 | One instance per user (D-Bus name); a second launch brings the memos forward, or opens a new memo when none is open. Without a session bus the store's lock file (`memos.lock`, `QLockFile`, stale when its process is gone) keeps a second process out | built, gtest |
@@ -34,11 +34,13 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 | MM18 | A write that fails is said in every memo ("Not saved: <reason>" band at the bottom; "Not saved" on a collapsed strip) until one passes; it is tried again after 2 s, then twice as late each time up to 60 s. Reasons: disk full, read-only disk, no permission, too much text (the file would pass the 16 MiB bound open() reads with: never written, not retried until the next edit), any other error | built, gtest + tst_memos.qml |
 | MM15 | Dock icon and Apps entry (`org.grassfield.Memos.desktop`, `branding/icons/apps/org.grassfield.Memos.svg`) | built |
 | MM16 | Shell Search finds memo text | not built (optional; ADR-0051 Options rejected) |
+| MM19 | Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6): File > Print… and Super+P (written `Meta+P` for Qt: Super reaches the app as Qt's Meta; the compositor binds no Super+P) print the memo's text as a document, for a memo with text. `MemosApp.printText` copies the window's document (its bold, italic, underline, sizes and lists kept; the text in black, never the paper's colour), lays it out on pages (Letter where the locale measures in US units, else A4, 18 mm margins) as a PDF in a private temporary file (0600, removed once its descriptor is handed over), titled by the memo's first line, and sends it to the session's Print portal without a token (`apps/printdocument.h`): Grassfield's print sheet opens with its preview, where it is printed, saved as a PDF or opened in the Viewer. Nothing reaches the portal from a dev session (ADR-0019) | built, gtest (`tst_printdocument.cpp`); through the real portal NOT VERIFIED |
 
 ## Keys (Grassfield's Command is Ctrl, as in the other apps)
 | Key | Action |
 |---|---|
 | Ctrl+N | New Memo |
+| Super+P | Print… (MM19) |
 | Ctrl+W | Close (deletes the memo; asks first when it has text) |
 | Ctrl+Q | Quit (keeps every memo) |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, Redo |
@@ -56,11 +58,17 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 - Hyprland: `j/clients` read on the request socket (read only); window tag `memo:<id>[@<x>,<y>]`
   (`config/hypr/grassfield/placement.lua`, `windows.lua`).
 - Reads `grassfield.json` (appearance, accessibility, accent, shortcut style), never writes it.
+- Session bus (MM19): `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` (Print… only, never from a dev
+  session).
 
 ## Tests
-- `tests/unit/memos/tst_memostore.cpp`, `tst_hyprframes.cpp`, `tst_memosapp.cpp` (gtest; `apps/memos/build-direct.sh --tests`).
+- `tests/unit/memos/tst_memostore.cpp`, `tst_hyprframes.cpp`, `tst_memosapp.cpp`, `tst_printdocument.cpp` (gtest;
+  `apps/memos/build-direct.sh --tests`).
 - `tests/unit/tst_memos.qml`: `apps/memos/qml/MemoLogic.js` and a memo window offscreen with a fake backend.
 
 ## NOT VERIFIED
 Everything that needs Hyprland or a nested session (ADR-0051 "NOT VERIFIED"): positions, the global menu export, the window's look on a real screen;
 that a collapse waiting for the frames (a few ms) shows no visible delay, and the "Not saved" band and Quit alert on a real full disk.
+Print… (MM19) through the real portal and its sheet; the sheet opens on its own (no parent window is passed to the portal),
+not attached to the memo. A print that cannot reach the sheet is said in the journal only (a memo has no room for an alert of
+its own; `MemosApp.printFailed` is emitted for a later notice).

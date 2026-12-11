@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Wi-Fi > Details… and Network > an Ethernet service: a connection as NetworkManager has it (macOS 27 shows a sheet with its
+// Wi-Fi > Details… and Network > an Ethernet service: a connection as NetworkManager has it (a sheet with its
 // addresses): for Wi-Fi the band, the link rate and the security, for Ethernet the speed; then the IPv4 address, subnet mask
 // and router, the name servers, the IPv6 address and the hardware address, read-only, and for a Wi-Fi network Forget This
 // Network… and, for the one this computer is on, Share Network… (a QR code, ShareNetworkSheet.qml, ADR-0045 OC-10). `device`

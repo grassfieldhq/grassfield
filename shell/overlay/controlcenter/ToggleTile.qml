@@ -15,6 +15,7 @@ Tile {
     property alias available: toggleRow.available
     property alias expandable: toggleRow.expandable
     property alias expanded: toggleRow.expanded
+    property alias switches: toggleRow.switches
     // The row, for the host's focus handling.
     readonly property alias row: toggleRow
 
@@ -22,6 +23,7 @@ Tile {
     signal expandToggled
 
     on: toggleRow.on && toggleRow.available
+    hovered: toggleRow.labelHovered
     visible: toggleRow.available
     // Above the tiles after it while its tooltip shows.
     z: toggleRow.pointerOver ? 1 : 0

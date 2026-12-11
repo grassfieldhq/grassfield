@@ -56,13 +56,13 @@ Window {
         if (root.info.isDir && String(root.info.url).startsWith("grassfield-apps:")) {
             // The Applications location is no folder on disk: its size is the number of applications (the grid's list).
             const n = root.app.applicationsCount();
-            root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%1 items").arg(n);
+            root.folderSize = n === 1 ? qsTr("1 item") : qsTr("%n items", "", n);
         } else if (root.info.isDir) {
             root.folderSize = qsTr("Calculating…");
             root.app.directorySize(root.info.url, (bytes, files, folders) => {
                 const n = files + folders;
                 const size = root.app.formatSize(bytes);
-                root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %2 items").arg(size).arg(n);
+                root.folderSize = bytes < 0 ? qsTr("Unknown") : n === 1 ? qsTr("%1 for 1 item").arg(size) : qsTr("%1 for %n items", "", n).arg(size);
             });
         }
     }
@@ -98,6 +98,24 @@ Window {
         {label: qsTr("You can:"), value: qsTr("Read only")}
     ]
 
+    // The labels' column (UI audit 2026-12-09 § 10.2, R-8.5): as wide as the widest label shown (the rows' and Tags), never past
+    // files.infoLabelMaxWidth; a longer label ends in an ellipsis and its row's accessible name keeps it whole.
+    FontMetrics {
+        id: labelMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
+        font.weight: Tokens.typographySmallWeight
+    }
+    readonly property real labelColumn: {
+        let widest = root.isApplication ? 0 : tagLabel.implicitWidth;
+        const size = labelMetrics.font.pixelSize; // follows the text size
+        for (const row of root.rows) {
+            if (row && row.header === undefined && row.value !== undefined && row.value !== "")
+                widest = Math.max(widest, labelMetrics.advanceWidth(row.label));
+        }
+        return size > 0 ? Math.ceil(Math.min(Tokens.filesInfoLabelMaxWidth, widest)) : 0;
+    }
+
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
@@ -112,7 +130,7 @@ Window {
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
     // the default for every document of the type (mimeapps.list). Files only, not folders or applications.
-    // Shown for every document, also one whose type no application lists: Other… (macOS) then picks any application.
+    // Shown for every document, also one whose type no application lists: Other… then picks any application.
     readonly property bool openWithShown: !root.isApplication && !root.info.isDir && root.mimeType !== ""
     readonly property string mimeType: root.isApplication || root.info.isDir ? "" : root.app.mimeTypeOf(root.info.url)
     // The type's applications, then the ones chosen with Other… (owner report 2026-11-22: an application whose desktop file
@@ -248,10 +266,10 @@ Window {
                 Accessible.role: Accessible.Grouping
                 Accessible.name: tagLabel.text
 
-                Text {
+                ElidedText {
                     id: tagLabel
                     textFormat: Text.PlainText
-                    width: Tokens.filesInfoLabelWidth
+                    width: root.labelColumn
                     y: Tokens.spacingXs
                     horizontalAlignment: Text.AlignRight
                     text: qsTr("Tags:")
@@ -262,7 +280,7 @@ Window {
 
                 SwatchRow {
                     id: tagSwatches
-                    x: Tokens.filesInfoLabelWidth + Tokens.spacingSm - Tokens.menuItemPadding
+                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
                     width: parent.width - x
                     enabled: root.tagsReason === ""
                     caption: root.tagsReason === "" ? root.tagNames : root.tagNames === "" ? root.tagsReason : qsTr("%1 (%2)").arg(root.tagNames).arg(root.tagsReason)
@@ -294,29 +312,44 @@ Window {
 
                     width: content.width
                     visible: line.isHeader || (line.modelData.value !== undefined && line.modelData.value !== "")
-                    height: visible ? Math.max(labelText.implicitHeight, valueText.implicitHeight) + (line.isHeader ? Tokens.spacingMd : 0) : 0
-                    Accessible.role: line.isHeader ? Accessible.Heading : Accessible.StaticText
-                    Accessible.name: line.isHeader ? line.modelData.header : line.modelData.label + " " + line.modelData.value
+                    // A header: spacing.md above it, then its title line; its own gap to the rows is the column's spacing.
+                    height: !visible ? 0 : line.isHeader ? Tokens.spacingMd + sectionHeader.height - Tokens.spacingSm
+                                                         : Math.max(labelText.implicitHeight, valueText.implicitHeight)
+                    // A header is its section header's heading; a row is read as its label and value.
+                    Accessible.ignored: line.isHeader
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: line.isHeader ? "" : line.modelData.label + " " + line.modelData.value
 
+                    // Grassfield.Ui's one section header (docs/design-system.md section 12.21) from the content's leading edge.
+                    SectionHeader {
+                        id: sectionHeader
+                        objectName: "infoSectionHeader"
+                        visible: line.isHeader
+                        y: Tokens.spacingMd
+                        width: parent.width
+                        text: line.isHeader ? line.modelData.header : ""
+                    }
+
+                    // Labels align with the first value line.
                     Text {
                         id: labelText
                         textFormat: Text.PlainText
-                        // Headers sit at the bottom of their taller row; labels align with the first value line.
-                        y: line.isHeader ? line.height - implicitHeight : 0
-                        width: line.isHeader ? parent.width : Tokens.filesInfoLabelWidth
-                        horizontalAlignment: line.isHeader ? Text.AlignLeft : Text.AlignRight
-                        text: line.isHeader ? line.modelData.header : line.modelData.label
-                        color: line.isHeader ? Appearance.colors.text : Appearance.windowSecondary
+                        visible: !line.isHeader
+                        width: root.labelColumn
+                        horizontalAlignment: Text.AlignRight
+                        elide: Text.ElideRight
+                        text: line.isHeader ? "" : line.modelData.label
+                        color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
-                        font.weight: line.isHeader ? Tokens.typographyMenuBoldWeight : Tokens.typographySmallWeight
+                        font.weight: Tokens.typographySmallWeight
                     }
 
                     Text {
                         id: valueText
                         textFormat: Text.PlainText
                         visible: !line.isHeader
-                        x: Tokens.filesInfoLabelWidth + Tokens.spacingSm
+                        x: root.labelColumn + Tokens.spacingSm
                         width: parent.width - x
                         text: line.isHeader ? "" : (line.modelData.value ?? "")
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -332,15 +365,12 @@ Window {
                 width: content.width
                 spacing: Tokens.spacingXs
 
-                Text {
-                    textFormat: Text.PlainText
-                    text: qsTr("Open with:")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                    font.weight: Tokens.typographyMenuBoldWeight
-                    Accessible.role: Accessible.Heading
-                    Accessible.name: text
+                // The section's caption: Grassfield.Ui's one section header (docs/design-system.md section 12.21), sentence
+                // case without a colon. Its own gap stands above the pop-up.
+                SectionHeader {
+                    objectName: "openWithHeader"
+                    width: content.width
+                    text: qsTr("Open with")
                 }
 
                 ComboBox {
@@ -372,7 +402,7 @@ Window {
             // Sharing & Permissions (Finder): Name and Privilege, one row each for the owner, the group and everyone.
             Column {
                 visible: root.permissionsShown
-                // The table keeps the window's one content margin (the macOS 27 inspector); the Privilege pop-up hugs its
+                // The table keeps the window's one content margin; the Privilege pop-up hugs its
                 // widest choice and the Name column takes the rest.
                 width: content.width
                 spacing: Tokens.spacingXs
@@ -414,13 +444,12 @@ Window {
                             onPicked: id => root.app.setGroup(root.info.url, id)
                         }
 
-                        Text {
+                        ElidedText {
                             textFormat: Text.PlainText
                             objectName: "nameText"
                             visible: !groupChoice.visible
                             width: permissionRow.nameWidth
                             anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
                             text: DisplayName.text(permissionRow.modelData.name)
                             color: Appearance.colors.text
                             font.family: Appearance.fontFamily
@@ -430,7 +459,7 @@ Window {
                         ComboBox {
                             id: privilege
                             objectName: "privilege"
-                            // A table cell's pop-up (Finder's Privilege column, macOS 27): the value as text and the up-down disc,
+                            // A table cell's pop-up (the Privilege column): the value as text and the up-down disc,
                             // no bezel, so the Name column keeps room for a short name in every language.
                             inline: true
                             minimumWidth: Tokens.filesInfoPrivilegeMinWidth

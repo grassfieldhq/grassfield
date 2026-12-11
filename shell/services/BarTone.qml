@@ -6,7 +6,7 @@ import Grassfield.Ui
 import qs.lib
 import "BarToneLogic.js" as Logic
 
-// Adaptive menu bar foreground, one tone per output (macOS model: over a transparent bar the text and glyphs follow what is
+// Adaptive menu bar foreground, one tone per output (over a transparent bar the text and glyphs follow what is
 // behind them). The wallpaper (shell/desktop/Wallpaper.qml: the artwork, or an image) reports the luminance of the strip under
 // the bar when the wallpaper or the output changes; the bar (shell/menubar/MenuBar.qml) reads the tone. "light" is the white
 // foreground (dark wallpaper, also the answer before anything is measured), "dark" the black one.
@@ -17,7 +17,7 @@ Singleton {
     property var tones: ({})
     property var luminances: ({})
     // {output name: true} when neither tone reaches 4.5:1 over that output's strip: the bar shows its frosted band there
-    // (ADR-0016 section 7, the macOS "show menu bar background" switched on automatically). Only a measured picture can.
+    // (ADR-0016 section 7, the menu bar background switched on automatically). Only a measured picture can.
     property var assists: ({})
     // {output name: {lumMin, lumMax}}: the 5th to 95th percentile of the strip under the bar when it was measured (a picture or a
     // video); the band's glass raises its tint over that range only (Appearance.barBand, MenuBar.qml).
@@ -154,7 +154,7 @@ Singleton {
         return Logic.toneSource(desc);
     }
 
-    // A picture or a video the helper gave no usable strip for: no band (macOS), the tone stays; the text keeps its faint shadow.
+    // A picture or a video the helper gave no usable strip for: no band, the tone stays; the text keeps its faint shadow.
     function reportUnmeasured(output: string): void {
         setAssist(output, false);
         setRange(output, null);

@@ -6,7 +6,7 @@ import "TabsLogic.js" as TabsLogic
 
 // A Files window: sidebar, toolbar (back/forward, title, view switcher, Action menu, search), tab bar
 // (from two tabs), the current tab's view, path bar and status bar. Keyboard shortcuts follow the
-// macOS file manager with Ctrl in place of Command.
+// habits kept from the file manager people know, with Ctrl as the command key.
 Window {
     id: browserWin
     // A rule or frame: one point (apps.borderWidth, ADR-0039 D5) in whole device pixels, 1 px at 1.25 where 1 pt drew a soft
@@ -30,7 +30,7 @@ Window {
     // Where this window's tabs live (Main.qml moves a tab into another window's host).
     readonly property alias tabHost: tabHostItem
     readonly property bool tabBarVisible: TabsLogic.barVisible(browserWin.app.tabBarShown, browserWin.tabs.length)
-    // How far a preview pane's fill reaches up behind the toolbar (macOS 27: to the top of the window); not past the tab
+    // How far a preview pane's fill reaches up behind the toolbar (to the top of the window); not past the tab
     // bar or a banner.
     readonly property real previewExtension: browserWin.tabBarVisible || banner.visible ? 0 : tabHostItem.y
     // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
@@ -38,14 +38,14 @@ Window {
     readonly property bool compactViews: {
         if (searchCapsule.expanded)
             return true;
-        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + (browserWin.shareShown ? shareButton.width : 0) + tagsButton.width + actionButton.width + searchCapsule.width + 4 * Tokens.spacingSm;
+        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + tagsGroup.implicitWidth + searchCapsule.width + 4 * Tokens.spacingSm;
         const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - toolbar.contentEnd;
         return room < Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth);
     }
     // The room the open search field and the title share right of back and forward (the view switcher folded), with Tags and
     // Action or without them (UI audit 2026-11-05 U11).
     function searchRoom(withTags: bool): real {
-        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule + Tokens.spacingSm : 0);
+        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? tagsGroup.implicitWidth + Tokens.spacingSm : 0);
         return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - toolbar.contentEnd;
     }
     // The title's room beside a search's field while there is room for both.
@@ -211,7 +211,7 @@ Window {
     // active together, whichever has the keyboard). Qt still counts this window as active then, and the shortcut matcher
     // of QtQuick.Templates, loaded with Grassfield.Ui's controls (GF-085), matches this window's Shortcuts and its global
     // menu's keys on that ground: Ctrl+W typed in Get Info closed this window, and Get Info with it. A key belongs to the
-    // key window alone (macOS), so this window's keys wait meanwhile (and those windows' own keys wait while this one is
+    // key window alone, so this window's keys wait meanwhile (and those windows' own keys wait while this one is
     // the key window: InfoWindow, CustomizeFolderWindow).
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
@@ -774,7 +774,7 @@ Window {
             browserWin.menuLayer.open(items, x, y, id => browserWin.tab.navigate(segments[parseInt(id)].url, true), browserWin.tab.view, false);
     }
 
-    // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar (macOS).
+    // View > Hide Sidebar (Ctrl+Cmd+S): the lights move into the toolbar.
     Sidebar {
         id: sidebar
         visible: browserWin.app.sidebarShown
@@ -844,7 +844,7 @@ Window {
                 }
             }
 
-            // Back and forward: one 72 x 36 capsule (macOS).
+            // Back and forward: the toolbar's one group with its divider.
             leading: NavCapsule {
                 tab: browserWin.tab
             }
@@ -873,6 +873,7 @@ Window {
                         anchors.fill: parent
                         capsule: true
                         buttonSize: Tokens.toolbarCapsule
+                        plateInset: Tokens.toolbarButtonInset
                         enabled: browserWin.tab !== null && browserWin.tab.groupsShown
                         accessibleName: qsTr("Group By")
                         onClicked: {
@@ -904,79 +905,72 @@ Window {
                     }
                 }
 
-                // Share, Tags and Action as bare glyphs with no capsule, as macOS 27 Finder draws them on a white window (the
-                // hover and pressed pills stay; refinement audit 2026-11-02). Share only while there is something to share with
-                // (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags… for named
-                // ones (FP-21, FP-63).
-                Item {
+                // Share, Tags and Action: one toolbar group, as every toolbar's buttons (docs/design-system.md section 12.9;
+                // the UI audit of 2026-12-09, 8.2: they were bare glyphs beside capsules). Share only while there is something
+                // to share with (ADR-0045 OC-13: LocalSend installed; FP-20). Tags: the colour tags of the selection, and Tags…
+                // for named ones (FP-21, FP-63).
+                ToolbarGroup {
+                    id: tagsGroup
+                    objectName: "tagsGroup"
                     visible: browserWin.toolbarTagsShown
-                    width: (browserWin.shareShown ? 3 : 2) * Tokens.toolbarCapsule
-                    height: Tokens.toolbarCapsule
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Row {
-                        anchors.fill: parent
-
-                        // The selection's Share menu (BrowserTab.shareMenu): "Send with LocalSend…" first, where macOS puts
-                        // its nearby-device sharing; dimmed without a selection, in the Trash and in Applications.
-                        ToolButton {
-                            id: shareButton
-                            visible: browserWin.shareShown
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Share")
-                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
-                            onClicked: {
-                                const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
-                                browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                            }
-
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "share"
-                                color: shareButton.glyphColor
-                            }
+                    // The selection's Share menu (BrowserTab.shareMenu): "Send with LocalSend…" first; dimmed without a
+                    // selection, in the Trash and in Applications.
+                    ToolButton {
+                        id: shareButton
+                        visible: browserWin.shareShown
+                        capsule: true
+                        accessibleName: qsTr("Share")
+                        enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
+                        onClicked: {
+                            const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
+                            browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                         }
 
-                        ToolButton {
-                            id: tagsButton
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Tags")
-                            enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
-                            onClicked: {
-                                const p = tagsButton.mapToItem(null, 0, tagsButton.height + Tokens.spacingXs);
-                                const items = [browserWin.tab.tagRow(browserWin.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
-                                browserWin.menuLayer.open(items, p.x, p.y, id => {
-                                    if (id === "tagsEditor")
-                                        browserWin.editTags(browserWin.tab.selection());
-                                    else
-                                        browserWin.tab.runAction(id, browserWin.folder);
-                                }, browserWin.tab.view, false);
-                            }
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "share"
+                            color: shareButton.glyphColor
+                        }
+                    }
 
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "tag"
-                                size: Tokens.filesTagGlyphSize
-                                color: tagsButton.glyphColor
-                            }
+                    ToolButton {
+                        id: tagsButton
+                        capsule: true
+                        accessibleName: qsTr("Tags")
+                        enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
+                        onClicked: {
+                            const p = tagsButton.mapToItem(null, 0, tagsButton.height + Tokens.spacingXs);
+                            const items = [browserWin.tab.tagRow(browserWin.folder), {separator: true}, {id: "tagsEditor", text: qsTr("Tags…")}];
+                            browserWin.menuLayer.open(items, p.x, p.y, id => {
+                                if (id === "tagsEditor")
+                                    browserWin.editTags(browserWin.tab.selection());
+                                else
+                                    browserWin.tab.runAction(id, browserWin.folder);
+                            }, browserWin.tab.view, false);
                         }
 
-                        ToolButton {
-                            id: actionButton
-                            capsule: true
-                            buttonSize: Tokens.toolbarCapsule
-                            accessibleName: qsTr("Action")
-                            onClicked: {
-                                const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
-                                browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                            }
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "tag"
+                            size: Tokens.filesTagGlyphSize
+                            color: tagsButton.glyphColor
+                        }
+                    }
 
-                            ViewGlyph {
-                                anchors.centerIn: parent
-                                kind: "more"
-                            }
+                    ToolButton {
+                        id: actionButton
+                        capsule: true
+                        accessibleName: qsTr("Action")
+                        onClicked: {
+                            const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
+                            browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
+                        }
+
+                        ViewGlyph {
+                            anchors.centerIn: parent
+                            kind: "more"
                         }
                     }
                 }
@@ -1119,13 +1113,12 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            Text {
+            ElidedText {
                 id: statusText
                 textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * Tokens.spacingMd
                 horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -1139,8 +1132,8 @@ Window {
                         return "";
                     if (f.loading && f.count === 0)
                         return f.isSearch ? qsTr("Searching…") : qsTr("Loading…");
-                    const total = f.count === 1 ? qsTr("1 item") : qsTr("%1 items").arg(f.count);
-                    const items = f.selectedCount > 0 ? qsTr("%1 of %2 selected").arg(f.selectedCount).arg(total) : total;
+                    const total = f.count === 1 ? qsTr("1 item") : qsTr("%n items", "", f.count);
+                    const items = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
                     // A search: still running, or stopped by its bounds (TagSearch, FileSearch) before it saw everything.
                     if (f.isSearch && f.loading)
                         return qsTr("%1, searching…").arg(items);
@@ -1181,7 +1174,7 @@ Window {
 
     Sheet {
         id: tagsSheet
-        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %1 Items").arg(browserWin.tagUrls.length)
+        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
         message: browserWin.tagUrls.length > 0 ? browserWin.app.tagsUnavailable(browserWin.tagUrls) : ""
         confirmText: qsTr("Done")
         showCancel: false
@@ -1262,15 +1255,16 @@ Window {
                                 font.pixelSize: Tokens.typographyCaptionSize
                             }
 
-                            Icon {
+                            CloseGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
-                                name: "close-glyph"
-                                size: Tokens.menuIconSize - Tokens.spacingXs
-                                color: Appearance.windowSecondary
+                                variant: "field"
+                                ink: Appearance.windowSecondary
 
+                                // The click target reaches density.minHit around the symbol (R-5.4.3).
                                 MouseArea {
-                                    anchors.fill: parent
-                                    anchors.margins: -Tokens.spacingXs
+                                    anchors.centerIn: parent
+                                    width: Tokens.densityMinHit
+                                    height: Tokens.densityMinHit
                                     onClicked: browserWin.app.removeTag(browserWin.tagUrls, chip.modelData)
                                 }
                             }
@@ -1307,7 +1301,7 @@ Window {
 
     Sheet {
         id: renameSheet
-        title: qsTr("Rename %1 Items").arg(browserWin.renameUrls.length)
+        title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
         focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
@@ -1399,7 +1393,7 @@ Window {
                 }
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
                 elide: Text.ElideMiddle

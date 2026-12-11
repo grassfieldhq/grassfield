@@ -17,7 +17,7 @@ function parse(output, valid) {
 }
 
 // The pop-up's model ({id, text}): the listed themes, after the stored one when it is not among them (a theme removed since
-// it was chosen: the pop-up still names the setting, as macOS shows a value it cannot list).
+// it was chosen: the pop-up still names the setting, so a value it cannot list still shows).
 function choices(names, stored) {
     const list = Array.isArray(names) ? names.slice() : [];
     if (typeof stored === "string" && stored !== "" && list.indexOf(stored) < 0)

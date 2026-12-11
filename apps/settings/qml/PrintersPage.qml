@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Printers.js" as Printers
 
-// Printers as macOS 27 lays out Printers & Scanners (docs/audits/settings-parity-2026-10-26.md § Printers; ADR-0030): Default
+// Printers (docs/audits/settings-parity-2026-10-26.md § Printers; ADR-0030): Default
 // printer and Default paper size, the printers with their state, and Add Printer… under them. CUPS is read with `lpstat` and
 // `lpoptions -p <queue> -l` (Printers.js); the two defaults are the user's own (`lpoptions`, ~/.cups/lpoptions, no password);
 // adding and removing a printer go to cups-pk-helper, which asks for the administrator's password (polkit). Every change goes
@@ -138,7 +138,7 @@ SettingsPage {
         root.run("default printer", Printers.setDefault(name));
     }
 
-    // The size for every queue that has it (macOS: one default for all printers), one queue after another.
+    // The size for every queue that has it (one default for all printers), one queue after another.
     function choosePaper(keyword: string): void {
         for (const p of root.printers) {
             const own = root.papers[p.name];
@@ -235,7 +235,7 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.answered && !root.available
-        footnote: qsTr("Printing is not available: CUPS did not answer.")
+        footnote: qsTr("Printing is not available: the printing service does not answer.")
     }
 
     SettingsGroup {
@@ -284,7 +284,7 @@ SettingsPage {
             delegate: PrinterRow {
                 required property var modelData
 
-                text: root.displayName(modelData)
+                title: root.displayName(modelData)
                 status: root.statusOf(modelData)
                 dotColor: root.dotOf(modelData)
                 onClicked: root.detailsRequested(root.details(modelData))
@@ -297,7 +297,7 @@ SettingsPage {
         }
     }
 
-    // The push button under the list, right-aligned (macOS 27: Add Printer, Scanner, or Fax… and ?).
+    // The push button under the list, right-aligned.
     Item {
         visible: root.available
         width: parent ? parent.width : implicitWidth

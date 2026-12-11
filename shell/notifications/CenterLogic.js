@@ -59,22 +59,22 @@ function galleryRect(w, h, t, dock) {
 }
 
 // Where Tab goes around the Feed's head (ADR-0039 step 7; docs/design-system.md 12.11): its stops come before the cards, Calm's
-// switch (Quiet, `quietReady`) then Clear All (`clearReady`: shown while there are notifications, and enabled). `at`: "panel"
-// (nothing focused yet), "close" (the footer's close disc), "quiet", "clear", "cardsStart" (leaving the first card's region
-// backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "quiet", "clear", "firstCard" (the top card; with
+// switch (`calmReady`) then Clear All (`clearReady`: shown while there are notifications, and enabled). `at`: "panel"
+// (nothing focused yet), "close" (the footer's close disc), "calm", "clear", "cardsStart" (leaving the first card's region
+// backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "calm", "clear", "firstCard" (the top card; with
 // none, Qt's chain, or the edit button after the head), "close", "edit", or "" for Qt's own focus chain.
-function headStep(at, forward, quietReady, clearReady) {
-    const first = quietReady ? "quiet" : (clearReady ? "clear" : "firstCard");
-    const last = clearReady ? "clear" : (quietReady ? "quiet" : "close");
+function headStep(at, forward, calmReady, clearReady) {
+    const first = calmReady ? "calm" : (clearReady ? "clear" : "firstCard");
+    const last = clearReady ? "clear" : (calmReady ? "calm" : "close");
     switch (at) {
     case "panel":
         return forward ? first : "close";
     case "close":
         return forward ? first : "";
-    case "quiet":
+    case "calm":
         return forward ? (clearReady ? "clear" : "firstCard") : "close";
     case "clear":
-        return forward ? "firstCard" : (quietReady ? "quiet" : "close");
+        return forward ? "firstCard" : (calmReady ? "calm" : "close");
     case "cardsStart":
         return forward ? "" : last;
     case "cardsEnd":

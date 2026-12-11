@@ -10,6 +10,7 @@
 # helper): a container with a local repository and the real pacman is the follow-up the grassfield-packages repository owns
 # (ADR-0043 g); this test covers the script's logic, order, rollback and idempotence.
 # shellcheck disable=SC2015  # `test && pass || fail`: pass never fails
+# shellcheck disable=SC1112  # the expected French holds the script's typographic apostrophe
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 W=$(mktemp -d)
@@ -161,7 +162,7 @@ case $1 in
     printf '%s\n' grassfield-icons grassfield-wallpapers grassfield-keyring grassfield-hold >>"$inst"
     for a in "${pk[@]}"; do
       if [[ $a == grassfield-login-themes ]]; then
-        mkdir -p "$rootd/usr/share/sddm/themes/grassfield" "$rootd/usr/share/plymouth/themes/grassfield"
+        mkdir -p "$rootd/usr/share/plymouth/themes/grassfield"
       fi
     done ;;
   -Rns)
@@ -260,6 +261,10 @@ stub omarchy-update <<'EOF'
 echo "omarchy-update $*" >>"$GF_STUB/calls"
 [[ -f $GF_STUB/update_fail ]] && { echo "update broke" >&2; exit 1; }
 [[ -f $GF_STUB/update_leaves_pending ]] || : >"$GF_STUB/checkupdates"
+# update_moves_dm: Omarchy 4.6's own migration moves its login screen from SDDM to greetd (display-manager.service).
+if [[ -f $GF_STUB/update_moves_dm ]]; then
+  command -p ln -sfn /usr/lib/systemd/system/greetd.service "$GRASSFIELD_INSTALL_ROOT/etc/systemd/system/display-manager.service"
+fi
 EOF
 REALRM=$(command -v rm)
 command rm -f "$BIN/rm"
@@ -308,7 +313,8 @@ stub systemctl <<'EOF'
 echo "systemctl $*" >>"$GF_STUB/calls"
 EOF
 
-# A stock machine: Omarchy 4.0.6, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme.
+# A stock machine: Omarchy 4.0.6, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme, and Omarchy's greetd login
+# (display-manager.service is greetd's, with Omarchy's configuration: autologin): the only login Grassfield runs on (Q-30).
 fresh() {
   rm -rf "${S:?}" "${R:?}" "${W:?}/home"
   mkdir -p "$S" "$R/etc/pacman.d" "$R/var/lib/pacman/sync" "$R/usr/share/plymouth/themes/omarchy" "$W/home" "$R/boot/EFI/Linux"
@@ -338,10 +344,15 @@ EOF
   echo "$FPR" >"$S/keyfile"
   echo "$FPR" >"$S/ksfile"
   cp "$R/etc/pacman.conf" "$W/pacman.conf.orig"
+  mkdir -p "$R/etc/systemd/system" "$R/etc/greetd"
+  ln -sf /usr/lib/systemd/system/greetd.service "$R/etc/systemd/system/display-manager.service"
+  cp "$root/tests/fixtures/greetd/omarchy-autologin.toml" "$R/etc/greetd/config.toml"
   mk_sudo
   mk_channel_set
   mk_rebuild
 }
+# SDDM (an Omarchy from before 4.6) as the login manager instead.
+sddm_root() { ln -sfn /usr/lib/systemd/system/sddm.service "$R/etc/systemd/system/display-manager.service"; }
 
 # run <stdin> args...: the script on stubs only; output in $W/out, status in $rc.
 run() {
@@ -411,8 +422,8 @@ has 'Omarchy dev build reports its tested floor' 'minimum tested development bui
 fresh; rm "$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; preflight_case 'Omarchy dev build below the tested floor' 'older than the oldest one Grassfield was tested on (4.0.0.r7608)'
 fresh; rm "$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; TLANG=fr_FR.UTF-8 run '' --yes
 expect 'French: an old Omarchy dev build is refused' "$rc" 1
-has 'French: old Omarchy dev build gives translated reason' 'plus ancienne que la plus ancienne version testee avec Grassfield (4.0.0.r7608)' "$W/out"
-has 'French: old Omarchy dev build gives a fix' 'version de developpement 4.0.0.r7608 ou plus recente' "$W/out"
+has 'French: old Omarchy dev build gives translated reason' 'plus ancienne que la plus ancienne version testée avec Grassfield (4.0.0.r7608)' "$W/out"
+has 'French: old Omarchy dev build gives a fix' 'version de développement 4.0.0.r7608 ou plus récente' "$W/out"
 # Real pacman answers `pacman -Q omarchy` through omarchy-dev's provides: the dev build must still be judged by its own floor.
 fresh; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build answered for omarchy too: judged by the dev floor' "$rc" 0
@@ -514,6 +525,11 @@ hasnt 'dry-run: no keyserver contact' '--recv-keys' "$S/calls"
 has 'the plan names the fingerprint' "$FPR" "$W/out"
 fresh; TLANG=fr_FR.UTF-8 run '' --dry-run
 has 'French locale: French plan' 'Plan : ce qui va changer' "$W/out"
+# UI audit 2026-12-09, 10.5: the French is written with its accents, the typographic apostrophe and "vous".
+has 'French locale: accents and the typographic apostrophe' '== Vérifications (rien n’est modifié) ==' "$W/out"
+has 'French locale: vous' 'Annuler : relancez ce script avec --uninstall.' "$W/out"
+hasnt 'French locale: no tu (relance)' 'relance ce script' "$W/out"
+hasnt 'French locale: no unaccented words left' ' ecran ' "$W/out"
 fresh; run '' --uninstall --dry-run
 expect 'uninstall --dry-run exits 0' "$rc" 0
 has 'uninstall dry-run shows its plan' 'back to stock Omarchy' "$W/out"
@@ -521,7 +537,8 @@ hasnt 'uninstall dry-run: no removal' 'pacman -Rns' "$S/calls"
 
 # ---- 4b. greetd (Omarchy 4.6 and later, ADR-0071) -------------------------------------------------------------------
 # display-manager.service names greetd: Grassfield's login screen comes with grassfield-desktop (a drop-in in /usr/lib), the
-# script writes nothing for it and never edits Omarchy's /etc/greetd/config.toml; SDDM (no link, or SDDM's) is as before.
+# script writes nothing for it and never edits Omarchy's /etc/greetd/config.toml. Any other login manager (SDDM) is refused
+# unless the Omarchy update offered first moves it to greetd (owner decision Q-30, ADR-0071 A-13).
 greetd_root() { # [config fixture]: greetd is the display manager, with Omarchy's configuration (autologin by default)
   mkdir -p "$R/etc/systemd/system" "$R/etc/greetd"
   ln -sf /usr/lib/systemd/system/greetd.service "$R/etc/systemd/system/display-manager.service"
@@ -539,15 +556,37 @@ hasnt 'greetd: no SDDM theme drop-in in the plan' 'zz-grassfield-theme.conf' "$W
 has 'greetd: the boot theme stays in step 7' 'boot screen: plymouth-set-default-theme grassfield' "$W/out"
 [[ -z $(sudo_calls) ]] && pass 'greetd dry-run: no sudo' || fail 'greetd dry-run ran sudo'
 fresh; greetd_root; TLANG=fr_FR.UTF-8 run '' --dry-run
-has 'greetd, French: the preflight' 'gestionnaire de connexion : greetd (configuration d Omarchy' "$W/out"
-has 'greetd, French: the plan' 'greetd affiche l ecran de connexion de Grassfield des le prochain redemarrage' "$W/out"
+has 'greetd, French: the preflight' 'gestionnaire de connexion : greetd (configuration d’Omarchy' "$W/out"
+has 'greetd, French: the plan' 'greetd affiche l’écran de connexion de Grassfield dès le prochain redémarrage' "$W/out"
 fresh; greetd_root; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tuigreet"\n' >"$R/etc/greetd/config.toml"; run '' --dry-run
 expect 'greetd, a configuration Omarchy did not write: not a blocker (dry-run exits 0)' "$rc" 0
 has 'greetd, a configuration Omarchy did not write: said, with Omarchy'"'"'s own command' 'with a configuration Omarchy did not write' "$W/out"
-fresh; run '' --dry-run
-has 'SDDM (no greetd link): the preflight names SDDM' 'login manager: SDDM' "$W/out"
-has 'SDDM: the plan keeps the SDDM theme drop-in' "login screen: $R/etc/sddm.conf.d/zz-grassfield-theme.conf" "$W/out"
-hasnt 'SDDM: no greetd line in the plan' 'greetd' "$W/out"
+# SDDM, nothing waiting: refused before anything (the machine keeps its login screen); the fix is Omarchy's own way to greetd.
+fresh; sddm_root; preflight_case 'SDDM, Omarchy before 4.6' 'login manager: sddm, not greetd'
+has 'SDDM, Omarchy before 4.6: the fix is Omarchy'"'"'s update to 4.6' 'update Omarchy to 4.6 or newer with its own update' "$W/out"
+hasnt 'SDDM: no root command, no SDDM file written' 'sddm.conf.d' "$S/calls"
+fresh; sddm_root; echo 4.6.0-1 >"$S/omarchy"; preflight_case 'SDDM, Omarchy 4.6' 'login manager: sddm, not greetd'
+has 'SDDM, Omarchy 4.6: the fix is Omarchy'"'"'s own command' 'sudo omarchy-system-login --from-sddm' "$W/out"
+fresh; rm "$R/etc/systemd/system/display-manager.service"; preflight_case 'no login manager' 'login manager: none, not greetd'
+fresh; sddm_root; TLANG=fr_FR.UTF-8 run '' --yes
+has 'SDDM, French: the refusal' 'gestionnaire de connexion : sddm, pas greetd. L’écran de connexion de Grassfield ne fonctionne qu’avec greetd' "$W/out"
+# SDDM with updates waiting: the Omarchy update is offered, then the login manager is read again.
+fresh; sddm_root; echo 'omarchy 4.5.0-3 -> 4.6.0-1' >"$S/checkupdates"; run '' --dry-run
+expect 'SDDM, updates waiting, dry run: exit 0' "$rc" 0
+has 'SDDM, updates waiting: said, with the check after the update' 'the Omarchy update offered below may move it there' "$W/out"
+has 'SDDM, updates waiting, dry run: a real run checks again' 'a real run reads the login manager again after the Omarchy update' "$W/out"
+fresh; sddm_root; echo 'omarchy 4.5.0-3 -> 4.6.0-1' >"$S/checkupdates"; touch "$S/update_moves_dm"; run '' --yes
+expect 'SDDM, the update moves the login screen to greetd: the install goes on (exit 0)' "$rc" 0
+has 'SDDM, the update moved it: said' "login manager: greetd (Omarchy's update moved its login screen there)" "$W/out"
+expect 'SDDM, the update moved it: the update ran before any root command' "$(grep -nE '^(omarchy-update|sudo )' "$S/calls" | head -n 1 | cut -d: -f2-)" 'omarchy-update -y'
+has 'SDDM, the update moved it: Grassfield is installed' 'grassfield-desktop' "$S/installed"
+hasnt 'SDDM, the update moved it: no SDDM file written' 'sddm.conf.d' "$S/calls"
+fresh; sddm_root; echo 'omarchy 4.5.0-3 -> 4.6.0-1' >"$S/checkupdates"; run '' --yes
+expect 'SDDM, still SDDM after the update: stops (exit 1)' "$rc" 1
+has 'SDDM, still SDDM after the update: restart, then run again' 'the login manager is still sddm, not greetd: restart the computer' "$W/out"
+has 'SDDM, still SDDM after the update: the update is said, not "nothing changed"' 'The system was updated; Grassfield was not installed.' "$W/out"
+[[ -z $(sudo_calls) ]] && pass 'SDDM, still SDDM after the update: no sudo' || fail 'SDDM, still SDDM after the update: sudo ran'
+expect 'SDDM, still SDDM after the update: nothing installed' "$(wc -c <"$S/installed")" 0
 
 fresh; greetd_root; run '' --yes
 expect 'greetd install exits 0' "$rc" 0
@@ -598,8 +637,6 @@ sudo cp -p -- $R/etc/pacman.conf $R/etc/pacman.conf.grassfield-install-bak.STAMP
 sudo tee -a $R/etc/pacman.conf
 sudo pacman -Sy
 sudo pacman -S --needed --noconfirm $PKGS4
-sudo mkdir -p -- $R/etc/sddm.conf.d
-sudo tee $R/etc/sddm.conf.d/zz-grassfield-theme.conf
 sudo plymouth-set-default-theme grassfield
 sudo limine-mkinitcpio"
 expect 'the root commands, exactly and in order' "$(sudo_calls)" "$want"
@@ -623,8 +660,7 @@ expect 'pacman.conf: the original, then the two lines' "$(cat "$R/etc/pacman.con
 
 [grassfield]
 Include = /etc/pacman.d/grassfield.conf"
-expect 'the login theme drop-in' "$(cat "$R/etc/sddm.conf.d/zz-grassfield-theme.conf")" "[Theme]
-Current=grassfield"
+[[ ! -e $R/etc/sddm.conf.d/zz-grassfield-theme.conf ]] && pass 'no SDDM theme drop-in (Q-30)' || fail 'an SDDM theme drop-in was written'
 expect 'the boot theme is Grassfield' "$(cat "$S/plymouth")" grassfield
 expect 'the previous boot theme is remembered' "$(cat "$LOGDIR/plymouth-previous")" omarchy
 hasnt 'no service is touched' 'systemctl' "$S/calls"
@@ -863,7 +899,7 @@ conf_unchanged && pass 'uninstall: pacman.conf is the original' || fail 'uninsta
 expect 'uninstall: no key left' "$(wc -c <"$S/keys")" 0
 expect 'uninstall: no package left' "$(wc -c <"$S/installed")" 0
 [[ ! -e $W/home/.config/grassfield/login-session ]] && pass 'uninstall: no session choice left' || fail 'uninstall: session file left'
-[[ ! -e $R/etc/sddm.conf.d/zz-grassfield-theme.conf ]] && pass 'uninstall: login theme drop-in removed' || fail 'uninstall: drop-in left'
+[[ ! -e $R/etc/sddm.conf.d/zz-grassfield-theme.conf ]] && pass 'uninstall: no SDDM theme drop-in' || fail 'uninstall: drop-in left'
 expect 'uninstall: boot theme back to the remembered one' "$(cat "$S/plymouth")" omarchy
 ls "$R"/etc/pacman.conf.grassfield-install-bak.* >/dev/null 2>&1 && fail 'uninstall: a pacman.conf copy is left' || pass 'uninstall: the script copies are removed'
 [[ ! -e $LOGDIR/plymouth-previous ]] && pass 'uninstall: the remembered theme record is gone' || fail 'uninstall: the record is left'
@@ -874,7 +910,6 @@ grassfield-channel-set off
 grassfield-login set omarchy"
 expect 'uninstall: root commands in order (themes before the packages)' "$(sudo_calls)" \
   "sudo -v
-sudo rm -f -- $R/etc/sddm.conf.d/zz-grassfield-theme.conf
 sudo plymouth-set-default-theme omarchy
 sudo limine-mkinitcpio
 sudo pacman -Rns --noconfirm grassfield-login-themes grassfield-store grassfield-compositor grassfield-desktop grassfield-icons grassfield-wallpapers grassfield-keyring grassfield-hold
@@ -883,6 +918,15 @@ has 'uninstall end message' 'stock Omarchy' "$W/out"
 has 'uninstall let go of the update lock around Turn Off' 'flock -n 8' "$S/calls"
 run '' --uninstall --yes
 expect 'uninstall twice exits 0' "$rc" 0
+# The SDDM theme drop-in an earlier version wrote (before Q-30) goes with the uninstall, said in the plan.
+fresh; run '' --yes
+mkdir -p "$R/etc/sddm.conf.d"; printf '[Theme]\nCurrent=grassfield\n' >"$R/etc/sddm.conf.d/zz-grassfield-theme.conf"
+run '' --uninstall --dry-run
+has 'uninstall dry-run: the earlier SDDM theme drop-in is named' 'zz-grassfield-theme.conf (the SDDM theme drop-in of an earlier version) removed' "$W/out"
+run '' --uninstall --yes
+expect 'uninstall with an earlier SDDM theme drop-in: exit 0' "$rc" 0
+[[ ! -e $R/etc/sddm.conf.d/zz-grassfield-theme.conf ]] && pass 'uninstall: the earlier SDDM theme drop-in is removed' || fail 'uninstall: the earlier SDDM theme drop-in is left'
+has 'uninstall: its removal is a root command' "sudo rm -f -- $R/etc/sddm.conf.d/zz-grassfield-theme.conf" "$S/calls"
 
 # GF-010: session-only files go, settings and state stay, the update group stays (Arch's rule), plymouthd.confe is cleaned.
 fresh; touch "$S/plymouth_confe"; run '' --yes

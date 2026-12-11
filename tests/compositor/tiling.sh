@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Window tiling (macOS 15+ model, docs/specs/compositor.md FR47-FR50) on GF-REF. The nested layout varies: WAYLAND-1 may
+# Window tiling (docs/specs/compositor.md FR47-FR50) on GF-REF. The nested layout varies: WAYLAND-1 may
 # touch GF-REF's left edge (a fresh session) or its right edge (after tests/compositor/overview_focus.sh), or neither. The
 # layout is read first; the edge cases run on a FREE edge (right when free, else left) and the shared-edge case on
 # whichever edge another output touches. A foot window is dragged by its titlebar (one pointer invocation per press and
@@ -1890,7 +1890,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | (index("tiling-layouts
     fi
     check "shared-edge locked: released, Hyprland reports the session unlocked" unlock_session
     sleep 0.5
-    # The first press after the unlock is the user's (macOS: the first click after unlocking acts; integrator nested pass of
+    # The first press after the unlock is the user's (the first click after unlocking acts; integrator nested pass of
     # 5d3dc49): the handle, pressed 0.5 s after the unlock with no other motion first, moves the edge, then back.
     pointer abs "$hx" "$hy" sleep 300 down drag $((hx + 60)) "$hy" sleep 200 up sleep 400
     check "shared-edge after the unlock: the first press on the handle moves the edge" box_of tiling-foot3 "$lx" "$ly" $((lw + 60)) "$lh"
@@ -2230,7 +2230,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | (index("tiling-layouts
     check "split keys: tiling a member is refused (reason invalid)" event_came '.type == "tiling" and .reason == "invalid"'
     check "split keys: it keeps its half" half_of tiling-foot left
     # Step 6b (D59): a member's titlebar drag released in its own half puts it back there; released over the other half, the
-    # two swap halves (macOS), still members of one group; dragged back over the other half, they swap again. Step 6e (D75):
+    # two swap halves, still members of one group; dragged back over the other half, they swap again. Step 6e (D75):
     # by its revealed bar (member_grip, reveal_over: the pointer at the top edge over its half first).
     if read -r gx gy < <(member_grip "$addr"); then
       reveal_over "$gx"
@@ -2448,7 +2448,7 @@ if nestctl -j grassfield 2>/dev/null | jq -e '.features | (index("tiling-layouts
     if ((split_titles)); then
       check "split leave: back from special:minimized, its titlebar in reach" bar_in_reach tiling-foot
     fi
-    # D49: the green button of a member leaves the Split View (macOS exits full screen), here its last one, zoomed by a key
+    # D49: the zoom light of a member leaves the Split View (it exits full screen), here its last one, zoomed by a key
     # first (re-review of e5bd9d2: it went home still zoomed).
     nestctl dispatch "hl.dsp.window.fullscreen({ mode = \"maximized\", window = \"address:$addr3\" })" >>"$log" 2>&1
     sleep 1

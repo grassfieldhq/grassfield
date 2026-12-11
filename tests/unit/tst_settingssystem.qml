@@ -473,8 +473,8 @@ TestCase {
         verify(rowByTitle(page, "Cafe") === cafe, "the focused row was rebuilt");
         verify(rowByTitle(page, "Home") === home, "a kept row was rebuilt");
         verify(cafe.activeFocus, "focus lost on refresh");
-        compare(cafe.leading, "wifi-3");
-        compare(home.leading, "wifi-2");
+        compare(cafe.signalGlyph, "wifi-3");
+        compare(home.signalGlyph, "wifi-2");
         compare(rowByTitle(page, "Office"), null);
         verify(rowByTitle(page, "Zed") !== null);
         // An unchanged reading changes nothing.
@@ -525,7 +525,7 @@ TestCase {
         t.backend.finished("wifi.state", true, wifiJson([ap("486F6D65", 50, 1, 0, 0x188), ap("43616665", 60, 0, 0, 0), ap("4F6666696365", 40, 1, 0, 0x188, true)], [{uuid: uuidA, hex: "486F6D65"}]));
         page.activate(page.networks.find(n => n.ssid === "Home"));
         page.activate(page.networks.find(n => n.ssid === "Cafe"));
-        // A click on the current network changes nothing (macOS); Disconnect is in its (…) menu.
+        // A click on the current network changes nothing; Disconnect is in its (…) menu.
         page.activate(page.networks.find(n => n.ssid === "Office"));
         page.menuChosen(page.networks.find(n => n.ssid === "Office"), "disconnect");
         // Opening the pane asks for a fresh scan first (never in a dev session); then one action per click.
@@ -568,10 +568,11 @@ TestCase {
         // Known Network: the current one first, checked; Other Networks: the rest.
         const home = rowByTitle(page, "Home");
         verify(home && home.checked);
-        compare(home.rowHeight, Tokens.settingsWifiKnownRowHeight);
-        compare(rowByTitle(page, "Cafe").rowHeight, Tokens.settingsWifiOtherRowHeight);
+        // Rows of the one anatomy (UI audit of 2026-12-09, 5.10): one line, the one height of the scale in both lists.
+        compare(home.height, Tokens.settingsRowHeight);
+        compare(rowByTitle(page, "Cafe").height, Tokens.settingsRowHeight);
         verify(!rowByTitle(page, "Work").checked);
-        compare(rowByTitle(page, "Work").rowHeight, Tokens.settingsWifiKnownRowHeight);
+        compare(rowByTitle(page, "Work").height, Tokens.settingsRowHeight + rowByTitle(page, "Work").separator);
         // The (…) menus: the current network can be disconnected, shown and forgotten; a known one joined or forgotten; an
         // unknown one only joined.
         compare(home.menuItems.filter(i => !i.separator).map(i => i.id), ["disconnect", "details", "forget"]);
@@ -982,6 +983,15 @@ TestCase {
         compare(soundRow(page, "Dock Speakers").kind, "");
     }
 
+    // The column of a pane's groups (SettingsPage), under its heading.
+    function groupsOf(page) {
+        const kids = page.contentItem.children;
+        for (let i = 0; i < kids.length; i++)
+            if (kids[i].objectName === "paneGroups")
+                return kids[i];
+        return null;
+    }
+
     function test_soundTableChoosesByClickAndKeys() {
         const t = makeService(false);
         const page = openPage("SoundPage.qml", t);
@@ -989,9 +999,9 @@ TestCase {
         const table = soundTable(page);
         const hdmi = soundRow(page, "HDMI [Main]");
         // The groups are laid out (the page's column positions them before the next frame).
-        tryVerify(() => page.contentItem.children[0].height > 0);
+        tryVerify(() => groupsOf(page).height > 0);
         // The table is below the Sound Effects group: scrolled into view first.
-        tryVerify(() => hdmi.mapToItem(page.contentItem, 0, 0).y > page.contentItem.children[0].children[0].height);
+        tryVerify(() => hdmi.mapToItem(page.contentItem, 0, 0).y > groupsOf(page).children[0].height);
         page.contentY = Math.max(0, hdmi.mapToItem(page.contentItem, 0, 0).y - 100);
         mouseClick(hdmi);
         verify(table.activeFocus, "a click focuses the table");
@@ -1083,13 +1093,20 @@ TestCase {
         const ui = controlNamed(page, "Play user interface sound effects");
         const feedback = controlNamed(page, "Play feedback when volume is changed");
         verify(ui.checked);
-        verify(!feedback.checked, "off by default, as macOS");
+        verify(!feedback.checked, "off by default");
         ui.toggled(false);
         feedback.toggled(true);
         compare(t.store.value("sound.uiEffects"), false);
         compare(t.store.value("sound.volumeFeedback"), true);
         verify(!ui.checked);
         verify(feedback.checked);
+        // The notification sound (Q-38): its own switch, on by default.
+        const notifications = controlNamed(page, "Play a sound for notifications");
+        verify(notifications, "the notification sound's switch");
+        verify(notifications.checked, "on by default");
+        notifications.toggled(false);
+        compare(t.store.value("sound.notifications"), false);
+        verify(!notifications.checked);
     }
 
     function test_soundEffectsPreviewSuppressedInDev() {
@@ -1107,8 +1124,8 @@ TestCase {
         const t = makeService(true);
         const page = openPage("SoundPage.qml", t);
         t.backend.finished("audio.status", true, wpctlStatus);
-        tryVerify(() => page.contentItem.children[0].height > 0);
-        tryVerify(() => soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y > page.contentItem.children[0].children[0].height);
+        tryVerify(() => groupsOf(page).height > 0);
+        tryVerify(() => soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y > groupsOf(page).children[0].height);
         page.contentY = Math.max(0, soundRow(page, "HDMI [Main]").mapToItem(page.contentItem, 0, 0).y - 100);
         mouseClick(soundRow(page, "HDMI [Main]"));
         compare(t.backend.actions.length, 0);
@@ -1145,15 +1162,30 @@ TestCase {
         }
     }
 
-    // The ring a row or a button draws for its focus (a FocusRing, or the row's own outline).
+    // The ring a row or a button draws for its focus: a FocusRing (a row's is in its background, SettingsRow), or the row's own
+    // outline.
     function ringOf(item) {
-        for (const c of item.children) {
+        const queue = item.background ? [item.background] : item.children.slice();
+        while (queue.length > 0) {
+            const c = queue.shift();
             if (c.border !== undefined && c.border.color === Appearance.focusRingColor && c.color.a === 0)
                 return c;
             if (c.shapeRadius !== undefined)
                 return c;
+            if (item.background)
+                for (let i = 0; i < c.children.length; i++)
+                    queue.push(c.children[i]);
         }
         return null;
+    }
+
+    // Whether the ring shows: it and the items it sits in.
+    function ringShown(ring) {
+        for (let it = ring; it; it = it.parent) {
+            if (!it.visible)
+                return false;
+        }
+        return true;
     }
 
     function test_focusRingFollowsTheKeyboardOnly() {
@@ -1165,17 +1197,17 @@ TestCase {
             mouseClick(item, 5, item.height / 2);
             verify(item.activeFocus, item.toString());
             verify(!item.visualFocus, item.toString());
-            verify(!ring.visible, item.toString());
+            verify(!ringShown(ring), item.toString());
             // Tab away and back: the keyboard's focus shows it.
             item.focus = false;
             testCase.forceActiveFocus();
             verify(!item.activeFocus);
             item.forceActiveFocus(Qt.TabFocusReason);
             verify(item.visualFocus, item.toString());
-            verify(ring.visible, item.toString());
+            verify(ringShown(ring), item.toString());
             // A click on the focused item takes it away again.
             mouseClick(item, 5, item.height / 2);
-            verify(!ring.visible, item.toString());
+            verify(!ringShown(ring), item.toString());
             testCase.forceActiveFocus();
         }
         // The (…) button: its menu takes the keyboard and hands it back as the menu was opened.

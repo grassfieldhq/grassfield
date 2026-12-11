@@ -7,8 +7,10 @@ import "../menubar/ClockFormat.js" as ClockFormat
 
 // One display's screen saver (ADR-0032), the owner's four, all Grassfield drawings: the artwork drifting slowly, the
 // wallpaper with a clock, a folder's pictures as a slideshow, a clock alone on black; and the moving artwork (ADR-0040 step
-// 9). Display only: no field, no prompt, no window content. `active` while it is shown: the animations, the clock and the slideshow run only then. Reduce Motion: no
-// drift or pan; the slideshow crossfades and the clock alone jumps without moving.
+// 9). Display only: no field, no prompt, no window content. `active` while it is shown: the drift, the moving artwork, the
+// clock and the slideshow run only then, and none of them while the displays are off (`paused`: nobody sees them, gate P1).
+// The drift and the moving artwork advance in steps of a Timer, never every frame. Both clocks move to a new place every
+// minute. Reduce Motion: no drift or pan; the slideshow crossfades and the clocks jump without moving.
 Rectangle {
     id: root
 
@@ -16,7 +18,8 @@ Rectangle {
     property string kind: "artwork"
     property string folder: ""
     property bool active: false
-    // The displays are off: the slideshow prepares nothing more (nobody sees it; the input that wakes them ends the saver).
+    // The displays are off: nothing moves and the slideshow prepares nothing more (nobody sees it; the input that wakes them
+    // ends the saver).
     property bool paused: false
     // The other displays' slides, kept when this one's pruning trims the cache.
     property var keepFiles: []
@@ -26,48 +29,49 @@ Rectangle {
 
     // The slideshow shows the artwork until its first picture is ready, and when its folder has none.
     readonly property string effectiveKind: kind === "slideshow" && (slides.empty || slides.url === "") ? "artwork" : kind
-    readonly property bool drifting: active && !Settings.reduceMotion
+    readonly property bool drifting: active && !paused && !Settings.reduceMotion
 
     color: Tokens.colorDark.shadow
 
-    // Created with the view, so it shows the right time as soon as the saver appears (WallClock.qml).
+    // Created with the view, so it shows the right time as soon as the saver appears (WallClock.qml); held while the displays
+    // are off (a held clock keeps no timer and is right again at once).
     WallClock {
         id: clock
-        enabled: root.active
+        enabled: root.active && !root.paused
     }
 
-    // The slow pan of the artwork and of the slideshow's pictures: scaled up a little so no edge shows, out and back.
+    // Where a clock of this size stands this minute: the clock alone and the wallpaper's clock move on one schedule
+    // (SaverModel.clockPlace, saver.clockMoveMs), so that no pixel stays lit under either.
+    function clockPlace(boxWidth: real, boxHeight: real): var {
+        return SaverModel.clockPlace(Math.floor(clock.date.getTime() / Tokens.saverClockMoveMs), root.width, root.height, boxWidth, boxHeight, Tokens.saverClockMargin);
+    }
+
+    // The slow pan of the artwork and of the slideshow's pictures: scaled up a little so no edge shows, out and back over
+    // saver.driftMs. It advances by saver.driftFrameMs steps of a Timer, never every frame (as the moving artwork does), and
+    // holds where it is while stopped.
     component Drift: Item {
         id: drift
 
         property bool running: false
-        property real phase: 0
+        // Where the pan is, in ms of its period.
+        property real elapsed: 0
 
         anchors.fill: parent
-        scale: 1 + (Tokens.saverDriftScale - 1) * phase
+        scale: 1 + (Tokens.saverDriftScale - 1) * SaverModel.driftPhase(drift.elapsed, Tokens.saverDriftMs)
         transformOrigin: Item.Center
 
-        SequentialAnimation on phase {
+        Timer {
+            interval: Tokens.saverDriftFrameMs
+            repeat: true
             running: drift.running
-            loops: Animation.Infinite
-            NumberAnimation {
-                to: 1
-                duration: Tokens.saverDriftMs / 2
-                easing.type: Easing.InOutSine
-            }
-            NumberAnimation {
-                to: 0
-                duration: Tokens.saverDriftMs / 2
-                easing.type: Easing.InOutSine
-            }
+            onTriggered: drift.elapsed = SaverModel.driftStep(drift.elapsed, interval, Tokens.saverDriftMs)
         }
     }
 
-    // The date over the time, white, as the lock screen writes them (the saver has no account and no field). The family and
-    // tracking follow the size as the clock widget's (Inter Display above typography.displayFrom: the 104-px digits set
-    // tight, UI audit 2026-11-05 U24); the date in the region's order as the menu bar clock's (macOS: "Wednesday, November 5"
-    // in the US, "Wednesday 5 November" in the UK).
-    component ClockText: Column {
+    // The date over the time, white, as the lock screen writes them (the saver has no account and no field): the date in Inter
+    // in the region's order as the menu bar clock's, the time in the heading face's clock role at the saver's size (cahier des
+    // charges R-5.3.2: Fraunces for the clock; Grassfield.Ui's ClockText, its digits in cells of one width, R-5.3.4).
+    component SaverClock: Column {
         property date date: new Date()
         property real textOpacity: 1
 
@@ -86,15 +90,12 @@ Rectangle {
             font.letterSpacing: Appearance.trackingFor(Tokens.saverDateSize)
         }
 
-        Text {
-            textFormat: Text.PlainText
+        ClockText {
+            objectName: "saverTime"
             anchors.horizontalCenter: parent.horizontalCenter
             text: Qt.formatTime(FixedTime.date(parent.date), SaverModel.clockFormat(Qt.locale().timeFormat(Locale.ShortFormat)))
             color: Appearance.darkColors.text
-            font.family: Appearance.fontFamilyFor(Tokens.saverClockSize)
-            font.pixelSize: Tokens.saverClockSize
-            font.weight: Tokens.saverClockWeight
-            font.letterSpacing: Appearance.trackingFor(Tokens.saverClockSize)
+            pixelSize: Tokens.saverClockSize
         }
     }
 
@@ -142,7 +143,7 @@ Rectangle {
         playing: root.drifting && visible
     }
 
-    // ---- the wallpaper with a clock ----
+    // ---- the wallpaper with a clock, a new place every minute ----
     Item {
         id: wallpaperClock
 
@@ -182,9 +183,14 @@ Rectangle {
             opacity: Tokens.saverWallpaperDimOpacity
         }
 
-        ClockText {
-            anchors.centerIn: parent
+        SaverClock {
+            id: wallpaperTime
+
+            readonly property var place: root.clockPlace(width, height)
+
             date: clock.date
+            x: place.x
+            y: place.y
         }
     }
 
@@ -227,8 +233,8 @@ Rectangle {
             dissolve.start();
         }
 
-        // The slides' crossfade is a dissolve, not motion: it is kept whole under Reduce Motion, as macOS keeps its dissolves
-        // (capped at 100 ms it read as a cut; the integrator's call on #74, ADR-0039 step 6).
+        // The slides' crossfade is a dissolve, ambient and not interface motion (docs/design-system.md section 8): it is kept
+        // whole under Reduce Motion (capped at 100 ms it read as a cut; the integrator's call on #74, ADR-0039 step 6).
         NumberAnimation {
             id: dissolve
 
@@ -258,15 +264,15 @@ Rectangle {
         }
     }
 
-    // ---- the clock alone on black, a new place every minute ----
+    // ---- the clock alone on black, a new place every minute (the wallpaper's clock too) ----
     Item {
         anchors.fill: parent
         visible: root.effectiveKind === "clock"
 
-        ClockText {
+        SaverClock {
             id: lone
 
-            readonly property var place: SaverModel.clockPlace(Math.floor(clock.date.getTime() / Tokens.saverClockMoveMs), root.width, root.height, width, height, Tokens.saverClockMargin)
+            readonly property var place: root.clockPlace(width, height)
 
             date: clock.date
             textOpacity: Tokens.saverClockOnlyOpacity

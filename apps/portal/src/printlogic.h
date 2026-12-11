@@ -135,7 +135,7 @@ struct Choices {
     QString preset = QStringLiteral("default");
 };
 
-// What Last Used Settings keeps of a print (macOS's preset, one for every printer): how it printed, never what belongs to the
+// What Last Used Settings keeps of a print (one preset for every printer): how it printed, never what belongs to the
 // document (its pages, copies, paper, orientation and scale: the application's page setup gives those).
 struct Preset {
     bool collate = true;
@@ -205,7 +205,7 @@ QList<QPair<QString, QString>> cupsOptions(const Choices &choices, const Capabil
 // page ranges ("page-ranges", 1-based); the scale and orientation are the document's own (the sheet does not offer them).
 QList<QPair<QString, QString>> documentOptions(const Choices &choices, const Capabilities &capabilities);
 
-// The printer's own options the sheet shows, in its order, and the section each belongs to, as macOS groups them: "quality"
+// The printer's own options the sheet shows, in its order, and the section each belongs to: "quality"
 // (Media & Quality: media-source, media-type, print-quality) or "printer" (Printer Options: output-bin, finishings); "" for
 // any other.
 const QStringList &printerOptionNames();

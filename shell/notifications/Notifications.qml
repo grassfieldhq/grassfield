@@ -9,7 +9,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
-import "DndFor.js" as DndFor
+import "CalmMode.js" as CalmMode
 import "History.js" as History
 import "../services/CaptureFile.js" as CaptureFile
 import "../platform/ScreenChoice.js" as ScreenChoice
@@ -35,10 +35,13 @@ Singleton {
     readonly property ListModel centerModel: centerStore
     readonly property ListModel bannerModel: bannerStore
     readonly property int bannerCount: bannerStore.count
-    readonly property bool dnd: Settings.notificationsDnd
-    // No banner: the user's Quiet (`dnd`: the settings key notifications.dnd keeps its name, R-4.8.3), or a recording with
-    // capture.recordDnd on (nothing saved: the indicators below follow `dnd` only, the Calm mode the user chose).
-    readonly property bool silenced: CaptureFile.silenced(Settings.notificationsDnd, CaptureState.phase, CaptureState.kind, Settings.captureRecordDnd)
+    // Calm (cahier des charges section 13, Q-42: Calm and the former Quiet are one mode; calm.on): the indicators follow it.
+    readonly property bool calm: Settings.calmOn
+    // A recording with capture.recordCalm on holds every banner but critical ones (nothing saved: the indicators follow `calm`
+    // only, the mode the person chose; no allowed app breaks it, the screen is being filmed).
+    readonly property bool recordingCalm: CaptureFile.recordingCalm(CaptureState.phase, CaptureState.kind, Settings.captureRecordCalm)
+    // No banner (CalmMode.holdsBanner): Calm, unless the sender is one of Calm's allowed apps, or a recording asking for Calm.
+    readonly property bool silenced: calm || recordingCalm
     // The global previews default is Settings.notificationsPreviews; each app may override it
     // (Settings.notificationsAppPreviews, NotificationPrefs.js).
     // The session lock (SessionState mirrors shell/security/lock; false where nothing feeds it).
@@ -48,6 +51,11 @@ Singleton {
         if (sessionLocked && centerOpen)
             closeCenter();
     }
+    // The screen saver shows (shell.qml binds it to the Saver's `shown`, ADR-0032): banners wait, so that no sender and no preview
+    // appear on an unattended screen. Nothing is dropped: the queue keeps them, no banner timer runs (a banner on screen when
+    // the saver came up starts its time again), and they show once the saver ends. The Feed has them all along.
+    property bool bannersHeld: false
+    onBannersHeldChanged: syncBannerTimers()
     // Wall clock for relative times, refreshed every 30 s.
     property real nowMs: Date.now()
 
@@ -259,7 +267,7 @@ Singleton {
     }
 
     // Shell-originated notice (no D-Bus involved, works with the server disabled): a transient,
-    // non-actionable entry plus a banner. Normal urgency, so Do Not Disturb silences it.
+    // non-actionable entry plus a banner. Normal urgency, so Calm holds it (unless "Grassfield" is one of its allowed apps).
     // Returns its key (for clear()).
     function postInternal(summary: string, body: string): string {
         counter++;
@@ -281,7 +289,7 @@ Singleton {
             restored: false
         };
         addEntry(entry);
-        if (!silenced)
+        if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
             showBanner(entry, Tokens.notificationBannerTimeout);
         return key;
     }
@@ -340,96 +348,148 @@ Singleton {
         }
     }
 
-    // Turned on or off by hand: a deadline set by setDndFor is forgotten.
-    function setDnd(on: bool): void {
-        if (dndUntil > 0)
-            forgetDndUntil();
-        Settings.setNotificationsDnd(on);
+    // Turned on or off by hand: a deadline (for a while, or the schedule's end) is forgotten; a scheduled window already under
+    // way stays handled, so a Calm turned off in it stays off until the next start.
+    function setCalm(on: bool): void {
+        if (calmUntil > 0)
+            forgetCalmUntil();
+        Settings.setCalmOn(on);
     }
 
-    // ---- Do Not Disturb for a while (DndFor.js) ----
-    // The deadline (ms since the epoch, 0 none), saved in $stateDir/dnd-until.json (0600): a shell restart keeps it and still ends
-    // Do Not Disturb on time; one that passed while the shell was down turns it off at start (once the settings are read).
-    property double dndUntil: 0
-    property bool dndUntilRead: false
-    readonly property string dndUntilPath: stateDir + "/dnd-until.json"
+    // ---- Calm for a while and on a schedule (CalmMode.js) ----
+    // The deadline (ms since the epoch, 0 none) and the start of the last scheduled window handled, saved in
+    // $stateDir/calm-until.json (0600): a shell restart keeps them and still ends Calm on time; a deadline that passed while the
+    // shell was down turns it off at start (once the settings are read).
+    property double calmUntil: 0
+    property double calmHandled: 0
+    property bool calmUntilRead: false
+    readonly property string calmUntilPath: stateDir + "/calm-until.json"
+    readonly property var calmSchedule: ({from: Settings.calmFrom, until: Settings.calmUntil, days: Settings.calmDays})
 
-    // `kind`: "hour" or "tomorrow" (the durations are the notification.dnd* tokens). Turns Do Not Disturb on until then.
-    function setDndFor(kind: string): void {
-        const until = DndFor.deadline(kind, Date.now(), Tokens.notificationDndForMs, Tokens.notificationDndTomorrowHour);
+    // `kind`: "hour" or "tomorrow" (the durations are the notification.calm* tokens). Turns Calm on until then.
+    function setCalmFor(kind: string): void {
+        const until = CalmMode.deadline(kind, Date.now(), Tokens.notificationCalmForMs, Tokens.notificationCalmTomorrowHour);
         if (until <= 0)
             return;
-        Settings.setNotificationsDnd(true);
-        saveDndUntil(until);
-        dndTimer.interval = DndFor.nextCheckMs(until, Date.now(), Tokens.notificationDndCheckMs);
-        dndTimer.restart();
+        saveCalmState(until, calmHandled);
+        Settings.setCalmOn(true);
+        checkCalm();
     }
 
-    function forgetDndUntil(): void {
-        saveDndUntil(0);
-        dndTimer.stop();
+    function forgetCalmUntil(): void {
+        saveCalmState(0, calmHandled);
     }
 
-    function saveDndUntil(until: double): void {
-        dndUntil = until;
-        const argv = ["sh", Quickshell.shellPath("services/write-private.sh"), stateDir, dndUntilPath, DndFor.serialize(until)];
-        // A write still running is left to end: this one follows it, the last deadline winning.
-        if (dndWriter.running) {
-            dndWriter.next = argv;
+    function saveCalmState(until: double, handled: double): void {
+        calmUntil = until;
+        calmHandled = handled;
+        const argv = ["sh", Quickshell.shellPath("services/write-private.sh"), stateDir, calmUntilPath, CalmMode.serialize(until, handled)];
+        // A write still running is left to end: this one follows it, the last state winning.
+        if (calmWriter.running) {
+            calmWriter.next = argv;
             return;
         }
-        dndWriter.command = argv;
-        dndWriter.running = true;
+        calmWriter.command = argv;
+        calmWriter.running = true;
     }
 
-    // Applies the deadline to the switch now; false while the settings or the file are not read yet (nothing is decided on defaults).
-    function checkDndUntil(): void {
-        if (!dndUntilRead || !Settings.loaded || dndUntil <= 0)
+    // Applies the schedule and the deadline to the switch now; nothing while the settings or the file are not read yet (nothing
+    // is decided on defaults). Then waits for the next edge (a deadline, a window's start or end), at most notification.calmCheckMs.
+    function checkCalm(): void {
+        if (!calmUntilRead || !Settings.loaded)
             return;
-        switch (DndFor.step(dndUntil, dnd, Date.now())) {
+        const now = Date.now();
+        const s = CalmMode.scheduleStep(now, Settings.calmScheduled, calmSchedule, calmHandled, calm);
+        // The state is saved before the switch moves: the switch's change checks again, and finds the window handled.
+        if (s.handled !== calmHandled || s.turnOn) {
+            saveCalmState(s.turnOn ? s.until : calmUntil, s.handled);
+            if (s.turnOn)
+                Settings.setCalmOn(true);
+        }
+        switch (CalmMode.step(calmUntil, calm || s.turnOn, now)) {
         case "expire":
-            Settings.setNotificationsDnd(false);
-            forgetDndUntil();
-            return;
+            forgetCalmUntil();
+            Settings.setCalmOn(false);
+            break;
         case "clear":
-            forgetDndUntil();
-            return;
+            forgetCalmUntil();
+            break;
         }
-        dndTimer.interval = DndFor.nextCheckMs(dndUntil, Date.now(), Tokens.notificationDndCheckMs);
-        if (!dndTimer.running)
-            dndTimer.start();
+        let wait = Tokens.notificationCalmCheckMs;
+        if (calmUntil > 0)
+            wait = Math.min(wait, CalmMode.nextCheckMs(calmUntil, now, Tokens.notificationCalmCheckMs));
+        if (Settings.calmScheduled)
+            wait = Math.min(wait, CalmMode.scheduleCheckMs(now, calmSchedule, Tokens.notificationCalmCheckMs));
+        calmTimer.interval = wait;
+        if (calmUntil > 0 || Settings.calmScheduled)
+            calmTimer.restart();
+        else
+            calmTimer.stop();
     }
 
-    onDndChanged: checkDndUntil()
+    onCalmChanged: checkCalm()
+    onCalmScheduleChanged: checkCalm()
 
     Connections {
         target: Settings
 
         function onLoadedChanged(): void {
-            root.checkDndUntil();
+            root.checkCalm();
+        }
+
+        function onCalmScheduledChanged(): void {
+            root.checkCalm();
         }
     }
 
     Timer {
-        id: dndTimer
-        repeat: true
-        onTriggered: root.checkDndUntil()
+        id: calmTimer
+        onTriggered: root.checkCalm()
     }
 
     FileView {
-        id: dndReader
-        path: root.dndUntilPath
+        id: calmReader
+        path: root.calmUntilPath
         printErrors: false
         onLoaded: {
-            root.dndUntil = DndFor.parse(text(), Date.now());
-            root.dndUntilRead = true;
-            root.checkDndUntil();
+            root.calmUntil = CalmMode.parse(text(), Date.now());
+            root.calmHandled = CalmMode.parseHandled(text(), Date.now());
+            root.calmUntilRead = true;
+            root.checkCalm();
         }
-        onLoadFailed: root.dndUntilRead = true
+        onLoadFailed: {
+            // No file yet: a deadline set before Calm took over Do Not Disturb (Q-42) was kept in dnd-until.json, with the
+            // same "until" field. It is read once and saved under the new name; the old file is never written.
+            if (!root.calmLegacyTried) {
+                root.calmLegacyTried = true;
+                return;
+            }
+            root.calmUntilRead = true;
+            root.checkCalm();
+        }
+    }
+
+    // The file before Q-42, read only when calm-until.json is missing (above).
+    property bool calmLegacyTried: false
+    FileView {
+        id: calmLegacyReader
+        path: root.calmLegacyTried && !root.calmUntilRead ? root.stateDir + "/dnd-until.json" : ""
+        printErrors: false
+        onLoaded: {
+            const until = CalmMode.parse(text(), Date.now());
+            root.calmUntilRead = true;
+            if (until > 0)
+                root.saveCalmState(until, 0);
+            root.checkCalm();
+        }
+        onLoadFailed: {
+            root.calmUntilRead = true;
+            root.checkCalm();
+        }
     }
 
     Process {
-        id: dndWriter
+        id: calmWriter
         property var next: null
         onRunningChanged: {
             if (!running && next !== null) {
@@ -795,7 +855,7 @@ Singleton {
         const bi = indexOfKey(bannerStore, key);
         if (bi < 0)
             return;
-        // A replacement that now gets no banner (lowered from critical under Do Not Disturb) takes its banner away.
+        // A replacement that now gets no banner (lowered from critical under Calm) takes its banner away.
         if (timeout === null) {
             expireBanner(key);
             return;
@@ -862,10 +922,11 @@ Singleton {
         }
     }
 
-    // Only the banners that are shown (first N) run a timer; queued ones wait their turn.
+    // Only the banners that are shown (first N) run a timer; queued ones wait their turn, and every one while the banners are
+    // held (the screen saver).
     function syncBannerTimers(): void {
         const wanted = {};
-        const n = Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);
+        const n = root.bannersHeld ? 0 : Math.min(bannerStore.count, Tokens.notificationBannerMaxVisible);
         for (let i = 0; i < n; i++) {
             const row = bannerStore.get(i);
             wanted[row.key] = true;
@@ -1219,15 +1280,20 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout !== null)
+        if (timeout !== null) {
             showBanner(entry, timeout);
+            // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
+            // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
+            if (History.bannerSound(isNew, entry.urgency, n.hints))
+                Sounds.playNotice("notification", calm && !recordingCalm && NotificationPrefs.allowedIn(Settings.calmAllowedApps, entry.appName));
+        }
     }
 
-    // The banner of an entry: null for none (Do Not Disturb, unless critical; the sender's alert style None), else its
+    // The banner of an entry: null for none (Calm, unless critical or an allowed app; the sender's alert style None), else its
     // timeout in ms (0: it stays). Notification.expireTimeout is in milliseconds (see History.bannerTimeout). Alert style of
     // the sender (GF-107): None shows no banner, Alerts stay until dismissed.
     function bannerTimeoutOf(entry: var, expireTimeout: real): var {
-        if (silenced && entry.urgency !== 2)
+        if (CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
             return null;
         return NotificationPrefs.bannerTimeoutFor(NotificationPrefs.styleFor(Settings.notificationsAppStyles, entry.appName),
             History.bannerTimeout(entry.urgency, expireTimeout, Tokens.notificationBannerTimeout));
@@ -1270,7 +1336,7 @@ Singleton {
     // The sender replaced a notification (replaces_id): Quickshell updates the same object in place and emits one change
     // signal per property that changed; the tracker gathers them into one call per event-loop turn (audit B-09). Any field
     // counts (audit B-12): urgency, timeout, icon and picture as well as the texts. A replacement raised to critical shows
-    // through Do Not Disturb and stays, also when its banner had already gone. (A replacement that changes nothing at all
+    // through Calm and stays, also when its banner had already gone. (A replacement that changes nothing at all
     // emits no signal: Quickshell gives no other sign of it.)
     function updated(key: string, n: var): void {
         const old = entryFor(key);
@@ -1517,6 +1583,8 @@ Singleton {
             imageSupported: true
             persistenceSupported: true
             inlineReplySupported: false
+            // The one extra hint read (Notification.hints): a sender asking for no sound (History.bannerSound).
+            extraHints: ["suppress-sound"]
             onNotification: n => root.accept(n)
             Component.onCompleted: ownerCheck.start()
         }
@@ -1584,9 +1652,9 @@ Singleton {
 
         // Test hook: refused outside a dev session (VisualFixtures.dev, SEC-04: another process must not silence
         // notifications, security notices included, behind the user's back). The user's switch is Quick Settings.
-        function dnd(on: bool): void {
+        function calm(on: bool): void {
             if (VisualFixtures.dev)
-                root.setDnd(on);
+                root.setCalm(on);
         }
 
         // Test hook (no pointer in the nested session): runs an action of the newest live
@@ -1600,7 +1668,7 @@ Singleton {
             if (!VisualFixtures.dev)
                 return "refused";
             return "server=" + root.serverState + " history=" + root.count + " banners=" + root.bannerCount
-                + " dnd=" + root.dnd + " center=" + root.centerOpen + " keyboard=" + (root.centerOpen && root.centerKeyboardScreen === root.centerScreen)
+                + " calm=" + root.calm + " center=" + root.centerOpen + " keyboard=" + (root.centerOpen && root.centerKeyboardScreen === root.centerScreen)
                 + " keyboardOn=" + (root.centerKeyboardScreen === "" ? "none" : root.centerKeyboardScreen);
         }
 

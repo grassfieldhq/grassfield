@@ -353,9 +353,11 @@ if want toolbar; then
   cs_reset
   quiet
   edit '.capture.thumbnailSeconds = 15 | .capture.timer = "none" | .capture.hideDesktopIcons = false | .capture.rememberSelection = true | .capture.mode = "selection"'
-  # The bar's buttons, on GF-REF at scale 1.25 (logical points, measured on the screenshots of 2026-11-24; each click is checked by the
-  # state the shell reports, so a layout change fails here instead of passing by luck).
-  B_SCREEN="586 742"; B_WINDOW="628 742"; B_SELECTION="670 742"; B_TEXT="713 742"; B_RECSCREEN="766 742"; B_OPTIONS="882 742"; B_CAPTURE="972 742"
+  # The bar's buttons, on GF-REF at scale 1.25 (logical points). The bar recomposed on 2026-12-10 (UI audit 5.8, owner decision Q-35:
+  # Close | Picture, Video | Whole Screen, One Window, An Area, Text in an Area | Options | Capture): these centres are worked out
+  # from the tokens and Inter's advance widths, not yet measured on a screenshot; each click is checked by the state the shell
+  # reports, so a layout change fails here instead of passing by luck: measure them again on the first nested run.
+  B_PICTURE="606 741"; B_VIDEO="661 741"; B_SCREEN="714 741"; B_WINDOW="746 741"; B_SELECTION="778 741"; B_TEXT="810 741"; B_OPTIONS="875 741"; B_CAPTURE="964 741"
   tb_status() { fl_json capture status; }
   tb_closed() { [[ $(tb_status | jq -r .open) == false ]]; }
   tb_click() { # tb_click "X Y"
@@ -371,18 +373,20 @@ if want toolbar; then
   shot tb-open
   fl_check "the toolbar opens on GF-REF in the remembered mode (selection)" test "$(tb_status | jq -r '.open and .mode == "selection" and .screen == "GF-REF"')" = true
   declare -A rows_have rows_not
-  rows_have[selection]="Save to|Timer|3 Seconds|5 Seconds|10 Seconds|Show Floating Thumbnail|Remember Last Selection|Show Mouse Pointer|Hide Desktop Icons|Capture Previous Area"
+  rows_have[selection]="Destination|Delay|3 Seconds|5 Seconds|10 Seconds|Show a Thumbnail Afterwards|Keep the Last Area|Include the Pointer|Hide Icons on the Desktop|Capture the Last Area Again"
   rows_not[selection]="Microphone|Quiet"
-  rows_have[window]="Save to|Timer|3 Seconds|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons"
-  rows_not[window]="Remember Last Selection|Capture Previous Area|Microphone"
-  rows_have[screen]="Save to|Timer|3 Seconds|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons"
-  rows_not[screen]="Remember Last Selection|Capture Previous Area|Microphone"
-  rows_have[text]="Options|Show Floating Thumbnail|Remember Last Selection|Hide Desktop Icons"
-  rows_not[text]="Save to|Timer|Show Mouse Pointer|Microphone|Capture Previous Area"
-  rows_have[recordScreen]="Save to|Timer|Microphone|Show Floating Thumbnail|Show Mouse Pointer|Hide Desktop Icons|Quiet"
-  rows_not[recordScreen]="Remember Last Selection|Capture Previous Area"
+  rows_have[window]="Destination|Delay|3 Seconds|Show a Thumbnail Afterwards|Include the Pointer|Hide Icons on the Desktop"
+  rows_not[window]="Keep the Last Area|Capture the Last Area Again|Microphone"
+  rows_have[screen]="Destination|Delay|3 Seconds|Show a Thumbnail Afterwards|Include the Pointer|Hide Icons on the Desktop"
+  rows_not[screen]="Keep the Last Area|Capture the Last Area Again|Microphone"
+  rows_have[text]="Options|Show a Thumbnail Afterwards|Keep the Last Area|Hide Icons on the Desktop"
+  rows_not[text]="Destination|Delay|Include the Pointer|Microphone|Capture the Last Area Again"
+  rows_have[recordScreen]="Destination|Delay|Microphone|Show a Thumbnail Afterwards|Include the Pointer|Hide Icons on the Desktop|Calm While Recording"
+  rows_not[recordScreen]="Keep the Last Area|Capture the Last Area Again"
   for m in selection window screen text recordScreen; do
-    case $m in selection) b=$B_SELECTION ;; window) b=$B_WINDOW ;; screen) b=$B_SCREEN ;; text) b=$B_TEXT ;; recordScreen) b=$B_RECSCREEN ;; esac
+    # A video of the whole screen is two choices: Video (from the text of an area: a video of an area), then Whole Screen.
+    [[ $m == recordScreen ]] && tb_click "$B_VIDEO"
+    case $m in selection) b=$B_SELECTION ;; window) b=$B_WINDOW ;; screen|recordScreen) b=$B_SCREEN ;; text) b=$B_TEXT ;; esac
     tb_click "$b"
     fl_check "mode $m: the toolbar reports it after the click" test "$(tb_status | jq -r .mode)" = "$m"
     tb_click "$B_OPTIONS"
@@ -401,7 +405,9 @@ if want toolbar; then
     tb_click "$B_OPTIONS"
   done
   # 3 s timer: Options > 3 Seconds, then Capture in Selected Portion; the countdown plate counts and the picture follows
+  tb_click "$B_PICTURE"
   tb_click "$B_SELECTION"
+  fl_check "Picture, then An Area: a picture of an area" test "$(tb_status | jq -r .mode)" = selection
   tb_click "$B_OPTIONS"
   tb_click "897 479"
   fl_check "Options > 3 Seconds sets the timer (capture.timer)" test "$(tb_status | jq -r .options.timer)" = 3

@@ -263,7 +263,7 @@ FocusScope {
                 rotation: 180
             }
 
-            Text {
+            ElidedText {
                 textFormat: Text.PlainText
                 x: backGlyph.x + Tokens.menuIconSize + Tokens.spacingSm
                 width: parent.width - x - Tokens.menuItemPadding
@@ -400,7 +400,7 @@ FocusScope {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: Tokens.radiusMenu - Tokens.menuPadding
+                    radius: Tokens.radiusHighlight
                     color: Appearance.colors.selection
                     visible: row.current
                 }
@@ -414,7 +414,7 @@ FocusScope {
                     size: Tokens.menuIconSize
                 }
 
-                Text {
+                ElidedText {
                     textFormat: Text.PlainText
                     x: Tokens.menuItemPadding + Tokens.menuIconSize + Tokens.spacingSm
                     width: parent.width - x - Tokens.menuItemPadding

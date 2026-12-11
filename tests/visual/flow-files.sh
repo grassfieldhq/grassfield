@@ -112,7 +112,7 @@ fl_check_wait "Ctrl+I opens an info window for report.txt" 10 more_windows "$bef
 fl_check_wait "the info window is named after the file" 5 title_is 'report'
 fl_shot info >/dev/null
 fl_appkey ctrl w
-# Ctrl+W closes the key window only (macOS): one window fewer, and that one was the info window. The browser window (its
+# Ctrl+W closes the key window only: one window fewer, and that one was the info window. The browser window (its
 # title names 'top') is still there and the app still runs; a count that merely dropped would also pass when the browser
 # closed and took the info window with it.
 info_closed_alone() { kill -0 "$app" 2>/dev/null && [[ $(files_windows) -eq $1 ]] && title_is '(^|[^a-z])top'; }

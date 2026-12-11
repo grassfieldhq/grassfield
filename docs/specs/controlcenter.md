@@ -1,8 +1,8 @@
 # Quick Settings spec · shell-engineer · M2; Grassfield's form in lot 6 (ADR-0068)
 
 UI naming: the user sees "Quick Settings" (fr « Réglages rapides »). The words are the lexicon's (cahier des charges R-4.8.5,
-docs/design-system.md section 13): the do-not-disturb toggle is **Quiet** (fr « Silence »), the mode of the Calm family (fr
-« Calme ») Grassfield has; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
+docs/design-system.md section 13): the do-not-disturb toggle is **Calm** (fr « Calme »), the one mode of cahier des charges
+section 13, Q-42; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
 tile (two lines at most) at its own size; a name never shrinks (a single word wider than the tile ends in an ellipsis, none of
 today's names does in English or French, GF-097); the state line wraps to two lines too and only a device or network name
 longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
@@ -13,8 +13,8 @@ Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the
 names other modules share: the popup kind `controlcenter` (`Popups.open`, the menu bar's item, `PopupKinds`), the IPC target
 `controlcenter` (`volume`, `brightness`, `state`...), the directory and QML module `shell/overlay/controlcenter`
 (`qs.overlay.controlcenter`, named like that kind), the tokens `quicksettings.*`, `panel.cc*` and `panel.controlCenterWidth`,
-the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appearance`), the services' own names
-(`Notifications.dnd`, `setDnd`, `Settings.windowsStages`).
+the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appearance`), the services' own names
+(`Notifications.calm`, `setCalm`, `Settings.windowsStages`).
 
 ## Layout and motion (lot 6: cahier des charges § 6.7, R-7.3, R-7.7, R-8.4; docs/design-system.md sections 4.3, 8 and 12.12)
 `shell/overlay/QuickSettings.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`).
@@ -22,22 +22,28 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   the "menu" elevation (a popover's shadow, section 7), `quicksettings.panelPadding` (one gap) round its content. It is the
   only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region on the panel itself. The tiles
   are its near plane (cahier § 5.2, "Deux reliefs"), never surfaces of their own (no blur, grain or shadow: `Tile.qml`).
-  Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`).
+  Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`), 16 from both,
+  the Feed's and the banners' inset (`notification.centerInset`; UI audit 2026-12-09, 5.4).
 - **The grid** (12.12): 4 columns of `quicksettings.cell` 63, `quicksettings.gap` 13 (`panel.controlCenterWidth` 291). From the
   top:
-  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Quiet and Appearance as 2x1 tiles, then
+  1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Calm (the moon) and Appearance (its
+     own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too)
+     as 2x1 tiles, then
      Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
      NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
-  2. The levels: one tile (corner `quicksettings.radiusSlider` 20) with a row each (`quicksettings.levelRowHeight` 32, at least
+  2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
      whose glyph is its mute button and whose chevron opens the sound devices. Each row: its glyph (`quicksettings.levelGlyph`
      18), the knobless slider shared with the sound menu (`Slider.knobless`, `control.sliderTrackCompact`), named by its
-     accessible name. The tile is hidden when no level has a device.
+     accessible name. Every row keeps one leading column (the mute button's width) and one trailing column (the devices
+     chevron's), empty where the row has no control there, so the tracks start and end on one vertical (UI audit 2026-12-09,
+     5.4). The tile is hidden when no level has a device.
   3. Now Playing, a strip across the panel (a 4x1 tile, corner `quicksettings.radiusTile`): the artwork (`panel.ccArtSize`,
-     `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; "Not playing" with its controls
-     disabled while nothing plays. The artwork and the title open the app that plays. The Now Playing status item's popover
-     shows the same tile on a panel of Mist of its own (`NowPlayingPopover.qml`, the tile's corner: `PopupKinds.blurCorner`).
+     `radius.artwork`), the title and the artist on two lines, previous / play-pause / next; shown only while something plays
+     or a track is paused (`StatusLogic.nowPlayingShown`, the bar item's rule; UI audit 2026-12-09, 5.4: the empty strip was
+     noise), "Not playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
+     shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (Inter 13/600) and where the
      power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
@@ -55,7 +61,8 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   and on, over the panel's Mist at its floor on a black and a white wallpaper, in every accent and both appearances.
 - **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists) or Appearance (Appearance + Material)
   shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the title role), power switch
-  (Wi-Fi, Bluetooth), then the list. Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
+  (Wi-Fi, Bluetooth), then the list; Sound's two lists each under Grassfield.Ui's section header ("Output", "Input":
+  `SectionHeader`, Inter 13/600 at the rows' label inset, docs/design-system.md section 12.21). Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
   sound chevron) that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per
   section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml`
   `prewarm`): the first click only makes the instance, compiled types ready.
@@ -64,10 +71,19 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   `motion.panel` (650 ms) on `motion.curvePanel`, whose control point 1.04 is the section's "slight overshoot". The panel
   itself moves (its `x`), so its blur region and its grain follow it; its Mist is judged over its place at rest
   (`Material.backdropRect` = `QuickSettings.restRect`). Under Reduce Motion (R-7.3) it does not move: it fades in where it
-  stands within `motion.reducedMax` (`Appearance.duration`). It leaves at once, as every popup (menus are instant, R-7.7).
+  stands within `motion.reducedMax` (`Appearance.duration`).
+- **Exit** (lot D, design-system section 8): closed, it goes back to that edge over `motion.normal` (220 ms) on
+  `motion.curveExit`; under Reduce Motion it fades out where it stands within `motion.reducedMax`. One mechanism owns the way in
+  and out, `shell/platform/PanelMotion.qml` (`QuickSettings.panelMotion`, `enter: "panel"`). The Overlay keeps it loaded, drawn
+  in its place and mapped until the exit ends (`Overlay.leaving`, `drawnKind`), while the keyboard and the input go at once
+  (`engaged` follows `open`: keyboard None, empty input mask, a late press swallowed); its blur follows it to the edge (not
+  through the Reduce Motion fade). Opened again on that output during the exit, it comes back from where it is. The compositor
+  adds no fade to the overlay layer (`windows.lua`, `gf-overlay-no-anim`): its menus fade out in the shell too (menubar.md).
   Tests: `tests/shell/quick_feed` (the real panel: off its place by its travel at the start, on its way at a third, at its place
-  within motion.panel; under Reduce Motion in place, faded in within motion.reducedMax), `tests/shell/reduce_motion_wiring.sh`,
-  `tests/unit/tst_motionroles.qml`, `tst_quicksettings.qml`.
+  within motion.panel; closed, no input at once, at its edge within motion.normal, back from where it was when opened during
+  the exit; under Reduce Motion in place, faded in and out within motion.reducedMax), `tests/unit/tst_panelmotion.qml`,
+  `tests/shell/panel_exit_wiring.sh`, `tests/shell/reduce_motion_wiring.sh`, `tests/unit/tst_motionroles.qml`,
+  `tst_quicksettings.qml`.
 - **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
@@ -77,14 +93,14 @@ the settings keys (`notifications.dnd`, `windows.stages`, `material.*`, `appeara
   keyboard only) follows each tile's corner.
 - Not built (no backend or out of scope): file sharing between devices, display mirroring, a screenshot tile, an edit mode.
 
-- Wi-Fi: Quickshell Networking; scan list (deduplicated, connected first, then strength), lock icon for secured, connect to known/open networks, new WPA/WPA2/WPA3-personal network: inline password field (`connectWithPsk`), 802.1X: `nm-connection-editor`. Scanning is enabled only while the list is open. SSIDs are PlainText and elided.
-- Bluetooth: paired devices, connect/disconnect, battery if exposed. Devices are not discovered or paired from here (no pairing flow).
-- Airplane Mode (CC3, conflict C-QS-1 resolved: the rfkill requirement is the stricter and is implemented): an rfkill soft block of Wi-Fi, Bluetooth and cellular radios (`rfkill block|unblock wlan bluetooth wwan`, `shell/services/Rfkill.qml`, pure parsing in `Rfkill.js`). No root: `/dev/rfkill` is opened through the session's uaccess ACL (logind). State is read from `rfkill --json list` and refreshed by `rfkill event` (event driven). NetworkManager and BlueZ follow the block. When rfkill is not usable (no `/dev/rfkill`, not readable and writable by the user, or no `rfkill` tool) the tile falls back to the Wi-Fi radio (NetworkManager) and the Bluetooth adapter power (BlueZ) and says why in the note line at the panel's foot ("Airplane Mode: <reason>; using the Wi-Fi and Bluetooth switches") and in the log. Airplane Mode is its own state: turning it on remembers which radios were on (`Airplane.js`, persisted in `$stateDir/airplane.json`) and blocks them all; turning it off restores exactly those and leaves the others as they were. Wi-Fi switched off alone is not Airplane Mode (the state is not derived from the radios), and a persisted on is erased (written, not just hidden) once every known radio is on again, checked at start and after each change (3 s grace after switching on, so a failed block leaves nothing behind). The state file is `airplane.json`, mode 0600 in a 0700 directory. The tile's state is On or Off. The dev guard applies to both paths and changes no state.
-- Battery (§5.2 duty; hidden without a laptop battery): the battery's line on the panel (lot 6; it was a 4x2 module) with the percentage, the power source (Power Adapter or Battery) and the time remaining or until full, and a 1x1 toggle tile, Low Power Mode (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in `BatteryLogic.js`, test `tests/unit/tst_battery.qml`. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
-- Night Light: a 1x1 toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). `shell/services/NightShift.qml`.
+- Wi-Fi: Quickshell Networking; scan list (deduplicated, connected first, then strength), lock icon for secured, connect to known/open networks, new WPA/WPA2/WPA3-personal network: inline password field (`connectWithPsk`), 802.1X: `nm-connection-editor`. Scanning is enabled only while the list is open. SSIDs are PlainText and elided. States (StateMessage, docs/specs/ui.md, States): "Searching for networks…" with the shared Spinner, then "No networks found" once a scan has found nothing for `quicksettings.wifiScanTimeoutMs` (10 s; a network that appears or Wi-Fi switched off and on starts the wait again); "Wi-Fi is off"; a failed join says "Could not join “name”." with one written sentence for its kind (NetworkManager's reason code to the log only), wrapped, never cut. The last row, "Wi-Fi Settings…", closes the panel and opens Settings › Wi-Fi. Without the network service or a Wi-Fi adapter the tile is hidden (the shell hides the control; Settings explains).
+- Bluetooth: paired devices, connect/disconnect, battery if exposed. Devices are not discovered or paired from here (no pairing flow): the empty list says "No paired devices" with "Pair a device in Bluetooth Settings.", and the last row, "Bluetooth Settings…", opens that pane. A connection or disconnection that falls back (Connecting, then Disconnected) or has not arrived after `quicksettings.bluetoothConnectTimeoutMs` (20 s) is said by the shell's failure notice in the Feed (`Failures`, docs/specs/ui.md, States), never silent.
+- Airplane Mode (CC3, conflict C-QS-1 resolved: the rfkill requirement is the stricter and is implemented): an rfkill soft block of Wi-Fi, Bluetooth and cellular radios (`rfkill block|unblock wlan bluetooth wwan`, `shell/services/Rfkill.qml`, pure parsing in `Rfkill.js`). No root: `/dev/rfkill` is opened through the session's uaccess ACL (logind). State is read from `rfkill --json list` and refreshed by `rfkill event` (event driven). NetworkManager and BlueZ follow the block. When rfkill is not usable (no `/dev/rfkill`, not readable and writable by the user, or no `rfkill` tool) the tile falls back to the Wi-Fi radio (NetworkManager) and the Bluetooth adapter power (BlueZ) and says so in plain words in the note line at the panel's foot ("Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer."); rfkill's reason goes to the log only (UI audit 2026-12-09, section 10.6: no tool name on screen). Airplane Mode is its own state: turning it on remembers which radios were on (`Airplane.js`, persisted in `$stateDir/airplane.json`) and blocks them all; turning it off restores exactly those and leaves the others as they were. Wi-Fi switched off alone is not Airplane Mode (the state is not derived from the radios), and a persisted on is erased (written, not just hidden) once every known radio is on again, checked at start and after each change (3 s grace after switching on, so a failed block leaves nothing behind). The state file is `airplane.json`, mode 0600 in a 0700 directory. The tile's state is On or Off. The dev guard applies to both paths and changes no state.
+- Battery (§5.2 duty; hidden without a laptop battery): the battery's line on the panel (lot 6; it was a 4x2 module) with the percentage, the power source (Power Adapter or Battery) and the time remaining or until full, and a 1x1 toggle tile, Low Power Mode (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in Grassfield.Ui's `BatteryLogic.js` (shared with the menu bar, the Battery widget and Settings › Battery: one wording of the states, one duration, the low and critical levels; UI audit 2026-12-09 § 10.6), test `tests/unit/tst_battery.qml`. The line reads "Power Adapter · 1:12 until full" (the source, then `BatteryLogic.stateText`) and shows the menu bar's level glyph. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
+- Night Light: a 1x1 toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). A change the helper reports as failed is said by the shell's failure notice (`Failures`). `shell/services/NightShift.qml`.
 - Slider IPC (acceptance CC5/6): `qs ipc call controlcenter volume <0..1>` and `brightness <0..1>` make the same calls as the sliders (the dev guard answers `refused: dev guard`); `volumeLevel` and `brightnessLevel` read what the sliders show. Volume scale: PipeWire stores a linear channel volume; `wpctl`, pavucontrol and the volume keys use the cubic one (`wpctl get-volume` 0.50 is linear 0.125), and Quickshell's `PwNodeAudio.volume` already speaks the cubic one (measured nested: raw 0.007994, `wpctl` 0.20, `PwNodeAudio.volume` 0.20). The shell reads and writes it as is everywhere (sliders, menu bar label, OSD, `volumeLevel`; `Audio.qml`), so the slider is perceptual and equals `wpctl`; `volumeLevel` reads the real sink even under visual fixtures (`Audio.deviceVolume`), not the fixed 0.50. Test hooks: refused (`refused`) outside a dev session (docs/specs/security.md "IPC surface", SEC-04). Test: `tests/shell/cc_sliders_ipc.sh` (nested). The write half of the acceptance is the owner's L2 check with the sliders themselves (drag, then `wpctl get-volume @DEFAULT_AUDIO_SINK@` / `brightnessctl -m get`).
-- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, dnd, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
-- Sound: output and input device lists (PipeWire), default checked.
+- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, calm, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
+- Sound: output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
 - Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
 
@@ -101,7 +117,7 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
    network → password field (NetworkManager agent via Quickshell if available, else open `nm-connection-editor`).
 2. CC2 Bluetooth tile: power on/off, expand → paired devices connect/disconnect.
 3. CC3 Airplane mode: rfkill soft block (no root); NetworkManager/BlueZ switches only as the stated fallback.
-4. CC4 Quiet tile (fr « Silence », the lexicon's Do Not Disturb) ↔ `notifications.dnd`, the same switch as Le Fil's head (docs/specs/notifications.md).
+4. CC4 Calm tile (fr « Calme », the lexicon's one mode for Do Not Disturb and Focus, Q-42) ↔ `calm.on`, the same switch as Le Fil's head (docs/specs/notifications.md).
 5. CC5 Display brightness slider, keyboard brightness if present. The Display slider drives the built-in display's backlight; on a
    computer without one, the main display (ADR-0044, `MainDisplay.screenName`) when it answers DDC/CI, through Omarchy's
    `omarchy-brightness-display-ddc <output> N%` under `timeout -k 2 12` (ADR-0045 OC-4; one command at a time, the last value of a

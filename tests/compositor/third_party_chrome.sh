@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # L1 nested scenario (GF-056; ADR-0015 amendment 2026-10-25): an app on the session's third-party list draws its own window
-# controls and gets no second set; every other window keeps the plugin's titlebar. macOS: one set of traffic lights,
+# controls and gets no second set; every other window keeps the plugin's titlebar. One set of controls,
 # top-left: close, minimize, zoom.
 #
 # Usage: tests/compositor/third_party_chrome.sh
@@ -25,7 +25,7 @@
 #   S  PLUGIN   no plugin strip above it (the measurement of client_chrome.sh)
 #   Z  SESSION  its own zoom button zooms it, a second press restores it. Zoom is Fill (ADR-0036 D78, ADR-0015 Q4 amended):
 #               with the plugin's zoom-fill the request is the plugin's (fullscreen 0, larger on both axes; a window of fixed
-#               size, Obsidian's starter, is left as it is: its zoom does nothing, as a disabled zoom light on macOS);
+#               size, Obsidian's starter, is left as it is: its zoom does nothing, as a disabled zoom light);
 #               without it Hyprland's maximized mode (fullscreen=1, exempt from the maximize suppression)
 #   M  PLUGIN   its own minimize button puts it on special:minimized (xdg set_minimized, the client-chrome bridge P5),
 #               toward the Dock tile the shell computed (the plugin's log line, as for the titlebar's minimize light).
@@ -173,7 +173,7 @@ judge() {
     check "$label: tagged (SESSION)" $? "class $(client "$cls" .class), tags '$tags'"
     [[ $strip == 0 ]]
     check "$label: no plugin strip (PLUGIN)" $? "strip above ${w}x${h} at ($x,$y): $strip"
-    visual+=("$label: its own close, minimize and zoom, one set (left in macOS order when the app follows the GTK layout): $work/$label-top.png")
+    visual+=("$label: its own close, minimize and zoom, one set (close, minimize, zoom from the left when the app follows the GTK layout): $work/$label-top.png")
   else
     [[ $tags != *grassfield-client-chrome* ]]
     check "$label: not tagged" $? "class $(client "$cls" .class), tags '$tags'"

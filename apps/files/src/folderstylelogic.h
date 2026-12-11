@@ -7,7 +7,7 @@
 #include <QString>
 #include <QUrl>
 
-// A folder's own look in Grassfield Files and on the desktop ("Customize Folder…", macOS 26): a colour and an optional
+// A folder's own look in Grassfield Files and on the desktop ("Customize Folder…"): a colour and an optional
 // symbol or emoji drawn on the folder icon. Pure logic (Qt Core only, unit tested in tests/unit/files/tst_folderstyle.cpp).
 //
 // Storage: the extended attribute user.grassfield.folder, a small UTF-8 JSON object: {"v":1,"color":"#ff9500","glyph":"🎵"}.

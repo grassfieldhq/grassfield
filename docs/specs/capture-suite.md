@@ -8,7 +8,7 @@ does not change it. It adds the next layers on top.
 Naming (CLAUDE.md, master-prompt §5.5):
 - The UI never shows "CleanShot", "Quick Access Overlay", "Markup", "Live Text" or any Apple name.
 - UI names are generic and follow macOS 27 wording where that wording is a plain word:
-  - the floating thumbnail is "thumbnail" (Options: "Show Floating Thumbnail"),
+  - the floating thumbnail is "thumbnail" (Options: "Show a Thumbnail Afterwards"),
   - the editor is the **Screenshot** app ("Annotate" as an action),
   - "Pin to Screen", "Capture Text", "Capture Scrolling Area", "Recent Captures", "Redact", "Pixelate".
 - Code names: `CaptureThumbnails` (shell), `grassfield-screenshot` (app, `org.grassfield.Screenshot`).
@@ -30,11 +30,11 @@ review was used. Items marked UNCONFIRMED were not found in these sources.
 
 | Part | Where | What it does |
 |---|---|---|
-| Capture helper | `packaging/bin/grassfield-capture` (1246 lines, Python stdlib, `-I`) | The only process that takes pixels or records. Its usage is at :15-:42 and :1218.<br>**Screenshot paths:**<br>• `shot()` :855-:928 runs grim: one picture per display for `screen` (:865), or `-g` for a selection or window (:877, :886).<br>• **Without a timer, `shot()` writes no state.** `write_state` runs only at :735 (countdown), :894 (after a countdown) and from :1013 (recording). The shell therefore cannot tell that a picture is about to be taken (ADR-0066 D-1, slice C1).<br>• The crosshair `choose()` :597-:611 is slurp in token colours (:75-:78). It takes the window drawn on top under a click (`on_top` :360, `topmost` :375). A tiny drag snaps to the window or display under it (`snapped` :396).<br>• Files get macOS names, translated (:116-:150). They are written through a hidden file (`reserve` :516) and linked to the first free name, never overwritten (`publish` :531).<br>• Every saved shot is copied to the clipboard, so clipboard history records it (:922-:924, `copy_png` :846).<br>• A notice with "Open in Preview" (`notify` :789) stays up to 120 s (:85). The previous notice is closed before the next picture (`close_previous` :746, `BANNER_GONE_SECONDS` :89).<br>• The shutter sound follows Settings > Sound (`shutter` :257).<br>**Recording paths:**<br>• `record()` :998-:1105 runs gpu-screen-recorder with Omarchy's arguments (:106-:109, `recorder_argv` :961). The microphone is optional; system audio is never recorded (:969-:970).<br>• `stop` :1138 signals the recorder by pidfd, checking its pid, start time and parent.<br>**Shared:**<br>• Timer: `countdown` :730.<br>• Private state file `capture-state.json`: `write_state` :677, documented at :38-:41.<br>• Lock refusal: `session_locked` :440, `lock_requested` :422. A recording polls the lock every 0.5 s (:1075-:1082). |
+| Capture helper | `packaging/bin/grassfield-capture` (1246 lines, Python stdlib, `-I`) | The only process that takes pixels or records. Its usage is at :15-:42 and :1218.<br>**Screenshot paths:**<br>• `shot()` :855-:928 runs grim: one picture per display for `screen` (:865), or `-g` for a selection or window (:877, :886).<br>• **Without a timer, `shot()` writes no state.** `write_state` runs only at :735 (countdown), :894 (after a countdown) and from :1013 (recording). The shell therefore cannot tell that a picture is about to be taken (ADR-0066 D-1, slice C1).<br>• The crosshair `choose()` :597-:611 is slurp in token colours (:75-:78). It takes the window drawn on top under a click (`on_top` :360, `topmost` :375). A tiny drag snaps to the window or display under it (`snapped` :396).<br>• Files get macOS names, translated (:116-:150). They are written through a hidden file (`reserve` :516) and linked to the first free name, never overwritten (`publish` :531).<br>• Every saved shot is copied to the clipboard, so clipboard history records it (:922-:924, `copy_png` :846).<br>• A notice with "Open in Preview" (`notify` :789) stays up to 120 s (:85). The previous notice is closed before the next picture (`close_previous` :746, `BANNER_GONE_SECONDS` :89).<br>• The capture sound (a small bell, ADR-0047 A-1) follows Settings > Sound and never plays in a development session (`capture_sound`); its notice asks for no notification sound (`suppress-sound`).<br>**Recording paths:**<br>• `record()` :998-:1105 runs gpu-screen-recorder with Omarchy's arguments (:106-:109, `recorder_argv` :961). The microphone is optional; system audio is never recorded (:969-:970).<br>• `stop` :1138 signals the recorder by pidfd, checking its pid, start time and parent.<br>**Shared:**<br>• Timer: `countdown` :730.<br>• Private state file `capture-state.json`: `write_state` :677, documented at :38-:41.<br>• Lock refusal: `session_locked` :440, `lock_requested` :422. A recording polls the lock every 0.5 s (:1075-:1082). |
 | Keys | `config/hypr/grassfield/system.lua:10-:22` | • Shift-Super-3 captures the screen.<br>• Shift-Super-4 and Print capture a selection.<br>• The keypad's 3 and 4 do the same (URR-037).<br>• Ctrl-Super-Esc stops a recording. |
 | Toolbar key | `config/hypr/grassfield/bindings.lua:263-:269` | Shift-Super-5, and the keypad's 5, run the shell's `capture toggle`. |
 | Toolbar controller | `shell/capture/Capture.qml` (213 lines) | • Open state, mode and the Options read from settings (:41-:46).<br>• `show()` :74 refuses while locked (:76).<br>• `trigger()` builds the helper's argv (:134-:137) and runs it after the surface has gone (`launch` :161-:167).<br>• IPC target `capture` (:171-:174). |
-| Toolbar surface | `shell/capture/CaptureToolbar.qml` (768 lines) | • Layer `grassfield-capture` (:276), one window per screen.<br>• The bar, as in macOS 27 (:13-:30).<br>• The Selected Portion frame: veil, 8 handles, readout, remembered per display.<br>• The window highlight.<br>• A click on a display picks it. |
+| Toolbar surface | `shell/capture/CaptureToolbar.qml` (768 lines) | • Layer `grassfield-capture` (:276), one window per screen.<br>• The bar, Grassfield's own since the UI audit of 2026-12-09 (5.8): Close, Picture or Video, the four areas, Options, the action (system-dialogs.md SC7).<br>• The Selected Portion frame: veil, 8 handles, readout, remembered per display.<br>• The window highlight.<br>• A click on a display picks it. |
 | Toolbar logic | `shell/capture/CaptureModel.js` (384 lines) | • Five modes (:8-:14), Save to (:19-:22), timers (:23).<br>• `helperArgs` :76-:94.<br>• Frame geometry: `clampFrame`, `resize`, `move`, `drawn`, `readout`, and `lastSelection`, 16 entries at most.<br>• `windowAt`.<br>• The Options menu (`menuModel`, `choice`).<br>Unit test: `tests/unit/tst_capturemodel.qml` (314 lines). |
 | Countdown plate | `shell/capture/CaptureCountdown.qml` (100 lines) | Layer `grassfield-capture-countdown` (:56). It takes no keyboard and lets clicks through. |
 | Helper state in the shell | `shell/services/CaptureState.qml` (125 lines), `shell/services/CaptureFile.js` (115 lines) | • Watches `capture-state.json`.<br>• `run()` :38 launches the helper with `Quickshell.execDetached` inside a uwsm scope (:42). **The helper has no stdin**, so it cannot read a reply from the shell on a pipe.<br>• `stop()` :47; `recorderAvailable` is detected at :101.<br>• `stopNeeded` (CaptureFile.js:17) stops a capture under the lock; `parse` (:47) accepts the known phases only.<br>Unit test: `tests/unit/tst_capturefile.qml`. |
@@ -236,7 +236,7 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   Close | Entire Screen, Selected Window, Selected Portion, Text, Scrolling Area | Record Entire Screen, Record Selected
   Portion | Options | Capture.
 - **Options** gains Show Floating Thumbnail, Remember Last Selection, Freeze Screen, Hide Desktop Icons and Show Last
-  Thumbnail. In a recording mode it also gains the microphone list, Record System Audio and Quiet (Do Not Disturb before lot 6; cahier R-4.8.5).
+  Thumbnail. In a recording mode it also gains the microphone list, Record System Audio and Calm While Recording (Do Not Disturb before lot 6, Quiet before Q-42; `capture.recordCalm`).
 - **Freeze Screen** on: the toolbar's frame and window modes, and Shift-Super-4, work on the frozen frames with the loupe.
   Slurp stays the fallback without a shell.
 
@@ -263,10 +263,14 @@ Accessibility: each card has an accessible name ("Screenshot, 1145 × 630"), and
 Reduce Motion: the card fades instead of sliding in.
 
 ### 3.3 The Screenshot app
-**Editor window**
+
+The app is named **Capture** in English and French (owner decision Q-25); its Spotlight tool is shown as **Halo** (the internal id
+`spotlight` and the annotation format are unchanged).
+
+**Editor window** (first height: the token's (`screenshot.windowHeight`), made smaller to fit the screen's free area, that is the screen's height less `placement.reservedHeight` (the menu bar, the Dock's default room and the title-bar margin that `config/hypr/grassfield/placement.lua`'s `fit` keeps; 638 at 1366 x 768), never under its minimum, set once at creation (`WindowActions.initialExtent`; UI audit 2026-12-09 § 10.2, R-8.5))
 - A unified toolbar:
   - left: the tool group (Select, Arrow, Line, Rectangle, Ellipse, Pen, Highlighter, Text, Counter, Redact, Pixelate, Blur,
-    Spotlight, Crop, Eyedropper);
+    Halo, Crop, Eyedropper);
   - centre: style (colour swatches from tokens, width, fill, text style);
   - right: Undo, Redo, Background, Copy Text, then Copy and the primary button Done.
 - An inspector sidebar for the Background tool.
@@ -334,13 +338,13 @@ Reduce Motion: the card fades instead of sliding in.
     the block means. **The seed is drawn from the system's random source (getrandom) when the layer is made** and kept in the layer, so the offset and
     noise differ between layers and captures and cannot be predicted from the picture, while the screen, the file and a re-edit agree. A pixelate
     whose seed does not read hides with seed 0. **Blur** (`radius`, the Gaussian's sigma): three box passes reading the picture around the area. Blur is
-    **for looks and does not hide text**: its tooltip and the style bar say so, and it is no part of the safe pair (Redact, Pixelate). **Spotlight** (`dim`): a dark veil over everything but the area; it hides nothing.
+    **for looks and does not hide text**: its tooltip and the style bar say so, and it is no part of the safe pair (Redact, Pixelate). **Halo** (id `spotlight`, `dim`): a dark veil over everything but the area; it hides nothing.
   - **The file.** A Done that hides pixels (a Redact, Pixelate or Blur layer) writes the picture in the original's format (opaque stays opaque, so there is no alpha
     channel to hold hidden values) and keeps no text chunk of the original but `Grassfield-Scale`. The layers file holds boxes, colours,
     blocks and seeds, never pixels.
   - **The copies of the unredacted picture.** (1) The clipboard: the capture helper's automatic copy is `--sensitive` (not in clipboard history). After a Done that
     hid pixels the app ALWAYS replaces it (owner decision, "toujours remplacer": no check of what the clipboard holds, so a later copy of the user's is replaced too and no stale export can stay). The copy is `wl-copy --type image/png --sensitive` with the saved file's own bytes on its stdin, blocking for two seconds at most (no event loop, so a close request cannot cut it); if that fails or times out it runs
-    `wl-copy --clear`, keeps the window open with the error, and the next Done tries again. A Done that hides nothing, and a Done with no change, leave the clipboard alone.
+    `wl-copy --clear`, keeps the window open with the error (a written sentence for the kind of failure, the backend's own English reason in the journal only: UI audit 2026-12-09, section 10.6), and the next Done tries again. A Done that hides nothing, and a Done with no change, leave the clipboard alone.
     (2) The saved file is the redacted export. (3) **The history keeps the picture as captured** (private 0600 file in a 0700 folder, for Revert and re-editing, ADR-0066 D-9);
     the layers are editable, so a redaction can be moved off its secret there: Redact hides the area **in the saved picture**, and the history original stays until B14's Clear History. B14 adds the history's retention and Clear History; until then the original stays until the entry is removed.
     The floating thumbnail copies the file's current bytes (`capture-thumb.sh`), which are the redacted ones after a Done.
@@ -400,7 +404,7 @@ gitleaks.
 | A5 | Freeze surface: the frozen frames shown at device pixels, the choice sent through `choose`. | C4, A1 | Unit: logical-to-device mapping at 1.25; the `choose` argv; Esc sends `--cancel`. L1: frozen surface screenshot. |
 | A6 | Loupe ×8 with pixel grid and readout. | A5 | Unit: loupe geometry and clamping at edges. L1: loupe screenshot. |
 | A7 | Toolbar mode Capture Scrolling Area, landing with its helper, and the scroll plate: frame, live strip, Done (`choose --done`), Cancel. | C5, C6 | Unit `tst_capturemodel.qml` for the mode and `helperArgs`; plate model; L1: plate with a fake helper writing strips. |
-| A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Quiet (Do Not Disturb before lot 6) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
+| A8 | Options batch: Remember Last Selection switch, Capture Previous Area, Hide Desktop Icons, Calm (Do Not Disturb before lot 6, Quiet before Q-42) while recording, 3 s timer, Show Floating Thumbnail. **Built** in the shell (`capture.rememberSelection` is the one new key). The helper's `--timer` list still stops at 10 (lane C: add `3` to `TIMERS`, usage text and its L0 test). | C8 | Unit: `menuModel` rows and checks per mode, `choice` mapping; DND restored after a recording; desktop icons hidden while the phase is not idle. |
 | A9 | Recording card: first frame (from B20), duration, Play, Trim and Save as GIF buttons. | A3, B20 | Unit: card model for a recording result; L1 screenshot. |
 | A10 | Show Last Thumbnail from the history. | A2, B14 | Unit: reads the newest index entry; a missing file shows nothing. |
 | A11 | `CaptureClicks.qml`: ripples from the plugin capability, only while recording. | D1 | Unit: ripple model; hidden without the capability. L1 nested with the plugin. |

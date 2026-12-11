@@ -8,7 +8,7 @@
 #include <QStringList>
 #include <QVariantMap>
 
-// Which udisks2 filesystems the sidebar's Locations lists, and what they are called (macOS: every volume the user can open,
+// Which udisks2 filesystems the sidebar's Locations lists, and what they are called (every volume the user can open,
 // internal disks included; a volume is named by its label, else by its size, "500 GB Volume"). Pure rules over the tree
 // udisks2's ObjectManager returns (GetManagedObjects), so a fake tree tests them; PlacesModel reads the real one.
 // Solid (which lists removable media and mounted volumes) leaves out the other internal drives' filesystems; this adds them.
@@ -31,7 +31,7 @@ struct Volume {
     }
 };
 
-// A size the way macOS writes it: decimal units, "500 GB", "1.5 TB", "256 MB".
+// A size in decimal units: "500 GB", "1.5 TB", "256 MB".
 QString sizeText(quint64 bytes);
 // The label, else "<size> Volume" ("Volume" when the size is unknown).
 QString volumeName(const QString &label, quint64 size);

@@ -23,7 +23,7 @@ ListView {
     // The first and the last Tab stop after the list (Edit Widgets, the close circle).
     required property Item editTarget
     required property Item closeTarget
-    // The head's Tab stops before the list (ADR-0039 step 7; CenterLogic.headStep): Calm's switch (Quiet) and, while it shows,
+    // The head's Tab stops before the list (ADR-0039 step 7; CenterLogic.headStep): Calm's switch and, while it shows,
     // Clear All. Tab from the close circle reaches the first, Shift+Tab from the first card the last that can act. Null: the
     // order is the list's and the footer's alone.
     property Item headTarget: null
@@ -92,6 +92,8 @@ ListView {
         Behavior on opacity {
             NumberAnimation {
                 duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -184,13 +186,22 @@ ListView {
                 property: "opacity"
                 to: 0
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
     }
+    // The Feed's state, in the shared form (StateMessage, UI audit 2026-12-09, section 10.6): "No notifications" in sentence case at
+    // body size, or, when another program holds the notification name (Notifications.serverState "external": banners and history
+    // are off), that apps' notifications do not reach the Feed. The Feed has no panel behind its cards, so the message sits on a
+    // plate of the cards' own Mist: on the bare wallpaper it could not be read.
     header: Item {
+        readonly property bool degraded: Notifications.serverState === "external"
+        readonly property bool shown: Notifications.count === 0 || degraded
+
         width: list.width
-        height: Notifications.count === 0 ? emptyText.implicitHeight + 2 * Tokens.spacingLg + Tokens.notificationBannerGap : 0
-        visible: Notifications.count === 0
+        height: shown ? emptyState.implicitHeight + Tokens.notificationBannerGap : 0
+        visible: shown
 
         Material {
             id: emptySurface
@@ -203,16 +214,15 @@ ListView {
             Component.onCompleted: list.host.addSurface(emptySurface, true, Tokens.radiusBanner, null)
         }
 
-        Text {
-            id: emptyText
-            textFormat: Text.PlainText
-            x: list.panel.gutter + (parent.width - list.panel.gutter - width) / 2
-            y: Tokens.spacingLg
-            text: qsTr("No Notifications")
+        StateMessage {
+            id: emptyState
+            objectName: "feedState"
+            x: emptySurface.x
+            width: emptySurface.width
+            height: emptySurface.height
             color: Appearance.colors.textSecondary
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyTitleSize
-            font.weight: Tokens.typographyMenuWeight
+            text: parent.degraded ? qsTr("Notifications from apps are not reaching the Feed.") : qsTr("No notifications")
+            detail: parent.degraded ? qsTr("Another program is showing them instead.") : ""
         }
     }
 
@@ -585,8 +595,8 @@ ListView {
             return;
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
-        // The head's stops (Quiet, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "quiet" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
+        // The head's stops (Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
+        const stepTo = to => to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
                                                                                      : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
         const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady);
         const r = list.regionOf(f);
@@ -605,7 +615,7 @@ ListView {
         } else if (f === list.closeTarget && forward) {
             dest = stepTo(head("close"));
         } else if (f === list.headTarget || f === list.clearTarget) {
-            dest = stepTo(head(f === list.headTarget ? "quiet" : "clear"));
+            dest = stepTo(head(f === list.headTarget ? "calm" : "clear"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {
@@ -690,7 +700,7 @@ ListView {
         }
 
         // Clears this card, or (group) the entries of its app group that exist now. The model changes at once
-        // (history, "No Notifications", persistence); this delegate only animates out. Where the focus goes is
+        // (history, "No notifications", persistence); this delegate only animates out. Where the focus goes is
         // the resolver's (it was on this card or its group: it moves on; accessibility paths with the focus
         // elsewhere (`refocus`) move it to the card that follows; a focus on another card stays).
         function clearCard(group: bool, refocus: bool): void {
@@ -762,6 +772,8 @@ ListView {
                 from: 0
                 to: 1
                 duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
             }
         }
 
@@ -864,6 +876,8 @@ ListView {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.motionFast)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -902,15 +916,18 @@ ListView {
                     visible: closeFocus.active
                 }
 
-                Icon {
+                CloseGlyph {
+
                     anchors.centerIn: parent
-                    size: parent.width - Tokens.notificationCloseGlyphInset
-                    name: "close-glyph"
+
                 }
 
                 MouseArea {
                     id: cardCloseArea
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    // The click target reaches density.minHit around the symbol (R-5.4.3).
+                    width: Math.max(parent.width, Tokens.densityMinHit)
+                    height: Math.max(parent.height, Tokens.densityMinHit)
                     enabled: parent.opacity > 0
                     cursorShape: Qt.ArrowCursor
                     onClicked: item.clearCard(false, false)
@@ -1039,6 +1056,8 @@ ListView {
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
                                         }
                                     }
                                 }

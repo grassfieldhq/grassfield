@@ -188,6 +188,10 @@ build() {
   # The 36 Grassfield GTK themes (ADR-0035 D-8, owner decision Q7, decision 2b-2), generated from the tokens.
   rm -rf "$srcdir/gtk-themes"
   python3 -I "$(_root)/ui/tools/gen-gtk-themes.py" "$srcdir/gtk-themes"
+  # The 36 Grassfield KDE colour schemes (ADR-0054 amendment of 2026-12-10), generated from the tokens: the Qt platform-theme
+  # plugin names the one of the current appearance, accent and contrast for KDE apps (KDE_COLOR_SCHEME_PATH).
+  rm -rf "$srcdir/kde-colors"
+  python3 -I "$(_root)/ui/tools/gen-kde-colors.py" "$srcdir/kde-colors"
   cmake -S "$(_root)/apps/files" -B "$srcdir/files-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/files-build"
@@ -234,7 +238,7 @@ build() {
   # file missing) and when a listed logo, a dangling link or a forbidden word remains.
   python3 -I "$(_root)/packaging/arch/icons-compose.py" --mactahoe "$srcdir/mactahoe-icon-theme" --pebble "$srcdir/pebble-icon-theme" \
     --branding "$(_root)/branding/icons/theme" --list "$(_root)/packaging/arch/icons-apple-logos.txt" --out "$srcdir/grassfield-icons"
-  # Login and boot themes (ADR-0042): the Plymouth theme's images rendered from SVG (rsvg-convert); the SDDM theme is QML only.
+  # The boot theme (ADR-0042): the Plymouth theme's images rendered from SVG (rsvg-convert) and from the tokens.
   "$(_root)/packaging/plymouth/build.sh" --out "$srcdir/plymouth-grassfield"
   # Software Update (ADR-0033): the [grassfield] section templates, this build's repository values and its pinned key,
   # checked (the key file must be the pinned fingerprint, public only) and generated from packaging/pacman/repository.conf.
@@ -255,7 +259,7 @@ package_grassfield-desktop() {
   # python, librsvg (rsvg-convert) and hyprcursor (hyprcursor-util) are RUNTIME dependencies (owner decision 2026-10-19):
   # the shell runs /usr/share/grassfield/cursors/build.sh to regenerate the cursor theme for the pointer colours
   # (Settings > Accessibility > Pointer, ADR-0014) into $XDG_DATA_HOME/icons/grassfield-cursors-custom.
-  # inotify-tools (inotifywait): the applications directories are watched by shell/launchpad/watch-applications.sh; without it the
+  # inotify-tools (inotifywait): the applications directories are watched by shell/apps/watch-applications.sh; without it the
   # Launchpad falls back to slow polling or to the shell's own signals. Search's script folders are watched by
   # shell/search/watch-scripts.sh (ADR-0067 D-3); without it a script added or removed shows only when Search opens. Declared
   # (it was documented here and never in the list: the CI image, which installs this list, had no inotifywait, and the headless
@@ -315,13 +319,12 @@ package_grassfield-desktop() {
     'kimageformats: HEIF, AVIF and JPEG XL pictures as wallpapers (the helper reads what Qt can read)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
-  # Login screen entry and a login-path check after install and upgrade (GF-015); the SDDM drop-in is a config file (an
-  # administrator's edit is kept across upgrades: pacman writes .pacnew). No browser policy file is installed (see the browsers'
-  # stand-in below): 1.0.0-rc7 installed etc/{chromium,opt/chrome}/policies/managed/zz-grassfield-gtk.json, and the upgrade
-  # removes them with the package's own file list (pacman deletes an unmodified backup= file the new package no longer holds,
-  # and keeps an edited one as .pacsave).
+  # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in
+  # etc/sddm.conf.d/grassfield.conf went with SDDM (owner decision Q-30, ADR-0071 A-13), and 1.0.0-rc7's browser policy files
+  # etc/{chromium,opt/chrome}/policies/managed/zz-grassfield-gtk.json before it. The upgrade removes them with the package's
+  # own file list (pacman deletes an unmodified backup= file the new package no longer holds, and keeps an edited one as
+  # .pacsave).
   install=grassfield-desktop.install
-  backup=(etc/sddm.conf.d/grassfield.conf)
   local root
   root=$(_root)
 
@@ -417,20 +420,20 @@ package_grassfield-desktop() {
   # only (config/hypr/session.lua).
   install -d "$pkgdir/usr/lib/grassfield/session-bin"
   find "$root/packaging/session-bin" -maxdepth 1 -type f -exec install -m755 -t "$pkgdir/usr/lib/grassfield/session-bin/" {} +
-  install -Dm644 "$root/packaging/sddm/grassfield.conf" "$pkgdir/etc/sddm.conf.d/grassfield.conf"
   # Browsers' traffic lights (owner reports on 1.0.0-rc6 and rc7; packaging/session-bin/chromium has the reasons): a stand-in
   # for `chromium` and `google-chrome-stable` that comes first in PATH in the Grassfield session only, with a desktop entry
   # for Google Chrome that names it. Nothing is installed in /etc (R7-OMA-01: the Omarchy session keeps its browsers as shipped).
   ln -s chromium "$pkgdir/usr/lib/grassfield/session-bin/google-chrome-stable"
   install -Dm644 "$root/packaging/xdg/applications/google-chrome.desktop" \
     "$pkgdir/usr/share/grassfield/xdg/applications/google-chrome.desktop"
-  install -Dm644 "$root/packaging/sddm/grassfield-login.desktop" "$pkgdir/usr/share/grassfield/sddm/wayland-sessions/grassfield-login.desktop"
-  # ADR-0071 (R12: root at boot, the login screen): Grassfield's login screen on greetd (Omarchy 4.6 and later; SDDM stays for
-  # 4.5 above). The drop-in makes greetd start through grassfield-greetd-start, which derives greetd's configuration from
-  # Omarchy's /etc/greetd/config.toml at each start (never edits it) and falls back to it; the greeter (Hyprland + Quickshell,
-  # run by greetd as the greeter user) starts only login-session, which runs grassfield-login. Nothing here is in /etc, so no
-  # backup= entry: an administrator overrides the drop-in with a file of the same name in /etc/systemd/system/greetd.service.d,
-  # and removing the package restores Omarchy's login exactly. No greetd dependency: an SDDM system never reads these files.
+  # ADR-0071 (R12: root at boot, the login screen): Grassfield's login screen on greetd (Omarchy 4.6 and later), its only login
+  # path since SDDM was dropped (owner decision Q-30, ADR-0071 A-13). The drop-in makes greetd start through
+  # grassfield-greetd-start, which derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start (never
+  # edits it) and falls back to it; the greeter (Hyprland + Quickshell, run by greetd as the greeter user) starts only
+  # login-session, which runs grassfield-login. Nothing here is in /etc, so no backup= entry: an administrator overrides the
+  # drop-in with a file of the same name in /etc/systemd/system/greetd.service.d, and removing the package restores Omarchy's
+  # login exactly. No greetd dependency: Omarchy 4.6 installs and enables it, and the install script refuses a machine whose
+  # login manager is not greetd yet.
   install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
     "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session"
@@ -497,6 +500,10 @@ package_grassfield-desktop() {
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"
+  # The KDE colour schemes: /usr/share/grassfield/color-schemes, outside KDE's own color-schemes directory (no scheme list of
+  # another session offers them); read only by the Qt platform-theme plugin, in the Grassfield session.
+  install -dm755 "$pkgdir/usr/share/grassfield/color-schemes"
+  install -m644 "$srcdir"/kde-colors/*.colors "$pkgdir/usr/share/grassfield/color-schemes/"
   # Grassfield Files (M4, KIO).
   DESTDIR="$pkgdir" cmake --install "$srcdir/files-build"
   # Grassfield Preview and Glance (M4; QtPdf comes from qt6-webengine).
@@ -510,18 +517,23 @@ package_grassfield-desktop() {
   # The Dock's Apps tile: Grassfield's own drawing (ADR-0040 IQ-B5 C), found through any icon theme's hicolor fallback.
   install -Dm644 "$root/branding/icons/apps/org.grassfield.Apps.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/org.grassfield.Apps.svg"
 
-  # grassfield-cursors: /usr/share/icons/grassfield-cursors/{index.theme,manifest.hl,hyprcursors,cursors}
+  # grassfield-cursors: /usr/share/icons/grassfield-cursors/{index.theme,manifest.hl,hyprcursors,cursors}, and its still twin
+  # grassfield-cursors-still for Reduce Motion (the busy pair as one frame; the shell switches to it, ADR-0014 amendment 2026-12-10).
   install -d "$pkgdir/usr/share/icons"
   cp -a --no-preserve=ownership "$srcdir/icons/grassfield-cursors" "$pkgdir/usr/share/icons/grassfield-cursors"
+  cp -a --no-preserve=ownership "$srcdir/icons/grassfield-cursors-still" "$pkgdir/usr/share/icons/grassfield-cursors-still"
   install -Dm644 "$root/branding/cursors/build.sh" "$pkgdir/usr/share/grassfield/cursors/build.sh"
+  install -Dm644 "$root/branding/cursors/tokens.sh" "$pkgdir/usr/share/grassfield/cursors/tokens.sh"
   install -Dm644 "$root/branding/cursors/xcursor-pack.py" "$pkgdir/usr/share/grassfield/cursors/xcursor-pack.py"
   install -Dm644 "$root/branding/cursors/cursors.tsv" "$pkgdir/usr/share/grassfield/cursors/cursors.tsv"
   install -d "$pkgdir/usr/share/grassfield/cursors/src"
   install -m644 "$root"/branding/cursors/src/*.svg.in "$pkgdir/usr/share/grassfield/cursors/src/"
   chmod 755 "$pkgdir/usr/share/grassfield/cursors/build.sh"
 
-  # The grassfield sound theme (ADR-0047 B-2): Grassfield's own sounds (branding/sounds, generated and committed) under the
-  # freedesktop Sound Theme Specification; bell.wav is the default alert for libcanberra users (the shell plays the chosen one).
+  # The grassfield sound theme (ADR-0047 B-2, A-1): Grassfield's own sounds (branding/sounds, generated and committed) under the
+  # freedesktop Sound Theme Specification, inheriting no other theme (no foreign sound joins the family). bell.wav is the default
+  # alert, the error bell of libcanberra and GSound applications; the shell links bell.wav in the person's data directory to the
+  # alert they chose (SoundEffects.bellLink), which those applications find first.
   install -Dm644 "$root/branding/sounds/grassfield/index.theme" "$pkgdir/usr/share/sounds/grassfield/index.theme"
   install -d "$pkgdir/usr/share/sounds/grassfield/stereo"
   install -m644 "$root"/branding/sounds/grassfield/stereo/*.wav "$pkgdir/usr/share/sounds/grassfield/stereo/"
@@ -698,16 +710,18 @@ package_grassfield-wallpapers() {
 }
 
 package_grassfield-login-themes() {
-  pkgdesc="Grassfield login and boot themes: an SDDM theme in the lock screen's layout and a Plymouth theme with the mark (ADR-0042; activated only by the owner's commands)"
+  # The package keeps its name (the install script, the uninstall list and installed systems know it); since SDDM was dropped
+  # (owner decision Q-30, ADR-0071 A-13) it holds the boot theme only: the login screen is greetd's, in grassfield-desktop. The
+  # upgrade removes the former SDDM theme with the package's file list.
+  pkgdesc="Grassfield boot theme: a Plymouth theme with the mark (ADR-0042; activated only by the install script or the owner's commands)"
   arch=(any)
-  # The SDDM theme's QML is source code (MIT, as the repository); the Plymouth images drawn in build.sh: CC-BY-SA-4.0; the
-  # mark in the Plymouth theme is the owner's (all rights reserved).
+  # The Plymouth theme's description file is the repository's (MIT); its images drawn in build.sh: CC-BY-SA-4.0; the mark in the
+  # Plymouth theme is the owner's (all rights reserved).
   license=(MIT CC-BY-SA-4.0 LicenseRef-Grassfield-logo-all-rights-reserved)
   depends=("grassfield-desktop=$pkgver-$pkgrel")
-  optdepends=('sddm: the login theme (sddm-greeter-qt6)' 'plymouth: the boot theme')
-  # Nothing is activated here: no SDDM drop-in, no Plymouth default, no initramfs change (docs/owner-setup/login-boot-themes.md).
-  local sddm="$pkgdir/usr/share/sddm/themes/grassfield" ply="$pkgdir/usr/share/plymouth/themes/grassfield"
-  install -Dm644 -t "$sddm" "$(_root)"/packaging/sddm/theme/{Main.qml,Strings.js,metadata.desktop,theme.conf}
+  optdepends=('plymouth: the boot theme')
+  # Nothing is activated here: no Plymouth default, no initramfs change (docs/owner-setup/login-boot-themes.md).
+  local ply="$pkgdir/usr/share/plymouth/themes/grassfield"
   install -d "$ply"
   install -m644 "$srcdir"/plymouth-grassfield/*.png "$srcdir/plymouth-grassfield/grassfield.plymouth" "$ply/"
   install -Dm644 "$(_root)/LICENSE" "$pkgdir/usr/share/licenses/grassfield-login-themes/LICENSE"

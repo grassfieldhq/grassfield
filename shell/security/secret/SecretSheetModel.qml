@@ -15,21 +15,26 @@ import "Prompter.js" as Prompter
 // that program, in the secondary style, and for the programs that ask for others (the vault, GnuPG, SSH: `onBehalf`) as
 // another program's unverified text (spec SC3b). Its button labels are never shown (decision 9-16).
 //
-// A NetworkManager request (kind "nm", step 9c) is the macOS Wi-Fi alert: its title is Grassfield's sentence with the
-// network's SSID as a quoted field ("The Wi-Fi network “%1” requires a WPA2 password."), under it who asked (NetworkManager),
-// then the name field (enterprise), the password field, Show password, Cancel and Join. It has no caller text.
+// Who asked is said in a plain sentence under the title ("Asked by this computer’s network service."); the program the bridge
+// resolved (NetworkManager, KIO, gnome-keyring) is an identifier, shown under the sheet's Details (`requesterDetails`; the UI
+// audit of 2026-12-09, section 10.5). The sentence stays Grassfield's own for each role the bridge resolved, so an app that
+// calls itself "Vault" never gets the Vault's line.
 //
-// A KIO request (kind "kio", step 9e) is the macOS server sheet: its title is Grassfield's sentence with the server as a quoted
-// field ("Enter your name and password for the server “%1”."), a host name only (never free text, decision 9-42); under it
-// who asked, from the bridge's requester (KIO's worker, an app, an unidentified program and its executable); the realm, the
+// A NetworkManager request (kind "nm", step 9c): its title is Grassfield's sentence with the network's SSID as a quoted field
+// ("The Wi-Fi network “%1” requires a WPA2 password."), under it who asked (the network service), then the name field
+// (enterprise), the password field, Show password, Cancel and Join. It has no caller text.
+//
+// A KIO request (kind "kio", step 9e): its title is Grassfield's sentence with the server as a quoted field ("Enter your name
+// and password for the server “%1”."), a host name only (never free text, decision 9-42); under it who asked, from the
+// bridge's requester (KIO's worker, an app, an unidentified program and its executable); the realm, the
 // server's own words, framed as unverified text; the name field (editable, shown only, or absent), the password field,
 // Remember this password (Grassfield's label) and, when the keyring that would keep it has no password, a line saying so
 // (decision 9-45); Cancel and Connect. A retry after a failed login says so in Grassfield's words (the worker's message is
 // never sent to the shell, decision 9-40).
 //
-// A BlueZ pairing step (kind "bluetooth", step 10) is macOS's "Connection Request from “Name”": the device's glyph, the title
+// A BlueZ pairing step (kind "bluetooth", step 10): the device's glyph, the title "The Bluetooth device “Name” asks to connect"
 // with the device's name as a quoted field (a remote device chooses its own name: never more than that field), its address
-// under it, then Grassfield's sentence for the step: a field for a PIN or a passkey (Cancel / Connect), the code to compare
+// under it (what tells two devices of one name apart), then Grassfield's sentence for the step: a field for a PIN or a passkey (Cancel / Connect), the code to compare
 // (Cancel / Connect), the code to type on the device and how many digits were typed there (Cancel only), an incoming pairing
 // or service to allow (Decline / Connect, the service named by its profile). No caller text.
 QtObject {
@@ -67,11 +72,18 @@ QtObject {
     // role's glyph.
     readonly property string appIcon: role === "app" && request ? NotificationPrefs.safeIconName(request.requester.icon) : ""
     readonly property string glyph: role === "app" ? "apps" : role === "unidentified" ? "exclamationmark-triangle" : role === "network" ? "wifi-3" : role === "disk" ? "drive" : role === "kio" ? "globe" : role === "bluetooth" ? deviceGlyphOf(request.device.icon) : "key"
-    // Who asked, under a NetworkManager request's title (the program the bridge checked the call came from), a KIO request's
-    // (the bridge's requester) and the vault's: "Vault" is Grassfield's word, so the program the bridge resolved
-    // (/usr/bin/gnome-keyring-daemon) is named under it, the name its own text uses below and the one an app called "Vault"
-    // cannot carry; "" otherwise.
-    readonly property string requesterDetail: network ? qsTr("Requested by NetworkManager") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Bluetooth device %1").arg(deviceAddress) : role === "keyring" ? qsTr("Requested by gnome-keyring") : ""
+    // Who asked, in a plain sentence under a NetworkManager request's title (the program the bridge checked the call came from),
+    // a KIO request's (the bridge's requester) and the vault's: "Vault" is Grassfield's word, so the vault's sheet says it is
+    // the session's own password store, a line an app never gets (an app's name is always quoted as "the app “…”", so even an
+    // app named after that sentence cannot write the vault's line); a pairing step's device address; "" otherwise.
+    readonly property string requesterDetail: network ? qsTr("Asked by this computer’s network service.") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Device address: %1").arg(deviceAddress) : role === "keyring" ? qsTr("Asked by your Vault, the password store of this session.") : ""
+    // The program behind that sentence, an identifier for the sheet's Details ({key, label, value}): NetworkManager, KIO's worker,
+    // gnome-keyring (the program the bridge resolved, /usr/bin/gnome-keyring-daemon: the name the vault's own text uses below);
+    // none for an app, an unidentified program (its path is in the sheet itself) or a device.
+    readonly property var requesterDetails: {
+        const program = network ? "NetworkManager" : server && role === "kio" ? "KIO" : role === "keyring" ? "gnome-keyring" : "";
+        return program === "" ? [] : [{key: "program", label: qsTr("Program"), value: program}];
+    }
 
     // A KIO request's server (a host name and its port: a field of the title's sentence), its login: the name field's mode
     // ("edit", "fixed": shown only, "none": no name field), Remember this password ("none": not offered), the keyring's
@@ -106,7 +118,7 @@ QtObject {
     readonly property string serviceUuid: pairingMode === "authorize-service" && request.pairing.service === "other" ? request.pairing.uuid : ""
 
     // The sheet's own title, Grassfield's words: who asks, and for what.
-    readonly property string title: server ? serverTitleOf(nameMode, serverName) : network ? networkTitleOf(networkSecurity, networkSsid) : pairing ? qsTr("Connection Request from “%1”").arg(deviceName) : titleOf(role, requesterName, kind, passwordNew)
+    readonly property string title: server ? serverTitleOf(nameMode, serverName) : network ? networkTitleOf(networkSecurity, networkSsid) : pairing ? qsTr("The Bluetooth device “%1” asks to connect").arg(deviceName) : titleOf(role, requesterName, kind, passwordNew)
     // The line that introduces the caller's text (spec SC3b): whose text it is.
     readonly property string callerIntro: server ? qsTr("The server describes this login as follows. It is not verified:") : callerIntroOf(role, requesterName)
     // The caller's own text: its title, message and description (plain lines, capped by the bridge and again here); for a
@@ -301,7 +313,7 @@ QtObject {
         return asksCode && canSubmit && Prompter.pairingLengthOk(pairingMode, codeLength);
     }
 
-    // The server sheet's sentence (macOS's): the server is a field inside Grassfield's words.
+    // The server sheet's sentence: the server is a field inside Grassfield's words.
     function serverTitleOf(mode: string, name: string): string {
         if (mode === "none")
             return qsTr("Enter your password for the server “%1”.").arg(name);
@@ -309,13 +321,15 @@ QtObject {
     }
 
     // Who asked a KIO request, in Grassfield's words from the bridge's requester: KIO's worker asks for an app (and any
-    // program can make it ask), an app names itself, anything else is an unidentified program (its path under it).
+    // program can make it ask; "KIO" under Details), an app names itself (inside quotes after "the app", so its name, which it
+    // chooses, can never read as one of Grassfield's own requester lines), anything else is an unidentified program (its path
+    // under it).
     function serverRequesterOf(role: string, name: string): string {
         if (role === "kio")
-            return qsTr("Requested by KIO for an app");
+            return qsTr("Asked by the file service for an app.");
         if (role === "unidentified")
-            return qsTr("Requested by an unidentified program");
-        return qsTr("Requested by %1").arg(name);
+            return qsTr("Asked by an unidentified program.");
+        return qsTr("Asked by the app “%1”.").arg(name);
     }
 
     // Connect may be pressed: a password (read as a length, never as text) and, when the sheet asks for one, a name.
@@ -323,7 +337,7 @@ QtObject {
         return server && canSubmit && passwordLength > 0 && (nameMode !== "edit" || nameLength > 0);
     }
 
-    // The Wi-Fi alert's sentence (macOS's): the SSID is a field inside Grassfield's words, never the title itself.
+    // The Wi-Fi alert's sentence: the SSID is a field inside Grassfield's words, never the title itself.
     function networkTitleOf(security: string, ssid: string): string {
         if (security === "wpa3")
             return qsTr("The Wi-Fi network “%1” requires a WPA3 password.").arg(ssid);

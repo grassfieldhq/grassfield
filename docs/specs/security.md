@@ -7,9 +7,13 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
   the bottom center, a rounded password field with a return arrow; wrong password → the field shakes.
   "Cancel"/"Switch user" are not shown for a single user.
   Grassfield's look since ADR-0068 lot 6 (Highland Mist, the clock in Fraunces): "The lock screen's look" below.
-- Authorization dialog: a compact sheet raised above the centre (`panel.dialogRaise`, fading in; its width, radius and title
-  stay distinct from the secret sheets, R12 / ADR-0035 9-18) with a lock icon, "<App> wants to make changes.", the
-  user name field prefilled, password field, Cancel / Allow (default) buttons.
+- Authorization dialog: since the UI audit of 2026-12-09 (section 10.5) the one form of every alert (Grassfield.Ui's
+  AlertFrame: `panel.alertWidth`, `radius.alert`, the panel Mist, a little above the middle by `panel.dialogRaise`, the
+  alert's entrance from `motion.alertFrom` in `motion.normal`, a fade under Reduce Motion, its dim on the same entrance).
+  What tells it from the secret sheets is its content (R12 / ADR-0035 9-18, amended): the Grassfield lock in the symbol frame
+  (the action's own icon, when it has one, on its own at the row's end, no badge), the fixed title "Authentication required",
+  the request in plain words, "Enter your password to allow this.", the identity, the password field, Details (the action ID
+  and the program, closed until opened), Cancel / Allow (default) as the alert's capsules.
 
 ## Functional requirements
 1. SEC1 Lock engages via IPC `lock lock`, idle timeout, lid close (`lock lid`, also when logind does not suspend;
@@ -20,7 +24,8 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 5. SEC5 Lock screen shows clock, date, avatar (`~/.face` or AccountsService icon, only as a PNG the shell made from it:
    security-images.md) and name — no notification content, no thumbnails.
 6. SEC6 Polkit agent: exactly one; shows message, action ID and the requesting program as far as polkit tells it
-   (see "Polkit details"); Cancel/Esc cancel; never auto-approve.
+   (see "Polkit details"; the identifiers under the sheet's Details since the UI audit of 2026-12-09); Cancel/Esc cancel;
+   never auto-approve.
 7. SEC7 Idle: dim → lock → displays off on the idle lock screen (DPMS); respects Wayland idle inhibitors.
 8. SEC8 Fingerprint only if `/etc/pam.d/omarchy-lock-fingerprint` exists; offered at a pace that never keeps the reader busy
    for nothing, never while the displays are off ("Fingerprint pacing").
@@ -36,10 +41,10 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 | Gate | Test | Level |
 |---|---|---|
 | L1 | lock in nested, `kill -9` the shell → nested stays locked (screenshot), restart shell → lock re-acquired; soft reload with the marker removed or forged → still locked; a foreign locker taking over and releasing the lock → locked again by Grassfield; a graceful exit while locked (SIGTERM, `qs kill`) → still locked (`graceful-exit`, DT-21); nothing typed reaches a window (`tests/security/reload_locked.sh`, bare, outside the sandbox; `just test-security-nested`) | L1, then L2† |
-| L2 | `tests/security/l2_wrong_password.sh` (nested, real PAM through the opt-in `GRASSFIELD_DEV_ALLOW_PAM=1`, owner decision D-10): 3 random wrong passwords → each "Incorrect password", still locked (Hyprland `LOCK`), field empty, nothing reached the probe window. **Never more than 3 wrong attempts per run, never the right password, Return pressed at most 3 times**; a second run within 15 min is refused (faillock deny=10 shared with sudo) | L1 (owner runs it), then L2† |
+| L2 | `tests/security/l2_wrong_password.sh` (nested, real PAM through the opt-in `GRASSFIELD_DEV_ALLOW_PAM=1`, owner decision D-10): 3 random wrong passwords → each "Incorrect password. Try again." (the session's one sentence for a refused password: the lock, the login screen, the polkit sheet), still locked (Hyprland `LOCK`), field empty, nothing reached the probe window. **Never more than 3 wrong attempts per run, never the right password, Return pressed at most 3 times**; a second run within 15 min is refused (faillock deny=10 shared with sudo) | L1 (owner runs it), then L2† |
 | L3 | lock shown before sleep | L2† owner |
 | L4 | `tests/security/lock_privacy.sh` (nested): notifications with a marker image and a window filled with the marker colour, then lock and try to open every surface over it → no marker pixel in captures of both outputs (positive control before locking); `screenshare`: a Bitwarden-class window is black in a capture (DT-05) | L1 |
-| L5 | owner procedure "L5 polkit (owner, real session)" below: `pkcheck … --allow-user-interaction` (runs nothing as root) → dialog with message, action, icon; Esc/Cancel → exit 3; wrong password → "Incorrect password", no approval | L2† owner (a nested shell cannot register an agent) |
+| L5 | owner procedure "L5 polkit (owner, real session)" below: `pkcheck … --allow-user-interaction` (runs nothing as root) → dialog with message, action, icon; Esc/Cancel → exit 3; wrong password → "Incorrect password. Try again.", no approval | L2† owner (a nested shell cannot register an agent) |
 
 ## Dev gate (GF-AUDIT-001 SEC-03)
 One rule for every dev/test switch of the shell (ADR-0019): `shell/lib/RunMode.js` `dev(GRASSFIELD_DEV, GRASSFIELD_SESSION)`
@@ -210,7 +215,7 @@ does not check its gate.
 | search | addItem, updateItem, removeItem, importFile, importResult | action | the Settings app's Links and Text Replacements panes (command palette E1b; ADR-0067 D-8; their callers land with E2 and E3, until then `tests/security/ipc_inventory.sh` lists them as pending). Any process of the user can call them, as it could write `commands.json` itself; **nothing they accept is executable**. `commands.json` (`$XDG_CONFIG_HOME/grassfield/`) has one writer, `shell/search/CommandStore.qml`, which runs every request through `CommandsFile.js`, the validator the file reader uses (a request is accepted exactly when a file holding it would be). `addItem(json)`/`updateItem(json)`: `{"list", "item"}`, the list one of `links`, `replacements`, `aiCommands` (key bindings, quick keys and favorites are not reachable over IPC), at most 64 KiB, plain JSON (no duplicate key, no integer beyond 2^53), the link allowlist of D-7 (http, https, mailto without attachment fields, local paths, `file:` with an empty or localhost host); `removeItem(id)`: a `link.`, `text.` or `ai.` id; `importFile(path)`: an absolute path, read by `shell/services/read-import.sh` (never a symbolic link in the last part of the path, a FIFO, a directory, a device, a file of another user or a file over 256 KiB; the open is checked against the path; five seconds at most; nothing is run), the content validated as a `commands.json`, only the links, replacements and AI commands whose id is new are added (what is there wins; bindings in the file are ignored); `importResult()`: the outcome of the last import (`{ok, added, skipped, ignored}` or a reason), no content. Every function answers JSON, `{"ok": true}` or `{"ok": false, "reason"}`, and answers `locked` and changes nothing while the session is locked (`SessionState.refuses`: while `SessionState.locked`, confirmed or not), `loading` before the first read, `file-invalid` while the file on disk fails validation (it is never overwritten: the store serves the last good content until the person has it kept aside, `keepAside()`, which renames it to `commands.json.invalid-<time>` and writes the last good content as a new file), `changed-on-disk` when the file was edited outside while a write ran (the write lands over the edit; the store then writes a valid edit back as the file exactly as the person saved it, or keeps an invalid one in `commands.json.invalid-<time>`; the caller asks again), `busy` with `retryAfterMs` past the rate limit (a token bucket, 10 calls at once then 5 a second, and a duty cycle: each call keeps the next away for nine times the main-thread time it took; measured with a loop of calls on a file at the 256 KiB cap, the store's work was 10.5 to 11.3 % of the shell's main thread and the event loop kept 75 of 80 beats, so the claim is about one tenth, not nothing), a lone surrogate in any string or key is refused (`surrogate`), a write that does not end is killed after 10 s (`write-timeout`), an import that finishes reading after the session locked commits nothing (`locked`), and `not-ready` from the early handler of `shell/shell.qml` before the surface exists. The file is written atomically, 0600 in a 0700 directory, through `write-private.sh` |
 | deferred | release, releaseSurface, status | dev | `tests/shell/deferred_early.sh` (ADR-0056 amendments 1 and 2): with `GRASSFIELD_DEFER_HOLD=1` the on-demand surfaces stay unbuilt until `release`; `status` lists what is pending, built (`live`) and wanted |
 | clipboard | status | dev | returns the clipboard history's items: titles and excerpts are what the user copied (ADR-0034); a real session's helper is reached by no IPC function |
-| emoji | toggle | action | SUPER+CTRL+SPACE (Emoji & Symbols, ADR-0045 OC-3; docs/specs/clipboard.md ES-1): opens the panel at the pointer (it asks Hyprland where the pointer is, `hyprctl cursorpos -j`, read only) or closes it; refused while locked through `SessionState.refuses`. It inserts nothing: only a choice in the panel does, into the window that was active when it opened |
+| emoji | toggle | action | SUPER+CTRL+SPACE (Emoji & Characters, ADR-0045 OC-3; docs/specs/clipboard.md ES-1): opens the panel at the pointer (it asks Hyprland where the pointer is, `hyprctl cursorpos -j`, read only) or closes it; refused while locked through `SessionState.refuses`. It inserts nothing: only a choice in the panel does, into the window that was active when it opened |
 | emoji | status | dev | the panel's state, counts and the last insertion's outcome (how many recents, whether a glyph waits: it tells what the user inserted) |
 | anr | report | action | `packaging/session-bin/hyprland-dialog`, the stand-in Hyprland runs as its "not responding" dialog (ADR-0035 D-3). Only marks an app in Force Quit and its Dock menu ("(Not Responding)"); kills nothing, answers `ok` or `refused` (the reason goes to the journal only); refuses another compositor's report, a pid of 1 or below, and a window two processes share |
 | anr | status | dev | returns the marked apps' window titles |
@@ -220,7 +225,7 @@ does not check its gate.
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
-| apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` makes the icons jiggle, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is the badge's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
+| apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
 | overview | toggle, open, close | action | CTRL+UP, screen corner, 3-finger swipe |
 | overview | holdNextRelease, status, dropProbe | dev | `status` lists window titles and app ids; `dropProbe` (tiling step 6e, the follow-up of #78) runs the Overview's own drop of a window on a Desktop (ADR-0036 D72) and answers moved, refused or absent |
 | backdrop | status | dev | returns the wallpaper paths and the luminance grids of the glass backdrop (ADR-0024 G-3 tests) |
@@ -231,8 +236,9 @@ does not check its gate.
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
 | notifications | toggleCenter | action | SUPER+N, screen corner (in process) |
-| notifications | dnd, status | dev | `dnd` would let another process silence notices (security notices too) |
+| notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
+| sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
 | menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE |
 | menubar | close, openKind, keyboardWait, keyboardHolder, statusState, autohide, bridgeState, shown, band | dev | `bridgeState` returns the focused app's menu titles; `shown` the app the bar names and its app-menu count; `band` an output's band state (shown, blurred, the wallpaper luminance range under it, its tint alpha: no content) |
 | widgets | status, addDesktop, clearDesktop | dev | `tests/visual/widgets-blur.sh`; `addDesktop`/`clearDesktop` change the saved placements |
@@ -616,7 +622,7 @@ shell no longer relies on that alone:
   A held request (it arrived, or was open, while locked, or arrived within 1 s after an unlock,
   `AuthDialogModel.heldAfterUnlockMs`, review of d8e654c) appears WITHOUT the keyboard (review of 1d2c856: keys typed right
   after the unlock, the end of the lock password or a Return, landed in its field): it says
-  "This request arrived at <time>, while the screen was locked. Click the sheet to answer it.", its field is empty, and
+  "This request arrived at <time>, while the screen was locked. Click the alert to answer it.", its field is empty, and
   it takes the keyboard only after a click on the sheet that comes at least 500 ms (`AuthDialogModel.heldGuardMs`) after
   it appeared (the click goes on to what it hit: the field, Cancel, Allow). Both delays are timed by Timers in the model
   (`noteUnlock`, `noteShown`; a monotonic clock), never by `Date.now()` (review of 6e24d36: a wall-clock step would stretch
@@ -1295,17 +1301,19 @@ screen): NOT VERIFIED.
 ## Polkit details (SEC-07, D-4)
 Software Update's two actions (ADR-0033 c and "Step 3"), `org.grassfield.packages.set-channel` and
 `org.grassfield.packages.update-system` (Update Now, owner decision SU-M1: an administrator's password every time), are shown
-as polkit gives them: their own message and "Action: <id>"; the sheet reads nothing from them. The update helper's
+as polkit gives them: their own message, and "Action: <id>" under Details; the sheet reads nothing from them. The update helper's
 arguments (an operation id, migration names) say nothing a person needs to decide on.
 Grassfield Store's action (ADR-0037 b.1, SD2, SD17): for `org.grassfield.store.manage-packages` only, the sheet reads polkit's
 message, which polkitd expands with the helper's argument vector as pkexec reports it (`$(command_line)`), by one strict
 pattern (`AuthDialogModel.storeRequestOf`: the policy's English or French message, `/usr/lib/grassfield/grassfield-store-helper`,
 `install` or `remove`, a 32-digit operation id, 1 to 64 package names of ADR-0037 e.5, nothing else). It then says
-"Install xterm, gimp" (or "Remove …") in place of the message, and adds "Program: <the helper's path>" under "Action: <id>";
+"Install xterm, gimp" (or "Remove …") in place of the message, says in its own words who makes the change ("Grassfield Store
+installs them with administrator rights.", or "removes"), and adds "Program: <the helper's path>" under Details, after
+"Action: <id>" (the UI audit of 2026-12-09, section 10.5: identifiers behind Details, plain sentences on the sheet);
 a message that does not match, or the same message for another action, is shown as polkit gives it, one capped line. The
 names come from polkit, never from the program that asked. Every name is shown, none elided (the password is never asked
 for a package the user cannot see): past `storeLines` (8) the message scrolls inside a bounded area (wheel, drag, its scroll
-bar; Tab reaches it, then the arrow keys, Page Up/Down, Home and End), so the action line and the buttons stay in the sheet;
+bar; Tab reaches it, then the arrow keys, Page Up/Down, Home and End), so Details and the buttons stay in the sheet;
 the area takes no focus while AuthAgent keeps the keys. Unit-tested (`tst_authdialogmodel` test_storeRequestInPlainWords:
 15 messages that must not be read, the other action; `tst_authdialog` test_12_storeRequestNamesPackagesAndProgram and
 test_13_storeRequestNamesEveryPackage: 64 names of 128 characters, the helper's most).
@@ -1326,8 +1334,10 @@ Quickshell 0.3.1 `AuthFlow` (`/usr/lib/qt6/qml/Quickshell/Services/Polkit/quicks
 `message`, `iconName`, `actionId`, `cookie`, `identities`, `selectedIdentity`, `isResponseRequired`, `inputPrompt`,
 `responseVisible`, `supplementaryMessage`, `supplementaryIsError`, `isCompleted`, `isSuccessful`, `isCancelled`,
 `failed`, and no subject, process id, command line or `details`. The sheet shows everything that identifies the
-request: the message (polkit's text; for `pkexec` it names the program and its arguments), "Action: <id>", the
-identity, and now the action's `iconName` (from the root-installed `.policy` file) with the lock as a badge, macOS style.
+request: the message (polkit's text; for `pkexec` it names the program and its arguments), "Action: <id>" (under Details,
+closed until opened, reached with Tab; disabled while the agent keeps the keys on its sink, as the field), the identity, and
+the action's `iconName` (from the root-installed `.policy` file), drawn on its own beside the Grassfield lock, never as a
+badge (the UI audit of 2026-12-09, section 10.5).
 That icon describes the action, not the program that asked: polkit does not tell the agent which process requested it
 through this API (`AuthDialogModel.iconName`: plain theme names only, by the one rule notification icons use,
 `NotificationPrefs.safeIconName`, review of 2dfd992; `AuthAgent` shows it through the security process's lookup,
@@ -1486,6 +1496,42 @@ the file after "Remove…". Reported upstream: not yet (owner's call). Omarchy 4
 `/etc/pam.d/polkit-1` they create keeps `pam_faillock`; a file written by 4.0.6's setups keeps the loss until it is fixed as
 above ("Upstream base", 4.5.0 review). The device-first assumptions of the two paragraphs above hold for both.
 
+## Software Update's run in the pane (owner decision Q-40; R12 review required)
+Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U44-U46): progress, failures and the person's
+Cancel, instead of Omarchy's terminal. The privilege path is unchanged: the runner `grassfield-update-run` (the user's),
+`pkexec` and the polkit action `org.grassfield.packages.update-system` (an administrator's password every time), the root
+helper `grassfield-update-helper` in its transient unit, the polkit rule and sudo of SU-M2. No new program runs as root, no
+argument is added to the helper's vector, no polkit action or rule changes.
+- What the helper writes for Settings, all in `/run/grassfield-update/` (root's, 0755, as before), each a fixed word or a number
+  of its own making, never a program's text: the progress line gains `migrating` (Omarchy's migrations of SU-M2 run); the exit
+  file gains `reason <kind>` (servers, dependencies, plan, download, signature, keyring, space, config, stopped, pacman) and
+  `cancelled`; a conflict pacman finds while it plans is `needs conflict`, exit 7 (Omarchy's terminal), as the same conflict in
+  the transaction. The kinds come from one-word searches on pacman's English lines (LC_ALL=C), as the conflict lines did before;
+  nothing of those lines is copied.
+- What the runner adds to its state (`$XDG_RUNTIME_DIR/grassfield/software-update-run.json`, the user's, 0600): `reason`,
+  `need` (keyring, conflict, migration, scan, pending) and `userStep` (migrate, hook, tools; `step` is U41's stalled step), each copied only when it is one token
+  of its fixed list (the exit file's `reason <kind>`, `needs <what>`), else "".
+- How Settings reads them: strictly, as before (`SoftwareUpdateLogic.parseRun`, `parseProgress`): a token outside its list reads
+  as none, and the pane then says its general sentence; the pane's sentences are its own (`qsTr`). Show Details reads the end of
+  the helper's log (0644, as before) and of the runner's log, at most 6000 characters each, control characters dropped, shown
+  as plain text, selectable, never run, parsed or linked.
+- The person's Cancel, the helper's one new input. While nothing has changed, at fixed points of its plan (after the
+  preconditions, after the copy's sync, after the plan, after the compatibility check, and last right before the snapshot), the
+  helper asks whether `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file owned by `<uid>` in a
+  folder owned by `<uid>` that is not a link, the file not a link either: one `stat -c '%u %F'` of both, which follows no link
+  and leaves no window between a test and the stat, under `timeout -s KILL 2`, so a folder the person mounted (FUSE) cannot
+  hold the helper and its lock at a checkpoint (security review of the UI audit's wave 7, low 3). `<uid>` is pkexec's caller, the person whose run it is (in the unit,
+  the uid the instance pkexec started passed, as for SU-M2; in place, its parent's real uid), 1000 or more; for anyone else
+  (root, a system user) nothing is looked for. It reads nothing from the file, writes nothing there, follows no link, and from
+  the snapshot on never looks again. Its only effect is the end of the run with nothing changed (exit 8, `cancelled`), which the
+  person could already get by dismissing the dialog. Only that person (and root) can write in `/run/user/<uid>` (logind's
+  0700 folder); a FUSE mount there is refused to root by the kernel without `allow_other`, so the test cannot hang on it.
+  Settings writes the file (Backend.writeText, never in a dev session) only while the helper prepares; the runner removes it
+  when the run ends, and any older one when it starts.
+- Tests: `tests/integration/update_helper.sh` (the kinds, the plan's conflict, the cancel file honoured only from the person, for
+  the operation, not a link, not root's; run bare in a throwaway Arch container), `tests/unit/tst_softwareupdate.qml` (the
+  strict reads, Cancel's window, the logs' end), `tests/unit/tst_settingssoftwareupdate.qml` (the pane).
+
 ## L5 polkit (owner, real session)
 Never `pkexec` a real program for this test; `pkcheck` only asks polkit whether this terminal's shell may run the action
 and runs nothing as root. In a terminal of the Grassfield session:
@@ -1494,8 +1540,9 @@ and runs nothing as root. In a terminal of the Grassfield session:
    `unregistered` or a crash; `journalctl --user -u grassfield-shell -b -o cat | grep -c 'grassfield-polkit'` → `0`, the UI
    holds no agent).
 2. `pkcheck --action-id org.freedesktop.policykit.exec --process $$ --allow-user-interaction; echo "exit $?"`. The
-   Grassfield sheet appears over a dimmed screen: the message, "Action: org.freedesktop.policykit.exec", "User: <you>",
-   a password field and Cancel / Allow. Press Esc → the sheet closes, `exit 3` (dismissed), nothing approved.
+   Grassfield sheet appears over a dimmed screen, in the alert's form: the lock, "Authentication required", the message,
+   "User: <you>", a password field, Details (open it: "Action: org.freedesktop.policykit.exec") and Cancel / Allow. Press
+   Esc → the sheet closes, `exit 3` (dismissed), nothing approved.
 3. Run step 2 again; type one wrong password, Return → the sheet shakes, "Incorrect password. Try again.", the field
    is empty, nothing approved; then Cancel → `exit 3`. (One wrong attempt counts once in faillock, shared with sudo.)
 4. Optional, only if the owner wants the success path: step 2 with the right password → `exit 0`; polkit may then keep
@@ -1693,7 +1740,9 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   (`NameHasOwner` / `GetNameOwner`, answered by the bus itself) before notify-send or a call to the name, and send
   nothing while no server owns `org.freedesktop.Notifications` (battery and crash notices are retried; session-end's
   blocked-logout notice is not shown, nothing is ended); migrate-notify waits with `busctl --auto-start=no` and sends
-  nothing when no server came. A mako or dunst that ships an activatable service would otherwise take the name the shell's
+  nothing when no server came. Since the UI audit of 2026-12-10 (10.6) `grassfield-capture` asks `NameHasOwner` before its
+  notice (the capture is saved either way; no notice, neither through notify-send nor through gdbus) and `session.lua`'s
+  notices wait for the server with `busctl --auto-start=no` (at most 30 s after the first 8; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
   server needs. A server that leaves between the question and notify-send is the remaining window.
 - **A session that dies at once (SS-11).** `grassfield-login` runs the session as its child (TERM, HUP and INT passed on)
   and keeps `~/.local/state/grassfield/login-quick-exits`. Two exits in a row within 20 s of the start of the chosen
@@ -1723,9 +1772,12 @@ deadline locks at the deadline.
 
 ## The login screen on greetd (ADR-0071; GF-015, D-2; owner decision "Écran Grassfield", 2026-12-08)
 
-Omarchy 4.6 and later log in through greetd, not SDDM (Omarchy 4.5 keeps the SDDM path above: `grassfield.conf`, the
-entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own login screen, which starts
-`grassfield-login`; Omarchy's configuration is never edited and comes back exactly when grassfield-desktop is removed.
+Omarchy 4.6 and later log in through greetd, and greetd is Grassfield's only login path: SDDM (Omarchy before 4.6) was
+dropped by owner decision Q-30 (ADR-0071 A-13): no SDDM theme, drop-in or session entry is shipped, the install script refuses a
+login manager other than greetd unless Omarchy's own update, offered first, moves it there, and `grassfield-login-check` warns
+on one ("this login screen starts Omarchy"). Nothing of Grassfield ever enables, disables or removes a login manager. On greetd
+Grassfield shows its own login screen, which starts `grassfield-login`; Omarchy's configuration is never edited and comes back
+exactly when grassfield-desktop is removed.
 
 - **Start.** `/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf` (sorted after Omarchy's `10-` and `20-`
   drop-ins) resets ExecStart to `/usr/lib/grassfield/greetd/grassfield-greetd-start`, guarded by `[ -x ]` with `exec greetd`
@@ -1769,8 +1821,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   private runtime directory removed after; about 0.1 s, at most 30 s then killed): anything but "config ok" with exit 0, or no `greeter` user, starts
   Omarchy's login screen (tests/fixtures/greetd/broken-greeter-*.lua). Hyprland offers no switch that turns the emergency
   binds off (its headers name only that one code path).
-- **Its form.** Dark only: the greeter user has no settings, and the lock screen and the SDDM theme draw the dark palette
-  on the default artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
+- **Its form.** Dark only: the greeter user has no settings, and the lock screen draws the dark palette on the default
+  artwork. **Increase Contrast and Reduce Transparency** are not read: before a login no user preference
   exists that the greeter may read (the settings are the user's own, in their home, which the `greeter` user cannot and
   must not read), and Grassfield has no machine-wide accessibility file. What the default guarantees instead: every role
   of the login screen meets A2 at default contrast over every Mist level and backdrop (`tests/visual/contrast-roles.json`,
@@ -1782,6 +1834,19 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
   the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
   translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
+- **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
+  `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
+  launcher picks the default account and lists the accounts by that one rule and exports them
+  (`GRASSFIELD_GREETER_ACCOUNTS`, `login:Full Name` lines, login names in its own form, at most 24). With two or more, the
+  account column starts as the picker (`AccountPicker.qml`): one tile per account, the lock face's `AccountPicture` (the
+  initials: the greeter user reads no picture) over the name, the full name or else the login name, on the default account.
+  Keyboard first: the arrows move (in the reading order, Up and Down between wrapped rows), Return or Space chooses, Tab
+  goes on to the foot; a click chooses; the tile with the keyboard shows the lock face's white ring (3 px outside, keyboard
+  only); the list is named "Accounts" and each tile "Account: <name>". Choosing shows that account's face and field; Escape
+  on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** (disabled while greetd checks a
+  password or starts the session, as Escape is) goes back to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
+  greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
+  One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
@@ -1794,7 +1859,13 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
-  PAM's info and error messages and greetd's errors are shown. The UI starts exactly
+  What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
+  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
+  service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
+  start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a
+  foot capsule under the message (Tab after the field), never in the message; PAM's information lines (a fingerprint prompt)
+  are shown as PAM wrote them. Nothing is logged (no log call in the greeter, `tests/ci/greeter_ui.py`). The UI starts exactly
   `["/usr/lib/grassfield/greetd/login-session"]` (a constant). An empty account name is refused before greetd is asked.
 - **The session.** `login-session` runs `/usr/lib/grassfield/grassfield-login` under `systemd-cat`
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
@@ -1812,8 +1883,8 @@ entry "Grassfield (uwsm)", ADR-0042's theme). On greetd Grassfield shows its own
 
 Tests: `tests/shell/greetd_start.sh` (the derived file against Omarchy 4.6's own outputs, every fail-safe path, the crash
 fallback, the drop-in parsed by `systemd-analyze verify`, the greeter launcher), `tests/shell/login_session.sh` (the 4.6
-Omarchy session, the check on greetd), `tests/shell/public_install.sh` (greetd and SDDM plans, install, `--session`,
-uninstall), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
+Omarchy session, the check on greetd, on SDDM and with no login manager), `tests/shell/public_install.sh` (greetd plans,
+install, `--session`, uninstall; SDDM refused, or moved to greetd by Omarchy's update first, ADR-0071 A-13), `tests/shell/greeter_nested.sh` (the UI in the nested session against a fake greetd: never PAM, see below).
 A real greetd boot on Omarchy 4.6 is the owner's check (`docs/install.md`).
 
 ## Test safety: never submit to PAM in nested
@@ -1918,14 +1989,24 @@ goes through the security review (R12), visual ones included.
   none of `Appearance.transparency`, `mistLevel` or `density`, so the lock (and the sheets) stay at the Mist level and the
   default transparency unless Reduce Transparency is on. A host change binding them is the security review's (Known
   limitations).
+- **12 or 24 h, and the name** (UI audit 2026-12-09, 5.9; R12). The lock's clock takes its 12 or 24 h from the menu bar
+  clock's own setting (`menubar.clockHours`: "12", "24", or "auto", the locale's short time format, as the menu bar reads
+  it): `Lock.qml` passes `Settings.menubarClockHours` (read-only, as `lock.showUser`) to `LockView.clockHours`, which gives
+  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`); the lock's own form stays (no AM/PM, no leading
+  zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
+  the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
+  login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
+  file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
 - **Clock**: `ClockText` (Grassfield.Ui), the clock role of the heading face (R-5.3.2, R-5.3.5): Fraunces at
   `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400 with the heading axes (softness 50,
   wonky off, the optical size following the size). The shipped Fraunces has no tabular figures (ADR-0068, lot 1), so each
   digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
   separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
-  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` and `lock.clockWeight` are now read by the
-  login greeter alone (`packaging/sddm/theme/Main.qml`, ADR-0042).
+  the name stay Inter (R-5.3.2: Fraunces never in running text). `lock.clockSize` is now read by no
+  surface but through the screen saver's `saver.clockSize` reference (ADR-0032), and `lock.clockWeight` (the former Inter
+  clock's 600, read by nothing) is retired (UI audit of 2026-12-09, wave 7); the SDDM greeter that drew them was dropped
+  (owner decision Q-30).
 - **Password field**: unchanged behaviour; corner `lock.fieldRadius` 26 (docs/design-system.md 12.16; a capsule on the 32 px
   field); the return arrow's disc at `lock.submitFillOpacity` 0.22, twice when hovered (was the glass rim's
   `material.highlightOpacity`, retired with the glass).
@@ -1935,11 +2016,12 @@ goes through the security review (R12), visual ones included.
   picture of the user's own; not decided in lot 6.
 - **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
   lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
-  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (SDDM's
-  `org.freedesktop.DisplayManager` seat on the system bus is the candidate: NOT VERIFIED), counting the accounts as the greeter
-  does (its `userModel`: SDDM's UID range and shells), its strings (English and French) and an ADR (a new call from the
-  security process). `tests/security/tst_lockmist.qml` makes the absence visible. The SDDM greeter already shows its user
-  choice only with more than one user (ADR-0042).
+  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (greetd has
+  no switch-user call: a second greeter on another VT through logind is the candidate, NOT VERIFIED), counting the accounts as
+  the login screen does (`login.defs`' UID range, no `nologin` or `false` shell: "The login screen on greetd", account
+  picker), its strings (English and French) and an ADR (a new call from the security process).
+  `tests/security/tst_lockmist.qml` makes the absence visible. The login screen shows its account picker only with two or
+  more person accounts (owner decision Q-31, ADR-0071 A-14).
 - **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
   notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
   `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the
@@ -2293,9 +2375,8 @@ Decisions:
   on the selection band, which is 4.23 against the field; Opaque: text 13.88; text where the grain is brightest 4.87
   (`test_lock_text_holds_under_the_grain`). `lock.mistBandAlpha` is at least the legibility floor of the lock's text over
   any wallpaper (0.64 on the dark Mist, black to white: `test_lock_mist_band_holds_the_floor`, `tst_lockmist.qml` through
-  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. The SDDM greeter keeps the
-  former shadow-colour scrim (`lock.dimOpacity` 0.6 under its text, `lock.scrimClearOpacity` 0.25 between) and its white ring
-  at `lock.focusRingOpacity` (the "login" roles on the "scrim" backdrop: text 5.28, ring 3.51). Rendered at rest by
+  `GlassTint.legibleFloor`), with the margin the grain and the other roles need. (The SDDM greeter that kept
+  the former shadow-colour scrim and its "login" roles on the "scrim" backdrop was dropped: owner decision Q-30.) Rendered at rest by
   `tests/visual/contrast.sh` (surface `lock`; not re-run since lot 6). Display only: no binding of the field's geometry, focus
   or input depends on these tokens or on an effect (the field has no layer); a missing colour, Mist or shadow token only loses
   that colour, the grain or the shadow. Checked in nested before lot 6 (2026-10-18), with the seven lock display tokens of the

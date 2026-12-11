@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lid and clamshell (macOS model): packaging/bin/grassfield-lid against fake /proc and /sys trees and a fake hyprctl.
+# Lid and clamshell: packaging/bin/grassfield-lid against fake /proc and /sys trees and a fake hyprctl.
 #  * every lid close asks the shell to lock with `lock lid` (D-4); the shell decides: it does not lock in clamshell mode
 #    (shell/security/LockMachine.js lidShouldLock, tests/security/tst_lockmachine.qml), so the script never decides;
 #  * lid closed, no external display: the lock request, the laptop panel is left alone;

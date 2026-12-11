@@ -69,11 +69,27 @@ function luminance(hex) {
 // the shelf; the Dock's own reading of it). By contrast ratio, not by the icons' tone threshold: the ratio holds 3:1 for an opaque
 // line over any uniform surface (tests/unit/tst_dockindicators.qml). With no reading (luma < 0) the one for the appearance.
 function ink(luma, appearanceDark, light, deep) {
-    if (!(luma >= 0))
+    return inkOver(luma, luma, appearanceDark, light, deep);
+}
+
+// The worst contrast ratio of an ink of relative luminance `inkLum` over any luminance of [lo, hi]: 1 when the ink's own
+// luminance lies in the span, else the ratio against its nearer end.
+function worstRatio(inkLum, lo, hi) {
+    if (inkLum >= lo && inkLum <= hi)
+        return 1;
+    const near = inkLum < lo ? lo : hi;
+    return (Math.max(inkLum, near) + 0.05) / (Math.min(inkLum, near) + 0.05);
+}
+
+// The ink of the lines over a surface whose luminance spans [lo, hi] (cahier des charges R-4.2.4, R-4.2.6, R-8.4): of the two
+// ground colours, the one with the better worst-case contrast over the whole span. The span is the strip the lines are drawn
+// on (Dock.qml lineSpan: from the icons' edge to the screen's edge), never the whole shelf: a dark band under light hills
+// takes the light ground although the shelf's middle luminance is light (2026-12-09 audit: the deep ground there gave the
+// default wallpaper's line 1.05:1). With no reading (lo < 0, or no span) the one for the appearance.
+function inkOver(lo, hi, appearanceDark, light, deep) {
+    if (!(lo >= 0) || !(hi >= lo))
         return appearanceDark ? light : deep;
-    const overLight = (luminance(light) + 0.05) / (luma + 0.05);
-    const overDeep = (luma + 0.05) / (luminance(deep) + 0.05);
-    return overLight >= overDeep ? light : deep;
+    return worstRatio(luminance(light), lo, hi) >= worstRatio(luminance(deep), lo, hi) ? light : deep;
 }
 
 // The distance from the icon's edge to the middle of the lines: `gap` (dock.indicatorGap), then half the thick line, so the thin
@@ -114,18 +130,42 @@ function veilRect(iconX, iconY, iconSize, inset) {
     return {x: iconX - half, y: iconY - half, w: iconSize + 2 * half, h: iconSize + 2 * half};
 }
 
+// Remove from Dock (docs/design-system.md section 8: the icon dissolves into Mist, 220 ms on the exit curve; UI audit 2026-12-09
+// T5.4): the icon fades out over `normal` while a Mist veil rises behind it and goes with it (`veil`: its half to rise, its half to
+// go). Under Reduce Motion a fade of the icon alone within `reducedMax`, no veil. Nothing moves or grows: no burst, no "poof".
+function dissolvePlan(reduceMotion, normal, reducedMax) {
+    return reduceMotion ? {duration: Math.min(normal, reducedMax), veil: false} : {duration: normal, veil: true};
+}
+
 // How far a hovered icon rises (the shelf form, R-4.2.1): `lift` away from the screen edge, none with the horizon line (it has
 // the veil) or under Reduce Motion (it would jump).
 function hoverLift(formName, hovered, reduceMotion, lift) {
     return formName === "shelf" && hovered && !reduceMotion ? lift : 0;
 }
 
-// The label of an app tile: its name, then how many windows it has (R-4.2.1), from the caller's translated words
-// (`one`: "1 window", `many`: "%1 windows").
-function label(name, windows, one, many) {
+// A translated pattern with %1 and %2 filled in one pass (a name holding "%2" stays as it is).
+function fill(pattern, first, second) {
+    return String(pattern).replace(/%([12])/g, (m, d) => (d === "1" ? String(first) : String(second)));
+}
+
+// The label of an app tile: its name, then how many windows it has (R-4.2.1), as one translated sentence (R-0.6, UI audit
+// 2026-12-09 § 10.2): `pattern` "%1 · %2" (the name, then the count), `count` the count already worded by the caller ("1 window",
+// or the %n plural "3 windows"). No window: the name alone.
+function label(name, windows, pattern, count) {
     if (!(windows > 0))
         return name;
-    return name + " · " + (windows === 1 ? one : many.replace("%1", String(windows)));
+    return fill(pattern, name, count);
+}
+
+// A Dock item's accessible name: `base` (the name with its state, one translated sentence) and then each detail ("3 updates",
+// "needs attention"), joined by the translated `joiner` "%1, %2" so a translation orders and punctuates them.
+function spoken(base, details, joiner) {
+    let out = String(base);
+    for (const d of details || []) {
+        if (d)
+            out = fill(joiner, out, d);
+    }
+    return out;
 }
 
 // What an app's line and window count tell (R-4.2.4, R-4.2.5): {windows, minimized} of `infos` ([{minimized, here}], one per

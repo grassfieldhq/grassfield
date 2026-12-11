@@ -503,7 +503,7 @@ namespace gf::tiler {
             return !r || (r->state != tiling::TileState::Tiled && r->state != tiling::TileState::Resizing);
         }
 
-        // Owner report on 1.0.0-rc6 (macOS model): a window that lands on an output whose work area it does not fit is made to
+        // Owner report on 1.0.0-rc6: a window that lands on an output whose work area it does not fit is made to
         // fit it (core fitIntoArea), and its titlebar is never left under that output's menu bar (FR56: Hyprland keeps such a
         // window inside the output and bottom-aligned, which put its titlebar under the bar). `why` names the move in the log;
         // `resize` false holds the titlebar below the menu bar only (the menu bar coming back resizes nothing). True when the
@@ -959,7 +959,7 @@ namespace gf::tiler {
         }
 
         // TL16: one of Hyprland's moves of a tiled window passed the drag threshold: Moving, with its size from before
-        // under the pointer at the same place of its grip (macOS). Hyprland keeps the drag's start to itself
+        // under the pointer at the same place of its grip. Hyprland keeps the drag's start to itself
         // (CDragStateController::m_beginDragPositionXY), so its drag is ended and begun again from that box, with the
         // exclusive device grab an app's move request asked for (CWindow::onXDGMoveRequest), as client chrome does after a
         // zoom (ClientChrome.cpp P4).
@@ -1347,7 +1347,7 @@ namespace gf::tiler {
 
         // The shell's menu bar mapped on an output (the session's start, the shell back after a restart; the bar also maps again
         // when it changes layer around a full-screen window): a window placed while it was away (at map, by an app, by a move
-        // meanwhile) and now under it goes below it, as macOS never leaves a title bar under the menu bar (FR56). Its size is
+        // meanwhile) and now under it goes below it: a title bar is never left under the menu bar (FR56). Its size is
         // left alone. Never a window one of the drags holds.
         void holdUnderMenuBars() {
             if (!Desktop::windowState())
@@ -2515,7 +2515,7 @@ namespace gf::tiler {
         const auto    homeWs  = w->m_workspace;
         const auto    target  = w->layoutTarget();
         const CBox    current = target->position();
-        // Its tile on that Desktop, if any, comes back with Exit Full Screen (macOS restores the window's frame; #48 MINOR 8).
+        // Its tile on that Desktop, if any, comes back with Exit Full Screen (the window's frame is restored; #48 MINOR 8).
         // Kept before the move, which gives the record the new Desktop.
         if (const auto* before = s.book.find(idOf(w)); before && before->state == tiling::TileState::Tiled)
             s.splitHomes[idOf(w)] = *before;
@@ -2692,7 +2692,7 @@ namespace gf::tiler {
             applySurface(w, toCBox(r->box)); // back in its half (the state from before the drag, also under the lock)
             return;
         }
-        // The two swap halves (macOS): each takes the other's zone, fitted together on the whole output (TL8), in its group.
+        // The two swap halves: each takes the other's zone, fitted together on the whole output (TL8), in its group.
         const std::array<PHLWINDOW, 2> windows{w, ow};
         const std::array<int, 2>       zones{*zone, r->where.zone};
         const std::array<uint64_t, 2>  groups{r->group, ro->group};

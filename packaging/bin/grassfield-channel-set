@@ -91,7 +91,7 @@ state() {
   esac
 }
 
-# The channel rule (ADR-0033 O15b, owner decision of 2026-11-04, the macOS model): an installed VERSION that is a prerelease
+# The channel rule (ADR-0033 O15b, owner decision of 2026-11-04): an installed VERSION that is a prerelease
 # (-betaN, -rcN), or missing, empty, unreadable or malformed, can only follow beta; beta carries every release, a plain version
 # goes to stable and to beta when it is newer. Once a plain X.Y.Z is installed, stable is available. Strict: the whole file,
 # trimmed, must be X.Y.Z (one line).

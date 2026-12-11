@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The accent colours of Settings > Appearance > Theme (macOS 27, docs/audits/settings-parity-2026-10-26.md § Appearance):
+// The accent colours of Settings > Appearance > Theme (docs/audits/settings-parity-2026-10-26.md § Appearance):
 // one round swatch per accent, in its colour in the current appearance (the first, "Grassfield", the brand green: ADR-0040
-// step 1c, in place of macOS's Multicolour wheel), the chosen one in an accent ring with its name under it. One focus stop:
+// step 1c), the chosen one in an accent ring with its name under it. One focus stop:
 // Left/Right (and Up/Down) move the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The
 // box is the swatches with room for the ring; the name may reach past it.
 FocusScope {
@@ -18,7 +18,13 @@ FocusScope {
     signal chosen(int index)
 
     readonly property real ringPad: Tokens.settingsChoiceRingWidth + Tokens.settingsAccentRingGap
-    readonly property real pitch: Tokens.settingsAccentSwatchSize + Tokens.settingsAccentSwatchGap
+    // The room the swatches may span, the first one's left edge to the last one's right edge (0: no limit): in a narrow row
+    // (fluid layout, R-8.5) the gap between swatches closes, never under spacing.xs.
+    property real maxWidth: 0
+    readonly property real naturalPitch: Tokens.settingsAccentSwatchSize + Tokens.settingsAccentSwatchGap
+    readonly property real pitch: root.maxWidth > 0 && root.model.length > 1
+        ? Math.max(Tokens.settingsAccentSwatchSize + Tokens.spacingXs, Math.min(root.naturalPitch, (root.maxWidth - Tokens.settingsAccentSwatchSize) / (root.model.length - 1)))
+        : root.naturalPitch
 
     implicitWidth: root.model.length > 0 ? (root.model.length - 1) * root.pitch + Tokens.settingsAccentSwatchSize + 2 * root.ringPad : 0
     implicitHeight: root.ringPad + Tokens.settingsAccentSwatchSize + Tokens.settingsAccentCaptionBaseline + Tokens.spacingXs
@@ -67,27 +73,17 @@ FocusScope {
             Accessible.checked: swatch.selected
             Accessible.onPressAction: root.chosen(swatch.index)
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: swatch.size + 2 * (root.ringPad + Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline)
-                height: width
-                radius: width / 2
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
-                visible: swatch.selected && root.activeFocus
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: swatch.size + 2 * root.ringPad
-                height: width
-                radius: width / 2
-                color: "transparent"
-                border.width: Tokens.settingsChoiceRingWidth
-                // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
-                border.color: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
+            // The selection ring (the shared one, outside the swatch) and, outside it, the keyboard's focus ring.
+            SelectionRing {
                 visible: swatch.selected
+                shapeRadius: swatch.size / 2
+                // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
+                ringColor: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
+
+                FocusRing {
+                    visible: swatch.selected && root.activeFocus
+                    shapeRadius: parent.radius
+                }
             }
 
             Rectangle {
@@ -107,7 +103,8 @@ FocusScope {
             Text {
                 visible: swatch.selected
                 textFormat: Text.PlainText
-                x: Math.round((swatch.size - width) / 2)
+                // Centred under its swatch, kept inside the picture row (the first and last names do not hang past it).
+                x: Math.round(Math.max(root.ringPad - swatch.x, Math.min(root.width - root.ringPad - swatch.x - width, (swatch.size - width) / 2)))
                 y: swatch.size + Tokens.settingsAccentCaptionBaseline - baselineOffset
                 text: swatch.modelData.name
                 color: Appearance.windowSecondary

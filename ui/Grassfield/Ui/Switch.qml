@@ -42,7 +42,7 @@ T.Switch {
         Rectangle {
             anchors.fill: parent
             radius: height / 2
-            // Off, light: black at control.toggleOffTrackOpacity, as macOS 27 (UI audit 2026-11-05 U35).
+            // Off, light: black at control.toggleOffTrackOpacity (UI audit 2026-11-05 U35).
             color: root.checked ? (root.keyLook ? Appearance.colors.selection : Appearance.inactiveFill) : Appearance.withAlpha(Appearance.colors.fill, Appearance.dark ? Appearance.fillOpacity : Tokens.controlToggleOffTrackOpacity)
             // Increase Contrast outlines the track, as the other controls: the off track alone is barely apart from its backdrop.
             border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
@@ -51,6 +51,8 @@ T.Switch {
             Behavior on color {
                 ColorAnimation {
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }
@@ -68,7 +70,7 @@ T.Switch {
             border.width: Appearance.increaseContrast || root.knobOutlined ? Tokens.controlBorderWidth : 0
             border.color: root.knobOutlined ? Appearance.colors.selectionText : Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
-            // The knob's soft drop shadow, which sets it apart from a light off track (macOS 27, measured: ADR-0039 step 28, G9
+            // The knob's soft drop shadow, which sets it apart from a light off track (ADR-0039 step 28, G9
             // with Increase Contrast off): drawn under the knob (z -1).
             RectangularShadow {
                 anchors.fill: parent

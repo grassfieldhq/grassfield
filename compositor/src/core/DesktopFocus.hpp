@@ -1,7 +1,7 @@
 #pragma once
 
 // Desktop focus policy (feature "desktop-focus", ADR-0012 amendment, docs/specs/desktop.md "Compositor focus policy"):
-// the macOS model for the shell's desktop surface, enforced on pointer presses. Plain C++ with no Hyprland includes, so
+// the focus rules for the shell's desktop surface, enforced on pointer presses. Plain C++ with no Hyprland includes, so
 // it is unit-testable (compositor/tests/DesktopFocusTest.cpp); the glue (DesktopFocus.cpp) classifies Hyprland's
 // surfaces into the kinds below and carries out the action.
 //
@@ -11,7 +11,7 @@
 //   - a press on the window Hyprland counts as its focused window while the keyboard is not on it (on no surface after a
 //     session unlock with the pointer off the windows, on a shell layer surface that took it) gives that window the
 //     keyboard: Hyprland 0.56.2 refocuses on a click only when the clicked window is not its focused window, so the click
-//     did nothing and the window stayed without the keys (macOS: a click on a window makes it key);
+//     did nothing and the window stayed without the keys (a click on a window makes it key);
 //   - a left press on the desktop surface gives it the keyboard at once when it is on_demand, or as soon as it commits
 //     on_demand after the press (the shell switches None -> OnDemand on that press), without any pointer motion; that
 //     pending grant is dropped when anything else moves the keyboard first (a key binding, a new window, a workspace
@@ -144,7 +144,7 @@ namespace gf::desktopfocus {
     std::string_view focusEventName(FocusEvent event);
     std::string_view grantUpdateName(GrantUpdate update);
 
-    // ---- The keyboard back after an unlock (macOS model: the window that was key has the keys again, no click) ----
+    // ---- The keyboard back after an unlock (the window that was key has the keys again, no click) ----
     // Hyprland 0.56.2 refocuses at the cursor after an unlock: with the pointer off the windows (desktop, menu bar) its last
     // window stays its focused window while the keyboard is on no surface. Within kUnlockRefocusWindow of the unlock, the
     // glue gives that window the keyboard as soon as no surface holds it; anything else that holds the keyboard by then

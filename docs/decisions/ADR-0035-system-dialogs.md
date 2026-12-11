@@ -3614,3 +3614,66 @@ given to a waiting gcr request, the waiting ones shown on their turns, every req
 `--mutants` lists: the lane's reserve removed, and the queue promoting without `fits`. Unit case
 `PrompterQueue.TheSharedBoundWithGcrAsTheAgentTestsSeeIt` holds the same scenario for both lanes. The spec's line "the
 9th, from any side, is refused" (section 5) now states the lanes and the queue.
+
+## Amendment to ADR-0035, D-8 (other toolkits) · Date: 2026-12-10 · Decider: owner (decision Q-26, cahier des charges § 13)
+
+The UI audit of 2026-12-09 (section 9, section 10.5) found that GTK 4 lost the whole theme in the dark appearance and with
+Increase Contrast, that libadwaita apps stayed Adwaita, and that the side of the window controls and Text Size reached no third
+party app. Changes:
+
+1. **Variant files.** GTK 4.24 picks a file of the theme by the interface's colour scheme and contrast (`gtk.css`,
+   `gtk-dark.css`, `gtk-hc.css`, `gtk-hc-dark.css`) and falls back to its own Default stylesheet when it is missing; GTK 3 loads
+   `gtk-dark.css` for an app that prefers dark. Every generated theme ships them, each importing the `gtk.css` of the theme of the
+   same accent that the variant asks for (`ui/tools/gen-gtk-themes.py`).
+2. **The libadwaita sheet (Q-26).** `Grassfield-<accent>/gtk-4.0/libadwaita.css`, generated per accent from the tokens: libadwaita's
+   named colours for both appearances (`@media (prefers-color-scheme: dark)`), radii by role, the focus ring, the capsule.
+   `grassfield-portal-config` (in the Grassfield session only) makes `$XDG_CONFIG_HOME/gtk-4.0/gtk.css` a link to
+   `$XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css`, which `grassfield-portal-settings` points at the sheet of the current accent
+   (its unit's `RuntimeDirectory=`, removed when it stops). Outside the session the link dangles and GTK skips it silently
+   (measured with GTK 4.24.2), so the Omarchy session is left as it is; a `gtk.css` of the user's is never touched. Never
+   `GTK_THEME`. Limit: GTK reads the user's stylesheet once per process, so a running libadwaita app takes a new accent when it
+   restarts; the appearance follows at once (the sheet holds both). This supersedes ADR-0015's "the user's file, which Grassfield
+   does not write".
+3. **New keys.** The Settings backend also serves `org.gnome.desktop.wm.preferences button-layout` from `windows.controlsSide`
+   (`close,minimize,maximize:` or `:close,minimize,maximize`, the capsule's order on either side, R-4.1.5, R-4.1.6) and
+   `org.gnome.desktop.interface text-scaling-factor` from `accessibility.textSize` (1 to 1.3).
+4. **The capsule and the widgets in GTK.** The title buttons carry the capsule's own symbols (the shared geometry
+   `window.capsuleGlyph*`, SVG files in GTK 3, which reads no `data:` URL, and `data:` URLs in GTK 4), GTK's icons hidden; fields,
+   buttons, tabs, menus and popovers take the tokens; the focus ring is `control.focusOutline` wide at `control.focusGap`; GTK 3's
+   stylesheet holds only properties GTK 3 reads (the 70 parse errors of every GTK 3 and Qt process are gone).
+5. **Security note.** The backend's unit gains `RuntimeDirectory=grassfield-libadwaita`: the one directory it writes, its own, a
+   symbolic link only (`src/libadwaitasheet.cpp`: never over a file that is not a link, renamed into place). Flagged for the
+   reviewer although the unit is not an R12 path.
+
+## Amendment to ADR-0035, decisions 9-18 and 5a-4 (one alert form for every system prompt) · Date: 2026-12-10 · Decider: owner (Q-35, the directions of the UI audit of 2026-12-09)
+
+**Change.** The UI audit of 2026-12-09 (section 10.5) counted four forms of system prompt (the polkit sheet 380 wide, radius
+14, centred text; the secret sheet and the safe-mode alert 260 wide, radius 26; the portal's permission alert opaque, radius
+17). The owner's decision Q-35 takes the audit's direction: one alert component, the anti-spoofing difference in the content.
+The frame moves into Grassfield.Ui, as 9-18 foresaw for the day a surface outside the shell needs it (the portal's alert, in
+the Files process): `AlertFrame` (`panel.alertWidth`, `radius.alert`, the panel Mist with an alert's elevation, the alert's
+entrance from `motion.alertFrom` in `motion.normal`, a fade under Reduce Motion; `paper` for an application window, which stays
+opaque: the Mist without blur over its paper), `AlertButtons` (capsules of one width, stacked with the default on top when
+they do not fit, or in the order given where none is the default) and `AlertDetails` (identifiers behind a "Details"
+disclosure). The polkit sheet, the secret sheet, their ended notices, the safe-mode alert and the permission alert draw them;
+`radius.dialog` is retired.
+
+- **9-18, amended.** The secret sheet no longer differs from the authorization sheet by its shape and width; it differs by its
+  content, which only the security process draws: the authorization sheet alone shows the Grassfield lock in the symbol frame
+  and the fixed title "Authentication required", and its default button is Allow; the secret sheet shows the requester's icon
+  or role glyph (never a lock or a shield), Grassfield's title naming the requester, the caller's text framed as unverified,
+  and its own buttons. Both keep the full-screen dim of their overlay window, which no application window can draw over the
+  menu bar and the Dock. The checks that hold these marks (`secret_sheets.sh`: no lock, no shield, never that title in the
+  secret sheets; `lock_surfaces.sh`, `tst_authdialog`) are unchanged in what they require.
+- **5a-4, amended.** The permission alert takes the shared frame on its window's paper, in a window transparent outside the
+  alert's corners: a window rule still cannot round past 20, so the alert draws radius.alert itself, with no compositor border
+  round the window (`windows.lua` gf-access-alert-frame) and no blur behind its corners; the compositor's shadow stays.
+
+**Why.** R-0.4 and D1b: the four forms read as four systems, and the polkit sheet's app icon with a lock badge and centred text
+were another system's prompt; § 12.10 gives every alert one form. The security property of 9-18 (a secret request never looks
+like an administrator's) rests on what the sheets say and show, which this keeps, not on their outline.
+
+**Consequences.** Identifiers move behind Details (the polkit action ID and the program it runs; NetworkManager, KIO and
+gnome-keyring under a plain "Asked by …" line on the secret sheet); the Vault's plain line stays one no app gets (an app's line
+quotes its name: "Asked by the app “<name>”.", security review of wave 7), and an unidentified program's path and a Bluetooth device's address stay on the sheet. Security review (R12):
+the list in the pull request that carries this amendment.

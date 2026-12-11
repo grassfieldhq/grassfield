@@ -71,8 +71,8 @@ function tileToneSide(dark, wallpaper, transparency, t) {
 // Whether an icon is drawn with the "over the bare wallpaper" look (shaders/icon.frag, `wall`): for Clear that is the dark smoked plate with light ink, which holds its own
 // luminance on any backdrop (a white wallpaper included); the other modes only force the dark styling. It is the case (1) of the desktop icons (`wallpaper`), (2) of Clear once
 // the wallpaper shows through the material (transparency from `iconModeWallpaperLikeTransparency`), except over an accent fill, and (3) of Clear in the DARK appearance on
-// a surface that is not a solid window material (the Dock, Launchpad, Search ...: an almost clear glass whose own tint cannot hold a light plate against a white wallpaper;
-// the macOS model: Clear icons in the dark appearance are dark smoked glass with light glyphs). A glass plate that is white at 0.22 is for the solid dark window material.
+// a surface that is not a solid window material (the Dock, Apps, Search ...: an almost clear glass whose own tint cannot hold a light plate against a white wallpaper;
+// Clear icons in the dark appearance are dark smoked glass with light glyphs). A glass plate that is white at 0.22 is for the solid dark window material.
 function overWallpaperLook(modeIndex, wallpaper, transparency, dark, solidMaterial, accentFill, t, surface) {
     if (wallpaper)
         return true;
@@ -127,7 +127,7 @@ function glassToneSide(surface, dark, t) {
     return !dark && surface >= t.iconModeGlassToneLightMin ? -1 : 0;
 }
 
-// The tone of the surface an icon stands on (R7-REQ-13, the macOS model: an icon follows the glass it sits on, not the system appearance). The Dock's glass is almost
+// The tone of the surface an icon stands on (R7-REQ-13: an icon follows the glass it sits on, not the system appearance). The Dock's glass is almost
 // clear (tint opacity `dock.tintAlpha*`, 0.05), so over a black wallpaper it is dark in the LIGHT appearance and over a white one it is light in the DARK appearance (GPU run of
 // 2026-11-10: 77 test_a2_dock cells of Clear in the light appearance over black, inside 1.12 against 3.20). The effective relative luminance of such a surface is its tint over the
 // backdrop under it: `alpha` of `tintLuma` over `backdropLuma` (the middle of the luminance range the shell measured under the surface, -1 when it knows none).

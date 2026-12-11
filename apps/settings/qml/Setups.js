@@ -180,7 +180,7 @@ function passwordRoute(disk) {
     return disk !== null && disk !== undefined && disk.encrypted ? "native" : "terminal";
 }
 
-// The sheet's rule (macOS's): the button acts once the current password is typed and the new one twice the same, at most 512
+// The sheet's rule: the button acts once the current password is typed and the new one twice the same, at most 512
 // characters each (cryptsetup's limit for a typed passphrase; systembus.cpp refuses anything else).
 function passwordsReady(current, next, verify) {
     const c = String(current || ""), n = String(next || ""), v = String(verify || "");

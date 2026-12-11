@@ -24,7 +24,7 @@
 #     (Tokens showDesktopRecoverMs + tries, 25 s here) every window is back on its Space, nothing was focused by the recovery
 #     (the focus is what it was), nothing stays shown over a screen and the record file is gone.
 # Steps 3 to 5 first check that the windows really were parked.
-# Part 2, TWO displays (macOS: Show Desktop clears every display). A second headless output GF-SD2 is created (and removed at
+# Part 2, TWO displays (Show Desktop clears every display). A second headless output GF-SD2 is created (and removed at
 # the end): P on the first display, Q on GF-SD2 (focused). Checks:
 #   6 show: both windows parked, on both displays;
 #   7 the pointer and the focus move to the other display: Show Desktop stays on (nothing comes back during 2 s);

@@ -5,7 +5,7 @@ import "Store.js" as Store
 
 // Discover and the catalog's other sections (spec SR2, SR4): the section's blocks in order: hero carousels, cards, rows.
 // Without the catalog, Discover is the Store's own: one row per category, each with "See All". With nothing to show at all
-// (no catalog and no app data from Arch), the page says so and why, with Try Again, as macOS does when its store cannot
+// (no catalog and no app data from Arch), the page says so and why, with Try Again when the sources cannot
 // be reached; never a blank page.
 ScrollPage {
     id: root
@@ -107,7 +107,7 @@ ScrollPage {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: qsTr("The Store Isn't Available Right Now")
+            text: qsTr("The Store Isn’t Available Right Now")
             wrapMode: Text.Wrap
             color: Appearance.colors.text
             font.family: Appearance.fontFamily

@@ -366,7 +366,7 @@ TestCase {
     function test_theFocusRingShowsOnlyForTheKeyboard() {
         const tier = makeTier({keyboard: false});
         tier.forceActiveFocus();
-        const ring = find(tier, it => it.shapeRadius !== undefined);
+        const ring = find(tier, it => it.shapeRadius !== undefined && it.refused === undefined); // the FocusRing, not the DropRing
         verify(ring !== null);
         verify(!ring.visible, "no ring without the keyboard mode");
         tier.keyboard = true;
@@ -410,7 +410,7 @@ TestCase {
     function test_theVisibleWordIsPlateausNeverStages() {
         const visible = /(?:qsTr\(|QT_TRANSLATE_NOOP\(\s*"[^"]*"\s*,)\s*"([^"]*)"/g;
         const files = ["shell/plateaus/Plateaus.qml", "shell/plateaus/Tier.qml", "shell/overlay/controlcenter/PlateausToggle.qml",
-            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/Bindings.js"];
+            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/WindowsPage.qml", "apps/settings/qml/Bindings.js"];
         for (const f of files) {
             const text = read(f);
             verify(text.length > 0, f + " read");
@@ -419,7 +419,7 @@ TestCase {
                 verify(!/\bStages?\b/.test(m[1]), f + ": " + m[1]);
         }
         verify(read("shell/overlay/controlcenter/PlateausToggle.qml").indexOf("qsTr(\"Plateaus\")") > 0, "the Quick Settings tile");
-        verify(read("apps/settings/qml/DesktopPage.qml").indexOf("title: qsTr(\"Plateaus\")") > 0, "the Settings row");
+        verify(read("apps/settings/qml/WindowsPage.qml").indexOf("title: qsTr(\"Plateaus\")") > 0, "the Settings row (Windows, split from Desktop & Dock)");
         const lua = read("config/hypr/grassfield/bindings.lua");
         const bind = /bind\("[^"]*",\s*"([^"]*)"/g;
         let b;

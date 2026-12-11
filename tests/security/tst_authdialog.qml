@@ -220,13 +220,99 @@ TestCase {
         dialogModel.request = null;
     }
 
+    // The sheet's own title, fixed, and the request in plain text; the action ID under Details, closed until asked for (the UI
+    // audit of 2026-12-09, section 10.5), its value plain text too.
     function test_1_rendering() {
         waitForRendering(dialog);
+        compare(findNamed(dialog, "polkitTitle").text, "Authentication required");
         const title = findText(dialog, "/usr/bin/true");
         verify(title !== null);
         compare(title.textFormat, Text.PlainText);
-        verify(findText(dialog, "org.freedesktop.policykit.exec") !== null);
         verify(findText(dialog, "User: ada") !== null);
+        const details = findNamed(dialog, "polkitDetails");
+        verify(details !== null && details.visible, "Details is offered");
+        verify(!details.expanded, "closed at first");
+        verify(findText(dialog, "org.freedesktop.policykit.exec") === null, "the action ID is not on the sheet until Details opens");
+        details.expanded = true;
+        const action = findNamed(dialog, "alertDetail_action");
+        verify(action !== null);
+        compare(action.text, "Action: org.freedesktop.policykit.exec");
+        compare(action.textFormat, Text.PlainText);
+        details.expanded = false;
+    }
+
+    // Details is a button of the sheet's tab chain: Space or Return opens and closes it; while AuthAgent keeps the keys on its
+    // sink it takes no focus and no key (as the field and the identity rows).
+    function test_17_detailsFromTheKeyboardAndNotWhileTheSinkHasTheKeys() {
+        const details = findNamed(dialog, "polkitDetails");
+        const toggle = findNamed(dialog, "alertDetailsToggle");
+        verify(details !== null && toggle !== null);
+        compare(toggle.Accessible.name, "Details");
+        toggle.forceActiveFocus();
+        verify(toggle.activeFocus);
+        keyClick(Qt.Key_Space);
+        verify(details.expanded, "Space opens it");
+        compare(toggle.Accessible.expanded, true);
+        keyClick(Qt.Key_Return);
+        verify(!details.expanded, "Return closes it");
+        dialog.inputEnabled = false;
+        try {
+            verify(!toggle.activeFocus, "no focus while AuthAgent keeps the keys");
+            toggle.forceActiveFocus();
+            verify(!toggle.activeFocus, "nor when something forces it");
+        } finally {
+            dialog.inputEnabled = true;
+            dialog.focusField();
+        }
+    }
+
+    // Identity rows: the keyboard focus ring outside the row, whether the row is chosen or not (never a border on the selection
+    // plate); the plate on the row role's corner (docs/design-system.md section 6.1).
+    function test_18_identityRowsFocusRingOutside() {
+        const identities = flowMock.identities;
+        try {
+            flowMock.identities = [{displayName: "ada"}, {displayName: "bob"}];
+            waitForRendering(dialog);
+            const rings = [];
+            const plates = [];
+            const collect = item => {
+                if (item.objectName === "polkitIdentityRing")
+                    rings.push(item);
+                if (item.objectName === "polkitIdentityPlate")
+                    plates.push(item);
+                for (let i = 0; i < item.children.length; i++)
+                    collect(item.children[i]);
+            };
+            collect(dialog);
+            compare(rings.length, 2);
+            compare(plates.length, 2);
+            for (const plate of plates)
+                compare(plate.radius, Tokens.radiusHighlight);
+            const plateBorder = plates[0].border.width;
+            // The row that is not chosen (bob) takes the focus: its ring shows, outside it.
+            const row = rings[1].parent;
+            verify(!plates[1].visible, "bob is not the chosen identity");
+            row.forceActiveFocus();
+            verify(row.activeFocus);
+            verify(rings[1].visible, "the focused row shows its ring, chosen or not");
+            verify(!rings[0].visible);
+            compare(rings[1].anchors.margins, -(Tokens.controlFocusOutline + Tokens.controlFocusGap), "outside the row, the focus gap off it");
+            compare(rings[1].shapeRadius, Tokens.radiusHighlight);
+            rings[0].parent.forceActiveFocus();
+            verify(rings[0].visible, "the chosen row's ring");
+            compare(plates[0].border.width, plateBorder, "the focus draws no border on the selection plate");
+            // The ring fits inside the list (never cut by its edges).
+            const list = row.parent.parent.parent;
+            const p = rings[1].mapToItem(list, 0, 0);
+            // The ring meets the list's edges exactly (the column's padding is the ring's outset): within half a pixel, for
+            // the floating point of a scaled density.
+            const slack = 0.5;
+            verify(p.x >= -slack && p.x + rings[1].width <= list.width + slack,
+                "inside the list horizontally: x " + p.x + ", ring " + rings[1].width + ", list " + list.width);
+        } finally {
+            flowMock.identities = identities;
+            dialog.focusField();
+        }
     }
 
     function test_2_typedPasswordIsSubmittedOnce() {
@@ -439,17 +525,23 @@ TestCase {
         const message = flowMock.message;
         const actionId = flowMock.actionId;
         const text = findNamed(dialog, "polkitMessage");
-        const program = findNamed(dialog, "polkitProgram");
-        verify(text !== null && program !== null);
+        const program = findNamed(dialog, "polkitProgramSentence");
+        const details = findNamed(dialog, "polkitDetails");
+        verify(text !== null && program !== null && details !== null);
         verify(!program.visible);
+        details.expanded = true;
+        verify(findNamed(dialog, "alertDetail_program") === null, "no program under Details for another request");
         flowMock.actionId = "org.grassfield.store.manage-packages";
         flowMock.message = "Authentication is required to install or remove apps: /usr/lib/grassfield/grassfield-store-helper install 0123456789abcdef0123456789abcdef xterm gimp";
         compare(text.text, "Install xterm, gimp");
         verify(program.visible);
-        compare(program.text, "Program: /usr/lib/grassfield/grassfield-store-helper");
+        compare(program.text, "Grassfield Store installs them with administrator rights.");
+        compare(findNamed(dialog, "alertDetail_program").text, "Program: /usr/lib/grassfield/grassfield-store-helper");
+        compare(findNamed(dialog, "alertDetail_action").text, "Action: org.grassfield.store.manage-packages");
         flowMock.message = message;
         flowMock.actionId = actionId;
         verify(!program.visible);
+        details.expanded = false;
     }
 
     // Grassfield Store's request names every package (review of 19d2e9e, item 3): 64 names of 128 characters, the helper's
@@ -477,22 +569,27 @@ TestCase {
             verify(text.lineCount > dialog.storeLines, "lines: " + text.lineCount);
             verify(view.scrolls);
             verify(Math.abs(view.height - dialog.storeLines * view.lineStep) < 1, "shown: " + view.height);
+            findNamed(dialog, "polkitDetails").expanded = true;
+            waitForRendering(dialog);
             verify(dialog.height < test.height, "dialog height " + dialog.height);
             const action = findExact(dialog, "Action: org.grassfield.store.manage-packages");
             const allow = findExact(dialog, "Allow");
             const cancel = findExact(dialog, "Cancel");
-            verify(action !== null && allow !== null && cancel !== null);
+            const toggle = findNamed(dialog, "alertDetailsToggle");
+            verify(action !== null && allow !== null && cancel !== null && toggle !== null);
             verify(insideDialog(action), "action line visible");
             verify(insideDialog(allow), "Allow visible");
 
-            // The sheet's tab chain is the list, Cancel and Allow (the field has the keys when it opens): Tab from Allow
-            // and Shift+Tab from Cancel reach the list.
+            // The sheet's tab chain is the list, Details, Cancel and Allow (the field has the keys when it opens): Tab from
+            // Allow and Shift+Tab from Details reach the list.
             allow.forceActiveFocus();
             keyClick(Qt.Key_Tab);
             verify(view.activeFocus, "Tab from Allow reaches the list");
             cancel.forceActiveFocus();
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
-            verify(view.activeFocus, "Shift+Tab from Cancel reaches the list");
+            verify(toggle.activeFocus, "Shift+Tab from Cancel reaches Details");
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+            verify(view.activeFocus, "Shift+Tab from Details reaches the list");
             keyClick(Qt.Key_End);
             compare(view.contentY, view.contentHeight - view.height);
             keyClick(Qt.Key_Home);
@@ -516,6 +613,7 @@ TestCase {
             flowMock.message = message;
             flowMock.actionId = actionId;
             flowMock.identities = identities;
+            findNamed(dialog, "polkitDetails").expanded = false;
         }
         // Another request: capped, out of the tab chain (Qt applies that once the list has lost the focus).
         waitForRendering(dialog);
@@ -524,25 +622,42 @@ TestCase {
         compare(view.contentY, 0);
     }
 
-    // D-4 (macOS style): with the action's icon the lock becomes a badge on it; without one
-    // (no icon_name, or the theme lacks it) the sheet shows the lock alone, at full size.
-    function test_10_programIconWithLockBadge() {
+    // D-4, the UI audit of 2026-12-09 (section 10.5): the Grassfield lock is always the alert's symbol, at the symbol size in
+    // the symbol frame, never a badge; the action's icon, when it has one, stands on its own at the row's end; a broken source
+    // never shows.
+    function test_10_lockSymbolAndTheActionsOwnIcon() {
         const icon = findNamed(dialog, "polkitAppIcon");
         const lock = findNamed(dialog, "polkitLock");
         verify(icon !== null && lock !== null);
         dialog.appIconSource = "";
         waitForRendering(dialog);
-        verify(!icon.visible, "no program icon without a source");
-        compare(lock.size, Tokens.polkitIconSize);
+        verify(!icon.visible, "no action icon without a source");
+        compare(lock.name, "lock");
+        compare(lock.size, Tokens.panelAlertIconGlyph);
         dialog.appIconSource = Qt.resolvedUrl("../../branding/icons/symbolic/lock.svg");
         tryCompare(icon, "status", Image.Ready);
         verify(icon.visible);
-        compare(lock.size, Tokens.dockBadgeSize);
+        compare(icon.width, Tokens.polkitIconSize);
+        compare(lock.size, Tokens.panelAlertIconGlyph, "the lock keeps its size: no badge");
+        const l = lock.mapToItem(dialog, 0, 0);
+        const i = icon.mapToItem(dialog, 0, 0);
+        verify(i.x >= l.x + lock.width, "the action's icon apart from the lock, never over it");
         dialog.appIconSource = Qt.resolvedUrl("missing-icon.svg");
         tryCompare(icon, "status", Image.Error);
         verify(!icon.visible, "a broken source never shows");
-        compare(lock.size, Tokens.polkitIconSize);
+        compare(lock.size, Tokens.panelAlertIconGlyph);
         dialog.appIconSource = "";
+    }
+
+    // One alert form (the UI audit of 2026-12-09, section 10.5): the alert's width and corner, the buttons in the alert's row.
+    function test_19_theAlertsForm() {
+        compare(dialog.width, Tokens.panelAlertWidth);
+        compare(dialog.cornerRadius, Tokens.radiusAlert);
+        const allow = findExact(dialog, "Allow");
+        const cancel = findExact(dialog, "Cancel");
+        compare(allow.capsule, true);
+        compare(cancel.width, allow.width, "capsules of one width");
+        verify(insideDialog(allow) && insideDialog(cancel));
     }
 
     // Review of 1d2c856: a request held behind the lock says so (with its time) once it appears; none otherwise.
@@ -579,7 +694,10 @@ TestCase {
         verify(title.lineCount <= dialog.messageLines, "lines: " + title.lineCount);
         verify(title.truncated);
 
-        // Bounded sheet; the real action line and both buttons are inside it.
+        // Bounded sheet; the real action line (under Details, opened) and both buttons are inside it.
+        const details = findNamed(dialog, "polkitDetails");
+        details.expanded = true;
+        waitForRendering(dialog);
         verify(dialog.height < test.height, "dialog height " + dialog.height);
         const action = findExact(dialog, "Action: org.freedesktop.policykit.exec");
         const allow = findExact(dialog, "Allow");
@@ -591,5 +709,6 @@ TestCase {
         // The message is above the action line, which is above the buttons.
         verify(title.mapToItem(dialog, 0, 0).y + title.height <= action.mapToItem(dialog, 0, 0).y);
         verify(action.mapToItem(dialog, 0, 0).y < allow.mapToItem(dialog, 0, 0).y);
+        details.expanded = false;
     }
 }

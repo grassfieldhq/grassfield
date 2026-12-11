@@ -2,7 +2,7 @@
 # Zoom is Fill (ADR-0036 D78, docs/specs/tiling.md TL35). Owner report on rc1-16: a maximized foot window sat glued under the
 # menu bar and against the left edge of eDP-1 (1920x1080 at scale 1.25, reserved [0, 24, 0, 65]), in Hyprland's maximized
 # mode at [1, 57] 1534x741. Grassfield's Zoom now fills the window as a tile, inside the work area with the margins of
-# "Tiled windows have margins" (tiling.margin, 8), and a second Zoom brings back its box from before (macOS 15+).
+# "Tiled windows have margins" (tiling.margin, 8), and a second Zoom brings back its box from before.
 #
 # Usage (bare command, nested session of this tree running with the plugin loaded): tests/compositor/zoom_fill.sh [--no-scale]
 # One foot window with the plugin's titlebar. Expected frames come from the output's reserved area read right before each
@@ -11,7 +11,7 @@
 # without margins it is 0 to g - 1.
 #   light          the zoom light: Fill (fullscreen 0), the gaps of the margin under the menu bar and at the edges, a tile
 #                  record placed "fill" (captured); the light again: the box from before, no record
-#   margins off    config tilingMargins false: the frame touches the work area's edges (captured), as macOS then; back; true
+#   margins off    config tilingMargins false: the frame touches the work area's edges (captured); back; true
 #   keys           Super+Alt+F (bindings.lua asks the plugin's window_size("maximized"), which zooms itself): Fill; again: back
 #   maximized      the window in Hyprland's maximized mode by Hyprland's own dispatcher (an older binding, another client):
 #                  Super+Alt+F takes it out into Fill (fullscreen 0, the margins); again: back to its box from before
@@ -256,7 +256,7 @@ say "margins off"
 nestctl dispatch "hl.plugin.grassfield.config(\"tilingMargins\", \"false\")" >>"$log" 2>&1
 sleep 0.5
 click_light "$out"
-check "margins off: the frame touches the work area's edges (as macOS without margins)" gaps_ok "$out" 0 "margins off"
+check "margins off: the frame touches the work area's edges" gaps_ok "$out" 0 "margins off"
 shot zoom-fill-no-margins "$out"
 click_light "$out"
 check "margins off: back to its box" at_start "margins off"

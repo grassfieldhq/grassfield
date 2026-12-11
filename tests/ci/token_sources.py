@@ -86,12 +86,15 @@ def real():
     errors = gen.provenance_errors(data)
     for e in errors:
         print("FAIL:", e)
-    # Mutation: renaming one real pointer of each kind makes the lint fail on the real file.
+    # Mutation: renaming one real pointer of each kind makes the lint fail on the real file. No token cites the F1 analysis
+    # any more (cahier R-5.1.2: every source cites a Grassfield decision), so its compound sections are proven on the samples
+    # of selftest(); the design-system section pointer that replaced them is mutated here, with letters added after a real
+    # heading (a heading is matched whole, never as a prefix).
     text = (ROOT / "ui" / "tokens" / "tokens.json").read_text()
     for needle, renamed in (("docs/specs/ui.md \u00a7 Material blur follows transparency", "docs/specs/ui.md \u00a7 Material blur follows"),
                             *((("master-prompt \u00a7 5.5", "master-prompt \u00a7 5.99"),) if HAVE_MP else ()),
                             ("ADR-0016 section 5", "ADR-0016 section 99"),
-                            ("f1-reference-gaps.md \u00a7 Menu bar", "f1-reference-gaps.md \u00a7 Menu barX"),
+                            ("docs/design-system.md \u00a7 12.4 Dock", "docs/design-system.md \u00a7 12.4 DockX"),
                             ("docs/specs/dock.md", "docs/specs/dockX.md")):
         if needle not in text:
             print("FAIL: mutation needle not in tokens.json:", needle)
@@ -128,6 +131,54 @@ def marks():
     return 0
 
 
+def refs():
+    """References to a scale (docs/design-system.md section 3): a reference follows its primitive's marks, "fixed" keeps the
+    step's number without them, and every misuse is refused."""
+    import copy
+    base = json.loads((ROOT / "ui" / "tokens" / "tokens.json").read_text())
+
+    def run(edit):
+        d = copy.deepcopy(base)
+        edit(d)
+        gen.resolve_refs(d)
+        return gen.generate(d)
+
+    def put(group, name, **leaf):
+        def edit(d):
+            d[group][name] = dict(leaf, source="s")
+        return edit
+
+    refused = [
+        ("a fixed reference to a primitive that scales with nothing", put("menu", "x", value=6, ref="radius.control", fixed=True)),
+        ("a fixed reference with minus", put("menu", "x", value=4, ref="spacing.sm", minus=4, fixed=True)),
+        ("fixed that is not true", put("menu", "x", value=8, ref="spacing.sm", fixed="yes")),
+        ("a density mark on a reference", put("menu", "x", value=8, ref="spacing.sm", density=True)),
+        ("a textScale mark on a reference", put("menu", "x", value=13, ref="typography.bodySize", textScale=True)),
+        ("a plugin group's reference to a density step", put("window", "x", value=8, ref="spacing.sm")),
+        ("a value the reference does not give", put("menu", "x", value=9, ref="spacing.sm", fixed=True)),
+    ]
+    for label, edit in refused:
+        try:
+            run(edit)
+        except SystemExit:
+            continue
+        print("FAIL: accepted %s" % label)
+        return 1
+    qml = run(lambda d: d["menu"].update(
+        x={"value": 8, "ref": "spacing.sm", "source": "s"}, y={"value": 8, "ref": "spacing.sm", "fixed": True, "source": "s"},
+        z={"value": 0.5, "ref": "opacity.o50", "increaseContrast": 1, "source": "s"},
+        w={"value": 8, "ref": "spacing.sm", "fixed": True, "source": "s"}))
+    want = ("property int menuX: spacingSm\n", "property int menuY: 8\n",
+            "property real menuZ: Appearance.increaseContrast ? 1 : opacityO50\n")
+    for line in want:
+        if line not in qml:
+            print("FAIL: Tokens.qml lacks %r" % line.strip())
+            return 1
+    run(put("window", "x", value=8, ref="spacing.sm", fixed=True))  # a fixed reference is a constant: the plugin may read it
+    print("PASS: scale references: marks followed, fixed numbers, misuses refused (%d cases)" % (len(refused) + len(want) + 1))
+    return 0
+
+
 if __name__ == "__main__":
     selftest()
-    sys.exit(real() or marks())
+    sys.exit(real() or marks() or refs())

@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "System.js" as System
 
-// Bluetooth as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
+// Bluetooth (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
 // the computer's Bluetooth name), My Devices (the paired devices: a click connects or disconnects, (i) opens the device's sheet
 // with Forget This Device…) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
 // registers no pairing agent, so a device that needs a PIN says so). BlueZ over D-Bus: one read-only state (`bt.state`), every
@@ -19,6 +19,7 @@ SettingsPage {
     signal forgetRequested(var device)
 
     title: qsTr("Bluetooth")
+    headingDetail: qsTr("Connect accessories such as headphones, keyboards, mice and game controllers to this computer.")
 
     property bool answered: false
     // A reading is on its way (the timer does not ask again meanwhile: a slow service would stack readings until the
@@ -167,51 +168,18 @@ SettingsPage {
     Component.onDestruction: root.discover(false)
 
     SettingsGroup {
-        footnote: root.answered && !root.controller.present ? qsTr("Bluetooth is not available: no adapter was found or the Bluetooth service is not running.") : ""
+        // Not there, or the computer's Bluetooth name ("discoverable as …").
+        footnote: root.answered && !root.controller.present ? qsTr("Bluetooth is not available: no adapter was found or the Bluetooth service is not running.")
+            : root.on && root.controller.alias !== "" ? qsTr("Other devices see this computer as “%1”.").arg(root.controller.alias) : ""
 
-        HeaderRow {
-            glyph: "bluetooth"
+        SettingsRow {
             title: qsTr("Bluetooth")
-            text: qsTr("Connect accessories such as headphones, keyboards, mice and game controllers to this computer.")
-            textSize: Tokens.settingsBtHeaderTextSize
-            textLineHeight: Tokens.settingsBtHeaderTextLineHeight
-            textBaseline: Tokens.settingsBtHeaderTextBaseline
-            textBottom: Tokens.settingsBtHeaderBottom
-            checked: root.controller.powered
-            switchEnabled: root.controller.present
-            onToggled: c => root.system.act("bluetooth " + (c ? "on" : "off"), System.btPower(c), "bt.act")
-        }
-
-        // The computer's Bluetooth name (macOS: "This Mac is discoverable as …").
-        Item {
-            id: note
-            visible: root.on && root.controller.alias !== ""
-            readonly property real contentTop: 1
-            width: parent.width
-            height: Math.round(noteText.y + noteText.baselineOffset + (noteText.lineCount - 1) * Tokens.settingsNoteLineHeight + Tokens.settingsNoteBottom)
-            Accessible.role: Accessible.StaticText
-            Accessible.name: noteText.text
-
-            Rectangle {
-                x: Tokens.settingsRowInset
-                width: parent.width - 2 * Tokens.settingsRowInset
-                height: Tokens.appsBorderWidth
-                color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-            }
-
-            Text {
-                id: noteText
-                textFormat: Text.PlainText
-                x: Tokens.settingsRowInset
-                y: note.contentTop + Tokens.settingsNoteBaseline - baselineOffset
-                width: parent.width - 2 * Tokens.settingsRowInset
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.settingsNoteLineHeight
-                text: qsTr("Other devices see this computer as “%1”.").arg(root.controller.alias)
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+            symbol: "bluetooth"
+            Toggle {
+                accessibleName: qsTr("Bluetooth")
+                enabled: root.controller.present
+                checked: root.controller.powered
+                onToggled: c => root.system.act("bluetooth " + (c ? "on" : "off"), System.btPower(c), "bt.act")
             }
         }
     }
@@ -229,14 +197,15 @@ SettingsPage {
                 required property string mac
                 required property string name
                 required property bool connected
-                required property string icon
+                // The role "icon" is read through the model: a row has an icon property of its own (the button's).
+                required property var model
                 required battery
 
-                readonly property var dev: ({mac: row.mac, name: row.name, connected: row.connected, icon: row.icon, battery: row.battery})
+                readonly property var dev: ({mac: row.mac, name: row.name, connected: row.connected, icon: row.model.icon, battery: row.battery})
 
                 title: row.name
                 status: root.statusOf(row.dev)
-                glyph: System.btGlyph(row.icon)
+                symbol: System.btGlyph(row.model.icon)
                 onActivated: root.connectDevice(row.dev)
                 onInfoRequested: root.infoRequested(row.dev)
             }
@@ -261,32 +230,21 @@ SettingsPage {
 
                 required property string mac
                 required property string name
-                required property string icon
+                required property var model
 
                 nearby: true
                 title: near.name
-                glyph: System.btGlyph(near.icon)
+                symbol: System.btGlyph(near.model.icon)
                 busy: root.pending === near.mac
                 onConnectRequested: root.pair(near.mac)
             }
         }
 
-        Item {
+        // The shared state form: the Spinner while the adapter looks, then the empty list's sentence.
+        EmptyListRow {
             visible: nearbyModel.count === 0
-            width: parent.width
-            height: Tokens.settingsEmptyListHeight
-            Accessible.role: Accessible.StaticText
-            Accessible.name: searchingText.text
-
-            Text {
-                id: searchingText
-                textFormat: Text.PlainText
-                anchors.centerIn: parent
-                text: root.controller.discovering ? qsTr("Searching…") : qsTr("No devices found")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-            }
+            busy: root.controller.discovering
+            text: root.controller.discovering ? qsTr("Searching…") : qsTr("No devices found")
         }
     }
 

@@ -1,8 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// A printer row's picture: Grassfield's own drawing of a printer (macOS shows Apple's picture of the model), in the place and
-// size macOS uses (docs/audits/settings-parity-2026-10-26.md § Printers): the body, its paper slot and the output tray.
+// A printer row's picture: Grassfield's own drawing of a printer, never a picture of the model, in the place and
+// size of a row's picture (docs/audits/settings-parity-2026-10-26.md § Printers): the body, its paper slot and the output tray.
 Item {
     id: root
 

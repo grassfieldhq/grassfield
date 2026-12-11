@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Sheets and alerts as macOS 27 draws them (ADR-0039 step 10; docs/audits/design-polish-2026-10-29.md § 3.8, measured on the
+// Sheets and alerts (ADR-0039 step 10; docs/audits/design-polish-2026-10-29.md § 3.8, measured on the
 // 512 Pixels release captures): a sheet has the window's corner (radius.sheet 17, Q2 (a): the window's 16.7 circle-equivalent, ADR-0024 C-1), an alert a rounder one
 // (radius.alert 26, the owner's choice of 2026-10-31); a sheet's buttons are 24-pt rounded rectangles with a 7-pt corner,
 // not capsules, the Cancel and default pair one width, 20 from the sheet's right and bottom edges; an alert keeps its 28-pt
@@ -82,8 +82,8 @@ TestCase {
 
     function test_theTokens() {
         compare(Tokens.radiusSheet, 17, "a sheet has the window's corner (rounding 17 at power 2.6: 16.7 circle-equivalent)");
-        compare(Tokens.radiusAlert, 26, "an alert is rounder, as macOS 27's");
-        compare(Tokens.controlSheetButtonRadius, 7);
+        compare(Tokens.radiusAlert, 26, "an alert is rounder (radius.alert)");
+        compare(Tokens.controlSheetButtonRadius, Tokens.radiusControl, "a sheet's buttons have every push button's corner");
         compare(Tokens.controlButtonHeight, 24);
         compare(Tokens.controlAlertButtonHeight, 28);
     }
@@ -236,5 +236,37 @@ TestCase {
         verify(quit.y < cancel.y, "the default button on top");
         const bottom = cancel.mapToItem(dialog, 0, cancel.height).y;
         compare(dialog.height - bottom, dialog.pad, "the stack ends one padding above the bottom edge");
+    }
+
+    // The grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7): while the panel travels as an image, its
+    // own grain is held and the grain is drawn beside the image (MistGrain, in window coordinates), then the panel's comes back.
+    function named(item, name) {
+        const stack = [item];
+        while (stack.length > 0) {
+            const it = stack.shift();
+            if (it.objectName === name)
+                return it;
+            for (let i = 0; i < it.children.length; i++)
+                stack.push(it.children[i]);
+        }
+        return null;
+    }
+
+    function test_theGrainStaysStillWhileTheSheetSlides() {
+        Appearance.reduceMotion = false;
+        // The last test's sheet may still be leaving: a sheet opened over its leaving image takes its place without motion.
+        tryVerify(() => sheet.leaving === null, 3000);
+        sheet.open();
+        const m = materialIn(sheet);
+        verify(m && m.grainShown);
+        tryVerify(() => m.grainHeld, 1000, "the panel's grain is held while it enters");
+        const still = named(sheet, "sheetStillGrain");
+        verify(still && still.visible, "the grain is drawn beside the entering image");
+        compare(still.radius, m.radius);
+        tryVerify(() => !m.grainHeld, 3000, "back on the panel once it rests");
+        verify(named(m, "mistGrain").visible);
+        sheet.close();
+        verify(m.grainHeld, "held again while the leaving image goes");
+        tryVerify(() => !m.grainHeld, 3000);
     }
 }

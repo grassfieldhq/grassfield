@@ -46,7 +46,8 @@ single instance.
    keeps its reading size (ADR-0039 step 3). The sidebar lists the files when more than one was given and the page
    thumbnails of a PDF. The window's structure is every app's (ADR-0039 step 16): the sidebar edge to edge in Mist (cahier des charges § 6.3, ADR-0068 lot 4: `SidebarPanel`, the sidebar
    fill with the sidebar class's grain and a matt edge, its lists 8 from the window's edges as before) with the content beside it; the toolbar's groups and search circle
-   on the toolbar's rimmed capsules (`toolbar.capsule` 36) with 34-pt buttons (`toolbar.groupButton`); overlay scroll bars
+   are the toolbar's one grammar (docs/design-system.md section 12.9: `ToolbarGroup`, 26 tall, 32 x 26 buttons with nested
+   plates and dividers; the title 15/600 with a Callout subtitle); overlay scroll bars
    on the image, the text and the sidebar's lists; a 1-px rule under the toolbar once the view's content has scrolled
    under it (D3; a PDF past its first page).
 3. P3 Images (`ImageView.qml`): any format Qt can decode (`qt6-imageformats`, SVG through `qt6-svg`); fit (shrinks
@@ -198,6 +199,20 @@ single instance.
       any other code is labelled "QR Code" (numbered when there are several) and never shown, since it may be a Wi-Fi
       password or a one-time-password secret: "Copy" puts it on the clipboard with the password-manager hint
       (`x-kde-passwordManagerHint`, as Omarchy's `wl-copy --sensitive`), so the clipboard history (ADR-0034) skips it.
+14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (written
+    `Meta+P` for Qt: Super reaches the app as Qt's Meta, and the compositor binds no Super+P) print the file shown: a picture,
+    a PDF or a text (not a sound, a video, a file it cannot show, nor during a slideshow). `PreviewApp.printFile` makes it a PDF
+    (`apps/printdocument.h`): a PDF goes as it is (its file opened read-only); a picture is decoded on a worker thread with
+    the viewer's caps, EXIF orientation applied, at most 4096 px per side, and laid on one page (landscape when wider than
+    tall) at its own size where it fits, else fitted to the page; a text is laid out on pages in the fixed-width font, a
+    Markdown document rendered by Qt's reader (raw HTML off, its pictures left out: a print reads no file the document
+    names). The paper is Letter where the locale measures in US units, else A4, with 18 mm margins; the sheet then chooses
+    the printer's paper. The PDF (a private temporary file, 0600, removed once its descriptor is handed over) goes to the
+    session's Print portal without a token (`org.freedesktop.portal.Print.Print`, no parent window, not modal), which opens
+    Grassfield's print sheet with the document's preview, where it is printed, saved as a PDF or opened in the Viewer. Nothing
+    reaches the portal from a dev session (ADR-0019). A print that cannot reach the sheet (no portal, a refused call) shows
+    the alert "Can’t print" ("“name” couldn’t be sent to the print sheet. Try again in a moment.", OK), its reason in the
+    journal.
 
 ## Acceptance criteria
 | ID | Test | Level |
@@ -205,6 +220,8 @@ single instance.
 | P1 URL validation, P9 size caps, P5 caps, routing by type, P11 browse list (hidden/unreadable opened file, unreadable siblings, symlinks, a file that disappears, cancel), P13 commands and links | `tests/unit/preview/tst_previewlogic.cpp` (gtest, 24 tests, run by `scripts/dev/test.sh`) | L0 |
 | P13 languages, TSV, hit testing, selection and copied text, links, QR codes; one reading per image, cancel, missing tools; the layer on the picture, drag, I-beam, context menu, chips | `tests/unit/tst_previewtextinimages.qml` | L0 |
 | P13 the Settings row | `tests/unit/tst_settingslanguage.qml` | L0 |
+| P14 what can be printed, a picture and a Markdown document made into a PDF on a worker, the dev guard | `tests/unit/preview/tst_previewapp.cpp` (PrintsPicturesPdfsAndTextsOnly) | L0 |
+| P14 the PDF of a picture and of a text (pages, paper, orientation, black ink), the portal's call | `tests/unit/memos/tst_printdocument.cpp` (the shared `apps/printdocument.h`) | L0 |
 | P11-P12 viewer state, list arriving after the opened file | `tests/unit/tst_previewviewer.qml`, `tests/unit/tst_previewlisting.qml` | L0 |
 | Off the window's thread: inspection on a worker (newest answer kept), the SVG bound, the text pieces, sidebar snippets on a worker, one decode for both recognitions at nice 19 with one OpenMP thread, the battery rule | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` (gtest), `tests/unit/tst_previewasync.qml` | L0 |
 | P11 browsing with the arrows, rotate/zoom, sidebar, info, Glance arrows | `tests/visual/preview-browse.sh` (nested, standalone) | L1 |
@@ -227,6 +244,8 @@ single instance.
 - Settings: `preview.textInImages` (boolean, default true; read with the appearance from `grassfield.json`, watched).
 - Commands (P13, looked up at use time, optional): `tesseract` with its traineddata (`tesseract-data-eng`, and the
   session language's), `zbarimg` (`zbar`); `xdg-open` for a QR code's link.
+- D-Bus (P14): `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` on the session bus (Print… only,
+  never from a dev session).
 - Environment: `GRASSFIELD_PREVIEW_QML` (dev QML dir), `GRASSFIELD_PREVIEW_CMD` (callers: program and arguments of
   the dev build; `--glance` in it is ignored), `GRASSFIELD_CONFIG_HOME` (appearance file), `QT_QUICK_CONTROLS_STYLE`
   (default Basic, for QtPdf's views).
@@ -239,12 +258,21 @@ environment. P13 uses `tesseract`, `tesseract-data-eng` and `zbar`, Omarchy base
 of v4.0.6), at run time only and only when installed (no package dependency of Grassfield). Build: `apps/preview/build-direct.sh` (g++), `CMakeLists.txt` for the package (not built here, cmake
 is not installed).
 
+## States (UI audit 2026-12-09, section 10.6)
+Every notice in place of a view (`Message.qml`) is the shared state form (StateMessage, docs/specs/ui.md, States): its first line,
+the line under it, the shared Spinner while a PDF loads ("Loading…"). A media file that cannot be played says a written sentence
+for the kind of error (format, permission, unreachable, unreadable); a decoder that refuses an image says "This image cannot be
+decoded."; the media framework's or the decoder's own words go to the journal, and the media failure's behind Show Details.
+
 ## Known limitations
 - Markdown: Qt's reader (CommonMark with GitHub tables, task lists, strikethrough and autolinks), not every extension
   (no footnotes, math, diagrams, emoji shortcodes, heading anchors); raw HTML in a document shows as text; a remote
   picture shows its alternative text (never fetched); a link to another file or an anchor does nothing; no syntax
   highlighting in code blocks; the source view's choice is not remembered between files.
-- Read only: no Export, annotations, page editing or printing.
+- Read only: no Export, annotations or page editing. Print (P14) prints the whole file shown: the sheet's Pages chooses
+  among its pages; the sheet opens on its own (no parent window is passed to the portal), not attached to the Viewer's window.
+  A picture prints at most 4096 px per side, a text file in its first 2 MiB (the viewer's cap). Print through the real
+  portal in a nested session is not verified yet.
 - Toolbar buttons are text (no zoom/rotate icons in the design system yet).
 - The PDF page view does not scroll by arrow keys (it is a TableView): arrows turn pages, wheel scrolls.
 - A Glance is sized for its first file; later files of a multi-file Glance are fitted into that window. Moving it

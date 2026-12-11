@@ -67,7 +67,7 @@ function lastSuccess(file) {
 
 function successPart(a) {
     const out = {};
-    for (const k of ["state", "channel", "checkedAt", "lastSuccessAt", "grassfield", "omarchy", "others", "otherPackages", "otherPackagesTruncated", "rollout"]) {
+    for (const k of ["state", "channel", "checkedAt", "lastSuccessAt", "grassfield", "omarchy", "others", "otherPackages", "otherPackagesTruncated", "downloadSize", "rollout"]) {
         if (a[k] !== undefined)
             out[k] = a[k];
     }
@@ -201,7 +201,7 @@ function withToolkitAsked(file, replaced) {
 }
 
 // The packages that moved away from the record this Grassfield was built with (U27's rule): for the log line, never for a
-// sentence (the integrator's decision on #77: macOS never names libraries in an update notice).
+// sentence (the integrator's decision on #77: an update notice never names libraries).
 function toolkitMoved(answer) {
     return toolkitPackages(answer).filter(p => p.moved === true);
 }
@@ -311,6 +311,27 @@ function rebuildOf(installed, available) {
     return base !== "" && base !== a && base === i.replace(/-[^-]*$/, "") && a !== i ? a.substring(base.length + 1) : "";
 }
 
+// A size the checker gave (whole bytes, below 2^53), or -1.
+function sizeOf(v) {
+    return Number.isSafeInteger(v) && v >= 0 ? v : -1;
+}
+
+// Q-40: a size as people read it, in decimal units, for the pane's own words: {unit: "kB" | "MB" | "GB", value, decimals}
+// (one decimal below 10 of a unit, none above; at least 1 kB), or null for an unknown size.
+function sizeParts(bytes) {
+    if (sizeOf(bytes) < 0)
+        return null;
+    const pick = (unit, scale) => {
+        const v = bytes / scale;
+        return { unit: unit, value: unit === "kB" ? Math.max(1, Math.round(v)) : v, decimals: unit !== "kB" && v < 10 ? 1 : 0 };
+    };
+    if (bytes < 1e6)
+        return pick("kB", 1e3);
+    if (bytes < 1e9)
+        return pick("MB", 1e6);
+    return pick("GB", 1e9);
+}
+
 // The name of a release in a sentence ("1.0.1", or "1.0.1-4" for a rebuild of the installed version).
 function releaseName(available, installed) {
     const rebuild = rebuildOf(installed, available);
@@ -388,7 +409,7 @@ function buildReady(repositoryConf) {
     return m !== null && m[1] !== "invalid" && !/\.invalid$/.test(m[1]);
 }
 
-// The channel rule (ADR-0033 O15b, owner decision of 2026-11-04, the macOS model: a prerelease build enrolls in the beta
+// The channel rule (ADR-0033 O15b, owner decision of 2026-11-04: a prerelease build enrolls in the beta
 // updates, and "you can turn off beta updates once the release is installed"). `versionText` is /usr/share/grassfield/VERSION.
 // Only an installed plain X.Y.Z can follow stable; a -betaN or -rcN version, and a missing, empty or malformed one, can only
 // follow beta (beta carries every release, stable carries nothing until a plain version is published, and a stable set up on
@@ -446,6 +467,10 @@ function view(file, checking) {
         others: listing ? others : 0,
         otherPackages: listing && Array.isArray(s.otherPackages) ? s.otherPackages : [],
         otherPackagesTruncated: s && s.otherPackagesTruncated === true,
+        // Q-40: the bytes the update would download (the checker's `downloadSize`), and the two releases' own, -1 when unknown.
+        downloadSize: listing ? sizeOf(s.downloadSize) : -1,
+        grassfieldSize: listing && isObject(s.grassfield) && s.grassfield.available ? sizeOf(s.grassfield.size) : -1,
+        omarchySize: listing && isObject(s.omarchy) && s.omarchy.available ? sizeOf(s.omarchy.size) : -1,
         // ADR-0050: what the staged rollout's descriptor explains (rolloutOf), from the last success with Grassfield set up.
         rollout: s && (s.state === "up-to-date" || s.state === "available") ? rolloutOf(s) : rolloutOf(null)
     };
@@ -465,7 +490,13 @@ const RUN_RESULTS = ["up-to-date", "done", "failed-partial", "busy", "space", "p
     "failed", "cancelled", "denied", "noagent", "noauth", "stalled", "bootimage"];
 // What made a `stalled` run stop (the helper's watchdogs, U41).
 const RUN_STEPS = ["download", "prepare"];
-const HELPER_PHASES = ["checking", "snapshot", "keyring", "downloading", "installing", "finishing"];
+const HELPER_PHASES = ["checking", "snapshot", "keyring", "downloading", "installing", "finishing", "migrating"];
+// Owner decision Q-40 (docs/specs/updates.md U44-U46): the runner's `reason` (the kind of a failure the helper named), `need`
+// (what made the run Omarchy's terminal's) and `userStep` (Omarchy's step for the user while configuring), each one token of
+// these lists; anything else reads as "" (Settings then says the general sentence). The pane words each kind itself.
+const RUN_REASONS = ["servers", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"];
+const RUN_NEEDS = ["keyring", "conflict", "migration", "scan", "pending"];
+const RUN_USER_STEPS = ["migrate", "hook", "tools"];
 const MAX_RUN_TEXT = 4096;
 
 // The runner's state, or null when the text is not one.
@@ -497,6 +528,9 @@ function parseRun(text) {
         // The checked sync databases became the system's before the run stopped: "nothing was changed" is then not said.
         synced: v.synced === true,
         deferred: Array.isArray(v.deferred) ? v.deferred.filter(d => d === "migrations" || d === "aur") : [],
+        reason: RUN_REASONS.indexOf(v.reason) >= 0 ? v.reason : "",
+        need: RUN_NEEDS.indexOf(v.need) >= 0 ? v.need : "",
+        userStep: v.phase === "configuring" && RUN_USER_STEPS.indexOf(v.userStep) >= 0 ? v.userStep : "",
         startedAt: typeof v.startedAt === "number" ? v.startedAt : 0,
         finishedAt: typeof v.finishedAt === "number" ? v.finishedAt : 0
     };
@@ -524,7 +558,8 @@ function parseProgress(text) {
 }
 
 // The overall percentage of a run (ADR-0033 s3.5): 0-5 checking and the snapshot, 5-45 downloading, 45-95 installing,
-// 95-100 finishing and Omarchy's steps for the user; -1 when nothing is counted (an indeterminate bar).
+// 95-100 finishing, Omarchy's migrations (Q-40) and Omarchy's steps for the user; -1 when nothing is counted (an
+// indeterminate bar).
 function percentOf(phase, done, total) {
     const part = total > 0 ? done / total : -1;
     switch (phase) {
@@ -534,37 +569,64 @@ function percentOf(phase, done, total) {
         return part < 0 ? -1 : Math.round(45 + 50 * part);
     case "finishing":
         return 95;
+    case "migrating":
+        return 96;
     case "configuring":
         return 97;
     }
     return -1;
 }
 
-// What the pane shows of a run: {state, phase, done, total, percent, result, step, changing, restart, snapshot, synced,
-// deferred}. `state`: "none", "running" (authorizing, the helper's phases, configuring), "stalled" (it still goes on, past a
-// bound: `step` says where, `changing` whether the system changes meanwhile) or "done". `run`: parseRun's; `alive`: the
-// runner's process is still the one the state names; `progress`: parseProgress of the helper's file for run.op;
-// `helperAlive`: the helper of run.op still runs (its .started process); `watch` (optional, U41): {now, marker (the helper's
-// <op>.stalled, "" when none), authorizeMs, startMs, configureMs}, runStall's. A runner that ended without its last state
-// shows the helper while it runs; once neither runs, the run is "done" with the result "lost" (it ended without saying how),
-// except a run known only from the helper's `last` (a log out took the runner's folder), which shows nothing.
+// What the pane shows of a run: {state, op, phase, done, total, percent, result, step, changing, restart, snapshot, synced,
+// deferred, reason, need, userStep, cancellable}. `state`: "none", "running" (authorizing, the helper's phases, configuring),
+// "stalled" (it still goes on, past a bound: `step` says where, `changing` whether the system changes meanwhile) or "done".
+// `run`: parseRun's; `alive`: the runner's process is still the one the state names; `progress`: parseProgress of the helper's
+// file for run.op; `helperAlive`: the helper of run.op still runs (its .started process); `watch` (optional, U41): {now,
+// marker (the helper's <op>.stalled, "" when none), authorizeMs, startMs, configureMs}, runStall's. A runner that ended
+// without its last state shows the helper while it runs; once neither runs, the run is "done" with the result "lost" (it
+// ended without saying how), except a run known only from the helper's `last` (a log out took the runner's folder), which
+// shows nothing. `cancellable` (Q-40): the helper is preparing (its `checking`) and not stuck, the only phase where the
+// person's Cancel is honoured: the password was given and nothing has changed yet.
 function runView(run, alive, progress, helperAlive, watch) {
-    const none = { state: "none", phase: "", done: 0, total: 0, percent: -1, result: "", step: "", changing: false, restart: "", snapshot: "", synced: false, deferred: [] };
+    const none = { state: "none", op: "", phase: "", done: 0, total: 0, percent: -1, result: "", step: "", changing: false, restart: "", snapshot: "",
+        synced: false, deferred: [], reason: "", need: "", userStep: "", cancellable: false };
     if (run === null)
         return none;
     if (run.phase === "done")
-        return { state: "done", phase: "done", done: 0, total: 0, percent: -1, result: run.result, step: run.step || "", changing: false,
-            restart: run.restart, snapshot: run.snapshot, synced: run.synced === true, deferred: run.deferred };
+        return { state: "done", op: run.op, phase: "done", done: 0, total: 0, percent: -1, result: run.result, step: run.step || "", changing: false,
+            restart: run.restart, snapshot: run.snapshot, synced: run.synced === true, deferred: run.deferred, reason: run.reason || "", need: run.need || "",
+            userStep: "", cancellable: false };
     if (!alive && !helperAlive)
-        return run.pid > 0 ? Object.assign({}, none, { state: "done", phase: "done", result: "lost" }) : none;
+        return run.pid > 0 ? Object.assign({}, none, { state: "done", op: run.op, phase: "done", result: "lost" }) : none;
     let phase = run.phase === "configuring" ? "configuring" : progress !== null ? progress.phase : "authorizing";
     if ((run.phase === "authorizing" && !alive || run.phase === "installing") && progress === null)
         phase = "checking";
     const done = phase === "downloading" || phase === "installing" ? progress.done : 0;
     const total = phase === "downloading" || phase === "installing" ? progress.total : 0;
     const step = watch ? runStall(run, alive, progress, helperAlive, watch) : "";
-    return { state: step !== "" ? "stalled" : "running", phase: phase, done: done, total: total, percent: percentOf(phase, done, total), result: "",
-        step: step, changing: step === "transaction", restart: "", snapshot: "", synced: false, deferred: [] };
+    return { state: step !== "" ? "stalled" : "running", op: run.op, phase: phase, done: done, total: total, percent: percentOf(phase, done, total), result: "",
+        step: step, changing: step === "transaction", restart: "", snapshot: "", synced: false, deferred: [], reason: "", need: "",
+        userStep: phase === "configuring" ? (run.userStep || "") : "",
+        cancellable: phase === "checking" && progress !== null && helperAlive === true && step === "" };
+}
+
+// Q-40: the end of a program's log for Show Details: at most `max` characters, from the start of a line, control characters
+// other than tabs and line ends dropped (the text is shown as plain text, never run or parsed). "" for nothing.
+function logTail(text, max) {
+    let t = String(text || "").replace(/\r\n?/g, "\n").replace(/[\x00-\x08\x0b-\x1f\x7f]/g, "");
+    const limit = Math.max(0, Math.floor(Number(max) || 0));
+    if (t.length > limit) {
+        const start = t.length - limit;
+        let cut = t.slice(start);
+        // A cut inside a line drops that line's start: the text begins at the next line.
+        if (start > 0 && t.charAt(start - 1) !== "\n") {
+            const nl = cut.indexOf("\n");
+            if (nl >= 0 && nl < cut.length - 1)
+                cut = cut.slice(nl + 1);
+        }
+        t = cut;
+    }
+    return t.replace(/\s+$/, "");
 }
 
 // Where a run that still goes on is stuck (U41), "" when it is not. The helper's marker: its transaction has been silent past
@@ -631,5 +693,6 @@ function helperRun(lastText) {
     const op = String(lastText || "").trim();
     if (!/^[0-9a-f]{32}$/.test(op))
         return null;
-    return { op: op, pid: 0, startTime: "", phase: "authorizing", phaseAt: 0, result: "", step: "", restart: "", snapshot: "", synced: false, deferred: [], startedAt: 0, finishedAt: 0 };
+    return { op: op, pid: 0, startTime: "", phase: "authorizing", phaseAt: 0, result: "", step: "", restart: "", snapshot: "", synced: false, deferred: [],
+        reason: "", need: "", userStep: "", startedAt: 0, finishedAt: 0 };
 }

@@ -16,7 +16,7 @@ import "CaptureThumbs.js" as Thumbs
 // depends on it) and keeps its state across that (no slide-in again, its timer paused and then resumed). Its slide-in and its
 // slide-out toward the screen edge (timeout, Close, a swipe, an action) are its own, a fade only under Reduce Motion.
 //
-// The card is the picture itself (macOS 27: no plate around it): a rounded clip, a device-pixel rim and a shadow; only the
+// The card is the picture itself (no plate around it): a rounded clip, a device-pixel rim and a shadow; only the
 // Capture Text card has a glass of its own, as tall as its first lines. Every size is on whole device pixels (CaptureThumbs.cardSize).
 // The picture is a PNG the shell made from the capture (CaptureThumbnails.makeCopy), never the capture file itself.
 // A press on the picture: a click opens a screenshot in the Screenshot app (a recording in Preview), a drag toward the screen edge
@@ -319,25 +319,23 @@ PanelWindow {
             width: plate.width - 2 * win.controller.textPad
             spacing: Tokens.spacingXs
 
-            Text {
+            ElidedText {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: win.textTitle
                 color: Appearance.colors.text
-                elide: Text.ElideRight
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: Tokens.typographyTitleWeight
             }
 
-            Text {
+            ElidedText {
                 visible: text !== ""
                 width: parent.width
                 textFormat: Text.PlainText
                 text: win.isText && win.card !== null && !win.isQr ? win.card.text : ""
                 color: Appearance.colors.textSecondary
                 wrapMode: Text.Wrap
-                elide: Text.ElideRight
                 maximumLineCount: win.entry ? Math.max(1, win.entry.lines) : 1
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
@@ -484,8 +482,7 @@ PanelWindow {
                 height: Tokens.captureThumbnailButtonSize
                 capsule: true
                 buttonSize: Tokens.captureThumbnailButtonSize
-                glyphSize: Tokens.captureThumbnailButtonIconSize
-                iconName: "xmark-circle-fill"
+                iconName: "close-glyph"
                 accessibleName: qsTr("Close")
                 onClicked: win.controller.dismiss(win.cardId)
             }

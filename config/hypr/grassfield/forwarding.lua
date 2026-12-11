@@ -1,4 +1,4 @@
--- Keys forwarded to the focused window (macOS model, GF-024): word navigation on Alt+arrows, Command+number and Command+Up
+-- Keys forwarded to the focused window (Super as ⌘, GF-024): word navigation on Alt+arrows, Command+number and Command+Up
 -- on Super. Kept out of bindings.lua on purpose: the Settings Keyboard page parses that file's literal `bind("KEYS", "Description"`
 -- lines and every description there needs an entry in apps/settings/qml/Bindings.js and the fr catalog (the page reads this
 -- file's literal bind() and word_key() lines too). Loaded by core.lua for the real and the nested session.
@@ -121,9 +121,9 @@ local function terminal_focused()
   return class:find("^org%.omarchy%.") ~= nil or class:find("^tui%.") ~= nil
 end
 
--- Word navigation: on macOS Option+arrows move by word in every text field and Ctrl+arrows switch Spaces. Toolkits on
+-- Word navigation: Alt+arrows move by word in every text field, the habit kept with Super as ⌘. Toolkits on
 -- Linux use Ctrl for words, so Alt+Left/Right (with Shift: select, with Backspace/Delete: delete) reach the focused window
--- as the Ctrl chord they understand. Browsers lose Alt+Left/Right for history: Super+[ and Super+] send it (macOS Cmd+[ ]).
+-- as the Ctrl chord they understand. Browsers lose Alt+Left/Right for history: Super+[ and Super+] send it.
 local function word_key(keys, description, mods, key)
   local to_ctrl = forward(mods, key)
   local unchanged = forward(keys:find("SHIFT", 1, true) and "ALT SHIFT" or "ALT", key)
@@ -144,10 +144,10 @@ word_key("ALT + DELETE", "Delete the next word", "CTRL", "Delete")
 bind("SUPER + bracketleft", "Back", forward("ALT", "Left"))
 bind("SUPER + bracketright", "Forward", forward("ALT", "Right"))
 
--- Command+C/V/X/A/Z: the macOS editing keys. Omarchy's default/hypr/bindings/clipboard.lua is not loaded here, so without
+-- Command+C/V/X/A/Z: the editing keys, with Super as ⌘. Omarchy's default/hypr/bindings/clipboard.lua is not loaded here, so without
 -- these binds the chord reaches the application with Super held and the letter is typed. Every toolkit takes the Ctrl
 -- chord; terminals keep Ctrl+C (interrupt) and Ctrl+V, so Copy and Paste are Ctrl+Shift+C / Ctrl+Shift+V there. The other
--- four do nothing in a terminal (macOS Terminal model): Ctrl+Z suspends the foreground job, Ctrl+A/Ctrl+X belong to readline,
+-- four do nothing in a terminal: Ctrl+Z suspends the foreground job, Ctrl+A/Ctrl+X belong to readline,
 -- tmux and screen. The chord is sent with explicit modifiers (forward above), so it does not run through these binds again
 -- (Ctrl+C is not bound). Super+Ctrl+V (Clipboard history) and Super+Shift+3/4/5 (capture) are other chords.
 local function terminal_aware(mods, key, terminal_mods)
@@ -165,7 +165,7 @@ bind("SUPER + C", "Copy", terminal_aware("CTRL", "C", "CTRL SHIFT"))
 bind("SUPER + V", "Paste", terminal_aware("CTRL", "V", "CTRL SHIFT"))
 bind("SUPER + X", "Cut", terminal_aware("CTRL", "X"))
 bind("SUPER + A", "Select all", terminal_aware("CTRL", "A"))
--- Undo and Redo repeat while the keys are held, as on macOS.
+-- Undo and Redo repeat while the keys are held.
 bind("SUPER + Z", "Undo", terminal_aware("CTRL", "Z"), { repeating = true })
 bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating = true })
 
@@ -176,8 +176,8 @@ for number = 1, 9 do
   bind("SUPER + code:" .. tostring(number + 9), "Command+" .. number .. " in the application", forward("CTRL", "code:" .. tostring(number + 9)))
 end
 
--- Command+arrows, the macOS text model: Left/Right go to the line start/end, Up/Down to the document start/end, with Shift
--- they select. Terminals receive the plain keys too. Grassfield Files keeps Finder's meaning: Command+Up is Enclosing Folder
+-- Command+arrows, the text habit kept: Left/Right go to the line start/end, Up/Down to the document start/end, with Shift
+-- they select. Terminals receive the plain keys too. Grassfield Files has its own meaning: Command+Up is Enclosing Folder
 -- (Ctrl+Up there) and Command+Down is Open (Ctrl+Down). Nothing else binds these chords (the tiling binds all carry Ctrl).
 local function files_focused()
   return holder_class() == "org.grassfield.files"

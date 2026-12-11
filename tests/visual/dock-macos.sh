@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# The Dock against the macOS model (docs/specs/dock.md "macOS parity checklist"), on GF-REF with two foot windows.
+# The Dock's habits (docs/specs/dock.md, the parity checklist), on GF-REF with two foot windows.
 #   active-click     a click on the tile of the app that is already active leaves the active window as it is
-#   menu captures    the Dock menu of an app with two windows ($VS_SHOTS/dmo-menu-*.png; macOS lists the app's windows
+#   menu captures    the Dock menu of an app with two windows ($VS_SHOTS/dmo-menu-*.png; the app's windows are listed
 #                    at the top of the menu: checked by eye)
 #   other output     the Dock on the second output ($VS_SHOTS/dmo-wayland1.png)
 # Usage (bare command): tests/visual/dock-macos.sh
@@ -17,7 +17,7 @@ active() { "$VS_ROOT/scripts/nestctl" activewindow -j | jq -r '.title // ""'; }
 tile_index() { vs_ipc dock tiles | jq -r --arg k "$1" 'index($k)'; }
 
 vs_session >/dev/null
-# This script asserts the macOS click (dock.clickMinimizes off); the value found is put back on exit.
+# This script asserts the plain click (dock.clickMinimizes off); the value found is put back on exit.
 click_min_before=$(vs_click_min_get)
 trap 'vs_click_min_set "$click_min_before" >/dev/null 2>&1' EXIT
 vs_click_min_set false
@@ -86,7 +86,7 @@ VS_NOPARK=1 vs_capture "dmo-menu-alt-released"
 vs_ipc menubar close >/dev/null
 vs_sleep 0.4
 
-# the second output's Dock (macOS shows one Dock, on the display where the pointer last reached the bottom edge)
+# the second output's Dock (one Dock, on the display where the pointer last reached the bottom edge)
 "$VS_ROOT/scripts/dev/shot.sh" dmo-wayland1 WAYLAND-1 >/dev/null && cp "$VS_DEV/shots/dmo-wayland1.png" "$VS_SHOTS/dmo-wayland1.png" \
   && echo "$VS_SHOTS/dmo-wayland1.png"
 

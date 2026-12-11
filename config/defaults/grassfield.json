@@ -4,7 +4,8 @@
   "density": "comfort",
   "material": {
     "transparency": 0.25,
-    "profile": "balanced"
+    "profile": "balanced",
+    "level": "mist"
   },
   "accessibility": {
     "reduceTransparency": false,
@@ -12,7 +13,8 @@
     "increaseContrast": false,
     "textSize": 1,
     "zoom": false,
-    "zoomLevel": 2
+    "zoomLevel": 2,
+    "visualAlert": false
   },
   "dock": {
     "pinned": [
@@ -55,11 +57,18 @@
     "rebuildExtension": false
   },
   "notifications": {
-    "dnd": false,
     "previews": "unlocked",
     "history": "week",
     "appStyles": [],
     "appPreviews": []
+  },
+  "calm": {
+    "on": false,
+    "scheduled": false,
+    "from": 1320,
+    "until": 420,
+    "days": "everyDay",
+    "allowedApps": []
   },
   "lock": {
     "idleMinutes": 5,
@@ -99,7 +108,7 @@
     "showSound": true,
     "showBattery": true,
     "showBatteryPercentage": true,
-    "showFocus": true,
+    "showCalm": true,
     "showScreenCapture": false,
     "clockDate": "auto",
     "clockShowDayOfWeek": true,
@@ -157,7 +166,7 @@
     "freeze": false,
     "hideDesktopIcons": false,
     "systemAudio": false,
-    "recordDnd": false,
+    "recordCalm": false,
     "historyRetention": "week",
     "format": "png",
     "standardResolution": false,
@@ -199,7 +208,8 @@
     "alertVolume": 0.75,
     "effectsOutput": "",
     "uiEffects": true,
-    "volumeFeedback": false
+    "volumeFeedback": false,
+    "notifications": true
   },
   "store": {
     "sources": {

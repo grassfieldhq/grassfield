@@ -1,7 +1,7 @@
 import QtQuick
 import QtTest
 
-// The desktop's context menus (macOS model, shell/desktop/IconMenu.qml): which actions each kind offers, in which
+// The desktop's context menus (shell/desktop/IconMenu.qml): which actions each kind offers, in which
 // order, and when the conditional rows (Paste, Open With ▸) appear.
 TestCase {
     id: testCase
@@ -79,7 +79,7 @@ TestCase {
         const m = menu({kind: "icon", count: 3});
         compare(m.model.find(i => i.id === "compress").text, "Compress 3 Items");
         compare(m.model.find(i => i.id === "copy").text, "Copy 3 Items");
-        // macOS renames several items in a batch window; there is none: Rename is off.
+        // Several items would need a batch rename window; there is none: Rename is off.
         compare(m.model.find(i => i.id === "rename").enabled, false);
         m.destroy();
     }

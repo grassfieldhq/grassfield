@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import qs.launchpad
+import qs.apps
 import qs.notifications
 import qs.overview
 import qs.platform
@@ -172,7 +172,7 @@ ShellRoot {
             Popups.close();
         }
 
-        // Lock with everything open (Popups last: opening Search or Apps closes a popup, as on macOS).
+        // Lock with everything open (Popups last: opening Search or Apps closes a popup).
         openAll();
         check("setup: everything open before the lock (" + anyOpen() + ")", search.open && apps.open && Notifications.centerOpen && overview.open && Popups.kind === "controlcenter");
         SessionState.locked = true;

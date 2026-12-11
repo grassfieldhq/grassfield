@@ -3,8 +3,8 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Accessibility as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Accessibility): a hub whose
-// compact rows open Zoom, Display, Motion and Keyboard, and those sub-panes writing their keys. The store is a fake; the
+// Settings > Accessibility (cahier des charges § 11; docs/audits/settings-parity-2026-10-26.md § Accessibility): a hub whose
+// compact rows open Zoom, Display, Motion, Alerts and Keyboard, and those sub-panes writing their keys. The store is a fake; the
 // pointer theme report is never there.
 TestCase {
     id: testCase
@@ -86,6 +86,14 @@ TestCase {
         }
     }
 
+    Component {
+        id: alertsComponent
+        SettingsQml.AccessibilityAlertsPage {
+            width: 508
+            height: 900
+        }
+    }
+
     function find(item, pred) {
         if (!item)
             return null;
@@ -120,18 +128,20 @@ TestCase {
         return {store: store, page: page};
     }
 
-    // The hub's rows: macOS 27's compact rows (42 tall, 43 apart), each opening its sub-pane.
+    // The hub's rows: compact rows (42 tall, 43 apart), each opening its sub-pane; Hearing's Alerts holds the visual alert (Q-27).
     function test_hubRows() {
         const hub = createTemporaryObject(hubComponent, testCase);
         const opened = [];
         hub.open.connect(id => opened.push(id));
-        const rows = ["Zoom", "Display", "Motion", "Keyboard"].map(t => find(hub.contentItem, i => i.text === t && i.compact === true));
+        // Navigation rows of the one anatomy (SettingsRow): a monochrome symbol, the name, a chevron; one line, settings.rowHeight.
+        const rows = ["Zoom", "Display", "Motion", "Alerts", "Keyboard"].map(t => find(hub.contentItem, i => i.title === t && i.navigation === true));
         rows.forEach((r, i) => verify(r, "row " + i));
-        compare(rows[0].height, Tokens.settingsNavCompactRowHeight);
-        compare(rows[1].height, Tokens.settingsNavCompactRowHeight + 1);
-        compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsNavCompactRowHeight);
+        compare(rows[0].height, Tokens.settingsRowHeight);
+        compare(rows[1].height, Tokens.settingsRowHeight + 1);
+        compare(rows[1].mapToItem(hub.contentItem, 0, 0).y - rows[0].mapToItem(hub.contentItem, 0, 0).y, Tokens.settingsRowHeight);
+        rows.forEach((r, i) => verify(r.symbol !== "", "row " + i + " has its symbol"));
         rows.forEach(r => r.clicked());
-        compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-keyboard"]);
+        compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }
 
     function test_zoom() {
@@ -162,10 +172,30 @@ TestCase {
         compare(size.value, "1");
         size.picked("1.2");
         compare(last(t.store), {"accessibility.textSize": 1.2});
-        // The pointer stays with the display, as on macOS.
+        // The pointer stays with the display.
         verify(named(t.page.contentItem, "Pointer size"));
         verify(named(t.page.contentItem, "Pointer outline colour"));
         verify(named(t.page.contentItem, "Pointer fill colour"));
+    }
+
+    // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the
+    // Pointer footnote, and kept: the pane writes nothing back.
+    function test_pointerContrastWarning() {
+        const t = make(displayComponent);
+        const group = find(t.page.contentItem, i => i.caption === "Pointer" && i.footnote !== undefined);
+        verify(group, "the Pointer group");
+        verify(group.footnote.indexOf("hard to see") < 0, "no warning for the default colours");
+        t.store.setMany({"pointer.outlineColor": "#ffffff", "pointer.fillColor": "#ffff00"});
+        const writes = t.store.writes.length;
+        tryVerify(() => group.footnote.indexOf("The fill and the outline are close in brightness") === 0, 1000, "the warning leads the footnote: " + group.footnote);
+        verify(group.footnote.indexOf("Your colours are kept.") > 0);
+        verify(group.footnote.indexOf("\n") > 0, "the status line follows");
+        compare(t.store.writes.length, writes, "nothing written back");
+        compare(t.store.value("pointer.fillColor"), "#ffff00", "the choice kept");
+        const preview = find(t.page.contentItem, i => i.Accessible.name === "Pointer preview");
+        verify(preview && preview.lowContrast, "the preview says it too");
+        t.store.setMany({"pointer.fillColor": "#2f6d5f"});
+        tryVerify(() => group.footnote.indexOf("hard to see") < 0, 1000, "a pair of 3:1 or more is not warned about");
     }
 
     function test_motion() {
@@ -174,5 +204,19 @@ TestCase {
         verify(!reduce.checked);
         reduce.toggled(true);
         compare(last(t.store), {"accessibility.reduceMotion": true});
+    }
+
+    // Q-27 (cahier des charges section 13): "Flash the screen edge on an alert sound", off by default, writes
+    // accessibility.visualAlert; the shell flashes the active display's edge on each alert bell (tst_visualalert.qml).
+    function test_alerts() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.visualAlert"], false, "off by default");
+        const t = make(alertsComponent);
+        compare(t.page.title, "Alerts");
+        const flash = named(t.page.contentItem, "Flash the screen edge on an alert sound");
+        verify(flash, "the switch is named");
+        verify(!flash.checked);
+        flash.toggled(true);
+        compare(last(t.store), {"accessibility.visualAlert": true});
+        verify(flash.checked, "it shows the stored value");
     }
 }

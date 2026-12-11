@@ -318,7 +318,7 @@ TEST(DesktopFocusGrant, ANewPressAfterACancelArmsAgain) {
     EXPECT_TRUE(g.onCommit(7, Interactivity::OnDemand, t0 + 116ms));
 }
 
-// After an unlock (FR30 (e), macOS model): Hyprland's focused window gets the keyboard back when no surface holds it.
+// After an unlock (FR30 (e)): Hyprland's focused window gets the keyboard back when no surface holds it.
 TEST(DesktopFocusUnlock, FocusesWhenNoSurfaceHoldsTheKeyboard) {
     UnlockSeat seat;
     seat.windowFocusable = true;

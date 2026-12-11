@@ -127,6 +127,8 @@ FocusScope {
     Behavior on entrance {
         NumberAnimation {
             duration: Appearance.duration(Tokens.sessionRevealMs)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
     opacity: entrance
@@ -231,7 +233,7 @@ FocusScope {
     }
 
     // The rename field lost the keyboard (a click elsewhere, the pointer left for a window): commit what was typed,
-    // as macOS does. Deferred one turn so that a rename ended by the same event is not committed twice.
+    // so nothing typed is lost. Deferred one turn so that a rename ended by the same event is not committed twice.
     function renameFocusLost(name: string): void {
         Qt.callLater(() => {
             if (root.renaming === name)
@@ -378,7 +380,7 @@ FocusScope {
         files.readMeta(meta => files.setPositions(Logic.arrange(Logic.orderBy(files.names, key, meta), grid.cols, grid.rows, blocked)));
     }
 
-    // A press elsewhere ends the rename: it commits (macOS). The press goes on with its own action.
+    // A press elsewhere ends the rename: it commits what was typed. The press goes on with its own action.
     function commitRenameOnPress(): void {
         if (renaming !== "")
             commitRename(renaming, renameDraft, true);
@@ -444,9 +446,44 @@ FocusScope {
         selected = next;
     }
 
-    // A drop on the desktop. Internal drags (marker format) rearrange; everything else is copied in.
+    // The desktop folder a drag over the desktop would land in ("" for none): a folder icon under the pointer that is not
+    // one of the icons being dragged (audit 10.6: folders on the desktop take a drop, as in Files).
+    property string dropFolder: ""
+
+    function draggedNames(drop: var): var {
+        if (drop.formats.indexOf("application/x-grassfield-desktop-icons") < 0)
+            return [];
+        try {
+            const m = JSON.parse(drop.getDataAsString("application/x-grassfield-desktop-icons"));
+            return m && Array.isArray(m.names) ? m.names.filter(n => typeof n === "string") : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function folderUnder(drop: var): string {
+        const n = iconAt(drop.x, drop.y);
+        return n !== "" && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
+    }
+
+    // A drop on the desktop. On a folder icon, the items go into it (desktop icons move, anything else is copied). Elsewhere,
+    // internal drags (marker format) rearrange; everything else is copied in.
     function dropped(drop: var): void {
         const dir = files.dir;
+        const folder = folderUnder(drop);
+        dropFolder = "";
+        if (folder !== "") {
+            const internal = draggedNames(drop);
+            const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n)).map(n => files.path(n))
+                : (drop.hasUrls ? Logic.parseUriList(drop.getDataAsString("text/uri-list")) : []);
+            if (paths.length === 0) {
+                drop.accept(Qt.IgnoreAction);
+                return;
+            }
+            files.importInto(folder, paths, internal.length > 0);
+            drop.accept(internal.length > 0 ? Qt.MoveAction : Qt.CopyAction);
+            return;
+        }
         if (drop.formats.indexOf("application/x-grassfield-desktop-icons") >= 0) {
             let m = null;
             try {
@@ -491,7 +528,7 @@ FocusScope {
     // ---- keyboard --------------------------------------------------------------------------------
 
     // Active only while the desktop surface holds the keyboard (keysActive).
-    // Keyboard actions that change or open files (Return/F2 rename, Ctrl+O, Ctrl+Backspace, and as on macOS Ctrl+I Get
+    // Keyboard actions that change or open files (Return/F2 rename, Ctrl+O, Ctrl+Backspace, and the file keys Ctrl+I Get
     // Info, Ctrl+D Duplicate, Ctrl+C Copy, Ctrl+V Paste) are on only while the
     // compositor enforces the desktop focus policy (ADR-0012, "desktop-focus-v2" capability), set by the host: without
     // it the desktop can keep the keyboard after a click on Hyprland's active window, which the shell cannot observe.
@@ -521,11 +558,11 @@ FocusScope {
             root.selectOnly(Logic.navigate(root.lay, root.current, dir));
             event.accepted = true;
         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            // Tab and Shift+Tab walk through the icons (macOS), so the keyboard alone reaches every one.
+            // Tab and Shift+Tab walk through the icons, so the keyboard alone reaches every one.
             root.selectOnly(Logic.cycle(root.lay, root.current, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0));
             event.accepted = true;
         } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !ctrl && root.fileKeyActions) {
-            // Return renames the selected file (macOS); opening is Ctrl+O or a double click.
+            // Return renames the selected file (the habit kept); opening is Ctrl+O or a double click.
             if (root.selectedNames.length === 1)
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
@@ -542,7 +579,7 @@ FocusScope {
                 root.beginRename(root.selectedNames[0]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_I && root.fileKeyActions) {
-            // Get Info of the selection, or of the desktop folder when nothing is selected (macOS).
+            // Get Info of the selection, or of the desktop folder when nothing is selected.
             files.showInfo(root.selectedPaths.length > 0 ? root.selectedPaths : [files.dir]);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_D && root.fileKeyActions) {
@@ -566,8 +603,18 @@ FocusScope {
                 all[n] = true;
             root.selected = all;
             event.accepted = true;
+        } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            // The context menu from the keyboard, as everywhere (the Menu key or Shift+F10; audit 10.6): the selection's menu
+            // under its current icon, the desktop's menu at the top left of the icon area when nothing is selected.
+            if (root.current !== "" && root.selected[root.current]) {
+                const r = root.rectOf(root.current);
+                root.openMenu("icon", r.x + r.width / 2, r.y + r.height / 2);
+            } else {
+                root.openMenu("desktop", root.leftInset, root.topInset);
+            }
+            event.accepted = true;
         } else if (event.key === Qt.Key_Escape) {
-            // Esc closes Glance first (as Quick Look); the next one clears the selection.
+            // Esc closes Glance first (Glance before the selection); the next one clears the selection.
             if (GlanceApp.open)
                 GlanceApp.close();
             else
@@ -642,6 +689,8 @@ FocusScope {
         anchors.fill: parent
         enabled: root.iconsHere
         keys: ["text/uri-list", "application/x-grassfield-desktop-icons"]
+        onPositionChanged: drag => root.dropFolder = root.folderUnder(drag)
+        onExited: root.dropFolder = ""
         onDropped: drop => root.dropped(drop)
     }
 
@@ -678,6 +727,7 @@ FocusScope {
             x: root.rectOf(modelData.name).x
             y: root.rectOf(modelData.name).y
             selected: root.selected[modelData.name] === true
+            dropTarget: root.dropFolder === modelData.name
             key: root.isKey
             renaming: root.renaming === modelData.name
             renameError: root.renameError
@@ -718,7 +768,7 @@ FocusScope {
 
         // The popup covers the whole desktop surface and never resizes or repositions: the menu is placed inside it by
         // MenuPlace.place (pure) and a submenu opens inside it too (PopupMenu.bounds), so nothing the compositor does to fit
-        // a growing popup (flip, slide) can move the menu once it is open (macOS: a context menu never moves).
+        // a growing popup (flip, slide) can move the menu once it is open (a context menu stays where it opened).
         // qmllint disable missing-type incompatible-type
         anchor.window: root.hostWindow
         anchor.rect: Qt.rect(0, 0, root.hostWindow.width, root.hostWindow.height)

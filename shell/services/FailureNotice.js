@@ -1,0 +1,33 @@
+.pragma library
+
+// What a failed operation of the shell says (UI audit 2026-12-09, section 10.6: Empty Trash, Night Light and a Bluetooth
+// connection failed in silence). One notice for every such failure, posted by Failures.qml through the Feed's own path
+// (Notifications.postInternal; the banner follows Calm): a title that says what did not happen, in sentence case without a full
+// stop, a body that says what to do, as a sentence, and the Settings pane that explains more ("" for none; a click opens it).
+// Written sentences only: the tool's exit status or message goes to the journal (Failures.report's `detail`), never here.
+// Pure: tests/unit/tst_failurenotice.qml.
+
+// {title, body, section} for `kind`, or null for a kind it does not know. `subject`: what the failure is about (a device's
+// name), plain text, shown between curly quotes.
+function notice(kind, subject) {
+    const name = String(subject || "");
+    switch (kind) {
+    case "trash":
+        return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
+    case "nightLight":
+        return {title: qsTr("Night Light could not be changed"), body: qsTr("The screen’s colours stay as they were. Try again in a moment."), section: ""};
+    case "bluetoothConnect":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be connected").arg(name) : qsTr("The device could not be connected"),
+            body: qsTr("Make sure it is on and nearby, then try again. Bluetooth Settings can pair it again."),
+            section: "bluetooth"
+        };
+    case "bluetoothDisconnect":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be disconnected").arg(name) : qsTr("The device could not be disconnected"),
+            body: qsTr("Try again, or turn the device off."),
+            section: "bluetooth"
+        };
+    }
+    return null;
+}

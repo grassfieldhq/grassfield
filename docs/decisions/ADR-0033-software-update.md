@@ -1672,3 +1672,22 @@ installed, `synced` in the exit file. grassfield-update-run maps 9 to `busy` ("A
 has finished."), so Settings needs no new result. The guarantee "the transaction installs what was checked, never a newer
 plan" now holds up to the instant pacman takes its own lock (a window of one process start).
 Test: tests/shell/update_checked_dbs.sh.
+
+## Amendment to ADR-0033 (Software Update), step 3 s3.1 and s3.5: the run told in the pane (owner decision Q-40)
+
+Status: proposed (UI audit remediation, 2026-12-10; R12 review required: the helper and the runner change)
+
+## Decision
+Owner decision Q-40 (cahier des charges § 13: a Grassfield interface drives updates and tool setups, progress and errors, in
+place of Omarchy's terminal). Settings' Update Now never opens a terminal; Omarchy's terminal is offered only by a note that
+says why, for the steps that ask a person (docs/specs/updates.md U44-U46). For that, s3.1's "its argument vector is its only
+input" gains one yes-or-no question, and s3.5's files gain fixed words:
+- the helper's progress gains `migrating`; its exit file gains `reason <kind>` (one token of a fixed list, read from pacman's
+  English lines as the conflict lines were) and `cancelled`; a conflict in the plan is `needs conflict`, exit 7;
+- the runner's state gains `reason`, `need` and `userStep`, copied only from those tokens (`step` is U41's, the stalled step);
+- the helper honours the person's Cancel while nothing has changed: at fixed points before the snapshot it asks whether
+  `/run/user/<uid>/grassfield/software-update-cancel.<op-id>` is a regular file of `<uid>` (pkexec's caller, 1000 or more), not
+  a link, in a folder of `<uid>` that is not a link (one stat that follows no link, at most two seconds); it reads nothing from it, and finding it ends the run with exit 8, nothing changed.
+Nothing else runs as root, no argument or polkit action is added. The full account is in docs/specs/security.md, "Software
+Update's run in the pane". Tests: tests/integration/update_helper.sh (run bare in a throwaway container),
+tests/unit/tst_softwareupdate.qml, tests/unit/tst_settingssoftwareupdate.qml.

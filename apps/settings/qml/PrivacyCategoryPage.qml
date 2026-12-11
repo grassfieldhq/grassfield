@@ -35,7 +35,7 @@ SettingsPage {
     // What the footnote says: the store's reason, the last change's, the portal that is not there, or what the list means.
     readonly property string footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error)
         : root.system.errors[Privacy.actTag(root.key)] !== undefined ? qsTr("The change could not be made: %1.").arg(root.system.errors[Privacy.actTag(root.key)])
-        : Privacy.portalMissing(grants.state, root.key) ? qsTr("This system's desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.")
+        : Privacy.portalMissing(grants.state, root.key) ? qsTr("This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.")
         : root.explanation
 
     function forgetSelected(): void {
@@ -66,14 +66,14 @@ SettingsPage {
                 // given every device (its metadata), which can open the camera without the portal.
                 readonly property string accessNote: modelData.host ? (unlimited ? qsTr("Not sandboxed: not limited") : qsTr("Not sandboxed: may use the camera directly"))
                     : root.key === "camera" && modelData.devices === true ? qsTr("All devices: may use the camera directly") : ""
-                icon: modelData.icon
+                appIcon: modelData.icon
                 title: modelData.name
                 // An id that differs from the name says which app it is (a Flatpak id).
                 subtitle: [appId, accessNote].filter(t => t !== "").join(" · ")
                 showToggle: !unlimited && !Privacy.portalMissing(grants.state, root.key)
                 checked: modelData.allowed
                 toggleEnabled: !grants.busy
-                onToggled: c => grants.setAllowed(root.key, modelData.app, c)
+                onSwitched: c => grants.setAllowed(root.key, modelData.app, c)
             }
         }
 
@@ -87,7 +87,7 @@ SettingsPage {
         visible: root.saved
         footnote: root.footnote
 
-        // The list is one focus stop: Up and Down move the selection, Delete forgets it (macOS table).
+        // The list is one focus stop: Up and Down move the selection, Delete forgets it.
         FocusScope {
             id: list
             width: parent.width
@@ -117,9 +117,9 @@ SettingsPage {
 
                     LoginItemRow {
                         required property var modelData
-                        icon: modelData.icon
+                        appIcon: modelData.icon
                         title: modelData.name
-                        readonly property string count: modelData.tokens.length === 1 ? qsTr("1 saved choice") : qsTr("%1 saved choices").arg(modelData.tokens.length)
+                        readonly property string count: modelData.tokens.length === 1 ? qsTr("1 saved choice") : qsTr("%n saved choices", "", modelData.tokens.length)
                         // An id that differs from the name says which app it is (a desktop entry can borrow a name).
                         subtitle: modelData.app !== "" && modelData.name !== modelData.app ? modelData.app + " · " + count : count
                         showToggle: false

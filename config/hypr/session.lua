@@ -48,13 +48,70 @@ local displays_ok, displays_err = pcall(require, "grassfield.displays")
 if not displays_ok then
   print("grassfield: displays: " .. tostring(displays_err))
 end
--- ADR-0001: a failed include is announced once (details in the journal, lines start with "grassfield: Omarchy include").
-if not omarchy.ok or #omarchy.problems > 0 then
+-- The session's language for the few notices this file posts (the shell's own strings are translated by Qt; Lua has
+-- none): French when LC_ALL, LC_MESSAGES or LANG start with "fr", English otherwise.
+local function french()
+  local lang = os.getenv("LC_ALL") or os.getenv("LC_MESSAGES") or os.getenv("LANG") or ""
+  if lang == "" then lang = os.getenv("LANG") or "" end
+  return lang:sub(1, 2) == "fr"
+end
+-- Posted once the shell's notification server holds org.freedesktop.Notifications (SS-05, docs/specs/security.md): the wait
+-- asks with busctl --auto-start=no, which never starts a daemon by D-Bus activation (Omarchy's mako would then hold the name
+-- the shell needs), for at most 30 s after the first 8; with no server by then the notice is dropped (the journal keeps it).
+local function notice(urgency, en, fr)
+  local text = (french() and fr or en):gsub("'", "’")
   hl.on("hyprland.start", function()
-    hl.exec_cmd("sleep 8; notify-send -a Grassfield -u critical Grassfield "
-      .. "'Some Omarchy settings (keyboard, monitors, environment) could not be loaded. "
-      .. "See: journalctl --user -b | grep grassfield:'")
+    hl.exec_cmd("sleep 8; for i in $(seq 60); do busctl --user --auto-start=no call org.freedesktop.Notifications"
+      .. " /org/freedesktop/Notifications org.freedesktop.Notifications GetServerInformation >/dev/null 2>&1"
+      .. " && exec notify-send -a Grassfield -u " .. urgency .. " Grassfield '" .. text .. "'; sleep 0.5; done")
   end)
+end
+-- ADR-0001: a failed include is announced once, in plain words (the details go to the journal, lines starting with
+-- "grassfield: Omarchy include"; a command line is not something to show on screen).
+if not omarchy.ok or #omarchy.problems > 0 then
+  notice("critical", "Some of your Omarchy settings (keyboard, displays, environment) could not be loaded. Grassfield uses its defaults for them.",
+    "Certains de vos réglages Omarchy (clavier, écrans, environnement) n’ont pas pu être chargés. Grassfield utilise ses réglages par défaut.")
+end
+
+-- Owner decision Q-39: the person's own Hyprland additions for this session go in ~/.config/grassfield/hypr/user.lua,
+-- loaded last so they win; a failure there costs only that file. The Omarchy files in ~/.config/hypr other than monitors.lua
+-- and input.lua (bindings, autostart, look and feel) are not read here: Grassfield has its own; the person is told once.
+local home = os.getenv("HOME") or ""
+local user_lua = home .. "/.config/grassfield/hypr/user.lua"
+local uf = io.open(user_lua, "r")
+if uf then
+  uf:close()
+  local user_ok, user_err = pcall(dofile, user_lua)
+  if not user_ok then
+    print("grassfield: user.lua: " .. tostring(user_err))
+    notice("normal", "Your additions in ~/.config/grassfield/hypr/user.lua could not be loaded. The rest of the session is unaffected.",
+      "Vos ajouts dans ~/.config/grassfield/hypr/user.lua n’ont pas pu être chargés. Le reste de la session n’est pas touché.")
+  end
+end
+local state_dir = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/grassfield"
+local told = state_dir .. "/hypr-user-notice"
+local tf = io.open(told, "r")
+if tf then
+  tf:close()
+elseif (function()
+      for _, name in ipairs({ "bindings.lua", "autostart.lua", "looknfeel.lua" }) do
+        local h = io.open(home .. "/.config/hypr/" .. name, "r")
+        if h then
+          h:close()
+          return true
+        end
+      end
+      return false
+    end)() then
+  -- Quoted for the shell: a ' in the path ends the quote, an escaped one, and opens it again.
+  os.execute("mkdir -p -- '" .. state_dir:gsub("'", "'\\''") .. "'")
+  local mark = io.open(told, "w")
+  if mark then
+    mark:write("1\n")
+    mark:close()
+    notice("normal", "Grassfield has its own shortcuts, start-up apps and look. Your Hyprland changes in ~/.config/hypr (other than displays and input) apply in the Omarchy session only; put additions for Grassfield in ~/.config/grassfield/hypr/user.lua.",
+      "Grassfield a ses propres raccourcis, apps au démarrage et apparence. Vos changements Hyprland dans ~/.config/hypr (hors écrans et saisie) ne s’appliquent que dans la session Omarchy ; mettez vos ajouts pour Grassfield dans ~/.config/grassfield/hypr/user.lua.")
+  end
 end
 -- GF-032: the Omarchy shell must never start inside this session (updates, theme and font changes try to start it).
 -- The stand-ins' directory is fixed: a stray GRASSFIELD_SHIM_DIR would have let Omarchy's sleep-lock call Omarchy's own
@@ -107,7 +164,10 @@ require("grassfield.system")
 
 -- Hyprland would write cursor-theme/cursor-size into the owner's dconf (org.gnome.desktop.interface), a database shared
 -- with the Omarchy session. Never touch it from this session; the theme reaches clients through XCURSOR_* (cursor.lua).
--- GTK applications keep whatever theme dconf already holds.
+-- GTK applications read the pointer from the session's own read-only dconf database, where cursor-theme and cursor-size are
+-- locked to the packaged theme at the default size (packaging/dconf/grassfield.d/40-cursor.conf), and the live pointer
+-- (pointer.size, custom colours, the still twin under Reduce Motion) from the Settings portal (apps/portal-settings), which
+-- GTK 3, GTK 4, libadwaita and Flatpak applications ask first (UI audit 2026-12-10, sections 10.3 and 10.5).
 hl.config({ cursor = { sync_gsettings_theme = false } })
 
 -- Optional compositor extension (ADR-0009, "Amendment 2026-10-23"). Loaded at parse time (Hyprland applies the plugin

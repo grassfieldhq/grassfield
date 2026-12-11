@@ -16,7 +16,12 @@ a notify-send action (-A id=Label); option values such as icon names (-i dialog-
 (f) the Settings app's C++ (apps/settings/src), every string literal in any spelling: English text (a phrase, or a word in a return,
     a ?: branch or an assignment to error/reason/text/...) must go through tr()/QCoreApplication::translate (lupdate then lists it);
     log calls (qWarning, qDebug...) are skipped; a token carries `// i18n-ignore` on its line or the line before.
-Usage: python3 -I scripts/dev/check-i18n.py [--no-lupdate] | --helpers-only DIR | --cpp-only DIR
+(g) French typography (docs/specs/i18n.md, UI audit 2026-12-09 § 10.2): no plain space before « : », « ; », « ! », « ? » or
+    « » » and none after « « » in a French translation: French puts a no-break space there (U+00A0, written `&#xa0;` by
+    lupdate; a narrow one, U+202F, is accepted). `--french-typography-list` prints each entry with its corrected French;
+    `--fix-french-typography` writes those corrections into translations/grassfield_fr.ts (translations only, sources never).
+Usage: python3 -I scripts/dev/check-i18n.py [--no-lupdate] | --helpers-only DIR | --cpp-only DIR | --typography-selftest
+       | --french-typography-list | --fix-french-typography
 """
 import ast
 import re
@@ -643,7 +648,80 @@ def scan_cpp(directory=None):
     return violations
 
 
+# Part (g): a plain space (U+0020) before the high signs or the closing guillemet, or after the opening one.
+FR_SPACE_BEFORE = re.compile(r" (?=[:;!?\u00bb])")
+FR_SPACE_AFTER = re.compile(r"(?<=\u00ab) ")
+# The translation text of a .ts file as lupdate writes it: <translation ...>text</translation> or <numerusform>text</numerusform>.
+TS_TRANSLATION = re.compile(r"(<translation(?: [^>]*)?>|<numerusform>)(.*?)(</translation>|</numerusform>)", re.S)
+
+
+def french_corrected(text):
+    """`text` with the no-break spaces French typography asks for."""
+    return FR_SPACE_AFTER.sub("\u00a0", FR_SPACE_BEFORE.sub("\u00a0", text))
+
+
+def french_typography(root):
+    """Part (g): [(context, source, translation, corrected)] for each French translation with a plain space before : ; ! ? »
+    or after «."""
+    out = []
+    for context in root.findall("context"):
+        for message in context.findall("message"):
+            translation = message.find("translation")
+            if translation is None:
+                continue
+            forms = translation.findall("numerusform")
+            for text in [f.text or "" for f in forms] if forms else [translation.text or ""]:
+                fixed = french_corrected(text)
+                if fixed != text:
+                    out.append((context.findtext("name"), message.findtext("source"), text, fixed))
+    return out
+
+
+def fix_french_typography_text(ts_text):
+    """The .ts file's text with part (g)'s corrections in every translation (sources and the rest untouched)."""
+    def fix(m):
+        body = m.group(2).replace("&#xa0;", "\u00a0")
+        return m.group(1) + french_corrected(body).replace("\u00a0", "&#xa0;") + m.group(3)
+    return TS_TRANSLATION.sub(fix, ts_text)
+
+
+def typography_selftest():
+    """Part (g) on small samples, with negative controls."""
+    def ts(*translations, source="Name: %1"):
+        body = "".join(f"<message><source>{source}</source><translation>{t}</translation></message>" for t in translations)
+        return f'<TS version="2.1" language="fr"><context><name>X</name>{body}</context></TS>'
+    found = french_typography(ET.fromstring(ts("Nom : %1", "Nom&#xa0;: %1", "Nom\u202f: %1", "Vraiment ?", "« %1 »",
+                                               "«&#xa0;%1&#xa0;»", "Aller ; venir !", "12:30", "http://x", "a:b")))
+    texts = [f[2] for f in found]
+    assert texts == ["Nom : %1", "Vraiment ?", "« %1 »", "Aller ; venir !"], texts
+    assert found[0][3] == "Nom\u00a0: %1" and found[2][3] == "«\u00a0%1\u00a0»", found
+    plural = '<TS><context><name>X</name><message numerus="yes"><source>%n items</source><translation>' \
+             '<numerusform>%n élément ?</numerusform><numerusform>%n éléments&#xa0;?</numerusform></translation></message></context></TS>'
+    assert [f[2] for f in french_typography(ET.fromstring(plural))] == ["%n élément ?"], "a plural form is read"
+    # The fixer: translations only, the source keeps its own spaces, the result passes.
+    text = ts("Nom : %1 « a » ?", source="Name : %1 ?")
+    fixed = fix_french_typography_text(text)
+    assert "<source>Name : %1 ?</source>" in fixed, fixed
+    assert "<translation>Nom&#xa0;: %1 «&#xa0;a&#xa0;»&#xa0;?</translation>" in fixed, fixed
+    assert french_typography(ET.fromstring(fixed)) == []
+    assert fix_french_typography_text(fixed) == fixed, "fixing twice changes nothing"
+    print("i18n: french typography selftest passed")
+
+
 def main():
+    if "--typography-selftest" in sys.argv:
+        typography_selftest()
+        return 0
+    if "--french-typography-list" in sys.argv:
+        for context, source, text, fixed in french_typography(ET.parse(TS).getroot()):
+            print(f"{context}\t{source}\t{fixed.replace(chr(0xa0), '&#xa0;')}")
+        return 0
+    if "--fix-french-typography" in sys.argv:
+        before = TS.read_text(encoding="utf-8")
+        after = fix_french_typography_text(before)
+        TS.write_text(after, encoding="utf-8")
+        print(f"i18n: {TS.relative_to(ROOT)}: {len(french_typography(ET.fromstring(before.encode())))} French translations corrected")
+        return 0
     if "--cpp-only" in sys.argv:  # part (f) alone on a directory (selftest, tests/shell/i18n_helpers_gate.sh)
         found = scan_cpp(Path(sys.argv[sys.argv.index("--cpp-only") + 1]))
         for v in found:
@@ -680,12 +758,18 @@ def main():
         failed = True
 
     violations = scan_qml() + scan_desktop_entries() + scan_helpers() + scan_cpp()
+    typography = french_typography(root)
+    violations += [f"French typography ({context}): a plain space before : ; ! ? » or after « in {text!r}; write {fixed!r}"
+                   for context, source, text, fixed in typography]
+    if typography:
+        violations.append(f"{len(typography)} French translations need a no-break space: python3 -I scripts/dev/check-i18n.py "
+                          "--fix-french-typography corrects them (--french-typography-list shows them)")
     for v in violations:
         print(f"i18n: {v}")
     if violations:
         failed = True
 
-    print(f"i18n: {len(messages)} messages, {unfinished} unfinished, {len(violations)} bare literals")
+    print(f"i18n: {len(messages)} messages, {unfinished} unfinished, {len(violations) - (len(typography) + 1 if typography else 0)} bare literals, {len(typography)} French typography")
     return 1 if failed else 0
 
 

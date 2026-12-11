@@ -17,7 +17,6 @@ import "../desktop/IconsLogic.js" as Icons // layering-exception: GF-087
 import "AutoHide.js" as AutoHide
 import "Attention.js" as Attention
 import "Indicators.js" as Indicators
-import "Magnify.js" as Magnify
 import "Geometry.js" as Geometry
 import "Stacks.js" as Stacks
 import "TileGraph.js" as TileGraph
@@ -749,7 +748,8 @@ Scope {
                 win.markHoldMenu(index);
         }
 
-        // The luminance the live Dock icons follow, per output (JSON; fixtures only, read-only): {output: {luma, dark, alpha, source}}. source: "tint" (an opaque shelf: its own tint), "wallpaper" (Backdrop.wallpaperUnder),
+        // The luminance the live Dock icons follow, per output (JSON; fixtures only, read-only): {output: {luma, dark, alpha, line, lineInk, separatorInk, source}}
+        // (line: the luminance span under the lines, or null; lineInk and separatorInk: the grounds they took). source: "tint" (an opaque shelf: its own tint), "wallpaper" (Backdrop.wallpaperUnder),
         // "backdrop" (bare output), "appearance" (nothing known: the icons follow the system appearance). tests/visual/icon-modes-surfaces.sh asserts it against the wallpaper.
         function iconsurface(): string {
             if (!VisualFixtures.active)
@@ -759,7 +759,7 @@ Scope {
             for (let i = 0; i < all.length; i++) {
                 const w = all[i];
                 const r3 = v => Math.round(v * 1000) / 1000;
-                out[w.screen.name] = {luma: r3(w.surfaceLuma), dark: w.iconDark, alpha: r3(w.tintAlpha), source: w.tintAlpha >= 1 ? "tint" : (w.wallpaperStrip && Appearance.surfaceLumaOver(w.wallpaperStrip, w.tintAlpha) >= 0 ? "wallpaper" : (w.surfaceLuma >= 0 ? "backdrop" : "appearance"))};
+                out[w.screen.name] = {luma: r3(w.surfaceLuma), dark: w.iconDark, alpha: r3(w.tintAlpha), line: w.lineSpan ? [r3(w.lineSpan.lumMin), r3(w.lineSpan.lumMax)] : null, lineInk: String(w.lineInk), separatorInk: String(w.separatorGround), source: w.tintAlpha >= 1 ? "tint" : (w.wallpaperStrip && Appearance.surfaceLumaOver(w.wallpaperStrip, w.tintAlpha) >= 0 ? "wallpaper" : (w.surfaceLuma >= 0 ? "backdrop" : "appearance"))};
             }
             return JSON.stringify(out);
         }
@@ -974,14 +974,10 @@ Scope {
 
             // Tile size (Settings > Size) shrunk to fit the screen along the Dock (Geometry.fitSize, requirement 26): everything below follows
             // it (Geometry.metrics). The setting itself is never changed.
-            readonly property int iconSize: Geometry.fitSizeMagnified(win.sizeNow, root.items.map(it => it.kind === "separator"), mainTotal - 2 * Tokens.dockFitMargin, Tokens.dockFitMin, {
-                    separatorWidth: separatorWidth,
-                    spacing: Tokens.dockSpacing,
-                    padding: Tokens.dockPadding,
-                    maxScale: maxScale,
-                    radius: Tokens.dockMagnificationRadius,
-                    slack: Tokens.dockFitSlack
-                })
+            readonly property int iconSize: {
+                const separators = root.items.filter(it => it.kind === "separator").length;
+                return Geometry.fitSize(win.sizeNow, root.items.length - separators, separators, separatorWidth, Tokens.dockSpacing, Tokens.dockPadding, mainTotal - 2 * Tokens.dockFitMargin, Tokens.dockFitMin);
+            }
             // The window is as deep as the largest Dock needs, whatever the size now: resizing never reconfigures the layer surface
             // (the pointer's coordinates in it stay put while the separator is dragged). It is transparent and takes input only where the mask says.
             readonly property var largest: Geometry.metrics(Tokens.dockSizeMax, {
@@ -997,9 +993,8 @@ Scope {
             // The separator is being dragged (resize).
             property bool resizing: false
             readonly property int separatorWidth: Tokens.dockSeparatorSpace
-            // No magnification, not even as an option (cahier des charges R-4.2.1): the scale stays dock.magnificationMax (1). The
-            // layout still goes through Magnify.js's plain helpers (centersFor, totalWidth, shifts) until they move to Geometry.js.
-            readonly property real maxScale: Tokens.dockMagnificationMax
+            // No magnification, not even as an option (cahier des charges R-4.2.1): every tile is drawn at iconSize, where the
+            // layout puts it.
             readonly property real pitch: iconSize + Tokens.dockSpacing
             readonly property var dockMetrics: Geometry.metrics(iconSize, {
                 iconSize: Tokens.dockIconSize,
@@ -1013,7 +1008,6 @@ Scope {
             })
             readonly property int indicatorArea: Tokens.dockIndicatorArea
             readonly property int shelfHeight: DockModel.shelfHeight(dockMetrics)
-            readonly property real overhang: Math.ceil((maxScale - 1) * iconSize)
             readonly property int tooltipArea: Tokens.dockTooltipArea
             // Position on screen (Settings > Position on screen): the window is anchored to this edge. "main" is the direction along
             // the Dock, "cross" the one away from the screen edge (Geometry.js: one formula for the three edges).
@@ -1064,6 +1058,9 @@ Scope {
                 const from = dragFrom;
                 const all = root.items;
                 const item = all[from];
+                // Where the icon is drawn now (the drag's offset and the gap's shift included): a removal dissolves it there.
+                const iconAt = Geometry.iconOrigin(win.edge, win.indicatorArea);
+                const letGo = tileItem.mapToItem(dissolveLayer, iconAt.x, iconAt.y);
                 const out = releasedOutside && !dragInterrupted && dragOut && dragRemovable;
                 const dragOutNotReleased = !out && dragOut && dragRemovable;
                 const interrupted = dragInterrupted;
@@ -1089,8 +1086,9 @@ Scope {
                     holdTimer.restart();
                     const removed = root.removeItem(item);
                     if (removed && item.windows.length === 0) {
-                        // Gone: its neighbours close the gap (no puff, R-4.2.3).
-                        Sounds.play("dock-remove");
+                        // Gone: the icon dissolves into Mist where it was let go, with the removal sound (DockDissolve.qml,
+                        // docs/design-system.md section 8; no puff, R-4.2.3), and its neighbours close the gap.
+                        win.dissolve(item, tileItem.label, letGo);
                     } else {
                         // A running app: the icon slides back into the Dock, now not kept. The rebuild already glides it along the
                         // Dock; only the cross-axis offset of the drop is added.
@@ -1112,6 +1110,30 @@ Scope {
                 } else {
                     tileItem.glideFrom(dx, dy);
                 }
+            }
+
+            // Remove from Dock: the icon dissolves at `at` (dissolveLayer's coordinates), its sound with it.
+            function dissolve(item: var, label: string, at: point): Item {
+                const ghost = dissolveComponent.createObject(dissolveLayer, {
+                    x: at.x,
+                    y: at.y,
+                    size: win.iconSize,
+                    source: ThemeIcons.appIcon(item.icon, "application-x-executable"),
+                    fallbackLabel: label,
+                    darkAppearance: win.iconDark,
+                    surfaceLuma: win.heldSurface
+                });
+                if (ghost === null) {
+                    Sounds.play("dock-remove");
+                    return null;
+                }
+                ghost.start();
+                return ghost;
+            }
+
+            Component {
+                id: dissolveComponent
+                DockDissolve {}
             }
 
             Timer {
@@ -1223,23 +1245,15 @@ Scope {
             // This output shows a Dock: the one of `dockScreen`, or every output with dock.allDisplays (Geometry.hasDock).
             readonly property bool hasDock: Geometry.hasDock(Settings.dockAllDisplays, isDockScreen, screenName)
             readonly property bool autohide: DockModel.hides(cfg.autohide, hasDock, revealPending, fullscreen)
-            // Layout from the unmagnified geometry (stable under the pointer), then scaled.
+            // The layout along the Dock: tile and separator lengths, their total and their centres (the shelf centred).
             readonly property var widths: root.items.map(it => it.kind === "separator" ? separatorWidth : iconSize)
-            readonly property real baseTotal: Magnify.totalWidth(widths, Tokens.dockSpacing)
-            readonly property var baseCenters: Magnify.centersFor(widths, Tokens.dockSpacing, (mainTotal - baseTotal) / 2)
+            readonly property real baseTotal: Geometry.totalWidth(widths, Tokens.dockSpacing)
+            readonly property var baseCenters: Geometry.centersFor(widths, Tokens.dockSpacing, (mainTotal - baseTotal) / 2)
 
             readonly property bool pointerActive: areaHover.hovered || (isDockScreen && root.testPointerX >= 0)
-            // The pointer along the Dock (x for a bottom Dock, y for a side one; the test hook gives it directly).
-            readonly property real pointerX: root.testPointerX >= 0 ? root.testPointerX : Geometry.mainOf(edge, areaHover.point.position.x, areaHover.point.position.y)
-            // Magnification: the target scales of the pointer (all 1 without it) and the displayed ones, which follow them
-            // with a frame-rate independent exponential smoothing (Magnify.step; Reduce Motion snaps).
-            readonly property var separatorFlags: root.items.map(it => it.kind === "separator")
-            readonly property var targetScales: pointerActive ? Magnify.slotScales(baseCenters, widths, Tokens.dockSpacing, separatorFlags, pointerX, pitch, maxScale, Tokens.dockMagnificationRadius) : widths.map(() => 1)
-            property var smoothScales: []
-            readonly property var scaleList: widths.map((w, i) => smoothScales[i] !== undefined ? smoothScales[i] : 1)
             // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line nothing is drawn under them and the Mist shelf is translucent, so their tone is the
             // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
-            // The shelf's RESTING strip on the output (output px, centred along the edge: no magnification, drag or gap, so a hover frame does not re-measure it), the effective
+            // The shelf's RESTING strip on the output (output px, centred along the edge: no drag or gap, so a hover frame does not re-measure it), the effective
             // luminance of the surface over the wallpaper there with the alpha the Dock really draws (win.tintAlpha: none with the horizon line, the Mist density with the shelf; opaque under Reduce Transparency, raised under
             // Increase Contrast), and the held decision with a hysteresis band (IconModes.surfaceIsDark): over black the light-appearance Dock is dark, over white the
             // dark-appearance Dock is light, and the icons are drawn for that.
@@ -1273,9 +1287,44 @@ Scope {
             // The luminance the icons are drawn for: the same with a hysteresis around the plate and tone edge (IconModes.heldSurface).
             property real heldSurface: win.surfaceLuma
             property bool iconDark: IconModes.surfaceIsDark(Appearance.dark, win.surfaceLuma, Appearance.dark, Tokens)
-            // The lines' ground colour (R-4.2.4, R-4.2.6; Indicators.ink): of the light and the deep ground, the one that stands out most from
-            // the surface the icons are read on. The horizon line takes it at dock.lineOpacity, the indicators whole.
-            readonly property color lineGround: Indicators.ink(win.surfaceLuma, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+            // The strip the horizon line and the indicators are drawn on (R-4.2.4, R-4.2.6): from the icons' edge to the screen's edge, along the
+            // resting shelf (output px). The lines are judged on it, not on the whole shelf: on the default artwork a dark band lies under the
+            // icons while lighter hills fill the shelf's top, and the shelf's middle luminance picked the deep ground there (1.05:1, 2026-12-09 audit).
+            readonly property rect lineStrip: {
+                const t = Tokens.dockPadding + Tokens.dockBottomMargin;
+                const s = win.shelfStrip;
+                switch (edge) {
+                case "left":
+                    return Qt.rect(s.x, s.y, t, s.height);
+                case "right":
+                    return Qt.rect(s.x + s.width - t, s.y, t, s.height);
+                case "top":
+                    return Qt.rect(s.x, s.y, s.width, t);
+                default:
+                    return Qt.rect(s.x, s.y + s.height - t, s.width, t);
+                }
+            }
+            // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
+            // under it) with the horizon line, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
+            // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
+            function spanUnder(strip: rect): var {
+                const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
+                if (!r)
+                    return null;
+                const lo = Appearance.surfaceLumaOver({lumMin: r.lumMin, lumMax: r.lumMin}, win.tintAlpha);
+                const hi = Appearance.surfaceLumaOver({lumMin: r.lumMax, lumMax: r.lumMax}, win.tintAlpha);
+                return lo >= 0 && hi >= 0 ? {lumMin: Math.min(lo, hi), lumMax: Math.max(lo, hi)} : null;
+            }
+            readonly property var lineSpan: win.spanUnder(win.lineStrip)
+            readonly property var shelfSpan: win.spanUnder(win.shelfStrip)
+            // The lines' ground colour (R-4.2.4, R-4.2.6, R-8.4; Indicators.inkOver): of the light and the deep ground, the one with the better worst
+            // case over the strip under the lines; without a measured span, the one that stands out most from the surface the icons are read on
+            // (Indicators.ink). The horizon line takes it at dock.lineOpacity, the indicators whole.
+            readonly property color lineGround: win.lineSpan ? Indicators.inkOver(win.lineSpan.lumMin, win.lineSpan.lumMax, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+                : Indicators.ink(win.surfaceLuma, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+            // The separator stands across the whole shelf: the same ground, judged over the shelf's span (R-4.2.6).
+            readonly property color separatorGround: win.shelfSpan ? Indicators.inkOver(win.shelfSpan.lumMin, win.shelfSpan.lumMax, Appearance.dark, Tokens.colorBrand.surface, Tokens.colorBrand.forest)
+                : win.lineGround
             readonly property color lineInk: win.lineGround
             readonly property color horizonInk: Appearance.withAlpha(win.lineGround, Tokens.dockLineOpacity)
             // From an icon's edge to the middle of the lines: the thin horizon line and the thick indicator share a middle.
@@ -1299,26 +1348,14 @@ Scope {
                     win.refreshIconDark();
                 }
             }
-            // Magnification by transforms (audit, Dock fluidity): the tiles keep their unmagnified layout; each one moves along the Dock by
-            // magShifts[i] and the shelf grows by the total growth. A magnified frame changes transforms and the shelf's length only.
-            readonly property var magShifts: Magnify.shifts(widths, scaleList)
-            readonly property real shelfWidth: baseTotal + Magnify.growth(widths, scaleList) + 2 * Tokens.dockPadding - dragCollapse * pitch + gapGrow * pitch
-            // The displayed scales are still moving toward their targets (the magnification's frame clock runs).
-            readonly property bool magnifyMoving: !Magnify.settled(smoothScales, targetScales, 0.0005)
-            // The shelf's length is changing (magnification, a dragged tile closing its gap, a folder opening one).
-            readonly property bool shelfMoving: magnifyMoving || collapseAnim.running || gapAnim.running
-            // The widest the shelf gets under the pointer (Geometry.widestShelf, the bound shrink to fit uses). While the pointer is on
-            // the Dock, a tile is dragged or the scales settle, the input region is that whole length at once (one region for the
-            // hover, not one per frame); at rest it is the shelf.
-            readonly property real widestLength: Geometry.widestShelf(iconSize, separatorFlags, {
-                    separatorWidth: separatorWidth,
-                    spacing: Tokens.dockSpacing,
-                    padding: Tokens.dockPadding,
-                    maxScale: maxScale,
-                    radius: Tokens.dockMagnificationRadius
-                }) + gapGrow * pitch
-            readonly property bool hitWide: pointerActive || dragFrom >= 0 || resizing || magnifyMoving
-            readonly property real hitLength: hitWide ? Math.max(widestLength, restWidth + gapGrow * pitch) : shelfWidth
+            // The shelf's length: the tiles at rest, less a dragged tile's closing gap, plus a folder's opening one.
+            readonly property real shelfWidth: restWidth - dragCollapse * pitch + gapGrow * pitch
+            // The shelf's length is changing (a dragged tile closing its gap, a folder opening one).
+            readonly property bool shelfMoving: collapseAnim.running || gapAnim.running
+            // While the pointer is on the Dock or a tile is dragged, the input region keeps the resting length (with a folder's gap):
+            // one region for the whole hover or drag, not one per frame; at rest it is the shelf.
+            readonly property bool hitWide: pointerActive || dragFrom >= 0 || resizing
+            readonly property real hitLength: hitWide ? restWidth + gapGrow * pitch : shelfWidth
             // The blur region follows the shelf by whole steps while its length moves, and exactly at rest (one region update per
             // step, not one per frame).
             readonly property real blurLength: shelfMoving ? Geometry.quantiseUp(shelfWidth, Geometry.regionStep(pitch)) : shelfWidth
@@ -1411,18 +1448,18 @@ Scope {
                 // The separator is narrower than an icon: its middle along the Dock, the icons' middle across it.
                 const along = t.isSeparator;
                 const at = t.iconPos();
-                const p = t.mapToItem(null, along && !win.vertical ? t.width / 2 : at.x + t.iconPx / 2, along && win.vertical ? t.height / 2 : at.y + t.iconPx / 2);
+                const p = t.mapToItem(null, along && !win.vertical ? t.width / 2 : at.x + win.iconSize / 2, along && win.vertical ? t.height / 2 : at.y + win.iconSize / 2);
                 return Math.round(origin.x + p.x) + " " + Math.round(origin.y + p.y);
             }
 
-            // "x y w h" of the icon of tile `index` as drawn (magnification, hover rise and drag included), in output coordinates (test hook).
+            // "x y w h" of the icon of tile `index` as drawn (hover rise and drag included), in output coordinates (test hook).
             function tileIconRect(index: int): string {
                 const t = tileRepeater.itemAt(index);
                 if (!t || t.isSeparator)
                     return "";
                 const at = t.iconPos();
                 const p = t.mapToItem(null, at.x, at.y);
-                return Math.round(origin.x + p.x) + " " + Math.round(origin.y + p.y) + " " + Math.round(t.iconPx) + " " + Math.round(t.iconPx);
+                return Math.round(origin.x + p.x) + " " + Math.round(origin.y + p.y) + " " + Math.round(win.iconSize) + " " + Math.round(win.iconSize);
             }
 
             // Where a popup of tile `index` opens (the Dock menu's anchor).
@@ -1515,8 +1552,8 @@ Scope {
                 right: win.edge !== "left"
                 top: win.vertical
             }
-            // Across the Dock: shelf, margin, the growth of magnified icons and the room for a label or a dragged icon.
-            readonly property real depth: Geometry.depth(DockModel.shelfHeight(largest), Tokens.dockBottomMargin, Math.ceil((maxScale - 1) * Tokens.dockSizeMax), roomPx)
+            // Across the Dock: shelf, margin and the room for a label or a dragged icon.
+            readonly property real depth: Geometry.depth(DockModel.shelfHeight(largest), Tokens.dockBottomMargin, roomPx)
             implicitWidth: vertical ? depth : 0
             implicitHeight: vertical ? 0 : depth
             // Only the Dock's output reserves room, and not while auto-hide is on.
@@ -1565,7 +1602,7 @@ Scope {
                     // Minimize into the application icon: the window goes to (and comes from) its app's tile.
                     const at = root.items.findIndex(it => (it.kind === "app" || it.kind === "files") && it.windows.indexOf(toplevel) >= 0);
                     if (at >= 0)
-                        return globalTileRect(mon, Magnify.centersFor(widths, Tokens.dockSpacing, (Geometry.mainSize(edge, screen.width, screen.height) - Magnify.totalWidth(widths, Tokens.dockSpacing)) / 2)[at]);
+                        return globalTileRect(mon, Geometry.centersFor(widths, Tokens.dockSpacing, (Geometry.mainSize(edge, screen.width, screen.height) - Geometry.totalWidth(widths, Tokens.dockSpacing)) / 2)[at]);
                 }
                 if (sep < 0 || !mon || index < 0) {
                     console.warn("grassfield-shell: Dock tileRect refused on", win.screen.name, "(divider at", sep, ", monitor", mon ? mon.name : "unknown to Hyprland", ", slot", index + ")");
@@ -1590,7 +1627,7 @@ Scope {
                 return r ? {x: mon.x + r.x, y: mon.y + r.y, w: r.w, h: r.h} : null;
             }
 
-            // The unmagnified icon of the tile whose centre is `mainCenter` along the Dock, in global layout coordinates (the monitor `mon`).
+            // The icon of the tile whose centre is `mainCenter` along the Dock, in global layout coordinates (the monitor `mon`).
             function globalTileRect(mon: var, mainCenter: real): var {
                 const sw = screen.width;
                 const sh = screen.height;
@@ -1641,17 +1678,6 @@ Scope {
                     Trash.refresh();
             }
 
-            // Frame clock of the magnification: runs only until the displayed scales reach their targets.
-            FrameAnimation {
-                running: win.magnifyMoving
-                onTriggered: {
-                    let next = Magnify.step(win.smoothScales, win.targetScales, frameTime * 1000, Appearance.reduceMotion ? 0 : Tokens.dockMagnificationTau, Tokens.dockMagnificationMaxDt);
-                    if (Magnify.settled(next, win.targetScales, 0.0005))
-                        next = win.targetScales.slice();
-                    win.smoothScales = next;
-                }
-            }
-
             // Frame clock of the auto-hide machine: stops while nothing can change (hidden and idle, or shown and held).
             FrameAnimation {
                 running: AutoHide.active(win.hideMachine, win.hideInhibitors, win.autohide)
@@ -1685,6 +1711,8 @@ Scope {
                 Behavior on opacity {
                     NumberAnimation {
                         duration: Appearance.duration(Tokens.sessionRevealMs)
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.curve
                     }
                 }
 
@@ -1705,7 +1733,7 @@ Scope {
                     }
                 }
 
-                // Input area: the shelf (plus magnified icons and tooltips while hovered), or the
+                // Input area: the shelf (plus the labels' room while hovered), or the
                 // bottom strip while the dock is hidden.
                 Item {
                     id: hitItem
@@ -1717,7 +1745,6 @@ Scope {
                         shelfLength: win.hitLength,
                         thickness: win.shelfHeight,
                         margin: Tokens.dockBottomMargin,
-                        overhang: win.overhang,
                         room: win.tipRoom,
                         zone: Tokens.dockRevealZone
                     })
@@ -1830,6 +1857,14 @@ Scope {
                         color: win.horizonInk
                     }
 
+                    // Over the tiles: the icon of a tile removed from the Dock dissolves here (win.dissolve).
+                    Item {
+                        id: dissolveLayer
+                        objectName: "dockDissolveLayer"
+                        anchors.fill: parent
+                        z: 1
+                    }
+
                     // A row of tiles, or a column (first tile on top) on a side edge.
                     Grid {
                         id: tiles
@@ -1850,7 +1885,6 @@ Scope {
                                 required property int index
                                 readonly property var modelData: root.itemByKey[tileId] !== undefined ? root.itemByKey[tileId] : ({kind: "", windows: []})
 
-                                readonly property real tileScale: win.scaleList[index] !== undefined ? win.scaleList[index] : 1
                                 readonly property bool isFiles: modelData.kind === "files"
                                 readonly property bool isApp: modelData.kind === "app" || isFiles
                                 readonly property bool isTrash: modelData.kind === "trash"
@@ -1861,14 +1895,9 @@ Scope {
                                 readonly property bool running: isApp && modelData.windows.length > 0
                                 // An app's name in the shell's language (Apps.displayName), whatever DockModel copied.
                                 readonly property string label: isTrash ? qsTr("Trash") : isAppsTile ? qsTr("Apps") : isApp && modelData.entry ? DisplayName.text(Apps.displayName(modelData.entry)) : (isApp || isMinimized || isFolder ? DisplayName.text(modelData.name) : "")
-                                readonly property real iconPx: win.iconSize * tileScale
-                                // Magnification by transforms (audit, Dock fluidity): the tile keeps its unmagnified box in the Grid, so a magnified frame
-                                // lays nothing out; it moves along the Dock by magShift (the growth of the tiles before it and half its own) and its icon is
-                                // drawn scaled (iconBox), centred on the tile along the Dock and growing away from the screen edge.
-                                readonly property real magShift: win.magShifts[index] !== undefined ? win.magShifts[index] : 0
-                                // The grown icon's top-left in the tile (a function: only the drag's release and the test hooks read it).
+                                // The icon's top-left in the tile (a function: only the drag's release and the test hooks read it).
                                 function iconPos(): point {
-                                    const o = Geometry.grownIconOrigin(win.edge, win.iconSize, iconPx, win.indicatorArea);
+                                    const o = Geometry.iconOrigin(win.edge, win.indicatorArea);
                                     return Qt.point(o.x, o.y);
                                 }
                                 readonly property bool dragging: win.dragFrom === index
@@ -2012,12 +2041,26 @@ Scope {
                                 // from under a pointer resting at the icon's edge.)
                                 readonly property real collapseShift: -win.dragCollapse * win.pitch / 2
                                 transform: Translate {
-                                    x: (win.vertical ? 0 : tile.magShift) + (tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim))
-                                    y: (win.vertical ? tile.magShift : 0) + (tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0))
+                                    x: tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim)
+                                    y: tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0)
                                 }
                                 activeFocusOnTab: !isSeparator
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button
-                                Accessible.name: isAppsTile ? qsTr("Apps") : isFolder ? qsTr("%1, folder").arg(label) : isTrash ? (Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items")) : (isMinimized ? qsTr("%1, minimized").arg(label) : ((lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label) + (badge > 0 ? (updatesBadge ? (badge === 1 ? qsTr(", 1 update") : qsTr(", %1 updates").arg(badge)) : (badge === 1 ? qsTr(", 1 notification") : qsTr(", %1 notifications").arg(badge))) : "") + (attentive ? qsTr(", needs attention") : "")))
+                                // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
+                                // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.
+                                Accessible.name: {
+                                    if (isAppsTile)
+                                        return qsTr("Apps");
+                                    if (isFolder)
+                                        return qsTr("%1, folder").arg(label);
+                                    if (isTrash)
+                                        return Trash.empty ? qsTr("Trash, empty") : qsTr("Trash, contains items");
+                                    if (isMinimized)
+                                        return qsTr("%1, minimized").arg(label);
+                                    const base = lineState === "minimized" ? qsTr("%1, minimized windows only").arg(label) : running ? qsTr("%1, running").arg(label) : lineState === "launching" ? qsTr("%1, opening").arg(label) : label;
+                                    const counter = badge <= 0 ? "" : updatesBadge ? (badge === 1 ? qsTr("1 update") : qsTr("%n updates", "", badge)) : (badge === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", badge));
+                                    return Indicators.spoken(base, [counter, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
+                                }
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
                                 Accessible.onPressAction: root.activateItem(modelData)
@@ -2030,27 +2073,29 @@ Scope {
                                 Keys.onUpPressed: (tile.nextItemInFocusChain(false) as Item).forceActiveFocus()
                                 Keys.onDownPressed: (tile.nextItemInFocusChain(true) as Item).forceActiveFocus()
                                 Keys.onMenuPressed: win.openMenu(index)
+                                // Shift+F10 opens the same menu (keyboards without a Menu key; the desktop does the same).
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier)) {
+                                        win.openMenu(index);
+                                        event.accepted = true;
+                                    }
+                                }
 
-                                // What a pointer can press, hover, drag, drop on and open the menu from: the drawn icon, not only the tile's own box. The icon
-                                // grows outside the tile (the tile keeps its unmagnified box so the Grid does not move) and a handler is
-                                // scoped to its parent: left on the tile, the part of a magnified icon beyond it was dead (owner report
-                                // 2026-10-25, "I click an open app in the Dock and nothing happens"). Along the Dock the box is the tile's own
-                                // extent, so neighbours share no point at rest; the tile drawn on top (win.tileOwningPress) owns one they share.
+                                // What a pointer can press, hover, drag, drop on and open the menu from: the tile's whole box (the icon and its
+                                // line; nothing is drawn beyond it, R-4.2.1). Along the Dock the box is the tile's own extent, so neighbours share
+                                // no point at rest; the tile drawn on top (win.tileOwningPress) owns one they share (a tile being dragged).
                                 Item {
                                     id: hit
-                                    readonly property var box: Geometry.grownHitBox(win.edge, win.iconSize, tile.iconPx, win.indicatorArea, tile.width, tile.height)
                                     visible: !tile.isSeparator
-                                    x: box.x
-                                    y: box.y
-                                    width: box.w
-                                    height: box.h
+                                    width: tile.width
+                                    height: tile.height
 
                                     // Files dropped on the tile: the Trash moves them to the trash, an app opens them (one drop area, for the kinds that take one).
                                     Loader {
                                         id: dropLoader
                                         anchors.fill: parent
-                                        active: tile.isTrash || (tile.isApp && !!tile.modelData.entry)
-                                        sourceComponent: tile.isTrash ? trashDropComponent : appDropComponent
+                                        active: tile.isTrash || tile.isFolder || (tile.isApp && !!tile.modelData.entry)
+                                        sourceComponent: tile.isTrash ? trashDropComponent : tile.isFolder ? folderDropComponent : appDropComponent
                                     }
                                 }
                                 // The drop area of the tile (null for the kinds that take none); its `highlight` lights the icon.
@@ -2074,7 +2119,8 @@ Scope {
                                             height: win.vertical ? Tokens.dockSeparatorWidth : win.dockMetrics.separatorHeight
                                             x: win.vertical ? (win.edge === "left" ? win.indicatorArea : 0) + (win.iconSize - width) / 2 : (parent.width - width) / 2
                                             y: win.vertical ? (parent.height - height) / 2 : (win.iconSize - height) / 2
-                                            color: Appearance.withAlpha(Appearance.colors.separator, Tokens.dockSeparatorOpacity)
+                                            // In the lines' ground, judged over the shelf (win.separatorGround), not the system appearance's black or white.
+                                            color: Appearance.withAlpha(win.separatorGround, Tokens.dockSeparatorOpacity)
                                         }
 
                                         // Resize (requirement 25): the separator is a handle. The pointer shows the resize cursor over it (across the Dock, along
@@ -2125,6 +2171,8 @@ Scope {
                                 Behavior on veilAmount {
                                     NumberAnimation {
                                         duration: Appearance.duration(Tokens.motionFast)
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Appearance.curve
                                     }
                                 }
 
@@ -2152,45 +2200,40 @@ Scope {
                                     }
                                 }
 
-                                // The icon, drawn at the unmagnified size and scaled about the middle of its screen-side edge: one transform per frame of
-                                // magnification, nothing re-laid out or re-decoded. What it shows depends on the kind of tile (one Loader per tile, so a tile
-                                // carries only its own kind's items and bindings).
+                                // The icon, drawn at iconSize where the layout puts it. What it shows depends on the kind of tile (one Loader per
+                                // tile, so a tile carries only its own kind's items and bindings).
                                 Item {
                                     id: iconBox
-                                    readonly property var at: Geometry.iconOrigin(win.edge, win.iconSize, win.iconSize, win.indicatorArea)
-                                    readonly property var pivot: Geometry.scaleOrigin(win.edge, win.iconSize)
+                                    objectName: "dockIconBox"
+                                    readonly property var at: Geometry.iconOrigin(win.edge, win.indicatorArea)
                                     visible: !tile.isSeparator
                                     x: at.x
                                     y: at.y
                                     width: win.iconSize
                                     height: win.iconSize
-                                    transform: [
-                                        Scale {
-                                            origin.x: iconBox.pivot.x
-                                            origin.y: iconBox.pivot.y
-                                            xScale: tile.tileScale
-                                            yScale: tile.tileScale
-                                        },
-                                        // The Mist shelf's hover rise (R-4.2.1): the icon and what it carries, never the tile's hit box.
-                                        Translate {
-                                            x: win.outDir.x * tile.hoverLift
-                                            y: win.outDir.y * tile.hoverLift
-                                        }
-                                    ]
+                                    // The Mist shelf's hover rise (R-4.2.1): the icon and what it carries, never the tile's hit box.
+                                    transform: Translate {
+                                        x: win.outDir.x * tile.hoverLift
+                                        y: win.outDir.y * tile.hoverLift
+                                    }
 
                                     Loader {
                                         anchors.fill: parent
                                         sourceComponent: tile.isApp ? appComponent : tile.isMinimized ? minimizedComponent : tile.isFolder ? folderComponent : tile.isTrash ? trashComponent : tile.isAppsTile ? appsComponent : null
                                     }
 
-                                    // Keyboard focus ring.
-                                    Rectangle {
+                                    // A drag of files over the tile: the one drop target (DropRing, design-system 12.19) outside the icon, the
+                                    // horizon line's colour where the drop lands, the refusal mark where the app cannot open what is dragged.
+                                    DropRing {
+                                        shapeRadius: win.dockMetrics.iconRadius
+                                        active: !!tile.drop && tile.drop.highlight
+                                        refused: !!tile.drop && tile.drop.refused
+                                    }
+
+                                    // Keyboard focus ring: outside the icon, keyboard mode only.
+                                    FocusRing {
                                         visible: tile.activeFocus && root.keyboardMode && !tile.isSeparator
-                                        anchors.fill: parent
-                                        radius: win.dockMetrics.iconRadius
-                                        color: "transparent"
-                                        border.width: Tokens.controlFocusOutline
-                                        border.color: Appearance.focusRingColor
+                                        shapeRadius: win.dockMetrics.iconRadius
                                     }
                                 }
 
@@ -2249,17 +2292,14 @@ Scope {
                                             darkAppearance: win.iconDark
                                             surfaceLuma: win.heldSurface
                                             size: win.iconSize
-                                            // Default mode is decoded as before; an effect mode decodes at the largest magnification so the
-                                            // fixed-size texture is never upscaled.
-                                            oversample: appIcon.modeActive ? Tokens.dockIconOversample : appIcon.defaultOversample
                                             anchors.fill: parent
                                             source: tile.isApp ? ThemeIcons.appIcon(tile.modelData.icon, "application-x-executable") : ""
+                                            fallback: tile.isApp ? "app" : ""
+                                            fallbackLabel: tile.label
                                             asynchronous: true
 
                                             // Held button: darker by Tokens.dockPressDim (an offscreen layer only while pressed).
                                             layer.enabled: tile.pressedDown
-                                            // Drawn at the magnified size: the box is scaled after the layer.
-                                            layer.textureSize: Qt.size(Math.ceil(width * win.maxScale), Math.ceil(height * win.maxScale))
                                             layer.effect: MultiEffect {
                                                 brightness: -Tokens.dockPressDim
                                             }
@@ -2319,14 +2359,6 @@ Scope {
                                             anchors.fill: parent
                                             radius: win.dockMetrics.iconRadius
                                         }
-
-                                        // Files over the tile that its app can open.
-                                        Rectangle {
-                                            visible: !!tile.drop && tile.drop.highlight
-                                            anchors.fill: parent
-                                            radius: win.dockMetrics.iconRadius
-                                            color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockDropHighlightOpacity)
-                                        }
                                     }
                                 }
 
@@ -2356,8 +2388,8 @@ Scope {
                                                 width: ratio >= 1 ? parent.width : parent.height * ratio
                                                 height: ratio >= 1 ? parent.width / ratio : parent.height
                                                 anchors.centerIn: parent
-                                                // The largest it is drawn: the tile at full magnification.
-                                                constraintSize: Qt.size(Math.ceil(parent.width * win.maxScale), Math.ceil(parent.height * win.maxScale))
+                                                // The size it is drawn at: the tile.
+                                                constraintSize: Qt.size(Math.ceil(parent.width), Math.ceil(parent.height))
                                                 captureSource: minimizedTile.live && win.hasDock && win.reveal ? tile.modelData.toplevel : null
                                                 live: false
                                                 paintCursor: false
@@ -2378,13 +2410,13 @@ Scope {
                                             // The drawn nominal size (the badge is a fraction of the tile when the thumbnail shows), so that
                                             // the minimum size of the icon modes applies to what is on screen.
                                             size: minimizedTile.live ? Math.round(win.iconSize * Tokens.dockMinimizedBadgeScale) : win.iconSize
-                                            // The same decode as the tile's icon: an effect mode decodes at the largest magnification.
-                                            oversample: minimizedIcon.modeActive ? Tokens.dockIconOversample : minimizedIcon.defaultOversample
                                             width: minimizedTile.live ? Math.round(parent.width * Tokens.dockMinimizedBadgeScale) : parent.width
                                             height: width
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
                                             source: minimizedTile.iconSource
+                                            fallback: "app"
+                                            fallbackLabel: tile.label
                                             asynchronous: true
                                         }
                                     }
@@ -2401,7 +2433,6 @@ Scope {
                                             darkAppearance: win.iconDark
                                             surfaceLuma: win.heldSurface
                                             size: win.iconSize
-                                            oversample: folderThemed.modeActive ? Tokens.dockIconOversample : folderThemed.defaultOversample
                                             anchors.fill: parent
                                             source: Quickshell.iconPath(Stacks.folderIconName(tile.modelData.path, Quickshell.env("HOME")), "folder")
                                             asynchronous: true
@@ -2422,7 +2453,6 @@ Scope {
                                             readonly property string themed: Quickshell.iconPath(Trash.empty ? "user-trash" : "user-trash-full", true)
                                             visible: themed !== ""
                                             size: win.iconSize
-                                            oversample: trashThemed.modeActive ? Tokens.dockIconOversample : trashThemed.defaultOversample
                                             anchors.fill: parent
                                             source: themed
                                             asynchronous: true
@@ -2441,14 +2471,6 @@ Scope {
                                                 name: Trash.empty ? "trash" : "trash-full"
                                             }
                                         }
-
-                                        // Drop highlight on the Trash tile.
-                                        Rectangle {
-                                            visible: !!tile.drop && tile.drop.highlight
-                                            anchors.fill: parent
-                                            radius: win.dockMetrics.iconRadius
-                                            color: Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity)
-                                        }
                                     }
                                 }
 
@@ -2466,7 +2488,6 @@ Scope {
                                             readonly property string themed: Quickshell.iconPath("org.grassfield.Apps", true)
                                             visible: themed !== ""
                                             size: win.iconSize
-                                            oversample: appsThemed.modeActive ? Tokens.dockIconOversample : appsThemed.defaultOversample
                                             anchors.fill: parent
                                             source: themed
                                             asynchronous: true
@@ -2546,8 +2567,10 @@ Scope {
                                     z: 10
                                     tail: true
                                     tailSide: Geometry.tooltipTailSide(win.edge)
-                                    // The name and, for an app, how many windows it has (R-4.2.1).
-                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("1 window"), qsTr("%1 windows")) : tile.label
+                                    // The name and, for an app, how many windows it has (R-4.2.1), as one sentence (R-0.6). Never wider than
+                                    // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
+                                    text: tile.dragging ? qsTr("Remove") : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this
                                     // handler is a binding loop (Qt warned each time a label showed).
@@ -2560,7 +2583,7 @@ Scope {
                                         }
                                     })
                                     shown: tile.dragging ? (win.dragOut && win.dragRemovable) : (tile.label !== "" && (tile.hoverHeld || (tile.activeFocus && root.keyboardMode)) && !tile.tipSuppressed && !Popups.active && win.dragFrom < 0)
-                                    readonly property var at: Geometry.tooltipOrigin(win.edge, tile.width, tile.height, win.iconSize, tile.iconPx, win.indicatorArea, Tokens.dockTooltipGap, width, height, Tokens.dockPadding)
+                                    readonly property var at: Geometry.tooltipOrigin(win.edge, tile.width, tile.height, win.iconSize, win.indicatorArea, Tokens.dockTooltipGap, width, height, Tokens.dockPadding)
                                     x: at.x
                                     y: at.y
                                 }
@@ -2596,15 +2619,83 @@ Scope {
                                     // application offering text/uri-list) are moved to the trash.
                                     DropArea {
                                         keys: ["text/uri-list"]
-                                        // The Trash lights while files are over it.
+                                        // The Trash takes every file dragged over it.
                                         readonly property bool highlight: containsDrag
+                                        readonly property bool refused: false
                                         onDropped: drop => {
                                             drop.accept(Qt.MoveAction);
                                             const paths = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
                                             // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.
                                             if (paths.length > 0)
-                                                Apps.runHelper((root.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                                Apps.runHelper((Apps.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                        }
+                                    }
+                                }
+
+                                Component {
+                                    id: folderDropComponent
+
+                                    // Files dropped on a folder tile are copied into the folder (docs/specs/dock.md requirement 27; UI
+                                    // audit 2026-12-09 10.6), as the desktop's import copies them (cp -a --no-clobber, Stacks.copyArgvs):
+                                    // the drop ring while it takes them, the refusal mark when none can go there (the folder itself, or
+                                    // in a development session a folder outside the isolated home: Stacks.dropFolder). A drag that rests
+                                    // on the tile for drop.springDelay opens its stack, as a folder opens under a resting drag in Files.
+                                    DropArea {
+                                        id: tileFolderDrop
+                                        keys: ["text/uri-list"]
+                                        property var paths: []
+                                        readonly property string target: Stacks.dropFolder(tile.modelData.path, Settings.dockFolders, Quickshell.env("HOME"), Stacks.dropHome(Apps.devSession, Apps.appsHome, Quickshell.env("HOME")))
+                                        // Unknown until the source hands its list over: taken (a source may give it only at the drop).
+                                        readonly property bool takes: target !== "" && (paths.length === 0 || Stacks.copyArgvs(target, paths).length > 0)
+                                        readonly property bool highlight: containsDrag && takes
+                                        readonly property bool refused: containsDrag && !takes
+                                        function read(drag: var): void {
+                                            if (paths.length === 0)
+                                                paths = Icons.parseUriList(drag.getDataAsString("text/uri-list"));
+                                        }
+                                        function answer(drag: var): void {
+                                            if (takes)
+                                                drag.accept(Qt.CopyAction);
+                                            else
+                                                drag.accept(Qt.IgnoreAction);
+                                        }
+                                        onEntered: drag => {
+                                            paths = [];
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onPositionChanged: drag => {
+                                            read(drag);
+                                            answer(drag);
+                                            springTimer.restart();
+                                        }
+                                        onExited: {
+                                            paths = [];
+                                            springTimer.stop();
+                                        }
+                                        onDropped: drop => {
+                                            springTimer.stop();
+                                            const argvs = target === "" ? [] : Stacks.copyArgvs(target, Icons.parseUriList(drop.getDataAsString("text/uri-list")));
+                                            paths = [];
+                                            if (argvs.length === 0) {
+                                                drop.accepted = false;
+                                                return;
+                                            }
+                                            drop.accept(Qt.CopyAction);
+                                            for (const argv of argvs)
+                                                Quickshell.execDetached(argv);
+                                        }
+
+                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the stack opens, once.
+                                        Timer {
+                                            id: springTimer
+                                            interval: Tokens.dropSpringDelay
+                                            onTriggered: {
+                                                if (tileFolderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
+                                                    win.openStack(tile.index);
+                                            }
                                         }
                                     }
                                 }
@@ -2618,13 +2709,15 @@ Scope {
                                         // The tile highlights and accepts only a document its app can open (file field code
                                         // in Exec and a matching MimeType). The real type of every path (a folder may carry an extension)
                                         // is looked up while hovering (Apps.hoverEnter, cached for the drag): until it is known the tile
-                                        // accepts without highlighting, once known a refused file is refused at the DnD level too (the source
-                                        // gets a cancel). A source that hands its URI list over only at the drop leaves the verdict unknown.
+                                        // accepts without highlighting, once known a refused file is refused at the DnD level too: the area keeps
+                                        // the drag (so the refusal mark shows) with no action, and the source gets a cancel. A source that hands
+                                        // its URI list over only at the drop leaves the verdict unknown.
                                         property var paths: []
                                         readonly property string verdict: paths.length === 0 ? "unknown" : Apps.hoverVerdict(tile.modelData.entry, paths)
                                         readonly property bool acceptable: verdict === "yes" || verdict === "unknown"
-                                        // An app lights only for files it can open, once that is known.
+                                        // An app shows the ring only for files it can open, once that is known, and the refusal mark for files it cannot.
                                         readonly property bool highlight: containsDrag && acceptable && verdict !== "pending"
+                                        readonly property bool refused: containsDrag && verdict === "no"
                                         function read(drag: var): void {
                                             if (paths.length > 0)
                                                 return;
@@ -2634,14 +2727,20 @@ Scope {
                                             paths = found;
                                             Apps.hoverEnter(tile.modelData.entry, found);
                                         }
+                                        function answer(drag: var): void {
+                                            if (verdict === "no")
+                                                drag.accept(Qt.IgnoreAction);
+                                            else
+                                                drag.accepted = true;
+                                        }
                                         onEntered: drag => {
                                             paths = [];
                                             read(drag);
-                                            drag.accepted = verdict !== "no";
+                                            answer(drag);
                                         }
                                         onPositionChanged: drag => {
                                             read(drag);
-                                            drag.accepted = verdict !== "no";
+                                            answer(drag);
                                         }
                                         onExited: {
                                             paths = [];
@@ -2649,8 +2748,9 @@ Scope {
                                         }
                                         onDropped: drop => {
                                             const found = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
+                                            const refusedNow = verdict === "no";
                                             paths = [];
-                                            if (found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))
+                                            if (!refusedNow && found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))
                                                 drop.accept(Qt.CopyAction);
                                             else
                                                 drop.accepted = false;
@@ -2715,7 +2815,7 @@ Scope {
                                     onTranslationChanged: {
                                         if (active && win.dragFrom === tile.index) {
                                             // Never beyond the point where the "Remove" label would leave the window (away from the screen edge).
-                                            const room = Geometry.crossSize(win.edge, win.width, win.height) - Tokens.dockBottomMargin - Tokens.dockPadding - win.indicatorArea - Math.max(tile.iconPx, win.iconSize + Tokens.dockPadding) - Tokens.dockTooltipGap - (win.vertical ? tooltip.width : tooltip.height);
+                                            const room = Geometry.crossSize(win.edge, win.width, win.height) - Tokens.dockBottomMargin - Tokens.dockPadding - win.indicatorArea - (win.iconSize + Tokens.dockPadding) - Tokens.dockTooltipGap - (win.vertical ? tooltip.width : tooltip.height);
                                             const drag = Geometry.dragVector(win.edge, Geometry.dragMain(win.edge, translation.x, translation.y), Math.min(Geometry.dragOutward(win.edge, translation.x, translation.y), room));
                                             win.dragDx = drag.x;
                                             win.dragDy = drag.y;

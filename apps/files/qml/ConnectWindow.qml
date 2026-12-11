@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Connect to Server (⌘K, macOS 27 Finder-Connect-to-Server, FP-77): the server address with the servers connected to
+// Connect to Server (⌘K, FP-77): the server address with the servers connected to
 // lately in its pop-up, the Favorite Servers list (+ adds the address, - removes the chosen one), Browse (the Network
 // location) and Connect. Connecting opens the address in the browser window's tab through KIO; a password is asked by
 // kiod's own dialog (decision F-9) and never kept by Files (NavLogic::serverUrl drops one typed in the address).
@@ -150,7 +150,7 @@ Window {
                     Accessible.name: favorite.modelData
                     Accessible.selected: favorite.index === root.chosen
 
-                    Text {
+                    ElidedText {
                         textFormat: Text.PlainText
                         x: Tokens.spacingSm
                         width: parent.width - 2 * x

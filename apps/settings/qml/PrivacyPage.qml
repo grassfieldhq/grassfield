@@ -4,13 +4,13 @@ import Grassfield.Ui
 import "Privacy.js" as Privacy
 import "Setups.js" as Setups
 
-// Privacy & Security as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): a header card,
+// Privacy & Security (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): a header card,
 // Location Services with the number of applications allowed, then the categories, each with how many applications hold it.
 // A row opens the category's sub-pane (open, Main.qml: PrivacyCategoryPage). Grassfield's categories are those the
 // xdg-desktop-portal permission store keeps (ADR-0030): location, running in the background, the camera, and the screens chosen
 // once for remote desktop and screen sharing. The store answers only the requests made to the portals: the footnote says whom
-// it does not limit (apps that are not sandboxed, sandboxed apps given direct access to devices). Then Disk Encryption, in the
-// place of macOS's FileVault (ADR-0045 OC-8, below). Not built: macOS's Apple app categories, Full Disk Access and the rest of
+// it does not limit (apps that are not sandboxed, sandboxed apps given direct access to devices). Then Disk Encryption
+// (ADR-0045 OC-8, below). Not built: app categories, Full Disk Access and the rest of
 // the security section.
 SettingsPage {
     id: root
@@ -25,6 +25,8 @@ SettingsPage {
     signal setupRequested(string id)
 
     title: qsTr("Privacy & Security")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
 
     // lsblk's answer (Setups.rootEncryption) and UDisks2's (disk.state: null when it did not answer).
     property var encryption: ({known: false, encrypted: false, device: ""})
@@ -48,14 +50,14 @@ SettingsPage {
         }
     }
 
-    // "None", "1 app", "3 apps" (macOS's subtitles); nothing until the store has answered.
+    // "None", "1 app", "3 apps"; nothing until the store has answered.
     function countText(key: string): string {
         if (!grants.loaded || grants.error !== "")
             return "";
         if (Privacy.portalMissing(grants.state, key))
             return qsTr("Not used on this system");
         const n = Privacy.count(grants.state, key);
-        return n === 0 ? qsTr("None") : n === 1 ? qsTr("1 app") : qsTr("%1 apps").arg(n);
+        return n === 0 ? qsTr("None") : n === 1 ? qsTr("1 app") : qsTr("%n apps", "", n);
     }
 
     PrivacyState {
@@ -64,20 +66,13 @@ SettingsPage {
         system: root.system
     }
 
-    PaneBanner {
-        icon: "hand"
-        tileColor: "blue"
-        title: qsTr("Privacy")
-        text: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
-    }
 
     SettingsGroup {
-        NavigationRow {
-            compact: true
-            text: qsTr("Location Services")
-            glyph: "location"
-            tileColor: "blue"
-            value: grants.loaded && grants.error === "" ? String(Privacy.count(grants.state, "location")) : ""
+        SettingsRow {
+            navigation: true
+            title: qsTr("Location Services")
+            symbol: "location"
+            valueText: grants.loaded && grants.error === "" ? String(Privacy.count(grants.state, "location")) : ""
             onClicked: root.open("privacy-location")
         }
     }
@@ -86,27 +81,24 @@ SettingsPage {
         footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error) : qsTr("These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.")
 
         Repeater {
-            model: [{key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background", tile: "graphite"},
-                {key: "camera", section: "privacy-camera", text: qsTr("Camera"), glyph: "camera", tile: "graphite"},
-                {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop", tile: "blue"},
-                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share", tile: "purple"}]
+            model: [{key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background"},
+                {key: "camera", section: "privacy-camera", text: qsTr("Camera"), glyph: "camera"},
+                {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop"},
+                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share"}]
 
-            LargeRow {
+            SettingsRow {
                 id: category
+                navigation: true
                 required property var modelData
-                text: category.modelData.text
+                title: category.modelData.text
                 subtitle: root.countText(category.modelData.key)
-                glyph: category.modelData.glyph
-                tileColor: category.modelData.tile
-                pictureSize: Tokens.settingsNavCompactTileSize
-                pictureX: Tokens.settingsNavCompactTileInset
-                titleX: Tokens.settingsNavCompactLabelInset
+                symbol: category.modelData.glyph
                 onClicked: root.open(category.modelData.section)
             }
         }
     }
 
-    // Disk Encryption (ADR-0045 OC-8), in the place of macOS 27's FileVault row in the Security section: whether the root file
+    // Disk Encryption (ADR-0045 OC-8), in the Security section: whether the root file
     // system lies on a LUKS device (lsblk, read-only), and Change Password…: UDisks2's own password change in a sheet
     // (DiskPasswordSheet.qml) when UDisks2 found that device, else Omarchy's omarchy-drive-password in its terminal behind a
     // sheet that says why. Encryption cannot be turned on in place: the line says so, with no button.
@@ -116,8 +108,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Disk Encryption")
-            glyph: "lock"
-            tileColor: "graphite"
+            symbol: "lock"
             subtitle: root.encryption.encrypted
                 ? (root.encryption.device !== "" ? qsTr("On for the start-up disk (%1). Its password is asked when the computer starts.").arg(root.encryption.device)
                     : qsTr("On for the start-up disk. Its password is asked when the computer starts."))

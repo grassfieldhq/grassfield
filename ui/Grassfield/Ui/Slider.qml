@@ -21,19 +21,19 @@ T.Control {
     // The white knob is outlined in the fill's mark colour where it holds under 3:1 on the fill (Accent.knobOutlined).
     readonly property bool knobOutlined: !root.knobless && root.position > 0 && root.keyLook && Accent.knobOutlined(String(Appearance.colors.knob), String(root.fillColor), Tokens.controlKnobMinContrast)
     // Up/Down change the value too. Quick Settings turns this off: there the vertical arrows move focus between
-    // modules (macOS model), and a focused slider changes with Left/Right, Home/End only.
+    // modules, and a focused slider changes with Left/Right, Home/End only.
     property bool verticalKeys: true
     // Track thickness; Quick Settings passes controlSliderTrackCompact.
     property real trackHeight: Tokens.controlSliderTrack
-    // macOS Control Center module slider: no knob, a white fill with a round cap on a darker translucent track (the fill
+    // Quick Settings module slider: no knob, a white fill with a round cap on a darker translucent track (the fill
     // keeps a minimum of one cap so the slider never vanishes); the keyboard ring goes round the track.
     property bool knobless: false
-    // A stepped slider (macOS 27 Keyboard's key repeat): this many stops, drawn as dots under the track; a change snaps to the
+    // A stepped slider (Keyboard's key repeat): this many stops, drawn as dots under the track; a change snaps to the
     // nearest and the keys move from one to the next. 0: continuous.
     property int stops: 0
-    // Dots under the track at this many even places without stepping (macOS 27 Appearance's glass slider: one at each end).
+    // Dots under the track at this many even places without stepping (Appearance's glass slider: one at each end).
     property int ticks: 0
-    // Dots under the track at these values instead (macOS 27 Dock Magnification: Small near the start, Large at the end).
+    // Dots under the track at these values instead (a slider with named ends: Small near the start, Large at the end).
     property var tickValues: []
 
     // Emitted when the user changes the value (not when it is set from outside).
@@ -41,6 +41,9 @@ T.Control {
     // The pointer let go of the slider after a drag or a click (or the press was taken away): a host that throttles its
     // writes (Settings' ConfigStore) writes the last position now.
     signal released
+    // The pointer holds the slider: a host that acts once per choice (Settings > Displays' resolution, a trial with a sheet)
+    // acts at the release, and at once on a key.
+    readonly property bool pressed: dragArea.pressed
 
     // `value` stays a pure input (external bindings survive). A user change is held in `local`
     // until the host sets a new value, so an unbound slider still follows the user.
@@ -141,7 +144,7 @@ T.Control {
         color: root.knobless ? (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.quicksettingsSliderTrackOpacityDark) : Appearance.withAlpha(Appearance.colors.shadow, Tokens.quicksettingsSliderTrackOpacity)) : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
         Rectangle {
-            // At the start the knob covers the fill; its round end would show a sliver of it (macOS 27 Magnification Off: none).
+            // At the start the knob covers the fill; its round end would show a sliver of it (at Off: none).
             visible: root.knobless || root.position > 0
             width: root.knobless ? Math.max(parent.height, root.position * root.travel) : root.knobWidth / 2 + root.position * root.travel
             height: parent.height
@@ -192,7 +195,7 @@ T.Control {
         radius: height / 2
         x: root.position * root.travel
         anchors.verticalCenter: parent.verticalCenter
-        // Pressed, the knob darkens a step while it is held (macOS): the shadow colour (black in both appearances) over it.
+        // Pressed, the knob darkens a step while it is held: the shadow colour (black in both appearances) over it.
         color: dragArea.pressed && root.enabled ? Qt.tint(Appearance.colors.knob, Appearance.withAlpha(Appearance.colors.shadow, Tokens.materialHoverOpacity)) : Appearance.colors.knob
         // The switch knob's look (UI audit 2026-11-05, LOW: a ring here, a soft shadow there): a soft drop shadow and a
         // device-pixel edge in the shadow colour; the full outline where white holds under 3:1 on the fill, or with Increase

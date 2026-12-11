@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Markdown.js" as Markdown
 
 // Plain text and code, read only. The text is always PlainText (never interpreted as markup), except a Markdown document,
-// which shows rendered (the owner's report on 1.0.0-rc9; macOS Quick Look shows a Markdown file formatted): the backend
+// which shows rendered (the owner's report on 1.0.0-rc9): the backend
 // turns it into rich text with its pictures checked and served by Preview itself (PreviewApp.inspect `markdown`, `html`;
 // previewlogic markdownHtml). `showSource` (View > Show Markdown Source, the toolbar's source button) shows its plain text.
 Item {

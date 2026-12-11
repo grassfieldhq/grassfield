@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure placement rules for menus (macOS model: a menu never moves once it is open; a submenu opens beside its row, to the
+// Pure placement rules for menus (a menu never moves once it is open; a submenu opens beside its row, to the
 // right, or to the left when there is no room, and the parent stays put).
 
 function clamp(v, lo, hi) {

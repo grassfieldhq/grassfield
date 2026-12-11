@@ -37,7 +37,7 @@ QtObject {
     property string accentSetting: "multicolor"
     // Text highlight colour (`accent.highlight`): "automatic" (the accent) or an accent name (Accent.highlight).
     property string highlightSetting: "automatic"
-    // How menus label keyboard shortcuts: "pc" (the text, "Ctrl+Shift+N") or "mac" (the macOS symbols). Set by the host from
+    // How menus label keyboard shortcuts: "pc" (the text, "Ctrl+Shift+N") or "mac" (keycap symbols). Set by the host from
     // `keyboard.shortcutStyle` and the device (MenuShortcut.style).
     property string shortcutStyle: "pc"
 
@@ -51,8 +51,9 @@ QtObject {
     readonly property color iconTint: IconModes.tintColor(IconModes.currentSwatch(iconTintSetting, Tokens), colors.accent)
     // Colour of folder icons for the global setting (the accent for "accent"); only meaningful when it recolours.
     readonly property color folderTint: FolderStyle.colorOf(IconModes.currentSwatch(folderColorSetting, Tokens), colors.accent)
-    // Reduce Transparency is equivalent to transparency 0 (opaque tinted surfaces).
-    readonly property real effectiveTransparency: reduceTransparency ? 0 : clamp01(transparency)
+    // Reduce Transparency, and the Opaque level of the Mist (mistLevel, docs/design-system.md section 4.2: Opaque = Reduce
+    // Transparency), are equivalent to transparency 0 (opaque tinted surfaces, no blur, no grain).
+    readonly property real effectiveTransparency: reduceTransparency || mistLevel === "opaque" ? 0 : clamp01(transparency)
     // Hairline alpha: the light appearance uses a lighter line (F1 gap 18).
     readonly property real separatorOpacity: dark ? Tokens.materialSeparatorOpacity : Tokens.materialSeparatorOpacityLight
     // Control fill alpha (push button, field, segmented track, unchecked box): the light appearance draws a light grey, not a
@@ -69,7 +70,7 @@ QtObject {
     // The keyboard focus ring: the accent, or the text colour where the accent does not hold 3:1 against the material (Accent.focusRing).
     readonly property color focusRingColor: Accent.focusRing(baseColors.accent, windowSurface ? baseColors.windowBackground : baseColors.materialTint, baseColors.text, Tokens.controlFocusRingMinContrast)
     // Control fills (audit 2026-10-25, priority 6). Dark appearance: the translucent fill of the material, as before. Light
-    // appearance (macOS): chips white, secondary push buttons about 6 % grey, wells (the Apps field, Force Quit list, Overview add
+    // appearance: chips white, secondary push buttons about 6 % grey, wells (the Apps field, Force Quit list, Overview add
     // button) white and translucent, none with a dark stroke.
     readonly property color chipFill: dark ? withAlpha(colors.fill, Tokens.materialFillOpacity) : withAlpha(colors.chipFill, Tokens.materialChipFillOpacityLight)
     readonly property color buttonFill: withAlpha(colors.fill, fillOpacity)
@@ -79,16 +80,16 @@ QtObject {
     // menus, sheets, tooltips and combo popups that Grassfield.Ui draws in an app, keep `colors.materialTint` (ADR-0024 lot 1).
     readonly property color windowFill: windowSurface ? colors.windowBackground : colors.materialTint
 
-    // A window that is not key (ADR-0039 step 17, measured on macOS 27): its selection turns neutral (the hover ink at
+    // A window that is not key (ADR-0039 step 17): its selection turns neutral (the hover ink at
     // inactiveSelectionOpacity over its background, the label in the text colour), its toolbar title and glyphs dim (the text
     // colour at inactiveTextOpacity). Read with looksKey(item.Window.window, item.Window.active).
     readonly property real inactiveSelectionOpacity: dark ? Tokens.windowInactiveSelectionOpacityDark : Tokens.windowInactiveSelectionOpacityLight
     readonly property real inactiveTextOpacity: dark ? Tokens.windowInactiveTextOpacityDark : Tokens.windowInactiveTextOpacityLight
     // A selected row, cell or icon of a CONTENT view (list, columns, icons, gallery, processes) that is not focused, or whose
-    // window is not key: one neutral fill in every app (UI audit 2026-11-05 U16; macOS's unemphasized content selection). The
+    // window is not key: one neutral fill in every app (UI audit 2026-11-05 U16). The
     // label keeps the text colour. A sidebar keeps inactiveSelectionOpacity.
     readonly property color unemphasizedSelection: withAlpha(colors.hover, dark ? Tokens.windowUnemphasizedSelectionOpacityDark : Tokens.windowUnemphasizedSelectionOpacityLight)
-    // The window that keeps its key look while a shell menu or the Control Center holds the keyboard (the integrator's macOS
+    // The window that keeps its key look while a shell menu or the Control Center holds the keyboard (the integrator's
     // decision on #88, ADR-0039 step 17): the compositor then withdraws the window's activation, but only another window
     // taking the focus makes it inactive. Set by the app from the shell's key-window file (apps/keywindow.h); null otherwise.
     property var heldKeyWindow: null
@@ -108,8 +109,8 @@ QtObject {
         return colors.text;
     }
 
-    // Secondary text drawn directly on the opaque window surface or on its group fill (Settings): the lighter app-only grey, as
-    // macOS. Text on a field, tab or chip fill keeps `colors.textSecondary`, which holds 4.5:1 on those fills (A2); outside an
+    // Secondary text drawn directly on the opaque window surface or on its group fill (Settings): the lighter app-only grey.
+    // Text on a field, tab or chip fill keeps `colors.textSecondary`, which holds 4.5:1 on those fills (A2); outside an
     // app window this is textSecondary, and Increase Contrast makes it the primary text colour.
     readonly property color windowSecondary: increaseContrast ? colors.text : (windowSurface ? colors.windowTextSecondary : colors.textSecondary)
 
@@ -117,7 +118,7 @@ QtObject {
     readonly property var darkColors: devGlyphMode !== "" ? glyphColors(accentedDark) : accentedDark
     // The light palette for surfaces that are always light (the menu bar's dark foreground over a light wallpaper), hooked like `colors`.
     readonly property var lightColors: devGlyphMode !== "" ? glyphColors(accentedLight) : accentedLight
-    // Highlight colour (text selection, Automatic as on macOS): it follows the accent.
+    // Highlight colour (text selection, Automatic): it follows the accent.
     readonly property var highlightPair: Accent.highlight(highlightSetting, dark, colors, Tokens)
     readonly property color highlight: highlightPair.highlight
     readonly property color highlightText: highlightPair.highlightText
@@ -198,8 +199,8 @@ QtObject {
 
     // Highland Mist (cahier des charges § 5.2, R-4.4.1, R-5.2.1; docs/design-system.md section 4; ADR-0068): the only translucent
     // material; every surface of the shell and of Grassfield.Ui is Mist since lot 4 (Material.mistClass). The level of
-    // Settings > Appearance > Material: "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale);
-    // Opaque is the transparency at 0, Reduce Transparency included.
+    // Settings > Appearance > Material (material.level, cahier des charges Q-8): "opaque" (effectiveTransparency 0, as Reduce
+    // Transparency), "mist" (the default) or "light" (Light Mist, the class densities x mist.levelLightScale).
     property string mistLevel: "mist"
     // The tint alpha of each class at the Mist level, [light, dark] (design system section 4.3), and whether the class carries
     // text over its backdrop (`legible`): its tint is then never under the legibility floor (mistFloor). The Dock's shelf and
@@ -354,7 +355,7 @@ QtObject {
         return reduceMotion ? Math.min(ms, Tokens.motionReducedMax) : ms;
     }
 
-    // Accent controls in a window that is not key (UI audit 2026-11-05 U17, macOS 27): inside an app window (windowSurface) an on
+    // Accent controls in a window that is not key (UI audit 2026-11-05 U17): inside an app window (windowSurface) an on
     // switch, a checked box or radio button, the default button, a slider's fill and a prominent selected segment draw the accent
     // only while their window looks key; otherwise they turn neutral (inactiveFill, or their plain look). The shell's Mist
     // surfaces keep the accent. Read with accentShown(item.Window.window, item.Window.active).

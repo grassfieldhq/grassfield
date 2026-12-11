@@ -6,7 +6,7 @@ import "Store.js" as Store
 
 // The Store's settings (Ctrl+,; spec SR27, SR28): the optional sources (both off until turned on, owner ST2) and the
 // screenshots' switch (owner ST6, on), written to grassfield.json's "store" keys (SD20; turning Flathub on adds it to the
-// user's own Flatpak installation, step 3c; without flatpak, "Get Flatpak…" has Omarchy install it in its terminal, SD24);
+// user's own Flatpak installation, step 3c; without flatpak, "Install Flatpak…" has Omarchy install it in its terminal, SD24);
 // the catalog in use and why one is not; Arch's app data; what the Store fetches and from where, in plain words; Refresh.
 Window {
     id: root
@@ -19,7 +19,7 @@ Window {
     readonly property var sources: root.backend.sources
     // Why the last switch could not be saved ("" when it was): the switch shows the file's value again.
     property string saveError: ""
-    // "Get Flatpak…" (SD24): its operation while it waits or runs, and what it ended with when it did not install it.
+    // "Install Flatpak…" (SD24): its operation while it waits or runs, and what it ended with when it did not install it.
     readonly property var flatpakOperation: (root.backend.operations || []).find(o => o.app === "store:flatpak") || null
     readonly property var flatpakResult: (root.backend.results || {})["store:flatpak"] || null
 
@@ -72,17 +72,17 @@ Window {
         // that fails.
         switch (root.appData.problem) {
         case "download":
-            return qsTr("Arch's app data couldn't be downloaded. Check for updates, then try again.");
+            return qsTr("Arch’s app data couldn’t be downloaded. Check for updates, then try again.");
         case "unverified":
-            return qsTr("Arch's app data could not be verified.");
+            return qsTr("Arch’s app data could not be verified.");
         }
         switch (root.appData.origin) {
         case "installed":
-            return qsTr("Arch's app data: installed on this computer.");
+            return qsTr("Arch’s app data: installed on this computer.");
         case "fetched":
-            return qsTr("Arch's app data: fetched from your package mirror and verified.");
+            return qsTr("Arch’s app data: fetched from your package mirror and verified.");
         }
-        return qsTr("Arch's app data is not available yet: apps show their package's description.");
+        return qsTr("Arch’s app data is not available yet: apps show their package’s description.");
     }
 
     // Only while this window is the key window: Qt also matches its Shortcuts while the Store's window has the keyboard.
@@ -142,7 +142,7 @@ Window {
                 SettingsLine {
                     visible: root.sources.flatpak && root.sources.flathub && !root.sources.flathubReady && !root.backend.refreshing
                     text: root.sources.flathubProblem === "dev" ? qsTr("dev: not applied")
-                                                                : qsTr("Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again.")
+                                                                : qsTr("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.")
                 }
 
                 // Before this session's launcher sees Flathub's apps (from the login after flatpak's install, S20).
@@ -161,7 +161,7 @@ Window {
                 Button {
                     visible: !root.sources.flatpak && root.sources.getFlatpak !== "installed"
                     push: true
-                    text: qsTr("Get Flatpak…")
+                    text: qsTr("Install Flatpak…")
                     enabled: root.sources.getFlatpak === "" && root.flatpakOperation === null
                     onClicked: {
                         root.backend.dismiss("store:flatpak");
@@ -175,7 +175,7 @@ Window {
 
                 SettingsSwitch {
                     title: qsTr("Show screenshots")
-                    detail: qsTr("Fetched when an app's page opens, from the addresses its description gives, often another site.")
+                    detail: qsTr("Fetched when an app’s page opens, from the addresses its description gives, often another site.")
                     checked: root.sources.screenshots
                     settable: true
                     onToggled: on => root.setPreference("store.screenshots", on)
@@ -216,18 +216,18 @@ Window {
             }
 
             SettingsGroup {
-                title: qsTr("What the Store Fetches")
+                title: qsTr("What the Store fetches")
 
                 SettingsLine {
-                    text: qsTr("The Grassfield catalog, from Grassfield's package host: when the Store opens, at most every 6 hours, and on Refresh.")
+                    text: qsTr("The Grassfield catalog, from Grassfield’s package host: when the Store opens, at most every 6 hours, and on Refresh.")
                 }
 
                 SettingsLine {
-                    text: qsTr("Arch's app data, from your package mirror, when it is not installed.")
+                    text: qsTr("Arch’s app data, from your package mirror, when it is not installed.")
                 }
 
                 SettingsLine {
-                    text: qsTr("Screenshots, from the addresses in each app's description, when its page opens.")
+                    text: qsTr("Screenshots, from the addresses in each app’s description, when its page opens.")
                 }
 
                 // Shown whether the AUR is on or off: what turning it on sends is read before turning it on.
@@ -238,7 +238,7 @@ Window {
                 // flatpak itself fetches Flathub's data (its own requests, as the user).
                 SettingsLine {
                     visible: root.sources.flatpak
-                    text: qsTr("From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app's details when its page or install sheet opens; and the apps you install.")
+                    text: qsTr("From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; an app’s details when its page or install sheet opens; and the apps you install.")
                 }
 
                 SettingsLine {
@@ -256,26 +256,24 @@ Window {
         }
     }
 
-    // "Get Flatpak…"'s sheet, over this window (SD24).
+    // "Install Flatpak…"'s sheet, over this window (SD24).
     OperationSheet {
         id: getFlatpakSheet
         backend: root.backend
     }
 
+    // A group of the Store's settings under its caption: Grassfield.Ui's one section header (docs/design-system.md section
+    // 12.21), from the content's leading edge.
     component SettingsGroup: Column {
+        id: settingsGroup
         property string title: ""
         width: parent ? parent.width : 0
         spacing: Tokens.storeSettingsLineGap
 
-        Text {
-            textFormat: Text.PlainText
-            text: parent.title
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyBodySize
-            font.weight: Tokens.typographyMenuBoldWeight
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+        SectionHeader {
+            objectName: "storeSettingsHeader"
+            width: settingsGroup.width
+            text: settingsGroup.title
         }
     }
 

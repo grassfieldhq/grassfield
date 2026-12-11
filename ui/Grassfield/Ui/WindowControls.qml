@@ -11,8 +11,8 @@ import "WindowActions.js" as Actions
 // three `window.capsuleButtonSize` buttons, × − and a square, their symbols always visible. Monochrome at rest: the text colour
 // at `window.capsuleFillOpacity*` inside, at `window.capsuleOutlineOpacity` round it. A window that is not key keeps only the
 // outline and dims the symbols to `window.capsuleInactiveGlyphOpacity`. Under the pointer the capsule takes the accent
-// (`window.capsuleHoverTintOpacity`, outline `window.capsuleHoverOutlineOpacity`; `window.capsulePressedOpacity` while pressed),
-// and the button under the pointer fills: Terre with a white symbol for close, the accent for minimize and zoom. Option/Alt
+// (`window.capsuleHoverTintOpacity`, outline `window.capsuleHoverOutlineOpacity`; `window.capsulePressedOpacity` while pressed) over
+// motion.fast, and the button under the pointer fills: Terre with a white symbol for close, the accent for minimize and zoom. Option/Alt
 // held over the capsule turns the zoom symbol into the full-screen arrows and the click into a true full screen. Resting on
 // zoom for `window.capsuleMenuDelayMs`, or pressing it that long, opens the layout menu (halves, quarters, full screen,
 // floating, send to a desktop: the compositor plugin, R-4.1.4); such a press never zooms. The capsule is hidden in full screen.
@@ -128,6 +128,21 @@ Item {
         color: Appearance.withAlpha(capsule.tone, capsule.fillOpacity)
         border.width: 1
         border.color: Appearance.withAlpha(capsule.tone, Math.min(1, capsule.outlineOpacity))
+        // The tint comes and goes on motion.fast (docs/design-system.md section 8: "capsule tints, 120 ms"), a fade under Reduce Motion.
+        Behavior on color {
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
+        Behavior on border.color {
+            ColorAnimation {
+                duration: Appearance.duration(Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
 
         HoverHandler {
             id: groupHover

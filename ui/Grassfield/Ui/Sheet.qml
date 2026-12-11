@@ -3,7 +3,7 @@ import QtQuick
 import QtQuick.Templates as T
 
 // Modal sheet over its window: a title, a message, an optional text field and Cancel / confirm buttons, with more buttons
-// at the leading edge when asked (macOS: "Keep Both", "Show Certificate"). Return activates the visible default button: the
+// at the leading edge when asked ("Keep Both", "Show Certificate"). Return activates the visible default button: the
 // confirm one (red when `destructive`), or Cancel with `returnCancels`; Esc cancels, a click outside the panel is swallowed. Used for Go to Folder, for irreversible actions (Empty Trash) and
 // for KIO's questions in Files (apps/files/qml/KioSheets.qml).
 // Declare it as a child of the window's content; it fills it. The panel is a QtQuick.Templates Pane on the frosted material.
@@ -22,7 +22,7 @@ Item {
     // function(text) returning an error message to keep the sheet open, or "" to close it.
     property var confirmHandler: null
     property Item focusBack: null
-    // False: only the confirm button (an options sheet whose changes apply at once, macOS "Done").
+    // False: only the confirm button (an options sheet whose changes apply at once: "Done").
     property bool showCancel: true
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
@@ -31,7 +31,10 @@ Item {
     property var extraButtons: []
     // Return cancels and the cancel button is the default one: for a choice the user should not take by habit (connect
     // to a server whose identity can't be verified; build and install an AUR package).
-    property bool returnCancels: false
+    property bool returnCancels: root.destructive && !root.destructiveDefault
+    // The one written exception to "a destructive button is never the default" (docs/specs/system-dialogs.md section 3: the
+    // copy and move conflict sheet of Files, owner decision Q18): Return then confirms the destructive choice.
+    property bool destructiveDefault: false
     // While shown, the keyboard stays in the sheet: whatever takes it elsewhere in the window (a view that focuses itself a
     // moment later) gives it back. For a sheet with no pop-up of its own (Files' KIO questions).
     property bool keepsKeyboard: false
@@ -177,7 +180,7 @@ Item {
 
     FocusScope {
         id: panel
-        // A sheet never exceeds its window (macOS): it narrows to the window less the side margins, its text wraps; never
+        // A sheet never exceeds its window: it narrows to the window less the side margins, its text wraps; never
         // narrower than its Cancel / confirm pair, which stays whole.
         width: Math.max(Math.min(Tokens.controlSheetWidth, root.width - 2 * Tokens.spacingLg), mainRow.implicitWidth + pane.leftPadding + pane.rightPadding)
         height: pane.implicitHeight
@@ -207,7 +210,7 @@ Item {
             hoverEnabled: root.holdInput
         }
 
-        // macOS 27 sheets (Print, Open): the window's corner (radius.sheet), the buttons 20 from the right and bottom edges
+        // Sheets (Print, Open; docs/design-system.md 12.10): the window's corner (radius.sheet), the buttons 20 from the right and bottom edges
         // (panel.sheetPadding, the shell's sheets' too; ADR-0039 step 10).
         T.Pane {
             id: pane
@@ -221,6 +224,9 @@ Item {
                 mistClass: "panel"
                 elevation: "alert"
                 radius: Tokens.radiusSheet
+                // While the panel travels as an image (entering, the leaving image) its grain is drawn beside the image, not in
+                // it, so it stays fixed to the screen (stillGrain).
+                grainHeld: enter.running || root.leaving !== null
             }
 
             contentItem: Column {
@@ -342,7 +348,7 @@ Item {
                         }
                     }
 
-                    // Cancel and the default button: one width, the wider label's (macOS 27).
+                    // Cancel and the default button: one width, the wider label's.
                     Row {
                         id: mainRow
                         readonly property real pairWidth: Math.max(cancelButton.visible ? cancelButton.implicitWidth : 0, confirmButton.implicitWidth)
@@ -367,9 +373,9 @@ Item {
                             width: mainRow.pairWidth
                             text: root.confirmText
                             focusPolicy: Qt.TabFocus
-                            // Return's button is always the visible default: a destructive one is drawn as the red default
-                            // (macOS: the action the user asked for, Empty Trash, stays the default and is marked destructive;
-                            // UI audit 2026-11-05 U20). A choice not to take by habit sets returnCancels instead.
+                            // Return's button is the visible default, never a destructive one (docs/specs/system-dialogs.md
+                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default, unless it is the
+                            // written exception (destructiveDefault), drawn as the red default.
                             primary: !root.returnCancels
                             destructive: root.destructive
                             enabled: root.confirmEnabled
@@ -398,6 +404,20 @@ Item {
         y: panel.y - margin + shiftY
         width: panel.width + 2 * margin
         height: panel.height + 2 * margin
+
+        // The grain over the travelling image: its shape moves with the panel, its pattern stays in window coordinates
+        // (MistGrain), so the grain never moves (docs/design-system.md section 8; UI audit 2026-12-09 T5.7).
+        MistGrain {
+            objectName: "sheetStillGrain"
+            visible: sheetMaterial.surfaceVisible && sheetMaterial.grainShown
+            x: entering.margin
+            y: entering.margin
+            width: panel.width
+            height: panel.height
+            grainColor: sheetMaterial.grainColor
+            strength: sheetMaterial.grainStrength
+            radius: sheetMaterial.radius
+        }
     }
 
     ParallelAnimation {
@@ -409,6 +429,8 @@ Item {
             from: 0
             to: 1
             duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
         NumberAnimation {
             target: entering
@@ -426,6 +448,8 @@ Item {
             from: Appearance.reduceMotion ? 0 : 1
             to: 1
             duration: Appearance.duration(Tokens.motionFast)
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
         }
     }
 
@@ -457,6 +481,19 @@ Item {
                 y: leavingItem.panelY - leavingItem.margin
                 width: panel.width + 2 * leavingItem.margin
                 height: panel.height + 2 * leavingItem.margin
+
+                // As while entering: the grain beside the image, fixed to the screen.
+                MistGrain {
+                    objectName: "sheetStillGrain"
+                    visible: sheetMaterial.surfaceVisible && sheetMaterial.grainShown
+                    x: leavingItem.margin
+                    y: leavingItem.margin
+                    width: panel.width
+                    height: panel.height
+                    grainColor: sheetMaterial.grainColor
+                    strength: sheetMaterial.grainStrength
+                    radius: sheetMaterial.radius
+                }
             }
 
             ParallelAnimation {
@@ -472,6 +509,8 @@ Item {
                     property: "opacity"
                     to: 0
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
                 NumberAnimation {
                     target: still
@@ -486,6 +525,8 @@ Item {
                     property: "opacity"
                     to: Appearance.reduceMotion ? 0 : 1
                     duration: Appearance.duration(Tokens.motionFast)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
                 }
             }
         }

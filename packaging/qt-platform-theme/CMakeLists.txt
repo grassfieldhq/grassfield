@@ -10,13 +10,14 @@ set(CMAKE_AUTOMOC ON)
 
 # The private module is the point of this plugin (QPA): its warning is switched off here, the ADR states the cost.
 set(QT_NO_PRIVATE_MODULE_WARNING ON)
-find_package(Qt6 REQUIRED COMPONENTS Core Gui GuiPrivate)
+# DBus: the palette follows the Settings portal's colour scheme and accent (ADR-0054 amendment of 2026-12-10).
+find_package(Qt6 REQUIRED COMPONENTS Core DBus Gui GuiPrivate)
 
 qt_add_plugin(grassfield-qt-theme PLUGIN_TYPE platformthemes CLASS_NAME GrassfieldThemePlugin)
-target_sources(grassfield-qt-theme PRIVATE src/GrassfieldThemePlugin.cpp)
-target_link_libraries(grassfield-qt-theme PRIVATE Qt6::Core Qt6::Gui Qt6::GuiPrivate)
+target_sources(grassfield-qt-theme PRIVATE src/GrassfieldThemePlugin.cpp src/QtPaletteTokens.hpp)
+target_link_libraries(grassfield-qt-theme PRIVATE Qt6::Core Qt6::DBus Qt6::Gui Qt6::GuiPrivate)
 # Q_PLUGIN_METADATA(FILE ...) is found through the include path.
-target_include_directories(grassfield-qt-theme PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(grassfield-qt-theme PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # Qt's plugin directory under the install prefix (/usr/lib/qt6/plugins on Arch).
 install(TARGETS grassfield-qt-theme LIBRARY DESTINATION lib/qt6/plugins/platformthemes)

@@ -1,7 +1,7 @@
 .pragma library
 
-// Deleting an app from the launcher and from Files (ADR-0046; macOS: Launchpad's jiggle and its x, Finder's Move to Trash on
-// an app in Applications): the decisions both share, pure (unit-tested by tests/unit/tst_uninstall.qml). The Store decides what
+// Deleting an app from the Apps panel (its static delete mode and the Remove buttons) and from Files (Move to Trash on an app
+// in Applications), ADR-0046: the decisions both share, pure (unit-tested by tests/unit/tst_uninstall.qml). The Store decides what
 // may be removed (`grassfield-store --removable` answers) and is the only place that asks and removes: the launcher and Files
 // hand over `grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert. Nothing here runs a command, asks
 // for confirmation or removes anything.
@@ -73,25 +73,16 @@ function reason(map, id) {
     case "notApp":
     case "notFromRepository":
     case "source":
-        return qsTr("The Store can't remove this app.");
+        return qsTr("The Store can’t remove this app.");
     case "dev":
     case "missing":
-        return qsTr("Apps can't be removed in this session.");
+        return qsTr("Apps can’t be removed in this session.");
     }
-    return qsTr("The Store can't remove this app now.");
+    return qsTr("The Store can’t remove this app now.");
 }
 
 // The arguments of the Store that asks for the removal of an entry, null for an id that is not one.
 function storeArguments(id) {
     const key = entryKey(id);
     return key === "" ? null : ["--page", "uninstall:" + key + ".desktop"];
-}
-
-// The icons' rocking, degrees at `ms` for the icon of position `index`: each rocks with its own phase so they never move
-// together (macOS). 0 when `amplitude` or `periodMs` is 0.
-function jiggleAngle(ms, index, amplitude, periodMs) {
-    if (!(amplitude > 0) || !(periodMs > 0))
-        return 0;
-    const phase = ((index * 2654435761) % 1000) / 1000 * 2 * Math.PI;
-    return amplitude * Math.sin(2 * Math.PI * ms / periodMs + phase);
 }

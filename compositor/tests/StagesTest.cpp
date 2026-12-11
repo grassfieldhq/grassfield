@@ -413,7 +413,7 @@ TEST(StagesShellItems, TilesAreBoundedWhateverTheStripState) {
     EXPECT_FALSE(inDropZone(1800, 500, tiles, monitor));
 }
 
-// Work item 1: a titlebar drag released on the strip makes the window a stage of its own (macOS).
+// Work item 1: a titlebar drag released on the strip makes the window a stage of its own.
 TEST(StagesShellItems, ADragReleasedOnTheStripIsOnItsOwnStage) {
     const Box              monitor{1920, 0, 1920, 1080}; // the second output
     const std::vector<Box> tiles{{1936, 272, 160, 120}, {1936, 416, 160, 120}};
@@ -660,7 +660,7 @@ TEST(StagesInput, ADeferredFocusWaitsForTheLayerAndIsCheckedAgain) {
 }
 
 // R13 counter-review #4 of 0.6.3-stages, minor: when the remembered window closed while the layer was up and the pointer was
-// over empty space, the keyboard ended on nothing. macOS: the frontmost app's key window gets the keyboard back; here the
+// over empty space, the keyboard ended on nothing. The frontmost app's key window gets the keyboard back; here the
 // front window of that Desktop's active stage (another stage may have come forward when the window closed).
 TEST(StagesInput, ADeferredFocusFallsBackToTheFrontWindowNow) {
     using P                    = PendingFocusAction;
@@ -712,7 +712,7 @@ TEST(StagesInput, AScrollOnABlockedFocusRefreshesIt) {
     EXPECT_EQ(beforePointerEvent(PointerEvent::Axis, {.onBlocked = false, .hasFocus = true, .parked = false}), PointerAction::None);
 }
 
-// Integrator decision 2026-10-24 (macOS: a modal system prompt always gets the keyboard, and there is always a key window;
+// Integrator decision 2026-10-24 (a modal system prompt always gets the keyboard, and there is always a key window;
 // wlr-layer-shell: an Exclusive Top or Overlay surface gets every key). One test per condition.
 namespace {
     using gf::stages::KeyFocusAction;

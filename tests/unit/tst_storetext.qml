@@ -23,20 +23,20 @@ TestCase {
     // The AUR (step 3b2): why Get or Uninstall… is not offered, its own wording for an unchecked Omarchy, a result's line, its
     // Installed group, a refused install, the warning.
     function test_aurTexts() {
-        compare(Store.getBlockText("aurOff", "aur"), "Turn on the AUR in the Store's settings to install from it.");
-        compare(Store.getBlockText("aurProtected", "aur"), "The system, Omarchy or Grassfield uses this name, so the Store doesn't build it from the AUR.");
-        compare(Store.getBlockText("listsMissing", "aur"), "Omarchy's package lists can't be read, so the Store installs nothing from the AUR.");
+        compare(Store.getBlockText("aurOff", "aur"), "Turn on the AUR in the Store’s settings to install from it.");
+        compare(Store.getBlockText("aurProtected", "aur"), "The system, Omarchy or Grassfield uses this name, so the Store doesn’t build it from the AUR.");
+        compare(Store.getBlockText("listsMissing", "aur"), "Omarchy’s package lists can’t be read, so the Store installs nothing from the AUR.");
         compare(Store.getBlockText("repository", "aur"), "A repository has this package: the Store installs it from there, from its own page.");
-        compare(Store.getBlockText("aurUnchecked", "aur"), "Installing from the AUR hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(Store.getBlockText("aurUnchecked", "aur"), "Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
         compare(Store.getBlockText("omarchyChanged", "aur"), Store.getBlockText("aurUnchecked", "aur"));
-        compare(Store.getBlockText("omarchyChanged", "setup"), "This setup hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
-        compare(Store.uninstallReasonText("aurOff", "aur"), "Turn on the AUR in the Store's settings to uninstall it from the Store.");
+        compare(Store.getBlockText("omarchyChanged", "setup"), "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+        compare(Store.uninstallReasonText("aurOff", "aur"), "Turn on the AUR in the Store’s settings to uninstall it from the Store.");
         compare(Store.aurLine({votes: 1, outOfDate: false}), "1 vote");
         compare(Store.aurLine({votes: 120, outOfDate: true}), "120 votes · Flagged out of date");
         compare(Store.aurLine({name: "x"}), "");
         compare(Store.groupTitle("aur"), "AUR");
         compare(Store.resultText({kind: "install", outcome: "refused"}), "The installation was refused: the system changed since the Store checked it. Try again from its page.");
-        compare(Store.resultText({kind: "remove", outcome: "refused"}), "This app can't be uninstalled from the Store.");
+        compare(Store.resultText({kind: "remove", outcome: "refused"}), "This app can’t be uninstalled from the Store.");
         compare(Store.resultText({kind: "install", outcome: "omarchyChanged", source: "aur"}), Store.omarchyChangedText("aur"));
         verify(Store.aurWarning().startsWith("AUR packages are made by users and reviewed by no one"));
     }
@@ -44,9 +44,9 @@ TestCase {
     // Flathub (step 3c part 2): why Get or Uninstall… is not offered, what a Flatpak can reach in plain words (SR11, SD25),
     // its Installed group, a stopped install said nothing about (SD26).
     function test_flathubTexts() {
-        compare(Store.getBlockText("flathubOff", "flatpak"), "Turn on Flathub in the Store's settings to install from it.");
+        compare(Store.getBlockText("flathubOff", "flatpak"), "Turn on Flathub in the Store’s settings to install from it.");
         compare(Store.getBlockText("noFlatpak", "flatpak"), "Flathub needs the flatpak package.");
-        compare(Store.uninstallReasonText("flathubOff", "flatpak"), "Turn on Flathub in the Store's settings to uninstall it from the Store.");
+        compare(Store.uninstallReasonText("flathubOff", "flatpak"), "Turn on Flathub in the Store’s settings to uninstall it from the Store.");
         compare(Store.groupTitle("flatpak"), "Flathub");
         compare(Store.resultText({kind: "install", outcome: "stopped"}), "", "stopped by the user: nothing to say");
         verify(!Store.canTryAgain({outcome: "stopped"}));
@@ -67,18 +67,18 @@ TestCase {
         compare(item("folders", "xdg-download", 2).text, "Downloads (read and write)");
         compare(item("folders", "xdg-pictures/Screenshots", 1).text, "Pictures/Screenshots (read only)");
         compare(item("folders", "~/Games", 2).text, "~/Games (read and write)");
-        compare(item("folders", "$RUN/pipewire-0", 2).text, "Your session's runtime folder: pipewire-0 (read and write)");
+        compare(item("folders", "$RUN/pipewire-0", 2).text, "Your session’s runtime folder: pipewire-0 (read and write)");
         compare(item("folders", "/run/media/alice", 1).text, "Removable drives (read only)");
         compare(item("folders", "*", 1).text, "A folder its path climbs out of (“..”), which could be anywhere (read only)");
         compare(item("folders", "/opt/data", 2).text, "/opt/data (read and write)");
         compare(item("folders", "xdg-download", 2).note, "", "a folder: no note");
         compare(item("allFiles", "/", 2).text, "All files on this computer (read and write)");
-        compare(item("allFiles", "/", 2).note, "It can read and change any file you can, including other apps' data and connected drives.");
-        compare(item("allFiles", "/", 1).note, "It can read any file you can, including other apps' data and connected drives.");
-        compare(item("allFiles", "host-os", 1).text, "The system's programs and libraries (read only)");
+        compare(item("allFiles", "/", 2).note, "It can read and change any file you can, including other apps’ data and connected drives.");
+        compare(item("allFiles", "/", 1).note, "It can read any file you can, including other apps’ data and connected drives.");
+        compare(item("allFiles", "host-os", 1).text, "The system’s programs and libraries (read only)");
         compare(item("allFiles", "host-os", 1).note, "");
         compare(item("home", "~", 2).text, "Your home folder (read and write)");
-        compare(item("home", "~", 1).note, "It can read everything in your home folder, including other apps' data and settings.");
+        compare(item("home", "~", 1).note, "It can read everything in your home folder, including other apps’ data and settings.");
         compare(item("devices").note, "Cameras, microphones, game controllers, USB drives and any other device, without asking.");
         compare(item("x11").text, "The X11 display");
         compare(item("x11").note, "Through X11 it can see what other X11 apps show and what you type in them.");
@@ -107,8 +107,8 @@ TestCase {
         compare(item("systemService", "org.freedesktop.NetworkManager", 1).text, "Talks to “Network settings (org.freedesktop.NetworkManager)”, on the system");
         compare(item("login").note, "It can add programs that start at your next login, outside its sandbox.");
         compare(item("outside").note, "Anything it starts this way has all of your access.");
-        compare(item("other", "devices=tpm").text, "A permission the Store can't describe: devices=tpm");
-        compare(item("later", "x").text, "A permission the Store can't describe: later", "a key this window does not know, as it is");
+        compare(item("other", "devices=tpm").text, "A permission the Store can’t describe: devices=tpm");
+        compare(item("later", "x").text, "A permission the Store can’t describe: later", "a key this window does not know, as it is");
         compare(item("more", "40").text, "40 more permissions");
     }
 
@@ -168,7 +168,7 @@ TestCase {
         compare(Store.changeLines(undefined), {more: [], less: []});
         compare(Store.asksForMoreText({asksForMore: false, permissionChanges: changes}), "");
         compare(Store.asksForMoreText({name: "x"}), "");
-        compare(Store.asksForMoreText({asksForMore: true, permissionsUnknown: true}), "What this update can reach couldn't be checked.");
+        compare(Store.asksForMoreText({asksForMore: true, permissionsUnknown: true}), "What this update can reach couldn’t be checked.");
         compare(Store.asksForMoreText({asksForMore: true, permissionChanges: changes.slice(0, 3)}),
                 "Asks for more: The internet and your local network, Downloads (read and write), Your home folder (read and write)");
         compare(Store.asksForMoreText({asksForMore: true, permissionChanges: changes.slice(0, 3).concat([{change: "added", key: "x11", name: "", level: 1},
@@ -187,7 +187,7 @@ TestCase {
         compare(Store.buttonState({installed: false, launcher: true}), "get");
         compare(Store.buttonState({installed: true, launcher: true}), "open");
         compare(Store.buttonState({installed: true, launcher: false}), "installed");
-        compare(Store.buttonText("get"), "Get");
+        compare(Store.buttonText("get"), "Install", "Grassfield’s word, not another store’s");
         compare(Store.buttonText("open"), "Open");
         compare(Store.buttonText("installed"), "Installed");
     }
@@ -195,10 +195,10 @@ TestCase {
     // Step 3: the button with the backend's actions and an operation, why Get or Uninstall… is not offered, what an operation
     // is doing, how it ended (SR13, SR18-SR22, SR30).
     function test_operations() {
-        compare(Store.buttonState({installed: false}, {installed: true, launcher: true}, null), "open", "the backend's facts win");
+        compare(Store.buttonState({installed: false}, {installed: true, launcher: true}, null), "open", "the backend’s facts win");
         compare(Store.buttonState({installed: true, launcher: true}, null, {state: "waiting"}), "progress");
         compare(Store.getBlockText("dev"), "dev: not applied");
-        compare(Store.getBlockText("offline"), "You're offline.");
+        compare(Store.getBlockText("offline"), "This computer is offline.");
         compare(Store.getBlockText(""), "");
         compare(Store.operationText({kind: "install", state: "waiting", blocked: false}), "Waiting");
         compare(Store.operationText({kind: "install", state: "waiting", blocked: true}), "Waiting for another installation or an update to finish");
@@ -215,7 +215,7 @@ TestCase {
         compare(Store.resultText({kind: "install", outcome: "terminalDidNotOpen"}), "The terminal did not open.");
         verify(Store.canTryAgain({outcome: "terminalDidNotOpen"}));
         compare(Store.resultText({kind: "install", outcome: "omarchyChanged"}),
-                "This setup hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
+                "This setup hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.");
         verify(!Store.canTryAgain({outcome: "omarchyChanged"}), "trying again changes nothing until the catalog has");
         compare(Store.getBlockText("omarchyChanged"), Store.resultText({outcome: "omarchyChanged"}));
         compare(Store.uninstallReasonText("omarchyChanged"), Store.resultText({outcome: "omarchyChanged"}));
@@ -258,7 +258,7 @@ TestCase {
 
     function test_updatesStatus() {
         compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12"}), "Your apps are up to date. Last checked 9:12.");
-        compare(Store.updatesStatus({state: "failed", error: "offline"}), "Updates could not be checked: you're offline.");
+        compare(Store.updatesStatus({state: "failed", error: "offline"}), "Updates could not be checked: this computer is offline.");
         compare(Store.updatesStatus({state: "busy"}), "Update in progress");
         compare(Store.updatesStatus({state: "unknown"}), "Grassfield has not checked for updates yet.");
         compare(Store.updatesStatus(null), "Grassfield has not checked for updates yet.");
@@ -267,7 +267,7 @@ TestCase {
         compare(Store.updatesStatus({state: "available", checking: true}), "Checking for updates…");
         compare(Store.updatesStatus({state: "up-to-date", unfinished: 3}), "The last system update did not finish.");
         compare(Store.updatesStatus({state: "up-to-date", checkedAt: "9:12", count: 1}), "Last checked 9:12.");
-        compare(Store.updatesStatus({state: "unknown", askFailed: true}), "Grassfield couldn't check for updates. Open Updates in Settings to check.");
+        compare(Store.updatesStatus({state: "unknown", askFailed: true}), "Grassfield couldn’t check for updates. Open Updates in Settings to check.");
     }
 
     // The system's button on Updates (SD32): Update All… opens Software Update; Software Update… when only it can act.
@@ -286,7 +286,7 @@ TestCase {
     function test_flatpakUpdates() {
         compare(Store.flatpakUpdatesLine({on: false}), "");
         compare(Store.flatpakUpdatesLine({on: true, state: "checking"}), "Checking Flathub for updates…");
-        compare(Store.flatpakUpdatesLine({on: true, state: "failed"}), "Flathub's updates couldn't be checked. Check your connection to the internet, then try again.");
+        compare(Store.flatpakUpdatesLine({on: true, state: "failed"}), "Flathub’s updates couldn’t be checked. Check your connection to the internet, then try again.");
         compare(Store.flatpakUpdatesLine({on: true, state: "", apps: [], runtimes: 0}), "Your Flatpak apps are up to date.");
         compare(Store.flatpakUpdatesLine({on: true, state: "", apps: [], runtimes: 2}), "2 runtimes have an update.");
         compare(Store.flatpakUpdatesLine({on: true, state: "", apps: [{id: "a"}], runtimes: 2}), "");

@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Single-line text field (QtQuick.Templates TextField): a rounded field (white with a fine border in the light appearance, as
-// macOS; a translucent fill in the dark one), the I-beam pointer, the
+// Single-line text field (QtQuick.Templates TextField): a rounded field (white with a fine border in the light appearance;
+// a translucent fill in the dark one), the I-beam pointer, the
 // accent selection, the placeholder in the secondary colour, and the keyboard focus ring while it has the focus.
 // Input method, selection, clipboard and accessibility (EditableText) are the template's.
 T.TextField {
@@ -25,7 +25,7 @@ T.TextField {
     // The selection survives the global menu taking the keyboard (Edit > Cut/Copy act on it).
     persistentSelection: true
     color: Appearance.colors.text
-    // In an app window the placeholder is a lighter grey than the typed text (macOS), which still holds 4.5:1 on every field
+    // In an app window the placeholder is a lighter grey than the typed text, which still holds 4.5:1 on every field
     // fill there (colors.fieldPlaceholder, UI audit 2026-11-05 U4); on glass it keeps the material's secondary text, and
     // Increase Contrast makes it the text colour (textSecondary then is).
     placeholderTextColor: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
@@ -74,15 +74,11 @@ T.TextField {
         Accessible.ignored: true
     }
 
-    background: Rectangle {
-        radius: root.fieldRadius
+    // The shared field box (FieldFrame), the one PasswordField draws too.
+    background: FieldFrame {
+        fieldRadius: root.fieldRadius
         color: root.fieldColor
-        border.width: Appearance.increaseContrast || root.fieldBorder ? Tokens.controlBorderWidth : 0
-        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
-
-        FocusRing {
-            shapeRadius: root.fieldRadius
-            visible: root.activeFocus
-        }
+        fieldBorder: root.fieldBorder
+        ringShown: root.activeFocus
     }
 }

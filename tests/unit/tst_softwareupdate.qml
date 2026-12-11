@@ -488,6 +488,90 @@ TestCase {
             phase: "configuring", result: "", restart: "", deferred: [], startedAt: 1, finishedAt: 0}))), "", "a run going on");
     }
 
+    // Owner decision Q-40 (U44-U46): the runner's reason, need and step, each one token of a fixed list; anything else reads "".
+    function test_runReasonNeedAndStep() {
+        const op = "0123456789abcdef0123456789abcdef";
+        const run = extra => Logic.parseRun(JSON.stringify(Object.assign({version: 1, op: op, pid: 1, startTime: "1", phase: "done", result: "failed",
+            restart: "", deferred: [], startedAt: 1, finishedAt: 2}, extra || {})));
+        for (const r of ["servers", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"])
+            compare(run({reason: r}).reason, r, r);
+        for (const bad of ["", "error: failed retrieving file", "Servers", "servers ", 7, null, ["servers"]])
+            compare(run({reason: bad}).reason, "", "not a reason: " + JSON.stringify(bad));
+        for (const n of ["keyring", "conflict", "migration", "scan", "pending"])
+            compare(run({result: "terminal", need: n}).need, n, n);
+        compare(run({result: "terminal", need: "rm -rf /"}).need, "");
+        compare(run({}).reason, "", "an older runner's state has none");
+        compare(run({}).need, "");
+        const configuring = step => Logic.parseRun(JSON.stringify({version: 1, op: op, pid: 1, startTime: "1", phase: "configuring", result: "",
+            restart: "", deferred: [], userStep: step, startedAt: 1, finishedAt: 0}));
+        for (const s of ["migrate", "hook", "tools"])
+            compare(configuring(s).userStep, s, s);
+        compare(configuring("rm").userStep, "");
+        compare(run({userStep: "hook"}).userStep, "", "a step only while configuring");
+        // `step` is U41's (the step that stalled), never Omarchy's step for the user.
+        compare(configuring("hook").step, "");
+        // The view carries them; a run going on has none of the end's.
+        const v = Logic.runView(run({reason: "signature"}), false, null, false);
+        compare([v.state, v.op, v.reason, v.need], ["done", op, "signature", ""]);
+        const c = Logic.runView(configuring("tools"), true, null, false);
+        compare([c.phase, c.userStep, c.reason], ["configuring", "tools", ""]);
+        compare(Logic.parseProgress("migrating"), {phase: "migrating", done: 0, total: 0});
+        compare(Logic.percentOf("migrating", 0, 0), 96);
+    }
+
+    // Q-40 (U45): Cancel is offered only while the helper prepares (its `checking`, it runs): the password was given and nothing
+    // has changed. Never while the dialog is up, never from the snapshot on, never for a helper that is gone.
+    function test_runCancellable() {
+        const run = phase => Logic.parseRun(JSON.stringify({version: 1, op: "0123456789abcdef0123456789abcdef", pid: 42, startTime: "777",
+            phase: phase, result: "", restart: "", deferred: [], startedAt: 1, finishedAt: 0}));
+        verify(Logic.runView(run("authorizing"), true, Logic.parseProgress("checking"), true).cancellable, "preparing: Cancel");
+        verify(!Logic.runView(run("authorizing"), true, null, false).cancellable, "the dialog is up: its own Cancel");
+        for (const p of ["snapshot", "keyring", "downloading 1 4", "installing 1 4", "finishing", "migrating"])
+            verify(!Logic.runView(run("authorizing"), true, Logic.parseProgress(p), true).cancellable, p + ": the system changes");
+        verify(!Logic.runView(run("authorizing"), true, Logic.parseProgress("checking"), false).cancellable, "a helper that ended (its exit file) is not cancelled");
+        verify(!Logic.runView(run("configuring"), true, Logic.parseProgress("checking"), false).cancellable, "Omarchy's steps for the user");
+        verify(!Logic.runView(null, false, null, false).cancellable);
+    }
+
+    // Q-40 (U21): the sizes of what will change, as the checker gave them (whole bytes), and as people read them.
+    function test_sizes() {
+        const a = available("1.0.1-1", "4.0.6-1");
+        a.downloadSize = 157500005;
+        a.grassfield.size = 12000000;
+        a.omarchy.size = 2500000;
+        const v = Logic.view(a, false);
+        compare([v.downloadSize, v.grassfieldSize, v.omarchySize], [157500005, 12000000, 2500000]);
+        const kept = Logic.view(Logic.combine(a, answer("failed", {error: "offline"})), false);
+        compare(kept.downloadSize, 157500005, "kept through a failed check with the releases");
+        for (const bad of [-1, 1.5, "12", null, Math.pow(2, 60)]) {
+            const b = available("1.0.1-1");
+            b.downloadSize = bad;
+            b.grassfield.size = bad;
+            const w = Logic.view(b, false);
+            compare([w.downloadSize, w.grassfieldSize], [-1, -1], "not a size: " + JSON.stringify(bad));
+        }
+        compare(Logic.view(available(), false).omarchySize, -1, "no release, no size");
+        compare(Logic.sizeParts(0), {unit: "kB", value: 1, decimals: 0}, "never 0 kB");
+        compare(Logic.sizeParts(4400), {unit: "kB", value: 4, decimals: 0});
+        compare(Logic.sizeParts(2500000), {unit: "MB", value: 2.5, decimals: 1});
+        compare(Logic.sizeParts(157500005).decimals, 0);
+        compare(Logic.sizeParts(1400000000), {unit: "GB", value: 1.4, decimals: 1});
+        compare(Logic.sizeParts(-1), null);
+        compare(Logic.sizeParts("12"), null);
+    }
+
+    // Q-40 (U44): Show Details shows the end of a log, from a line's start, without control characters.
+    function test_logTail() {
+        compare(Logic.logTail("one\ntwo\nthree\n", 100), "one\ntwo\nthree");
+        compare(Logic.logTail("one\ntwo\nthree", 9), "two\nthree", "the last 9 characters start a line: kept whole");
+        compare(Logic.logTail("one\ntwo\nthree", 7), "three", "a cut inside a line: from the next line");
+        compare(Logic.logTail("abcdefghij", 4), "ghij", "one long line: its end");
+        compare(Logic.logTail("a\r\nb\x1b[31mc\x00\td\n", 100), "a\nb[31mc\td", "carriage returns and control characters go, tabs stay");
+        compare(Logic.logTail("", 100), "");
+        compare(Logic.logTail(null, 100), "");
+        compare(Logic.logTail("x\ny", 0), "", "nothing asked, nothing shown");
+    }
+
     // What the pane shows of a run.
     function test_runView() {
         const run = phase => Logic.parseRun(JSON.stringify({version: 1, op: "0123456789abcdef0123456789abcdef", pid: 42, startTime: "777",

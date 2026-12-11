@@ -249,7 +249,7 @@ ShellRoot {
             // Startup in a real session: the icons directory holds the custom theme of an earlier session (stamp for
             // key K) and a work directory of a build that was killed. Colours are K: nothing is built, the stale
             // directory goes, the theme counts as ready.
-            root.run(["sh", "-c", "d=\"$1\"/icons2; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/.grassfield-cursors-custom.build.999999.stale\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#ffeedd #112233' > \"$d/grassfield-cursors-custom/colors\"", "sh", root.tmp], () => {
+            root.run(["sh", "-c", "d=\"$1\"/icons2; mkdir -p \"$d/grassfield-cursors-custom\" \"$d/grassfield-cursors-custom-still\" \"$d/.grassfield-cursors-custom.build.999999.stale\"; touch \"$d/grassfield-cursors-custom/manifest.hl\"; echo '#ffeedd #112233' | tee \"$d/grassfield-cursors-custom-still/colors\" > \"$d/grassfield-cursors-custom/colors\"", "sh", root.tmp], () => {
                 theme2.outline = "#ffeedd";
                 theme2.fill = "#112233";
                 theme2.iconsDir = root.tmp + "/icons2";

@@ -36,13 +36,20 @@ Window {
     readonly property bool typing: editorWin.backend.textEditing
     readonly property real toolbarMin: Math.max(toolbar.contentStart, Tokens.windowItemsInset) + editorWin.toolbarRest + toolbar.contentEnd - Tokens.windowItemsInset
 
-    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Screenshot")
+    title: editorWin.backend.fileName !== "" ? DisplayName.text(editorWin.backend.fileName) : qsTr("Capture")
     width: Tokens.screenshotWindowWidth
     height: Tokens.screenshotWindowHeight
     minimumWidth: Math.max(Tokens.screenshotWindowMinWidth, Math.ceil(editorWin.toolbarMin))
     minimumHeight: Tokens.screenshotWindowMinHeight
     visible: true
     color: Appearance.windowFill
+
+    Component.onCompleted: {
+        // The first height fits the screen's free area (UI audit 2026-12-09 § 10.2, R-8.5; WindowActions.initialExtent, the free area
+        // of placement.lua's fit): once, at creation, so a later change of screen never resizes a window the person sized.
+        if (editorWin.height === Tokens.screenshotWindowHeight) // a height given at creation is kept
+            editorWin.height = WindowActions.initialExtent(Tokens.screenshotWindowHeight, Tokens.screenshotWindowMinHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight);
+    }
 
     Theme {
         backend: editorWin.backend
@@ -54,7 +61,7 @@ Window {
             editorWin.close();
     }
 
-    // Closing with changes asks first (macOS: Save, Don't Save, Cancel); a window with none closes at once.
+    // Closing with changes asks first (Save, Don't Save, Cancel); a window with none closes at once.
     onClosing: close => {
         if (editorWin.backend.dirty && !editorWin.discarding) {
             close.accepted = false;
@@ -295,7 +302,7 @@ Window {
     // ---- toolbar ---------------------------------------------------------------------------------
 
     // The unified toolbar of grassfield-ui (ADR-0015): the lights, the file name and the tools; the zoom group leads, Revert and the
-    // primary button Done trail (macOS 27 places the default action last, on the right).
+    // primary button Done trail (the default action last, on the right).
     UnifiedToolbar {
         id: toolbar
         z: 2
@@ -369,7 +376,7 @@ Window {
                         {tool: "redact", name: qsTr("Redact"), key: "X", hint: qsTr("Hides the area in the saved picture. Use it for secrets.")},
                         {tool: "pixelate", name: qsTr("Pixelate"), key: "M", hint: qsTr("Hides detail, but short text can still be guessed. Use Redact for secrets.")},
                         {tool: "blur", name: qsTr("Blur"), key: "B", hint: qsTr("For looks only. Does not hide text.")},
-                        {tool: "spotlight", name: qsTr("Focus"), key: "S", hint: qsTr("Dims everything outside the box.")},
+                        {tool: "spotlight", name: qsTr("Halo"), key: "S", hint: qsTr("Dims everything outside the box.")},
                         {tool: "crop", name: qsTr("Crop"), key: "C"}
                     ]
 
@@ -395,7 +402,7 @@ Window {
             }
         }
 
-        // The file name and the zoom, in the toolbar's own title place (as Preview's two-line title block).
+        // The file name and the zoom, in the toolbar's title place, in the one title style of every app (design-system §12.9).
         Column {
             id: titleBlock
             anchors {
@@ -407,27 +414,26 @@ Window {
             }
             visible: width > 0
 
-            Text {
+            ElidedText {
                 width: parent.width
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: editorWin.title
-                // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+                // Dimmed while the window is not key (ADR-0039 step 17).
                 color: editorWin.keyLook ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text {
+            ElidedText {
                 width: parent.width
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: qsTr("%1 × %2 pixels, %3").arg(editorWin.backend.imageWidth).arg(editorWin.backend.imageHeight).arg(view.zoomLabel)
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -569,6 +575,19 @@ Window {
         }
     }
 
+    // The last failure of Done or Revert, as a written sentence for its kind (UI audit 2026-12-09, section 10.6): the backend's
+    // reason is a developer's (English, an errno text), so it goes to the journal and never on screen.
+    function failureSentence(reason: string): string {
+        if (reason === "")
+            return "";
+        console.warn("capture editor: " + reason);
+        if (reason.indexOf("clipboard") >= 0)
+            return qsTr("The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.");
+        if (reason.indexOf("changed since it was opened") >= 0)
+            return qsTr("The picture file was changed by another app after it was opened. Your edits are still here.");
+        return qsTr("The capture could not be saved. The file is unchanged, and your edits are still here.");
+    }
+
     // The last failure of Done or Revert: the window stays and the file keeps its old bytes whole.
     Rectangle {
         id: failure
@@ -593,7 +612,7 @@ Window {
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
-            text: qsTr("Could not finish: %1").arg(editorWin.backend.lastError)
+            text: editorWin.failureSentence(editorWin.backend.lastError)
             color: Appearance.colors.destructiveText
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize

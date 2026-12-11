@@ -12,7 +12,7 @@ import Quickshell.Io
 //
 // kind: "" or one of PopupKinds.kinds: "system" | "app" | "appfile" | "appwindow" | "appbridge" | "tray" | "nowplaying" | "volume"
 //       | "network" | "battery" | "controlcenter" | "dock" | "dockstack" | "forcequit" | "confirm" | "appabout" | "notice" | "tiling"
-//       | "tilingSuggest" | "sharePicker" | "screenshare" | "input" | "emoji"; open() refuses any other kind.
+//       | "tilingSuggest" | "sharePicker" | "screenshare" | "input" | "emoji" | "barnav"; open() refuses any other kind.
 Singleton {
     id: root
 
@@ -28,6 +28,16 @@ Singleton {
     property real anchorY: 0
     property string align: "left"
     property var data: ({})
+
+    // The popup leaving by its fade after it closed (docs/design-system.md section 8, "Menus: instant; 120 ms fade out"): a
+    // menu, a status menu or a dialog (PopupKinds.fadesOut). Its kind, and the output whose Overlay draws the fade; `data` keeps
+    // its payload meanwhile, so it fades as it was. The Overlay ends it (leaveDone); any open() ends it first, so a new popup
+    // never waits for the old one's fade; the lock ends it at once (closeNow). `kind` and `active` are "" and false from the
+    // close on: the keyboard, the input and the menu bar's state go at once.
+    property string leavingKind: ""
+    property string leavingScreen: ""
+    // What a popup draws: the open kind, or the leaving one while it fades (a menu whose content depends on its kind reads it).
+    readonly property string shownKind: kind !== "" ? kind : leavingKind
 
     // Bumped by verify(): `active` and every binding built on it (the Overlay's `open`) read it, so a value left stale by a
     // binding loop is computed again (integrator PASS on 8316ed2: an overlay mapped with no popup must never stay).
@@ -92,14 +102,14 @@ Singleton {
         root.bars = all;
     }
 
-    // A menu asked for the next (+1) or previous (-1) menu bar title (Left/Right, macOS); the bar of `screen` answers.
+    // A menu asked for the next (+1) or previous (-1) menu bar title (Left/Right); the bar of `screen` answers.
     signal menuStepRequested(string screen, int direction)
 
     function stepMenu(direction: int): void {
         root.menuStepRequested(root.screenName, direction);
     }
 
-    // Press, drag, release (macOS): the button that opened a menu is still down, so the pointer stays with the surface it
+    // Press, drag, release: the button that opened a menu is still down, so the pointer stays with the surface it
     // was pressed on (the bar, or the overlay's strip over it, by the implicit grab) and the open menu gets no pointer
     // events. That surface reports the pointer and the release in output coordinates; the overlay of `screen` relays them to
     // the open PopupMenu (trackPointer, releasePointer).
@@ -177,6 +187,8 @@ Singleton {
             console.warn("grassfield: refused a popup of unknown kind:", popupKind);
             return;
         }
+        // A popup still fading goes now (its Overlay unloads it before the new payload lands).
+        root.leaveDone();
         root.openCount++;
         root.opening = true;
         try {
@@ -206,6 +218,9 @@ Singleton {
 
         function onListChanged(): void {
             const next = ScreenChoice.afterScreensChanged(root.kind, root.screenName, Compositor.focusedScreenName, Screens.list.map(s => s.name));
+            // A popup fading on an output that went: its fade ends (no Overlay is left there to end it).
+            if (root.leavingKind !== "" && Screens.list.every(s => s.name !== root.leavingScreen))
+                root.leaveDone();
             if (next.close)
                 root.close(); // what it offered is not on any output that remains
             else
@@ -237,8 +252,33 @@ Singleton {
             root.closeLater(root.openCount);
             return;
         }
+        // Closed already (a fading popup's own late close included): nothing changes, its payload stays for the fade.
+        if (root.kind === "")
+            return;
+        if (PopupKinds.fadesOut(root.kind)) {
+            root.leavingKind = root.kind;
+            root.leavingScreen = root.screenName;
+            kind = "";
+            return;
+        }
         kind = "";
         data = {};
+    }
+
+    // The fade of a closed popup has ended (the Overlay), or must end now: its payload goes.
+    function leaveDone(): void {
+        if (root.leavingKind === "")
+            return;
+        root.leavingKind = "";
+        root.leavingScreen = "";
+        if (root.kind === "")
+            data = {};
+    }
+
+    // Closes with no fade: the lock covers the screen, and nothing of a popup outlives it.
+    function closeNow(): void {
+        root.close();
+        root.leaveDone();
     }
 
     // A popup is open on the output `screen`: the Overlay's `open` (a binding on this reads `revision` too: verifyOpen can
@@ -287,13 +327,13 @@ Singleton {
 
         function onLockedChanged(): void {
             if (SessionState.locked)
-                root.close();
+                root.closeNow();
         }
 
         // A menu opened while the lock was unconfirmed (the security process down) closes once the lock is confirmed.
         function onLockConfirmedChanged(): void {
             if (SessionState.locked && SessionState.lockConfirmed)
-                root.close();
+                root.closeNow();
         }
     }
 }

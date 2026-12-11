@@ -4,7 +4,7 @@ import QtQuick.Templates as T
 import Grassfield.Ui
 import "General.js" as General
 
-// Date & Time > Closest city (macOS): the city of the time zone, as text at rest; typing turns it into a field with the
+// Date & Time > Closest city: the city of the time zone, as text at rest; typing turns it into a field with the
 // cities that match under it (General.cityMatches over timedate1's zones). Down moves into the list, Return or a click picks,
 // Escape gives the city back. `picked(zone)` reports the choice; the page applies it (time.zone through polkit, ADR-0030).
 TextField {
@@ -39,7 +39,7 @@ TextField {
     text: root.currentText
     width: Math.min(Tokens.settingsGroupLabelWidth * 2, Math.max(Tokens.settingsGroupLabelWidth, contentWidth + leftPadding + rightPadding))
     horizontalAlignment: activeFocus ? TextInput.AlignLeft : TextInput.AlignRight
-    // At rest the city reads as a value, in the values' colour (macOS); a field while it is edited.
+    // At rest the city reads as a value, in the values' colour; a field while it is edited.
     color: activeFocus ? Appearance.colors.text : Appearance.windowSecondary
     fieldColor: activeFocus ? (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity) : Appearance.colors.windowBackground) : "transparent"
     fieldBorder: activeFocus && !Appearance.dark

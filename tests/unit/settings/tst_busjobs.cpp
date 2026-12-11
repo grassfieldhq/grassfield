@@ -160,7 +160,7 @@ TEST_F(BusJobsTest, NoCallerFailsTheJob)
         seen->reason = reason;
     }, 5000);
     ASSERT_TRUE(spinUntil([&] { return seen->calls.load() > 0; }));
-    EXPECT_EQ(seen->reason, QStringLiteral("no connection to the system bus"));
+    EXPECT_EQ(seen->reason, QStringLiteral("the system services cannot be reached"));
 }
 
 TEST_F(BusJobsTest, ClosingMidJobRunsNoCallbackAndReturnsPromptly)

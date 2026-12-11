@@ -12,7 +12,7 @@ const AUTH_GRACE_MS = 2000;
 const PASTE_WAIT_MS = 1000;
 // How often the service looks whether the target window is active again.
 const PASTE_POLL_MS = 50;
-// macOS 27's three durations (Settings > Search), in milliseconds.
+// The three history durations offered in Settings > Search, in milliseconds.
 const RETENTION = {"30m": 30 * 60 * 1000, "8h": 8 * 3600 * 1000, "7d": 7 * 24 * 3600 * 1000};
 
 // The windows the session hides from screen sharing: password managers that may set no hint (Bitwarden). ONE list, the shell's

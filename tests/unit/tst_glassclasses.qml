@@ -108,21 +108,22 @@ TestCase {
             {tag: "Plateaus drag ghost", path: "shell/plateaus/Plateaus.qml", classes: ["panel"]},
             {tag: "About This Wallpaper", path: "shell/desktop/AttributionCard.qml", classes: ["panel"], elevation: "menu"},
             {tag: "menu bar", path: "shell/menubar/MenuBar.qml", classes: ["bar", "bar"]},
-            {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay", "overlay"]},
-            {tag: "Apps", path: "shell/launchpad/AppsWindow.qml", classes: ["overlay"]},
+            {tag: "Search", path: "shell/search/SearchPanel.qml", classes: ["overlay", "overlay"]},
+            {tag: "Apps", path: "shell/apps/AppsWindow.qml", classes: ["overlay"]},
             {tag: "OSD", path: "shell/osd/OsdWindow.qml", classes: ["panel"]},
             // Quick Settings is one panel (cahier des charges § 6.7, lot 6); its tiles are no surfaces. The Now Playing popover
-            // shows the tile on a panel of its own.
+            // shows the tile on the one popover form (Popover, below), no Material of its own; so does the In Progress popover,
+            // with its tail (docs/design-system.md section 12.10).
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
-            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: ["panel"], elevation: "menu"},
+            {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
+            {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
+            {tag: "popover", path: "ui/Grassfield/Ui/Popover.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Dock folder", path: "shell/overlay/StackPopup.qml", classes: ["panel"]},
             {tag: "sound menu", path: "shell/overlay/VolumeMenu.qml", classes: ["menu"]},
-            {tag: "in progress menu", path: "shell/overlay/OngoingPopover.qml", classes: ["menu"]},
             {tag: "layout menu", path: "shell/overlay/TilingPopover.qml", classes: ["menu"]},
             {tag: "tiling suggestions", path: "shell/overlay/TilingSuggestions.qml", classes: ["panel"], elevation: "menu"},
             {tag: "emoji", path: "shell/overlay/EmojiPanel.qml", classes: ["panel"], elevation: "menu"},
             {tag: "dialog", path: "shell/overlay/Dialog.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "What's New", path: "shell/whatsnew/WhatsNewPanel.qml", classes: ["panel"], elevation: "alert"},
             {tag: "banner", path: "shell/notifications/Banner.qml", classes: ["notification"]},
             // Le Fil (lot 6): the footer pill and the close circle; its head's plate; its list: the empty card and the cards (no
             // stack layers: a group that is not opened says "N more").
@@ -142,12 +143,9 @@ TestCase {
             {tag: "Viewer's code chip", path: "apps/preview/qml/CodeChip.qml", classes: ["panel"]},
             {tag: "colour well", path: "apps/settings/qml/ColorWell.qml", classes: ["panel"], elevation: "menu"},
             {tag: "material preview", path: "apps/settings/qml/GlassPreview.qml", classes: ["panel"]},
-            // Lot 6 (R12, the security review): the sheets of the security process, their notices and the safe mode alert.
-            {tag: "authorization sheet", path: "shell/security/polkit/AuthDialog.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "authorization notice", path: "shell/security/polkit/AuthAgent.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "password sheet", path: "shell/security/secret/SecretSheet.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "password notice", path: "shell/security/secret/SecretAgent.qml", classes: ["panel"], elevation: "alert"},
-            {tag: "safe mode alert", path: "shell/security/safemode/SafeModeCard.qml", classes: ["panel"], elevation: "alert"}
+            // The one form of every alert (the UI audit of 2026-12-09, section 10.5): the security process's sheets, their
+            // notices and the safe mode alert (R12), and the portal's permission alerts draw it (test_theAlertsShareOneFrame).
+            {tag: "alert frame", path: "ui/Grassfield/Ui/AlertFrame.qml", classes: ["panel"], elevation: "alert"}
         ];
     }
 
@@ -173,13 +171,39 @@ TestCase {
     function test_theSecurityModulesDrawMist() {
         const card = source("shell/security/safemode/SafeModeCard.qml");
         verify(card.indexOf("glassClass") < 0, "the safe mode alert's \"menu\" glass is gone");
-        verify(/readonly property int shadowMargin: material\.shadowMargin/.test(card));
+        verify(/readonly property int shadowMargin: frame\.shadowMargin/.test(card));
         verify(/readonly property int margin: card\.shadowMargin\n/.test(source("shell/security/safemode/SafeModeNotice.qml")));
         for (const path of ["shell/security/lock/LockView.qml", "ui/Grassfield/Ui/PasswordField.qml", "ui/Grassfield/Ui/LockMist.qml"]) {
             const text = source(path);
             verify(!/\bMaterial \{/.test(text) && text.indexOf("glassClass") < 0, path);
             verify(text.indexOf("materialHighlightOpacity") < 0, path + ": no specular rim's opacity");
         }
+    }
+
+    // One alert form (the UI audit of 2026-12-09, section 10.5): every system prompt draws Grassfield.Ui's AlertFrame (the panel
+    // Mist, an alert's elevation, radius.alert, panel.alertWidth) and no Material of its own: the polkit sheet and its notice, the
+    // secret sheet and its notice, the safe mode alert, the portal's permission alert.
+    function test_theAlertsShareOneFrame_data() {
+        return [
+            {tag: "authorization sheet", path: "shell/security/polkit/AuthDialog.qml", frames: 1},
+            {tag: "authorization notice", path: "shell/security/polkit/AuthAgent.qml", frames: 1},
+            {tag: "password sheet", path: "shell/security/secret/SecretSheet.qml", frames: 1},
+            {tag: "password notice", path: "shell/security/secret/SecretAgent.qml", frames: 1},
+            {tag: "safe mode alert", path: "shell/security/safemode/SafeModeCard.qml", frames: 1},
+            {tag: "permission alert", path: "apps/files/qml/AccessAlert.qml", frames: 1},
+            // What's New is a simple alert (UI audit of 2026-12-09, 5.8).
+            {tag: "What’s New", path: "shell/whatsnew/WhatsNewPanel.qml", frames: 1}
+        ];
+    }
+
+    function test_theAlertsShareOneFrame(data) {
+        const text = source(data.path);
+        compare((text.match(/\bAlertFrame \{/g) ?? []).length, data.frames, data.path + " draws the alert frame");
+        verify(!/\bMaterial \{/.test(text), data.path + " draws no Material of its own");
+        verify(text.indexOf("radiusDialog") < 0 && text.indexOf("panelDialogWidth") < 0, data.path + ": no dialog radius or width");
+        const frame = source("ui/Grassfield/Ui/AlertFrame.qml");
+        verify(/radius: root\.cornerRadius/.test(frame) && /readonly property real cornerRadius: Tokens\.radiusAlert/.test(frame));
+        verify(/width: Tokens\.panelAlertWidth/.test(frame));
     }
 
     function tailPath(item) {

@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Displays.js" as Displays
 import "System.js" as System
 
-// Displays as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Displays): the band with each display's picture
+// Displays (docs/audits/settings-parity-2026-10-26.md § Displays): the band with each display's picture
 // and name (a click chooses which one the groups set), the resolution choices (Larger Text … More Space), Brightness for a
 // built-in panel, Refresh rate and Rotation, and Arrange… with several displays. The displays come from the state the shell
 // publishes (ADR-0031: this app never talks to Hyprland). A change is a trial: the page writes the trial file, the shell applies
@@ -55,7 +55,7 @@ SettingsPage {
     // would move the knob back under the pointer; the next one follows.
     property var backlight: null
     // The selected external display's brightness over DDC/CI ({output, level}), or null while it has not answered: no slider and
-    // no message (macOS shows none for a display it cannot control). Read when the display is selected and after a drag, never
+    // no message (nothing to say about a display that cannot be controlled). Read when the display is selected and after a drag, never
     // on the page's refresh (each read is i2c traffic to the display; DDC/CI has no change event).
     property var ddc: null
     readonly property bool builtIn: root.monitor !== null && Displays.isBuiltIn(root.monitor)
@@ -86,14 +86,14 @@ SettingsPage {
     readonly property string mainName: DisplayRole.resolve(root.mainEntries, root.connected).name
     readonly property bool isMain: root.monitor !== null && root.monitor.name === root.mainName
 
-    // Make the display `name` the main display of the connected set (macOS: Use as > Main display).
+    // Make the display `name` the main display of the connected set (Use as > Main display).
     function makeMain(name: string): void {
         const key = DisplayRole.keyOf(root.connected, name);
         if (key !== "" && name !== root.mainName)
             root.store.set("displays.main", DisplayRole.withMain(root.mainEntries, root.connected, key));
     }
 
-    // "Use as" (macOS 27, several displays): every display offers Main display and Extended display, the main one too (the
+    // "Use as" (several displays): every display offers Main display and Extended display, the main one too (the
     // owner's rc6 report: the main display's pop-up offered nothing else, so the role could not be moved from the display shown
     // first). Mirroring is not offered (ADR-0044 D-4).
     readonly property var useAsChoices: root.monitors.length > 1 ? [{id: "main", text: qsTr("Main display")}, {id: "extended", text: qsTr("Extended display")}] : []
@@ -314,7 +314,7 @@ SettingsPage {
         footnote: qsTr("Display settings are not available: the Grassfield shell has not described the displays.")
     }
 
-    // macOS 27: with several displays, "Use as" is the first of the selected display's settings. The main display holds the
+    // With several displays, "Use as" is the first of the selected display's settings. The main display holds the
     // Dock, the desktop icons and the notifications (ADR-0044). Applied at once (no trial: nothing about the picture changes).
     SettingsGroup {
         visible: root.monitor !== null && root.useAsChoices.length > 0
@@ -359,10 +359,7 @@ SettingsPage {
             title: qsTr("Brightness")
             lowGlyph: "sun"
             highGlyph: "sun"
-            lowGlyphSize: Tokens.settingsBrightnessLowGlyphSize
-            highGlyphSize: Tokens.settingsBrightnessHighGlyphSize
-            sliderX: Tokens.settingsBrightnessSliderX
-            sliderWidth: Tokens.settingsBrightnessSliderWidth
+            lowGlyphSize: Tokens.settingsSliderRowSmallGlyphSize
             value: root.builtIn ? (root.backlight ? root.backlight.level : 0) : (root.ddc ? root.ddc.level : 0)
             what: "brightness"
             tag: "display.brightness"
@@ -405,7 +402,7 @@ SettingsPage {
         }
     }
 
-    // The push buttons under the groups, right-aligned (macOS 27: Advanced…).
+    // The push buttons under the groups, right-aligned (Advanced…).
     Item {
         visible: root.monitors.length > 1
         width: parent ? parent.width : implicitWidth

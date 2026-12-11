@@ -14,7 +14,7 @@ Standard library only."""
 import re
 import sys
 
-ROOT_MEMBERS = {"userName", "avatarReady", "backdrops", "backdropOf", "moving", "displaysOff", "motionOf", "restMotion", "resumes",
+ROOT_MEMBERS = {"userName", "shownLogin", "avatarReady", "backdrops", "backdropOf", "moving", "displaysOff", "motionOf", "restMotion", "resumes",
                 "fromDim", "recoveryDegraded", "filledFields", "focusedSurface", "verify", "groundOf", "stills"}
 CONTROLLER_MEMBERS = {"locked", "authenticating", "releasing", "pamAvailable", "pamSuppressed", "message", "submit", "clearMessage",
                       "failed", "clearRequested"}
@@ -124,6 +124,7 @@ Item {{
 
     // ---- stand-ins for the rest of Lock.qml: fixed data, the same in both appearances ----
     property string userName: "Robin Example"
+    property string shownLogin: "robin"
     property string avatarReady: ""
     property int backdrops: 0
     property var backdrop: ({{kind: "art", still: "", color: "", artwork: "grassfield", variant: "evening.dark"}})
@@ -155,7 +156,7 @@ Item {{
         property bool releasing: false
         property bool pamAvailable: true
         property bool pamSuppressed: true
-        property string message: "Incorrect password"
+        property string message: "Incorrect password. Try again."
         signal failed
         signal clearRequested
         function submit(password: string): void {{

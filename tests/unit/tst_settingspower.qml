@@ -31,14 +31,8 @@ TestCase {
         compare(odd.cycles, -1);
     }
 
-    function test_kindDurationHealth() {
-        compare(Power.kind(4), "full");
-        compare(Power.kind(1), "charging");
-        compare(Power.kind(5), "charging");
-        compare(Power.kind(2), "discharging");
-        compare(Power.kind(0), "unknown");
-        compare(Power.duration(3900), "1:05");
-        compare(Power.duration(0), "");
+    // The state's kind and the duration moved to Grassfield.Ui's BatteryLogic (one wording, one duration): tests/unit/tst_battery.qml.
+    function test_health() {
         compare(Power.health(91), "normal");
         compare(Power.health(80), "normal");
         compare(Power.health(79.9), "service");
@@ -175,7 +169,7 @@ TestCase {
         t.backend.finished("power.state", true, testCase.onBattery);
         verify(t.page.answered);
         compare(t.page.power.percent, 72);
-        compare(t.page.subtitle, "72 % · 1:05 remaining", "the toolbar's line under the title");
+        compare(t.page.subtitle, "72% · 1:05 remaining", "the toolbar's line under the title, in the shared battery words (BatteryLogic)");
         t.backend.finished("power.profiles", true, "performance\nbalanced\npower-saver\n");
         compare(t.page.profiles, ["performance", "balanced", "power-saver"]);
         // No battery, or UPower not answering: the line says which.
@@ -183,7 +177,7 @@ TestCase {
         verify(find(t.page, i => i.text === "This computer has no battery." && i.visible));
         t.backend.finished("power.state", false, "");
         compare(t.page.power, null);
-        verify(find(t.page, i => i.text === "The battery cannot be read: UPower did not answer." && i.visible));
+        verify(find(t.page, i => i.text === "The battery cannot be read: the power service does not answer." && i.visible));
     }
 
     // Low Power Mode: Omarchy's command once per source, one after another, the source in use last; the state files read again.
@@ -255,8 +249,8 @@ TestCase {
     // ---- Energy (no battery) and Battery > Options… (the owner's report of rc1-22: no power modes and no way to keep a
     // desktop PC awake) ----
 
-    // macOS 27 Energy Mode over power-profiles-daemon: Automatic = balanced, Low Power = power-saver, High Power = performance,
-    // only the profiles the daemon offers, in macOS's order.
+    // Energy Mode over power-profiles-daemon: Automatic = balanced, Low Power = power-saver, High Power = performance,
+    // only the profiles the daemon offers, in menu order.
     function test_energyModeMapping() {
         const all = ["performance", "balanced", "power-saver"];
         compare(Power.energyModes(all), ["automatic", "low", "high"]);
@@ -278,7 +272,7 @@ TestCase {
         compare(Power.energyMode("balanced", []), "", "no daemon: no mode");
     }
 
-    // Battery on a computer with a battery, Energy without one (macOS 27); asked for the other, this one.
+    // Battery on a computer with a battery, Energy without one; asked for the other, this one.
     function test_paneChoice() {
         compare(Power.paneFor("battery", true), "battery");
         compare(Power.paneFor("battery", false), "energy");
@@ -365,7 +359,7 @@ TestCase {
         t.backend.finished("energy.profiles", false, "");
         const pop = find(t.page, i => i.accessibleName === "Energy Mode" && i.picked !== undefined);
         verify(!pop.enabled);
-        verify(find(t.page, i => i.footnote === "Energy modes are not available: power-profiles-daemon is not running."));
+        verify(find(t.page, i => i.footnote === "Energy modes are not available: the power profiles service is not running."));
         pop.picked("high");
         compare(t.backend.actions, []);
         const sw = find(t.page, i => i.accessibleName === "Prevent automatic sleeping when the display is off" && i.toggled !== undefined);
@@ -408,7 +402,7 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const sheet = createTemporaryObject(comp, testCase, {store: store});
         sheet.open();
-        // One switch, macOS's desktop wording, on battery and on the power adapter alike (integrator decision 2026-11-04); the
+        // One switch, the desktop wording, on battery and on the power adapter alike (integrator decision 2026-11-04); the
         // footnote says so.
         const sw = find(sheet, i => i.accessibleName === "Prevent automatic sleeping when the display is off" && i.toggled !== undefined);
         verify(sw);
@@ -420,7 +414,7 @@ TestCase {
         sw.toggled(true);
         compare(store.values["energy.preventSleep"], true);
         // ADR-0048: apps you can't see, on by default, written at once.
-        const slow = find(sheet, i => i.accessibleName === "Slow down apps you can't see while on battery" && i.toggled !== undefined);
+        const slow = find(sheet, i => i.accessibleName === "Slow down apps you can’t see while on battery" && i.toggled !== undefined);
         verify(slow);
         verify(slow.checked);
         slow.toggled(false);

@@ -1,6 +1,6 @@
 .pragma library
 
-// Opening the app that plays (macOS: a click on the Now Playing artwork or title opens the app). Pure.
+// Opening the app that plays (a click on the Now Playing artwork or title opens the app). Pure.
 //
 // windows: [{minimized}] of the player's app (matched by desktop entry id on the window's app id).
 // Order: every window of the app is minimized -> bring the most recent one back (the player's Raise() does not

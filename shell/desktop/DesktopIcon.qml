@@ -20,7 +20,9 @@ Item {
     property string folderColor: ""
     property string folderGlyph: ""
     property bool selected: false
-    // The desktop is the key surface (IconsView.isKey): a selection is the accent label only then, the unemphasized grey
+    // A folder that would take the drag over it (IconsView.dropFolder): it wears the one drop ring (DropRing).
+    property bool dropTarget: false
+    // The desktop is the key surface (IconsView.isKey): a selection's plate is the accent's only then, the unemphasized grey
     // otherwise (Files' cell.focused; UI audit 2026-11-05 U25).
     property bool key: true
     property bool renaming: false
@@ -31,7 +33,7 @@ Item {
     // Names carried with the internal-rearrange marker format (the selection).
     property var dragNames: []
 
-    // The label follows the wallpaper's tone under it, as the menu bar does (ADR-0039 step 25; macOS: dark labels without a
+    // The label follows the wallpaper's tone under it, as the menu bar does (ADR-0039 step 25; dark labels without a
     // halo on a bright wallpaper): black text where the wallpaper under the label is at least menubar.toneLightBelow (the
     // menu bar's dark foreground holds 4.5:1 from there, gate A2's role "desktop label, dark foreground"), else white text
     // with the soft dark halo. The range is the luminance grid's cells under the label (Backdrop, reported with the
@@ -49,10 +51,11 @@ Item {
     readonly property bool brightUnder: Logic.darkLabelOver(root.labelRange, Tokens.menubarToneLightBelow)
     // The neutral greys follow the same tone: the dark appearance's (white ink) on a dark wallpaper, the light one's on a bright one.
     readonly property var groundColors: brightUnder ? Appearance.lightColors : Appearance.darkColors
-    // Selected on the key desktop: the accent label with its own text colour. Selected elsewhere: the label keeps its ink and
-    // halo over a grey pill (macOS greys a selection whose window is not key).
+    // A selection is one plate behind the icon and its label (docs/design-system.md section 12.18; UI audit 2026-12-09, 5.3):
+    // the accent at desktopIcon.selectionPlateOpacity on the key desktop, the neutral grey of an unemphasized selection when the
+    // desktop does not hold the keyboard. The label keeps its ink and its halo over the wallpaper whatever the selection.
     readonly property bool emphasized: root.selected && root.key
-    readonly property bool darkLabel: !root.emphasized && !root.renaming && root.brightUnder
+    readonly property bool darkLabel: !root.renaming && root.brightUnder
 
     function measureLabel(): void {
         if (!root.visible || labelBox.width <= 0)
@@ -102,7 +105,7 @@ Item {
         property bool read: false
     }
 
-    // Shown whole (macOS): invisible until the image is in and a launcher's file was read, so no label stands without
+    // Shown whole, never in pieces: invisible until the image is in and a launcher's file was read, so no label stands without
     // its icon and no launcher changes its name once drawn. Latched; Tokens.desktopIconLoadTimeout bounds the wait.
     readonly property var iconItem: iconLoader.item as Item
     readonly property bool imageDone: thumbnail ? (thumb.status === Image.Ready || thumb.status === Image.Error) : (iconItem !== null && (iconItem.status === Image.Ready || iconItem.status === Image.Error))
@@ -133,17 +136,40 @@ Item {
         onLoadFailed: info.read = true
     }
 
-    // Icon, with a selection backdrop behind it: a neutral grey, never the accent (Files' icon backdrop: the fill at
-    // material.fillOpacity, radius.control; U25), in the wallpaper's tone.
-    Rectangle {
+    // The icon's area, a spacing around the icon: the selection plate starts at its top, the drop ring hugs it.
+    Item {
         id: tint
         anchors.horizontalCenter: parent.horizontalCenter
         y: Tokens.spacingXs
         width: root.iconSize + 2 * Tokens.spacingXs
         height: root.iconSize + 2 * Tokens.spacingXs
-        radius: Tokens.radiusControl
-        color: Appearance.withAlpha(root.groundColors.fill, Tokens.materialFillOpacity)
+    }
+
+    // The selection plate: one shape behind the icon and its label (section 12.18), as wide as the wider of the two.
+    Rectangle {
+        id: plate
+        objectName: "selectionPlate"
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: tint.y
+        width: Math.max(tint.width, labelBox.width)
+        height: labelBox.y + labelBox.height - tint.y
+        radius: Tokens.desktopIconSelectionRadius
         visible: root.selected
+        color: root.emphasized ? Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionPlateOpacity)
+            : Appearance.withAlpha(root.groundColors.hover, root.brightUnder ? Tokens.windowUnemphasizedSelectionOpacityLight : Tokens.windowUnemphasizedSelectionOpacityDark)
+    }
+
+    // The drop ring around the icon's backdrop area while a drag would land in this folder (design-system 12.19).
+    Item {
+        x: tint.x
+        y: tint.y
+        width: tint.width
+        height: tint.height
+
+        DropRing {
+            active: root.dropTarget
+            shapeRadius: Tokens.radiusControl
+        }
     }
 
     Item {
@@ -211,20 +237,17 @@ Item {
         // As wide as the widest line drawn (a wrapped name's pill does not span its unwrapped width).
         width: root.renaming ? root.width - Tokens.spacingXs : Math.min(root.width - Tokens.spacingXs, labelText.contentWidth + 2 * Tokens.spacingXs)
         height: (field.visible ? field.height : labelText.implicitHeight) + Tokens.spacingXs
-        // The name's pill has Files' radius (radius.control / 2); the rename field keeps its own.
-        radius: root.renaming ? Tokens.desktopIconSelectionRadius : Tokens.radiusControl / 2
-        color: root.renaming ? Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity)
-            : root.emphasized ? Appearance.colors.selection
-            : root.selected ? Appearance.withAlpha(root.groundColors.hover, root.brightUnder ? Tokens.windowUnemphasizedSelectionOpacityLight : Tokens.windowUnemphasizedSelectionOpacityDark)
-            : "transparent"
-        border.width: root.renaming ? Tokens.controlFocusOutline : 0
+        // Bare over the selection plate; the rename field keeps its own fill and radius.
+        radius: Tokens.desktopIconSelectionRadius
+        color: root.renaming ? Appearance.withAlpha(Appearance.colors.fieldFill, Tokens.desktopIconRenameFillOpacity) : "transparent"
+        border.width: root.renaming ? Tokens.controlFocusOutline : 0 // ring-ok: the rename field's own edge, a filled field, not a ring round another shape
         border.color: root.renameError !== "" ? Appearance.darkColors.danger : Appearance.colors.accent
         onWidthChanged: Qt.callLater(root.measureLabel)
         onHeightChanged: Qt.callLater(root.measureLabel)
         // The halo of a white label (gate A2: white text must stay legible on a white wallpaper): the glyphs' one pixel outline
         // (labelText's Outline style) and ONE soft shadow pass of it (audit A-12). It was three nested shadow layers, each switched
         // by the selection, so a rubber band crossing the icons created and destroyed three offscreen layers per icon. The layer
-        // now lives as long as the label is white; the accent highlight only turns its shadow off.
+        // now lives as long as the label is white, selected or not (the selection plate is a tint under it, never an opaque fill).
         Item {
             id: labelFx
             objectName: "labelHalo"
@@ -234,7 +257,7 @@ Item {
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: Appearance.darkColors.shadow
-                shadowOpacity: root.emphasized ? 0 : Tokens.desktopIconLabelShadowOpacity
+                shadowOpacity: Tokens.desktopIconLabelShadowOpacity
                 shadowBlur: Tokens.desktopIconLabelShadowBlur
                 shadowVerticalOffset: Tokens.desktopIconLabelShadowOffsetY
             }
@@ -253,19 +276,19 @@ Item {
                 width: root.width - 2 * Tokens.spacingXs - Tokens.spacingXs
                 horizontalAlignment: Text.AlignHCenter
                 // Two lines at most, wrapped at words, a long name cut in the middle of the second line so its extension stays
-                // (IconsLogic.labelLines; macOS Finder). Qt's own elide cuts wrapped text only at its end.
+                // (IconsLogic.labelLines). Qt's own elide cuts wrapped text only at its end.
                 wrapMode: Text.NoWrap
                 maximumLineCount: Tokens.desktopIconLabelMaxLines
                 text: Logic.labelLines(DisplayName.text(root.label), t => labelMetrics.advanceWidth(t) <= labelText.width, t => labelMetrics.elidedText(t, Qt.ElideMiddle, labelText.width))
                 textFormat: Text.PlainText
                 // White text with a soft dark drop shadow whatever the appearance (a desktop label sits on the wallpaper, not
-                // on material); the selected label on the key desktop is drawn on the selection fill with its text colour (gate A2).
-                color: root.emphasized ? Appearance.colors.selectionText : (root.darkLabel ? Appearance.lightColors.barText : Appearance.darkColors.text)
+                // on material); a selected label keeps that ink over the selection plate's tint (gate A2: the halo carries it).
+                color: root.darkLabel ? Appearance.lightColors.barText : Appearance.darkColors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.desktopIconLabelSize
                 font.weight: Tokens.typographyMenuWeight
                 // The core of the shadow is a one pixel outline at labelShadowOpacity, softened by the blurred copy below.
-                style: root.emphasized || root.darkLabel ? Text.Normal : Text.Outline
+                style: root.darkLabel ? Text.Normal : Text.Outline
                 styleColor: Appearance.withAlpha(Appearance.darkColors.shadow, Tokens.desktopIconLabelShadowOpacity)
             }
         }
@@ -360,7 +383,7 @@ Item {
             field.focus = false;
     }
 
-    // Focus leaving the field: the grid commits the rename (renameFocusLost), as macOS does.
+    // Focus leaving the field: the grid commits the rename (renameFocusLost), so what was typed is kept.
     Connections {
         target: field
 

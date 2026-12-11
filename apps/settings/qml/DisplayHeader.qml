@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Displays.js" as Displays
 
-// The band at the top of Displays (macOS 27, docs/audits/settings-parity-2026-10-26.md § Displays): across the whole pane from its
+// The band at the top of Displays (docs/audits/settings-parity-2026-10-26.md § Displays): across the whole pane from its
 // top, white darkening a little to a separator; each display's picture (a laptop for a built-in panel, else a display) and name,
 // centred. With several displays a click, or Space or Return on a focused one, chooses the display the groups below set; its
 // name is bold, the others' secondary. The first item of the page's column: the band is drawn out to the pane's top and sides.
@@ -123,14 +123,9 @@ Item {
                     font.pixelSize: Tokens.typographyCaptionSize
                 }
 
-                Rectangle {
+                FocusRing {
                     visible: entry.activeFocus
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.controlFocusOutline
-                    radius: Tokens.radiusGroup
-                    color: "transparent"
-                    border.width: Tokens.controlFocusOutline
-                    border.color: Appearance.focusRingColor
+                    shapeRadius: Tokens.radiusGroup
                 }
 
                 MouseArea {

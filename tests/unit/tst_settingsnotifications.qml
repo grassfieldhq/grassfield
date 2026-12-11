@@ -2,10 +2,11 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
+import "../../apps/settings/qml/Calm.js" as CalmJs
 
-// Settings > Notifications and Focus as macOS 27 lays them out (docs/audits/settings-parity-2026-10-26.md § Notifications,
+// Settings > Notifications and Calm (docs/audits/settings-parity-2026-10-26.md § Notifications,
 // § Focus): the header card at the measured places, Notification Center's pop-ups, the apps as rows that open their sub-pane
-// (an untrusted name never becomes a path to an icon), the app's sub-pane writing its keys, and Do Not Disturb in Focus.
+// (an untrusted name never becomes a path to an icon), the app's sub-pane writing its keys, and Calm, the one mode of Q-42 (its switch, schedule and allowed apps).
 TestCase {
     id: testCase
     name: "SettingsNotifications"
@@ -67,18 +68,10 @@ TestCase {
     }
 
     Component {
-        id: focusComponent
+        id: calmComponent
         SettingsQml.FocusPage {
             width: 508
-            height: 800
-        }
-    }
-
-    Component {
-        id: dndComponent
-        SettingsQml.DoNotDisturbPage {
-            width: 508
-            height: 800
+            height: 1200
         }
     }
 
@@ -130,15 +123,20 @@ TestCase {
         return store.writes[store.writes.length - 1];
     }
 
-    function test_headerCard() {
+    // The one pane header form (UI audit of 2026-12-09, 5.10): the pane says its name once, in its heading (R-5.3.2), and what it
+    // holds in the line under it; no header card, no coloured tile.
+    function test_paneHeader() {
         const t = make();
         waitForRendering(t.page);
-        const card = find(t.page.contentItem, i => i.title === "Notifications" && i.icon === "bell");
-        verify(card);
-        compare(card.mapToItem(t.page.contentItem, 0, 0).y, Tokens.settingsContentTop);
-        const title = find(card, i => i.text === "Notifications" && i.font !== undefined);
-        compare(title.x, Tokens.settingsBannerTextX);
-        compare(title.y + title.baselineOffset, Tokens.settingsBannerTitleBaseline);
+        const heading = find(t.page.contentItem, i => i.objectName === "paneHeading");
+        verify(heading);
+        compare(heading.text, "Notifications");
+        const detail = find(t.page.contentItem, i => i.objectName === "paneHeadingDetail");
+        verify(detail && detail.visible);
+        compare(detail.text, "Choose how notifications appear, how long they are kept, and how each app’s notifications show.");
+        verify(detail.mapToItem(t.page.contentItem, 0, 0).y >= heading.mapToItem(t.page.contentItem, 0, 0).y + heading.height);
+        verify(t.page.groupsTop >= detail.mapToItem(t.page.contentItem, 0, 0).y + detail.height);
+        verify(!find(t.page.contentItem, i => i.icon === "bell" && i.hasTitle !== undefined), "no header card");
     }
 
     function test_notificationCenter() {
@@ -162,7 +160,7 @@ TestCase {
         const rows = all(t.page.contentItem, i => i.useAppIcon === true && i.text !== undefined);
         compare(rows.map(r => r.text), ["/etc/passwd", "Chat App", "Mail"].sort());
         for (const r of rows) {
-            compare(r.height, Tokens.settingsLargeRowHeight + (r === rows[0] ? 0 : 1));
+            compare(r.height, Tokens.settingsRowHeightTall + (r === rows[0] ? 0 : 1));
             compare(r.subtitle, "Banners");
         }
         // A name that is not an icon name is never handed to the icon provider (it could be a path).
@@ -200,23 +198,59 @@ TestCase {
         compare(NotificationPrefs.valueFor(store.value("notifications.appPreviews"), "Mail"), "unlocked");
     }
 
-    function test_focusAndDoNotDisturb() {
+    // Q-42: Calm is one pane with the mode's switch, its schedule and its allowed apps; no Quiet sub-pane, no Quiet word.
+    function test_calmIsOneModeWithItsScheduleAndItsAllowedApps() {
+        const files = {};
+        files["/home/u/.config/grassfield/notification-apps.json"] = JSON.stringify({apps: ["Mail", "Calendar"]});
         const store = createTemporaryObject(storeComponent, testCase);
-        const focus = createTemporaryObject(focusComponent, testCase, {store: store});
-        compare(focus.title, "Calm", "the lexicon's name (R-4.8.5)");
-        const row = find(focus.contentItem, i => i.text === "Quiet" && i.chevron === true);
-        verify(row);
-        compare(row.subtitle, "");
-        let opened = "";
-        focus.open.connect(id => opened = id);
-        mouseClick(row);
-        compare(opened, "dnd");
-        const dnd = createTemporaryObject(dndComponent, testCase, {store: store});
-        compare(dnd.title, "Quiet");
-        const toggle = named(dnd.contentItem, "Quiet");
-        verify(toggle);
-        toggle.toggled(true);
-        compare(last(store), {"notifications.dnd": true});
-        compare(row.subtitle, "On");
+        const backend = createTemporaryObject(backendComponent, testCase, {files: files});
+        const calm = createTemporaryObject(calmComponent, testCase, {store: store, backend: backend});
+        compare(calm.title, "Calm", "the lexicon's name (R-4.8.5, Q-42)");
+        verify(!find(calm.contentItem, i => i.text === "Quiet" || i.title === "Quiet"), "no Quiet anywhere");
+        named(calm.contentItem, "Calm").toggled(true);
+        compare(last(store), {"calm.on": true});
+
+        // The schedule: its times and days wait for "Turn on automatically".
+        const from = named(calm.contentItem, "Calm starts at");
+        verify(from && !from.enabled);
+        named(calm.contentItem, "Turn on automatically").toggled(true);
+        compare(last(store), {"calm.scheduled": true});
+        verify(from.enabled);
+        compare(from.value, "1320", "22:00 by default");
+        from.picked("1290");
+        compare(last(store), {"calm.from": 1290});
+        named(calm.contentItem, "Calm ends at").picked("480");
+        compare(last(store), {"calm.until": 480});
+        named(calm.contentItem, "Calm days").picked("weekdays");
+        compare(last(store), {"calm.days": "weekdays"});
+
+        // The allowed apps: the senders seen, each with its switch.
+        const mail = named(calm.contentItem, "Allow Mail during Calm");
+        verify(mail && !mail.checked);
+        mail.toggled(true);
+        compare(last(store), {"calm.allowedApps": ["Mail"]});
+        verify(mail.checked);
+        named(calm.contentItem, "Allow Calendar during Calm").toggled(true);
+        compare(last(store), {"calm.allowedApps": ["Mail", "Calendar"]});
+        mail.toggled(false);
+        compare(last(store), {"calm.allowedApps": ["Calendar"]});
+    }
+
+    // The schedule's times: every half hour, a hand-edited minute in its place, ids the store takes back as minutes.
+    function test_calmTimes() {
+        const label = m => "t" + m;
+        const half = CalmJs.timeChoices(1320, label);
+        compare(half.length, 48);
+        compare(half[0], {id: "0", text: "t0"});
+        compare(half[44], {id: "1320", text: "t1320"});
+        const odd = CalmJs.timeChoices(1295, label);
+        compare(odd.length, 49);
+        compare(odd[43].id, "1290");
+        compare(odd[44].id, "1295");
+        compare(CalmJs.timeChoices("22:00", label).length, 48, "not a minute: nothing added");
+        compare(CalmJs.minuteOf("480"), 480);
+        compare(CalmJs.minuteOf("1440"), -1);
+        compare(CalmJs.minuteOf("-5"), -1);
+        compare(CalmJs.minuteOf("4.5"), -1);
     }
 }

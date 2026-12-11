@@ -5,7 +5,7 @@ import "../../apps/settings/qml/Displays.js" as Displays
 import "../../apps/settings/qml/System.js" as System
 import "../../apps/settings/qml" as SettingsQml
 
-// Settings > Displays (ADR-0031): the state the shell publishes, the resolution choices (Larger Text … More Space) and refresh
+// Settings > Displays (ADR-0031): the state the shell publishes, the resolution choices (Larger text … More room) and refresh
 // rates of a monitor, the lines of displays.conf and of a trial (the same rule as config/hypr/grassfield/displays.lua), the
 // merge of a change into the kept lines, and the arrangement's snap. Then the page on a fake backend: a choice writes a trial
 // with the kept lines of the other displays and asks for the keep sheet; Keep is taken only while the shell says the trial is
@@ -364,7 +364,7 @@ TestCase {
     }
 
     // The owner's rc6 report: "there is no way to set the main display with several displays". The display shown first is the
-    // main one, and its "Use as" pop-up offered only "Main display". macOS 27: every display's pop-up offers Main display and
+    // main one, and its "Use as" pop-up offered only "Main display". Now every display's pop-up offers Main display and
     // Extended display; Extended display on the main one hands the role on (the built-in panel, else the next display). The
     // row is the first of the display's settings, and the band names the main display.
     function test_page_useAsOnEveryDisplay() {
@@ -406,7 +406,7 @@ TestCase {
         compare(one.page.useAsChoices.length, 0);
     }
 
-    // macOS 27 Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on
+    // Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on
     // Done, with the moved displays; Cancel drops it.
     function test_arrangeMovesTheMenuBar() {
         const monitors = [{name: "DP-1", model: "A", width: 1920, height: 1080, x: 0, y: 0, scale: 1, transform: 0},
@@ -513,7 +513,7 @@ TestCase {
     }
 
     // The external display's row is the built-in one's (LevelRow): shown once the display answered, nothing before or without an
-    // answer (macOS shows no slider for a display it cannot control); a drag sends one command at a time, the last value once the
+    // answer (no slider for a display that cannot be controlled); a drag sends one command at a time, the last value once the
     // running one answered; then the level is read again. The built-in panel is never asked over DDC/CI.
     function test_page_ddcBrightness() {
         const t = makePage(false, [panelIpc, externalIpc]);
@@ -595,35 +595,57 @@ TestCase {
         verify(t.service.suppressedNote);
     }
 
-    // The choice in use keeps its accent ring; the keyboard's focus is a ring of its own outside it.
-    function test_resolutionChoiceFocusRing() {
+    // Resolution is a stepped slider with words (UI audit of 2026-12-09, 5.10: five window thumbnails were another system's
+    // chooser): one stop per choice in the same order, "Larger text" and "More room" under its ends, what the choice looks like
+    // on the right. A drag shows the choice under the pointer and chooses once, at the release; a key chooses at once; the
+    // choice in use is never chosen again, and a refused choice leaves the slider on the one in use.
+    function test_resolutionSliderChoosesOnceAndKeepsTheValues() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ResolutionChoices.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
         const choices = createTemporaryObject(comp, testCase, {width: 468, current: 1,
             choices: [{scale: 2.5, width: 1152, height: 720, isDefault: false}, {scale: 2, width: 1440, height: 900, isDefault: true},
                 {scale: 1.6, width: 1800, height: 1125, isDefault: false}]});
-        const cells = choices.children.filter(c => c.inUse !== undefined);
-        compare(cells.length, 3);
-        const rings = cell => cell.children.filter(r => r.border !== undefined && r.color.a === 0 && r.border.width > 1);
-        const inUse = cells[1];
-        compare(rings(inUse).length, 2);
-        const focus = rings(inUse).find(r => r.border.width === Tokens.controlFocusOutline);
-        const accent = rings(inUse).find(r => r.border.width === Tokens.settingsDisplayChoiceRing);
-        verify(focus && accent);
-        verify(accent.visible && !focus.visible);
-        verify(Qt.colorEqual(accent.border.color, Appearance.colors.accent));
-        inUse.forceActiveFocus(Qt.TabFocusReason);
-        verify(accent.visible && focus.visible, "both: in use and focused");
-        verify(Qt.colorEqual(focus.border.color, Appearance.focusRingColor));
-        // Outside the accent ring, set off from it.
-        compare(accent.x - focus.x, Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline);
-        compare(focus.width - accent.width, 2 * (Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline));
-        // Another choice with the focus: its focus ring only.
-        cells[2].forceActiveFocus(Qt.TabFocusReason);
-        verify(!focus.visible && accent.visible);
-        const other = rings(cells[2]);
-        verify(other.find(r => r.border.width === Tokens.controlFocusOutline).visible);
-        verify(!other.find(r => r.border.width === Tokens.settingsDisplayChoiceRing).visible);
+        const spy = createTemporaryObject(spyComponent, testCase, {target: choices, signalName: "chosen"});
+        const named = n => find(choices, i => i.objectName === n);
+        const slider = named("resolutionSlider");
+        compare(slider.stops, 3);
+        compare(slider.value, 1);
+        compare(named("resolutionValue").text, "Looks like 1440 × 900 (default)");
+        compare(named("resolutionLargerText").text, "Larger text");
+        compare(named("resolutionMoreRoom").text, "More room");
+        verify(named("resolutionLargerText").x < named("resolutionMoreRoom").x, "the larger text on the left, the room on the right");
+        compare(slider.Accessible.name, "Resolution");
+        compare(slider.Accessible.description, "Looks like 1440 × 900 (default)");
+        // Not one window picture left of the former chooser.
+        verify(!find(choices, i => i.objectName === "choiceCapsule"));
+
+        // A drag across: the value follows the pointer, nothing is chosen until the release, then the last stop once.
+        const y = slider.height / 2;
+        mousePress(slider, slider.width / 2, y);
+        mouseMove(slider, 2, y);
+        compare(named("resolutionValue").text, "Looks like 1152 × 720");
+        compare(spy.count, 0, "nothing while the pointer holds the slider");
+        mouseRelease(slider, 2, y);
+        compare(spy.count, 1);
+        compare(spy.signalArguments[0][0], 0);
+        // The host refused it (no pending trial): the slider stands on the choice in use again.
+        compare(slider.shown, 1);
+        compare(named("resolutionValue").text, "Looks like 1440 × 900 (default)");
+
+        // A key chooses at once; the host's pending choice moves the slider.
+        slider.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Right);
+        compare(spy.count, 2);
+        compare(spy.signalArguments[1][0], 2);
+        choices.pending = 2;
+        compare(slider.shown, 2);
+        compare(named("resolutionValue").text, "Looks like 1800 × 1125");
+        // Released on the choice shown: nothing.
+        mouseClick(slider, slider.width - 2, y);
+        compare(spy.count, 2, "the choice shown is not chosen again");
+        // Not settable (a trial runs): the slider is off.
+        choices.settable = false;
+        verify(!slider.enabled);
     }
 
     readonly property var panel: ({name: "eDP-1", description: "BOE 0x0BCA", make: "BOE", model: "0x0BCA", width: 2880, height: 1800,
@@ -654,7 +676,7 @@ TestCase {
     }
 
     function test_defaultScaleAndChoices() {
-        // 14" 2880 x 1800: 243 ppi, Hyprland's default 2; macOS's span: 1152 x 720 … 1800 x 1125.
+        // 14" 2880 x 1800: 243 ppi, Hyprland's default 2; the span: 1152 x 720 … 1800 x 1125.
         compare(Displays.defaultScale(panel), 2);
         const c = Displays.scaleChoices(panel);
         compare(c.map(x => x.width + "x" + x.height), ["1152x720", "1200x750", "1440x900", "1728x1080", "1800x1125"]);
@@ -673,8 +695,8 @@ TestCase {
 
     // The owner's report (rc6, development laptop): a 15.6" 1920 x 1080 panel (144 ppi, Hyprland's default 1.5) kept at 1.25 by
     // displays.conf, and 100 % could not be chosen: the span stopped at the default / 1.25 = 1.2. A display below
-    // Displays.NATIVE_MAX_PPI (150) always offers its native resolution as More Space, as macOS does for a display that is not
-    // Retina; a denser one keeps macOS's span (review of e0a6e922: the 4K 27" lost its 3072 x 1728 step to native 3840 x 2160).
+    // Displays.NATIVE_MAX_PPI (150) always offers its native resolution as More Space, for a display that is not
+    // high-density; a denser one keeps the span (review of e0a6e922: the 4K 27" lost its 3072 x 1728 step to native 3840 x 2160).
     function test_nativeResolutionOffered() {
         compare(Displays.defaultScale(ownerPanel), 1.5);
         verify(Math.abs(Displays.ppi(ownerPanel) - 143.7) < 0.5, String(Displays.ppi(ownerPanel)));
@@ -693,9 +715,9 @@ TestCase {
         const at1 = Displays.scaleChoices(Object.assign({}, ownerPanel, {scale: 1}));
         compare(at1[at1.length - 1].scale, 1);
         compare(Displays.currentChoice(at1, 1), at1.length - 1);
-        // A high-density panel (default 2) keeps macOS's span: no native resolution.
+        // A high-density panel (default 2) keeps the span: no native resolution.
         verify(!Displays.scaleChoices(panel).some(x => x.scale === 1));
-        // A 4K 27" (163 ppi) and a 4K 24" (185 ppi): Hyprland's default 1.5 too, but above 150 ppi: macOS's span, unchanged from
+        // A 4K 27" (163 ppi) and a 4K 24" (185 ppi): Hyprland's default 1.5 too, but above 150 ppi: the span, unchanged from
         // rc6, More Space 3072 x 1728, no native 3840 x 2160.
         const k27 = {name: "DP-1", description: "Dell U2723QE", width: 3840, height: 2160, physicalWidth: 597, physicalHeight: 336, refreshRate: 60,
             x: 0, y: 0, scale: 1.5, transform: 0, modes: []};

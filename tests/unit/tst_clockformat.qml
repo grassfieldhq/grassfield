@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/menubar/ClockFormat.js" as Clock
 
-// Menu bar clock options (macOS Clock: date, day of the week, 24-hour time, seconds).
+// Menu bar clock options (Clock options: date, day of the week, 24-hour time, seconds).
 TestCase {
     name: "ClockFormat"
 

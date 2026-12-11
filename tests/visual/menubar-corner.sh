@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A window at the top-left right under the menu bar (tiled to top-left, and dragged up to the bar's edge), with the plugin loaded: the
 # corner area zoomed, light and dark, "Tiled windows have margins" on and off. Looks for the menu bar glued to the titlebar's
-# rounded corners (macOS: the window keeps its rounded corners, the wedges outside them show the bar or the wallpaper; tiled windows keep
+# rounded corners (the window keeps its rounded corners, the wedges outside them show the bar or the wallpaper; tiled windows keep
 # margins when the setting is on). Writes $VS_STATE/menubar-corner/mc-<case>.<lang>.png (full) and mc-<case>-zoom.png (the corner, x4).
 # Usage (bare command): tests/visual/menubar-corner.sh ["light dark"] ["on off"] [place]     (place: top-left, left, fill, ...)
 source "$(dirname "$0")/lib.sh"

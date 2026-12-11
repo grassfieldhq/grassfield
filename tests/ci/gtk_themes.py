@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """The generated GTK themes (ui/tools/gen-gtk-themes.py, ADR-0035 D-8): one per accent of Accent.js, appearance and Increase
-Contrast (36), each with its GTK 3 and GTK 4 stylesheet; every theme name the Settings portal backend can publish exists
+Contrast (36), each with its GTK 3 and GTK 4 stylesheet and every variant file GTK looks for (GTK 4: gtk-dark.css, gtk-hc.css,
+gtk-hc-dark.css; GTK 3: gtk-dark.css), each importing the theme of the same accent that the variant asks for; every theme name the
+Settings portal backend can publish exists
 (apps/portal-settings/src/PaletteTokens.hpp); each stylesheet imports GTK's built-in theme of its appearance and contrast from
 the library's resources and copies none of it; no colour function (the owner's GTK 4.22 must read them as GTK 4.24 does); the colour pairs hold their
 contrast (WCAG 2.x): selected and highlighted text 4.5:1; links 4.5:1, the focus ring and the thin marks 3:1 against the
 Grassfield window and GTK's own window and view backgrounds, except the light yellow accent's thin marks (1.86:1 on GTK's
 window, 1.97:1 under high contrast since the warm neutrals of 2026-10-30, 2.0:1 on the shell's: the shell's own yellow,
-pinned, not hidden) and, since the owner's choice B of 2026-10-30 (ADR-0040 step 1c: a light Green, as macOS's), the light
-green accent's (2.32:1 and 2.46:1, pinned).
-The rendering itself is tests/integration/gtk_themes.sh.
+pinned, not hidden) and, since the owner's choice B of 2026-10-30 (ADR-0040 step 1c: a light green), the light green accent's
+(2.32:1 and 2.46:1, pinned). The capsule's symbols are the shared symbol geometry (window.capsuleGlyph*), the focus ring is
+control.focusOutline wide at control.focusGap (R-8.3), each stylesheet holds only properties its GTK version reads (GTK 3 printed
+70 parse errors in every GTK 3 and Qt process), no generated file says "macOS", and the libadwaita sheet of each accent (owner
+decision Q-26) holds both appearances, its accent text at 4.5:1 or more (A2).
+The icon theme's window-*-symbolic are the generator's, filled, in the theme's first layer. The rendering itself is
+tests/integration/gtk_themes.sh.
 """
 import importlib.util
 import pathlib
 import re
 import sys
 import tempfile
+import urllib.parse
+import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("gen_gtk_themes", ROOT / "ui" / "tools" / "gen-gtk-themes.py")
@@ -41,12 +49,15 @@ def specificity(selector):
 
 
 def needed_specificity(version, selector):
-    """What GTK's own stylesheets put against a light: GTK 3 Adwaita `button.titlebutton:not(.appmenu)` (0,2,1) and, in a default
-    decoration, `.default-decoration.titlebar:not(headerbar) button.titlebutton` (0,3,2); GTK 4 Default `button.image-button`
-    (0,1,1) and `windowcontrols button:hover > image` (0,1,3), `windowcontrols button > image` (0,0,3). A selector at or above
-    the figure wins (a tie by order)."""
+    """What GTK's own stylesheets put against a capsule button: GTK 3 Adwaita `button.titlebutton:not(.appmenu)` (0,2,1) and, in a
+    default decoration, `.default-decoration.titlebar:not(headerbar) button.titlebutton` (0,3,2); GTK 4 Default
+    `button.image-button` (0,1,1), `windowcontrols button:hover > image` (0,1,3), `windowcontrols button > image` (0,0,3) and, in
+    a header bar, `headerbar windowcontrols.end > button:last-child` (0,2,3). A selector at or above the figure wins (a tie by
+    order)."""
     if version == 3:
         return (0, 3, 2) if ".default-decoration" in selector else (0, 2, 1)
+    if selector.startswith("headerbar "):
+        return (0, 2, 3)
     return (0, 1, 3) if selector.rstrip().endswith("> image") else (0, 1, 1)
 
 
@@ -58,10 +69,38 @@ published = re.findall(r'\{"([a-z]+)", 0x', header)
 expected = [f"Grassfield-{n}{hc}{dark}" for n in published for hc in ("", "-hc") for dark in ("", "-dark")]
 check(sorted(expected) == sorted(names), f"every theme the portal backend publishes exists, and only those [{len(published)} accents]")
 
+VARIANTS4 = {"gtk-dark.css": ("", "-dark"), "gtk-hc.css": ("-hc", ""), "gtk-hc-dark.css": ("-hc", "-dark")}
+
+
+def without_data_urls(text):
+    return re.sub(r'url\("data:[^"]*"\)', 'url("")', text)
+
+
 with tempfile.TemporaryDirectory() as out:
     gen.main(["gen-gtk-themes.py", out])
-    files = sorted(str(p.relative_to(out)) for p in pathlib.Path(out).rglob("*") if p.is_file())
-    check(len(files) == 108, f"index.theme, gtk-3.0/gtk.css and gtk-4.0/gtk.css in each theme [{len(files)} files]")
+    root = pathlib.Path(out)
+    files = sorted(str(p.relative_to(out)) for p in root.rglob("*") if p.is_file())
+    css = [f for f in files if f.endswith(".css")]
+    check(len(css) == 36 * 6 + 9, f"gtk.css and every variant file in each theme, and one libadwaita sheet per accent [{len(css)} files]")
+    missing_files = [f"{n}/{f}" for n in names for f in ("index.theme", "gtk-3.0/gtk.css", "gtk-3.0/gtk-dark.css", "gtk-4.0/gtk.css",
+                                                           *(f"gtk-4.0/{v}" for v in VARIANTS4)) if not (root / n / f).is_file()]
+    check(not missing_files, f"index.theme, GTK 3's gtk.css and gtk-dark.css, GTK 4's gtk.css, gtk-dark.css, gtk-hc.css and "
+                             f"gtk-hc-dark.css in every theme {missing_files[:3]}")
+    # Each variant file imports the gtk.css of the theme of the same accent that says what the variant asks for (GTK 4.24 falls
+    # back to its own Default stylesheet when the file is missing, the audit's blocking finding of 2026-12-09, section 9); GTK 3's
+    # dark variant keeps the theme's contrast.
+    bad_variant = []
+    for name in names:
+        accent = name.split("-")[1]
+        hc = "-hc" if "-hc" in name else ""
+        wants = [("4", f, f"Grassfield-{accent}{h}{d}") for f, (h, d) in VARIANTS4.items()] + [("3", "gtk-dark.css", f"Grassfield-{accent}{hc}-dark")]
+        for version, filename, target in wants:
+            text = (root / name / f"gtk-{version}.0" / filename).read_text()
+            imports = re.findall(r'@import url\("([^"]+)"\)', text)
+            resolved = (root / name / f"gtk-{version}.0" / imports[0]).resolve() if len(imports) == 1 else None
+            if imports != [f"../../{target}/gtk-{version}.0/gtk.css"] or not resolved or not resolved.is_file():
+                bad_variant.append(f"{name}/gtk-{version}.0/{filename} {imports}")
+    check(not bad_variant, f"every variant file imports the gtk.css of the same accent's theme it asks for, and that file exists {bad_variant[:3]}")
     bad_import, copied, functions = [], [], []
     for name in names:
         for version, path in (("3", "gtk-3.0/gtk.css"), ("4", "gtk-4.0/gtk.css")):
@@ -70,7 +109,7 @@ with tempfile.TemporaryDirectory() as out:
             want = (gen.GTK3_IMPORT if version == "3" else gen.GTK4_IMPORT)[name.endswith("-dark"), "-hc" in name]
             if imports != [want] or not want.startswith("resource:///org/gtk/libgtk/theme/"):
                 bad_import.append(f"{name} gtk{version}")
-            if "#3584e4" in text.lower() or len(text) > 12000:
+            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 20000:
                 copied.append(f"{name} gtk{version}")
             if re.search(r"\b(shade|mix|lighter|darker|alpha|color-mix|hsl|hwb)\(|\bfrom\s+#", text):
                 functions.append(f"{name} gtk{version}")
@@ -152,7 +191,9 @@ with tempfile.TemporaryDirectory() as out:
         p = gen.palette(tokens, name.split("-")[1], dark)
         for path, version in (("gtk-3.0/gtk.css", 3), ("gtk-4.0/gtk.css", 4)):
             text = (pathlib.Path(out) / name / path).read_text()
-            upper = text.upper()
+            # The symbols' colours: GTK 3's in the theme's files, GTK 4's in its data: URLs.
+            drawn = urllib.parse.unquote(text) + "".join(f.read_text() for f in (pathlib.Path(out) / name / "gtk-3.0").rglob("*.svg"))
+            upper = drawn.upper()
             want = [gen.value(w["closeColor"]).upper(), gen.value(w["capsuleCloseGlyph"]).upper(), p["capsuleAccent"].upper(),
                     p["capsuleAccentInk"].upper()]
             if not all(c in upper for c in want):
@@ -161,18 +202,24 @@ with tempfile.TemporaryDirectory() as out:
                 if old in upper:
                     lights.append(f"{name} gtk{version} {old}")
             block = text[text.index("/* Capsule"):text.index("@define-color theme_selected_bg_color")]
+            glyph = gen.value(w["capsuleGlyphSize"])
             needs = [f"border-radius: {gen.value(w['capsuleRadius'])}px", f"min-width: {gen.value(w['capsuleButtonSize'])}px",
-                     f"-gtk-icon-size: {gen.value(w['capsuleGlyphSize'])}px", p["capsuleInkInactive"]]
+                     f"background-size: {glyph}px {glyph}px", "opacity: 0;", "-gtk-scaled(url(",
+                     f"min-height: {gen.value(w['capsuleHeight']) - 2 * gen.value(w['capsulePadding'])}px; "
+                     f"padding: {gen.value(w['capsulePadding'])}px", p["capsuleClosePressed"], p["capsuleAccentPressed"]]
             if version == 3:
                 needs += ["headerbar button.titlebutton.close", ".default-decoration.titlebar button.titlebutton.minimize",
-                          "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover image", "headerbar box.left"]
+                          "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover:active", "headerbar box.left",
+                          'url("assets/close-hover.svg")', 'url("assets/maximize-backdrop@2.svg")',
+                          f"margin-left: {gen.value(w['capsuleGap']) - gen.GTK3_BUTTON_SPACING}px"]
                 # GTK 3 never sets :hover on the box that holds the buttons (measured in nested, Evince): no state may wait for it.
                 if "box:hover" in text or "box.left:hover" in text:
                     shape.append(f"{name} gtk3 hangs a state on the box's hover")
             else:
                 needs += ["windowcontrols > button.image-button.close", "windowcontrols > button.image-button.minimize > image",
-                          "windowcontrols > button.image-button.maximize:backdrop > image", "windowcontrols:hover {",
-                          p["capsuleHoverFill"]]
+                          "headerbar windowcontrols > button.image-button.maximize:backdrop", "windowcontrols:hover {",
+                          f"-gtk-icon-size: {glyph}px", 'url("data:image/svg+xml,', p["capsuleHoverFill"],
+                          "headerbar windowcontrols.end {"]
             if not all(n in text for n in needs):
                 shape.append(f"{name} gtk{version}: " + ", ".join(n for n in needs if n not in text)[:120])
             # Specificity: each rule outranks GTK's own that reaches the same node (read from GTK 3.24.52 Adwaita and GTK 4.24.1
@@ -207,5 +254,148 @@ for dark in (False, True):
         if ratio < 7.0:
             low_text.append(f"{'dark' if dark else 'light'} {ground} {ratio:.2f}")
 check(not low_text, f"the text holds 7:1 on every warm ground {low_text}")
+
+# The capsule's symbols (R-4.1.3, R-4.1.7; docs/design-system.md section 12.3): the shared geometry of WindowGlyph.qml and the
+# plugin's glyphMask, from window.capsuleGlyph*: in the box the cross spans capsuleCloseSpan, the bar capsuleMinimizeSpan, the
+# square's centre line capsuleZoomSpan (on the device grid of each scale) with a capsuleZoomRadius corner, one stroke; the colour
+# of each state (ink, the ink at capsuleInactiveGlyphOpacity in the backdrop, white on Terre, the accent's text colour on the
+# accent).
+w = tokens["window"]
+box, stroke = gen.value(w["capsuleGlyphSize"]), gen.value(w["capsuleGlyphStroke"])
+bad_symbol = []
+p = gen.palette(tokens, "blue", True)
+for kind in gen.SYMBOLS:
+    for state in gen.STATES:
+        colour, alpha = gen.symbol_colour(p, kind, state)
+        for scale in (1, 2):
+            svg = ET.fromstring(gen.symbol_svg(tokens, kind, colour, alpha, scale))
+            g = svg[0]
+            if svg.get("viewBox") != f"0 0 {gen.num(box)} {gen.num(box)}" or svg.get("width") != gen.num(box * scale):
+                bad_symbol.append(f"{kind} {state} @{scale} box")
+            if g.get("stroke") != colour or float(g.get("stroke-width")) != stroke or float(g.get("stroke-opacity", 1)) != alpha:
+                bad_symbol.append(f"{kind} {state} @{scale} stroke {g.attrib}")
+            shape = g[0]
+            numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", shape.get("d", ""))]
+            if kind == "close":
+                span = numbers[2] - numbers[0]
+                if abs(span - gen.value(w["capsuleCloseSpan"])) > 1e-6 or abs(numbers[0] + numbers[2] - box) > 1e-6:
+                    bad_symbol.append(f"close @{scale} span {span}")
+            elif kind == "minimize":
+                y = numbers[1]
+                if abs(numbers[2] - numbers[0] - gen.value(w["capsuleMinimizeSpan"])) > 1e-6 or (y * scale) % 1 != 0.5:
+                    bad_symbol.append(f"minimize @{scale} {numbers}")
+            else:
+                low, side = float(shape.get("x")), float(shape.get("width"))
+                if abs(low + side + low - box) > 1e-6 or abs(side - gen.value(w["capsuleZoomSpan"])) > 1 or (low * scale) % 1 != 0.5 \
+                        or float(shape.get("rx")) != gen.value(w["capsuleZoomRadius"]):
+                    bad_symbol.append(f"zoom @{scale} x {low} side {side}")
+check(not bad_symbol, f"the capsule's symbols are the shared geometry of window.capsuleGlyph*, in each state's colour, on the device "
+                      f"grid of 1x and 2x {bad_symbol[:3]}")
+inactive = gen.symbol_colour(p, "close", "backdrop")
+check(gen.symbol_colour(p, "close", "hover")[0] == gen.value(w["capsuleCloseGlyph"]) and
+      gen.symbol_colour(p, "minimize", "hover")[0] == p["capsuleAccentInk"] and
+      inactive == (p["capsuleInk"], gen.value(w["capsuleInactiveGlyphOpacity"])),
+      f"the symbols are white on Terre, the accent's text colour on the accent, the ink at {inactive[1]} in the backdrop")
+
+# Each stylesheet holds only what its GTK version reads (GTK 3.24.52 printed 70 parse errors in every GTK 3 and Qt process for
+# border-spacing and -gtk-icon-size); GTK 3 reads no data: URL (measured: the image is dropped without a word), so its symbols
+# are files of the theme, every one present.
+GTK4_ONLY = ("border-spacing", "-gtk-icon-size", "-gtk-icon-filter", "-gtk-icon-weight")
+GTK3_ONLY = ("-gtk-outline-radius", "-gtk-icon-effect", "-GtkWidget-", "-gtk-icon-theme")
+wrong_props = []
+with tempfile.TemporaryDirectory() as out:
+    gen.main(["gen-gtk-themes.py", out])
+    root = pathlib.Path(out)
+    for name in names:
+        g3 = (root / name / "gtk-3.0" / "gtk.css").read_text()
+        g4 = (root / name / "gtk-4.0" / "gtk.css").read_text()
+        wrong_props += [f"{name} gtk3 {x}" for x in GTK4_ONLY if x in g3] + [f"{name} gtk4 {x}" for x in GTK3_ONLY if x in g4]
+        wrong_props += [f"{name} gtk4 compound :not()" for _ in re.findall(r":not\([^)]*[.:#][^)]*[.:#][^)]*\)", g4)]
+        if "data:" in g3:
+            wrong_props.append(f"{name} gtk3 data: URL")
+        for rel in re.findall(r'url\("(assets/[^"]+)"\)', g3):
+            if not (root / name / "gtk-3.0" / rel).is_file():
+                wrong_props.append(f"{name} gtk3 missing {rel}")
+    check(not wrong_props, f"GTK 3 stylesheets hold no GTK 4 property and no data: URL, GTK 4 ones no GTK 3 property and no compound "
+                           f":not(), every symbol file is there {wrong_props[:3]}")
+    # The focus ring (R-8.3): control.focusOutline wide, control.focusGap off the shape, in both versions, every theme.
+    wide, gap = gen.value(tokens["control"]["focusOutline"]), gen.value(tokens["control"]["focusGap"])
+    ring = [f"{n} gtk{v}" for n in names for v in (3, 4)
+            if f"outline-width: {wide}px; outline-offset: {gap}px" not in (root / n / f"gtk-{v}.0" / "gtk.css").read_text()]
+    check(not ring and wide == 3 and gap == 2, f"the focus ring is {wide} px wide, {gap} px off the shape, in every stylesheet {ring[:3]}")
+    # Never "as macOS does" (CLAUDE.md section 2): no generated file names macOS, nor does the generator.
+    said = [str(f.relative_to(root)) for f in root.rglob("*") if f.is_file() and "macos" in f.read_text().lower()]
+    said += ["ui/tools/gen-gtk-themes.py"] if "macos" in (ROOT / "ui" / "tools" / "gen-gtk-themes.py").read_text().lower() else []
+    check(not said, f"no generated file and not the generator names macOS {said[:3]}")
+    # The widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8), not in -hc: fields, the control, menu and
+    # highlight radii, the menu row's highlight in the accent and its text colour.
+    radius = tokens["radius"]
+    widgets = []
+    for name in names:
+        if "-hc" in name:
+            continue
+        p = gen.palette(tokens, name.split("-")[1], name.endswith("-dark"))
+        for v in (3, 4):
+            text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
+            needs = [p["fieldBg"], f"border-radius: {gen.value(radius['control'])}px", f"border-radius: {gen.value(radius['menu'])}px",
+                     f"border-radius: {gen.value(radius['highlight'])}px", f"color: {p['highlightText']}; background-color: {p['highlight']}",
+                     p["buttonBg"], p["buttonHover"]]
+            widgets += [f"{name} gtk{v} {n}" for n in needs if n not in text]
+    check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme but -hc {widgets[:3]}")
+    light_field = gen.palette(tokens, "multicolor", False)["fieldBg"]
+    check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
+
+    # The libadwaita sheet (owner decision Q-26): one per accent, in the accent's light theme, never naming GTK_THEME; libadwaita's
+    # named colours for both appearances (the dark ones under prefers-color-scheme: dark), the accent of each appearance with its
+    # text colour at 4.5:1 or more (A2), the accent as text at 4.5:1 or more on the window and view grounds, the radii by role,
+    # the focus ring and the capsule.
+    sheets, low_sheet = [], []
+    for accent in gen.accent_names(tokens):
+        path = root / f"Grassfield-{accent}" / "gtk-4.0" / "libadwaita.css"
+        if not path.is_file():
+            sheets.append(f"{accent}: missing")
+            continue
+        text = path.read_text()
+        light, dark = gen.palette(tokens, accent, False), gen.palette(tokens, accent, True)
+        head, _, tail = text.partition("@media (prefers-color-scheme: dark) {")
+        darkblock = tail.split("}", 1)[0]
+        for where, p in ((head, light), (darkblock, dark)):
+            for key, want in (("accent_bg_color", p["accent"]), ("accent_fg_color", p["accentText"]),
+                              ("window_bg_color", p["groundWindow"]), ("view_bg_color", p["groundView"]),
+                              ("headerbar_bg_color", p["groundTitlebar"]), ("card_bg_color", p["groundView"])):
+                if f"@define-color {key} {want};" not in where:
+                    sheets.append(f"{accent} {'dark' if p['dark'] else 'light'} {key}")
+            on = gen.contrast(p["accent"], p["accentText"])
+            text_on = min(gen.contrast(p["accentInk"], p["groundWindow"]), gen.contrast(p["accentInk"], p["groundView"]))
+            if on < 4.5 or text_on < 4.5:
+                low_sheet.append(f"{accent} {'dark' if p['dark'] else 'light'} on accent {on:.2f}, accent text {text_on:.2f}")
+        needs = [f"--window-radius: {gen.value(radius['sheet'])}px", f"border-radius: {gen.value(radius['group'])}px",
+                 f"border-radius: {gen.value(radius['popover'])}px", f"border-radius: {gen.value(radius['control'])}px",
+                 f"outline-width: {wide}px; outline-offset: {gap}px", "windowcontrols > button.close:hover", 'url("data:image/svg+xml,',
+                 "@media (prefers-contrast: more)"]
+        sheets += [f"{accent} {n}" for n in needs if n not in text]
+        if "GTK_THEME" in text:
+            sheets.append(f"{accent} names GTK_THEME")
+    check(not sheets, f"one libadwaita sheet per accent, both appearances, the radii by role, the focus ring and the capsule {sheets[:3]}")
+    check(not low_sheet, f"the libadwaita sheet's text on the accent and accent text hold 4.5:1 (A2) {low_sheet[:3]}")
+
+# The icon theme's title button symbols (lot G): window-close, -minimize, -maximize and -restore -symbolic in
+# branding/icons/theme/scalable/actions are what gen-gtk-themes.py --icons writes from the capsule's symbol geometry today, filled
+# outlines only (GTK recolours a symbolic icon by its fill; a stroke would keep its colour), in the theme's first layer.
+actions = ROOT / "branding" / "icons" / "theme" / "scalable" / "actions"
+want = gen.window_icons(gen.load())
+stale = [n for n, text in want.items() if not (actions / n).is_file() or (actions / n).read_text() != text]
+extra = sorted(p.name for p in actions.glob("*.svg") if p.name not in want)
+check(sorted(want) == ["window-close-symbolic.svg", "window-maximize-symbolic.svg", "window-minimize-symbolic.svg",
+                       "window-restore-symbolic.svg"] and not stale and not extra,
+      f"the icon theme's window-*-symbolic are the generator's (run ui/tools/gen-gtk-themes.py --icons {actions.relative_to(ROOT)}) "
+      f"[stale {stale}, extra {extra}]")
+stroked = [n for n, text in want.items() if "stroke" in text or "<path" not in text]
+check(not stroked, f"the window symbols are filled outlines, no stroke {stroked}")
+index = (ROOT / "branding" / "icons" / "theme" / "index.theme").read_text()
+composer = (ROOT / "packaging" / "arch" / "icons-compose.py").read_text()
+check("Directories=scalable/apps,scalable/actions," in index and "[scalable/actions]" in index
+      and 'if s in ("apps", "actions"):' in composer,
+      "the window symbols are in the icon theme's first layer (index.theme and the composer)")
 
 sys.exit(1 if failures else 0)

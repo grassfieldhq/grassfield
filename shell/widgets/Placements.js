@@ -2,7 +2,9 @@
 .import "Registry.js" as Registry
 
 // Widget placements (pure logic): the persisted state, grid snapping and collision handling.
-// State: {version: 1, center: [{uid, id, size}], desktop: [{uid, id, size, screen, col, row}]}.
+// State: {version: 1, center: [{uid, id, size}], desktop: [{uid, id, size, screen, display, col, row}]}. `screen` is the
+// connector the entry shows on now; `display` the display's identity (WallpaperConfig.displayKey of DisplayScope.identity,
+// the key the wallpaper and the Dock use), so a widget follows its monitor to another port (audit 10.1; relink below).
 // Every function returns a new state; the input is never modified.
 
 const VERSION = 1;
@@ -11,8 +13,8 @@ function empty() {
     return {version: VERSION, center: [], desktop: []};
 }
 
-// The state of an account that never edited its widgets (no widgets.json, or an empty one): the macOS model, where the
-// Calendar and Clock widgets are in the Notification Center from the first day. Held in memory only until the first
+// The state of an account that never edited its widgets (no widgets.json, or an empty one): the Calendar and Clock widgets
+// are in the Feed from the first day (docs/specs/widgets.md). Held in memory only until the first
 // change, which writes the whole state. A file that exists with a state (even "center": []) is the user's.
 function firstRun() {
     return addCenter(addCenter(empty(), "calendar", "medium"), "clock", "small");
@@ -114,11 +116,48 @@ function parse(text, maxEntries, maxBytes) {
         const e = accept(entry, state.desktop);
         if (e) {
             e.screen = entry.screen;
+            e.display = typeof entry.display === "string" ? entry.display : "";
             e.col = toInt(entry.col, 0);
             e.row = toInt(entry.row, 0);
         }
     }
     return {state: state, ok: true};
+}
+
+// The desktop entries put on the displays connected now. `screens`: [{name, key}] (connector and display identity); `main`: the
+// main display's connector. An entry whose display is connected shows there, under whatever connector it has now; an entry
+// saved before identities were kept (no `display`) stays on its connector when that one is connected; an entry whose display
+// is not connected shows on the main display and keeps its identity, so it goes back when its display returns. An entry
+// without an identity takes that of the display it shows on. Returns the state unchanged (the same object) when nothing moved.
+function relink(state, screens, main) {
+    const byKey = {};
+    const names = [];
+    for (const s of screens) {
+        byKey[s.key] = s.name;
+        names.push(s.name);
+    }
+    const keyOf = name => {
+        const s = screens.find(x => x.name === name);
+        return s ? s.key : "";
+    };
+    const home = names.indexOf(main) >= 0 ? main : (names.length > 0 ? names[0] : "");
+    let changed = false;
+    const desktop = state.desktop.map(e => {
+        const display = e.display || "";
+        let screen = display !== "" && byKey[display] !== undefined ? byKey[display] : (display === "" && names.indexOf(e.screen) >= 0 ? e.screen : home);
+        if (screen === "")
+            screen = e.screen;
+        const key = display !== "" ? display : keyOf(screen);
+        if (screen === e.screen && key === display)
+            return e;
+        changed = true;
+        return Object.assign({}, e, {screen: screen, display: key});
+    });
+    if (!changed)
+        return state;
+    const s = clone(state);
+    s.desktop = desktop;
+    return s;
 }
 
 function serialize(state) {
@@ -243,7 +282,7 @@ function addDesktop(state, id, size, screen, cols, rows) {
     for (let col = 0; col <= cols - c.w; col++) {
         for (let row = 0; row <= rows - c.h; row++) {
             if (isFree(others, size, {col: col, row: row}, cols, rows)) {
-                s.desktop.push({uid: nextUid(s, id), id: id, size: size, screen: screen, col: col, row: row});
+                s.desktop.push({uid: nextUid(s, id), id: id, size: size, screen: screen, display: "", col: col, row: row});
                 return s;
             }
         }

@@ -46,7 +46,7 @@ sRGB, as Qt does. Backdrops:
                  screen's against the same parts (test_login_screen_draws_the_lock_face); the text shadow and the Mist's grain are
                  decoration and not counted.
   scrim          the shadow-colour scrim at lock.dimOpacity (saver.wallpaperDimOpacity) over the wallpaper: the screen saver's dimmed
-                 wallpaper and the login greeter's bands (packaging/sddm/theme/Main.qml, ADR-0042), which keep it
+                 wallpaper, which keeps it
 The role table is cross-checked against the QML (tests/visual/qml_scan.py, a structural scan: palette aliases, colors["textSecondary"],
 opacity on any ancestor, one-line items, Qt.darker/lighter/alpha/tint/rgba, `opacity :`): a new secondary-text, danger-colour, derived
 text-colour (alpha), computed-palette-key (dynamic) or text-opacity use without a role fails. Inside shell/security/ every palette
@@ -315,11 +315,6 @@ def backdrops(tok, role, appearance, t, wallpaper):
         return [tok.color(pal, appearance, "selection")]
     if kind == "rename-field":
         return [over(tok.color("colors", appearance, "fieldFill"), tok.path("desktopIcon.renameFillOpacity"), wallpaper)]
-    if kind == "weather-sky":
-        # The Weather widget's opaque skies (ADR-0045 OC-14, widget.weatherSky*): each gradient's two ends, the same in both
-        # appearances and at every transparency. Every channel grows from top to bottom, so the luminance does too and the
-        # ends are the extremes of the gradient.
-        return [hex_rgb(tok.path("widget.weatherSky%s%s" % (sky, end))) for sky in ("Day", "Night", "Cloudy") for end in ("Top", "Bottom")]
     if kind == "desktop-label":
         return [over(tok.color("darkColors", appearance, "shadow"), tok.path("desktopIcon.labelShadowOpacity"), wallpaper)]
     if kind == "lock-selection":
@@ -684,7 +679,8 @@ class ContrastTokens(unittest.TestCase):
                      "property color selectedTextColor: Appearance.colors.accentText\n",
                      "color: root.placeholderColor",
                      "color: root.fillColor",
-                     "visible: root.focusRing && input.activeFocus"):
+                     "edgeShown: root.focusRing\n",
+                     "ringShown: root.focusRing && input.activeFocus"):
             self.assertIn(line, field)
         # Every text item on the Mist and the disc uses the primary text colour: the date and clock (LockClock), the user's
         # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage).
@@ -772,7 +768,7 @@ class ContrastTokens(unittest.TestCase):
 
     def test_lock_password_selection(self):
         # R12 review #3 residual: a selection in the lock's password field drew white dots on the focus ring colour (white at
-        # lock.focusRingOpacity), 1.7-2.1:1. As on macOS and in every other field of the shell, the selection is now the accent
+        # lock.focusRingOpacity), 1.7-2.1:1. As in every other field of the shell, the selection is now the accent
         # band with accent-text dots: readable (4.5:1) and the band visible against the field (3:1) over every wallpaper colour.
         dots = next(r for r in self.roles if r["id"] == "lock password selection (dots on the accent band)")
         band = next(r for r in self.roles if r["id"] == "lock password selection band against the field")
@@ -797,7 +793,7 @@ class ContrastTokens(unittest.TestCase):
         for r in self.roles:
             self.assertIn(r["kind"], THRESHOLD)
             self.assertIn(r["backdrop"], ("material", "window", "window-pane", "accent", "selection", "rename-field", "desktop-label",
-                                          "weather-sky", "mist", "scrim") + BAR_TONES + LOCK_BACKDROPS)
+                                          "mist", "scrim") + BAR_TONES + LOCK_BACKDROPS)
             for site in r["sites"]:
                 self.assertIn(site["class"], ("secondary", "danger", "alpha", "dynamic", "opacity", "opacity-dynamic", "primary",
                                               "backdrop"))
@@ -889,8 +885,8 @@ class ContrastTokens(unittest.TestCase):
                             if r is not None:
                                 self.assertGreaterEqual(r, need, "%s / %s / %s t=%s wp=%s: %.2f:1" % (accent, role["id"], ap, t, wp, r))
 
-    # Text and glyphs drawn in the accent colour on glass (Appearance.colors.accentGlass, the legibility-adjusted accent that
-    # macOS also draws on vibrancy): every accent holds 4.5:1 on every wallpaper and transparency up to 0.6, in both
+    # Text and glyphs drawn in the accent colour on glass (Appearance.colors.accentGlass, the legibility-adjusted accent for
+    # translucent surfaces): every accent holds 4.5:1 on every wallpaper and transparency up to 0.6, in both
     # appearances. The role carries no exemption (gate A2, audit rc7 R7-A11Y-01).
     def test_accent_text_on_glass_holds_4_5(self):
         role = next(r for r in self.roles if r["id"] == "text and glyphs in the accent colour on material")
@@ -1040,15 +1036,26 @@ class ContrastTokens(unittest.TestCase):
             needs = min(wcag(light, g) for g in grounds) < 4.5
             self.assertEqual(accent in inks, needs, accent)
 
-    # The sidebar tile of a window that is not key is a mid grey under the white glyph, which holds the 3:1 icon floor in both
-    # appearances (macOS keeps the white glyph on its grey tiles; the first version, the lights' #D4D1CC, was 1.52:1).
-    def test_inactive_sidebar_tile_keeps_the_glyph_at_3_to_1(self):
-        glyph = hex_rgb(self.tok.path("settings.sidebarTileGlyph"))
-        for name in ("sidebarTileInactiveLight", "sidebarTileInactiveDark"):
-            grey = hex_rgb(self.tok.path("settings." + name))
-            self.assertGreaterEqual(wcag(glyph, grey), 3.0, "%s: %.2f:1" % (name, wcag(glyph, grey)))
-        # Negative control: the first version's grey, the retired lights' #D4D1CC, is under it.
-        self.assertLess(wcag(glyph, hex_rgb("#D4D1CC")), 3.0)
+    # Settings' sidebar draws its symbols on no tile (UI audit of 2026-12-09, 5.10): the window's secondary ink on the sidebar's
+    # ground, on its hover and on the selection of a window that is not key; the selection's text colour on the accent. A2's
+    # 3:1 for a graphic holds on each, in both appearances (the sidebar of an app window is opaque: SidebarPanel), and the
+    # name beside it (the text colour) holds 4.5:1 on the inactive selection.
+    def test_sidebar_symbols_hold_3_to_1_on_every_ground_they_sit_on(self):
+        for appearance in ("light", "dark"):
+            c = lambda name: hex_rgb(self.tok.path("color.%s.%s" % (appearance, name)))
+            ink, panel, inactive = c("windowTextSecondary"), c("sidebarFill"), c("inactiveSelection")
+            hover = over(c("hover"), self.tok.path("material.hoverOpacity"), panel)
+            for ground, label in ((panel, "sidebar"), (hover, "hover"), (inactive, "inactive selection")):
+                self.assertGreaterEqual(wcag(ink, ground), 3.0, "%s symbol on the %s: %.2f:1" % (appearance, label, wcag(ink, ground)))
+            self.assertGreaterEqual(wcag(c("text"), inactive), 4.5, appearance)
+            # The inactive selection is seen against the sidebar (it was the hover ink at 4.5 %, about 1.05:1).
+            self.assertGreater(wcag(inactive, panel), 1.15, "%s: the inactive selection on the sidebar" % appearance)
+        # The tile tokens of the sidebar are gone with its tiles.
+        for gone in ("sidebarTileInactiveLight", "sidebarTileInactiveDark", "sidebarTileRimOpacityDark", "sidebarTileRadius"):
+            self.assertNotIn(gone, self.tok.data["settings"])
+        # Negative control: the former inactive selection, the hover ink at 4.5 % over the light sidebar, is not seen.
+        former = over(hex_rgb(self.tok.path("color.light.hover")), 0.045, hex_rgb(self.tok.path("color.light.sidebarFill")))
+        self.assertLess(wcag(former, hex_rgb(self.tok.path("color.light.sidebarFill"))), 1.15)
 
     # Gate D1a (cahier des charges § 11, ADR-0068 D-8; was "own colours", validated by the owner on 2026-11-03,
     # docs/legal/visual-review.md E18, E34). The reference list is tests/visual/d1a-reference.json: the 62 macOS colours this
@@ -1081,7 +1088,7 @@ class ContrastTokens(unittest.TestCase):
     def own_colour_tokens(self):
         d = self.tok.data
         out = {}
-        for group in ("tile", "swatch"):
+        for group in ("swatch",):
             for name in d["color"][group]:
                 out["color.%s.%s" % (group, name)] = d["color"][group][name]["value"]
         for name in ("closeColor", "minimizeColor", "zoomColor"):
@@ -1094,12 +1101,12 @@ class ContrastTokens(unittest.TestCase):
 
     # Memos (ADR-0051, docs/specs/memos.md MM4): the memo ink reads at 4.5:1 or more on every paper and every strip, and the
     # strip's boxes (the ink at memos.boxOpacity) at 3:1, a graphic, on every strip. Opaque here; a Translucent memo shows the
-    # desktop through and is the user's choice, as on macOS.
+    # desktop through and is the user's choice.
     def test_memo_ink_reads_on_every_paper_and_strip(self):
         d = self.tok.data["memos"]
         ink = hex_rgb(d["ink"]["value"])
         names = sorted(n[:-len("Paper")] for n in d if n.endswith("Paper"))
-        self.assertEqual(names, sorted(["yellow", "blue", "green", "pink", "purple", "grey"]))
+        self.assertEqual(names, sorted(["gold", "sage", "lichen", "lake", "earth", "light"]))
         for name in names:
             paper, strip = hex_rgb(d[name + "Paper"]["value"]), hex_rgb(d[name + "Strip"]["value"])
             self.assertGreaterEqual(wcag(ink, paper), 4.5, "%s paper: %.2f:1" % (name, wcag(ink, paper)))
@@ -1160,48 +1167,20 @@ class ContrastTokens(unittest.TestCase):
             self.assertLess(min(self.delta_e(hex_rgb(copy), k) for k in known), 1.0, copy)
         self.assertLess(self.delta_e(hex_rgb("#E5484D"), hex_rgb("#E0383E")), 9.0, "a former tint, caught by the list")
 
-    # Settings icon tiles are vivid gradients (ADR-0024 amendment 2026-11-03, colour life): no text sits on a tile, so A2's
-    # darkening does not apply, but the white glyph is a graphic and holds 3:1 on the gradient's lightest point, which is
-    # its top, and on its bottom; the top is the lighter of the two.
-    def test_vivid_tile_gradients_keep_the_glyph_at_3_to_1(self):
-        glyph = hex_rgb(self.tok.path("settings.sidebarTileGlyph"))
-        tiles = self.tok.data["color"]["tile"]
-        names = sorted(n for n in tiles if not n.endswith("Top") and not n.endswith("Dark"))
-        self.assertEqual(names, sorted(["blue", "green", "red", "pink", "purple", "cyan", "orange", "graphite", "black"]))
-        for name in names:
-            top, bottom = hex_rgb(self.tok.path("color.tile.%sTop" % name)), hex_rgb(self.tok.path("color.tile.%s" % name))
-            self.assertGreaterEqual(lum(top), lum(bottom), name)
-            self.assertGreaterEqual(wcag(glyph, top), 3.0, "%s top: %.2f:1" % (name, wcag(glyph, top)))
-            self.assertGreaterEqual(wcag(glyph, bottom), 3.0, "%s bottom: %.2f:1" % (name, wcag(glyph, bottom)))
-            # A real step, not a flat fill (macOS tiles are a soft gradient).
-            self.assertGreater(wcag(top, bottom), 1.1, name)
-        for end in ("blackTopDark", "blackDark"):
-            self.assertGreaterEqual(wcag(glyph, hex_rgb(self.tok.path("color.tile." + end))), 3.0, end)
-        # Negative control: macOS's own light ramp for green (#6CDB81) is under the floor, which is why ours is darker.
-        self.assertLess(wcag(glyph, hex_rgb("#6CDB81")), 3.0)
-        # The accent fills that carry text keep the darkened A2 values: a vivid tile colour never replaces them.
-        self.assertEqual(self.tok.path("color.accentLight.blue"), "#1F5FCC")
-
-    # A tile reads against the sidebar panel it sits on (the reviewer of refinement batch 5: the dark black tile was 1.21:1), in
-    # both appearances, and a tile of a window that is not key never reads stronger than a lit one.
-    def test_tiles_read_against_the_panel_and_inactive_is_never_stronger(self):
-        tiles = self.tok.data["color"]["tile"]
-        names = sorted(n for n in tiles if not n.endswith("Top") and not n.endswith("Dark"))
+    # Settings' panes carry no coloured tiles any more (UI audit of 2026-12-09, 5.10: the system-settings colour assignment): a row's
+    # symbol is monochrome in the window's secondary ink on the group's fill, a graphic at 3:1 (A2) in both appearances, on the
+    # group's fill and on a held row's plate; the tile family and its white glyph are retired.
+    def test_row_symbols_hold_3_to_1_on_the_group_fill(self):
+        self.assertNotIn("tile", self.tok.data["color"])
+        self.assertNotIn("sidebarTileGlyph", self.tok.data["settings"])
         for appearance in ("light", "dark"):
-            panel = hex_rgb(self.tok.path("color.%s.sidebarFill" % appearance))
-            inactive = hex_rgb(self.tok.path("settings.sidebarTileInactive%s" % appearance.capitalize()))
-            weakest = 99.0
-            for name in names:
-                suffix = "Dark" if appearance == "dark" and name + "Dark" in tiles else ""
-                ends = [hex_rgb(self.tok.path("color.tile.%s%s" % (name, suffix))), hex_rgb(self.tok.path("color.tile.%sTop%s" % (name, suffix)))]
-                for end in ends:
-                    c = wcag(end, panel)
-                    weakest = min(weakest, c)
-                    self.assertGreaterEqual(c, 1.5, "%s tile %s on the %s panel: %.2f:1" % (name, "#%02X%02X%02X" % end, appearance, c))
-            self.assertLessEqual(wcag(inactive, panel), weakest + 0.005, "%s: the inactive tile is stronger than the weakest lit end" % appearance)
-            self.assertGreaterEqual(wcag(inactive, panel), 1.5, appearance)
-        # Negative control: the reviewer's finding, the first dark black tile.
-        self.assertLess(wcag(hex_rgb("#2E2D2D"), hex_rgb(self.tok.path("color.dark.sidebarFill"))), 1.5)
+            c = lambda name: hex_rgb(self.tok.path("color.%s.%s" % (appearance, name)))
+            ink, group = c("windowTextSecondary"), c("groupFill")
+            held = over(c("hover"), self.tok.path("control.pressedOpacity"), group)
+            for ground, label in ((group, "group fill"), (held, "held row")):
+                self.assertGreaterEqual(wcag(ink, ground), 3.0, "%s symbol on the %s: %.2f:1" % (appearance, label, wcag(ink, ground)))
+        # The accent fills that carry text keep the darkened A2 values.
+        self.assertEqual(self.tok.path("color.accentLight.blue"), "#1F5FCC")
 
     # The swatch discs are the vivid accent colours, the hue of the accent they pick (within 40 degrees of the A2 fill's).
     def test_vivid_swatches_keep_the_hue_of_their_accent(self):
@@ -1247,7 +1226,7 @@ class ContrastTokens(unittest.TestCase):
             self.assertEqual(len(roles), 2 * (len(self.ACCENTS) - 1))
 
     def test_selection_pair_per_appearance(self):
-        # macOS keeps white text on its accent fill in both appearances (ADR-0024): the light accent's pair in the light
+        # White text on the accent fill in both appearances (ADR-0024): the light accent's pair in the light
         # appearance; in the dark one the color.selectionDark shade (owner decision 2026-10-26: #2E8049 for the Grassfield
         # green, #2F804B since gate D1a's identity floor), never darker than the light accent, white at 4.85:1 or more wherever the light pair has white text.
         roles = self.tok.data["color"]["selectionDark"]
@@ -1481,7 +1460,7 @@ class WindowSurfacePairs(unittest.TestCase):
     def test_dark_settings_groups_stay_visible_against_the_window(self):
         win = self.window("dark")
         group = self.tok.color("colors", "dark", "groupFill")
-        # ADR-0024 lot 1: macOS 27 groups are #313131 on a #292929 window, a step the eye reads as a surface (1.1:1).
+        # ADR-0024 lot 1: a group needs a step the eye reads as a surface against the window (1.1:1).
         self.assertGreaterEqual(wcag(group, win), 1.1, "dark group against the window: %.2f:1" % wcag(group, win))
 
     def test_toolbar_capsules_and_their_selected_pill(self):

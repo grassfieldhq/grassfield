@@ -98,6 +98,91 @@ TestCase {
         globalMenu: false
     }
 
+    // File > Print… (owner decision Q-32, docs/specs/preview.md P14): the File menu's item on Super+P (Qt's Meta+P), live for a
+    // file the backend can print, the print asked for the file shown; a print that cannot reach the sheet says so in an alert.
+    QtObject {
+        id: printBackend
+        property var files: [{name: "a.png", path: "/x/a.png", url: "file:///x/a.png", kind: "image"},
+            {name: "song.mp3", path: "/x/song.mp3", url: "file:///x/song.mp3", kind: "audio"}]
+        property var errors: []
+        property bool glance: false
+        property bool browsing: true
+        property int startIndex: 0
+        property bool dark: false
+        property bool reduceMotion: true
+        property bool increaseContrast: false
+        property real textScale: 1
+        property string accentColor: "multicolor"
+        property string accentHighlight: "pink"
+        property string shortcutStyle: "pc"
+        property string titlebarDoubleClick: "zoom"
+        property bool canMinimize: true
+        property var printed: []
+        signal printFailed(string name)
+        function inspect(i) {
+            return {ok: true, kind: files[i].kind, name: files[i].name, url: files[i].url, width: 1200, height: 800, frames: 1, animated: false, size: "1 MB", type: "PNG image", modified: "today", folder: "/x"};
+        }
+        function canPrint(i) {
+            return files[i].kind === "image";
+        }
+        function printFile(i) {
+            printBackend.printed = printBackend.printed.concat([i]);
+            return true;
+        }
+    }
+
+    Viewer {
+        id: printViewer
+        backend: printBackend
+        globalMenu: false
+    }
+
+    Component {
+        id: viewerMenu
+        GlobalMenu {
+            win: printViewer
+        }
+    }
+
+    function test_printFromTheFileMenu() {
+        tryVerify(() => printViewer.canPrint, 2000, "a picture can be printed");
+        const bar = createTemporaryObject(viewerMenu, testCase);
+        verify(bar !== null);
+        const file = bar.menus[0];
+        let item = null;
+        for (let i = 0; i < file.items.length; i++) {
+            if (file.items[i].text === "Print…")
+                item = file.items[i];
+        }
+        verify(item !== null, "File > Print…");
+        compare(item.shortcut.toString(), "Meta+P", "Super+P");
+        verify(item.enabled);
+        item.triggered();
+        compare(printBackend.printed, [0], "the file shown");
+        printBackend.printFailed("a.png");
+        const alert = findAlert(printViewer.contentItem);
+        verify(alert !== null && alert.shown, "the alert");
+        compare(alert.title, "Can’t print");
+        verify(alert.message.indexOf("a.png") >= 0);
+        alert.accepted();
+        printViewer.current = 1;
+        tryVerify(() => !printViewer.canPrint, 2000, "a sound cannot be printed");
+        verify(!item.enabled);
+        printViewer.printDocument();
+        compare(printBackend.printed, [0], "nothing asked");
+    }
+
+    function findAlert(item) {
+        if (item.confirmText !== undefined && item.showCancel !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; i++) {
+            const found = findAlert(item.children[i]);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     function test_aVideoOpenedInPreviewAutoplays() {
         tryVerify(() => videoViewer.view !== null && videoViewer.view !== undefined);
         verify(videoViewer.view.autoplay, "autoplay reaches the media view");
@@ -177,18 +262,19 @@ TestCase {
         const title = textOf(viewer.contentItem, viewer.title);
         verify(title !== null);
         const subtitle = textOf(viewer.contentItem, viewer.subtitle);
-        compare(title.font.pixelSize, Tokens.typographyBodySize);
+        compare(title.font.pixelSize, Tokens.windowTitleSize, "the one window title style (docs/design-system.md section 12.9)");
+        compare(subtitle.font.pixelSize, Tokens.typographyCalloutSize, "a Callout subtitle");
         const row = Tokens.previewSidebarItemHeight;
         backendItem.textScale = 1.3;
         compare(Tokens.previewSidebarItemHeight, Math.round(row * 1.3), "a PDF's file-name row grows with the text");
         compare(Appearance.textScale, 1.3);
-        compare(title.font.pixelSize, Math.round(13 * 1.3), "the title follows Text size");
+        compare(title.font.pixelSize, Math.round(15 * 1.3), "the title follows Text size");
         backendItem.increaseContrast = true;
         verify(Appearance.increaseContrast);
         verify(Qt.colorEqual(subtitle.color, Appearance.colors.text), "secondary text in the text colour under Increase Contrast");
         backendItem.increaseContrast = false;
         backendItem.textScale = 1;
-        compare(title.font.pixelSize, Tokens.typographyBodySize);
+        compare(title.font.pixelSize, Tokens.windowTitleSize);
     }
 
     function test_textSelectionUsesTheHighlightColour() {
@@ -302,7 +388,7 @@ TestCase {
         compare(mainBar.width, viewer.contentItem.width);
     }
 
-    // The page plate (macOS Preview, gs-092-232 at 1.0585 px/pt): a 164-pt plate in the 196-pt panel (16 pt from its edges), the page
+    // The page plate (gs-092-232 at 1.0585 px/pt): a 164-pt plate in the 196-pt panel (16 pt from its edges), the page
     // 152 wide with 6 pt around it, the number in an 18-pt strip.
     function test_thePagePlateTokens() {
         const panel = Tokens.previewSidebarWidth - Tokens.windowSidebarPanelInset;
@@ -310,7 +396,7 @@ TestCase {
         compare(plate, 164);
         compare(Tokens.previewThumbnailWidth, plate - 2 * Tokens.previewPlatePad, "the page fills the plate less its padding");
         compare(Tokens.previewPlateCaption, 19);
-        compare(Tokens.previewPlateRadius, 9);
+        compare(Tokens.previewPlateRadius, Tokens.radiusHighlight, "the row role: a selected page");
     }
 
     // The toolbar's items never overlap at the minimum width, with the sidebar open or not, for both tool sets (a folder of images
@@ -462,8 +548,11 @@ TestCase {
         verify(groups.length >= 3, "the toolbar's groups: " + groups.length);
         for (const g of groups) {
             const button = findIn(g, it => it !== g && it.buttonSize !== undefined && it.visible);
-            if (button)
-                compare(button.buttonSize, Tokens.toolbarGroupButton, "a group button is 34");
+            if (button) {
+                compare(button.buttonSize, Tokens.toolbarGroupButton, "a group button is as tall as its group");
+                compare(button.width, Tokens.toolbarGroupButtonWidth);
+                compare(button.plateInset, Tokens.toolbarButtonInset, "its plate nested in the group");
+            }
         }
     }
 

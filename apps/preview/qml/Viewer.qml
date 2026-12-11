@@ -35,7 +35,7 @@ Window {
     readonly property bool isPdf: content.info.kind === "pdf" && content.info.ok === true
     readonly property bool hasSidebar: viewerWin.fileCount > 1 || viewerWin.isPdf
     // What the toolbar needs beside the sidebar: its inset, the toggle, the tools and their margins. A window narrower than the
-    // sidebar plus this collapses the sidebar by itself (as macOS) and shows it again when it widens, if it was open; the
+    // sidebar plus this collapses the sidebar by itself and shows it again when it widens, if it was open; the
     // toolbar's items never overlap.
     // The open search counts with its least width (preview.searchMinWidth), not its full one: opening it keeps the thumbnails
     // wherever that fits, and the field takes what room is left up to its own width (UI audit 2026-11-05, LOW).
@@ -45,12 +45,12 @@ Window {
         for (const c of tools.children) {
             if (!c.visible)
                 continue;
-            w += c === searchBox ? Tokens.toolbarCapsule : c.width;
+            w += c === searchBox ? Tokens.toolbarGroupButtonWidth : c.width;
             n++;
         }
         return w + Math.max(0, n - 1) * tools.spacing;
     }
-    readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarCapsule : 0
+    readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarGroupButtonWidth : 0
     readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.spacingMd : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.spacingMd
     // The capsule on the right (cahier des charges R-4.1.5) takes its room at the right end (toolbar.contentEnd).
     readonly property real toolbarNeed: toolbar.contentEnd + viewerWin.toolbarRest
@@ -73,6 +73,14 @@ Window {
     function toggleSidebar(): void {
         if (viewerWin.canToggleSidebar)
             viewerWin.sidebarOpen = !viewerWin.sidebarOpen;
+    }
+    // File > Print… (owner decision Q-32, docs/specs/preview.md P14): a picture, a PDF or a text shown (not a sound, a video or a
+    // file it cannot show); the backend makes it a PDF and the session's Print portal opens Grassfield's print sheet on it.
+    readonly property bool canPrint: content.info.ok === true && viewerWin.fileCount > 0 && !viewerWin.slideshow
+                                     && (typeof viewerWin.backend.canPrint !== "function" || viewerWin.backend.canPrint(viewerWin.current))
+    function printDocument(): void {
+        if (viewerWin.canPrint)
+            viewerWin.backend.printFile(viewerWin.current);
     }
     readonly property int pages: viewerWin.view ? viewerWin.view.pageCount : 1
     readonly property bool onImage: content.info.kind === "image" && content.info.ok === true
@@ -172,6 +180,24 @@ Window {
     Shortcut {
         sequence: "Ctrl+Q"
         onActivated: Qt.quit()
+    }
+    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    Shortcut {
+        sequence: "Meta+P"
+        enabled: viewerWin.canPrint
+        onActivated: viewerWin.printDocument()
+        onActivatedAmbiguously: viewerWin.printDocument()
+    }
+
+    // A print that could not reach the print sheet (the backend's printFailed; the reason is in the journal).
+    Connections {
+        target: viewerWin.backend
+        ignoreUnknownSignals: true
+        function onPrintFailed(name: string): void {
+            printAlert.message = qsTr("“%1” couldn’t be sent to the print sheet. Try again in a moment.").arg(DisplayName.text(name));
+            printAlert.focusBack = content;
+            printAlert.open();
+        }
     }
     Shortcut {
         sequence: "Ctrl+F"
@@ -289,7 +315,7 @@ Window {
 
     // The unified toolbar of grassfield-ui (ADR-0015): the lights, then the sidebar toggle, the two-line title block and the
     // tools; its layer for a layout of its own holds them.
-    // The lights of a shown sidebar sit in the corner of its panel (as Files and Settings; macOS 26): this toolbar over the
+    // The lights of a shown sidebar sit in the corner of its panel (as Files and Settings): this toolbar over the
     // sidebar holds them alone, the one over the view starts to its right.
     UnifiedToolbar {
         id: sidebarToolbar
@@ -332,7 +358,7 @@ Window {
                 tooltip: viewerWin.canToggleSidebar ? qsTr("Thumbnails") : qsTr("Make the window wider to show the sidebar")
                 checkable: true
                 checked: viewerWin.showSidebar
-                // One white disc, as macOS 27: the group's own capsule is the disc; a checked pill inside it would be a second one.
+                // The sidebar itself shows the state: a checked pill inside the single-button group would be a second capsule.
                 checkedColor: "transparent"
                 onClicked: viewerWin.toggleSidebar()
 
@@ -343,7 +369,8 @@ Window {
             }
         }
 
-        // Title and subtitle ("3 of 12", "Page 2 of 8"): the same place as the macOS toolbar.
+        // Title and subtitle ("3 of 12", "Page 2 of 8"): the toolbar's title place, in the one title style of every app
+        // (design-system §12.9: the window title size at the title weight, a Callout subtitle).
         Column {
             id: titleBlock
             anchors {
@@ -357,28 +384,27 @@ Window {
             }
             visible: width > 0
 
-            Text {
+            ElidedText {
                 width: parent.width
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
                 text: viewerWin.title
-                // Dimmed while the window is not key (macOS 27; ADR-0039 step 17).
+                // Dimmed while the window is not key (ADR-0039 step 17).
                 color: viewerWin.keyLook ? Appearance.colors.text : Appearance.withAlpha(Appearance.colors.text, Appearance.inactiveTextOpacity)
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.windowTitleSize
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
-            Text {
+            ElidedText {
                 width: parent.width
                 visible: text !== ""
-                elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: viewerWin.subtitle
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
+                font.pixelSize: Tokens.typographyCalloutSize
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }
@@ -534,26 +560,23 @@ Window {
                 // under preview.searchMinWidth (the window's minimum counts that much).
                 readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.spacingMd : toolbar.contentStart)
                     - viewerWin.toolsClosedWidth - Tokens.spacingMd - (toolbar.contentEnd - Tokens.windowItemsInset)
-                width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarCapsule + searchBox.spare))) : Tokens.toolbarCapsule
+                width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarGroupButtonWidth + searchBox.spare))) : Tokens.toolbarGroupButtonWidth
                 height: Tokens.toolbarCapsule
 
-                // Closed: the toolbar's rimmed glass capsule, as the groups beside it (ADR-0039 step 16).
-                RimmedCapsule {
-                    anchors.fill: parent
-                    visible: !viewerWin.searchOpen
-                    fillOpacity: Tokens.toolbarCapsuleFillOpacity
-                }
-
-                ToolButton {
+                // Closed: a single-button group, as the groups beside it (docs/design-system.md section 12.9).
+                ToolbarGroup {
                     anchors.centerIn: parent
                     visible: !viewerWin.searchOpen
-                    capsule: true
-                    accessibleName: qsTr("Search in document")
-                    onClicked: viewerWin.openSearch()
 
-                    Glyph {
-                        anchors.centerIn: parent
-                        kind: "search"
+                    ToolButton {
+                        capsule: true
+                        accessibleName: qsTr("Search in document")
+                        onClicked: viewerWin.openSearch()
+
+                        Glyph {
+                            anchors.centerIn: parent
+                            kind: "search"
+                        }
                     }
                 }
 
@@ -643,18 +666,17 @@ Window {
                     Accessible.role: Accessible.StaticText
                     Accessible.name: qsTr("%1: %2").arg(infoRow.modelData[0]).arg(infoRow.modelData[1])
 
-                    Text {
+                    ElidedText {
                         id: infoLabel
                         width: Tokens.previewInfoWidth / 3
                         anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
                         textFormat: Text.PlainText
                         text: infoRow.modelData[0]
                         color: Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
                     }
-                    Text {
+                    ElidedText {
                         anchors {
                             left: infoLabel.right
                             leftMargin: Tokens.spacingSm
@@ -770,8 +792,8 @@ Window {
                     Accessible.name: DisplayName.text(row.modelData.name)
                     Accessible.selected: row.selected
 
-                    // Selection (macOS Preview, as the page thumbnails): the picture and its name on a rounded plate, the accent
-                    // for the current file (compact: the row filled the same way, as a macOS list); a light plate under the
+                    // Selection (as the page thumbnails): the picture and its name on a rounded plate, the accent
+                    // for the current file (compact: the row filled the same way, as a list); a light plate under the
                     // hovered one. The list never takes the keyboard, so no focus ring.
                     Rectangle {
                         anchors {
@@ -814,7 +836,7 @@ Window {
                             color: Tokens.previewPaper
                             clip: true
 
-                            Text {
+                            ElidedText {
                                 id: snippet
                                 anchors {
                                     fill: parent
@@ -827,7 +849,6 @@ Window {
                                 font.family: Tokens.typographyMonoFamily
                                 font.pixelSize: Tokens.previewThumbnailTextSize
                                 wrapMode: Text.NoWrap
-                                elide: Text.ElideRight
                             }
                         }
                         // Other kinds without a picture: a plain tile.
@@ -839,7 +860,7 @@ Window {
                         }
                     }
 
-                    Text {
+                    ElidedText {
                         id: labelText
                         anchors {
                             left: parent.left
@@ -915,5 +936,13 @@ Window {
         // A video or a sound opened in Preview plays at once, as in Quick Look; Play/Pause stays on the bar.
         autoplay: true
         focus: true
+    }
+
+    // Print… that could not start: an alert with OK alone.
+    Sheet {
+        id: printAlert
+        title: qsTr("Can’t print")
+        showCancel: false
+        confirmText: qsTr("OK")
     }
 }

@@ -96,7 +96,7 @@ TEST_F(FolderChooserTest, ThePanelsFilterDimsAndRefuses)
     EXPECT_EQ(m_model.selectedCount(), 0);
     m_model.select(row("a.txt"), Qt::NoModifier);
     EXPECT_EQ(m_model.selectedUrls(), QList<QUrl>{QUrl::fromLocalFile(m_dir.filePath(QStringLiteral("a.txt")))});
-    // A click on a dimmed item does nothing (macOS; integrator nested pass of f9a25ce, NIT: it cleared Choose Application's
+    // A click on a dimmed item does nothing (integrator nested pass of f9a25ce, NIT: it cleared Choose Application's
     // preselected application). A key that lands there selects nothing: no selection out of sight for Return (review of
     // step 5c, MINOR 2).
     m_model.select(row("b.png"), Qt::NoModifier, true);
@@ -292,6 +292,79 @@ TEST(FolderChooserApplications, ChooseApplicationListsTheCandidatesTheGridHides)
 
     QFile::remove(dir + QLatin1Char('/') + hiddenId + QStringLiteral(".desktop"));
     QFile::remove(dir + QLatin1Char('/') + shownId + QStringLiteral(".desktop"));
+}
+
+// Grassfield's Choose Application (UI audit 2026-12-09 10.4, `recommendedFirst`): the location lists only the applications the
+// panel takes until it takes every one ("Show all apps"), then every one, the recommended ones (`listed`) first under the first
+// title and the others under the second; the rows come in groups (`grouped`, `groups`, the list view's sections).
+TEST(FolderChooserApplications, RecommendedFirstThenEveryOne)
+{
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
+    ASSERT_TRUE(QDir().mkpath(dir));
+    // "Aardvark" sorts before "Zebra" by name: grouped, the recommended Zebra comes first all the same.
+    const QString recommendedId = QStringLiteral("org.example.GroupedZebra");
+    const QString otherId = QStringLiteral("org.example.GroupedAardvark");
+    for (const auto &[id, name] : {std::pair{recommendedId, QByteArray("Zebra Grouped")}, std::pair{otherId, QByteArray("Aardvark Grouped")}}) {
+        QFile entry(dir + QLatin1Char('/') + id + QStringLiteral(".desktop"));
+        ASSERT_TRUE(entry.open(QIODevice::WriteOnly));
+        entry.write("[Desktop Entry]\nType=Application\nName=" + name + "\nExec=true\n");
+    }
+    const auto rowOf = [](FolderModel &model, const char *name) {
+        for (int r = 0; r < model.count(); ++r)
+            if (model.nameAt(r) == QLatin1String(name))
+                return r;
+        return -1;
+    };
+    const auto waitFor = [](const std::function<bool()> &done) {
+        QDeadlineTimer deadline(10000);
+        while (!done() && !deadline.hasExpired()) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+            QThread::msleep(5);
+        }
+        return done();
+    };
+    const QStringList titles{QStringLiteral("Recommended"), QStringLiteral("Other apps")};
+    QVariantMap recommended{{QStringLiteral("foldersOnly"), true},
+                            {QStringLiteral("single"), true},
+                            {QStringLiteral("applications"), QStringList{recommendedId}},
+                            {QStringLiteral("listed"), QStringList{recommendedId}},
+                            {QStringLiteral("recommendedFirst"), true},
+                            {QStringLiteral("groupTitles"), titles}};
+    FolderModel panel;
+    panel.setChooser(recommended);
+    panel.setUrl(ApplicationsLogic::locationUrl());
+    ASSERT_TRUE(waitFor([&] { return !panel.loading() && rowOf(panel, "Zebra Grouped") >= 0; }));
+    EXPECT_TRUE(panel.grouped());
+    EXPECT_LT(rowOf(panel, "Aardvark Grouped"), 0) << "not recommended: not listed until every one is shown";
+    EXPECT_EQ(panel.data(panel.index(rowOf(panel, "Zebra Grouped"), 0), FolderModel::GroupRole).toString(), titles.at(0));
+
+    QVariantMap all = recommended;
+    all.insert(QStringLiteral("applications"), QStringList{});
+    all.insert(QStringLiteral("allApplications"), true);
+    panel.setChooser(all);
+    ASSERT_TRUE(waitFor([&] { return rowOf(panel, "Aardvark Grouped") >= 0; })) << "Show all apps lists it";
+    EXPECT_LT(rowOf(panel, "Zebra Grouped"), rowOf(panel, "Aardvark Grouped")) << "the recommended ones first";
+    EXPECT_EQ(panel.data(panel.index(rowOf(panel, "Aardvark Grouped"), 0), FolderModel::GroupRole).toString(), titles.at(1));
+    EXPECT_FALSE(panel.data(panel.index(rowOf(panel, "Aardvark Grouped"), 0), FolderModel::DimmedRole).toBool());
+    const QVariantList groups = panel.groups();
+    ASSERT_EQ(groups.size(), 2);
+    EXPECT_EQ(groups.at(0).toMap().value(QStringLiteral("title")).toString(), titles.at(0));
+    EXPECT_EQ(groups.at(1).toMap().value(QStringLiteral("title")).toString(), titles.at(1));
+
+    panel.setChooser(recommended);
+    EXPECT_TRUE(waitFor([&] { return rowOf(panel, "Aardvark Grouped") < 0; })) << "Show all apps off: the recommended ones again";
+
+    // Without the titles (Files' own panels before the recomposition, a file panel): no groups, the others dimmed, not hidden.
+    QVariantMap plain = recommended;
+    plain.remove(QStringLiteral("recommendedFirst"));
+    plain.remove(QStringLiteral("groupTitles"));
+    panel.setChooser(plain);
+    ASSERT_TRUE(waitFor([&] { return rowOf(panel, "Aardvark Grouped") >= 0; }));
+    EXPECT_FALSE(panel.grouped());
+    EXPECT_TRUE(panel.data(panel.index(rowOf(panel, "Aardvark Grouped"), 0), FolderModel::DimmedRole).toBool());
+
+    QFile::remove(dir + QLatin1Char('/') + recommendedId + QStringLiteral(".desktop"));
+    QFile::remove(dir + QLatin1Char('/') + otherId + QStringLiteral(".desktop"));
 }
 
 // A Choose Application panel's longer list never becomes the location's: Get Info on Applications counts what the location

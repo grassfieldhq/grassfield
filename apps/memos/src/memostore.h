@@ -37,6 +37,8 @@ inline constexpr int kMaxSide = 16384;
 
 // The six paper colours, in Color menu order; the first is the default.
 QStringList colorNames();
+// A colour name saved before owner decision Q-33, as the paper it now is ("" for any other name).
+QString legacyColor(const QString &name);
 bool isColorName(const QString &name);
 QString defaultColor();
 

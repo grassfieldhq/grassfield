@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// A row of pictures to choose from, each with its name under it (macOS 27 Appearance: the Light / Dark / Auto thumbnails,
+// A row of pictures to choose from, each with its name under it (Appearance: the Light / Dark / Auto thumbnails,
 // the icon styles). The chosen one has an accent ring around its picture and its name in bold and the text colour; the
 // others have their name in the secondary colour. One focus stop like a segmented control: Left/Right (and Up/Down) move
 // the choice; the keyboard focus is a ring in the focus colour outside the selection ring. The component's box is the
@@ -20,14 +20,13 @@ FocusScope {
     property real pictureRadius: 0
     // From one picture's left edge to the next one's.
     property real pitch: 0
-    property real ringGap: 0
     // The name's baseline below the picture.
     property real captionBaseline: 0
     property Component picture: null
 
     signal picked(string id)
 
-    readonly property real ringPad: Tokens.settingsChoiceRingWidth + root.ringGap
+    readonly property real ringPad: Tokens.settingsChoiceRingWidth + Tokens.settingsAccentRingGap
     readonly property int currentIndex: {
         for (let i = 0; i < root.model.length; i++) {
             if (root.model[i].id === root.value)
@@ -144,30 +143,22 @@ FocusScope {
             Accessible.checked: cell.selected
             Accessible.onPressAction: root.picked(cell.modelData.id)
 
-            // The keyboard focus: outside the selection ring, set off from it, in the focus colour.
-            Rectangle {
-                x: -(root.ringPad + Tokens.iconModePreviewFocusGap + Tokens.controlFocusOutline)
-                y: x
-                width: root.pictureWidth - 2 * x
-                height: root.pictureHeight - 2 * x
-                radius: root.pictureRadius - x
-                color: "transparent"
-                border.width: Tokens.controlFocusOutline
-                border.color: Appearance.focusRingColor
-                visible: cell.selected && root.activeFocus
-            }
+            // The selection ring (the shared one, a little outside the picture, on the window's paper) and, outside it, the
+            // keyboard's focus ring, set off from it.
+            Item {
+                width: root.pictureWidth
+                height: root.pictureHeight
 
-            // The selection ring, in the accent, a little outside the picture.
-            Rectangle {
-                x: -root.ringPad
-                y: x
-                width: root.pictureWidth - 2 * x
-                height: root.pictureHeight - 2 * x
-                radius: root.pictureRadius - x
-                color: "transparent"
-                border.width: Tokens.settingsChoiceRingWidth
-                border.color: Appearance.colors.accent
-                visible: cell.selected
+                SelectionRing {
+                    visible: cell.selected
+                    shapeRadius: root.pictureRadius
+                    surface: Appearance.windowFill
+
+                    FocusRing {
+                        visible: root.activeFocus
+                        shapeRadius: parent.radius
+                    }
+                }
             }
 
             Loader {

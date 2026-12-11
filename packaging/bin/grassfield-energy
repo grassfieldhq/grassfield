@@ -19,7 +19,7 @@ every command is a dry run, unless the test seams replace both /proc and the cgr
 
 The ladder (Luma's idea, reimplemented), on battery only: an app occluded for 10 s gets CPUWeight 40 and IOWeight 60 (and a
 cpu.uclamp.max hint of 60 % when the file is writable), hidden for 30 s 20 and 30 (uclamp 40 %). On the power adapter nothing
-is limited and everything held is lifted (macOS: the saving is for the battery; a computer without one never limits). Weights
+is limited and everything held is lifted (the saving is for the battery; a computer without one never limits). Weights
 only order the queue when something competes. The focused and visible apps are never touched.
 When unsure, nothing is limited: an app whose process or scope cannot be read, a scope outside the person's
 app-graphical.slice, a scope holding a session process, an app playing or recording, holding an alarm, working (more than

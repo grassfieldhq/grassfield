@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Power.js" as Power
 
-// Energy, in place of Battery on a computer without a battery (macOS 27): Energy Mode and Prevent automatic sleeping when the
+// Energy, in place of Battery on a computer without a battery: Energy Mode and Prevent automatic sleeping when the
 // display is off. Energy Mode is power-profiles-daemon's profile for the power adapter, through Omarchy's own command as
 // Battery's Low Power Mode (omarchy-powerprofiles-set ac <profile>: applied at once and remembered; read back from Omarchy's
 // state file), only the modes the daemon offers. The switch is energy.preventSleep in grassfield.json, which the shell's idle
@@ -69,7 +69,7 @@ SettingsPage {
 
     SettingsGroup {
         footnote: root.profiles !== null && root.modes.length === 0
-            ? qsTr("Energy modes are not available: power-profiles-daemon is not running.")
+            ? qsTr("Energy modes are not available: the power profiles service is not running.")
             : qsTr("The display turns off and the session locks as set in Lock Screen, whether or not the computer sleeps.")
 
         SettingsRow {

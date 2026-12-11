@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
 # Grassfield's screenshots and screen recordings (ADR-0035 D-10, step 8; ADR-0045 OC-1). Bound by
 # config/hypr/grassfield/system.lua (real session only): `grassfield-capture screen` (Shift-Cmd-3: every display, one picture
-# each, as macOS saves them) and `grassfield-capture selection` (Shift-Cmd-4 and Print: a crosshair over the live screen; a drag
+# each) and `grassfield-capture selection` (Shift-Cmd-4 and Print: a crosshair over the live screen; a drag
 # picks an area, a click without a drag picks the window under the pointer, else the display, Esc cancels; a second press while
 # the crosshair shows cancels it, as Omarchy's capture did). grim takes the picture, slurp draws the crosshair in Grassfield's
-# colours (capture.* in ui/tokens/tokens.json, mirrored below; tests/shell/capture.sh holds them equal). Each file is named as
-# on macOS ("Screenshot 2026-10-31 at 14.05.12.png", the next display's " (2)", translated) where Save to says (below; by default
+# colours (capture.* in ui/tokens/tokens.json, mirrored below; tests/shell/capture.sh holds them equal). Each file is named with
+# its date and time ("Screenshot 2026-10-31 at 14.05.12.png", the next display's " (2)", translated) where Save to says (below; by default
 # the Screenshots folder in the Pictures folder, never the Desktop unless chosen: owner 2026-11-07); the focused
 # display's picture (or the selection) is copied to the clipboard, and a Grassfield notice shows it with "Open in Viewer"
 # (the Viewer, org.grassfield.Preview; cahier R-4.8.5), which opens every picture of that capture. Nothing names an Omarchy
@@ -14,13 +14,13 @@
 # The capture toolbar (Shift-Cmd-5, shell/capture) runs the same modes with its options, and a window mode:
 #   grassfield-capture screen|window|selection [--save screenshots|desktop|documents|clipboard|preview] [--timer 0|3|5|10]
 #                      [--pointer] [--output NAME (screen)] [--geometry "X,Y WxH" (window, selection)]
-# The toolbar chooses on its own surface (macOS 27): the frame of Capture Selected Portion and the window clicked in Capture
+# The toolbar chooses on its own surface: the frame of Capture Selected Portion and the window clicked in Capture
 # Selected Window come as --geometry (whole numbers, a positive size, wholly on one enabled display, or the usage, exit 2), the
 # display clicked in Capture Entire Screen as --output (that display only; without it every display). Without --geometry the
 # helper's crosshair chooses (the keys, and the toolbar's fallback): `window` is the crosshair restricted to the windows (slurp
 # -r), a click picks the window drawn on top there. --save: the Screenshots folder in the Pictures folder (xdg-user-dir
 # PICTURES; the folder named in the session's language, made on first use, an existing English "Screenshots" kept), the Desktop,
-# the Documents folder (copied too), the clipboard only (no file, no notice, as macOS), or Preview (the picture is kept in the
+# the Documents folder (copied too), the clipboard only (no file, no notice), or Preview (the picture is kept in the
 # Screenshots folder, since Preview cannot save a document, and opened in Preview at once, no notice). Without --save (the keys)
 # the toolbar's choice applies: capture.location of grassfield.json, as the shell reads it (stored_location). --timer: a
 # countdown after the choice and before the picture; --pointer: grim draws the pointer (-c).
@@ -28,7 +28,7 @@
 #                             [--mic] [--output NAME (screen)] [--geometry "X,Y WxH" (selection)]
 # records with gpu-screen-recorder (an Omarchy base package) and Omarchy's backend arguments (omarchy-capture-screenrecording:
 # `-w <display> -s <size>` for a whole display, `-w WxH+X+Y` in logical coordinates for an area, `-k auto -f 60 -fm cfr
-# -fallback-cpu-encoding yes`, the microphone as `-a default_input -ac aac`; never the desktop's sound, as macOS). `screen`
+# -fallback-cpu-encoding yes`, the microphone as `-a default_input -ac aac`; never the desktop's sound). `screen`
 # records the display clicked or the toolbar's (--output), else the focused one; `selection` the toolbar's frame (--geometry)
 # or the crosshair's choice (a whole display is recorded as that display). The movie is written to a hidden file of this
 # helper's in the destination (the default: the Videos folder, xdg-user-dir VIDEOS) and then takes its name, "Screen Recording
@@ -77,8 +77,10 @@
 # starts; a recording writes its state ("starting") at once, so that the shell stops one that becomes active under the lock,
 # and the recording helper reads the marker every LOCK_POLL_SECONDS and ends the recording when the session locks, even
 # without a shell.
-# Once a picture is taken (saved, or copied alone), the shutter sound plays when Settings > Sound > "Play user
-# interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through the effects output).
+# Once a picture is taken (saved, or copied alone), the capture sound (a small bell, the family's tonal voice: ADR-0047 A-1)
+# plays when Settings > Sound > "Play user interface sound effects" is on (ADR-0047 B-5: pw-play, at the alert volume, through
+# the effects output), never in a development session (ADR-0019: the nested session runs on the owner's machine). Its notice
+# asks for no notification sound (the hint suppress-sound): the capture sound already answered.
 import contextlib
 import ctypes
 import datetime
@@ -223,10 +225,10 @@ CATALOG = {
 }
 
 
-# The shutter (branding/sounds, installed by grassfield-desktop) and the settings it follows (ADR-0047 B-3), read with the
+# The capture sound (branding/sounds, installed by grassfield-desktop) and the settings it follows (ADR-0047 B-3), read with the
 # settings contract's rules (ADR-0020: a number is clamped, any other invalid value is the default; the file is opened only
 # when it is a regular file of at most 1 MiB, never waited on). ui/Grassfield/Ui/SoundEffects.js is the shell's twin.
-SHUTTER = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
+CAPTURE_SOUND = "/usr/share/sounds/grassfield/stereo/screen-capture.wav"
 SOUND_DEFAULTS = {"uiEffects": True, "alertVolume": 0.75, "effectsOutput": ""}
 NODE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}")
 
@@ -327,17 +329,25 @@ def sound_settings():
     return out
 
 
-def shutter():
+def dev_session():
+    # The run-mode rule (ADR-0019, shell/lib/RunMode.js): GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1".
+    return os.environ.get("GRASSFIELD_DEV") == "1" and os.environ.get("GRASSFIELD_SESSION") != "1"
+
+
+def capture_sound():
     s = sound_settings()
     player = shutil.which("pw-play")
     if not s["uiEffects"] or s["alertVolume"] <= 0 or player is None:
+        return
+    # A development session runs on the owner's machine: nothing plays there (shell/services/Sounds.qml does the same).
+    if dev_session():
         return
     # The level on the volume keys' cubic scale; a target that is not connected falls back to the default output (WirePlumber).
     argv = [player, "--media-role", "Notification", "--volume", "%.3f" % s["alertVolume"] ** 3]
     if s["effectsOutput"]:
         argv += ["--target", s["effectsOutput"]]
     try:
-        subprocess.Popen(argv + ["--", SHUTTER], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # i18n-ignore (a file path)
+        subprocess.Popen(argv + ["--", CAPTURE_SOUND], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # i18n-ignore (a file path)
                          stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError:
         pass
@@ -959,7 +969,7 @@ def countdown(seconds, rect, output, kind, lock):
 
 
 def close_previous():
-    # The last capture's notice goes before this capture (macOS: the thumbnail of the last screenshot is put away), so its
+    # The last capture's notice goes before this capture (the last capture's thumbnail is put away), so its
     # banner is in no picture. Only the notify-send this helper started is told to close: the process is held by a pidfd,
     # then it must still be the one recorded (its start time), this user's, notify-send with `-p`. Returns the time from which
     # the picture may be taken (now when there was nothing to close).
@@ -1001,17 +1011,31 @@ def remember(pid):
         pass
 
 
+def notifications_owned():
+    # Whether a program holds org.freedesktop.Notifications now (docs/specs/security.md SS-05): the shell owns it in a
+    # Grassfield session. Asking for the name with no owner would let D-Bus activation start another notification daemon
+    # (Omarchy's mako) beside the shell, so a notice is posted only while the name has an owner. No answer reads as no owner.
+    r = run(["gdbus", "call", "--session", "--dest", "org.freedesktop.DBus", "--object-path", "/org/freedesktop/DBus",
+             "--method", "org.freedesktop.DBus.NameHasOwner", "org.freedesktop.Notifications"], timeout=5)
+    return r is not None and r.returncode == 0 and r.stdout.strip() == b"(true,)"
+
+
 def notify(paths, title_key=TITLE, body_key=BODY, label_key=OPEN, picture=True):
     # The notice with the picture (a recording's shows Preview's icon); a click or its button opens the capture's files in
     # Preview. It is the shell's ordinary banner (its own time on screen, then the Notification Center); this helper waits for
     # the click at most WAIT_SECONDS, then asks notify-send to close the notice (SIGINT: notify-send closes the one it
-    # showed), since its button would do nothing once this helper has ended. No path: a notice without a button.
-    hints = ["-h", "string:image-path:" + paths[0]] if paths and picture else []
+    # showed), since its button would do nothing once this helper has ended. No path: a notice without a button. It asks for no
+    # notification sound (suppress-sound): the person's own action, already answered by the capture sound.
+    if not notifications_owned():
+        sys.stderr.write("grassfield-capture: no notification service holds org.freedesktop.Notifications; the notice is not posted\n")
+        return
+    hints = (["-h", "string:image-path:" + paths[0]] if paths and picture else []) + ["-h", "boolean:suppress-sound:true"]
     actions = ["-A", "default=" + tr(label_key), "-A", "open=" + tr(label_key)] if paths else []
     argv = (["notify-send", "-a", tr(title_key), "-i", PREVIEW_ICON] + hints + ["-p", "-w"] + actions
             + ["--", tr(title_key), tr(body_key)])
     if not shutil.which("notify-send"):
-        image = "{'image-path': <%s>}" % json.dumps(paths[0]) if paths and picture else "@a{sv} {}"
+        image = ("{'image-path': <%s>, 'suppress-sound': <true>}" % json.dumps(paths[0]) if paths and picture
+                 else "{'suppress-sound': <true>}")
         run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path",
              "/org/freedesktop/Notifications", "--method", "org.freedesktop.Notifications.Notify", tr(title_key), "0",
              PREVIEW_ICON, tr(title_key), tr(body_key), "[]", image, "-1"], timeout=10)
@@ -1137,7 +1161,7 @@ def shot(opts):
         if session_locked():
             return 1
         if save == "clipboard":
-            # The clipboard only (macOS: no file, no thumbnail): the focused display's picture, or the choice.
+            # The clipboard only (no file, no thumbnail): the focused display's picture, or the choice.
             r = run(shots[0] + ["-"], timeout=30)
             if r is None or r.returncode != 0 or not r.stdout:
                 return 1
@@ -1150,8 +1174,8 @@ def shot(opts):
 
 
 def finish_shot(save, folder, paths, data, area, output, monitors, acknowledged):
-    # After the picture: the shutter, the clipboard, Preview or the thumbnail and notice (shared by shot() and freeze_shot()).
-    shutter()
+    # After the picture: the capture sound, the clipboard, Preview or the thumbnail and notice (shared by shot() and freeze_shot()).
+    capture_sound()
     if save == "clipboard":
         copy_png(data)
         return 0

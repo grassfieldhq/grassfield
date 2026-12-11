@@ -275,8 +275,8 @@ TEST(ClientChromeDecoration, AFrameSeenOnlyAfterTheMapIsKeptOnceSustainedAndElse
 
 // The accepted exception of "decided at the first buffer, kept for life" (delta review of 364b812d; ADR-0015 amendment
 // 2026-11-08): a window that declares a frame at its first buffer and then draws nothing, a splash screen with a shadow that
-// becomes a plain window in the same toplevel or a client with a wrong geometry, stays tagged: no plugin bar, as macOS keeps a
-// borderless window borderless. It reverses the 2026-11-07 "when unsure, the plugin's bar stays" for this case only; keyboard
+// becomes a plain window in the same toplevel or a client with a wrong geometry, stays tagged: no plugin bar: a
+// borderless window stays borderless. It reverses the 2026-11-07 "when unsure, the plugin's bar stays" for this case only; keyboard
 // close, the Dock's Quit and Force Quit remain.
 TEST(ClientChromeDecoration, AcceptedExceptionAWindowFramedAtItsFirstBufferThatThenDrawsNothingStaysTagged) {
     using gf::chrome::CFrameEvidence;
@@ -569,7 +569,7 @@ TEST(ClientChromeZoomLight, TheGlyphShowsTheArrowsWhileOptionIsHeld) {
 }
 
 // Reviewer, 2026-10-23: a window in full screen had no titlebar, so the pointer had no way out of it (LeaveFullscreen was
-// unreachable). macOS: the pointer at the top edge reveals the titlebar below the menu bar.
+// unreachable). The pointer at the top edge reveals the titlebar below the menu bar.
 TEST(ClientChromeFullscreenTitlebar, ThePointerAtTheTopEdgeRevealsIt) {
     RevealInput in{.revealable = true, .onMonitor = true, .pointerY = 0.0, .barTop = 30.0, .pressing = false};
     EXPECT_TRUE(nextRevealed(false, in)) << "at the top edge";
@@ -604,7 +604,7 @@ TEST(ClientChromeFullscreenTitlebar, ItStaysWhileThePointerIsOnItAndGoesBelowIt)
 }
 
 // TL33, step 6e (ADR-0036 D74): each half of a Split View reveals its own bar; the pointer moving across within the band
-// hands the bar over to the other half (one menu bar over both, macOS).
+// hands the bar over to the other half (one menu bar over both).
 TEST(ClientChromeSplitTitlebar, EachHalfRevealsItsOwnBar) {
     RevealInput in{.revealable = true, .onMonitor = true, .pointerY = 0.0, .barTop = 30.0, .pressing = false, .inSpan = true, .handOver = false};
     EXPECT_TRUE(nextRevealed(false, in)) << "at the top edge over its half";
@@ -733,7 +733,7 @@ TEST(ClientChromeSplitTitlebar, ARevealedMembersBarStartsItsDragAwayFromTheLight
 }
 
 // ADR-0040 step 1b's review: a window of fixed size drawn with the plugin's titlebar showed a live zoom light and a click
-// zoomed it. Its zoom light is disabled (macOS greys the green button of a window that cannot be resized), unless it is zoomed
+// zoomed it. Its zoom light is disabled (the window cannot be resized), unless it is zoomed
 // or in full screen already (the light brings it back, as the menu's Unzoom and Exit Full Screen); its other lights are not.
 TEST(ClientChromeFixedSize, TheZoomLightOfAWindowOfFixedSizeIsDisabled) {
     using gf::titlebar::Button;

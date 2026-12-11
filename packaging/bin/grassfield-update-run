@@ -9,8 +9,14 @@
 #      see an update running; a held lock is `busy`, and nothing runs;
 #   2. makes the operation id and writes its state, $XDG_RUNTIME_DIR/grassfield/software-update-run.json (0600 in a 0700
 #      folder, by rename: version, op, pid, startTime, phase authorizing|installing|configuring|done, phaseAt (when that
-#      phase began), result, step, restart, snapshot, synced, deferred, startedAt, finishedAt; fixed tokens and numbers
-#      only), which Settings reads;
+#      phase began), result, step, restart, snapshot, synced, deferred, reason, need, userStep, startedAt, finishedAt; fixed
+#      tokens and numbers only), which Settings reads. Owner decision Q-40 (docs/specs/updates.md U44-U46): `reason` is the
+#      kind of a failure the helper named (its exit file's `reason <kind>`, one token of a fixed list), `need` what made the
+#      run Omarchy's terminal's (keyring, conflict, migration, scan: the helper's `needs`; pending: this runner's own refusal
+#      of the migrations already pending), `userStep` which of Omarchy's steps for the user runs while the phase is
+#      configuring (migrate, hook, tools). Settings words each itself; nothing of a program's own text goes into the state.
+#      A cancel Settings asked for ($XDG_RUNTIME_DIR/grassfield/software-update-cancel.<op-id>, which the helper only looks
+#      for) is removed when the run ends, and any older one when it starts;
 #   3. lists the Omarchy migrations already pending for this user (omarchy-migrate --pending, at most READ_SECONDS): more
 #      than the helper's 64 names, or no answer, and the update goes to Omarchy's terminal (`terminal`), since the helper
 #      could not scan them all;
@@ -28,8 +34,9 @@
 #      output goes to $XDG_RUNTIME_DIR/grassfield/software-update-run.log (0600);
 #   6. writes the outcome and what finishes the update (restart, logout), then ends, which releases the lock.
 # result: up-to-date | done | failed-partial | busy | space | power | incompatible | terminal | stalelock | failed |
-# cancelled | denied | noagent | noauth | stalled | bootimage; step: the helper's step that stopped making progress in a
-# `stalled` run (download, prepare), "" otherwise; synced: the checked sync databases became the system's before the run stopped (a failure
+# cancelled (the dialog dismissed, or the person's Cancel the helper honoured: its `cancelled`) | denied | noagent | noauth |
+# stalled | bootimage; step: the helper's step that stopped making progress in a `stalled` run (download, prepare), ""
+# otherwise; synced: the checked sync databases became the system's before the run stopped (a failure
 # or a terminal answer then cannot say that nothing changed). deferred: migrations (a migration failed: Omarchy's terminal finishes it), aur (apps from the AUR,
 # which Omarchy's terminal update updates).
 set -uo pipefail
@@ -69,6 +76,8 @@ mkdir -p -m 0700 -- "$dir" 2>/dev/null
 state=$dir/software-update-run.json
 log=$dir/software-update-run.log
 : >|"$log" && exec >>"$log" 2>&1
+# Q-40: a cancel request an earlier run left (its op is not this run's, but none is kept).
+rm -f -- "$dir"/software-update-cancel.* 2>/dev/null
 
 read -r stat </proc/$$/stat || exit 1
 rest=${stat##*) }
@@ -79,6 +88,7 @@ op=${uuid//-/}
 [[ $op =~ ^[0-9a-f]{32}$ ]] || exit 1
 started_at=$(printf '%(%s)T' -1)000
 phase=authorizing result="" step="" restart="" snapshot="" synced=false deferred=() phase_at=$started_at shown=authorizing
+reason="" need="" user_step=""
 
 write_state() {
   local list="" item finished=0
@@ -86,12 +96,13 @@ write_state() {
   [[ $phase == done ]] && finished=$(printf '%(%s)T' -1)000
   # When the phase began: Settings bounds a phase that waits on nothing it can see (U41).
   [[ $phase == "$shown" ]] || { phase_at=$(printf '%(%s)T' -1)000; shown=$phase; }
-  printf '{"version":1,"op":"%s","pid":%d,"startTime":"%s","phase":"%s","phaseAt":%s,"result":"%s","step":"%s","restart":"%s","snapshot":"%s","synced":%s,"deferred":[%s],"startedAt":%s,"finishedAt":%s}\n' \
-    "$op" "$$" "$start_time" "$phase" "$phase_at" "$result" "$step" "$restart" "$snapshot" "$synced" "$list" "$started_at" "$finished" >|"$state.tmp" &&
+  printf '{"version":1,"op":"%s","pid":%d,"startTime":"%s","phase":"%s","phaseAt":%s,"result":"%s","step":"%s","restart":"%s","snapshot":"%s","synced":%s,"deferred":[%s],"reason":"%s","need":"%s","userStep":"%s","startedAt":%s,"finishedAt":%s}\n' \
+    "$op" "$$" "$start_time" "$phase" "$phase_at" "$result" "$step" "$restart" "$snapshot" "$synced" "$list" "$reason" "$need" "$user_step" "$started_at" "$finished" >|"$state.tmp" &&
     mv -f -- "$state.tmp" "$state"
 }
 conclude() { # result
-  phase=done result=$1
+  phase=done result=$1 user_step=""
+  rm -f -- "$dir/software-update-cancel.$op" 2>/dev/null
   write_state
   exit 0
 }
@@ -128,6 +139,7 @@ read_pending() {
 # Omarchy's reader, more than its 64 names, or a name it refuses) would run unscanned: then the update is Omarchy's
 # terminal's.
 read_pending
+need=pending
 ((pending_feed == 0)) || conclude terminal
 pending=()
 while IFS= read -r name; do
@@ -136,6 +148,7 @@ while IFS= read -r name; do
   pending+=("$name")
 done < <(printf '%s\n' "$pending_out")
 ((${#pending[@]} <= 64)) || conclude terminal
+need=""
 
 # 4. The helper, through pkexec: the shell's polkit agent asks for the password. pkexec's own messages (no agent, not
 # authorized, dismissed) go to a file of this folder, then to the log.
@@ -206,6 +219,17 @@ has() { # token
 # Whether the helper took a snapshot before changing anything (the failure sentence never promises one it did not take).
 if has "snapshot made"; then snapshot=made; elif has "snapshot failed"; then snapshot=failed; elif has snapshot; then snapshot=none; fi
 has synced && synced=true
+# Q-40: the kind of a failure, and what needs Omarchy's terminal, each one token of a fixed list (nothing else is copied).
+for kind in servers dependencies plan download signature keyring space config stopped pacman; do
+  if has "reason $kind"; then reason=$kind; break; fi
+done
+if has "needs keyring"; then need=keyring
+elif has "needs conflict"; then need=conflict
+elif has "needs migration"; then need=migration
+elif has "needs scan"; then need=scan
+fi
+# The person's Cancel, honoured before anything changed (the helper's exit 8 and `cancelled`).
+((code == 8)) && has cancelled && conclude cancelled
 # A step of the helper that stopped making progress (its watchdogs, the helper's header): which one.
 for t in "${tokens[@]:1}"; do
   [[ $t =~ ^stalled\ (download|prepare)$ ]] && step=${BASH_REMATCH[1]}
@@ -234,15 +258,21 @@ write_state
 # SU-M2: `migrations ran`); any other run's migrations run here. Either way, one still pending is Omarchy's terminal's.
 if [[ -x $OMARCHY/bin/omarchy-migrate ]]; then
   if ! has "migrations ran"; then
+    user_step=migrate
+    write_state
     timeout -k 10 900 "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-migrate" </dev/null 9>&- || echo "grassfield-update-run: omarchy-migrate failed"
   fi
   read_pending
   if ((pending_feed == 1)) || [[ -n $pending_out ]]; then deferred+=(migrations); fi
 fi
 if [[ -x $OMARCHY/bin/omarchy-hook ]]; then
+  user_step=hook
+  write_state
   timeout -k 10 300 "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-hook" post-update </dev/null 9>&- || echo "grassfield-update-run: the post-update hook failed"
 fi
 if [[ -x $OMARCHY/bin/omarchy-update-mise && -x /usr/bin/mise ]]; then
+  user_step=tools
+  write_state
   timeout -k 10 900 "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-update-mise" </dev/null 9>&- || echo "grassfield-update-run: mise could not update its tools"
 fi
 # Apps from the AUR (omarchy-update-aur-pkgs): installed explicitly from outside the repositories, Grassfield's own aside.

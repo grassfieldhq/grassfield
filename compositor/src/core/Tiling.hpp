@@ -1,10 +1,10 @@
 #pragma once
 
-// Window tiling (macOS 15+ model with the Windows 11 layouts the owner took; docs/specs/compositor.md FR47-FR50,
+// Window tiling (the edge tiling habit with the Windows 11 layouts the owner took; docs/specs/compositor.md FR47-FR50,
 // docs/specs/tiling.md TL1-TL15, ADR-0036). A window dragged by its titlebar so that the pointer touches a free left or
 // right edge of an output fills that half; near a corner of that edge, that quarter; the pointer on the menu bar fills the
 // free area. hl.plugin.grassfield.tile(address, place) places one window (Window > Move & Resize);
-// hl.plugin.grassfield.arrange(json) fills a layout of the catalogue with several windows (macOS Arrange, the Layouts
+// hl.plugin.grassfield.arrange(json) fills a layout of the catalogue with several windows (Arrange, the Layouts
 // section). Every window stays a floating window: the plugin only sets its box and keeps a tile record (CTileBook).
 // Pure logic, no Hyprland includes: unit-tested in tests/TilingTest.cpp.
 
@@ -53,7 +53,7 @@ namespace gf::tiling {
     // top or bottom.
     inline constexpr double kEdge   = theme::tokens::kTilingEdge;
     inline constexpr double kCorner = theme::tokens::kTilingCornerBand;
-    // Gap around and between tiled windows when margins are on (token tiling.margin; macOS "Tiled windows have margins").
+    // Gap around and between tiled windows when margins are on (token tiling.margin; setting "Tiled windows have margins").
     inline constexpr double kMargin = theme::tokens::kTilingMargin;
     // The shared-edge handle (TL30): the middle of a shared stretch where a drag moves the whole edge, and its least width
     // across the edge (tokens tiling.handleLength, tiling.handleBand).
@@ -97,7 +97,7 @@ namespace gf::tiling {
     // Which places show without that delay: any with Alt held (TL17), and the menu bar's Fill when no other output lies
     // above that output's top edge (`topFree`): the window is held below the menu bar there (FR56) and the pointer has gone on
     // into the top of the screen, a target and never a way to another display (owner report on 1.0.0-rc6: "the gesture up to
-    // fill the screen is very slow"; macOS shows the fill outline as the pointer reaches the menu bar). With an output above,
+    // fill the screen is very slow": the fill outline shows as the pointer reaches the menu bar). With an output above,
     // the strip is crossed on the way there and keeps the delay, as the side edges do.
     bool showsAtOnce(std::optional<Place> place, bool topFree, bool alt);
     class CDwell {
@@ -333,7 +333,7 @@ namespace gf::tiling {
 
     // A window that lands on another output (dropped there by a drag, or moved to a Desktop of that output) larger than that
     // output's work area `area` (owner report on 1.0.0-rc6: a zoomed window moved to a smaller display overflowed it, its
-    // titlebar under the menu bar): macOS makes it fit the display, below the menu bar and above the Dock. Its frame `frame`
+    // titlebar under the menu bar): it is made to fit the display, below the menu bar and above the Dock. Its frame `frame`
     // (titlebar band included) is made at most the area's size on each axis, never under the window's minimum (`limits`, its
     // band counted as fitsFrame does), whole logical px; on an axis where it was larger it starts at the area's start (its
     // titlebar right below the menu bar), on the other it keeps its place. nullopt when it fits already on both axes.
@@ -355,7 +355,7 @@ namespace gf::tiling {
     // An output went away (TL11): Hyprland moves a floating window of its Desktops by the offset between the two outputs,
     // and a window can end off every output (integrator nested pass of 6b's 12e3dd3: x = -2919). `strayFrame`: the frame
     // (titlebar included) shares no area with any of `outputs` (their logical boxes). `gatheredFrame`: where such a window
-    // comes back (ADR-0036 D67, macOS gathers a disconnected display's windows): centred in `area` (the work area of its
+    // comes back (ADR-0036 D67: a disconnected display's windows are gathered): centred in `area` (the work area of its
     // Desktop's output) at its size, at most the area's; whole logical px.
     bool strayFrame(const Rect& frame, std::span<const Rect> outputs);
     Rect gatheredFrame(const Rect& frame, const Rect& area);
@@ -567,7 +567,7 @@ namespace gf::tiling {
     std::optional<SharedEdge> edgeAt(std::span<const SharedEdge> edges, double x, double y);
 
     // Whether a handle under the pointer may take it (TL30, TL34): the frontmost window under the point always gets the
-    // click (macOS). `topmost`: the window Hyprland's pointer focus finds there (its hit test with the reserved and input
+    // click. `topmost`: the window Hyprland's pointer focus finds there (its hit test with the reserved and input
     // extents and floating windows: a titlebar, a border grab area, a full-screen window, from the top of the stack), 0 when
     // none; `popup`: an xdg popup of any window holds the point (that hit test returns the topmost window whose box holds
     // the point before it looks at the popups of the windows below: a popup reaching over the gap from the lower window of
@@ -668,7 +668,7 @@ namespace gf::tiling {
     // event grows with the windows); the state is the reply of `hyprctl grassfield-tiling`.
     std::string noticeJson(uint64_t generation, Reason reason);
 
-    // ---- the Full Screen tile (macOS Split View, docs/specs/tiling.md TL33, step 6a) ----
+    // ---- the Full Screen tile (docs/specs/tiling.md TL33, step 6a) ----
 
     // A Split View Desktop: the workspace the plugin made for it, its output, and the Desktop its first window came from (its
     // home: Exit Full Screen sends a window back there, ADR-0036 D44). Its members are the window it was made for and the one
@@ -692,7 +692,7 @@ namespace gf::tiling {
     // (TL8). A Split View half too narrow for it is refused rather than overlapped (integrator nested pass of 1ee992e, MAJOR C).
     bool fitsFrame(const Constraints& c, const Rect& frame);
 
-    // A window of fixed size (minimum and maximum the same on both axes): macOS greys the zoom light of a window that cannot
+    // A window of fixed size (minimum and maximum the same on both axes): its zoom light is greyed, since it cannot
     // be resized, and a Grassfield app draws it disabled. Hovering it opens no tiling popover and the tile_popover request is
     // refused; the Window menu greys Zoom, Enter Full Screen and the tiling items (the state reply's "fixed"). ADR-0040 step
     // 1b's About This Computer, the integrator's nested pass of 85c2c10. A window fixed on one axis only stays zoomable; TL9
@@ -713,7 +713,7 @@ namespace gf::tiling {
 
     // ---- Zoom is Fill (ADR-0036 D78; tiling.md TL35) ----
     // Grassfield's Zoom (the zoom light without Alt, a titlebar double-click set to Zoom or Fill, Super+Alt+F, Window > Zoom)
-    // fills the window as a tile, with the tiling margins when "Tiled windows have margins" is on, as macOS 15+ fills a window
+    // fills the window as a tile, with the tiling margins when "Tiled windows have margins" is on, as a double-click fills a window
     // from its title bar; Hyprland's maximized mode (fullscreen 1) glued it under the menu bar and against the screen's edges.
     enum class ZoomStep : uint8_t {
         Fill,         // tiled as Fill (a plain window, or one tiled in another place)
@@ -825,7 +825,7 @@ namespace gf::tiling {
 
     // Step 6b (TL33): a Split View member's titlebar drag released at (x, y), the member in zone `ownZone` (0 left, 1 right) of
     // the halves `left` and `right` (frames): the other zone when the point lies in the other half (the two members swap
-    // halves, macOS), else nullopt (it goes back to its own half).
+    // halves), else nullopt (it goes back to its own half).
     std::optional<int> splitDropZone(const Rect& left, const Rect& right, int ownZone, double x, double y);
 
     // Keeps the members of `d` still on its workspace (`on`: the windows there now, in any state), in their order. True when

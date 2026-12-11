@@ -37,11 +37,16 @@ function recordingActive(phase, kind) {
     return phase === "recording" || (kind === "recording" && PHASES.indexOf(phase) > 0);
 }
 
-// Whether the notifications are silenced (no banner, as under Do Not Disturb; they stay in the Notification Center): the user's own
-// Do Not Disturb, as saved, or a recording under way (recordingActive) with Options > Do Not Disturb on. The second is a runtime
-// fact only: nothing is saved, so a crash, a restart or a log out cannot leave anything on, and the user's setting is never changed.
-function silenced(userDnd, phase, kind, enabled) {
-    return userDnd === true || (enabled === true && recordingActive(phase, kind));
+// Whether a recording asks for Calm (no banner but critical ones, no alert or notification sound; they stay in the Feed): a
+// recording under way (recordingActive) with Options > Calm While Recording on (capture.recordCalm). A runtime fact only: nothing is
+// saved, so a crash, a restart or a log out cannot leave anything on, and the person's own Calm (calm.on) is never changed.
+function recordingCalm(phase, kind, enabled) {
+    return enabled === true && recordingActive(phase, kind);
+}
+
+// Whether the notifications are silenced: the person's own Calm, as saved, or a recording that asks for Calm (recordingCalm).
+function silenced(calmOn, phase, kind, enabled) {
+    return calmOn === true || recordingCalm(phase, kind, enabled);
 }
 
 // Frames the desktop icons' surface presents after they are hidden before a picture may be taken (the first may have been under

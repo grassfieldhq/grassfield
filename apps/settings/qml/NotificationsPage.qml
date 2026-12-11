@@ -2,10 +2,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Settings > Notifications as macOS 27 lays it out (docs/audits/settings-parity-2026-10-26.md § Notifications): the header
+// Settings > Notifications (docs/audits/settings-parity-2026-10-26.md § Notifications): the header
 // card, the Notifications panel (what it is, then how previews show and how long the panel keeps notifications), and the
-// apps that have sent notifications, each opening its own sub-pane (appRequested; Main shows NotificationAppPage). Do Not
-// Disturb is in Focus, as on macOS.
+// apps that have sent notifications, each opening its own sub-pane (appRequested; Main shows NotificationAppPage). Calm (Q-42)
+// has its own pane.
 SettingsPage {
     id: root
 
@@ -16,6 +16,8 @@ SettingsPage {
     signal appRequested(string name)
 
     title: qsTr("Notifications")
+    // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
+    headingDetail: qsTr("Choose how notifications appear, how long they are kept, and how each app’s notifications show.")
 
     // The senders the shell has seen (names only), refreshed when the shell rewrites the file.
     property var seenApps: []
@@ -54,7 +56,7 @@ SettingsPage {
         return id === "always" ? qsTr("Always") : id === "unlocked" ? qsTr("When Unlocked") : qsTr("Never");
     }
 
-    // What an app's notifications do, under its name (macOS: Badges, Sounds, Desktop): its alert style, and its previews
+    // What an app's notifications do, under its name: its alert style, and its previews
     // when it has its own setting.
     function summary(name: string): string {
         const style = root.styleText(NotificationPrefs.styleFor(root.styles, name));
@@ -76,12 +78,6 @@ SettingsPage {
         }
     }
 
-    PaneBanner {
-        icon: "bell"
-        tileColor: "red"
-        title: qsTr("Notifications")
-        text: qsTr("Choose how notifications appear, how long they are kept, and how each app's notifications show.")
-    }
 
     SettingsGroup {
         caption: qsTr("The Feed")
@@ -119,15 +115,14 @@ SettingsPage {
         Repeater {
             model: root.apps
 
-            delegate: LargeRow {
+            delegate: SettingsRow {
+                navigation: true
                 required property string modelData
 
-                text: modelData
+                title: modelData
                 subtitle: root.summary(modelData)
                 useAppIcon: true
                 appIcon: root.iconFor(modelData)
-                pictureX: Tokens.settingsAppRowIconX
-                titleX: Tokens.settingsAppRowTitleX
                 onClicked: root.appRequested(modelData)
             }
         }

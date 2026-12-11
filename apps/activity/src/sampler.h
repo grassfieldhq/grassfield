@@ -202,7 +202,7 @@ struct GpuDevice {
 struct SystemSnapshot {
     bool cpuOk = false;
     double userShare = -1, systemShare = -1, idleShare = -1; // AM29, fractions of the whole machine
-    bool sharesByOwner = false; // User and System as macOS means them (AD5), else the kernel's user/kernel split
+    bool sharesByOwner = false; // User and System by owner (AD5), else the kernel's user/kernel split
     std::vector<double> perCpuBusy;                          // fractions, -1 at the first sample
     std::vector<double> perCpuUser;                          // AM71: the kernel's user-mode part of each (System is the rest)
     int tasks = -1;      // /proc/loadavg: every task, threads included

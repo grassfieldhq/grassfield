@@ -64,10 +64,10 @@ TestCase {
         return out;
     }
 
-    // The sidebar: Discover, then the catalog's other sections, Categories and Updates; Discover selected first.
+    // The sidebar: Discover, then the catalog's other sections, Categories, Updates and Installed; Discover selected first.
     function test_sidebar() {
         const t = make();
-        compare(t.win.sidebarItems.map(i => i.key), ["section:discover", "section:play", "categories", "updates"]);
+        compare(t.win.sidebarItems.map(i => i.key), ["section:discover", "section:play", "categories", "updates", "installed"]);
         compare(t.win.sidebarItems[0].icon, "sparkle");
         compare(t.win.sidebarItems[1].icon, "gamecontroller");
         compare(t.win.pageKind, "section");
@@ -75,15 +75,24 @@ TestCase {
         verify(!t.win.canBack);
     }
 
-    // The carousels' arrows show only while the pointer is over them (never at rest, never in the Tab chain).
-    function test_carouselArrowsAtRest() {
+    // The carousels show their pages as Grassfield's line indicator (the UI audit of 2026-12-09, 5.12): no round arrows, no card
+    // peeking into the margin; a click on a line shows its page, the shown page's line is the longer one.
+    function test_carouselPagesAsLines() {
         const t = make();
-        const arrows = findAll(t.win.page, i => i.back !== undefined && i.shown !== undefined);
-        verify(arrows.length >= 2);
-        for (const a of arrows) {
-            verify(!a.shown, "not shown at rest");
-            tryCompare(a, "visible", false);
-            compare(a.focusPolicy, Qt.NoFocus);
+        verify(!findAll(t.win.page, i => i.back !== undefined && i.shown !== undefined).length, "no arrows");
+        const pagers = findAll(t.win.page, i => i.picked !== undefined && i.count !== undefined && i.current !== undefined && i.label !== undefined);
+        verify(pagers.length >= 1);
+        for (const p of pagers) {
+            if (!p.visible)
+                continue;
+            const lines = findAll(p, i => i.color !== undefined && i.radius !== undefined && i.height === Tokens.storePagerThickness);
+            compare(lines.length, p.count);
+            for (let i = 0; i < lines.length; i++)
+                compare(lines[i].width, i === p.current ? Tokens.storePagerShown : Tokens.storePagerLine);
+            if (p.count > 1) {
+                p.picked(1);
+                tryCompare(p, "current", 1);
+            }
         }
     }
 
@@ -95,7 +104,7 @@ TestCase {
         t.backend.dataChanged();
         compare(t.win.sidebarItems[0].title, "Discover");
         compare(t.win.page.title, "Discover");
-        compare(t.win.sidebarItems.length, 3);
+        compare(t.win.sidebarItems.length, 4, "Discover, Categories, Updates and Installed");
     }
 
     // SU-06: a large category makes delegates only for what shows (and a screen around it), not one per app; a new snapshot
@@ -194,7 +203,7 @@ TestCase {
         tryCompare(t.win.page, "searching", false);
         compare(t.win.page.results.map(a => a.id), ["org.example.Games"]);
         t.win.openApp("org.example.Games");
-        compare(t.win.searchField.text, "g", "the field keeps its text while the app's page shows");
+        compare(t.win.searchField.text, "g", "the field keeps its text while the app’s page shows");
         t.win.goBack();
         compare(t.win.pageKind, "search");
         compare(t.win.searchField.text, "g");
@@ -295,7 +304,7 @@ TestCase {
         verify(!cards().visible, "not before flatpak answered");
         compare(value("Can Access"), undefined, "the cards say it now");
         t.backend.flatpakInfo("org.example.Other", {version: "9", access: ["outside"], permissions: [{key: "outside", name: "", level: 1, detail: ""}]});
-        verify(!cards().visible, "another app's answer");
+        verify(!cards().visible, "another app’s answer");
         t.backend.flatpakInfo("org.example.Notes", {version: "1.2", download: "1.5 MB", installed: "4.0 MB", license: "MIT", access: ["network", "folders"],
                                                     permissions: [{key: "network", name: "", level: 1, detail: ""},
                                                                   {key: "folders", name: "xdg-download", level: 2, detail: ""}]});
@@ -330,18 +339,18 @@ TestCase {
         compare(JSON.parse(t.backend.written).store, {sources: {flathub: true}});
         const shown = text => find(sw.contentItem, i => i.text === text && i.visible) !== null;
         verify(shown("From Flathub (dl.flathub.org, through flatpak), while it is on: its app data, when the Store opens at most every 6 hours and on Refresh; "
-                     + "an app's details when its page or install sheet opens; and the apps you install."));
+                     + "an app’s details when its page or install sheet opens; and the apps you install."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: false, flathubProblem: "added", screenshots: true};
-        verify(shown("Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again."));
+        verify(shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: true, flatpak: true, flathubReady: true, flathubProblem: "", screenshots: true};
-        verify(!shown("Flathub couldn't be reached. The Store adds it once you're online; Refresh tries again."));
+        verify(!shown("Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again."));
         t.backend.sources = {aur: false, flathub: false, flatpak: false, screenshots: true};
         verify(shown("Flathub needs the flatpak package."));
         verify(!find(sw.contentItem, i => i.title === "Flathub" && i.checked !== undefined && i.visible));
         sw.close();
     }
 
-    // "Get Flatpak…" (step 3c part 3, SD24): without flatpak, the settings offer it; its sheet, over the settings window, says
+    // "Install Flatpak…" (step 3c part 3, SD24): without flatpak, the settings offer it; its sheet, over the settings window, says
     // what Flatpak is, that Omarchy installs it in its terminal (the password asked there) and when Flathub's apps reach the
     // launcher, then pacman's plan; Install queues it; the line follows the operation, then says how it ended; with flatpak,
     // the switch instead; a catalog that does not pin its command, or another Omarchy: why, and no button to press.
@@ -352,7 +361,7 @@ TestCase {
         tryVerify(() => t.win.settingsWindow && t.win.settingsWindow.visible);
         const sw = t.win.settingsWindow;
         const shown = text => find(sw.contentItem, i => i.text === text && i.visible) !== null;
-        const getButton = () => find(sw.contentItem, i => i.text === "Get Flatpak…" && i.visible && i.clicked !== undefined);
+        const getButton = () => find(sw.contentItem, i => i.text === "Install Flatpak…" && i.visible && i.clicked !== undefined);
         verify(shown("Flathub needs Flatpak, which installs its apps in your own folder."));
         verify(getButton() && getButton().enabled);
         t.backend.results = {"store:flatpak": {kind: "install", outcome: "failed", present: 0, total: 1}};
@@ -365,13 +374,13 @@ TestCase {
         verify(t.backend.calls.indexOf("plan:install:store:flatpak") >= 0);
         const sheet = find(sw.contentItem, i => i.confirmEnabled !== undefined && i.plan !== undefined);
         verify(sheet && sheet.visible, "the sheet over the settings window");
-        compare(sheet.title, "Get Flatpak?");
+        compare(sheet.title, "Install Flatpak?");
         compare(sheet.message, "Flatpak installs the apps of Flathub in your own folder, for you alone.\n\n"
                 + "It comes from Arch Linux: Omarchy installs it in a Terminal window, which asks for your password.\n\n"
                 + "The apps you get from Flathub show in your app launcher after you log in again.\n\nThese packages will be installed:");
         compare(sheet.confirmText, "Install");
         verify(find(sheet, i => i.text === "Arch Linux" && i.visible) !== null, "its source");
-        verify(find(sheet, i => i.text === "Licence" && i.visible) === null, "no licence row: a package of the system's");
+        verify(find(sheet, i => i.text === "Licence" && i.visible) === null, "no licence row: a package of the system’s");
         verify(find(sheet, i => i.text === "flatpak  1:1.18.4-2" && i.visible) !== null);
         sheet.confirm();
         verify(t.backend.calls.indexOf("install:store:flatpak") >= 0);
@@ -389,7 +398,7 @@ TestCase {
         verify(!shown("The apps you get from Flathub show in your app launcher after you log in again."));
         // Not offered: why, and the button dimmed (or gone, without Omarchy's terminal).
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "flatpakUnchecked", screenshots: true};
-        verify(shown("Flathub needs Flatpak, and getting it hasn't been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."));
+        verify(shown("Flathub needs Flatpak, and getting it hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been."));
         verify(getButton() && !getButton().enabled);
         t.backend.sources = {aur: false, flathub: false, flatpak: false, getFlatpak: "missing", screenshots: true};
         verify(shown("Flathub needs the flatpak package."));
@@ -448,7 +457,7 @@ TestCase {
                                      + "It can no longer reach:\nMicrophone and Speakers: Your speakers and microphone") === 0, sheet.message);
         verify(sheet.message.indexOf("What this update lets Other reach could not be read.") > 0);
         compare(sheet.confirmText, "Update");
-        verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "nothing before the sheet's button");
+        verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "nothing before the sheet’s button");
         sheet.confirm();
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") >= 0);
         tryVerify(() => !sheet.visible);
@@ -460,7 +469,7 @@ TestCase {
         update().clicked();
         tryVerify(() => sheet.visible);
         verify(sheet.message.indexOf("What this update lets Draw reach could not be read.") === 0, sheet.message);
-        verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "not without the sheet's button");
+        verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "not without the sheet’s button");
         sheet.cancel();
         tryVerify(() => !sheet.visible);
         verify(t.backend.calls.indexOf("update:flatpak:org.example.Draw") < 0, "Cancel: nothing runs");
@@ -546,7 +555,7 @@ TestCase {
         t.backend.packageInfo("paint", {version: "2.0-1", downloadSize: "12.4 MB", installedSize: "40 MB", buildDate: "October 15, 2026"});
         compare(t.win.page.facts.version, "2.0-1");
         t.backend.packageInfo("other", {version: "9"});
-        compare(t.win.page.facts.version, "2.0-1", "another package's answer is not this page's");
+        compare(t.win.page.facts.version, "2.0-1", "another package’s answer is not this page’s");
         t.win.openPage("installed");
         compare(t.win.pageKind, "installed");
         compare(t.win.page.groups.length, 2);
@@ -612,11 +621,11 @@ TestCase {
     // Accessible names: the buttons say what they would do, a lockup its name, source and summary.
     function test_accessibleNames() {
         const t = make({startPage: "category:graphics"});
-        tryVerify(() => findAll(t.win.page, i => i.Accessible.role === Accessible.Button && i.Accessible.name === "Get Paint").length === 1);
+        tryVerify(() => findAll(t.win.page, i => i.Accessible.role === Accessible.Button && i.Accessible.name === "Install Paint").length === 1);
         verify(findAll(t.win.page, i => i.Accessible.name === "Open Photo Lab").length === 1);
         verify(findAll(t.win.page, i => i.Accessible.name === "Paint, Arch Linux · extra, Paint does one thing well").length === 1);
         // Get acts (step 3); a Get the Store cannot act on is disabled and says why (a dev session without the fake programs).
-        const get = findAll(t.win.page, i => i.Accessible.name === "Get Paint")[0];
+        const get = findAll(t.win.page, i => i.Accessible.name === "Install Paint")[0];
         verify(get.enabled);
         compare(get.Accessible.description, "");
         t.backend.blocks = {"org.example.Paint": {get: "dev"}};
@@ -635,14 +644,14 @@ TestCase {
         compare(notice.text, "");
         verify(!notice.visible);
         t.backend.online = false;
-        compare(notice.text, "You're offline. The catalog is from October 27.");
+        compare(notice.text, "This computer is offline. The catalog is from October 27.");
         verify(notice.visible);
         t.backend.online = true;
         t.backend.catalog = {inUse: true, problem: "", channel: "stable", date: "August 1", old: true};
         compare(notice.text, "The catalog is from August 1 and may be out of date.");
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.online = false;
-        compare(notice.text, "You're offline.");
+        compare(notice.text, "This computer is offline.");
     }
 
     // The product page's links go to the backend (which opens https only, never in a dev session).
@@ -670,14 +679,21 @@ TestCase {
         compare(Object.keys(t.win.page.app).length, 0);
     }
 
-    // The local user's row opens Installed and shows as selected; no sidebar row is.
-    function test_accountRow() {
+    // Installed is a sidebar row like the others (the UI audit of 2026-12-09, 5.12): it opens Installed and shows as selected;
+    // there is no account row.
+    function test_installedRow() {
         const t = make();
+        const items = t.win.sidebarItems;
+        compare(items[items.length - 1].key, "installed");
+        compare(items[items.length - 1].title, "Installed");
         t.win.openInstalled();
         compare(t.win.pageKind, "installed");
-        compare(t.win.current.tab, "");
-        const row = find(t.win.contentItem, i => i.Accessible.name === "Ada Lovelace: Installed apps");
-        verify(row);
+        compare(t.win.current.tab, "installed");
+        verify(!find(t.win.contentItem, i => i.Accessible.name === "Ada Lovelace: Installed apps"), "no account row");
+        t.win.pick("updates");
+        compare(t.win.pageKind, "updates");
+        t.win.pick("installed");
+        compare(t.win.pageKind, "installed");
     }
 
     // The global menu (made only while a registrar is on the bus, so no other test builds it) and the settings window
@@ -710,18 +726,18 @@ TestCase {
         // note on PR #36: a 404 is not a signature that fails).
         const softwareUpdate = () => find(sw.contentItem, i => i.text === "Open Updates" && i.visible);
         t.backend.appData = {origin: "none", problem: "download"};
-        verify(shown("Arch's app data couldn't be downloaded. Check for updates, then try again."));
-        verify(!shown("Arch's app data could not be verified."));
+        verify(shown("Arch’s app data couldn’t be downloaded. Check for updates, then try again."));
+        verify(!shown("Arch’s app data could not be verified."));
         const button = softwareUpdate();
         verify(button);
         const before = t.backend.calls.filter(c => c === "openSoftwareUpdate").length;
         button.clicked(); // below the window's fold: its signal, not a click at its place
         compare(t.backend.calls.filter(c => c === "openSoftwareUpdate").length, before + 1);
         t.backend.appData = {origin: "none", problem: "unverified"};
-        verify(shown("Arch's app data could not be verified."));
+        verify(shown("Arch’s app data could not be verified."));
         verify(!softwareUpdate());
         t.backend.appData = {origin: "installed", problem: ""};
-        verify(shown("Arch's app data: installed on this computer."));
+        verify(shown("Arch’s app data: installed on this computer."));
         verify(!softwareUpdate());
         t.win.settingsWindow.close();
     }
@@ -774,10 +790,10 @@ TestCase {
         t.backend.appData = {origin: "none", problem: ""};
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: []}];
         t.backend.dataChanged();
-        tryVerify(() => find(t.win.page, i => i.text === "The Store Isn't Available Right Now" && i.visible) !== null);
+        tryVerify(() => find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible) !== null);
         const reason = find(t.win.page, i => typeof i.text === "string" && i.text.indexOf("no trusted Grassfield key") >= 0);
         verify(reason && reason.visible);
-        verify(reason.text.indexOf("Arch's app data isn't installed") >= 0, reason.text);
+        verify(reason.text.indexOf("Arch’s app data isn’t installed") >= 0, reason.text);
         const again = find(t.win.page, i => i.text === "Try Again" && i.visible);
         verify(again);
         const before = t.backend.calls.filter(c => c === "refresh").length;
@@ -789,7 +805,7 @@ TestCase {
         // so, never "could not be verified", with Software Update beside Try Again.
         t.backend.catalog = {inUse: false, problem: "unconfigured", channel: "stable", date: "", old: false};
         t.backend.appData = {origin: "none", problem: "download"};
-        tryVerify(() => reason.text === "This version of Grassfield has no catalog host yet. Arch's app data couldn't be downloaded. "
+        tryVerify(() => reason.text === "This version of Grassfield has no catalog host yet. Arch’s app data couldn’t be downloaded. "
                   + "Check for updates, then try again.", 2000, reason.text);
         const update = find(t.win.page, i => i.text === "Open Updates" && i.visible);
         verify(update);
@@ -799,19 +815,19 @@ TestCase {
         mouseClick(update);
         compare(t.backend.calls.filter(c => c === "openSoftwareUpdate").length, asked + 1);
         t.backend.appData = {origin: "none", problem: "unverified"};
-        tryVerify(() => reason.text.indexOf("Arch's app data could not be verified.") >= 0);
+        tryVerify(() => reason.text.indexOf("Arch’s app data could not be verified.") >= 0);
         verify(!find(t.win.page, i => i.text === "Open Updates" && i.visible));
         // Offline: the reason says so.
         t.backend.online = false;
-        tryVerify(() => reason.text.indexOf("You're offline") === 0);
+        tryVerify(() => reason.text.indexOf("This computer is offline") === 0);
         t.backend.online = true;
         // Arch's apps without the catalog: Discover shows them, with the notice.
         t.backend.appData = {origin: "installed", problem: ""};
         t.backend.sectionList = [{id: "discover", builtIn: true, blocks: [{kind: "row", title: "Graphics", category: "graphics",
                                                                             apps: [t.backend.apps[0]]}]}];
         t.backend.dataChanged();
-        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalog isn't available: Arch's apps are shown.") !== null);
-        verify(!find(t.win.page, i => i.text === "The Store Isn't Available Right Now" && i.visible));
+        tryVerify(() => find(t.win.contentItem, i => i.text === "The Grassfield catalog isn’t available: Arch’s apps are shown.") !== null);
+        verify(!find(t.win.page, i => i.text === "The Store Isn’t Available Right Now" && i.visible));
     }
 
     // Density (cahier des charges R-5.4): the Store follows the setting live, and text keeps its size.
@@ -835,15 +851,16 @@ TestCase {
         verify(titles.length > 1);
         for (const title of titles) {
             verify(title.lineHeight >= title.font.pixelSize * 1.05, "line height " + title.lineHeight + " for " + title.font.pixelSize);
-            const eyebrow = title.parent.children.find(i => i.font && i.font.capitalization === Font.AllUppercase);
+            const eyebrow = title.parent.children.find(i => i.objectName === "eyebrow");
             verify(eyebrow);
+            verify(eyebrow.font.capitalization !== Font.AllUppercase, "the eyebrow in sentence case");
             const capTop = title.y + title.baselineOffset - title.font.pixelSize * 0.7;
             verify(capTop - (eyebrow.y + eyebrow.height) > 4, "room under the eyebrow: " + (capTop - eyebrow.y - eyebrow.height));
         }
         t.backend.textScale = 1;
     }
 
-    // The keyboard brings what it focuses into view, below the toolbar (as macOS): Tab to an item below the fold scrolls
+    // The keyboard brings what it focuses into view, below the toolbar: Tab to an item below the fold scrolls
     // down to it, and an item above the view scrolls back up.
     function test_focusScrollsIntoView() {
         const t = make({height: 400});

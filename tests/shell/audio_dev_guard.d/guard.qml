@@ -88,6 +88,12 @@ ShellRoot {
         // GNOME's sound keys (gsettings): never written from a dev session.
         Sounds.gnomeWritten = "";
         Sounds.syncGnome();
+        // The bell link of libcanberra applications (XDG_DATA_HOME is the test's own): never made from a dev session.
+        Sounds.bellWritten = "";
+        Sounds.syncBell();
+        // An alert bell: the sound (held by the repeat gap here: the alert just played) and the edge flash as the setting says.
+        Sounds.bell();
+        check("the edge flash follows its setting", VisualAlert.flashes === (Settings.visualAlert && !Sounds.calm ? 1 : 0));
 
         if (dev) {
             check("every volume/mute/key action refused", r.every(v => v === false));
@@ -99,6 +105,7 @@ ShellRoot {
             check("no sound played", s.every(v => v === false) && Sounds.started === 0);
             check("every sound refusal signalled", soundSuppressed === playable);
             check("GNOME's sound keys untouched", Sounds.gnomeWrites === 0);
+            check("no bell link made", Sounds.bellWrites === 0);
         } else {
             check("sounds played as the settings allow", Sounds.started === playable && soundSuppressed === 0);
             check("GNOME's sound keys written", Sounds.gnomeWrites >= 2);
@@ -111,6 +118,9 @@ ShellRoot {
     }
 
     function finish(): void {
+        // The bell link is made by two processes (mkdir, ln): done within the settle time.
+        if (!dev)
+            check("the bell link made", Sounds.bellWrites === 1);
         const tag = dev ? "audio_dev_guard (dev)" : "audio_dev_guard (control, real)";
         if (failures.length === 0) {
             console.log("PASS: " + tag);

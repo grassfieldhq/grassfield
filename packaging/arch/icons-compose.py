@@ -7,7 +7,8 @@ Used by BOTH the package build (packaging/arch/PKGBUILD) and the dev provisionin
 
   --mactahoe  checkout of the MacTahoe icon theme (vinceliuice/MacTahoe-icon-theme, pinned, GPL-3.0)
   --pebble    checkout of the Pebble icon theme (a-shewale/Pebble-Icon-Theme, pinned); only its Pebble/ variant is used
-  --branding  branding/icons/theme (Grassfield's own icons: scalable/apps first, scalable/devices last; index.theme)
+  --branding  branding/icons/theme (Grassfield's own icons: scalable/apps and scalable/actions first, scalable/devices
+              last; index.theme)
   --list      packaging/arch/icons-apple-logos.txt
   --out       the theme directory to create (replaced when it exists)
   --signatures  SHA-256 fingerprints of Apple-mark glyph paths and rasters (default: icons-apple-signatures.txt next to
@@ -18,7 +19,8 @@ Used by BOTH the package build (packaging/arch/PKGBUILD) and the dev provisionin
               target name; the composer fails when a target has no drawing or an alias is already a layer's name
 
 Layers (first layer that provides an icon NAME wins; a name is a file name without extension):
-  0. ours:      branding scalable/apps
+  0. ours:      branding scalable/apps, and scalable/actions (the title buttons' window-*-symbolic, generated from the capsule's
+                symbol geometry by ui/tools/gen-gtk-themes.py --icons)
   1. MacTahoe:  base variant, default colour (see below), with three overrides
        a. every name of a listed file is dropped from the layer (all sizes, all directories), and so is every link
           that led to one of its drawings (to a fixpoint, chains too). Such an alias loses only that entry: a name
@@ -50,7 +52,7 @@ List format (one entry per line, `#` comments): `<layer>:<path in the upstream c
   exist in its checkout fails the composer (pin drift), and so does any listed name left in its layer's output.
 
 Output layout (no ambiguity: Pebble's directories would collide with ours, and the two upstream layouts differ):
-  scalable/apps, scalable/devices   ours (the layout the package always had)
+  scalable/apps, scalable/actions, scalable/devices   ours
   base/<context>/<size>             MacTahoe, directories and sections as upstream
   extra/<size>/<context>            Pebble, directories and sections as upstream
 Each directory gets the upstream section (Size, Scale, Context, Type, MinSize, MaxSize, Threshold) under its
@@ -376,8 +378,8 @@ def compose(a):
         if d != "scalable" or not os.path.isdir(p):
             die("unexpected entry in the branding theme: %s" % p)
         for s in sorted(os.listdir(p)):
-            if s == "apps":
-                own_apps.add_tree(a.branding, "scalable/apps")
+            if s in ("apps", "actions"):
+                own_apps.add_tree(a.branding, "scalable/" + s)
             elif s == "devices":
                 own_dev.add_tree(a.branding, "scalable/devices")
             else:
@@ -562,7 +564,7 @@ def compose(a):
     _, mt_dirs, mt_secs = parse_index(os.path.join(mt_root, "src/index.theme"))
     _, pb_dirs, pb_secs = parse_index(os.path.join(pb_root, "index.theme"))
     dirs, body = [], []
-    spec = [("", ["scalable/apps"], own_secs), ("base/", mt_dirs, mt_secs), ("extra/", pb_dirs, pb_secs),
+    spec = [("", ["scalable/apps", "scalable/actions"], own_secs), ("base/", mt_dirs, mt_secs), ("extra/", pb_dirs, pb_secs),
             ("", ["scalable/devices"], own_secs)]
     for prefix, order, secs in spec:
         if prefix:

@@ -133,7 +133,7 @@ FocusScope {
         highlightRangeMode: ListView.StrictlyEnforceRange
         preferredHighlightBegin: 0
         preferredHighlightEnd: pager.width
-        // The preview changes in place, as on macOS (no slide).
+        // The preview changes in place (no slide).
         highlightMoveDuration: 0
         currentIndex: root.model ? root.model.currentRow : -1
         cacheBuffer: Math.max(0, pager.width)
@@ -236,7 +236,7 @@ FocusScope {
                 width: page.boxWidth
                 height: Math.max(captionText.implicitHeight, Tokens.filesListRowHeight)
 
-                Text {
+                ElidedText {
                     id: captionText
                     textFormat: Text.PlainText
                     visible: !page.renaming
@@ -313,7 +313,7 @@ FocusScope {
         preferredHighlightBegin: Math.max(0, (strip.width - Tokens.filesGalleryStripCellWidth) / 2)
         preferredHighlightEnd: Math.max(0, (strip.width + Tokens.filesGalleryStripCellWidth) / 2)
         highlightMoveDuration: Appearance.reduceMotion ? 0 : Tokens.motionFast
-        // A short strip is centred, as on macOS.
+        // A short strip is centred.
         leftMargin: Math.max(0, (strip.width - strip.count * Tokens.filesGalleryStripCellWidth) / 2)
         cacheBuffer: Tokens.filesGalleryStripCellWidth * 4
         // Cells scrolled out are kept in a pool and given the items scrolled in (the cell's pooled/reused protocol).
@@ -388,6 +388,7 @@ FocusScope {
             Component.onDestruction: if (root.model && !cell.pooled) root.model.cancelPreview(cell.url)
 
             Rectangle {
+                id: cellPlate
                 anchors.centerIn: parent
                 width: Tokens.filesGalleryStripIconSize + 2 * Tokens.filesIconBackdropPadding
                 height: width
@@ -396,9 +397,22 @@ FocusScope {
                 // grey otherwise (UI audit 2026-11-05 U16, LOW); a ring only for the keyboard's focus.
                 color: cell.selected && strip.activeFocus ? Appearance.colors.selection
                     : cell.selected ? Appearance.unemphasizedSelection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                visible: cell.selected || drop.containsDrag
-                border.width: drop.containsDrag ? Tokens.filesDropBorder : cell.selected && stripKeyFocus.active ? Tokens.controlFocusOutline : 0
-                border.color: drop.containsDrag ? Appearance.colors.accent : Appearance.focusRingColor
+                visible: cell.selected
+
+                // The keyboard's focus: outside the plate (FocusRing), never inside it.
+                FocusRing {
+                    visible: stripKeyFocus.active
+                    shapeRadius: Tokens.radiusControl
+                }
+            }
+
+            // A folder under a drag: the one drop target (design-system 12.19) around the plate.
+            Item {
+                anchors.fill: cellPlate
+                DropRing {
+                    active: drop.containsDrag
+                    shapeRadius: Tokens.radiusControl
+                }
             }
 
             FileIcon {
@@ -491,19 +505,14 @@ FocusScope {
         }
     }
 
-    Text {
-        textFormat: Text.PlainText
+    FolderState {
+        objectName: "folderState"
         x: 0
         y: 0
         width: pager.width
         height: pager.height
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        visible: strip.count === 0 && root.model && !root.model.loading
-        text: root.tab.searchText !== "" || (root.model && root.model.isFileSearch && root.model.error === "") ? qsTr("No Results") : root.model && root.model.error !== "" ? root.model.error : qsTr("This folder is empty.")
-        wrapMode: Text.Wrap
-        color: Appearance.windowSecondary
-        font.family: Appearance.fontFamily
-        font.pixelSize: Tokens.typographyBodySize
+        visible: strip.count === 0 && !!root.model && !root.model.loading
+        tab: root.tab
+        model: root.model
     }
 }

@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "../../shell/services/KeyWindowFile.js" as KeyWindowFile
 import "../../shell/services/PopupKinds.js" as PopupKinds
 
-// The key window's file (ADR-0039 step 17; the integrator's macOS decision on #88): the shell names the client whose window
+// The key window's file (ADR-0039 step 17; the integrator's decision on #88): the shell names the client whose window
 // looks key, and keeps the menu's opener while a shell menu or the Control Center holds the keyboard; only another window taking
 // the focus makes the window inactive. The rule is KeyWindowFile.js (pure); shell/services/KeyWindow.qml needs Quickshell and is
 // read as source; the apps' side is tests/unit/activity/qml/tst_keywindow.cpp (apps/keywindow.h) and tst_inactivewindow.qml.

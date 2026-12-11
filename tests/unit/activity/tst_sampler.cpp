@@ -573,7 +573,7 @@ TEST(Sampler, AConnectorIsNotACard)
     EXPECT_EQ(snap.gpus[0].model, "");
 }
 
-// 2b: every tab reads the four system groups, so each tab's graph keeps its history whichever tab is shown (macOS).
+// 2b: every tab reads the four system groups, so each tab's graph keeps its history whichever tab is shown.
 TEST(Sampler, EveryTabReadsTheSystemFiles)
 {
     for (Tab tab : {Tab::Cpu, Tab::Memory, Tab::Energy, Tab::Disk, Tab::Network}) {
@@ -1042,8 +1042,8 @@ TEST(Sampler, ThePeakIsNeverBelowTheResidentSet)
 
 TEST(Sampler, AProcessThatRenamesItselfKeepsItsName)
 {
-    // prctl(PR_SET_NAME) changes stat's name without an exec: the user's own process keeps its name and command, as on
-    // macOS (review of f68789c: python3 became python3.13).
+    // prctl(PR_SET_NAME) changes stat's name without an exec: the user's own process keeps its name and command
+    // (review of f68789c: python3 became python3.13).
     Fixture f;
     f.process(100, "python3", kMe, 1, 5000, nul({"/usr/bin/python3", "tool.py"}), "/");
     f.write("proc/100/stat", Fixture::statLine(100, "python3", 'S', 1, 0, 1, 0, 1, 5000, 0, 0x55550000));

@@ -158,7 +158,7 @@ function closeTarget(choice, previous, stayOnSpace) {
 // ---- Selection across outputs ----
 
 // The window an arrow key starts from when nothing is selected: the window that was active when the overview opened
-// (macOS), wherever it is, else the first window in reading order of the first output that has one. `screens` is
+// (where the person was), wherever it is, else the first window in reading order of the first output that has one. `screens` is
 // [{name, addresses, rects}] in output order; `rects` is the laid-out thumbnail rectangles [{id, x, y, w, h}] of that
 // output (the coordinates the ring uses; without them the order of `addresses`). Returns the address, "" for no window.
 function startSelection(previous, screens) {
@@ -192,7 +192,7 @@ function readingOrder(rects) {
 
 // True when the first arrow starts from the window active at open (it carries the ring, so the arrow moves on to its
 // neighbour). False when nothing was active (e.g. the desktop held the keyboard): the first arrow then selects the
-// first window in reading order itself, as macOS does.
+// first window in reading order itself.
 function startFromActive(previous, screens) {
     const list = screens || [];
     return !!(previous && previous.address && list.some(s => s.addresses.indexOf(previous.address) >= 0));

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dark-appearance captures of the surfaces the visual audit changed (the audit and f1-audit.sh are light only: the macOS
+# Dark-appearance captures of the surfaces the visual audit changed (the audit and f1-audit.sh are light only: the
 # references are). Bare command, nested session of this tree (tests/visual/lib.sh starts it). Writes
 # .dev/f1-audit-dark/<scenario>.en.png for contrast measured on the captures (tests/visual/measure-audit.py dark).
 #   tests/shell/audit_dark_nested.sh [scenario ...]     default: settings controlcenter files menubar search apps overview

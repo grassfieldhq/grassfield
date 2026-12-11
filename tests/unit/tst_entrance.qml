@@ -47,7 +47,7 @@ TestCase {
     function test_theTokens() {
         compare(Tokens.sessionSettingsWaitMs, 500);
         compare(Tokens.sessionRevealTimeoutMs, 1500);
-        compare(Tokens.sessionRevealMs, 250);
+        compare(Tokens.sessionRevealMs, Tokens.motionSlow, "the entrance fades on the scale's slow step");
         verify(Tokens.sessionSettingsWaitMs < Tokens.sessionRevealTimeoutMs, "the settings are waited for inside the entrance's bound");
         verify(Tokens.wallpaperFirstShowTimeoutMs <= Tokens.sessionRevealTimeoutMs, "the wallpaper's first frame comes within the bound");
     }

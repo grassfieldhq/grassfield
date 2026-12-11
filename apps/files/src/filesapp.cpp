@@ -237,9 +237,10 @@ constexpr int kFolderViewsRetryMaxMs = 5000;
 constexpr int kFolderViewsExitWaitMs = 500;
 
 // Singular/plural pair (no translation catalogs with numerus forms yet, like the Settings app).
+// English's one item is its own string; `many` is already a %n plural (tr(..., "", n): each language's forms, docs/specs/i18n.md).
 QString countText(const QString &one, const QString &many, qsizetype n)
 {
-    return n == 1 ? one : many.arg(n);
+    return n == 1 ? one : many;
 }
 
 } // namespace
@@ -494,7 +495,7 @@ QString rollbackNote(const BatchOps::Steps &stayed)
     }
     QString list = names.join(QStringLiteral(", "));
     if (stayed.size() > names.size())
-        list += FilesApp::tr(" and %1 more").arg(stayed.size() - names.size());
+        list += FilesApp::tr(" and %n more", "", int(stayed.size() - names.size()));
     return FilesApp::tr("These stayed changed: %1. Undo puts them back.").arg(list);
 }
 } // namespace
@@ -1021,7 +1022,7 @@ QString storeProgram();
 const QString kTerminalEntry = QStringLiteral("grassfield:terminal");
 
 // What the terminal runs for Open With > Terminal: the script (its path is $1, never part of the command text), then Omarchy's
-// "Done" prompt so the window stays until a key is pressed (macOS: Terminal keeps the window of a finished script).
+// "Done" prompt so the window stays until a key is pressed (the person can read what the script printed).
 const QString kTerminalHold = QStringLiteral(
     "\"$1\"; code=$?; if command -v omarchy-show-done >/dev/null 2>&1; then omarchy-show-done \"$code\"; else read -r -s -n 1; fi");
 
@@ -1166,8 +1167,8 @@ void FilesApp::open(const QList<QUrl> &urls)
         emit operationFailed(tr("Opening files is disabled in this session (GRASSFIELD_FILES_NO_LAUNCH)."));
         return;
     }
-    // A web link file opens its address in the user's default web browser and nowhere else (macOS: a .webloc opens in the
-    // browser): never through KIO, which would fetch the address and run whatever handles the type the server announces,
+    // A web link file opens its address in the user's default web browser and nowhere else: never through KIO, which
+    // would fetch the address and run whatever handles the type the server announces,
     // and never with the application the file names (X-KDE-LastOpenedWith).
     for (const QUrl &address : std::as_const(webLinks)) {
         const KService::Ptr browser = KApplicationTrader::preferredService(QStringLiteral("x-scheme-handler/") + address.scheme().toLower());
@@ -1382,7 +1383,7 @@ void FilesApp::startProgram(const QString &path, const QString &name, bool appIm
             break;
         }
     });
-    // Its working folder is the home folder, the one apps started from the Dock have (macOS starts apps in "/"): never the
+    // Its working folder is the home folder, the one apps started from the Dock have: never the
     // folder it was opened from, so a program finds nothing planted next to it by the folder it happens to be in.
     run->start(program.isEmpty() ? path : program, args, QDir::homePath(), appImage, interpreter);
 }
@@ -1451,11 +1452,11 @@ void FilesApp::explainForeign(const QUrl &url, const LaunchGuard::Facts &facts, 
 
 void FilesApp::openInTextEditor(const QUrl &url)
 {
-    // macOS opens a script in its editor; here the default text editor (text/plain's application), whatever the script's own
+    // A script opens in the default text editor (text/plain's application), whatever the script's own
     // type would choose (a type's application may be the one that runs it). None set: the Choose Application panel.
     const KService::Ptr editor = KApplicationTrader::preferredService(QStringLiteral("text/plain"));
     if (editor && editor->desktopEntryName() != QLatin1String("org.grassfield.files")) {
-        // Files' own choice for a script it opened (the editor shows it, never runs it): no sheet, as on macOS.
+        // Files' own choice for a script it opened (the editor shows it, never runs it): no sheet.
         openWithChecked(editor->storageId(), {url}, {url});
         return;
     }
@@ -1554,7 +1555,7 @@ QVariantList FilesApp::applicationsFor(const QList<QUrl> &urls, bool withTermina
         else
             out.append(entry);
     }
-    // Open With > Terminal (macOS: Terminal is in a script's Open With): one executable script on this computer runs there.
+    // Open With > Terminal: one executable script on this computer runs there.
     if (withTerminal && urls.size() == 1 && facts.openScript)
         out.append(QVariantMap{{QStringLiteral("id"), kTerminalEntry}, {QStringLiteral("name"), tr("Terminal")}, {QStringLiteral("isDefault"), false},
                                {QStringLiteral("terminal"), true}});
@@ -2063,7 +2064,7 @@ void FilesApp::startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destina
             endStyleMoves(pending);
         });
     }
-    track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %1 items…") : tr("Copying %1 items…"), urls.size()),
+    track(job, countText(cut ? tr("Moving 1 item…") : tr("Copying 1 item…"), cut ? tr("Moving %n items…", "", int(urls.size())) : tr("Copying %n items…", "", int(urls.size())), urls.size()),
           cut ? tr("Moving") : tr("Copying"), urls, destination);
 }
 
@@ -2078,7 +2079,7 @@ void FilesApp::trash(const QList<QUrl> &urls)
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
-    track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %1 items to the Trash…"), urls.size()));
+    track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
 }
 
 void FilesApp::restore(const QList<QUrl> &urls)
@@ -2109,7 +2110,7 @@ void FilesApp::restore(const QList<QUrl> &urls)
     }
     KIO::RestoreJob *job = KIO::restoreFromTrash(trashed, KIO::HideProgressInfo);
     attachDelegate(job);
-    track(job, countText(tr("Putting back 1 item…"), tr("Putting back %1 items…"), trashed.size()));
+    track(job, countText(tr("Putting back 1 item…"), tr("Putting back %n items…", "", int(trashed.size())), trashed.size()));
 }
 
 void FilesApp::deletePermanently(const QList<QUrl> &urls)
@@ -2121,8 +2122,33 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
         return;
     KIO::DeleteJob *job = KIO::del(urls, KIO::HideProgressInfo);
     attachDelegate(job);
-    track(job, countText(tr("Deleting 1 item…"), tr("Deleting %1 items…"), urls.size()));
+    track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
 }
+
+namespace {
+
+// The shell plays the "emptied" sound (FileLogic::trashEmptiedCall), not waited for: Quickshell's client, without the QS_*
+// variables that would point it at another shell and without this app's activation token (as the Store's askShellToReopen).
+void askShell(const QStringList &command)
+{
+    if (command.isEmpty())
+        return;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    for (const QString &key : env.keys()) {
+        if (key.startsWith(QLatin1String("QS_")))
+            env.remove(key);
+    }
+    env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
+    QProcess process;
+    process.setProcessEnvironment(env);
+    process.setProgram(command.first());
+    process.setArguments(command.mid(1));
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.startDetached();
+}
+
+} // namespace
 
 void FilesApp::emptyTrash()
 {
@@ -2135,6 +2161,10 @@ void FilesApp::emptyTrash()
     // The listings of the Trash show its end state the moment the job ends, whatever kio_trash tells KIO's listers (only when
     // every trash folder is empty) and whatever the watch of the home trash has seen yet.
     connect(job, &KJob::result, m_places, &PlacesModel::trashChanged);
+    // Emptied: the same sound as the Dock's and Search's Empty Trash (ADR-0047 A-1), played by the shell, only on success.
+    connect(job, &KJob::result, this, [job] {
+        askShell(FileLogic::trashEmptiedCall(grassfield::apps::runmode::shellIpcArgs(), job->error() == 0));
+    });
 }
 
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)
@@ -2463,12 +2493,12 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
         }
         styleMovedAll(kept);
         endStyleMoves(pending);
-        recordCustom(countText(tr("Rename 1 Item"), tr("Rename %1 Items"), failure.applied.size()), failure.applied);
+        recordCustom(countText(tr("Rename 1 Item"), tr("Rename %n Items", "", int(failure.applied.size())), failure.applied.size()), failure.applied);
         return tr("“%1” couldn’t be renamed: %2.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName()), QString::fromLocal8Bit(strerror(failure.error))) + QLatin1Char(' ') + rollbackNote(failure.applied);
     }
     styleMovedAll(pairs);
     endStyleMoves(pending);
-    recordCustom(countText(tr("Rename 1 Item"), tr("Rename %1 Items"), changed.size()), steps);
+    recordCustom(countText(tr("Rename 1 Item"), tr("Rename %n Items", "", int(changed.size())), changed.size()), steps);
     QPointer<QObject> target = folder;
     for (const auto &pair : std::as_const(pairs)) {
         if (auto *f = asFolder(target))
@@ -2890,7 +2920,7 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
     KIO::CopyJob *job = KIO::move(sources, dest, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordCopyJob(job);
-    track(job, countText(tr("Moving 1 item…"), tr("Moving %1 items…"), sources.size()), tr("Moving"), sources, dest);
+    track(job, countText(tr("Moving 1 item…"), tr("Moving %n items…", "", int(sources.size())), sources.size()), tr("Moving"), sources, dest);
     // The folders' looks follow them to where the job really put them, as after a drop.
     auto done = std::make_shared<QList<QPair<QUrl, QUrl>>>();
     connect(job, &KIO::CopyJob::copyingDone, this, [target, done](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool renamed) {
@@ -2948,7 +2978,7 @@ void FilesApp::chooseDefaultApplication(const QUrl &url, const QJSValue &callbac
     if (url.scheme() == QLatin1String("grassfield-app") || ApplicationsLogic::isLocationUrl(url) || !cb.isCallable())
         return;
     // The Choose Application panel (Recommended or All Applications, as Open With > Other…): any application can be the
-    // document type's default, whether its desktop file lists the type or not (macOS: Get Info > Open with > Other…).
+    // document type's default, whether its desktop file lists the type or not.
     m_prompts->applications()->ask({url}, mimeTypeOf(url), nullptr, [cb](const QString &id) mutable {
         const KService::Ptr service = id.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(id + QLatin1String(".desktop"));
         if (service)
@@ -3167,8 +3197,8 @@ void FilesApp::drop(const QList<QUrl> &urls, const QUrl &destination, QObject *f
 
 void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::KeyboardModifiers mods, bool sameVolume, const QPointer<QObject> &target)
 {
-    // Across filesystems a drop copies, like the macOS file manager (unless a modifier says otherwise).
-    // Out of the Trash an item moves, wherever it goes (the Finder): a copy left the original in the Trash.
+    // Across filesystems a drop copies, so the original stays (unless a modifier says otherwise).
+    // Out of the Trash an item moves, wherever it goes: a copy left the original in the Trash.
     bool fromTrash = true;
     for (const QUrl &u : std::as_const(sources)) {
         if (u.scheme() != QLatin1String("trash"))
@@ -3219,7 +3249,7 @@ void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::Keybo
             endStyleMoves(pending);
         });
     }
-    track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %1 items…") : tr("Moving %1 items…"), sources.size()),
+    track(job, countText(copy ? tr("Copying 1 item…") : tr("Moving 1 item…"), copy ? tr("Copying %n items…", "", int(sources.size())) : tr("Moving %n items…", "", int(sources.size())), sources.size()),
           copy ? tr("Copying") : tr("Moving"), sources, dest);
 }
 
@@ -4089,7 +4119,7 @@ QString FilesApp::searchedTag(const QUrl &url) const
 void FilesApp::noteTags(const QStringList &tags)
 {
     rereadShared();
-    // A tag removed from the sidebar stays off it (macOS: Remove from Sidebar hides it; files keep the tag).
+    // A tag removed from the sidebar stays off it (Remove from Sidebar hides it; files keep the tag).
     const QStringList next = TagLogic::mergeKnown(m_knownTags, m_hiddenTags, tags, kMaxKnownTags);
     if (next == m_knownTags)
         return;

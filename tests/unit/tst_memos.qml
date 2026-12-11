@@ -100,14 +100,19 @@ TestCase {
     // ---- MemoLogic.js ----
 
     function test_logicColours() {
-        compare(MemoLogic.colors, ["yellow", "blue", "green", "pink", "purple", "grey"]);
-        compare(MemoLogic.validColor("pink"), "pink");
-        compare(MemoLogic.validColor("magenta"), "yellow");
-        compare(MemoLogic.paper(Tokens, "green"), Tokens.memosGreenPaper);
-        compare(MemoLogic.strip(Tokens, "grey"), Tokens.memosGreyStrip);
-        compare(MemoLogic.paper(Tokens, "nope"), Tokens.memosYellowPaper);
-        compare(MemoLogic.colorForKey(1), "yellow");
-        compare(MemoLogic.colorForKey(6), "grey");
+        // Six papers drawn from the palette (owner decision Q-33), in their own order.
+        compare(MemoLogic.colors, ["gold", "sage", "lichen", "lake", "earth", "light"]);
+        compare(MemoLogic.validColor("earth"), "earth");
+        compare(MemoLogic.validColor("magenta"), "gold");
+        // A name saved before Q-33 is the paper it now is.
+        compare(MemoLogic.validColor("yellow"), "gold");
+        compare(MemoLogic.validColor("pink"), "earth");
+        compare(MemoLogic.validColor("grey"), "light");
+        compare(MemoLogic.paper(Tokens, "sage"), Tokens.memosSagePaper);
+        compare(MemoLogic.strip(Tokens, "light"), Tokens.memosLightStrip);
+        compare(MemoLogic.paper(Tokens, "nope"), Tokens.memosGoldPaper);
+        compare(MemoLogic.colorForKey(1), "gold");
+        compare(MemoLogic.colorForKey(6), "light");
         compare(MemoLogic.colorForKey(7), "");
         compare(MemoLogic.colorShortcut(2), "Ctrl+3");
     }
@@ -137,32 +142,39 @@ TestCase {
 
     // ---- the memo window ----
 
-    function test_paperStripAndColour() {
+    // The titlebar row of every window on the paper (R-4.1.3, R-4.1.6; the UI audit of 2026-12-09, 5.13).
+    function test_titlebarPaperAndColour() {
         const t = makeMemo();
-        const strip = find(t.win.contentItem, "memoStrip");
-        verify(strip);
-        compare(strip.height, Tokens.memosStripHeight);
-        verify(Qt.colorEqual(strip.color, Tokens.memosBlueStrip));
-        verify(Qt.colorEqual(t.win.paperColor, Tokens.memosBluePaper));
+        const bar = find(t.win.contentItem, "memoTitlebar");
+        verify(bar);
+        compare(bar.height, Tokens.windowTitlebarHeight);
+        compare(Tokens.memosStripHeight, Tokens.windowTitlebarHeight);
+        compare(bar.style, "titlebar");
+        const paper = find(t.win.contentItem, "memoPaper");
+        verify(Qt.colorEqual(paper.color, Tokens.memosLakePaper));
+        verify(Qt.colorEqual(t.win.paperColor, Tokens.memosLakePaper));
         compare(t.win.title, "Memo");
-        t.win.setColor("pink");
-        verify(Qt.colorEqual(strip.color, Tokens.memosPinkStrip));
-        compare(t.backend.lastUpdate("a", "color"), "pink");
-        // A colour key (Ctrl+5: purple).
+        t.win.setColor("earth");
+        verify(Qt.colorEqual(paper.color, Tokens.memosEarthPaper));
+        compare(t.backend.lastUpdate("a", "color"), "earth");
+        // A colour key (Ctrl+5: earth).
         keyClick(Qt.Key_5, Qt.ControlModifier);
-        compare(t.win.colorName, "purple");
+        compare(t.win.colorName, "earth");
         t.win.setColor("magenta");
-        compare(t.win.colorName, "yellow", "an unknown name is the default colour");
+        compare(t.win.colorName, "gold", "an unknown name is the default colour");
     }
 
-    function test_boxesShowWhileKey() {
+    // The capsule's close is the memo's Close; a memo is paper, light in both appearances, so its controls take the light
+    // appearance (A2).
+    function test_theCapsuleClosesTheMemo() {
         const t = makeMemo();
-        const close = find(t.win.contentItem, "memoCloseBox");
-        const collapse = find(t.win.contentItem, "memoCollapseBox");
-        verify(close.visible && collapse.visible);
-        compare(close.Accessible.name, "Close");
-        compare(collapse.Accessible.name, "Collapse");
-        verify(close.x < collapse.x, "close at the left end, collapse at the right end");
+        const bar = find(t.win.contentItem, "memoTitlebar");
+        verify(bar.controls.visible, "the window capsule");
+        verify(!bar.showTitle, "no title over the text while expanded");
+        verify(!Appearance.dark, "the paper's light appearance");
+        bar.controls.closeWindow();
+        compare(t.manager.deleted, ["a"], "an empty memo goes at once");
+        compare(t.manager.closed, [], "not the compositor's close");
     }
 
     // A Wayland client cannot resize its floating window: a collapse and an expand send the tag again with the size the
@@ -188,12 +200,14 @@ TestCase {
         compare(t.backend.lastUpdate("a", "collapsed"), true);
         compare(t.backend.lastUpdate("a", "height"), undefined, "the strip's height is never pushed as the memo's");
         verify(!find(t.win.contentItem, "memoGrip").visible);
-        verify(find(t.win.contentItem, "memoCollapsedLine").visible);
-        compare(find(t.win.contentItem, "memoCollapseBox").Accessible.name, "Expand");
-        const strip = find(t.win.contentItem, "memoStrip");
-        tryVerify(() => strip.width > 0 && t.win.contentItem.height === Tokens.memosStripHeight, 2000, "the window is the strip");
-        // Collapse again expands it (the strip's double-click calls the same function; QtTest's synthetic double-click
-        // carries no TapHandler double-tap, as UnifiedToolbar's tests note).
+        const bar = find(t.win.contentItem, "memoTitlebar");
+        verify(bar.showTitle, "collapsed: the first line is the title");
+        tryVerify(() => bar.width > 0 && t.win.contentItem.height === Tokens.memosStripHeight, 2000, "the window is its titlebar");
+        // Collapse again expands it (the titlebar's double-click calls the same function: emptyDoubleClicked; QtTest's
+        // synthetic double-click carries no TapHandler double-tap, as UnifiedToolbar's tests note).
+        bar.doubleClicked();
+        verify(!t.win.collapsed || t.win.pendingCollapse >= 0, "the double-click asks for the expand");
+        t.win.setCollapsed(true);
         keyClick(Qt.Key_C, Qt.ControlModifier | Qt.AltModifier);
         verify(!t.win.collapsed);
         compare(t.win.height, 260);
@@ -219,10 +233,19 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!alert.visible);
         compare(t.manager.deleted, []);
-        // The close box asks again; Delete deletes.
-        mouseClick(find(t.win.contentItem, "memoCloseBox"));
+        // The capsule's close asks again; Delete, destructive, deletes.
+        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
         verify(alert.visible);
-        mouseClick(find(t.win.contentItem, "memoConfirmDelete"));
+        const del = find(t.win.contentItem, "memoConfirmDelete");
+        verify(del.destructive && !del.primary, "Delete loses the text: destructive, never the default");
+        // Return cancels (system-dialogs.md section 3): the memo stays.
+        keyClick(Qt.Key_Return);
+        verify(!alert.visible);
+        compare(t.manager.deleted, []);
+        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
+        verify(alert.visible);
+        compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
+        mouseClick(del);
         compare(t.manager.deleted, ["a"]);
     }
 
@@ -236,12 +259,24 @@ TestCase {
 
     function test_translucentAndNoFloatOnTop() {
         const t = makeMemo();
-        const body = t.win.contentItem.children[0];
+        const paper = find(t.win.contentItem, "memoPaper");
         compare(t.win.paperOpacity, 1);
         keyClick(Qt.Key_T, Qt.ControlModifier | Qt.AltModifier);
         verify(t.win.translucent);
         compare(t.win.paperOpacity, Tokens.memosTranslucentOpacity);
         compare(t.backend.lastUpdate("a", "translucent"), true);
+        // The paper alone lets the desktop through: the text keeps its full opacity (R-5.2.1).
+        compare(paper.color.a.toFixed(2), Tokens.memosTranslucentOpacity.toFixed(2));
+        compare(t.win.editor.opacity, 1);
+        let item = t.win.editor;
+        while (item) {
+            compare(item.opacity, 1, "no opacity on the text's parents");
+            item = item.parent;
+        }
+        // Reduce Transparency: opaque.
+        Appearance.reduceTransparency = true;
+        compare(t.win.paperOpacity, 1);
+        Appearance.reduceTransparency = false;
         // Float on Top is not shipped (ADR-0051 D-6): its key does nothing and no tag is sent again.
         keyClick(Qt.Key_F, Qt.ControlModifier | Qt.AltModifier);
         verify(t.win.floating === undefined);
@@ -267,6 +302,23 @@ TestCase {
         const last = t.backend.formatter.calls[t.backend.formatter.calls.length - 1];
         compare(last.name, "insert");
         compare(last.args[3], "pasted");
+    }
+
+    // File > Print… on Super+P (owner decision Q-32, docs/specs/memos.md MM19): the memo's text, titled by its first line; nothing
+    // for a memo with no text. Super reaches the app as Qt's Meta.
+    function test_printTheMemo() {
+        const t = makeMemo({initialHtml: "<p>Groceries</p><p>bread</p>"});
+        tryVerify(() => t.win.canPrint, 2000, "a memo with text");
+        t.win.editor.forceActiveFocus();
+        keyClick(Qt.Key_P, Qt.MetaModifier);
+        compare(t.backend.printed.length, 1, "Super+P");
+        compare(t.backend.printed[0].title, "Groceries", "titled by its first line");
+        const empty = makeMemo();
+        verify(!empty.win.canPrint, "an empty memo");
+        empty.win.editor.forceActiveFocus();
+        keyClick(Qt.Key_P, Qt.MetaModifier);
+        empty.win.printMemo();
+        compare(empty.backend.printed.length, 0, "nothing to print");
     }
 
     function test_textReachesTheBackend() {
@@ -342,7 +394,7 @@ TestCase {
                             {id: "b", color: "pink", html: "", width: 200, height: 300, collapsed: true, translucent: true}]);
         compare(m.main.windows.length, 2);
         const a = m.main.windows[0], b = m.main.windows[1];
-        compare(a.colorName, "green");
+        compare(a.colorName, "sage", "a name saved before Q-33 migrates");
         compare(a.width, 250);
         compare(a.height, 210);
         compare(a.gfChromeRole, "memo:a");
@@ -357,7 +409,7 @@ TestCase {
         const m = makeMain([]);
         compare(m.main.windows.length, 1);
         compare(m.backend.created, 1);
-        compare(m.main.windows[0].colorName, "yellow");
+        compare(m.main.windows[0].colorName, "gold");
         compare(m.main.windows[0].width, Tokens.memosWindowWidth);
         cleanupMain(m);
     }
@@ -459,7 +511,7 @@ TestCase {
         t.win.toggleCollapsed();
         verify(t.win.collapsed);
         verify(!band.visible, "collapsed, the strip says it");
-        compare(find(t.win.contentItem, "memoCollapsedLine").text, "Not saved");
+        compare(find(t.win.contentItem, "memoTitlebar").title, "Not saved");
         t.win.toggleCollapsed();
         t.backend.saveError = "";
         verify(!band.visible);
