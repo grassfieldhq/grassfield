@@ -28,7 +28,6 @@ Window {
     readonly property alias moreButton: moreButton
     readonly property alias actionMenu: actionMenuItem
     readonly property alias sheets: sheetsItem
-    readonly property alias tabsPopup: tabsPopup
     readonly property alias viewGroup: viewGroupItem
     // Made while shown, gone while another view is (nothing of theirs is built, read or announced meanwhile).
     readonly property PerformanceView performanceView: performanceLoader.item as PerformanceView
@@ -36,11 +35,11 @@ Window {
     // The view shown: "processes", "performance" or "history" (the toolbar's view group, the View menu, Ctrl+1 to Ctrl+6).
     property string view: "processes"
     readonly property bool processesShown: root.view === "processes"
-    // The five tabs fold into one pop-up and the search field narrows where the whole toolbar would leave the title less
-    // than its room (UI audit 2026-11-05 U5); measured with the unfolded widths, so folding cannot unfold it again (as Files'
-    // compactViews).
+    // The search field narrows where the toolbar would leave the title less than its room (UI audit 2026-11-05 U5); measured
+    // with the full width, so narrowing cannot widen it again (as Files' compactViews). The five resources are not in the
+    // toolbar any more: they have the resource bar under it (owner report 2026-12-12, AM3).
     readonly property bool compactToolbar: {
-        const trailing = viewGroupItem.width + actionGroup.width + tabsControl.implicitWidth + Tokens.activitySearchWidth + 3 * Tokens.windowItemsGap;
+        const trailing = viewGroupItem.width + (actionGroup.visible ? actionGroup.width + Tokens.windowItemsGap : 0) + (search.visible ? Tokens.activitySearchWidth + Tokens.windowItemsGap : 0);
         const room = toolbar.width - toolbar.contentStart - Tokens.spacingSm - trailing - toolbar.contentEnd;
         return room < Math.min(titleText.implicitWidth, Tokens.activityToolbarTitleMinWidth);
     }
@@ -311,41 +310,6 @@ Window {
                     }
                 }
             },
-            SegmentedControl {
-                id: tabsControl
-                objectName: "tabs"
-                visible: root.processesShown && !root.compactToolbar
-                // A toolbar control as tall as the groups and the search field beside it (docs/design-system.md section 12.9).
-                height: Tokens.toolbarSearchHeight
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                model: root.backend.tabs.map(t => ({id: t.key, text: t.title}))
-                value: root.backend.tab
-                accessibleName: qsTr("Resource")
-                onPicked: id => root.backend.tab = id
-
-                HoverHandler {
-                    id: tabsHover
-                }
-            },
-            // The tabs folded (U5): the current resource on a pop-up button, its list the five tabs.
-            ComboBox {
-                id: tabsPopup
-                objectName: "tabsPopup"
-                visible: root.processesShown && root.compactToolbar
-                minimumWidth: 0
-                height: Tokens.toolbarSearchHeight
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                // A toolbar control never takes the focus from the table (as ToolButton).
-                focusPolicy: Qt.NoFocus
-                model: tabsControl.model
-                value: root.backend.tab
-                accessibleName: qsTr("Resource")
-                onPicked: id => root.backend.tab = id
-
-                HoverHandler {
-                    id: tabsPopupHover
-                }
-            },
             SearchField {
                 id: search
                 objectName: "search"
@@ -407,11 +371,44 @@ Window {
         anchors.bottom: parent.bottom
         visible: root.processesShown
 
+        // The resource bar (owner report 2026-12-12: the toolbar was crowded and cut the subtitle): the five resources the
+        // table and the summary show, one segmented control centred on a row of its own at the head of the view, so the
+        // toolbar keeps the window's title, its views, its actions and its search, in French too.
+        Item {
+            id: resourceBar
+            objectName: "resourceBar"
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Tokens.toolbarSearchHeight + Tokens.spacingSm
+
+            SegmentedControl {
+                id: tabsControl
+                objectName: "tabs"
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                // Wider than its row (a larger text size in a narrow window): the segments share the row and their labels
+                // elide, so none runs outside the track.
+                readonly property real room: parent.width - 2 * Tokens.spacingLg
+                fill: implicitWidth > room
+                width: Math.min(implicitWidth, room)
+                height: Tokens.toolbarSearchHeight
+                model: root.backend.tabs.map(t => ({id: t.key, text: t.title}))
+                value: root.backend.tab
+                accessibleName: qsTr("Resource")
+                onPicked: id => root.backend.tab = id
+
+                HoverHandler {
+                    id: tabsHover
+                }
+            }
+        }
+
         Summary {
             id: summary
             objectName: "summary"
             backend: root.backend
-            anchors.top: parent.top
+            anchors.top: resourceBar.bottom
             anchors.left: parent.left
             anchors.right: parent.right
             height: implicitHeight
@@ -490,11 +487,11 @@ Window {
     Tooltip {
         id: toolbarTip
         objectName: "toolbarTip"
-        readonly property Item over: tabsHover.hovered ? tabsControl : tabsPopupHover.hovered && !tabsPopup.open ? tabsPopup : searchHover.hovered ? search : stopHover.hovered ? stopButton
+        readonly property Item over: tabsHover.hovered ? tabsControl : searchHover.hovered ? search : stopHover.hovered ? stopButton
             : infoHover.hovered ? infoButton : moreHover.hovered ? moreButton : null
         readonly property point place: over ? over.mapToItem(root.contentItem, 0, over.height) : Qt.point(0, 0)
         // AM50: with another owner's process or the Kernel row selected, the Stop button says why it is off.
-        text: over === tabsControl || over === tabsPopup ? qsTr("Choose the resource the table shows") : over === search ? qsTr("Search processes by name, user, command or PID")
+        text: over === tabsControl ? qsTr("Choose the resource the table shows") : over === search ? qsTr("Search processes by name, user, command or PID")
             : over === stopButton ? (root.backend.actions.refusal !== "" ? root.backend.actions.refusal : qsTr("Quit the selected processes"))
             : over === infoButton ? qsTr("Inspect the selected process")
             : over === moreButton ? qsTr("Act on the selected processes") : ""

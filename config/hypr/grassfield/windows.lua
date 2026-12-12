@@ -13,8 +13,8 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- reading of its negotiation (ADR-0015 amendment 2026-11-08), and Chromium and Google Chrome for gf-csd-chrome (amendment
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
-hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
 -- `grassfield-client-chrome`; the compositor plugin draws no titlebar on them (plugin work item P1, docs/specs/compositor.md)
@@ -72,7 +72,11 @@ hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield
 -- list, whose tag would withhold the plugin's capsule; it goes in gf-csd-chrome below when its request tells the two modes
 -- apart. The GTK apps and Chromium draw the buttons of the GTK button layout, which the Grassfield session pins
 -- (ADR-0015 amendment 2026-12-09: a lock in its own dconf database, so Omarchy 4.6's ':' cannot empty them here).
-hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus)$" }, tag = "+grassfield-client-chrome" })
+-- Sanaga (`sanaga`, the session's browser, ADR-0055; GTK 4 and WebKitGTK) always draws its own close, minimize and zoom in its
+-- toolbar, and GTK 4 binds no decoration protocol, so the plugin cannot see it: listed here, as Nautilus is (owner report on
+-- 1.0.0-rc13, 2026-12-12: the plugin's bar above Sanaga's own controls, two sets). Its own controls NOT VERIFIED here (not
+-- installed on the dev machine): the owner checks them.
+hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga)$" }, tag = "+grassfield-client-chrome" })
 
 -- Chromium and Google Chrome (P9c, ADR-0015 amendment 2026-12-09): their xdg-decoration request tells their two title bar
 -- modes apart (measured nested with Chromium 159): their own frame asks client_side (a window geometry inset for its shadow,

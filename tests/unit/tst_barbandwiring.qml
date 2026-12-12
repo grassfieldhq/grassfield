@@ -81,4 +81,18 @@ TestCase {
         has(wp, 'source === "none"', "Wallpaper dispatch");
         has(wp, "BarTone.reportUnmeasured(win.modelData.name)", "Wallpaper dispatch");
     }
+
+    // Owner decision Q-45: one rule for every display. The band a bar shows by itself (a busy wallpaper strip, a full-screen
+    // window) is decided over every display's bar and shown on all of them; only a display's explicit setting stays its own.
+    function test_theBandFollowsOneRuleForEveryDisplay() {
+        const bar = source("shell/menubar/MenuBar.qml");
+        const i = bar.indexOf("readonly property bool bandEverywhere");
+        verify(i > 0, "bandEverywhere");
+        const body = bar.substring(i, bar.indexOf("\n    }", i));
+        has(body, "for (const s of Screens.list)", "every display");
+        has(body, "BarTone.assistOf(s.name)", "a busy strip on any display");
+        has(body, "Compositor.fullscreenOn(s.name, revision)", "a full-screen window on any display");
+        has(bar, "readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || root.bandEverywhere", "the bar");
+        verify(bar.indexOf("BarTone.assistOf(win.outputName)") < 0, "no per-display assist left");
+    }
 }

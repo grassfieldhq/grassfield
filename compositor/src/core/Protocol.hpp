@@ -177,8 +177,8 @@ namespace gf::gfc {
     // Advertised while the command is registered and its listeners are up.
     inline constexpr std::string_view kFeatureMonitorPresented = "monitor-presented";
     // The titlebar draws the capsule (cahier des charges R-4.1.3, R-4.1.5, R-4.1.8): config("controlsSide", "left" | "right")
-    // and config("accentColors", "#accent,#accentText,#accentLine") are accepted, and the titlebar of the active window wears
-    // the horizon line in the accent's line colour. Advertised with config; a shell pushes the keys only when it sees it.
+    // and config("accentColors", "#accent,#accentText,#accentLine") are accepted (the line colour is kept for the protocol; no
+    // titlebar draws a line since owner decision Q-44). Advertised with config; a shell pushes the keys only when it sees it.
     inline constexpr std::string_view kFeatureCapsule = "capsule";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 

@@ -89,7 +89,12 @@ items (Settings does it); a background collector; any network access.
   three views, chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
   Performance `chart-line`, a new symbol of the shared set, App History `clock`; the selected view its pill), by the View menu's checked items and by
   Ctrl+1 to Ctrl+6. The subtitle names the view (the table's view for Processes, "Performance", "App History"). The Stop,
-  Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Ctrl+F from
+  Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Owner report
+  2026-12-12 (the toolbar was crowded and cut the subtitle, the tabs folded into a pop-up): the five tabs left the toolbar
+  for the **resource bar**, a row of its own at the head of the Processes view (`toolbar.searchHeight` + `spacing.sm`), the
+  segmented control centred on it, never folded (wider than its row, at a larger text size in a narrow window, its
+  segments share the row and their labels elide); the toolbar keeps the title, the views, the actions and the search field,
+  which alone narrows (`activity.searchCompactWidth`) where the title would keep less than `activity.toolbarTitleMinWidth`. Ctrl+F from
   another view goes back to Processes and its search field. A view not shown is not made (a `Loader`): nothing of it is
   built, read or announced meanwhile; Performance and App History take the keyboard as they are made, the table when
   Processes comes back.
@@ -106,7 +111,11 @@ items (Settings does it); a background collector; any network access.
   Packets out and their rates | the Packets or Data graph | Data received, Data sent and their rates; the band puts each
   tab's graphs first and its figure groups after them in this order. A figure that the graph draws has a square of its colour
   (`activity.swatchSize`) before its label (ADR-0038 AD38). Every graph keeps `activity.historySamples` samples, each tab's
-  at every sample whichever tab is shown (AD37); a rate the sampler could not give is a gap, never a zero.
+  at every sample whichever tab is shown (AD37); a rate the sampler could not give is a gap, never a zero. Owner report
+  2026-12-12 (one bar at the right edge of an empty well read as broken): until a history holds `activity.historySamples`,
+  the band's graph spreads the samples kept over its well, never fewer slots than `activity.graphFirstSamples` (20), then
+  scrolls at its full history as before. While a graph fills, each sample changes its capacity, so its triangles are
+  rebuilt rather than written in place; a graph placed by time (the battery's) keeps the full capacity.
   Drawing (audit apps-misc, round 2): every graph is a `GraphItem` (`src/graphitem.h`, registered as
   `Grassfield.Activity`; `qml/Graph.qml` makes it and resolves the colour names): filled bands without a line, their edge
   antialiased by a coverage strip half a device pixel wide, as the Qt Quick Shapes graph it replaces looked. Its triangles
@@ -155,10 +164,14 @@ items (Settings does it); a background collector; any network access.
   group stays when one of its processes matches.
 - **AM15** Columns: View > Columns lists the current tab's optional columns, checked when shown; the header's context menu
   lists the same. The name column cannot be hidden. Widths are resizable; columns, widths and order are remembered per tab.
+  A column without a remembered width is never narrower than its header drawn in the sorting weight with its arrow, so no
+  header is cut at the default width, in French either (owner report 2026-12-12).
 - **AM16** Values: sizes in the session's locale with the unit scale Files uses (kB, MB, GB, decimal), times as `h:mm:ss.ss`,
   shares with one decimal, "—" where Terms say so. A column with no value for any row still shows its header.
 - **AM17** Names and icons: a process owning a window (projection) takes its app's desktop entry name and icon; another
-  process of the same app unit takes the app's icon and its own executable name; any other own process takes the basename
+  process of the same app unit takes the app's icon and its own executable name; a process of no app shows no icon, its
+  name where the icon would start so the names stay aligned (owner report 2026-12-12: a column of the same generic icon
+  told nothing); any other own process takes the basename
   of `cmdline`'s first word when that word has no space and is the executable's name (the `exe` link) or the invoked one
   (`stat`'s short name, the start of it when cut at 15 bytes), else the executable's basename (" (deleted)" removed), else
   `stat`'s short name: a title written over argv[0] (Chromium's and Electron's helpers, setproctitle, a login shell's

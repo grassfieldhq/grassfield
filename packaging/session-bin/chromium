@@ -4,7 +4,8 @@
 # config/hypr/grassfield/omarchy.lua guard_path); the session's desktop entry for Google Chrome names it by absolute path.
 # Nothing here is installed machine-wide: the Omarchy session runs /usr/bin/chromium untouched (R7-OMA-01, ADR-0015).
 #
-# It does two things so that the browser draws Grassfield's traffic lights (R7-FUN-04, owner decision 2026-11-08):
+# It does three things so that the browser draws Grassfield's window controls in its tab strip (R7-FUN-04, owner decisions
+# 2026-11-08 and Q-43):
 #
 # 1. A profile that has no Preferences file yet (a new profile: the system default applies until the user
 #    chooses) is created with the GTK appearance (pref extensions.theme.system_theme 1) and profile.created_by_version set
@@ -21,6 +22,14 @@
 #    color.json visible again until the browser restarts; bubblewrap sets no_new_privs on the browser and its children (sudo
 #    and pkexec do not work from a program it starts). Without bubblewrap, or where user namespaces are off, the browser
 #    starts as it is (its colour theme, no lights).
+# 3. Owner decision Q-43 (docs/cahier-des-charges.md § 13): Omarchy 4.6 checks "Use system title bar and borders" in every
+#    profile (pref browser.custom_chrome_frame false); the browser then draws no controls and the plugin gives it its bar
+#    above the tab strip (docs/specs/compositor.md P9c). When the profile's Preferences says false, and only while the browser
+#    is not running (its SingletonLock names no live process: a running browser keeps its own copy and writes it back), the
+#    stand-in sets it to true, so the browser draws its own frame and the controls in its tab strip. The pref is the
+#    profile's: the Omarchy session then shows the browser's own frame too (without buttons there: Omarchy empties the GTK
+#    button layout). Only that one key changes (jq), in a regular file of the user's, written beside it and renamed over it;
+#    without jq, or for a link or a file of another owner, nothing is touched. A new profile is created with it set.
 #
 # The browser and bubblewrap are run by absolute path. GRASSFIELD_BROWSER_REAL, _BWRAP and _POLICY_ROOT replace them for
 # tests only, and only in a dev run (GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1), as in hyprland-dialog.
@@ -67,9 +76,35 @@ if [[ -n $data_dir && -n $profile && $profile != */* && $profile != .* && ! -e $
     [[ -n $version ]] && created="\"profile\":{\"created_by_version\":\"$version\"},"
     tmp=$data_dir/$profile/.Preferences.grassfield.$$
     # Noclobber: O_EXCL on a name that exists (a planted link included) fails instead of following it.
-    if (set -C; printf '{%s"extensions":{"theme":{"system_theme":1}}}\n' "$created" >"$tmp") 2>/dev/null; then
+    if (set -C; printf '{%s"browser":{"custom_chrome_frame":true},"extensions":{"theme":{"system_theme":1}}}\n' "$created" >"$tmp") 2>/dev/null; then
       # ln fails when a Preferences file appeared meanwhile (another launch): never replace one.
       ln -- "$tmp" "$data_dir/$profile/Preferences" 2>/dev/null
+      rm -f -- "$tmp"
+    fi
+  fi
+fi
+
+# Q-43: the browser's own frame in an existing profile, while it is not running (above).
+browser_running() { # data dir: its SingletonLock is a link to "<host>-<pid>"; a live pid on this host is a running browser
+  local lock target pid host
+  lock=$1/SingletonLock
+  [[ -L $lock ]] || return 1
+  target=$(readlink -- "$lock") || return 0
+  host=${target%-*}
+  pid=${target##*-}
+  [[ $pid =~ ^[0-9]+$ ]] || return 0
+  [[ $host == "$(uname -n)" ]] || return 0 # another machine's lock (a shared home): never edited under it
+  kill -0 "$pid" 2>/dev/null
+}
+prefs=$data_dir/$profile/Preferences
+jq=/usr/bin/jq
+if [[ -n $profile && $profile != */* && $profile != .* && -f $prefs && ! -L $prefs && -O $prefs && -x $jq ]] && ! browser_running "$data_dir"; then
+  if [[ $("$jq" -r '.browser.custom_chrome_frame | tostring' -- "$prefs" 2>/dev/null) == false ]]; then
+    tmp=$data_dir/$profile/.Preferences.grassfield.$$
+    if (set -C; "$jq" -c '.browser.custom_chrome_frame = true' -- "$prefs" >"$tmp") 2>/dev/null && [[ -s $tmp ]]; then
+      chmod --reference="$prefs" -- "$tmp" 2>/dev/null
+      mv -f -- "$tmp" "$prefs" 2>/dev/null || rm -f -- "$tmp"
+    else
       rm -f -- "$tmp"
     fi
   fi

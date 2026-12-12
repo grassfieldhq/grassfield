@@ -164,11 +164,20 @@ Item {
                         Accessible.role: Accessible.Graphic
                         Accessible.name: slot.block.title || ""
 
+                        // The well is filled from the first samples (owner report 2026-12-12: one bar at the right edge of
+                        // an empty well read as broken): until the history holds activity.historySamples, the samples kept
+                        // are spread over the well, at least activity.graphFirstSamples slots, then it scrolls as before.
+                        // A graph placed by time (the battery's `xs`) keeps its full capacity. While the well fills, each
+                        // sample changes the capacity, so the graph's triangles are rebuilt then (at most historySamples
+                        // samples of a few hundred triangles), and written in place again once it is full.
                         Graph {
+                            readonly property var first: slot.isGraph && (slot.block.series || []).length > 0 ? slot.block.series[0] : null
+                            readonly property bool timed: first !== null && first.xs !== undefined
+                            readonly property int kept: first && first.values ? first.values.length : 0
                             anchors.fill: parent
                             anchors.margins: root.hairline
                             graph: slot.isGraph ? slot.block : ({})
-                            capacity: root.summary.capacity
+                            capacity: timed ? root.summary.capacity : Math.max(Math.min(Tokens.activityGraphFirstSamples, root.summary.capacity), Math.min(root.summary.capacity, kept))
                         }
                     }
                 }

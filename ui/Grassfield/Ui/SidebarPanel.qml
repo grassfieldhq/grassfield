@@ -21,7 +21,7 @@ Rectangle {
     color: Appearance.colors.sidebarFill
 
     // The Mist of the sidebar class over the sidebar's own ground: its tint is the same colour, so it adds only the grain fixed to
-    // the screen (no dew rim: the window's top edge carries the horizon line of the key window, R-4.1.8).
+    // the screen (no dew rim: the window's top edge carries the toolbar).
     Material {
         id: mist
         objectName: "sidebarMist"

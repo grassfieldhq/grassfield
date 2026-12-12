@@ -11,9 +11,8 @@ import "WindowActions.js" as Actions
 // sidebar puts one toolbar over the sidebar (`edges: "left"`, no title, no items) and one over the content (`edges: "right"`):
 // the capsule is in the one that touches its side of the window.
 //
-// The active window wears the horizon line (R-4.1.8; docs/design-system.md, the horizon line): `window.activeLineHeight` of
-// `colors.accentLine` along the top edge, clipped by the window's corners, while the window is key; none otherwise. It never
-// animates.
+// No line runs along the window's top edge: the key window's horizon line was retired (owner decision Q-44, R-4.1.8 as
+// amended); the key window reads by its shadow, its filled capsule and its title.
 //
 // Items: `leading` (after the lights and before the title), `trailing` (right-aligned) and, for a layout of its own, the
 // default property (a layer over the whole toolbar). Empty
@@ -34,9 +33,6 @@ Item {
     // Which edges of the window this toolbar touches: "both" (the default), "left" (over a sidebar) or "right" (beside one). It
     // holds the capsule when it touches the capsule's side.
     property string edges: "both"
-    // Draw the horizon line along this toolbar's top edge while the window is key (a toolbar that is not at the window's top
-    // edge sets it false).
-    property bool horizonLine: true
     // windows.titlebarDoubleClick of grassfield.json: "fill" (the settings default) or "zoom" (both the zoom request),
     // "minimize" or "none"; the apps start from "zoom" until they read the file.
     property string doubleClickAction: "zoom"
@@ -128,17 +124,6 @@ Item {
         style: root.style
         side: root.controlsSide
         canMinimize: root.canMinimize
-    }
-
-    // The horizon line of the key window (R-4.1.8): along the top edge, clipped by the window's corners (the compositor rounds
-    // the window), in the accent's line colour; none while the window is not key, and never animated.
-    Rectangle {
-        id: horizon
-        objectName: "horizonLine"
-        width: root.width
-        height: Tokens.windowActiveLineHeight
-        color: Appearance.colors.accentLine
-        visible: root.horizonLine && !lights.fullScreen && Appearance.looksKey(root.Window.window, root.Window.active)
     }
 
     Item {

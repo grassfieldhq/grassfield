@@ -225,6 +225,7 @@ Singleton {
     readonly property bool menubarShowBatteryPercentage: store.menubarShowBatteryPercentage
     readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
+    readonly property bool menubarShowDesktop: store.menubarShowDesktop
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm
     readonly property bool menubarClockFlashSeparators: store.menubarClockFlashSeparators

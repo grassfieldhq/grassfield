@@ -28,7 +28,8 @@ reason.
 
 Three signatures carry the identity and must be visible in every screenshot:
 1. **Highland Mist** (section 4): vegetal tint, fixed grain, a one-pixel dew rim.
-2. **The horizon line**: the Dock's line (section 12.4) and its echo on the active window (section 12.2).
+2. **The horizon line**: the Dock's line (section 12.4). The active window no longer echoes it (owner decision Q-44,
+   section 12.2).
 3. **Fraunces** for headings (section 5).
 
 ---
@@ -401,13 +402,17 @@ Each component lists anatomy, sizes, states and its tokens. Specs in `docs/specs
 
 ### 12.1 Window and titlebar
 Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill` with the sidebar Mist class, content on
-`windowBackground`. Radius 16.7 pt. Plugin titlebar 32 px for third-party apps, same capsule, same line.
+`windowBackground`. Radius 16.7 pt. Plugin titlebar 32 px for third-party apps, same capsule, no line.
 
 ### 12.2 Active window: the horizon line (R-4.1.8)
-- **Active**: a 2 px line of `accentLine` across the top edge (`window.activeLineHeight`), clipped by the radius; the
-  active shadow; selection in `accent`.
-- **Inactive**: no line; inactive shadow; selection in `inactiveSelection`; the capsule turns to an outline.
-- Drawn by `Grassfield.Ui` for apps and by the plugin for third-party titlebars. The line never animates.
+- **No window wears a line** (owner decision Q-44, 2026-12-12, cahier § 13: the 2 px `accentLine` across the top edge of
+  the key window is retired in the apps, the file panels and the plugin's titlebars). The heading keeps its name because
+  token sources cite it.
+- **Active**: the active shadow; selection in `accent`; the capsule filled; the title in full ink.
+- **Inactive**: inactive shadow; selection in `inactiveSelection`; the capsule turns to an outline; the title and glyphs at
+  `window.inactiveTextOpacity*`.
+- `window.activeLineHeight` stays: it is the weight of the horizon line elsewhere (the visual alert's band, the Overview's
+  desktop line, the busy arc).
 
 ### 12.3 Capsule (window controls, R-4.1)
 - One capsule, 26 px high, radius 13, 2 px padding, three 22 px buttons: close (×), minimize (−), zoom (rounded square). Left by
@@ -724,7 +729,8 @@ Lot 2 (2026-12-02):
   `window.capsuleInsetUnified` (13: as far from the side as from the top of the 52 px row), `window.capsuleInsetTitlebar` (4:
   concentric with the 17 px corner), `window.capsuleCloseGlyph` (white). The side is a setting, `windows.controlsSide`.
 - The horizon line of the key window: `colors.accentLine` (the accent's ink for the other accents, 3:1 or more on the window
-  paper in every accent and appearance, `tst_windowcontrols`), drawn by `UnifiedToolbar` and the plugin's titlebar.
+  paper in every accent and appearance, `tst_windowcontrols`), drawn by `UnifiedToolbar` and the plugin's titlebar; retired
+  on 2026-12-12 (Q-44, section 12.2), `accentLine` stays for the rings.
 - The fold replaces the Genie (`dock.minimizeEffect` `fold`, the default; `motion.fold*`, `motion.restoreDuration`,
   `motion.curveEnter` and `motion.curveExit` exported to the plugin: the minimize runs the exit curve, the restore the enter
   curve). `compositor/tests/GenieTest.cpp`, `tests/compositor/genie.sh` and `genie_shape.py` went with it;
@@ -1226,6 +1232,7 @@ window.closeColor,window.minimizeColor,window.zoomColor`); lot 2 merges these th
 | `stages.*` and the left strip (`shell/stages/`) | 5 (done) |
 | fontconfig aliases `SF Pro`, `-apple-system`, `BlinkMacSystemFont`, `.AppleSystemUIFont` | 4 (done) |
 | `docs/testing/f1-reference-gaps.md` as a rule (kept as history) | 0 |
+| The key window's horizon line: `UnifiedToolbar.horizonLine`, the file panel's line, the plugin titlebar's active line (Q-44) | owner request, 2026-12-12 |
 
 ---
 

@@ -276,6 +276,19 @@ Scope {
         }
     }
 
+    // One rule for every display (owner decision Q-45, 2026-12-12): the band the bar shows by itself (a wallpaper strip over
+    // which neither tone reaches 4.5:1, BarTone.assistOf; a full-screen window under the bar) shows on every display's bar as
+    // soon as one display needs it, so the bars never differ, one transparent and the next banded. The explicit
+    // `menubar.showBackground` of a display (Settings > Menu Bar, per display) stays that display's choice.
+    readonly property bool bandEverywhere: {
+        const revision = Compositor.topologyRevision;
+        for (const s of Screens.list) {
+            if (s && (BarTone.assistOf(s.name) || Compositor.fullscreenOn(s.name, revision)))
+                return true;
+        }
+        return false;
+    }
+
     Variants {
         id: bars
 
@@ -331,11 +344,11 @@ Scope {
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
             readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
             // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
-            // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: shown on that
-            // output until the wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the
-            // wallpaper the tone was measured on: the band then. Reduce Transparency and Increase Contrast show the band too (A2,
+            // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: until the
+            // wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone
+            // was measured on: the band then. Both apply to every display's bar at once (root.bandEverywhere, owner decision Q-45). Reduce Transparency and Increase Contrast show the band too (A2,
             // ADR-0039 step 25): the opaque band under the first, the Mist one under the second.
-            readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || BarTone.assistOf(win.outputName) || win.fullscreen
+            readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || root.bandEverywhere
                 || Appearance.reduceTransparency || Appearance.increaseContrast
             // Without a background the bar sits on the wallpaper and its foreground adapts to the wallpaper strip under this
             // output's bar (BarTone, ADR-0016): white text over a dark wallpaper, black over a light one, with a faint
@@ -448,7 +461,7 @@ Scope {
             function statusList(clockWidth: real): var {
                 const list = [];
                 // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
-                if (win.desktopLabel !== "")
+                if (win.desktopLabel !== "" && Settings.menubarShowDesktop)
                     list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
@@ -1394,7 +1407,8 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
-                            visible: win.desktopLabel !== "" && !win.hiddenStatus.desktop
+                            // menubar.showDesktop removes it (Settings > Menu Bar).
+                            visible: win.desktopLabel !== "" && Settings.menubarShowDesktop && !win.hiddenStatus.desktop
                             accessibleName: qsTr("Desktop: %1. Open the Overview").arg(win.desktopLabel)
                             onActivated: Shortcuts.deliver({target: "overview", fn: "toggle", args: []})
 

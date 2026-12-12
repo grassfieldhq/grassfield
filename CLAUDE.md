@@ -54,7 +54,7 @@ Grassfield's own.
 - **Colour gates.** A new colour passes D1a (CIE76 ΔE ≥ 9 from the reference list, ≥ 20 for identity colours) and A2
   (4.5:1 text, 3:1 glyphs, on every Mist level). Use the nudge method of `docs/design-system.md` section 2.4.
 - **Highland Mist** for every translucent surface, by class (`mist.class*`), with its three levels and Increase Contrast.
-- **The horizon line**: the Dock's line indicators and the 2 px line on the active window.
+- **The horizon line**: the Dock's line indicators. No window wears a line along its top (owner decision Q-44).
 - **Motion** from `motion.*` with its Reduce Motion form (a fade of at most 100 ms) written in the same change.
 - **Keyboard and screen reader**: visible focus ring (3 px outside, keyboard only), every control named.
 - **Strings**: `qsTr()` / `tr()`, English source, French complete (`just i18n-update`). Check layouts with French (+30 %)

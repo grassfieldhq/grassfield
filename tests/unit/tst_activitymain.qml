@@ -120,26 +120,44 @@ TestCase {
         verify(tip.visibleNow);
     }
 
-    // UI audit 2026-11-05 U5: a narrow window folds the five tabs into a pop-up and narrows the search field; the toolbar's
-    // right group never reaches the lights or the title's room.
-    function test_narrowToolbarFolds() {
+    // Owner report 2026-12-12: the five tabs have a row of their own under the toolbar (the resource bar), never folded; a
+    // narrow window narrows only the search field, and the toolbar's right group never reaches the lights or the title's room.
+    function test_resourceBarAndNarrowToolbar() {
         const t = make();
-        verify(!t.win.compactToolbar, "the default width keeps the tabs");
-        verify(t.win.tabs.visible && !t.win.tabsPopup.visible);
+        verify(!t.win.compactToolbar, "the default width keeps the full search field");
+        verify(t.win.tabs.visible);
         compare(t.win.searchField.width, Tokens.activitySearchWidth);
+        const bar = findChild(t.win.contentItem, "resourceBar");
+        verify(bar !== null && bar.visible);
+        const tabsAt = t.win.tabs.mapToItem(t.win.contentItem, 0, 0);
+        const summaryAt = t.win.summary.mapToItem(t.win.contentItem, 0, 0);
+        verify(tabsAt.y + t.win.tabs.height <= summaryAt.y, "the tabs over the summary");
+        verify(Math.abs(tabsAt.x + t.win.tabs.width / 2 - t.win.width / 2) <= 1, "centred");
+        const searchAt = t.win.searchField.mapToItem(t.win.contentItem, 0, 0);
+        verify(tabsAt.y >= searchAt.y + t.win.searchField.height, "under the toolbar");
+        // Without the tabs the toolbar holds at the minimum width with the full search field; it narrows only where the
+        // title would keep less than its room (a larger text size).
         t.win.width = Tokens.activityWindowMinWidth;
-        tryVerify(() => t.win.compactToolbar, 1000, "the minimum width folds them");
-        verify(!t.win.tabs.visible && t.win.tabsPopup.visible);
-        compare(t.win.searchField.width, Tokens.activitySearchCompactWidth);
-        compare(t.win.tabsPopup.value, "cpu");
-        t.win.tabsPopup.picked("disk");
+        wait(0);
+        verify(t.win.tabs.visible, "the tabs never fold");
+        verify(t.win.tabs.width >= t.win.tabs.implicitWidth, "the five tabs whole at the minimum width");
+        compare(t.win.searchField.width, t.win.compactToolbar ? Tokens.activitySearchCompactWidth : Tokens.activitySearchWidth);
+        t.win.tabs.picked("disk");
         compare(t.backend.tab, "disk");
-        const left = t.win.tabsPopup.mapToItem(t.win.contentItem, 0, 0).x;
         const actions = t.win.stopButton.mapToItem(t.win.contentItem, 0, 0).x;
         verify(actions >= Tokens.activityToolbarTitleMinWidth, "the actions start right of the title's room: " + actions);
-        verify(left > actions, "the pop-up after the actions");
+        const searchEnd = t.win.searchField.mapToItem(t.win.contentItem, t.win.searchField.width, 0).x;
+        verify(searchEnd <= t.win.width, "the search field inside the window: " + searchEnd);
+        // Narrower than the title's room allows (as a larger text size leaves it): the search field narrows, the tabs share
+        // their row.
+        t.win.minimumWidth = 0;
+        t.win.width = Tokens.activityWindowMinWidth - Tokens.activitySearchWidth;
+        tryVerify(() => t.win.compactToolbar, 1000, "a narrower window narrows the search field");
+        compare(t.win.searchField.width, Tokens.activitySearchCompactWidth);
+        verify(t.win.tabs.visible && t.win.tabs.width <= t.win.width, "the tabs inside the window");
+        t.win.minimumWidth = Tokens.activityWindowMinWidth;
         t.win.width = Tokens.activityWindowWidth;
-        tryVerify(() => !t.win.compactToolbar, 1000, "wide again: the tabs");
+        tryVerify(() => !t.win.compactToolbar, 1000, "wide: the full search field");
     }
 
     function test_columnsMenuShowsAnOptionalColumn() {
@@ -237,7 +255,7 @@ TestCase {
     // has no icon.
     function test_outlineRows() {
         const t = make();
-        const r = (name, depth, expandable, group) => Object.assign(t.backend.row(name, "1.0", group ? "" : "10"), {depth: depth, expandable: expandable, expanded: true, group: group});
+        const r = (name, depth, expandable, group) => Object.assign(t.backend.row(name, "1.0", group ? "" : "10"), {depth: depth, expandable: expandable, expanded: true, group: group, icon: group ? "" : "org.grassfield.Test"});
         t.backend.view = "tree";
         t.backend.table = t.backend.makeTable([r("systemd", 0, true, false), r("Hyprland", 1, false, false), r("Intel UHD Graphics", 0, true, true)]);
         const rowsNow = () => findAll(t.win.contentItem, i => i.Accessible && i.Accessible.role === Accessible.Row);
@@ -532,12 +550,12 @@ TestCase {
         const buttons = findAll(group, i => i.objectName && i.objectName.startsWith("view-"));
         compare(buttons.map(b => b.Accessible.name), ["Processes", "Performance", "App History"]);
         verify(buttons[0].checked && !buttons[1].checked && !buttons[2].checked);
-        verify((t.win.tabs.visible || t.win.tabsPopup.visible) && t.win.searchField.visible && t.win.stopButton.visible);
+        verify(t.win.tabs.visible && t.win.searchField.visible && t.win.stopButton.visible);
         mouseClick(buttons[1]);
         compare(t.win.view, "performance");
         verify(t.win.performanceView !== null && t.win.performanceView.visible && !t.win.summary.visible && !t.win.processList.visible);
         compare(t.win.historyView, null, "a view not shown is not made");
-        verify(!t.win.tabs.visible && !t.win.tabsPopup.visible && !t.win.searchField.visible && !t.win.stopButton.visible, "the table's controls go with it");
+        verify(!t.win.tabs.visible && !t.win.searchField.visible && !t.win.stopButton.visible, "the table's controls go with it");
         verify(texts(t.win.contentItem).indexOf("Performance") >= 0, "the view is the subtitle");
         compare(t.win.ownWindows.length, 0, "no window of its own");
         keyClick(Qt.Key_6, Qt.ControlModifier);

@@ -28,12 +28,25 @@ FocusScope {
     // AM57: a row double-clicked (a process, not a group's header), by its index in the table.
     signal rowActivated(int row)
 
+    // A column's header, as the header draws it while it sorts (the heavier weight): its title is never cut at the default
+    // width, in French either ("Fils d'exécution", "Temps processeur": owner report 2026-12-12).
+    FontMetrics {
+        id: headerMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
+        font.weight: Tokens.typographyMenuBoldWeight
+    }
+    function headerWidth(column: var): real {
+        return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Tokens.activityChevronSize;
+    }
+
     function baseWidth(column: var): real {
         if (root.liveWidths[column.key] !== undefined)
             return root.liveWidths[column.key];
         if (column.width > 0)
             return column.width;
-        return column.key === "name" ? Tokens.activityNameColumnWidth : column.key === "command" ? Tokens.activityCommandColumnWidth : Tokens.activityColumnWidth;
+        const base = column.key === "name" ? Tokens.activityNameColumnWidth : column.key === "command" ? Tokens.activityCommandColumnWidth : Tokens.activityColumnWidth;
+        return Math.max(base, root.headerWidth(column));
     }
     readonly property real othersWidth: {
         let sum = 0;
@@ -345,10 +358,12 @@ FocusScope {
                             rotation: row.expanded ? 90 : 0
                         }
 
-                        // A process's icon, and an app's on its header (AM65); a GPU's or a kind's header has none.
+                        // An app's icon, on its processes and on its header (AM65); a process that belongs to no app, a GPU's
+                        // or a kind's header has none, its name in the icon's place aligned with the others (a column of the
+                        // same generic icon told nothing: owner report 2026-12-12).
                         Image {
                             id: glyph
-                            readonly property bool shown: cell.isName && (!row.group || row.icon !== "")
+                            readonly property bool shown: cell.isName && row.icon !== ""
                             visible: glyph.shown
                             x: Tokens.spacingSm + Tokens.spacingXs + cell.lead
                             anchors.verticalCenter: parent.verticalCenter
@@ -356,7 +371,7 @@ FocusScope {
                             height: Tokens.activityIconSize
                             sourceSize.width: Tokens.activityIconSize * 2
                             sourceSize.height: Tokens.activityIconSize * 2
-                            source: cell.isName ? "image://icon/" + (row.icon !== "" ? row.icon : "application-x-executable") : ""
+                            source: glyph.shown ? "image://icon/" + row.icon : ""
                             asynchronous: false
                             smooth: true
                         }
@@ -364,7 +379,7 @@ FocusScope {
                         ElidedText {
                             textFormat: Text.PlainText
                             anchors.left: glyph.shown ? glyph.right : parent.left
-                            anchors.leftMargin: cell.isName ? (!glyph.shown ? Tokens.spacingSm + Tokens.spacingXs + cell.lead : Tokens.spacingXs) : Tokens.spacingSm
+                            anchors.leftMargin: cell.isName ? (!glyph.shown ? Tokens.spacingSm + Tokens.spacingXs + cell.lead + (row.group ? 0 : Tokens.activityIconSize + Tokens.spacingXs) : Tokens.spacingXs) : Tokens.spacingSm
                             anchors.right: parent.right
                             anchors.rightMargin: Tokens.spacingSm
                             anchors.verticalCenter: parent.verticalCenter

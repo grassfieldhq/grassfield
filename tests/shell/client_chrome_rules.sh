@@ -29,9 +29,10 @@ tp_class=$(sed -n 's/.*name = "gf-client-chrome-third-party", match = { class = 
 check "the third-party client-chrome rule matches a class list (GF-056)" $? "$tp_class"
 tp_re=${tp_class//\\\\/\\}
 okc=0
-for id in md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus; do [[ $id =~ $tp_re ]] || okc=1; done
+for id in md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus sanaga; do [[ $id =~ $tp_re ]] || okc=1; done
+for id in sanaga-beta xsanaga; do [[ $id =~ $tp_re ]] && okc=1; done
 for id in chromium google-chrome google-chrome-beta chrome-example.com__-Default firefox org.mozilla.firefox; do [[ $id =~ $tp_re ]] && okc=1; done
-check "the third-party list holds Obsidian, Evince and Nautilus; no longer Firefox (rc7 audit, ADR-0015 amendment 2026-11-08) nor Chromium and Google Chrome (their system title bar had no controls; amendment 2026-12-09), never an app window (chrome-<site>-Default)" $okc
+check "the third-party list holds Obsidian, Evince, Nautilus and Sanaga (owner report on rc13); no longer Firefox (rc7 audit, ADR-0015 amendment 2026-11-08) nor Chromium and Google Chrome (their system title bar had no controls; amendment 2026-12-09), never an app window (chrome-<site>-Default)" $okc
 # P9c (ADR-0015 amendment 2026-12-09): Chromium and Google Chrome carry the plugin's mark, not the client-chrome tag; the plugin
 # gives them the tag only while their xdg request is client_side (core drawsOwnTitlebar, compositor/tests/ClientChromeTest.cpp).
 csd_tag=$(sed -n 's/.*inline constexpr std::string_view kCsdTag = "\([^"]*\)";.*/\1/p' "$root/compositor/src/core/ClientChrome.hpp")

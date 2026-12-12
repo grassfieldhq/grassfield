@@ -447,7 +447,9 @@ installed (not built here).
   each item's facts once per key. Threads Files starts are joined at quit, bounded (3 s), after their walks were told to stop.
 
 ## Known limitations (honest, user-visible gaps vs macOS)
-- Thumbnails come from KIO's thumbnail plugins (kio-extras, installed 2026-10-17: images, PDF, video); a type without
+- Thumbnails come from KIO's thumbnail worker and plugins (kio-extras: images, PDF, video), a dependency of
+  `grassfield-desktop` since 2026-12-12 (it was optional, and a machine without it showed no thumbnail at all: owner
+  report); a type without
   a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
   "Apple Devices" entry is hidden (§14).
 - Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
