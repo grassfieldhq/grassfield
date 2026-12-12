@@ -147,6 +147,13 @@ SettingsPage {
             }
         }
 
+        // The name of the desktop each display shows (a click opens the Overview); on by default.
+        ControlRow {
+            key: "menubar.showDesktop"
+            title: qsTr("Desktop Name")
+            symbol: "desktop"
+        }
+
         ControlRow {
             key: "menubar.showSearch"
             title: qsTr("Search")

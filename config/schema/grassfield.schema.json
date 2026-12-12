@@ -889,6 +889,11 @@
           "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
           "default": false
         },
+        "showDesktop": {
+          "type": "boolean",
+          "description": "Show the name of the desktop each display shows, leftmost in the menu bar's status area (a click opens the Overview). Optional (it gives way first when the bar is crowded). Default true (owner request on 1.0.0-rc13: it can be removed).",
+          "default": true
+        },
         "clockDate": {
           "type": "string",
           "enum": [

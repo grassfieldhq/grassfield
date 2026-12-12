@@ -11070,6 +11070,10 @@
         <translation>Recherche</translation>
     </message>
     <message>
+        <source>Desktop Name</source>
+        <translation>Nom du bureau</translation>
+    </message>
+    <message>
         <source>Calm</source>
         <translation>Calme</translation>
     </message>

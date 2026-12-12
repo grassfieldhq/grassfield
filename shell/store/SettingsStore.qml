@@ -445,6 +445,8 @@ Scope {
     readonly property bool menubarShowCalm: read("menubar.showCalm")
     // The Screen Capture item, off by default: it opens the capture toolbar.
     readonly property bool menubarShowScreenCapture: read("menubar.showScreenCapture")
+    // The desktop's name, leftmost in the status area (on by default; the owner may remove it).
+    readonly property bool menubarShowDesktop: read("menubar.showDesktop")
     readonly property string menubarClockDate: read("menubar.clockDate")
     readonly property bool menubarClockShowAmPm: read("menubar.clockShowAmPm")
     readonly property bool menubarClockFlashSeparators: read("menubar.clockFlashSeparators")

@@ -448,7 +448,7 @@ Scope {
             function statusList(clockWidth: real): var {
                 const list = [];
                 // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
-                if (win.desktopLabel !== "")
+                if (win.desktopLabel !== "" && Settings.menubarShowDesktop)
                     list.push({key: "desktop", width: desktopButton.implicitWidth, optional: true});
                 const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
                 for (let i = 0; i < trays.length; i++)
@@ -1394,7 +1394,8 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
-                            visible: win.desktopLabel !== "" && !win.hiddenStatus.desktop
+                            // menubar.showDesktop removes it (Settings > Menu Bar).
+                            visible: win.desktopLabel !== "" && Settings.menubarShowDesktop && !win.hiddenStatus.desktop
                             accessibleName: qsTr("Desktop: %1. Open the Overview").arg(win.desktopLabel)
                             onActivated: Shortcuts.deliver({target: "overview", fn: "toggle", args: []})
 
