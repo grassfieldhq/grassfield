@@ -21,7 +21,7 @@
   - le lexique Grassfield est adopté ;
   - le contrôle parental vient après la 1.0 ;
   - la palette v2 est retenue ;
-  - la fenêtre active porte une ligne d'horizon ;
+  - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
@@ -81,7 +81,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 
 **Trois signatures**, visibles sur toute capture :
 - la **Brume** ;
-- la **ligne d'horizon**, sous les icônes du Dock et en haut de la fenêtre active ;
+- la **ligne d'horizon**, sous les icônes du Dock (la ligne de la fenêtre active est retirée, Q-44) ;
 - **Fraunces** pour les titres.
 
 ---
@@ -129,10 +129,10 @@ Pour chaque élément : l'état actuel du dépôt, puis la règle. Les valeurs s
 - **R-4.1.5** Côté de la barre de titre : **à gauche par défaut**, pour garder l'habitude Mac. Le côté droit est un réglage. La différence avec macOS repose sur la forme du groupe : elle doit se voir au premier coup d'œil.
 - **R-4.1.6** Mêmes visuels et mêmes comportements dans les apps Grassfield et dans la barre de titre du plugin. Les équivalents clavier sont conservés : Super+W, Super+M, Super+Alt+F.
 - **R-4.1.7** Les contrôles se distinguent sans la couleur, par la forme ou le symbole, et ont un nom accessible.
-- **R-4.1.8** **La fenêtre active porte une ligne d'horizon** (décision Q-17) [design § 12.2] :
-  - fenêtre active : une ligne de 2 px en accent en haut de la fenêtre, découpée par l'arrondi, avec l'ombre de fenêtre active et la sélection en accent ;
-  - fenêtre inactive : pas de ligne, une ombre réduite, une sélection grise et la capsule en contour ;
-  - la ligne est dessinée par `Grassfield.Ui` dans les apps et par le plugin dans les barres de titre tierces ; elle ne s'anime jamais.
+- **R-4.1.8** **La fenêtre active se reconnaît sans ligne** (décision Q-17, modifiée par Q-44) [design § 12.2] :
+  - fenêtre active : l'ombre de fenêtre active, la sélection en accent, la capsule pleine et le titre en pleine encre ;
+  - fenêtre inactive : une ombre réduite, une sélection grise, la capsule en contour et le titre atténué ;
+  - aucune fenêtre ne porte de ligne en haut, ni dans les apps (`Grassfield.Ui`), ni dans les barres de titre du plugin (Q-44). La ligne d'horizon reste celle du Dock (§ 4.2).
 
 ### 4.2 Dock [design § 12.4]
 
@@ -331,7 +331,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.3 Fenêtres
 *Conservé* : fenêtres flottantes d'abord, avec tiling discret (ADR-0036) ; aperçu de tiling ; contrôles sur toutes les fenêtres via le plugin ; mode réduit sans plugin.
-*Change* : la capsule (§ 4.1), la ligne d'horizon de la fenêtre active (R-4.1.8), le repli (§ 4.3), les ombres (`docs/design-system.md` § 7), les barres latérales bord à bord en Brume.
+*Change* : la capsule (§ 4.1), l'état de la fenêtre active (R-4.1.8), le repli (§ 4.3), les ombres (`docs/design-system.md` § 7), les barres latérales bord à bord en Brume.
 
 ### 6.4 Vue d'ensemble et bureaux
 *Conservé* : la Vue d'ensemble qui suit les gestes et **sa disposition** (décision Q-13) :
@@ -484,7 +484,7 @@ Une proposition est validée si :
   - Le protocole est prêt (rapport `preuves-d1a-d1b.md`, page « Preuves D1b » du canevas) ; le rapport est classé dans `docs/testing/runs/`.
 - **D1c, revue juridique** avant toute sortie publique, sur la nouvelle direction.
 
-**Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon (Dock et fenêtre active), la Brume, les couleurs, Fraunces et les mots.
+**Point d'attention.** Avec un Dock centré en bas, des contrôles en haut à gauche, les arrondis de macOS 27, des icônes en carré arrondi et une Vue d'ensemble à la disposition conservée, la silhouette reste celle d'un Mac. Le test D1b repose donc sur les formes : la capsule, la ligne d'horizon du Dock, la Brume, les couleurs, Fraunces et les mots.
 - Un **premier D1b est passé à la fin du lot 3**, sur les captures du bureau et d'une fenêtre d'app. S'il échoue, les formes sont reprises avant de continuer.
 - D1b se juge sur la forme du Dock par défaut, la Ligne d'horizon. L'Étagère en Brume, plus proche du Mac, est testée aussi, et son résultat est transmis à la revue juridique (D1c).
 - Si la Vue d'ensemble fait échouer D1b, sa disposition est rouverte (§ 13, Q-13).
@@ -557,6 +557,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-41 | 10 déc. | Fenêtres annexes d'Activité | **Regroupées** en vues de la fenêtre principale (Processus, Performances, Historique des apps) ; tout leur contenu est gardé (Q-24 : rien ne sort de la 1.0, la forme change). |
 | Q-42 | 10 déc. | Calme et Silence | **Fusionnés** : un seul mode, « Calme », avec ses horaires et ses exceptions ; « Silence » disparaît comme nom séparé ; Q-28 et Q-38 s'appliquent à ce mode. |
 | Q-43 | 12 déc. | Chromium et la barre de titre du système | **Cadre propre dans la session Grassfield** : au lancement, Chromium fermé, le lanceur de la session décoche « Utiliser la barre de titre et les bordures du système » dans le profil ouvert, pour que la capsule soit dans la barre d'onglets ; le réglage étant celui du profil, Chromium dessine aussi son cadre dans la session Omarchy (sans boutons, Omarchy les vide). |
+| Q-44 | 12 déc. | Ligne de la fenêtre active | **Retirée** : aucune fenêtre ne porte plus de ligne de 2 px en haut, ni dans les apps ni dans les barres de titre du plugin (demande du propriétaire sur la session réelle). La fenêtre active se reconnaît à son ombre, sa sélection en accent, sa capsule pleine et son titre (R-4.1.8). La ligne d'horizon reste la forme du Dock ; D1b se juge sans la ligne de fenêtre. |
 
 Toutes les questions de direction sont tranchées.
 
@@ -571,7 +572,7 @@ Toutes les questions de direction sont tranchées.
 | Verre macOS 26 (ADR-0024) | Brume : teinte végétale, grain, liseré (§ 5.2) |
 | Réfraction prévue (ADR-0024 § 2.7) | Pas de réfraction (R-4.4.1) |
 | Traffic lights à couleurs décalées | Capsule monochrome, à gauche par défaut, menu de disposition (§ 4.1) |
-| Fenêtre active : seuls les feux changent | Ligne d'horizon de 2 px, ombre et sélection propres (R-4.1.8) |
+| Fenêtre active : seuls les feux changent | Capsule pleine ou en contour, ombre et sélection propres (R-4.1.8) |
 | Dock : grossissement, rebond, poof, éventail, point | Ligne d'horizon ou Étagère en Brume ; trait proportionnel ; voile au survol ; attention sans saut (§ 4.2) |
 | Effet Genie | Repli Grassfield (§ 4.3) |
 | Inter « proche de SF Pro » partout | Inter pour le texte, Fraunces pour les titres (§ 5.3) |
@@ -587,7 +588,7 @@ Toutes les questions de direction sont tranchées.
 ## Annexe B : glossaire
 
 - **Brume** : le matériau translucide de Grassfield (§ 5.2).
-- **Ligne d'horizon** : la forme par défaut du Dock, et la ligne de la fenêtre active.
+- **Ligne d'horizon** : la forme par défaut du Dock (la ligne de la fenêtre active est retirée, Q-44).
 - **Capsule** : le groupe des contrôles de fenêtre (§ 4.1).
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.

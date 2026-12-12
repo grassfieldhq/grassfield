@@ -474,26 +474,19 @@ TestCase {
         content.destroy();
     }
 
-    // R-4.1.8: the horizon line of the key window: the accent's line colour along the top, none on a window that is not key.
-    function test_theHorizonLine() {
+    // R-4.1.8 as amended by Q-44: no window wears a line along its top edge, key or not (the horizon line of the key window
+    // is retired); the default green's line colour stays, for the rings.
+    function test_noHorizonLineOnTheWindow() {
         const u = make(toolbarComponent, {});
-        const line = findChild(u, "horizonLine");
-        verify(line !== null);
-        compare(line.y, 0);
-        compare(line.width, u.width);
-        compare(line.height, Tokens.windowActiveLineHeight);
-        compare(Qt.color(line.color), Qt.color(Appearance.colors.accentLine));
+        compare(findChild(u, "horizonLine"), null, "no line object");
+        compare(u.horizonLine, undefined, "the property is gone");
         compare(Qt.color(Appearance.colors.accentLine), Qt.color(Tokens.colorLight.accentLine), "the default green's line");
-        u.horizonLine = false;
-        verify(!line.visible);
-        u.horizonLine = true;
-        // The toolbar reads the key state of its own QtQuick Window (Appearance.looksKey), not of the stand-in.
-        compare(line.visible, Appearance.looksKey(u.Window.window, u.Window.active));
         u.destroy();
     }
 
-    // The line holds 3:1 against the window paper in every accent and appearance (A2, a graphic).
-    function test_theHorizonLineHoldsOnTheWindowPaper() {
+    // The accent's line colour (the selection and drop rings) holds 3:1 against the window paper in every accent and
+    // appearance (A2, a graphic).
+    function test_theAccentLineHoldsOnTheWindowPaper() {
         for (const dark of [false, true]) {
             Appearance.dark = dark;
             for (const accent of ["multicolor", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"]) {

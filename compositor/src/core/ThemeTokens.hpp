@@ -131,7 +131,7 @@ namespace gf::theme::tokens {
     inline constexpr double kWindowCapsulePressedOpacity = 0.28;
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowCapsuleMenuDelayMs = 450;
-    // R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-4.1.8, Q-44: the horizon line's 2 px weight (the visual alert's band, the Overview's desktop line, the busy arc); the line on the active window's top edge is retired [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr int kWindowActiveLineHeight = 2;
     // R-4.1.3, Q-10: the white symbol of the close button over Terre on hover (6.1:1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr uint32_t kWindowCapsuleCloseGlyph = 0xFFFFFF;

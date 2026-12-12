@@ -1119,18 +1119,8 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     const bool sized  = fullscreenMode(w) != Fullscreen::FSMODE_NONE;
     const auto metrics = barMetrics();
 
-    // The horizon line of the active window (cahier des charges R-4.1.8; docs/design-system.md, the horizon line): the accent's
-    // line colour along the top, clipped by the window's corners, the same as the apps' toolbar draws; none on the others. It
-    // never animates.
-    if (active) {
-        // The window's own corners shape it: the background's rounded rect (the same corner px and rounding power), clipped to
-        // the line's band, so its ends follow the corner's curve exactly (a superellipse, not a circle).
-        const double lineH = theme::tokens::kWindowActiveLineHeight;
-        CBox         shape = bar;
-        shape.h += 2.0 * rounding;
-        CBox band{bar.x, bar.y, bar.w, lineH};
-        addRect(shape.scale(scale).round(), toColor(gf::state().accent.accentLine, alpha), roundPx, power, band.scale(scale).round());
-    }
+    // No line along the top of the active window's bar: the horizon line of the key window was retired (owner decision Q-44,
+    // cahier des charges R-4.1.8 as amended); the active window reads by its capsule (FR4c) and its shadow.
 
     // The capsule (cahier des charges R-4.1.1 to R-4.1.3, R-4.1.7; ui/Grassfield/Ui/WindowControls.qml draws the same): one
     // group, monochrome at rest, the accent under the pointer, the button under the pointer filled (Terre for close), its

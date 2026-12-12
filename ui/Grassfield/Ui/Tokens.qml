@@ -44,7 +44,7 @@ QtObject {
         activityPressureGreen: "#35C96F",  // gate D1a: was #45C565, 7.9 from the macOS colour #35C759; moved to 10.1 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityPressureYellow: "#E0B21D",  // gate D1a: was #E0B000, 8.1 from the macOS colour #FAC31C; moved to 9.9 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityPressureRed: "#FD7563",  // gate D1a: was #FF6B63, 4.1 from the macOS colour #FF6667; moved to 9.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        accentLine: "#8FCB9B",  // R-4.1.8: active-window horizon line and focus ring on dark surfaces [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        accentLine: "#8FCB9B",  // R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings) on dark surfaces; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         inactiveSelection: "#3A4640"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
@@ -87,7 +87,7 @@ QtObject {
         activityPressureGreen: "#249D51",  // gate D1a: was #2E9E48, 8.1 from the macOS colour #008932; moved to 10.0 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         activityPressureYellow: "#B78300",  // own value: a Memory Pressure bar at the warning level (AM33), light appearance; 3:1 or more against the graph's fill and the window (AM7, A2), tested in tests/visual/test_contrast_tokens.py [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
         activityPressureRed: "#D43C27",  // gate D1a: was #D7372F, 5.7 from the macOS colour #DB3339; moved to 10.5 with the same luminance and hue [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-        accentLine: "#27723F",  // R-4.1.8: active-window horizon line and focus ring, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+        accentLine: "#27723F",  // R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings), light; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
         inactiveSelection: "#D9E0DA"  // R-4.1.8: selection of an inactive window, grey [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     })
 
@@ -3319,7 +3319,7 @@ QtObject {
     readonly property real windowCapsulePressedOpacity: 0.28
     // R-4.1.3: capsule geometry and states [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowCapsuleMenuDelayMs: 450
-    // R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    // R-4.1.8, Q-44: the horizon line's 2 px weight (the visual alert's band, the Overview's desktop line, the busy arc); the line on the active window's top edge is retired [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int windowActiveLineHeight: 2
     // R-4.1.3, Q-10: the white symbol of the close button over Terre on hover (6.1:1) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string windowCapsuleCloseGlyph: "#FFFFFF"

@@ -176,10 +176,8 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   unavailable button (`core/ClientChrome.hpp` lightAvailable) keeps a dimmed symbol and no disc. Only the titlebars whose hover state or button changes are
   damaged.
 - **FR4c** Inactive windows: the capsule of every window but Hyprland's focused one keeps its outline only, its symbols at
-  `window.capsuleInactiveGlyphOpacity`; under the pointer it takes the accent as FR4b. The focused window's bar wears the
-  horizon line (R-4.1.8): `window.activeLineHeight` (2 px) of the pushed accent line colour along its top, drawn as the
-  bar's own rounded background (the window's corner px and rounding power) clipped to the line's band, so its ends follow
-  the corner's superellipse exactly; never animated. A focus change damages the
+  `window.capsuleInactiveGlyphOpacity`; under the pointer it takes the accent as FR4b. No bar wears a line along its top,
+  focused or not: the horizon line of the key window was retired by owner decision Q-44 (R-4.1.8 as amended). A focus change damages the
   titlebars of the window that lost the focus and of the one that got it.
 - **FR5** The title is centered on the bar and kept at least 8 px clear of the buttons (symmetric margins);
   it is limited to the remaining width.
