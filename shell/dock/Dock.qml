@@ -2703,8 +2703,11 @@ Scope {
                                 Component {
                                     id: appDropComponent
 
-                                    // Files dropped on an app tile are opened with that app.
+                                    // Files dropped on an app tile are opened with that app. A drag that rests on a running app's tile
+                                    // for drop.springDelay brings its windows forward, so the file can be dropped into one of them (owner
+                                    // report 2026-12-12: a file could not go from one app to another through the Dock).
                                     DropArea {
+                                        id: appDrop
                                         keys: ["text/uri-list"]
                                         // The tile highlights and accepts only a document its app can open (file field code
                                         // in Exec and a matching MimeType). The real type of every path (a folder may carry an extension)
@@ -2737,16 +2740,20 @@ Scope {
                                             paths = [];
                                             read(drag);
                                             answer(drag);
+                                            appSpring.restart();
                                         }
                                         onPositionChanged: drag => {
                                             read(drag);
                                             answer(drag);
+                                            appSpring.restart();
                                         }
                                         onExited: {
                                             paths = [];
+                                            appSpring.stop();
                                             Apps.hoverLeave();
                                         }
                                         onDropped: drop => {
+                                            appSpring.stop();
                                             const found = Icons.parseUriList(drop.getDataAsString("text/uri-list"));
                                             const refusedNow = verdict === "no";
                                             paths = [];
@@ -2754,6 +2761,22 @@ Scope {
                                                 drop.accept(Qt.CopyAction);
                                             else
                                                 drop.accepted = false;
+                                        }
+
+                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the app's windows come
+                                        // forward as a click brings them (bringForward; a minimized app's most recent window is
+                                        // restored), whether or not the app can open the file itself; an app that is not running
+                                        // does not start (the drop opens the file with it). Once per rest: moving restarts it.
+                                        Timer {
+                                            id: appSpring
+                                            interval: Tokens.dropSpringDelay
+                                            onTriggered: {
+                                                const windows = tile.modelData.windows;
+                                                if (!appDrop.containsDrag || !Array.isArray(windows) || windows.length === 0)
+                                                    return;
+                                                AppEnergy.wakeToplevels(windows);
+                                                root.bringForward(windows);
+                                            }
                                         }
                                     }
                                 }
