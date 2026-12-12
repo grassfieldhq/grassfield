@@ -55,7 +55,7 @@
    },
    "accentLine": {
     "value": "#27723F",
-    "source": "R-4.1.8: active-window horizon line and focus ring, light [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
+    "source": "R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings), light; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
    },
    "inactiveSelection": {
     "value": "#D9E0DA",
@@ -125,7 +125,7 @@
    },
    "accentLine": {
     "value": "#8FCB9B",
-    "source": "R-4.1.8: active-window horizon line and focus ring on dark surfaces [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
+    "source": "R-4.1.8, Q-44: the horizon line's colour (the selection, drop and focus rings) on dark surfaces; no longer drawn on the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
    },
    "inactiveSelection": {
     "value": "#3A4640",
@@ -370,7 +370,7 @@
   },
   "activeLineHeight": {
    "value": 2,
-   "source": "R-4.1.8: horizon line on the top edge of the active window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
+   "source": "R-4.1.8, Q-44: the horizon line's 2 px weight (the visual alert's band, the Overview's desktop line, the busy arc); the line on the active window's top edge is retired [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
   },
   "shadowActiveBlur": {
    "value": 60,

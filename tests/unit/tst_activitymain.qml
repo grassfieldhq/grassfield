@@ -148,6 +148,14 @@ TestCase {
         verify(actions >= Tokens.activityToolbarTitleMinWidth, "the actions start right of the title's room: " + actions);
         const searchEnd = t.win.searchField.mapToItem(t.win.contentItem, t.win.searchField.width, 0).x;
         verify(searchEnd <= t.win.width, "the search field inside the window: " + searchEnd);
+        // Narrower than the title's room allows (as a larger text size leaves it): the search field narrows, the tabs share
+        // their row.
+        t.win.minimumWidth = 0;
+        t.win.width = Tokens.activityWindowMinWidth - Tokens.activitySearchWidth;
+        tryVerify(() => t.win.compactToolbar, 1000, "a narrower window narrows the search field");
+        compare(t.win.searchField.width, Tokens.activitySearchCompactWidth);
+        verify(t.win.tabs.visible && t.win.tabs.width <= t.win.width, "the tabs inside the window");
+        t.win.minimumWidth = Tokens.activityWindowMinWidth;
         t.win.width = Tokens.activityWindowWidth;
         tryVerify(() => !t.win.compactToolbar, 1000, "wide: the full search field");
     }

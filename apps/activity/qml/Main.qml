@@ -387,7 +387,11 @@ Window {
                 objectName: "tabs"
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
-                width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingLg)
+                // Wider than its row (a larger text size in a narrow window): the segments share the row and their labels
+                // elide, so none runs outside the track.
+                readonly property real room: parent.width - 2 * Tokens.spacingLg
+                fill: implicitWidth > room
+                width: Math.min(implicitWidth, room)
                 height: Tokens.toolbarSearchHeight
                 model: root.backend.tabs.map(t => ({id: t.key, text: t.title}))
                 value: root.backend.tab

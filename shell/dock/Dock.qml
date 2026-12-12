@@ -2771,6 +2771,9 @@ Scope {
                                             id: appSpring
                                             interval: Tokens.dropSpringDelay
                                             onTriggered: {
+                                                // Fixtures only (dock noactivate): nothing comes forward, as for a click.
+                                                if (VisualFixtures.active && root.testNoActivate)
+                                                    return;
                                                 const windows = tile.modelData.windows;
                                                 if (!appDrop.containsDrag || !Array.isArray(windows) || windows.length === 0)
                                                     return;

@@ -92,7 +92,8 @@ items (Settings does it); a background collector; any network access.
   Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Owner report
   2026-12-12 (the toolbar was crowded and cut the subtitle, the tabs folded into a pop-up): the five tabs left the toolbar
   for the **resource bar**, a row of its own at the head of the Processes view (`toolbar.searchHeight` + `spacing.sm`), the
-  segmented control centred on it, never folded; the toolbar keeps the title, the views, the actions and the search field,
+  segmented control centred on it, never folded (wider than its row, at a larger text size in a narrow window, its
+  segments share the row and their labels elide); the toolbar keeps the title, the views, the actions and the search field,
   which alone narrows (`activity.searchCompactWidth`) where the title would keep less than `activity.toolbarTitleMinWidth`. Ctrl+F from
   another view goes back to Processes and its search field. A view not shown is not made (a `Loader`): nothing of it is
   built, read or announced meanwhile; Performance and App History take the keyboard as they are made, the table when
@@ -113,7 +114,8 @@ items (Settings does it); a background collector; any network access.
   at every sample whichever tab is shown (AD37); a rate the sampler could not give is a gap, never a zero. Owner report
   2026-12-12 (one bar at the right edge of an empty well read as broken): until a history holds `activity.historySamples`,
   the band's graph spreads the samples kept over its well, never fewer slots than `activity.graphFirstSamples` (20), then
-  scrolls at its full history as before.
+  scrolls at its full history as before. While a graph fills, each sample changes its capacity, so its triangles are
+  rebuilt rather than written in place; a graph placed by time (the battery's) keeps the full capacity.
   Drawing (audit apps-misc, round 2): every graph is a `GraphItem` (`src/graphitem.h`, registered as
   `Grassfield.Activity`; `qml/Graph.qml` makes it and resolves the colour names): filled bands without a line, their edge
   antialiased by a coverage strip half a device pixel wide, as the Qt Quick Shapes graph it replaces looked. Its triangles
