@@ -556,6 +556,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-40 | 10 déc. | Mises à jour et installations d'outils | **Une interface Grassfield** pilote les étapes (progression, erreurs) à la place du terminal d'Omarchy (revue R12). |
 | Q-41 | 10 déc. | Fenêtres annexes d'Activité | **Regroupées** en vues de la fenêtre principale (Processus, Performances, Historique des apps) ; tout leur contenu est gardé (Q-24 : rien ne sort de la 1.0, la forme change). |
 | Q-42 | 10 déc. | Calme et Silence | **Fusionnés** : un seul mode, « Calme », avec ses horaires et ses exceptions ; « Silence » disparaît comme nom séparé ; Q-28 et Q-38 s'appliquent à ce mode. |
+| Q-43 | 12 déc. | Chromium et la barre de titre du système | **Cadre propre dans la session Grassfield** : au lancement, Chromium fermé, le lanceur de la session décoche « Utiliser la barre de titre et les bordures du système » dans le profil ouvert, pour que la capsule soit dans la barre d'onglets ; le réglage étant celui du profil, Chromium dessine aussi son cadre dans la session Omarchy (sans boutons, Omarchy les vide). |
 
 Toutes les questions de direction sont tranchées.
 

@@ -1134,3 +1134,17 @@ Omarchy 4.6 (`omarchy 4.6.0-1`) made two changes that left windows of the Grassf
   the negative control); `tests/shell/client_chrome_rules.sh` (the mark, its class list, S1b without the browsers, both
   maximize negations); `tests/shell/dconf_profile.sh` (Omarchy 4.6's `':'` in a scratch user database: the Grassfield
   profile reads the Grassfield layout, no profile reads `':'`, the write fails; without the lock `':'` wins).
+
+## Amendment 2026-12-12: Chromium on its own frame in the Grassfield session (owner decision Q-43)
+
+The owner's report on 1.0.0-rc13 (the capsule's bar above Chromium's tab strip, where the controls belong) and decision Q-43
+(docs/cahier-des-charges.md § 13): in the Grassfield session the stand-in `packaging/session-bin/chromium` sets
+`browser.custom_chrome_frame` back to true when the opened profile's Preferences says false, only while the browser is not
+running (its SingletonLock names no live process of this host), only that key (jq), in a regular file of the user's, written
+beside it and renamed over it; a new profile is created with it set. The browser then asks client_side and draws its own frame
+with the capsule in its tab strip (measured above, Chromium 159); P9c gives it `grassfield-client-chrome`. The pref is the
+profile's, so the Omarchy session shows the browser's own frame too, without buttons there (Omarchy empties the GTK button
+layout): the owner accepted it. Omarchy's own script, when it runs again, sets it back to false; the next launch in the
+Grassfield session turns it off again. A browser already running keeps its mode until it restarts (the known limit above).
+The R7-OMA-01 rule "an existing profile is never read or written" is narrowed to this one key. Tests:
+tests/shell/browser_session.sh (Q-43 cases); the real browser's frame NOT VERIFIED here (the bench has no session to show it).

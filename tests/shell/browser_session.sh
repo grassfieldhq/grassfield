@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # R7-OMA-01 and R7-FUN-04 (owner decisions 2026-11-08): Chromium and Google Chrome draw Grassfield's traffic lights in the
-# Grassfield session only. The stand-in packaging/session-bin/chromium seeds a NEW profile with the GTK appearance and masks
+# Grassfield session only (and, owner decision Q-43, on their own frame: the system title bar option Omarchy checks is
+# turned off in the profile opened, while the browser is not running). The stand-in packaging/session-bin/chromium seeds a NEW profile with the GTK appearance and masks
 # Omarchy's colour policy (only color.json, with --ro-bind /dev/null) from the browser; nothing is installed machine-wide, so
 # the Omarchy session runs the browser as shipped. Logic with a fake browser and a fake bubblewrap, runtime checks with the
 # real bubblewrap (a scratch policy directory) and the real Chromium (scratch profile, its own sandbox on, no --no-sandbox),
@@ -75,7 +76,7 @@ run() { # <name> <args...>: the stand-in as `<name>`, in a clean scratch home, a
   env -u CHROME_CONFIG_HOME GRASSFIELD_DEV=1 XDG_CONFIG_HOME="$tmp/cfg" HOME="$tmp/home" GRASSFIELD_BROWSER_REAL="$tmp/bin/real" \
     GRASSFIELD_BROWSER_BWRAP="$tmp/bin/bwrap" GRASSFIELD_BROWSER_POLICY_ROOT="$tmp/root" bash "$tmp/link/$n" "$@"
 }
-seed='{"profile":{"created_by_version":"155.0.8059.84"},"extensions":{"theme":{"system_theme":1}}}'
+seed='{"profile":{"created_by_version":"155.0.8059.84"},"browser":{"custom_chrome_frame":true},"extensions":{"theme":{"system_theme":1}}}'
 
 rm -rf "$tmp/cfg"; run chromium --foo >/dev/null
 desc="a fresh Chromium profile gets the GTK appearance and the installed version as created_by_version; the browser gets its arguments unchanged"
@@ -109,6 +110,44 @@ check bash -c '[[ ! -e $1/cfg/x && ! -e $1/cfg/chromium/../x/Preferences ]]' _ "
 rm -rf "$tmp/cfg"; env -u CHROME_CONFIG_HOME GRASSFIELD_DEV=1 CHROME_CONFIG_HOME="$tmp/ch" XDG_CONFIG_HOME="$tmp/cfg" HOME="$tmp/home" GRASSFIELD_BROWSER_REAL="$tmp/bin/real" bash "$tmp/link/chromium" >/dev/null
 desc="CHROME_CONFIG_HOME moves the default data directory, as in Chromium"
 check bash -c '[[ -f $1/ch/chromium/Default/Preferences && ! -e $1/cfg ]]' _ "$tmp"
+
+# Q-43: an existing profile where Omarchy checked "Use system title bar and borders" gets the browser's own frame back, only
+# while the browser is not running, only that key, never through a link (jq is Omarchy's; without it nothing changes).
+if [[ -x /usr/bin/jq ]]; then
+  pf=$tmp/cfg/chromium/Default/Preferences
+  rm -rf "$tmp/cfg"; mkdir -p "$tmp/cfg/chromium/Default"
+  printf '{"browser":{"custom_chrome_frame":false,"window_placement":{"left":10}},"extensions":{"theme":{"system_theme":0}}}\n' >"$pf"
+  chmod 600 "$pf"
+  run chromium >/dev/null
+  desc="Q-43: the system title bar option of an existing profile is turned off; every other key is kept, the mode too, no temp file left"
+  check bash -c '[[ $(/usr/bin/jq -c . "$1") == "{\"browser\":{\"custom_chrome_frame\":true,\"window_placement\":{\"left\":10}},\"extensions\":{\"theme\":{\"system_theme\":0}}}" && $(stat -c %a "$1") == 600 && -z $(ls -A "$(dirname "$1")" | grep -v "^Preferences$") ]]' _ "$pf"
+  printf '{"extensions":{"theme":{"system_theme":0}}}\n' >"$pf"
+  run chromium >/dev/null
+  desc="Q-43: a profile that never set the option is not rewritten"
+  check bash -c '[[ $(cat "$1") == "{\"extensions\":{\"theme\":{\"system_theme\":0}}}" ]]' _ "$pf"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$pf"
+  ln -sfn "$(uname -n)-$$" "$tmp/cfg/chromium/SingletonLock"
+  run chromium >/dev/null
+  desc="Q-43: while the browser runs (its SingletonLock names a live process of this host) the profile is left alone"
+  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$pf"
+  ln -sfn "other-host-$$" "$tmp/cfg/chromium/SingletonLock"
+  run chromium >/dev/null
+  desc="Q-43: a lock of another machine (a shared home) is never edited under"
+  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$pf"
+  ln -sfn "$(uname -n)-999999999" "$tmp/cfg/chromium/SingletonLock"
+  run chromium >/dev/null
+  desc="Q-43: a stale lock (no such process) does not stop it"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1") == true ]]' _ "$pf"
+  rm -f "$tmp/cfg/chromium/SingletonLock" "$pf"; mkdir -p "$tmp/victim"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$tmp/victim/prefs"
+  ln -s "$tmp/victim/prefs" "$pf"
+  run chromium >/dev/null
+  desc="Q-43: a Preferences that is a link is never edited through"
+  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$tmp/victim/prefs"
+  rm -rf "$tmp/cfg" "$tmp/victim"
+else
+  echo "SKIP: Q-43 profile edits (no /usr/bin/jq here)"
+fi
 
 rm -rf "$tmp/cfg"
 d=$tmp/root/etc/chromium/policies/managed
