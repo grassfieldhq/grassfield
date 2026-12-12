@@ -164,11 +164,16 @@ Item {
                         Accessible.role: Accessible.Graphic
                         Accessible.name: slot.block.title || ""
 
+                        // The well is filled from the first samples (owner report 2026-12-12: one bar at the right edge of
+                        // an empty well read as broken): until the history holds activity.historySamples, the samples kept
+                        // are spread over the well, at least activity.graphFirstSamples slots, then it scrolls as before.
                         Graph {
+                            readonly property var first: slot.isGraph && (slot.block.series || []).length > 0 ? slot.block.series[0] : null
+                            readonly property int kept: first && first.values ? first.values.length : 0
                             anchors.fill: parent
                             anchors.margins: root.hairline
                             graph: slot.isGraph ? slot.block : ({})
-                            capacity: root.summary.capacity
+                            capacity: Math.max(Math.min(Tokens.activityGraphFirstSamples, root.summary.capacity), Math.min(root.summary.capacity, kept))
                         }
                     }
                 }

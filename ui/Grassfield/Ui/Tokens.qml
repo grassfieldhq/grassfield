@@ -3999,6 +3999,8 @@ QtObject {
     readonly property int activityTreeIndent: 16
     // own value: the legend square beside a figure that a graph draws, in the graph's colour (AM7: the figures stay text at 4.5:1, the colour is the square's) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activitySwatchSize: 8
+    // own value: the fewest slots a summary graph spreads its first samples over, so the well is full after twenty samples (owner report 2026-12-12: one bar in an empty well read as broken) and the first sample is never the whole well [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
+    readonly property int activityGraphFirstSamples: 20
     // own value: the samples a graph shows, two minutes at Very Often and ten at Normally (AM29) [ref: docs/specs/activity.md; docs/decisions/ADR-0038-activity-monitor.md]
     readonly property int activityHistorySamples: 120
     // Activity (docs/design-system.md section 13): an Inspect window, px: the widest Statistics row ("Involuntary Context Switches:" and its count) with room for a path; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Inspect]
