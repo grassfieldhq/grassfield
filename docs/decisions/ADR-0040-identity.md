@@ -61,7 +61,7 @@ and IQ-B3 here changes the palette only, not which controls read it.
   One geometry, `branding/brandkit-proposal/build-horizon.py`, writes both files as one filled path each (the mist is a
   real cut, so the symbolic recolouring and Plymouth's fill swap keep working): `grassfield-logo-full.svg` for 32 px
   and more (its line on whole pixels at 32 and 64 px), `grassfield-logo.svg` its optical version for 16-24 px (at
-  16 px the mist between the hills about 1.7 px against 1.1, and a line of 2 whole pixels), and the brand kit's symbols and
+  16 px a mist cut of about 1.3 px, where the full mark's would be 0.55, and a line of 2 whole pixels), and the brand kit's symbols and
   lockups, the name now in Fraunces SemiBold (ADR-0069). The places, colours and rules of IQ-B1 do not change. The
   exploration board (motion, the Plateaux family, the system mockups) is the owner's design canvas, illustrative only.
   Legal clearance of the new shape is the owner's, pending (`docs/legal/visual-review.md` E33, D1c): a trademark
@@ -943,7 +943,7 @@ principle this ADR already named, "everything appears once, in its place", which
 | ID-9 | Unchanged | Already the owner's (IQ-T5) | — |
 | ID-10 | Kept | P-7; its fade takes its duration from `motion.*` with a Reduce Motion form of at most 100 ms (R-7.3) | 6 |
 | ID-11 | Kept, value changed | The About tile uses the brand green, now palette v2 `#27723F` (cahier Q-16, R-5.5.1) | 1 (tokens) |
-| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Deux reliefs" symbol, cahier § 1) | — |
+| ID-12 | Kept | One name for the mark, "the Grassfield mark" (the "Horizon" symbol since 2026-12-13, cahier § 1; "Deux reliefs" before) | — |
 | ID-13 | Unchanged | Done | — |
 | ID-14 | Kept | An appearance switch crossfades; under Reduce Motion it cuts, which keeps R-7.3's limit of 100 ms | — |
 | ID-15 | Kept | P-7 | 6 (lock) |

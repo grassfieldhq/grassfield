@@ -2,14 +2,16 @@
 """Grassfield mark "Horizon" (owner's choice of 2026-12-13): writes the two logo files on the 24-unit grid and the brand
 kit's symbols and lockups, from one geometry.
 
+  python3 -I branding/brandkit-proposal/build-horizon.py --check   exit 1 if a committed file differs (`just check-brand`)
   python3 -I branding/brandkit-proposal/build-horizon.py     rewrite branding/icons/symbolic/grassfield-logo{,-full}.svg,
       ui/Grassfield/Ui/icons-bar/grassfield-logo.svg (a byte copy) and branding/brandkit-proposal/assets/*.svg
       (the PNG exports: rsvg-convert -w 1024, with Fraunces from ui/Grassfield/Ui/fonts visible to fontconfig)
 
 Horizon mark as one filled path (true holes, no background-coloured shapes), on the 24-unit grid.
-Built on a 100-unit design grid: two bell-shaped hills (cubic Beziers), the mist gap = the front hill's right flank
-offset outward by half the gap and continued straight below the baseline, the horizon line a fully rounded bar."""
+Built on a 100-unit design grid: two bell-shaped hills (cubic Beziers), the mist cut = the front hill's right flank
+offset outward by `mist` and continued straight below the baseline, the horizon line a fully rounded bar."""
 import math
+import sys
 
 def bez(p0,p1,p2,p3,n):
     out=[]
@@ -29,13 +31,13 @@ def seg_inter(a,b,c,d):
 
 GEOM={
  'full':dict(base=68, back=[((26,68),(42,66),(50,28),(68,28)),((68,28),(84,28),(88,64),(98,68))],
-             front=[((2,68),(16,66),(20,42),(33,42)),((33,42),(45,42),(50,56),(58,68))], gap=7, line=(76,7)),
+             front=[((2,68),(16,66),(20,42),(33,42)),((33,42),(45,42),(50,56),(58,68))], mist=3.5, line=(76,7)),
  'optical':dict(base=66, back=[((30,66),(44,64),(50,26),(68,26)),((68,26),(84,26),(88,62),(98,66))],
-             front=[((2,66),(16,64),(20,40),(34,40)),((34,40),(46,40),(52,54),(60,66))], gap=11, line=(75,10)),
+             front=[((2,66),(16,64),(20,40),(34,40)),((34,40),(46,40),(52,54),(60,66))], mist=8.5, line=(75,10)),
 }
 N=160
 def shapes(g):
-    base=g['base']; r=g['gap']/2
+    base=g['base']; r=g['mist']
     front=[]
     for i,s in enumerate(g['front']): front+=bez(*s,N)[(1 if i else 0):]
     # offset of the right flank (front[1]) outward, then its straight continuation past the foot
@@ -72,6 +74,7 @@ def path(kind, s, tx, ty, line=None):
         out=[pts[0]]
         for p in pts[1:]:
             if math.hypot(p[0]-out[-1][0],p[1]-out[-1][1])*s>0.02: out.append(p)
+        if math.hypot(out[-1][0]-out[0][0],out[-1][1]-out[0][1])*s<=0.02: out.pop()
         return 'M'+f(out[0])+'L'+' '.join(f(p) for p in out[1:])+'Z'
     y,h=g['line']
     xa=2*s+tx; xb=98*s+tx
@@ -121,12 +124,32 @@ def kit():
     return out
 
 
-if __name__ == '__main__':
-    root = Path(__file__).resolve().parents[2]
+def outputs(root):
+    out = {}
     for rel, kind in (('branding/icons/symbolic/grassfield-logo.svg', 'optical'),
                       ('branding/icons/symbolic/grassfield-logo-full.svg', 'full'),
                       ('ui/Grassfield/Ui/icons-bar/grassfield-logo.svg', 'optical')):
-        (root / rel).write_text(svg24(kind))
+        out[root / rel] = svg24(kind)
     for name, (vb, body) in kit().items():
-        (root / 'branding/brandkit-proposal/assets' / f'{name}.svg').write_text(
+        out[root / 'branding/brandkit-proposal/assets' / f'{name}.svg'] = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{body}</svg>\n')
+    return out
+
+
+if __name__ == '__main__':
+    root = Path(__file__).resolve().parents[2]
+    check = sys.argv[1:] == ['--check']
+    if sys.argv[1:] not in ([], ['--check']):
+        sys.exit('usage: build-horizon.py [--check]')
+    stale = []
+    for path, text in outputs(root).items():
+        if check:
+            if not path.exists() or path.read_text() != text:
+                stale.append(str(path.relative_to(root)))
+        else:
+            path.write_text(text)
+    if stale:
+        print('build-horizon: the mark drifted from its geometry; run python3 -I '
+              'branding/brandkit-proposal/build-horizon.py and re-export the PNGs: ' + ', '.join(stale))
+        sys.exit(1)
+    print('build-horizon: ok' if check else 'build-horizon: written')

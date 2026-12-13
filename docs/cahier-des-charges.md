@@ -56,7 +56,7 @@
 
 Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son nom.
 
-**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Deux reliefs » (choisi le 31 octobre 2026) en est déjà la traduction.
+**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Horizon » (choisi le 13 décembre 2026, après « Deux reliefs » du 31 octobre) en est la traduction.
 
 **Caractère** (repris du kit de marque) : **calme, clair, accueillant, précis**. La voix est faite de phrases courtes et de bénéfices concrets, en français comme en anglais.
 
