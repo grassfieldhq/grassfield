@@ -62,7 +62,7 @@ and IQ-B3 here changes the palette only, not which controls read it.
   real cut, so the symbolic recolouring and Plymouth's fill swap keep working): `grassfield-logo-full.svg` for 32 px
   and more (its line on whole pixels at 32 and 64 px), `grassfield-logo.svg` its optical version for 16-24 px (at
   16 px a mist cut of about 1.3 px, where the full mark's would be 0.55, and a line of 2 whole pixels), and the brand kit's symbols and
-  lockups, the name now in Fraunces SemiBold (ADR-0069). The places, colours and rules of IQ-B1 do not change. The
+  lockups, the name now in Fraunces SemiBold (ADR-0069); `just check-brand` keeps the committed files equal to it. The places, colours and rules of IQ-B1 do not change. The
   exploration board (motion, the Plateaux family, the system mockups) is the owner's design canvas, illustrative only.
   Legal clearance of the new shape is the owner's, pending (`docs/legal/visual-review.md` E33, D1c): a trademark
   search comes before any public use or announcement.
