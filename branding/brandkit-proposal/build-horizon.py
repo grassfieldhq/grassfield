@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Grassfield mark "Horizon" (owner's choice of 2026-12-13): writes the two logo files on the 24-unit grid and the brand
+kit's symbols and lockups, from one geometry.
+
+  python3 -I branding/brandkit-proposal/build-horizon.py     rewrite branding/icons/symbolic/grassfield-logo{,-full}.svg,
+      ui/Grassfield/Ui/icons-bar/grassfield-logo.svg (a byte copy) and branding/brandkit-proposal/assets/*.svg
+      (the PNG exports: rsvg-convert -w 1024, with Fraunces from ui/Grassfield/Ui/fonts visible to fontconfig)
+
+Horizon mark as one filled path (true holes, no background-coloured shapes), on the 24-unit grid.
+Built on a 100-unit design grid: two bell-shaped hills (cubic Beziers), the mist gap = the front hill's right flank
+offset outward by half the gap and continued straight below the baseline, the horizon line a fully rounded bar."""
+import math
+
+def bez(p0,p1,p2,p3,n):
+    out=[]
+    for i in range(n+1):
+        t=i/n; u=1-t
+        out.append((u**3*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t**3*p3[0], u**3*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t**3*p3[1]))
+    return out
+def dbez(p0,p1,p2,p3,t):
+    u=1-t
+    return (3*u*u*(p1[0]-p0[0])+6*u*t*(p2[0]-p1[0])+3*t*t*(p3[0]-p2[0]), 3*u*u*(p1[1]-p0[1])+6*u*t*(p2[1]-p1[1])+3*t*t*(p3[1]-p2[1]))
+
+def seg_inter(a,b,c,d):
+    r=(b[0]-a[0],b[1]-a[1]); s=(d[0]-c[0],d[1]-c[1]); den=r[0]*s[1]-r[1]*s[0]
+    if abs(den)<1e-12: return None
+    t=((c[0]-a[0])*s[1]-(c[1]-a[1])*s[0])/den; u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den
+    return (t,u) if 0<=t<=1 and 0<=u<=1 else None
+
+GEOM={
+ 'full':dict(base=68, back=[((26,68),(42,66),(50,28),(68,28)),((68,28),(84,28),(88,64),(98,68))],
+             front=[((2,68),(16,66),(20,42),(33,42)),((33,42),(45,42),(50,56),(58,68))], gap=7, line=(76,7)),
+ 'optical':dict(base=66, back=[((30,66),(44,64),(50,26),(68,26)),((68,26),(84,26),(88,62),(98,66))],
+             front=[((2,66),(16,64),(20,40),(34,40)),((34,40),(46,40),(52,54),(60,66))], gap=11, line=(75,10)),
+}
+N=160
+def shapes(g):
+    base=g['base']; r=g['gap']/2
+    front=[]
+    for i,s in enumerate(g['front']): front+=bez(*s,N)[(1 if i else 0):]
+    # offset of the right flank (front[1]) outward, then its straight continuation past the foot
+    s=g['front'][1]; off=[]
+    for i in range(N+1):
+        t=i/N; p=bez(*s,N)[i]; d=dbez(*s,t)
+        L=math.hypot(*d) or 1; n=(d[1]/L,-d[0]/L)      # right-hand normal = away from the hill
+        off.append((p[0]+n[0]*r,p[1]+n[1]*r))
+    d=dbez(*s,1); L=math.hypot(*d); d=(d[0]/L,d[1]/L)
+    e=off[-1]; k=(base-e[1])/d[1]; P2=(e[0]+d[0]*k, base)   # where the cut meets the baseline
+    off.append(P2)
+    # back outline polyline, then where the cut enters it (first crossing from the peak side)
+    back=[]
+    for i,sg in enumerate(g['back']): back+=bez(*sg,N)[(1 if i else 0):]
+    hit=None
+    for i in range(len(off)-1):
+        for j in range(len(back)-1):
+            x=seg_inter(off[i],off[i+1],back[j],back[j+1])
+            if x: hit=(i,j,x); break
+        if hit: break
+    i,j,(t,u)=hit
+    P1=(off[i][0]+(off[i+1][0]-off[i][0])*t, off[i][1]+(off[i+1][1]-off[i][1])*t)
+    visible=[P1]+back[j+1:]+[(back[-1][0],base),P2]+list(reversed(off[i+1:-1]))
+    return front, visible
+def bar(y,h,x0=2,x1=98):
+    r=h/2; return (x0+r,y,x1-r,y+h,r)
+
+def path(kind, s, tx, ty, line=None):
+    """The mark as one path: the front hill, the visible part of the far hill, the horizon line. `line` (y0, y1), on the
+    24 grid, replaces the design line with a bar on whole pixels (the optical version)."""
+    g=GEOM[kind]; front,vis=shapes(g)
+    f=lambda p: f'{p[0]*s+tx:.3f} {p[1]*s+ty:.3f}'
+    def poly(pts):
+        out=[pts[0]]
+        for p in pts[1:]:
+            if math.hypot(p[0]-out[-1][0],p[1]-out[-1][1])*s>0.02: out.append(p)
+        return 'M'+f(out[0])+'L'+' '.join(f(p) for p in out[1:])+'Z'
+    y,h=g['line']
+    xa=2*s+tx; xb=98*s+tx
+    ya,yb=(line if line else (y*s+ty,(y+h)*s+ty))
+    R=(yb-ya)/2
+    barp=(f'M{xa+R:.3f} {ya:.3f}H{xb-R:.3f}A{R:.3f} {R:.3f} 0 0 1 {xb-R:.3f} {yb:.3f}'
+          f'H{xa+R:.3f}A{R:.3f} {R:.3f} 0 0 1 {xa+R:.3f} {ya:.3f}Z')
+    return poly(front)+poly(vis)+barp
+
+def svg24(kind, fill='#000'):
+    s=0.235
+    tx=(24-96*s)/2-2*s
+    if kind=='optical':
+        # the hills' foot on y 13.5 and the line on 15..18: at 16 px a 2 px line on whole pixels, 1 px of mist above it
+        d=path(kind,s,tx,13.5-GEOM['optical']['base']*s,line=(15,18))
+    else:
+        # the hills' foot on y 15 and the line on 16.5..18: whole pixels at 32 and 64 px, the space above the line as
+        # thick as the line
+        d=path(kind,s,tx,15-GEOM['full']['base']*s,line=(16.5,18))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{fill}" d="{d}"/></svg>\n'
+
+from pathlib import Path
+
+INK, GREEN, WHITE = '#0C1A15', '#27723F', '#FFFFFF'   # color.brand.ink, color.brand.green (ui/tokens/tokens.json)
+FONT = ('font-family="Fraunces, Georgia, serif" font-weight="600" '
+        'style="font-variation-settings: \'opsz\' 36, \'SOFT\' 50, \'WONK\' 0"')
+
+
+def kit():
+    """The brand kit: the symbol alone (1000 units wide, centred) and the two lockups, the name in Fraunces SemiBold
+    (ADR-0069), its baseline on the hills' baseline in the horizontal lockup."""
+    out = {}
+    s = 1000 / 96
+    for n, c in (('black', INK), ('green', GREEN), ('white', WHITE)):
+        out[f'symbol-{n}'] = ('-50 -50 1100 1100', f'<path fill="{c}" d="{path("full", s, -2 * s, 500 - 55.5 * s)}"/>')
+    s = 430 / 96
+    ty = 275 - 55.5 * s
+    base = 68 * s + ty
+    for n, c in (('black', INK), ('white', WHITE)):
+        out[f'lockup-horizontal-{n}'] = ('0 0 1800 550', f'<path fill="{c}" d="{path("full", s, 70 - 2 * s, ty)}"/>'
+                                         f'<text x="560" y="{base:.1f}" fill="{c}" {FONT} font-size="215" letter-spacing="-4">Grassfield</text>')
+    s = 700 / 96
+    ty = 420 - 55.5 * s
+    for n, c in (('black', INK), ('white', WHITE)):
+        out[f'lockup-stacked-{n}'] = ('0 0 1000 1280', f'<path fill="{c}" d="{path("full", s, 150 - 2 * s, ty)}"/>'
+                                      f'<text x="500" y="905" text-anchor="middle" fill="{c}" {FONT} font-size="165" letter-spacing="-3">Grassfield</text>')
+    return out
+
+
+if __name__ == '__main__':
+    root = Path(__file__).resolve().parents[2]
+    for rel, kind in (('branding/icons/symbolic/grassfield-logo.svg', 'optical'),
+                      ('branding/icons/symbolic/grassfield-logo-full.svg', 'full'),
+                      ('ui/Grassfield/Ui/icons-bar/grassfield-logo.svg', 'optical')):
+        (root / rel).write_text(svg24(kind))
+    for name, (vb, body) in kit().items():
+        (root / 'branding/brandkit-proposal/assets' / f'{name}.svg').write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{body}</svg>\n')
