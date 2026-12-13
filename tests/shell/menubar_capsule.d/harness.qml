@@ -5,7 +5,10 @@ import Grassfield.Ui
 import qs.menubar
 import qs.platform
 import qs.services
+// The staging copies this harness beside the shell's own platform/ (panel_stub.d/run.sh); qmllint reads it in the tree.
+// qmllint disable import
 import "platform/Ongoing.js" as Ongoing
+// qmllint enable import
 
 // `barInstances` is the staging's own property of MenuBar: qmllint reads the shipped module.
 // qmllint disable unqualified missing-property

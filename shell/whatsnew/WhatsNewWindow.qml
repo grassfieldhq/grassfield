@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import Grassfield.Ui
 import qs.platform
 
 // The window of What's New (cahier des charges section 6.11; docs/specs/updates.md U40): one overlay layer on the main display

@@ -11,8 +11,6 @@ Sheet {
     id: root
 
 
-    // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
-    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property var monitors: []
     // The main display's output name: its tile has the solid menu bar (ADR-0044).
     property string mainName: ""

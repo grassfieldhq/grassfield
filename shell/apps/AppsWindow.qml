@@ -174,12 +174,9 @@ Scope {
             }
 
             function onSelectedChanged(): void {
-                if (root.controller.selected >= 0) {
-                    const before = grid.contentY;
+                // The page dashes follow the grid's position by themselves (HorizonPager, Q-53).
+                if (root.controller.selected >= 0)
                     grid.positionViewAtIndex(root.controller.selected, GridView.Contain);
-                    if (grid.contentY !== before)
-                        scrollbar.poke();
-                }
             }
         }
 

@@ -49,8 +49,9 @@ T.Popup {
         if (root.focusBack && root.focusBack.visible)
             root.focusBack.forceActiveFocus(keyboard ? Qt.TabFocusReason : Qt.OtherFocusReason);
         // The popup has already given the focus back by then, without a reason: a control (its visualFocus) takes the keyboard's.
-        if (keyboard && root.focusBack && root.focusBack.focusReason !== undefined && root.focusBack.activeFocus)
-            root.focusBack.focusReason = Qt.TabFocusReason;
+        const control = root.focusBack as T.Control;
+        if (keyboard && control && control.activeFocus)
+            control.focusReason = Qt.TabFocusReason;
     }
 
     // A Popup resizes its content item, which would replace the menu's own size bindings: the menu sits in a plain Item.

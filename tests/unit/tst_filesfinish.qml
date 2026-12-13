@@ -125,7 +125,7 @@ TestCase {
         tc.forceActiveFocus(); // the window may give the field the first focus
         tryVerify(() => !search.expanded, 1000, "collapsed without the focus or text");
         // The shared search field (SearchField, UI audit of 2026-12-12, K5): its background is the toolbar group's capsule.
-        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
+        compare((search.background as RimmedCapsule).fillOpacity, Tokens.toolbarCapsuleFillOpacity, "collapsed: a button of the toolbar");
         tryCompare(search, "width", Tokens.toolbarGroupButtonWidth, 1000, "closed: a single-button group");
     }
 
@@ -135,8 +135,9 @@ TestCase {
         verify(!ring.visible);
         search.focusField();
         tryVerify(() => search.expanded);
-        compare(search.background.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
-        verify(!search.background.field, "no flat field in a toolbar");
+        const capsule = search.background as RimmedCapsule;
+        compare(capsule.fillOpacity, Tokens.toolbarCapsuleFillOpacity, "open: still the lifted toolbar capsule");
+        verify(!capsule.field, "no flat field in a toolbar");
         verify(ring.visible, "the ring outside the field while it has the focus");
         const clear = find(search, it => it.objectName === "clearButton");
         verify(clear !== null);

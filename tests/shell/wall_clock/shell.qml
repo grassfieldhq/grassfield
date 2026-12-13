@@ -58,6 +58,9 @@ ShellRoot {
         clock.seconds = true;
         check("seconds at once (interval " + WallTicker.timer.interval + ")", WallTicker.timer.interval >= 1 && WallTicker.timer.interval <= 1002);
         dateChanges = 0;
+        // Counted from here too: enabling the minute clocks just above sets their date once, and a window that crosses a minute
+        // adds the minute's own change; more than that would be the minute clocks moving with the seconds.
+        otherChanges = 0;
         WallTicker.ticks = 0;
         settle.start();
     }

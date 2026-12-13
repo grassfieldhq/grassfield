@@ -368,9 +368,12 @@ TestCase {
     // draws FieldFrame's fill.
     function test_oneHeightOneFill() {
         compare(field.height, Tokens.controlFieldHeight, "the field height");
+        // FieldFrame is internal to Grassfield.Ui (no type to cast the background to): qmllint sees an Item.
+        // qmllint disable missing-property
         verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "FieldFrame's fill");
         Appearance.dark = true;
         verify(Qt.colorEqual(field.background.color, field.background.fieldFill), "in the dark appearance too");
+        // qmllint enable missing-property
         Appearance.dark = false;
     }
 }

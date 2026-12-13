@@ -280,6 +280,8 @@ TestCase {
         wait(Tokens.motionPanel + 200);
         sheet.close();
         verify(sheet.leaving !== null);
+        // The leaving image is Sheet's own inline item, and `leaving` is typed Item: qmllint cannot see its panelY.
+        // qmllint disable missing-property
         const atRest = sheet.leaving.panelY;
         tryVerify(() => sheet.leaving === null, 3000);
         sheet.open();
@@ -287,6 +289,7 @@ TestCase {
         sheet.close();
         verify(sheet.leaving !== null, "a leaving image");
         verify(sheet.leaving.panelY < atRest - 1, "it leaves from above the place at rest, where it was: " + sheet.leaving.panelY + " < " + atRest);
+        // qmllint enable missing-property
         tryVerify(() => sheet.leaving === null, 3000);
     }
 }

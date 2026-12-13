@@ -103,7 +103,7 @@ elevation's shadow, the dew rim and the matt edge; opaque under Reduce Transpare
 at the menus' corner `ongoing.capsuleRadius` (`radius.menu`, 12; never a pill, never black, never shaped round anything),
 `ongoing.capsuleHeight` (36: `menubar.height` plus `spacing.md`) tall, hanging `ongoing.capsuleGap` (4) under the bar, its
 leading edge under the item's leading edge, shifted only to stay within the bar's insets (`menubar.insetLeft`, `insetRight`),
-never centred (`Ongoing.js` `capsuleX`). It is as wide as its row needs, at least the item's own width, at most
+never centred (`Ongoing.js` `capsuleX`); it follows its item when the item changes width or place while it shows (an ended item trades its percent for the check, and the bar's right-aligned items move with it). It is as wide as its row needs, at least the item's own width, at most
 `ongoing.capsuleMaxWidth` (300, the popover's width; `capsuleWidth`). The row: the publishing app's icon (the desktop entry the
 bridge verified, `ongoing.capsuleIconSize` 20; the kind's symbol when redacted), the title in Inter 13/600 (elided, its whole
 text in the shared tooltip while the pointer rests on the capsule, R-8.5), then the time or the percent in tabular figures

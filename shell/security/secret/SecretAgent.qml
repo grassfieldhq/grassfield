@@ -380,19 +380,19 @@ Scope {
         // qmllint disable missing-type
         // The blur from the middle of the sheet's entrance fade (owner decision Q-47; UI audit of 2026-12-12, C3): a full-size frosted
         // rectangle no longer shows under a sheet that is not drawn yet.
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (root.lingering || (win.shown && Appearance.blurShown(holder.item ? holder.item.frameOpacity : 0))) ? blurRegion : null
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (root.lingering || (win.shown && Appearance.blurShown((holder.item as SecretSheet)?.frameOpacity ?? 0))) ? blurRegion : null
         // qmllint enable missing-type
 
         // The sheet as drawn: it grows from motion.alertFrom about its centre, and a Region that follows an item ignores the item's
         // scale (UI audit of 2026-12-12, O6). The sheet's parent fills the window: its coordinates are the window's.
         Region {
             id: blurRegion
-            readonly property Item shape: root.lingering ? endedNotice : holder
-            readonly property real k: !root.lingering && holder.item ? holder.item.frameScale : 1
-            x: shape.x + shape.width * (1 - k) / 2
-            y: shape.y + shape.height * (1 - k) / 2
-            width: shape.width * k
-            height: shape.height * k
+            readonly property Item drawn: root.lingering ? endedNotice : holder
+            readonly property real k: !root.lingering && holder.item ? ((holder.item as SecretSheet)?.frameScale ?? 1) : 1
+            x: drawn.x + drawn.width * (1 - k) / 2
+            y: drawn.y + drawn.height * (1 - k) / 2
+            width: drawn.width * k
+            height: drawn.height * k
             radius: Tokens.radiusAlert * k
         }
 
