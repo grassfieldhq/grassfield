@@ -417,6 +417,41 @@ TestCase {
         verify(!find(t.win.contentItem, i => i.kind !== undefined && i.laptop !== undefined));
     }
 
+    // About's mark follows Text Size (settings.aboutWindowMarkSize: 30 at 1, 33 at 1.1, 39 at 1.3), across mark.fullFrom (32):
+    // it keeps the optical drawing at every Text Size (GrassfieldMark.version), its line at the optical proportion, never the
+    // full version's thinner line. The pane heading's mark too.
+    function test_markStaysOpticalAtEveryTextSize_data() {
+        return [{tag: "1.0", scale: 1.0}, {tag: "1.1", scale: 1.1}, {tag: "1.3", scale: 1.3}];
+    }
+
+    function test_markStaysOpticalAtEveryTextSize(data) {
+        const was = Appearance.textScale;
+        try {
+            // Text Size as Settings stores it (accessibility.textSize, which the window binds to Appearance.textScale).
+            const t = make(JSON.stringify({version: 1, accessibility: {textSize: data.scale}}));
+            testCase.answer(t);
+            tryCompare(Appearance, "textScale", data.scale);
+            const mark = find(t.win.contentItem, i => i.isGrassfieldMark === true && i.visible);
+            verify(mark);
+            compare(mark.size, Math.round(30 * data.scale), "the size follows Text Size");
+            compare(mark.version, "optical");
+            verify(!mark.full, "optical at Text Size " + data.scale + " (" + mark.scaledSize + " px)");
+            verify(mark.hillsItem.source.toString().endsWith("mark/grassfield-mark-hills-optical.svg"));
+            verify(Math.abs(mark.linePixels - mark.widthPixels * Tokens.markOpticalLine) <= 0.5 + 1e-6,
+                   "the optical line: " + mark.linePixels + " of " + mark.widthPixels);
+            verify(mark.linePixels > mark.widthPixels * Tokens.markFullLine + 0.5, "thicker than the full version's line");
+
+            const backend = fakeBackend.createObject(testCase, {config: ""});
+            const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/AboutPage.qml"));
+            const page = createTemporaryObject(comp, testCase, {backend: backend, system: fakeSystem.createObject(testCase), width: 600, height: 600});
+            const heading = find(page.contentItem, i => i.objectName === "paneHeadingMark").item;
+            compare(heading.version, "optical");
+            verify(!heading.full);
+        } finally {
+            Appearance.textScale = was;
+        }
+    }
+
     function test_markKeepsTheBrandGreen() {
         const t = make('{"version":1,"accent":{"color":"blue"}}');
         testCase.answer(t);

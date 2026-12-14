@@ -26,6 +26,8 @@ SettingsPage {
         GrassfieldMark {
             size: Tokens.settingsHeadingMarkSize
             followsText: true
+            // The optical drawing at every Text Size, as the About window's.
+            version: "optical"
             color: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
         }
     }

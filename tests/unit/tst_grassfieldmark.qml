@@ -109,7 +109,7 @@ TestCase {
         compare(m.gapPixels, 1);
     }
 
-    // The optical version under mark.fullFrom, the full one from there (About's 30 stays optical).
+    // "auto": the optical version under mark.fullFrom, the full one from there; "optical" and "full" force one at any size.
     function test_theVersionFollowsTheSize() {
         verify(!make(30, 1).full);
         verify(!make(Tokens.markFullFrom - 1, 2).full);
@@ -118,6 +118,43 @@ TestCase {
         verify(big.full);
         verify(big.hillsItem.source.toString().endsWith("mark/grassfield-mark-hills.svg"), big.hillsItem.source);
         verify(make(16, 1).hillsItem.source.toString().endsWith("mark/grassfield-mark-hills-optical.svg"));
+        const forced = make(39, 1);
+        forced.version = "optical";
+        verify(!forced.full, "optical forced above mark.fullFrom");
+        compare(forced.linePixels, Math.round(39 * Tokens.markOpticalLine));
+        forced.version = "full";
+        verify(forced.full);
+        const small = make(16, 1);
+        small.version = "full";
+        verify(small.full, "full forced under mark.fullFrom");
+    }
+
+    // The device rows at the window's own ratio (QT_SCALE_FACTOR: 1, 1.25, 1.5, 2 in scripts/dev/test.sh), read from the item
+    // geometry the scene graph draws, with no ratio given to the mark: the mark binds the window's ratio itself, and the hills,
+    // the gap and the line take whole device rows of the window, one after the other.
+    function test_theDeviceRowsAtTheWindowsRatio_data() {
+        return tc.sizes.map(s => ({tag: "size " + s, size: s}));
+    }
+
+    function test_theDeviceRowsAtTheWindowsRatio(data) {
+        const r = tc.windowRatio;
+        const m = createTemporaryObject(markComponent, host, {size: data.size});
+        verify(m);
+        wait(0);
+        compare(m.pixelRatio, r, "the window's ratio");
+        const row = y => y * r;
+        const hillsTop = row(m.hillsItem.mapToItem(null, 0, 0).y);
+        const hillsBottom = row(m.hillsItem.mapToItem(null, 0, m.hillsItem.height).y);
+        const lineTop = row(m.lineItem.mapToItem(null, 0, 0).y);
+        const lineBottom = row(m.lineItem.mapToItem(null, 0, m.lineItem.height).y);
+        for (const [name, v] of [["hills' top", hillsTop], ["hills' bottom", hillsBottom], ["line's top", lineTop], ["line's bottom", lineBottom]])
+            verify(Math.abs(v - Math.round(v)) < 0.01, data.tag + " at " + r + ": the " + name + " on device row " + v);
+        compare(Math.round(hillsBottom - hillsTop), m.hillsPixels, data.tag + ": the hills' rows");
+        compare(Math.round(lineTop - hillsBottom), m.gapPixels, data.tag + ": the gap's rows");
+        verify(m.gapPixels >= 1, data.tag + ": at least one clear row");
+        compare(Math.round(lineBottom - lineTop), m.linePixels, data.tag + ": the line's rows");
+        compare(m.linePixels, Math.max(1, Math.round(Math.max(1, Math.round(data.size * r)) * (m.full ? Tokens.markFullLine : Tokens.markOpticalLine))),
+                data.tag + ": the line's thickness from the tokens");
     }
 
     // Text Size: a mark that follows it grows as a symbol does; a fixed one keeps its size.
@@ -158,10 +195,13 @@ TestCase {
     }
 
     // The drawing: in the line's rows the ink is solid across the middle, and the gap's rows above it and the row below it are
-    // clear (no grey band); the hills' bottom row is solid under the near hill. Read where the grab is in device pixels (scale
-    // 1: grabImage returns logical pixels at the other scales). The offscreen runs use Qt's software scene graph, which does
-    // not run ShaderEffect: the tint is not drawn there, so the decoded hills Image itself is shown, the texture the tint
-    // samples one texel per device pixel.
+    // clear (no grey band); the hills' bottom row is solid under the near hill. Pixels are read at scale 1 only, and this is
+    // not coverage of the fractional scales: the offscreen runs use Qt's software scene graph, whose grabImage returns logical
+    // pixels at 1.25, 1.5 and 2 and which rounds a Rectangle's logical size up there (a 2.4 px line drawn 4 device rows tall at
+    // 1.25, a plain Rectangle as well), where the GPU scene graph draws it on its 3 rows. The rows at those scales are checked
+    // from the item geometry instead (test_theDeviceRowsAtTheWindowsRatio, test_theLineAndTheBaseAreOnWholeDevicePixels); the
+    // drawn pixels there need the nested session's captures. The software scene graph does not run ShaderEffect either: the
+    // tint is not drawn, so the decoded hills Image itself is shown, the texture the tint samples one texel per device pixel.
     function test_theLineIsDrawnSharp_data() {
         return tc.sizes.map(s => ({tag: "size " + s, size: s}));
     }
@@ -169,7 +209,8 @@ TestCase {
     function test_theLineIsDrawnSharp(data) {
         const r = tc.windowRatio;
         if (r !== 1)
-            skip("grabImage returns logical pixels at a scale of " + r);
+            skip("pixels read at scale 1 only: at " + r + " the software scene graph's grab is in logical pixels and it rounds the "
+                 + "line's logical height up; the device rows are checked from the item geometry (test_theDeviceRowsAtTheWindowsRatio)");
         const m = make(data.size, r);
         tryVerify(() => m.hillsItem.status === Image.Ready, 3000);
         m.hillsItem.visible = true;

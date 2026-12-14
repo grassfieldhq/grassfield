@@ -388,8 +388,9 @@ Properties added to a public type (not machine-checked: the block above tracks t
   thickness are whole device pixels, a mist gap of at least one device pixel, the ink moved onto the window's device grid
   wherever the host puts the mark (it watches its ancestors' moves). Properties: `size` (the mark's logical width), `color`
   (default `Appearance.glyphTint`), `followsText` (default `false`: Text Size as a symbol, `Appearance.symbolSize`),
-  `accessibleName` (default `""`: ignored by assistive technology), `pixelRatio`; read-only `isGrassfieldMark`, `scaledSize`,
-  `full` (the full version from `mark.fullFrom`, the optical one below), `widthPixels`, `hillsPixels`, `gapPixels`,
+  `accessibleName` (default `""`: ignored by assistive technology), `version` (`"auto"` by default: the full version from a
+  drawn width of `mark.fullFrom`, the optical one below; `"optical"` or `"full"` force one: About forces the optical one, its
+  size following Text Size across `mark.fullFrom`), `pixelRatio`; read-only `isGrassfieldMark`, `scaledSize`, `full`, `widthPixels`, `hillsPixels`, `gapPixels`,
   `linePixels`, `heightPixels`, `lineItem`, `hillsItem`; `align()`. The mark's places draw it (`tests/ci/mark_places.py`);
   Search's About result keeps `Icon` (its results name a symbol). Test: `tests/unit/tst_grassfieldmark.qml` (at 1, 1.25, 1.5
   and 2).

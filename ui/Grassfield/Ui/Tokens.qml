@@ -4331,6 +4331,6 @@ QtObject {
     readonly property real markFullGap: 0.0665
     // the horizon line's thickness as a share of the mark's width, full version: 1.5 of 22.56 units (grassfield-logo-full.svg, line 16.5 to 18); from build-horizon.py, checked by `just check-brand` [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
     readonly property real markFullLine: 0.0665
-    // the mark's logical width from which GrassfieldMark draws the full version (its thinner line and narrower mist), below it the optical one: the brand kit's split, the full symbol for 32 px and more and its optical version for 16-24 px (branding/brandkit-proposal/README.en.md); About's 30 px mark stays optical [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
+    // the mark's logical width from which GrassfieldMark draws the full version (its thinner line and narrower mist), below it the optical one: the brand kit's split, the full symbol for 32 px and more and its optical version for 16-24 px (branding/brandkit-proposal/README.en.md); the rule of GrassfieldMark's version "auto", on the drawn width; About's mark, 30 px at Text Size 1 and up to 39 at 1.3, forces the optical version (version "optical"), so Text Size never swaps its drawing [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0040]
     readonly property int markFullFrom: 32
 }

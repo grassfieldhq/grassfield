@@ -226,6 +226,8 @@ Window {
                 id: mark
                 anchors.verticalCenter: parent.verticalCenter
                 size: Tokens.settingsAboutWindowMarkSize
+                // The optical drawing at every Text Size: the size follows Text Size (30 to 39) across mark.fullFrom.
+                version: "optical"
                 color: root.brandGreen
             }
 

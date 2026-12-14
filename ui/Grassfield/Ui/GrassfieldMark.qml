@@ -10,8 +10,8 @@ import QtQuick.Effects
 //     in both directions and tinted as Icon tints its glyphs (shaders/glyph.frag);
 //   - the horizon line, a fully rounded Rectangle whose top and thickness are whole device pixels, under a mist gap of at least
 //     one device pixel.
-// The proportions are the mark.* tokens (the geometry's, checked by `just check-brand`): the optical version under
-// mark.fullFrom (its thicker line and wider mist read at 16-24 px), the full one from there. The mark's own geometry is whole
+// The proportions are the mark.* tokens (the geometry's, checked by `just check-brand`): the optical version (its thicker line
+// and wider mist read at 16-24 px) or the full one, by `version`. The mark's own geometry is whole
 // device pixels from its origin, and the ink is put on the window's device grid wherever the host places the mark (the host's
 // own position may be off it: a centred row, a scrolled pane, a scale of 1.25), so the line never straddles a pixel row.
 Item {
@@ -23,6 +23,10 @@ Item {
     // A mark beside text that follows Text Size (a Settings row, a pane heading) follows it as a symbol does
     // (Appearance.symbolSize); fixed chrome (the menu bar) and a picture-sized mark keep `size`.
     property bool followsText: false
+    // Which drawing: "auto" (the default) takes the full version from a drawn width of mark.fullFrom and the optical one below
+    // it; "optical" and "full" force one. A place whose size follows Text Size across mark.fullFrom (About: 30 px at 1, 39 at
+    // 1.3) forces its version, so a Text Size change scales the mark and never swaps its drawing.
+    property string version: "auto"
     // The mark is a picture: hidden from assistive technology unless a host names it.
     property string accessibleName: ""
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073); a host whose window cannot report it sets it.
@@ -31,7 +35,7 @@ Item {
     readonly property bool isGrassfieldMark: true
 
     readonly property real scaledSize: root.followsText ? Appearance.symbolSize(root.size) : root.size
-    readonly property bool full: root.scaledSize >= Tokens.markFullFrom
+    readonly property bool full: root.version === "full" || (root.version !== "optical" && root.scaledSize >= Tokens.markFullFrom)
     // Device pixels: the width, the hills, the mist gap under them, the line. Each a whole count, the gap and the line at least one.
     readonly property int widthPixels: PixelGrid.devicePixels(root.scaledSize, root.pixelRatio)
     readonly property int hillsPixels: PixelGrid.devicePixels(root.widthPixels * (root.full ? Tokens.markFullHills : Tokens.markOpticalHills), 1)
