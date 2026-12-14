@@ -4092,6 +4092,8 @@ QtObject {
     readonly property int memosWindowWidth: 240
     // a new memo's height, px (ADR-0051) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/memos.md § Requirements; ADR-0051]
     readonly property int memosWindowHeight: 200
+    // the height of the first memo of a first launch, px: its writing area (this less memos.stripHeight and two memos.textMargin: 212) holds the whole first-run message, the Memos scene (stateMessage.sceneHeight), the sentence and its two-line detail inside stateMessage.padding, which needs 183 at text size 1 and 198 at 1.3, in English and in French; at memos.windowHeight the area is 152 and the detail's last line was cut (owner decision Q-55, MM20; no clipped text, docs/design-system.md section 16.1; release-quality audit GF-RQ-305). Later memos open at memos.windowHeight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/memos.md § Requirements; ADR-0051]
+    readonly property int memosFirstWindowHeight: 260
     // estimate: the narrowest memo, room for both boxes and a few words of the collapsed first line [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property int memosWindowMinWidth: 120
     // estimate: the shortest expanded memo, its titlebar row and two lines of text with their margins [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/decisions/ADR-0051-memos.md; docs/specs/memos.md; docs/testing/ui-audit-2026-12-09.md]
