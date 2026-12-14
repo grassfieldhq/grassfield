@@ -194,14 +194,54 @@ namespace {
         return CHyprColor{c.r, c.g, c.b, c.a * alpha};
     }
 
+    tb::Rect toRect(const CBox& b) {
+        return tb::Rect{.x = b.x, .y = b.y, .w = b.w, .h = b.h};
+    }
+
+    // A rect or a texture drawn clipped (Element: CRectPassElement or CTexPassElement), its clip box placed where the renderer
+    // draws its box, when the pass renders (GF-RQ-300, core clipWhereDrawn): in a window's pass drawn into a transformed
+    // window's canvas (the overview, Stages), Hyprland moves the box into the canvas and not the clip box, so the bar's
+    // background and the content's corners were clipped away there. Unchanged in a monitor's pass. No bounding box: the pass
+    // gives it its whole damage, which the clip box limits (the bar's band).
+    template <typename Element>
+    class CClippedPass final : public gf::compat::CCustomPassElement {
+      public:
+        using Data = decltype(Element::m_data);
+        explicit CClippedPass(Data data) : m_data(std::move(data)) {}
+
+        void drawGf() override {}
+
+        std::vector<UP<IPassElement>> elementsGf() override {
+            std::vector<UP<IPassElement>> out;
+            gf::guarded("titlebar clipped element", [&] {
+                Data       data  = m_data;
+                const auto clip  = tb::clipWhereDrawn(toRect(m_data.clipBox), toRect(m_data.box), toRect(gf::compat::drawnBox(m_data.box)));
+                data.clipBox     = CBox{clip.x, clip.y, clip.w, clip.h};
+                out.emplace_back(makeUnique<Element>(data));
+            });
+            return out;
+        }
+
+        const char* passName() override {
+            return "CGrassfieldClippedPass";
+        }
+
+      private:
+        Data m_data;
+    };
+
     void addRect(const CBox& box, const CHyprColor& color, int round, float roundingPower, const CBox& clip = {}) {
         CRectPassElement::SRectData data;
         data.box           = box;
         data.color         = color;
         data.round         = round;
         data.roundingPower = roundingPower;
-        data.clipBox       = clip;
-        gf::compat::addPassElement(makeUnique<CRectPassElement>(data));
+        if (clip.empty()) {
+            gf::compat::addPassElement(makeUnique<CRectPassElement>(data));
+            return;
+        }
+        data.clipBox = clip; // where the renderer draws it, when the pass renders (CClippedPass)
+        gf::compat::addPassElement(makeUnique<CClippedPass<CRectPassElement>>(std::move(data)));
     }
 
     // A rect over Hyprland's blur of what is already drawn behind it (live blur, not xray: the windows behind count), under
@@ -1108,8 +1148,8 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     // Background with rounded top corners: a rounded rect taller than the bar, clipped to the bar.
     CBox bgBox   = bar;
     bgBox.h     += 2.0 * rounding;
-    CBox clipBox = bar;
-    addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
+    CBox band    = bar;
+    addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, band.scale(scale).round());
 
     // The hairline under the bar, the apps' toolbar rule: the bar is the window's own colour (ADR-0039 Q8, step 21). One thickness
     // wherever the window is (gf::rim::bottomLine: whole device pixels on the bar's snapped bottom edge; P7).
@@ -1253,11 +1293,13 @@ void CGrassfieldTitlebar::drawGlyphs(const CBox& bar, float scale, float alpha, 
 }
 
 void CGrassfieldTitlebar::drawContentCorners(const PHLMONITOR& monitor, const PHLWINDOW& w, const CBox& bar, double rounding, float scale, float alpha) {
-    // Only where the surface's texture maps 1:1 onto its box: no overview or Stages transform, no buffer transform, no
-    // viewport crop. Elsewhere the bar colour drawn before stays (the former look). Not the content of a window hidden
-    // from captures while this display is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels
-    // there would be in the capture; the bar colour stays (core/CapturePrivacy.hpp).
-    if (!drawnInPlace(w) || !gf::capturePrivacy::mayDrawContent(w, monitor))
+    // Only where the surface's texture maps 1:1 onto its box: no buffer transform, no viewport crop. Elsewhere the bar
+    // colour drawn before stays (the former look). A window in the overview or Stages too: its pass (this decoration and its
+    // surface) is drawn at the window's place, then the transformer moves the result, and the squares' clip follows the
+    // pass into its canvas (CClippedPass, GF-RQ-300). Not the content of a window hidden from captures while this display
+    // is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels there would be in the capture;
+    // the bar colour stays (core/CapturePrivacy.hpp).
+    if (!gf::capturePrivacy::mayDrawContent(w, monitor))
         return;
     const auto view    = w->wlSurface();
     const auto surface = view ? view->resource() : nullptr;
@@ -1287,9 +1329,9 @@ void CGrassfieldTitlebar::drawContentCorners(const PHLMONITOR& monitor, const PH
         CTexPassElement::SRenderData data;
         data.tex     = state.texture;
         data.box     = texBox;
-        data.clipBox = clip.scale(scale).round();
+        data.clipBox = clip.scale(scale).round(); // where the renderer draws it, when the pass renders (CClippedPass)
         data.a       = alpha;
-        gf::compat::addPassElement(makeUnique<CTexPassElement>(data));
+        gf::compat::addPassElement(makeUnique<CClippedPass<CTexPassElement>>(std::move(data)));
     }
 }
 

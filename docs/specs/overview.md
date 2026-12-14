@@ -235,7 +235,8 @@ it for its own motion blur and only ever touches its `CMotionBlurTransformer` en
   whole frame damage instead of its own bounding box).
 - The plugin's `transform()` draws the received buffer into a second pooled work buffer, scaled and moved so that the
   window's surface box lands on its layout rect (the minimize snapshot math, `core textureBox`), and returns it. The
-  decorations (titlebar, border, shadow) scale with the window.
+  decorations (titlebar, border, shadow) scale with the window. The whole titlebar, background included: on 0.57 the
+  clip boxes of its clipped elements follow the pass into the transform's canvas (compositor.md HV3, GF-RQ-300).
 - The client is never resized nor configured: `hyprctl clients` at/size identical before, during and after (check
   "sizes"). Its buffers are sampled every frame: a terminal printing the time every 200 ms changes inside its layout
   rect between two frames while an idle one does not (check "live": 2233 px vs 0 px). Frame callbacks keep flowing

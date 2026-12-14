@@ -314,6 +314,14 @@ namespace gf::titlebar {
         return CornerPatch{.valid = true, .left = left, .right = right};
     }
 
+    Rect clipWhereDrawn(const Rect& clip, const Rect& box, const Rect& drawnBox) {
+        if (drawnBox == box || !(box.w > 0) || !(box.h > 0))
+            return clip; // also NaN
+        const double sx = drawnBox.w / box.w;
+        const double sy = drawnBox.h / box.h;
+        return Rect{.x = drawnBox.x + ((clip.x - box.x) * sx), .y = drawnBox.y + ((clip.y - box.y) * sy), .w = clip.w * sx, .h = clip.h * sy};
+    }
+
     int windowCornerPx(float rounding, float scale) {
         // Hyprland's float product, then the int conversion it does (toward zero); bounded so the conversion is defined.
         constexpr float MAX_PX = 1048576.F; // 2^20 device pixels, far past any output

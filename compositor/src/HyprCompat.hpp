@@ -834,16 +834,21 @@ namespace gf::compat {
 
     // ---- a pass element of the plugin's own (the window shadow, ADR-0076): drawn when the pass runs ----
     // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
-    // context passed in 0.57; the element draws there with the renderer and returns no sub-elements.
+    // context passed in 0.57; the element draws there with the renderer (drawGf), then the renderer draws the elements it
+    // hands over (elementsGf: Hyprland's own, made while the pass renders, with that pass's render state; none by default).
+    // Neither may throw.
     class CCustomPassElement : public IPassElement {
       public:
         virtual void drawGf() = 0; // with the current context
+        virtual std::vector<UP<IPassElement>> elementsGf() {
+            return {};
+        }
 
 #if GF_HYPRLAND_057
         std::vector<UP<IPassElement>> draw(Render::CRenderContext& ctx) override {
             const CCurrentContext current{ctx};
             drawGf();
-            return {};
+            return elementsGf();
         }
         bool needsLiveBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
@@ -854,7 +859,7 @@ namespace gf::compat {
 #else
         std::vector<UP<IPassElement>> draw() override {
             drawGf();
-            return {};
+            return elementsGf();
         }
         bool needsLiveBlur() override {
             return false;
@@ -867,6 +872,16 @@ namespace gf::compat {
             return EK_CUSTOM;
         }
     };
+
+    // Where the renderer draws `box` (device pixels) in the pass being rendered: `box` through that pass's render modifiers,
+    // as IElementRenderer::drawRect and OpenGL renderRect move an element's box (0.57: the translation into a transformed
+    // window's canvas, ElementRenderer drawTransformedWindow; none in a monitor's pass). Read while the pass renders (a
+    // CCustomPassElement's elementsGf), not when the element is queued.
+    inline CBox drawnBox(const CBox& box, RenderContext& ctx = currentContext()) {
+        CBox drawn = box;
+        renderData(ctx).renderModif.applyToBox(drawn);
+        return drawn;
+    }
 
     // Hyprland's shadow shader (the renderer's drawShadow, as its drop shadow draws): `box` and `range` in device pixels on the
     // monitor being rendered, `round` the corner in device pixels. 0.57 takes the render context and the window's presentation.
