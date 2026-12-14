@@ -489,7 +489,9 @@ The sidebar is the floating macOS 26 panel (ADR-0024 amendment 2026-11-03; ADR-0
 Every pane says its name once. `SettingsPage` shows its `title` as a `Heading` (Fraunces, role "page", `typography.heading`)
 at `settings.contentTop`, in the width of the groups, and the groups start `spacing.lg` under it (`groupsTop`); a pane can add
 a line under the heading in the window's secondary text, which wraps (`headingDetail`: Battery's charge, About's version, or
-what a pane holds: General, Accessibility, Notifications, Search, Privacy & Security, Fingerprint & Key, Wi-Fi, Bluetooth). It is
+what a pane holds: General, Accessibility, Notifications, Search, Privacy & Security, Fingerprint & Key, Wi-Fi, Bluetooth). A pane
+can put a mark before the heading (`headingMark`, a Component: About's Grassfield mark in the brand green, a `GrassfieldMark` at
+`settings.headingMarkSize` that follows Text Size; ADR-0040). It is
 the one pane header form (UI audit of 2026-12-09, 5.10): the header cards (`PaneBanner`, `PaneHero`, the Wi-Fi and Bluetooth
 `HeaderRow`) are retired; Wi-Fi's and Bluetooth's switches are the first rows of their first group. The toolbar over the pane shows the title, and Battery's state under it, only once the heading has scrolled
 under the toolbar (`Main.headingInView`: the pane's `contentY` below `headingBottom`), so the name is never shown twice and is
@@ -525,7 +527,8 @@ Every row of every pane is `SettingsRow` (`apps/settings/qml/SettingsRow.qml`; `
 `QtQuick.Templates.AbstractButton`, inside a `SettingsGroup` with the group's separators. From the leading edge: an optional check box
 (`check`, `checkedState`, `checkToggled(bool)`, `checkAccessibleName`), a monochrome symbol in the window's secondary ink
 (`symbol`, `symbolColor`; never a coloured tile: the system-settings colour assignment is retired with `TileGradient` and
-`color.tile.*`) or a picture (`useAppIcon` with `appIcon`, or a picture of the pane's own in `leading` with `leadingWidth`), the
+`color.tile.*`; or a symbol of the pane's own in that column, `symbolComponent`: Updates' Grassfield release rows draw the
+Grassfield mark, a `GrassfieldMark`, in the brand green, ADR-0040) or a picture (`useAppIcon` with `appIcon`, or a picture of the pane's own in `leading` with `leadingWidth`), the
 title and an optional line under it (`subtitle`, prose that wraps; a status line leads with its dot, `dotColor`, the words saying
 the state too, R-8.4), then on the trailing side a read-only value (`valueText`), the controls declared inside (switches, pop-ups,
 segmented controls, push buttons, InfoButton, MoreButton), a red count (`badge`) and a chevron (`navigation`). Variants:

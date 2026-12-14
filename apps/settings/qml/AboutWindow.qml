@@ -222,10 +222,9 @@ Window {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Tokens.spacingSm
 
-            Icon {
+            GrassfieldMark {
                 id: mark
                 anchors.verticalCenter: parent.verticalCenter
-                name: "grassfield-logo"
                 size: Tokens.settingsAboutWindowMarkSize
                 color: root.brandGreen
             }

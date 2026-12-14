@@ -20,6 +20,16 @@ import Grassfield.Ui
 SettingsPage {
     id: root
 
+    // The Grassfield mark before a Grassfield release row, in the brand green of the appearance as General > About's (ADR-0040
+    // ID-11), monochrome on no tile, at a row symbol's size and Text Size (it takes the symbol's column).
+    readonly property Component releaseMark: Component {
+        GrassfieldMark {
+            size: Tokens.settingsRowSymbolSize
+            followsText: true
+            color: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
+        }
+    }
+
     // SoftwareUpdateState (one per window: the badge reads it too).
     required property var updates
     required property var store
@@ -591,9 +601,8 @@ SettingsPage {
 
         SettingsRow {
             visible: root.view.grassfield !== null
-            symbol: "grassfield-logo"
-            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
-            // The mark's tile in the brand green, as General > About's (ADR-0040 ID-11; review of 5391761).
+            // The mark in the brand green, as General > About's (ADR-0040 ID-11; review of 5391761).
+            symbolComponent: root.releaseMark
             title: root.view.grassfield ? qsTr("Grassfield %1").arg(SoftwareUpdateLogic.releaseName(root.view.grassfield.available, root.view.grassfield.installed)) : ""
             // ADR-0050 (U36): a release its descriptor marks as a security release says so.
             subtitle: !root.view.grassfield ? ""
@@ -611,8 +620,7 @@ SettingsPage {
         // computer syncs does not offer yet. No button: it is installed once offered.
         SettingsRow {
             visible: root.view.rollout.staged !== null && !root.running
-            symbol: "grassfield-logo"
-            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
+            symbolComponent: root.releaseMark
             title: !root.view.rollout.staged ? ""
                 : root.view.rollout.staged.security ? qsTr("Grassfield %1 is an important security update.").arg(SoftwareUpdateLogic.releaseName(root.view.rollout.staged.version, root.view.installed.grassfield))
                 : qsTr("Grassfield %1 is being released gradually.").arg(SoftwareUpdateLogic.releaseName(root.view.rollout.staged.version, root.view.installed.grassfield))
@@ -621,8 +629,7 @@ SettingsPage {
         // The installed release was withdrawn (ADR-0050, U37), while no newer one is offered yet.
         SettingsRow {
             visible: root.withdrawnNow
-            symbol: "grassfield-logo"
-            symbolColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
+            symbolComponent: root.releaseMark
             title: qsTr("A corrected version is on its way.")
             subtitle: qsTr("It will be offered to this computer as soon as it’s ready.")
         }

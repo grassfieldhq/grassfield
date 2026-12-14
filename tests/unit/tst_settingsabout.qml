@@ -318,9 +318,13 @@ TestCase {
         compare(heading.role, "page");
         compare(heading.font.family, HeadingFont.family);
         compare(find(page.contentItem, i => i.objectName === "paneHeadingDetail").text, "Version 1.0.0-rc1");
-        const mark = find(page.contentItem, i => i.objectName === "paneHeadingMark");
-        verify(mark.visible);
-        compare(mark.name, "grassfield-logo");
+        const slot = find(page.contentItem, i => i.objectName === "paneHeadingMark");
+        verify(slot.visible);
+        // The mark is drawn by GrassfieldMark (its horizon line on whole device pixels at every scale), a symbol's size.
+        const mark = slot.item;
+        verify(mark && mark.isGrassfieldMark === true);
+        compare(mark.size, Tokens.settingsHeadingMarkSize);
+        verify(mark.followsText);
         const wasDark = Appearance.dark;
         Appearance.dark = false;
         verify(Qt.colorEqual(mark.color, Tokens.colorLight.accent), "light: the brand green");
@@ -417,8 +421,9 @@ TestCase {
         const t = make('{"version":1,"accent":{"color":"blue"}}');
         testCase.answer(t);
         compare(Appearance.accentSetting, "blue");
-        const mark = find(t.win.contentItem, i => i.name === "grassfield-logo" && i.visible);
+        const mark = find(t.win.contentItem, i => i.isGrassfieldMark === true && i.visible);
         verify(mark);
+        compare(mark.size, Tokens.settingsAboutWindowMarkSize);
         verify(Qt.colorEqual(mark.color, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent), String(mark.color));
     }
 

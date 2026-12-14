@@ -375,9 +375,13 @@ TestCase {
         const gf = row(t.page, "Grassfield 1.0.1");
         verify(gf);
         compare(gf.subtitle, "Installed: 1.0.0");
-        // The mark in the brand green, monochrome on no tile, as the About heading's (ADR-0040 ID-11; UI audit 2026-12-09, 5.10).
-        compare(gf.symbol, "grassfield-logo");
-        verify(Qt.colorEqual(gf.symbolColor, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent));
+        // The mark in the brand green, monochrome on no tile, as the About heading's (ADR-0040 ID-11; UI audit 2026-12-09, 5.10):
+        // a GrassfieldMark in the symbol's column, at a row symbol's size.
+        const mark = shown(gf, i => i.isGrassfieldMark === true);
+        verify(mark);
+        compare(mark.size, Tokens.settingsRowSymbolSize);
+        verify(Qt.colorEqual(mark.color, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent));
+        compare(gf.symbol, "", "no symbol of the shared set beside it");
         const info = [];
         t.page.infoRequested.connect(topic => info.push(topic));
         shown(gf, i => i.text === "Release Notes…" && i.push === true).clicked();
@@ -423,7 +427,7 @@ TestCase {
         const staged = row(t.page, "Grassfield 1.0.1 is being released gradually.");
         verify(staged);
         compare(staged.subtitle, "It will be offered to this computer soon.");
-        compare(staged.symbol, "grassfield-logo");
+        verify(shown(staged, i => i.isGrassfieldMark === true), "the Grassfield mark");
         verify(!shown(staged, i => i.push === true), "no button: it is installed once offered");
         verify(!button(t.page, "Update Now"), "nothing to install yet");
 

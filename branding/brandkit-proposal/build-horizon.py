@@ -4,12 +4,19 @@ kit's symbols and lockups, from one geometry.
 
   python3 -I branding/brandkit-proposal/build-horizon.py --check   exit 1 if a committed file differs (`just check-brand`)
   python3 -I branding/brandkit-proposal/build-horizon.py     rewrite branding/icons/symbolic/grassfield-logo{,-full}.svg,
-      ui/Grassfield/Ui/icons-bar/grassfield-logo.svg (a byte copy) and branding/brandkit-proposal/assets/*.svg
+      ui/Grassfield/Ui/mark/grassfield-mark-hills{,-optical}.svg and branding/brandkit-proposal/assets/*.svg
       (the PNG exports: rsvg-convert -w 1024, with Fraunces from ui/Grassfield/Ui/fonts visible to fontconfig)
+
+The UI draws the mark with GrassfieldMark (ui/Grassfield/Ui/GrassfieldMark.qml): the hills from a hills-only file (its
+viewBox the mark's width by the hills' height, so the baseline is its bottom edge) and the horizon line as a rounded
+rectangle on whole device pixels at every size and scale; one static file cannot put the line on whole pixels at 16, 20, 30
+and 40 px at once. Its proportions are the `mark.*` tokens of ui/tokens/tokens.json: `--check` also fails when they differ
+from this geometry.
 
 Horizon mark as one filled path (true holes, no background-coloured shapes), on the 24-unit grid.
 Built on a 100-unit design grid: two bell-shaped hills (cubic Beziers), the mist cut = the front hill's right flank
 offset outward by `mist` and continued straight below the baseline, the horizon line a fully rounded bar."""
+import json
 import math
 import sys
 
@@ -65,9 +72,8 @@ def shapes(g):
 def bar(y,h,x0=2,x1=98):
     r=h/2; return (x0+r,y,x1-r,y+h,r)
 
-def path(kind, s, tx, ty, line=None):
-    """The mark as one path: the front hill, the visible part of the far hill, the horizon line. `line` (y0, y1), on the
-    24 grid, replaces the design line with a bar on whole pixels (the optical version)."""
+def hills_path(kind, s, tx, ty):
+    """The front hill and the visible part of the far hill, as path data (design grid scaled by s, moved by tx, ty)."""
     g=GEOM[kind]; front,vis=shapes(g)
     f=lambda p: f'{p[0]*s+tx:.3f} {p[1]*s+ty:.3f}'
     def poly(pts):
@@ -76,25 +82,65 @@ def path(kind, s, tx, ty, line=None):
             if math.hypot(p[0]-out[-1][0],p[1]-out[-1][1])*s>0.02: out.append(p)
         if math.hypot(out[-1][0]-out[0][0],out[-1][1]-out[0][1])*s<=0.02: out.pop()
         return 'M'+f(out[0])+'L'+' '.join(f(p) for p in out[1:])+'Z'
+    return poly(front)+poly(vis)
+
+def path(kind, s, tx, ty, line=None):
+    """The mark as one path: the front hill, the visible part of the far hill, the horizon line. `line` (y0, y1), on the
+    24 grid, replaces the design line with a bar on whole pixels (the optical version)."""
+    g=GEOM[kind]
     y,h=g['line']
     xa=2*s+tx; xb=98*s+tx
     ya,yb=(line if line else (y*s+ty,(y+h)*s+ty))
     R=(yb-ya)/2
     barp=(f'M{xa+R:.3f} {ya:.3f}H{xb-R:.3f}A{R:.3f} {R:.3f} 0 0 1 {xb-R:.3f} {yb:.3f}'
           f'H{xa+R:.3f}A{R:.3f} {R:.3f} 0 0 1 {xa+R:.3f} {ya:.3f}Z')
-    return poly(front)+poly(vis)+barp
+    return hills_path(kind,s,tx,ty)+barp
+
+# The two versions on the 24 grid (the design grid at S24): the hills' foot and the line (y0, y1).
+S24=0.235
+GRID24={
+    # the hills' foot on y 13.5 and the line on 15..18: at 16 px a 2 px line on whole pixels, 1 px of mist above it
+    'optical':dict(foot=13.5, line=(15,18)),
+    # the hills' foot on y 15 and the line on 16.5..18: whole pixels at 32 and 64 px, the space above the line as thick
+    # as the line
+    'full':dict(foot=15, line=(16.5,18)),
+}
 
 def svg24(kind, fill='#000'):
-    s=0.235
+    s=S24
     tx=(24-96*s)/2-2*s
-    if kind=='optical':
-        # the hills' foot on y 13.5 and the line on 15..18: at 16 px a 2 px line on whole pixels, 1 px of mist above it
-        d=path(kind,s,tx,13.5-GEOM['optical']['base']*s,line=(15,18))
-    else:
-        # the hills' foot on y 15 and the line on 16.5..18: whole pixels at 32 and 64 px, the space above the line as
-        # thick as the line
-        d=path(kind,s,tx,15-GEOM['full']['base']*s,line=(16.5,18))
+    g=GRID24[kind]
+    d=path(kind,s,tx,g['foot']-GEOM[kind]['base']*s,line=g['line'])
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="{fill}" d="{d}"/></svg>\n'
+
+
+def hills_top(kind):
+    """The highest point of the hills on the design grid (the far hill's summit)."""
+    front,vis=shapes(GEOM[kind])
+    return min(p[1] for p in front+vis)
+
+
+def hills_svg(kind):
+    """The hills alone, without the line (GrassfieldMark): one filled path of the two shapes on the design grid, its viewBox
+    the mark's width (x 2 to 98) by the hills' height, so the baseline is the bottom edge. preserveAspectRatio="none": the
+    component decodes it at whole device pixels in both directions and the baseline stays on the bottom row."""
+    top=hills_top(kind)
+    d=hills_path(kind, 1, -2, -top)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 {GEOM[kind]["base"]-top:g}" preserveAspectRatio="none">'
+            f'<path fill="#000" d="{d}"/></svg>\n')
+
+
+def mark_tokens():
+    """The `mark.*` tokens GrassfieldMark draws with, as shares of the mark's width: the hills' height, the gap under them
+    and the line's thickness of each version (the 24-grid files' proportions)."""
+    out={}
+    width=96*S24
+    for kind in ('optical','full'):
+        g=GRID24[kind]; y0,y1=g['line']
+        out[f'{kind}Hills']=(GEOM[kind]['base']-hills_top(kind))/96
+        out[f'{kind}Gap']=(y0-g['foot'])/width
+        out[f'{kind}Line']=(y1-y0)/width
+    return out
 
 from pathlib import Path
 
@@ -127,9 +173,11 @@ def kit():
 def outputs(root):
     out = {}
     for rel, kind in (('branding/icons/symbolic/grassfield-logo.svg', 'optical'),
-                      ('branding/icons/symbolic/grassfield-logo-full.svg', 'full'),
-                      ('ui/Grassfield/Ui/icons-bar/grassfield-logo.svg', 'optical')):
+                      ('branding/icons/symbolic/grassfield-logo-full.svg', 'full')):
         out[root / rel] = svg24(kind)
+    for rel, kind in (('ui/Grassfield/Ui/mark/grassfield-mark-hills-optical.svg', 'optical'),
+                      ('ui/Grassfield/Ui/mark/grassfield-mark-hills.svg', 'full')):
+        out[root / rel] = hills_svg(kind)
     for name, (vb, body) in kit().items():
         out[root / 'branding/brandkit-proposal/assets' / f'{name}.svg'] = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}">{body}</svg>\n')
@@ -147,9 +195,20 @@ if __name__ == '__main__':
             if not path.exists() or path.read_text() != text:
                 stale.append(str(path.relative_to(root)))
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
+    tokens = json.loads((root / 'ui/tokens/tokens.json').read_text(encoding='utf-8')).get('mark', {})
+    drift = []
+    for name, value in mark_tokens().items():
+        have = tokens.get(name, {}).get('value')
+        if not isinstance(have, (int, float)) or abs(have - round(value, 4)) > 1e-9:
+            drift.append(f'mark.{name} is {have}, the geometry gives {value:.4f}')
+    if drift:
+        print('build-horizon: the mark.* tokens of ui/tokens/tokens.json differ from the geometry; write its values (four '
+              'decimals) and run python3 ui/tools/gen-tokens.py: ' + '; '.join(drift))
     if stale:
         print('build-horizon: the mark drifted from its geometry; run python3 -I '
               'branding/brandkit-proposal/build-horizon.py and re-export the PNGs: ' + ', '.join(stale))
+    if stale or drift:
         sys.exit(1)
     print('build-horizon: ok' if check else 'build-horizon: written')

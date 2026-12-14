@@ -66,6 +66,10 @@ and IQ-B3 here changes the palette only, not which controls read it.
   exploration board (motion, the Plateaux family, the system mockups) is the owner's design canvas, illustrative only.
   Legal clearance of the new shape is the owner's, pending (`docs/legal/visual-review.md` E33, D1c): a trademark
   search comes before any public use or announcement.
+  **2026-12-14:** the UI draws the mark with a component, `GrassfieldMark` (the hills from a hills-only SVG of the same
+  geometry, the horizon line a rounded rectangle), so the line is on whole device pixels at every size and scale (one static
+  file put it on 2.5 device pixels at 16 px and 1.25, a grey band); Search's About result keeps `grassfield-logo.svg` through
+  `Icon`, and the menu bar's heavy copy of it is retired.
 - Every illustration is made here or under a compatible licence, documented in `docs/legal` (E39). No Apple asset and
   no Apple trademark name (master-prompt §14).
 - The lock screen (`shell/security/lock`) and idle handling are security modules: only `WlSessionLock`,
@@ -899,7 +903,8 @@ to the text prompt, which this container cannot test); every root step is the ow
 - **ID-11** Settings > About's Grassfield tile uses the brand green, not the pickable Green (B-8).
 - **ID-12** Docs and comments call the logo "the Grassfield mark" (B-4: four names today), as each step touches them.
 - **ID-13** The copy `ui/Grassfield/Ui/icons-bar/grassfield-logo.svg` gets its row in `branding/LICENSES.md` (all rights
-  reserved, the owner's mark): done in this pull request (B-2).
+  reserved, the owner's mark): done in this pull request (B-2). Retired 2026-12-14: the menu bar draws `GrassfieldMark`, whose
+  hills files have their rows instead.
 - **ID-14** An appearance switch crossfades between the artwork's variants (two-slot model, one fixed length); the tone
   switches at the midpoint; Reduce Motion cuts.
 - **ID-15** A hotplugged output's wallpaper surface (step 3) and lock surface (step 4a, security review) start at the

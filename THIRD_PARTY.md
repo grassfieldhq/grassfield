@@ -169,7 +169,9 @@ Provenance per file: `branding/LICENSES.md` (shipped as `BRANDING.md`). The symb
 No Apple asset is used. Licence of Grassfield-made art (symbolic icons, cursors, wallpaper): CC-BY-SA-4.0, decided by the
 owner on 2026-10-27 (an earlier text attributed this to decision D-9, which concerned the icon pack). The Grassfield
 logo is excluded: all rights reserved, the owner's mark. It is two files: `branding/icons/symbolic/grassfield-logo-full.svg`
-(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version).
+(the full mark) and `branding/icons/symbolic/grassfield-logo.svg` (its 16-24 px optical version), and the hills alone that
+`GrassfieldMark` draws above its horizon line: `ui/Grassfield/Ui/mark/grassfield-mark-hills.svg` and
+`ui/Grassfield/Ui/mark/grassfield-mark-hills-optical.svg`.
 
 AI assistance: parts of the artwork and of the code were produced with AI assistance under the owner's direction, and
 are published by the owner under the licences stated in this file and in `branding/LICENSES.md`.

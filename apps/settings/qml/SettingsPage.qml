@@ -15,9 +15,9 @@ Flickable {
     // The heading's text: the title, or what the pane leads with instead (About: "Grassfield", the brand first; the toolbar, the
     // sidebar and the search keep the title).
     property string heading: root.title
-    // A mark before the heading, in its colour (About: the Grassfield mark in the brand green); "" for none.
-    property string headingMark: ""
-    property color headingMarkColor: Appearance.colors.text
+    // A mark before the heading, declared by the pane (About: the Grassfield mark in the brand green, a GrassfieldMark); null
+    // for none. Centred beside the heading.
+    property Component headingMark: null
     // A pane may go without the heading (none does today); its toolbar then shows the title at once.
     property bool showHeading: root.title !== ""
     // The pane header's one other part, under the heading in the secondary colour: the pane's state (Battery: "Fully Charged") or
@@ -56,14 +56,13 @@ Flickable {
             width: parent.width
             height: paneHeading.height
 
-            Icon {
+            Loader {
                 id: headingMark
                 objectName: "paneHeadingMark"
-                visible: root.headingMark !== ""
+                active: root.headingMark !== null
+                visible: headingMark.active
                 anchors.verticalCenter: parent.verticalCenter
-                name: root.headingMark
-                size: Tokens.settingsHeadingMarkSize
-                color: root.headingMarkColor
+                sourceComponent: root.headingMark
             }
 
             Heading {

@@ -20,9 +20,15 @@ SettingsPage {
     title: qsTr("About")
     heading: qsTr("Grassfield")
     headingDetail: qsTr("Version %1").arg(root.backend.appVersion)
-    headingMark: "grassfield-logo"
-    // The brand green of the appearance, whatever accent is chosen (ADR-0040 ID-11, IQ-B1 B), as the About window's mark.
-    headingMarkColor: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
+    // The Grassfield mark in the brand green of the appearance, whatever accent is chosen (ADR-0040 ID-11, IQ-B1 B), as the
+    // About window's; a symbol's size before the heading, following Text Size as a symbol does.
+    headingMark: Component {
+        GrassfieldMark {
+            size: Tokens.settingsHeadingMarkSize
+            followsText: true
+            color: Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent
+        }
+    }
 
     property var info: ({})
     property var host: null
