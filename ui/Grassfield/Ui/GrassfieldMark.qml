@@ -70,8 +70,12 @@ Item {
         Qt.callLater(root.align);
     }
 
-    // The ancestors whose moves move the mark (a Row laying it out, a Flickable's content): their x and y are watched, so the
-    // ink goes back on the grid after a layout or a scroll.
+    // The ancestors whose moves move the mark (a Row laying it out, a Flickable's content, a Loader's centring): their x and y
+    // are watched, so the ink goes back on the grid after a layout or a scroll. Their parents are watched too: an item above the
+    // mark that is re-parented after the mark is built (a control's contentItem, a Flickable's content, a Loader's item put in
+    // place) changes the chain, which is then watched again up to the window's root (on-screen captures of PR #98 at 1.25: a
+    // mark in a Settings row's Loader stayed 0.27 device px off the grid after its row was placed). One mapToItem per change,
+    // nothing per frame.
     property list<Item> watched
     function watchAncestors(): void {
         root.unwatchAncestors();
@@ -79,6 +83,7 @@ Item {
         for (let p = root.parent; p; p = p.parent) {
             p.xChanged.connect(root.scheduleAlign);
             p.yChanged.connect(root.scheduleAlign);
+            p.parentChanged.connect(root.scheduleWatch);
             chain.push(p);
         }
         root.watched = chain;
@@ -90,19 +95,24 @@ Item {
                 continue;
             p.xChanged.disconnect(root.scheduleAlign);
             p.yChanged.disconnect(root.scheduleAlign);
+            p.parentChanged.disconnect(root.scheduleWatch);
         }
         root.watched = [];
     }
+    function scheduleWatch(): void {
+        Qt.callLater(root.watchAncestors);
+    }
 
-    onParentChanged: root.watchAncestors()
+    onParentChanged: root.scheduleWatch()
     onXChanged: root.scheduleAlign()
     onYChanged: root.scheduleAlign()
     onWidthChanged: root.scheduleAlign()
     onHeightChanged: root.scheduleAlign()
+    onVisibleChanged: root.scheduleAlign()
     onPixelRatioChanged: root.scheduleAlign()
     onHeightPixelsChanged: root.scheduleAlign()
     onWidthPixelsChanged: root.scheduleAlign()
-    Window.onWindowChanged: root.scheduleAlign()
+    Window.onWindowChanged: root.scheduleWatch()
     Component.onCompleted: root.watchAncestors()
     Component.onDestruction: root.unwatchAncestors()
 

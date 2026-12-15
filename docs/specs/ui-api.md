@@ -386,7 +386,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   pixels at every size and scale: the hills from a hills-only SVG (`mark/grassfield-mark-hills*.svg`, written by
   `branding/brandkit-proposal/build-horizon.py`) decoded at whole device pixels, the line a rounded Rectangle whose top and
   thickness are whole device pixels, a mist gap of at least one device pixel, the ink moved onto the window's device grid
-  wherever the host puts the mark (it watches its ancestors' moves). Properties: `size` (the mark's logical width), `color`
+  wherever the host puts the mark (it watches its ancestors' moves and re-parenting up to the window's root, so a
+  mark built before its page is placed, a Loader's item in a Settings row, follows the page's later moves). Properties: `size` (the mark's logical width), `color`
   (default `Appearance.glyphTint`), `followsText` (default `false`: Text Size as a symbol, `Appearance.symbolSize`),
   `accessibleName` (default `""`: ignored by assistive technology), `version` (`"auto"` by default: the full version from a
   drawn width of `mark.fullFrom`, the optical one below; `"optical"` or `"full"` force one: About forces the optical one, its

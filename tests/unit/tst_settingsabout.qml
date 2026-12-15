@@ -325,6 +325,10 @@ TestCase {
         verify(mark && mark.isGrassfieldMark === true);
         compare(mark.size, Tokens.settingsHeadingMarkSize);
         verify(mark.followsText);
+        // A Loader's item beside the heading, in a Flickable's content: its line on the window's device grid once laid out,
+        // whatever the scale (on-screen captures of PR #98: 0.06 device px off at 1.25).
+        tryVerify(() => PixelGrid.onGrid(mark.lineItem.mapToItem(null, 0, 0).y, mark.pixelRatio), 1000,
+                  "the line on the device grid at " + mark.pixelRatio + ": " + mark.lineItem.mapToItem(null, 0, 0).y * mark.pixelRatio);
         const wasDark = Appearance.dark;
         Appearance.dark = false;
         verify(Qt.colorEqual(mark.color, Tokens.colorLight.accent), "light: the brand green");

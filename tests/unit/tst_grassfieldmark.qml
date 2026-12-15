@@ -172,6 +172,81 @@ TestCase {
         }
     }
 
+    // The Updates row and the Settings > About heading (on-screen captures of PR #98 at 1.25, GPU renderer): the mark is a Loader's
+    // item, the Loader in a row anchored to its host's vertical centre, inside an item that a control or a Flickable re-parents
+    // after the mark is built (T.AbstractButton's contentItem, a Flickable's contentItem). The host then moves. The ink must be on
+    // the window's device grid after each step.
+    Component {
+        id: loaderCase
+
+        Item {
+            id: box
+            property alias loader: markLoader
+            property alias row: lead
+            width: 120
+            height: 37
+
+            Item {
+                id: lead
+                anchors.verticalCenter: parent.verticalCenter
+                x: 7.3
+                width: 30
+                height: 23
+
+                Loader {
+                    id: markLoader
+                    x: (parent.width - width) / 2
+                    y: Math.round(parent.height / 2 - height / 2)
+                    sourceComponent: GrassfieldMark {
+                        size: 20
+                        pixelRatio: 1.25
+                        color: "#000000" // literal-ok colour: black ink on the white ground
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: detachedParent
+
+        Item {}
+    }
+
+    function onGrid(m) {
+        const r = m.pixelRatio;
+        const top = m.lineItem.mapToItem(null, 0, 0);
+        const hills = m.hillsItem.mapToItem(null, 0, m.hillsItem.height);
+        return whole(top.y, r) && whole(top.x, r) && whole(hills.y, r) && whole(top.y + m.lineItem.height, r);
+    }
+
+    function test_aLoadersMarkFollowsLateReparentingAndMoves() {
+        // Built under a parent that is not in the window yet, as a control's contentItem is, then re-parented into the scene.
+        const limbo = createTemporaryObject(detachedParent, null);
+        const box = createTemporaryObject(loaderCase, limbo);
+        tryVerify(() => box.loader.status === Loader.Ready);
+        wait(0);
+        box.parent = host;
+        box.y = 3.1;
+        wait(0);
+        const m = box.loader.item;
+        verify(m && m.isGrassfieldMark);
+        verify(onGrid(m), "after the re-parenting: line top " + m.lineItem.mapToItem(null, 0, 0).y * m.pixelRatio);
+        // The host moves (a scroll, a layout): the ancestors above the re-parenting point are watched too.
+        host.y = 9.45;
+        wait(0);
+        verify(onGrid(m), "after the host moved: line top " + m.lineItem.mapToItem(null, 0, 0).y * m.pixelRatio);
+        ground.x = 0.3;
+        wait(0);
+        verify(onGrid(m), "after the ground moved");
+        // The row's own height changes, its vertical centre moves the Loader by a fraction.
+        box.height = 38.3;
+        wait(0);
+        verify(onGrid(m), "after the row's centre moved");
+        ground.x = 0;
+        host.y = 7.7;
+    }
+
     // The ink goes back on the grid when an ancestor moves (a Row's layout, a scroll).
     function test_followsItsAncestors() {
         const r = 1.25;
