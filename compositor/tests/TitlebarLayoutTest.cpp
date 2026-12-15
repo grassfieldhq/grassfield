@@ -3,9 +3,14 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <sstream>
+#include <string>
 #include <utility>
 
 using namespace gf::titlebar;
@@ -383,6 +388,156 @@ TEST(ContentCornerPatch, InvalidWhenTheMappingWouldBeAGuess) {
     EXPECT_FALSE(contentCornerPatch(bar, 26, Rect{100, 82, 700, 10}).valid);   // shorter than the square
     EXPECT_FALSE(contentCornerPatch(bar, 26, Rect{100, 82, 0, 0}).valid);
     EXPECT_TRUE(contentCornerPatch(bar, 26, Rect{100.4, 82.4, 699.6, 500}).valid); // sub-pixel rounding tolerated
+}
+
+// ---- a clip box where the renderer draws (GF-RQ-300) ----
+
+namespace {
+    // Hyprland 0.57.2's canvas for a transformed window (ElementRenderer.cpp, drawTransformedWindow): the source box (logical,
+    // monitor-local) grown by one device pixel, made whole device pixels (Render::pixelBoxForLogical); the window's pass is
+    // drawn into it with a render modifier that translates by minus the canvas's origin, applied to each element's box
+    // (drawRect, renderRect) and not to its clip box.
+    Rect canvasFor(const Rect& sourceLogical, double scale) {
+        const double pad = 1.0 / scale;
+        const double x1  = std::floor((sourceLogical.x - pad) * scale);
+        const double y1  = std::floor((sourceLogical.y - pad) * scale);
+        const double x2  = std::ceil((sourceLogical.x + sourceLogical.w + pad) * scale);
+        const double y2  = std::ceil((sourceLogical.y + sourceLogical.h + pad) * scale);
+        return Rect{x1, y1, x2 - x1, y2 - y1};
+    }
+    Rect translated(const Rect& r, double dx, double dy) {
+        return Rect{r.x + dx, r.y + dy, r.w, r.h};
+    }
+    Rect intersection(const Rect& a, const Rect& b) {
+        const double x1 = std::max(a.x, b.x);
+        const double y1 = std::max(a.y, b.y);
+        const double x2 = std::min(a.x + a.w, b.x + b.w);
+        const double y2 = std::min(a.y + a.h, b.y + b.h);
+        return x2 > x1 && y2 > y1 ? Rect{x1, y1, x2 - x1, y2 - y1} : Rect{};
+    }
+    Rect devicePixels(const Rect& logical, double scale) {
+        return Rect{std::round(logical.x * scale), std::round(logical.y * scale), std::round(logical.w * scale), std::round(logical.h * scale)};
+    }
+} // namespace
+
+TEST(ClipWhereDrawn, UnchangedInAMonitorsPass) {
+    // The normal view: the renderer draws the box where it was placed, so the clip is the one the titlebar gave, exactly.
+    const Rect bg{500, 250, 750, 90};
+    const Rect clip{500, 250, 750, 40};
+    EXPECT_EQ(clipWhereDrawn(clip, bg, bg), clip);
+    EXPECT_EQ(clipWhereDrawn(clip, Rect{}, Rect{3, 4, 0, 0}), clip) << "a box without area: nothing to map by";
+}
+
+TEST(ClipWhereDrawn, TheBarsBackgroundKeepsItsBandInTheOverviewsCanvas) {
+    // GF-RQ-300 at 1.25: a window in the overview is drawn by its own pass into a canvas around it. The bar (32 pt) of a
+    // window at (400, 200), 600 x 400 under it, rounding 22.1 pt (27 px): its background is a rect 2 x rounding taller than
+    // the bar, clipped to the bar's band.
+    const double scale = 1.25;
+    const Rect   barLogical{400, 200, 600, 32};
+    const Rect   windowLogical{400, 200, 600, 432}; // bar and surface (the canvas's source box, no shadow)
+    const double rounding = 22.1;
+    const Rect   bgLogical{barLogical.x, barLogical.y, barLogical.w, barLogical.h + (2 * rounding)};
+    const Rect   bg       = devicePixels(bgLogical, scale);
+    const Rect   clip     = devicePixels(barLogical, scale);
+
+    const Rect canvas = canvasFor(windowLogical, scale);
+    const Rect drawn  = translated(bg, -canvas.x, -canvas.y); // what the renderer does to the element's box
+    const Rect bounds{0, 0, canvas.w, canvas.h};              // the canvas buffer
+    const Rect band = translated(clip, -canvas.x, -canvas.y); // where the bar lies in the canvas
+
+    // Before the fix: the clip box stayed at the window's place on the monitor; nothing of the background is drawn.
+    EXPECT_EQ(intersection(intersection(drawn, clip), bounds), Rect{}) << "the defect this guards against";
+
+    // The clip box goes where the box is drawn: the background covers the bar's whole band, inside the canvas, and nothing
+    // below it.
+    const Rect mapped = clipWhereDrawn(clip, bg, drawn);
+    EXPECT_EQ(mapped, band);
+    EXPECT_EQ(intersection(intersection(drawn, mapped), bounds), band);
+    EXPECT_GT(band.y, 0.0);
+    EXPECT_LE(band.y + band.h, canvas.h);
+}
+
+TEST(ClipWhereDrawn, TheContentsCornersFollowTheTextureIntoTheCanvas) {
+    // The content's corners (contentCornerPatch): the surface's texture drawn whole, clipped to a square under each end of
+    // the bar. At scale 1 in the overview's canvas the square lands on the same pixels of the texture as in the normal view.
+    const Rect bar{300, 120, 700, 32};
+    const Rect texture{300, 152, 700, 500};
+    const auto patch = contentCornerPatch(bar, 26, texture);
+    ASSERT_TRUE(patch.valid);
+    const Rect canvas = canvasFor(Rect{300, 120, 700, 532}, 1.0);
+    const Rect drawn  = translated(texture, -canvas.x, -canvas.y);
+    for (const auto& square : {patch.left, patch.right}) {
+        const Rect mapped = clipWhereDrawn(square, texture, drawn);
+        EXPECT_EQ(mapped, translated(square, -canvas.x, -canvas.y));
+        EXPECT_EQ(mapped.x - drawn.x, square.x - texture.x) << "the same texture pixels";
+        EXPECT_EQ(mapped.y - drawn.y, square.y - texture.y);
+    }
+}
+
+TEST(ClipWhereDrawn, ScaledWithTheBox) {
+    // A render modifier that scales (RMOD_TYPE_SCALE): the clip is scaled with the box, about the same origin.
+    EXPECT_EQ(clipWhereDrawn(Rect{110, 20, 100, 30}, Rect{100, 20, 200, 90}, Rect{50, 10, 100, 45}), (Rect{55, 10, 50, 15}));
+}
+
+TEST(ClippedBounds, WhereTheBarsBackgroundDrawsInLogicalPixels) {
+    // The bar's background at 1.25: a rect 2 x 27 px taller than the 40 px band it is clipped to. The pass learns the band
+    // only, rounded outward (a damage test may not miss a pixel it draws).
+    const Rect bg{500, 250, 750, 94};
+    const Rect band{500, 250, 750, 40};
+    EXPECT_EQ(clippedBounds(bg, band, 1.25), (Rect{400, 200, 600, 32}));
+    EXPECT_EQ(clippedBounds(Rect{501, 251, 10, 10}, Rect{}, 1.25), (Rect{400, 200, 9, 9})) << "no clip: the box, rounded outward";
+    EXPECT_EQ(clippedBounds(bg, Rect{0, 0, 100, 100}, 1.25), Rect{}) << "the clip misses the box";
+    EXPECT_EQ(clippedBounds(bg, band, 0), Rect{});
+}
+
+TEST(ClippedBounds, TheOpaqueBandLeavesTheCornersOut) {
+    // Opaque: the band without the background's two 27 px top corners, rounded inward (claiming a pixel it does not cover
+    // would let the pass skip what shows through there): the full-height band between the corners, and the full-width
+    // band below them down to the clip.
+    const Rect bg{500, 250, 750, 94};
+    const Rect band{500, 250, 750, 40};
+    const auto o = clippedOpaque(bg, band, 1.25, 27);
+    EXPECT_EQ(o[0], (Rect{422, 200, 556, 32}));
+    EXPECT_EQ(o[1], (Rect{400, 222, 600, 10}));
+    for (const auto& r : o) {
+        EXPECT_GE(r.y, 200.0) << "inside the bar (logical 400, 200, 600 x 32)";
+        EXPECT_LE(r.y + r.h, 232.0);
+    }
+    // Hyprland's own CRectPassElement::opaqueRegion intersects its logical box with the device-pixel clip: at 1.25 that
+    // would claim logical y 250-276, inside the content under the bar. No corner: one band, the whole bar.
+    const auto square = clippedOpaque(bg, band, 1.25, 0);
+    EXPECT_EQ(square[0], (Rect{400, 200, 600, 32}));
+    EXPECT_EQ(square[1], (Rect{400, 200, 600, 32}));
+    const auto none = clippedOpaque(bg, Rect{0, 0, 100, 100}, 1.25, 27);
+    EXPECT_EQ(none[0], Rect{});
+    EXPECT_EQ(none[1], Rect{});
+    EXPECT_EQ(clippedOpaque(bg, band, 0, 27)[0], Rect{});
+}
+
+TEST(ClipWhereDrawn, EveryClippedElementOfTheTitlebarGoesThroughIt) {
+    // The glue cannot run here: read Titlebar.cpp. Each clip box it gives a pass element is queued in a CClippedPass, which
+    // places it where the renderer draws (a CRectPassElement or CTexPassElement queued with its clip box as is loses it in
+    // the overview's canvas, GF-RQ-300); inside CClippedPass the mapped element is handed to the renderer (out.emplace_back).
+    std::ifstream in(std::filesystem::path{GF_PLUGIN_SOURCE_DIR} / "Titlebar.cpp");
+    ASSERT_TRUE(in.good());
+    std::stringstream text;
+    text << in.rdbuf();
+    const std::string source = text.str();
+    int               clips  = 0;
+    for (size_t at = source.find("clipBox"); at != std::string::npos; at = source.find("clipBox", at + 1)) {
+        const size_t eq = source.find_first_not_of(' ', at + 7);
+        if (eq == std::string::npos || source.compare(eq, 2, "= ") != 0)
+            continue; // not an assignment
+        ++clips;
+        const size_t queued  = source.find("addPassElement(", at);
+        const size_t handed  = source.find("out.emplace_back(", at);
+        const size_t next    = std::min(queued, handed);
+        ASSERT_NE(next, std::string::npos) << "a clip box at offset " << at << " is never drawn";
+        const std::string line = source.substr(next, source.find('\n', next) - next);
+        EXPECT_TRUE(line.find("CClippedPass<") != std::string::npos || line.starts_with("out.emplace_back(makeUnique<Element>"))
+            << "a clip box queued outside CClippedPass: " << line;
+    }
+    EXPECT_GE(clips, 3) << "the background, the content's corners and CClippedPass's own";
 }
 
 // ---- the window's corner in device pixels ----

@@ -152,6 +152,25 @@ namespace gf::titlebar {
     // the texture (the mapping would be a guess).
     CornerPatch contentCornerPatch(const Rect& bar, double rounding, const Rect& texture);
 
+    // ---- A clip box where the renderer draws (GF-RQ-300) ----
+    // The bar's background and the content's corners are drawn clipped. Hyprland 0.57.2 moves an element's box by the render
+    // modifiers of the pass it is drawn in, but never its clip box (IElementRenderer::drawRect and drawTex, OpenGL renderRect):
+    // inside a transformed window's canvas (the overview, Stages; ElementRenderer drawTransformedWindow translates by minus
+    // the canvas's origin) the clip stayed at the window's place on the monitor, outside the canvas, and everything clipped
+    // was lost. `clip` and `box` are where the element was placed (device pixels), `drawnBox` where the renderer draws `box`;
+    // the clip is moved and scaled with the box. Unchanged when the box is (a window's own pass: the normal view), or when
+    // `box` has no area.
+    Rect clipWhereDrawn(const Rect& clip, const Rect& box, const Rect& drawnBox);
+
+    // What the renderer's pass simplification is told about such an element (Hyprland's boundingBox() and opaqueRegion(), in
+    // monitor-local logical coordinates, before render modifiers, as its own rects report them). `box` and `clip` in device
+    // pixels at `scale`; an empty clip clips nothing. Bounds: where it can draw (box and clip intersected), rounded outward.
+    // Opaque: what an opaque rect with `roundPx` corners (device pixels) surely covers inside the clip: its box without the
+    // corners, as two rects (the box narrowed by the corner, the box shortened by it), each intersected with the clip and
+    // rounded inward. A rect with no area (all zero) is empty: nothing left, or a scale that is not positive.
+    Rect                clippedBounds(const Rect& box, const Rect& clip, double scale);
+    std::array<Rect, 2> clippedOpaque(const Rect& box, const Rect& clip, double scale, double roundPx);
+
     // ---- The window's corner in device pixels ----
     // Hyprland 0.56.2 hands its shaders the window's corner radius as an int: CWindow::rounding() (decoration.rounding x
     // rounding_power / 2, in points) times the output's scale, cut toward zero (the surface pass's `rounding` and the
