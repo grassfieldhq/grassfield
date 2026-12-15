@@ -161,6 +161,17 @@ if want headless && compgen -G "tests/unit/tst_*.qml" >/dev/null; then
     ((rc == 0)) || status=1
     record_run headless "tests/unit/tst_pixelgrid.qml at scale $scale" "$rc" "PASS"
   done
+  # The Grassfield mark's horizon line on whole device pixels with the window itself at a fractional and a double scale
+  # (ADR-0040; GrassfieldMark): 1.25 (the owner's panel), 1.5 and 2.
+  for scale in 1.25 1.5 2; do
+    rc=0
+    mark_out=$(QML_XHR_ALLOW_FILE_READ=1 QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=$scale /usr/lib/qt6/bin/qmltestrunner -import ui -input tests/unit/tst_grassfieldmark.qml 2>&1) || rc=1
+    echo "$mark_out"
+    if grep -qE '^FAIL' <<<"$mark_out"; then rc=1; fi
+    python3 -I tests/ci/qml_warnings.py <<<"$mark_out" || rc=1
+    ((rc == 0)) || status=1
+    record_run headless "tests/unit/tst_grassfieldmark.qml at scale $scale" "$rc" "PASS"
+  done
 fi
 # Security module logic (lock state machine and controller, polkit dialog model, idle timings).
 # `import qs.<dir>` resolves through a temporary import root holding a `qs` -> shell symlink.

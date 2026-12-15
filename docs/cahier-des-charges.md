@@ -56,7 +56,7 @@
 
 Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son nom.
 
-**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Deux reliefs » (choisi le 31 octobre 2026) en est déjà la traduction.
+**Ancrage.** Les hauts plateaux des Grassfields, dans l'Ouest du Cameroun : des reliefs posés sur une même ligne, la brume du matin, l'herbe haute, la lumière qui la traverse. Le symbole « Horizon » (choisi le 13 décembre 2026, après « Deux reliefs » du 31 octobre) en est la traduction.
 
 **Caractère** (repris du kit de marque) : **calme, clair, accueillant, précis**. La voix est faite de phrases courtes et de bénéfices concrets, en français comme en anglais.
 
@@ -64,7 +64,7 @@ Grassfield n'est pas défini par ce qu'il n'est pas. Son identité vient de son 
 
 | Élément | Valeur |
 |---|---|
-| Symbole | « Deux reliefs », `branding/icons/symbolic/grassfield-logo*.svg` (validation juridique en cours) |
+| Symbole | « Horizon » (choix du propriétaire, 13 décembre 2026) : deux collines et la ligne d'horizon, `branding/icons/symbolic/grassfield-logo*.svg` (validation juridique en cours) |
 | Couleurs principales | Vert Grassfield `#27723F`, Vert lumière `#52AE71`, Encre `#0C1A15`, Forêt `#173C2B`, Surface claire `#F4F7F2`, Terre `#9B4A35` |
 | Couleurs d'appoint | Or `#E7C87A`, Ocre `#836431`, Sauge `#6E967C`, Lichen `#A9BDB1`, Ardoise `#3E5A73`, Lac `#2F5878` |
 | Brume | teinte claire `#E8F1E6`, teinte sombre `#17221C` |
@@ -611,7 +611,8 @@ Toutes les questions de direction sont tranchées.
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
-- **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
+- **Horizon** : le symbole de Grassfield, deux collines au-dessus de la ligne d'horizon.
+- **Deux reliefs** : le principe de profondeur à deux plans, que dessinent aussi les deux collines du symbole.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).
 

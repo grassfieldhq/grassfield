@@ -170,6 +170,14 @@ TestCase {
     }
 
     Component {
+        id: hostComp
+        Item {
+            width: 600
+            height: 700
+        }
+    }
+
+    Component {
         id: generalComp
         SettingsQml.GeneralPage {
             anchors.fill: parent
@@ -375,9 +383,19 @@ TestCase {
         const gf = row(t.page, "Grassfield 1.0.1");
         verify(gf);
         compare(gf.subtitle, "Installed: 1.0.0");
-        // The mark in the brand green, monochrome on no tile, as the About heading's (ADR-0040 ID-11; UI audit 2026-12-09, 5.10).
-        compare(gf.symbol, "grassfield-logo");
-        verify(Qt.colorEqual(gf.symbolColor, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent));
+        // The mark in the brand green, monochrome on no tile, as the About heading's (ADR-0040 ID-11; UI audit 2026-12-09, 5.10):
+        // a GrassfieldMark in the symbol's column, at a row symbol's size.
+        const mark = shown(gf, i => i.isGrassfieldMark === true);
+        verify(mark);
+        compare(mark.size, Tokens.settingsRowSymbolSize);
+        verify(Qt.colorEqual(mark.color, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent));
+        compare(gf.symbol, "", "no symbol of the shared set beside it");
+        // The mark is a Loader's item in the row's symbol column: its line on the window's device grid once the page is laid
+        // out, whatever the scale (on-screen captures of PR #98: 0.27 device px off at 1.25).
+        tryVerify(() => PixelGrid.onGrid(mark.lineItem.mapToItem(null, 0, 0).y, mark.pixelRatio)
+                  && PixelGrid.onGrid(mark.hillsItem.mapToItem(null, 0, mark.hillsItem.height).y, mark.pixelRatio), 1000,
+                  "the line and the hills' base on the device grid at " + mark.pixelRatio + ": line top "
+                  + mark.lineItem.mapToItem(null, 0, 0).y * mark.pixelRatio);
         const info = [];
         t.page.infoRequested.connect(topic => info.push(topic));
         shown(gf, i => i.text === "Release Notes…" && i.push === true).clicked();
@@ -393,6 +411,32 @@ TestCase {
         update.clicked();
         compare(t.backend.launches, [["/usr/lib/grassfield/grassfield-update-run"]], "the runner, never a terminal");
         verify(t.updates.running);
+    }
+
+    // The page is put in its place after it is built, as Settings' asynchronous page loaders do, then moves: the release row's
+    // mark (a Loader's item in the row's symbol column) stays on the window's device grid (on-screen captures of PR #98 at 1.25:
+    // 0.27 device px off).
+    function test_theMarkStaysOnTheGridWhenThePageIsPlacedLater() {
+        const t = make(available(), {noPage: true});
+        const page = createTemporaryObject(pageComp, null, {updates: t.updates, store: t.store, system: t.system, width: 600, height: 700});
+        wait(0);
+        // Its host (Settings' page loader, anchored under the toolbar) moves after the page is in it.
+        const host = createTemporaryObject(hostComp, testCase);
+        page.parent = host;
+        host.y = 0.7;
+        const gf = row(page, "Grassfield 1.0.1");
+        verify(gf);
+        const mark = shown(gf, i => i.isGrassfieldMark === true);
+        verify(mark);
+        const r = 1.25;
+        mark.pixelRatio = r;
+        const onGrid = () => PixelGrid.onGrid(mark.lineItem.mapToItem(null, 0, 0).y, r)
+            && PixelGrid.onGrid(mark.hillsItem.mapToItem(null, 0, mark.hillsItem.height).y, r);
+        tryVerify(onGrid, 1000, "placed: line top " + mark.lineItem.mapToItem(null, 0, 0).y * r);
+        host.y = 1.9;
+        tryVerify(onGrid, 1000, "moved: line top " + mark.lineItem.mapToItem(null, 0, 0).y * r);
+        page.contentY = 0.3;
+        tryVerify(onGrid, 1000, "scrolled: line top " + mark.lineItem.mapToItem(null, 0, 0).y * r);
     }
 
     // Q-40 (U21): the list says the size of what will change when the checker could plan it, nothing otherwise.
@@ -423,7 +467,7 @@ TestCase {
         const staged = row(t.page, "Grassfield 1.0.1 is being released gradually.");
         verify(staged);
         compare(staged.subtitle, "It will be offered to this computer soon.");
-        compare(staged.symbol, "grassfield-logo");
+        verify(shown(staged, i => i.isGrassfieldMark === true), "the Grassfield mark");
         verify(!shown(staged, i => i.push === true), "no button: it is installed once offered");
         verify(!button(t.page, "Update Now"), "nothing to install yet");
 

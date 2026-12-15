@@ -5,14 +5,16 @@
                                                  its places, a place without it, or a notice that names no symbol
   python3 -I tests/ci/mark_places.py --selftest  the scanner on fixed samples
 
-The places (the optical version, grassfield-logo; the full mark has none today): the menu bar's system button (monochrome,
-the bar's text colour), About Grassfield and Settings > General > About (the brand green), Updates'
-Grassfield release row (the brand green, as About's) and the Search result for About. Shell dialogs show their subject's
-symbol instead: every Popups.notice(title, message, symbol) names one (a third argument, not undefined, null or empty;
-a literal one is a file of ui/Grassfield/Ui/icons), and neither NoticeDialog nor ConfirmDialog falls back to the mark. The
-mark is found in any string literal that names it, a file path included ("…/grassfield-logo.svg",
-Qt.resolvedUrl("icons/grassfield-logo-full.svg")); a notice through Popups.notice or Popups["notice"]. Comments are not
-read; an alias of Popups (const p = Popups; p.notice(…)) is not followed.
+The places: the menu bar's system button (monochrome, the bar's text colour), About Grassfield and Settings > General >
+About (the brand green), Updates' Grassfield release rows (the brand green, as About's), all drawn by GrassfieldMark (its
+horizon line on whole device pixels at every scale), and the Search result for About (a symbol name, grassfield-logo, drawn
+by Icon: a result names its symbol). Shell dialogs show their subject's symbol instead: every Popups.notice(title, message,
+symbol) names one (a third argument, not undefined, null or empty; a literal one is a file of ui/Grassfield/Ui/icons), and
+neither NoticeDialog nor ConfirmDialog falls back to the mark. The mark is found in a GrassfieldMark object (`GrassfieldMark {`,
+an inline component based on it included) and in any string literal that names one of its files, a path included
+("…/grassfield-logo.svg", Qt.resolvedUrl("icons/grassfield-logo-full.svg"), "mark/grassfield-mark-hills.svg"); the component
+itself (DEFINITION) is the drawing, not a place. A notice is found through Popups.notice or Popups["notice"]. Comments are
+not read; an alias of Popups (const p = Popups; p.notice(…)) is not followed.
 """
 import re
 import sys
@@ -27,7 +29,11 @@ PLACES = {
     "apps/settings/qml/AboutPage.qml": "Settings > General > About's Grassfield row (the brand green)",
     "apps/settings/qml/SoftwareUpdatePage.qml": "Updates' Grassfield release row (the brand green)",
 }
+# The component that draws the mark: it names the hills files, and is not a place.
+DEFINITION = "ui/Grassfield/Ui/GrassfieldMark.qml"
 ICONS = ROOT / "ui" / "Grassfield" / "Ui" / "icons"
+MARK_FILE = re.compile(r"grassfield-logo|grassfield-mark-hills")
+MARK_OBJECT = re.compile(r"\bGrassfieldMark\s*\{")
 STRING = re.compile(r""""(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`[^`]*`""")
 NOTICE = re.compile(r"""\bPopups\s*(?:\.\s*notice|\[\s*["']notice["']\s*\])\s*\(""")
 NO_SYMBOL = {"undefined", "null", '""', "''", "``"}
@@ -94,7 +100,7 @@ def symbol_problem(args):
     lit = re.fullmatch(r"""["'](.*)["']""", args[2])
     if lit and not (ICONS / (lit.group(1) + ".svg")).is_file():
         return "names the symbol \"%s\", which ui/Grassfield/Ui/icons does not hold" % lit.group(1)
-    if lit and "grassfield-logo" in lit.group(1):
+    if lit and MARK_FILE.search(lit.group(1)):
         return "names the mark as its symbol"
     return None
 
@@ -102,7 +108,9 @@ def symbol_problem(args):
 def scan(rel, src):
     """(marks, the problems of its notices) of one file."""
     code = strip_comments(src)
-    marks = sum(1 for m in STRING.finditer(code) if "grassfield-logo" in m.group(0))
+    marks = 0 if rel == DEFINITION else sum(1 for m in STRING.finditer(code) if MARK_FILE.search(m.group(0)))
+    # A GrassfieldMark object, outside the strings (a string that mentions the type is not one).
+    marks += len(MARK_OBJECT.findall(STRING.sub('""', code)))
     bad = [p for p in (symbol_problem(call_args(code, m.end() - 1)) for m in NOTICE.finditer(code)) if p]
     return marks, bad
 
@@ -149,6 +157,14 @@ SAMPLES = {
     "another object's notice": ({"shell/shell.qml": 'Item { function f() { ExtensionStatus.notice(status); } }\n'}, 0),
     "a mark in a comment": ({"shell/overlay/X.qml": '// icon: "grassfield-logo"\n/* "grassfield-logo" */\nItem {}\n'}, 0),
     "a place keeps it": ({"shell/menubar/MenuBar.qml": 'Icon { name: "grassfield-logo" }\n'}, 0),
+    "the component at a place": ({"shell/menubar/MenuBar.qml": 'Row { GrassfieldMark { size: 16 } }\n'}, 0),
+    "the component as an inline base": ({"apps/settings/qml/SoftwareUpdatePage.qml": 'Item { component M: GrassfieldMark {}\n}\n'}, 0),
+    "the component in a Component property": ({"apps/settings/qml/AboutPage.qml": 'P { headingMark: Component { GrassfieldMark {} } }\n'}, 0),
+    "the component outside its places": ({"shell/overlay/NoticeDialog.qml": 'Item { GrassfieldMark { } }\n'}, 1),
+    "the hills file outside the component": ({"shell/overlay/B.qml": 'Image { source: "mark/grassfield-mark-hills.svg" }\n'}, 1),
+    "the component's own file": ({"ui/Grassfield/Ui/GrassfieldMark.qml": 'Item { Image { source: Qt.resolvedUrl("mark/grassfield-mark-hills.svg") } }\n'}, 0),
+    "the type named in a string or a comment": ({"shell/overlay/C.qml": 'Item { // GrassfieldMark {\n property string s: "GrassfieldMark {" }\n'}, 0),
+    "a place that lost the component": ({"apps/settings/qml/AboutWindow.qml": 'Row { Icon { name: "app" } }\n'}, 1),
     "a place that lost it": ({"shell/menubar/MenuBar.qml": 'Icon { name: "apple" }\n'}, 1),
 }
 

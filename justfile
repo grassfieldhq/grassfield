@@ -9,11 +9,11 @@ default:
     @just --list
 
 # All offline checks (L0).
-check: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-tidy check-secrets
+check: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-brand check-tidy check-secrets
 
 # Every offline check except clang-tidy, for a tree that leaves compositor/ unchanged (`just check` runs them all). One
 # recipe on purpose: `just check-schema check-shell` would pass check-shell to check-schema as a file argument.
-check-quick: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-migrate check-secrets
+check-quick: check-config check-schema check-cmake check-shell check-shaders check-i18n check-scripts check-containers check-inventory check-contracts check-contrast check-literals check-upstream check-version check-licenses check-sounds check-brand check-migrate check-secrets
 
 # ADR-0056: the whole shell tree migrates to file: imports (scripts/dev/migrate-qs-imports.py), the migrated copy equals the source apart from its import lines, and it passes qmllint.
 check-migrate:
@@ -34,6 +34,10 @@ check-licenses:
 # The sound set's provenance (ADR-0047 B-1, A-1): every committed WAV is what branding/sounds/generate.py computes, and nothing else is there.
 check-sounds:
     python3 -I branding/sounds/generate.py --check
+
+# The Grassfield mark (ADR-0040): the logo files and the brand kit's SVGs equal what their one geometry writes.
+check-brand:
+    python3 -I branding/brandkit-proposal/build-horizon.py --check
 
 # Validate the Grassfield Hyprland Lua config with the installed Hyprland. Verify mode inherits this environment, a
 # running Hyprland's signature included: it runs with a scratch runtime directory and a signature of the installed
