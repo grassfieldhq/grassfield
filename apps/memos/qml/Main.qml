@@ -48,7 +48,7 @@ QtObject {
             const n = root.newMemosWaiting;
             root.newMemosWaiting = 0;
             for (let i = 0; i < n; i++)
-                root.createNear(root.newMemoFront);
+                root.createNear(root.newMemoFront, 0);
         }
     }
 
@@ -95,15 +95,17 @@ QtObject {
             return null;
         const front = MemoLogic.frontMemo(root.windows, root.lastActive);
         if (!front)
-            return root.createNear("");
+            return root.createNear("", 0);
         root.newMemoFront = front.memoId;
         root.newMemosWaiting++;
         root.backend.refreshFrames();
         return null;
     }
 
-    function createNear(frontId: string): var {
-        const m = root.backend.createMemo(frontId, Tokens.memosWindowWidth, Tokens.memosWindowHeight, Tokens.memosCascadeStep);
+    // `height`: the new memo's height, memos.windowHeight unless given (the first memo of a first launch opens taller).
+    function createNear(frontId: string, height: int): var {
+        const h = height > 0 ? height : Tokens.memosWindowHeight;
+        const m = root.backend.createMemo(frontId, Tokens.memosWindowWidth, h, Tokens.memosCascadeStep);
         if (!m.id)
             return null;
         const w = root.openMemo(m);
@@ -218,9 +220,9 @@ QtObject {
         for (let i = 0; i < stored.length; i++)
             root.openMemo(stored[i]);
         // Launching the app with no note opens a new one, ready to type in; it shows the first memo's scene (owner decision
-        // Q-55) until something is typed.
+        // Q-55) until something is typed, at memos.firstWindowHeight so that the whole message shows (GF-RQ-305).
         if (root.windows.length === 0) {
-            const first = root.newMemo();
+            const first = root.createNear("", Tokens.memosFirstWindowHeight);
             if (first)
                 first.first = true;
         }

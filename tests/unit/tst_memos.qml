@@ -435,6 +435,45 @@ TestCase {
         verify(!find(other.win.contentItem, "firstMemoState").visible, "any other memo shows none");
     }
 
+    // GF-RQ-305: the first memo of a first launch shows its whole message, the scene, the sentence and the detail's last line
+    // inside its writing area (no clipped text, docs/design-system.md section 16.1), in English and in French (about 30 %
+    // longer), at text size 1 and 1.3 and on whole device pixels at scales 1 and 1.25. At memos.windowHeight the area is 152
+    // and the message 183 to 198: "you write." was cut by the paper's edge.
+    function test_theFirstMemoShowsItsWholeMessage() {
+        for (const textScale of [1, 1.3]) {
+            const m = makeMain([]);
+            m.backend.textScale = textScale;
+            const w = m.main.windows[0];
+            const state = find(w.contentItem, "firstMemoState");
+            const detail = find(state, "stateDetail");
+            const scene = find(state, "stateScene");
+            for (const lang of ["en", "fr"]) {
+                if (lang === "fr") {
+                    state.text = "Votre premier mémo";
+                    state.detail = "Écrivez ici. Mémos garde ce que vous écrivez.";
+                }
+                for (const ratio of [1, 1.25]) {
+                    state.pixelRatio = ratio;
+                    const where = " (text size " + textScale + ", " + lang + ", scale " + ratio + ")";
+                    tryCompare(Appearance, "textScale", textScale, 1000, "the text size" + where);
+                    waitForRendering(w.contentItem);
+                    verify(state.visible && scene.visible, "the scene shows" + where);
+                    verify(state.implicitHeight <= state.height,
+                           "the message (" + state.implicitHeight + ") fits the writing area (" + state.height + ")" + where);
+                    const bottom = detail.mapToItem(state, 0, detail.height).y;
+                    verify(bottom <= state.height, "the detail's last line (" + bottom + ") is inside the paper (" + state.height + ")" + where);
+                }
+            }
+            compare(w.height, Tokens.memosFirstWindowHeight, "the first memo opens at its own height");
+            cleanupMain(m);
+        }
+        const later = makeMain([{id: "a", color: "gold", html: "<p>x</p>", width: 240, height: 200, collapsed: false, translucent: false}]);
+        later.main.newMemo();
+        tryVerify(() => later.main.windows.length === 2, 2000, "a later memo");
+        compare(later.main.windows[1].height, Tokens.memosWindowHeight, "later memos keep the default height");
+        cleanupMain(later);
+    }
+
     function test_mainReopensWhatTheCompositorClosed() {
         const m = makeMain([{id: "a", color: "yellow", html: "<p>x</p>", width: 240, height: 200, collapsed: false, translucent: false},
                             {id: "b", color: "blue", html: "<p>y</p>", width: 240, height: 200, collapsed: false, translucent: false}]);
