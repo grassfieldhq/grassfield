@@ -104,3 +104,12 @@ function countdownMessage(action, seconds) {
     }
     return "";
 }
+
+// A press on a bar title opens its menu while the button is down; the release then runs the row under the pointer. A release
+// still on the bar (y above its bottom edge, output coordinates) never does: the menu stays open, as docs/specs/menubar.md 2c
+// says. The menu sprouts from its title (Q-54) and takes input from its first frame, so while it grows its first row can lie
+// under the title: a quick click on the Grassfield mark ran About Grassfield (owner report 2026-12-13). Unit-tested in
+// tests/unit/tst_popupkinds.qml.
+function releaseRunsRow(y, barHeight) {
+    return y >= barHeight;
+}

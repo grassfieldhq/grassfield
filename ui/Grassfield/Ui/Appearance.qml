@@ -183,8 +183,8 @@ QtObject {
     }
     readonly property var curve: Tokens.motionCurveStandard
     // One curve per role (ADR-0039 step 20): `curve` moves, `curveEnter` arrives, `curveExit` leaves (the compositor's windows
-    // and layers on the same curves, looknfeel.lua), `curvePanel` carries a panel or a sheet over motion.panel (Apple's default
-    // spring as a stand-in, Q6).
+    // and layers on the same curves, looknfeel.lua), `curvePanel` carries a panel or a sheet over motion.panel (R-7.7, owner
+    // decision Q-23: a slight overshoot, then it settles).
     readonly property var curveEnter: Tokens.motionCurveEnter
     readonly property var curveExit: Tokens.motionCurveExit
     readonly property var curvePanel: Tokens.motionCurvePanel

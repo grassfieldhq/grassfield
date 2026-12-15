@@ -14,10 +14,13 @@ Screen, Full Screen Tile; the specs keep the name as a reference). The rest of t
 visual-review section 3.1.
 Lot 6 of the direction change (cahier des charges R-4.8.1, R-4.8.5; docs/design-system.md section 13): LEXICON, the words
 of Apple's interface, English and French, that the Grassfield lexicon replaces (Get Info -> Show Card / Afficher la fiche,
-Force Quit -> Stop an App / Arrêter une app, Do Not Disturb and Focus -> Calm / Calme (Q-42), Software Update -> Updates / Mises à jour...).
+Force Quit -> Stop an App / Arrêter une app, Do Not Disturb and Focus -> Calm / Calme (Q-42), Software Update -> Updates / Mises à jour,
+Control Center -> Quick Settings / Réglages rapides...).
 They are matched as names only, case-sensitively (a label or a sentence writes them with capitals): a lower-case search
 keyword such as "do not disturb" or "software update" keeps someone's habit finding the row the lexicon renamed, and is not
 a visible name. Exception: `ui-names-ignore` on the line.
+tests/visual/test_token_provenance.py reads these lists too (BANNED, LEXICON and the "Mac" rule): a token's source names none
+of them (gate D1a, cahier R-5.1.2), so the names live here only. Run as a script, not imported, this file scans the tree.
 """
 import html
 import re
@@ -41,7 +44,7 @@ LEXICON = [
     "Lire les informations", "Obtenir des informations", "Coup d’œil", "Coup d'œil", "Forcer à quitter", "Ne pas déranger",
     "Concentration", "Trousseau", "Moniteur d’activité", "Moniteur d'activité", "Éléments récents",
     "Placer dans la corbeille", "Mise à jour logicielle", "Mise à jour de logiciels", "Centre de notifications",
-    "Recopie vidéo", "À propos de cet ordinateur", "Créer un alias",
+    "Recopie vidéo", "À propos de cet ordinateur", "Créer un alias", "Control Center", "Control Centre", "Centre de contrôle",
 ]
 # Whole words only. "Mac" is matched case-sensitively (the Mac, not a "MAC address").
 PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in BANNED) + r")(?!\w)", re.I)
@@ -159,6 +162,11 @@ def selftest():
         ('Name=Activity Monitor', "desktop", 1),
         ('Keywords=processes;monitor;activity monitor;', "desktop", 0),
         ('Name[fr]=Moniteur d’activité', "desktop", 1),
+        # The panel of the menu bar's status items is Quick Settings / Réglages rapides (docs/specs/controlcenter.md).
+        ('title: qsTr("Control Center")', "code", 1),
+        ('<translation>Centre de contrôle</translation>', "ts", 1),
+        ('title: qsTr("Quick Settings")', "code", 0),
+        ('keywords: qsTr("quick settings control center")', "code", 0),
     ]
     bad = [c for c in cases if len(hits_in(c[0], c[1])) != c[2]]
     for text, kind, want in bad:
@@ -191,4 +199,5 @@ def main():
     return run(root, tracked(root))
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

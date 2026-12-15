@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # R7-OMA-01 and R7-FUN-04 (owner decisions 2026-11-08): Chromium and Google Chrome draw Grassfield's traffic lights in the
 # Grassfield session only (and, owner decision Q-43, on their own frame: the system title bar option Omarchy checks is
-# turned off in the profile opened, while the browser is not running). The stand-in packaging/session-bin/chromium seeds a NEW profile with the GTK appearance and masks
+# turned off in the profile opened, while the browser is not running; OD-4: the GTK appearance in every profile). The stand-in packaging/session-bin/chromium seeds a NEW profile with the GTK appearance and masks
 # Omarchy's colour policy (only color.json, with --ro-bind /dev/null) from the browser; nothing is installed machine-wide, so
 # the Omarchy session runs the browser as shipped. Logic with a fake browser and a fake bubblewrap, runtime checks with the
 # real bubblewrap (a scratch policy directory) and the real Chromium (scratch profile, its own sandbox on, no --no-sandbox),
@@ -84,10 +84,6 @@ check bash -c '[[ $(cat "$1/cfg/chromium/Default/Preferences") == "$2" ]] && gre
 rm -rf "$tmp/cfg"; run google-chrome-stable >/dev/null
 desc="a fresh Google Chrome profile is seeded under google-chrome"
 check bash -c '[[ $(cat "$1/cfg/google-chrome/Default/Preferences") == "$2" ]]' _ "$tmp" "$seed"
-mkdir -p "$tmp/cfg/chromium/Default"; printf '{"extensions":{"theme":{"system_theme":0}}}\n' >"$tmp/cfg/chromium/Default/Preferences"
-run chromium >/dev/null
-desc="an existing profile is never rewritten (the user's choice wins), no stray temp file is left"
-check bash -c '[[ $(cat "$1/cfg/chromium/Default/Preferences") == "{\"extensions\":{\"theme\":{\"system_theme\":0}}}" && -z $(ls -A "$1/cfg/chromium/Default" | grep -v "^Preferences$") ]]' _ "$tmp"
 rm -rf "$tmp/cfg" "$tmp/data"; mkdir -p "$tmp/data/Default" "$tmp/victim"
 ln -s "$tmp/victim/target" "$tmp/data/Default/Preferences"
 run chromium --user-data-dir="$tmp/data" >/dev/null
@@ -111,42 +107,180 @@ rm -rf "$tmp/cfg"; env -u CHROME_CONFIG_HOME GRASSFIELD_DEV=1 CHROME_CONFIG_HOME
 desc="CHROME_CONFIG_HOME moves the default data directory, as in Chromium"
 check bash -c '[[ -f $1/ch/chromium/Default/Preferences && ! -e $1/cfg ]]' _ "$tmp"
 
-# Q-43: an existing profile where Omarchy checked "Use system title bar and borders" gets the browser's own frame back, only
-# while the browser is not running, only that key, never through a link (jq is Omarchy's; without it nothing changes).
+# Q-43 and OD-4 (2026-12-14): Grassfield's appearance in every profile (frame, GTK appearance, colour theme cleared), while
+# the browser is not running, only those keys, a backup beside the file, never through a link, nothing on a doubt.
+# jq is Omarchy's; without it nothing changes.
 if [[ -x /usr/bin/jq ]]; then
-  pf=$tmp/cfg/chromium/Default/Preferences
-  rm -rf "$tmp/cfg"; mkdir -p "$tmp/cfg/chromium/Default"
+  cd_=$tmp/cfg/chromium
+  pf=$cd_/Default/Preferences
+  jqc() { /usr/bin/jq -c "$@"; }
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
   printf '{"browser":{"custom_chrome_frame":false,"window_placement":{"left":10}},"extensions":{"theme":{"system_theme":0}}}\n' >"$pf"
   chmod 600 "$pf"
   run chromium >/dev/null
-  desc="Q-43: the system title bar option of an existing profile is turned off; every other key is kept, the mode too, no temp file left"
-  check bash -c '[[ $(/usr/bin/jq -c . "$1") == "{\"browser\":{\"custom_chrome_frame\":true,\"window_placement\":{\"left\":10}},\"extensions\":{\"theme\":{\"system_theme\":0}}}" && $(stat -c %a "$1") == 600 && -z $(ls -A "$(dirname "$1")" | grep -v "^Preferences$") ]]' _ "$pf"
+  desc="Q-43: an existing profile gets the frame and the GTK appearance; every other key is kept, the mode too"
+  check bash -c '[[ $(/usr/bin/jq -c . "$1") == "{\"browser\":{\"custom_chrome_frame\":true,\"window_placement\":{\"left\":10}},\"extensions\":{\"theme\":{\"system_theme\":1}}}" && $(stat -c %a "$1") == 600 ]]' _ "$pf"
+  desc="OD-4: the old file is kept beside it as Preferences.grassfield-backup, and no temp file is left"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Preferences.grassfield-backup") == false && -z $(ls -A "$1" | grep -vE "^Preferences(.grassfield-backup)?$") ]]' _ "$cd_/Default"
+  cp -p "$pf" "$tmp/before"; rm -f "$cd_/Default/Preferences.grassfield-backup"
+  run chromium >/dev/null
+  desc="OD-4: a second run changes nothing (the file is byte-identical, no new backup)"
+  check bash -c 'cmp -s "$1" "$2" && [[ ! -e $3/Preferences.grassfield-backup ]]' _ "$tmp/before" "$pf" "$cd_/Default"
   printf '{"extensions":{"theme":{"system_theme":0}}}\n' >"$pf"
   run chromium >/dev/null
-  desc="Q-43: a profile that never set the option is not rewritten"
-  check bash -c '[[ $(cat "$1") == "{\"extensions\":{\"theme\":{\"system_theme\":0}}}" ]]' _ "$pf"
-  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$pf"
-  ln -sfn "$(uname -n)-$$" "$tmp/cfg/chromium/SingletonLock"
+  desc="Q-43: a profile that never set the frame option gets it, and the GTK appearance"
+  check bash -c '[[ $(/usr/bin/jq -c "[.browser.custom_chrome_frame,.extensions.theme.system_theme]" "$1") == "[true,1]" ]]' _ "$pf"
+
+  # OD-4: a user colour theme is replaced by Grassfield's appearance (and kept in the backup).
+  printf '{"browser":{"custom_chrome_frame":false,"theme":{"user_color2":-12345,"color_variant2":1,"is_grayscale2":false,"color_scheme2":2}},"extensions":{"theme":{"id":"user_color_theme_id","system_theme":0}}}\n' >"$pf"
   run chromium >/dev/null
-  desc="Q-43: while the browser runs (its SingletonLock names a live process of this host) the profile is left alone"
-  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$pf"
-  ln -sfn "other-host-$$" "$tmp/cfg/chromium/SingletonLock"
+  desc="OD-4: a user colour theme is cleared (id, user_color2, color_variant2, is_grayscale2), the light or dark choice is kept, the GTK appearance set"
+  check bash -c '[[ $(/usr/bin/jq -c . "$1") == "{\"browser\":{\"custom_chrome_frame\":true,\"theme\":{\"color_scheme2\":2}},\"extensions\":{\"theme\":{\"id\":\"\",\"system_theme\":1}}}" ]]' _ "$pf"
+  desc="OD-4: the theme is still in the backup, so the user can restore it"
+  check bash -c '[[ $(/usr/bin/jq -r ".extensions.theme.id" "$1/Preferences.grassfield-backup") == user_color_theme_id ]]' _ "$cd_/Default"
+
+  # GF-RQ-402: the profile Chromium opens is Local State's profile.last_used, and every listed profile is changed.
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default" "$cd_/Profile 1" "$cd_/Profile 2" "$cd_/Profile 3" "$cd_/Unlisted"
+  for d in Default "Profile 1" "Profile 2" "Profile 3" Unlisted; do
+    printf '{"browser":{"custom_chrome_frame":false},"extensions":{"theme":{"id":"abc","system_theme":0}}}\n' >"$cd_/$d/Preferences"
+  done
+  printf '{"profile":{"last_used":"Profile 2","info_cache":{"Default":{},"Profile 1":{},"Profile 2":{}},"profiles_order":["Default","Profile 3","Profile 2"]}}\n' >"$cd_/Local State"
   run chromium >/dev/null
-  desc="Q-43: a lock of another machine (a shared home) is never edited under"
-  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$pf"
-  ln -sfn "$(uname -n)-999999999" "$tmp/cfg/chromium/SingletonLock"
+  desc="GF-RQ-402 (two profiles, last_used is not Default): the last-used profile gets the appearance, and the others Local State lists"
+  check bash -c 'for d in Default "Profile 1" "Profile 2" "Profile 3"; do [[ $(/usr/bin/jq -c "[.browser.custom_chrome_frame,.extensions.theme.system_theme,.extensions.theme.id]" "$1/$d/Preferences") == "[true,1,\"\"]" && -f "$1/$d/Preferences.grassfield-backup" ]] || exit 1; done' _ "$cd_"
+  desc="a profile directory Local State does not list is left alone"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Unlisted/Preferences") == false && ! -e "$1/Unlisted/Preferences.grassfield-backup" ]]' _ "$cd_"
+  desc="Local State itself is never written"
+  check bash -c '[[ $(cat "$1/Local State") == *"\"last_used\":\"Profile 2\""* && $(wc -l <"$1/Local State") == 1 ]]' _ "$cd_"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Profile 2/Preferences"; rm -f "$cd_/Default/Preferences.grassfield-backup"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  run chromium --profile-directory=Default >/dev/null
+  desc="--profile-directory names the profile that opens (Default), and the other listed profiles follow it"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Default/Preferences") == true && $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Profile 2/Preferences") == true ]]' _ "$cd_"
+  # last_used names a profile that has no file yet: it is seeded as a new profile.
+  printf '{"profile":{"last_used":"Profile 9"}}\n' >"$cd_/Local State"
   run chromium >/dev/null
-  desc="Q-43: a stale lock (no such process) does not stop it"
-  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1") == true ]]' _ "$pf"
-  rm -f "$tmp/cfg/chromium/SingletonLock" "$pf"; mkdir -p "$tmp/victim"
+  desc="a last_used profile with no Preferences yet is seeded like a new profile (GTK appearance and frame), not Default"
+  check bash -c '[[ $(/usr/bin/jq -c "[.browser.custom_chrome_frame,.extensions.theme.system_theme]" "$1/Profile 9/Preferences") == "[true,1]" ]]' _ "$cd_"
+  printf '{"profile":{"last_used":"../evil"}}\n' >"$cd_/Local State"
+  run chromium >/dev/null
+  desc="a last_used that leaves the data directory is ignored (Default)"
+  check bash -c '[[ ! -e $1/../evil && ! -e $2/evil ]]' _ "$cd_" "$tmp/cfg"
+
+  # A Preferences that does not parse, or has a value of another type where a key goes, is left untouched, and said so.
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default" "$cd_/Profile 1" "$cd_/Profile 2"
+  printf '{"browser":{"custom_chrome_frame":false' >"$cd_/Default/Preferences"
+  printf '{"browser":"text","extensions":[]}\n' >"$cd_/Profile 1/Preferences"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Profile 2/Preferences"
+  printf '{"profile":{"last_used":"Default","profiles_order":["Default","Profile 1","Profile 2"]}}\n' >"$cd_/Local State"
+  cp -p "$cd_/Default/Preferences" "$tmp/c0"; cp -p "$cd_/Profile 1/Preferences" "$tmp/c1"
+  run chromium >/dev/null 2>"$tmp/err"
+  desc="a corrupt Preferences, and one holding values of another type, are byte-identical afterwards, with no backup and no temp file, and the log says so"
+  check bash -c 'cmp -s "$2" "$1/Default/Preferences" && cmp -s "$3" "$1/Profile 1/Preferences" && [[ -z $(find "$1/Default" "$1/Profile 1" -type f ! -name Preferences) ]] && grep -q "Default.*left untouched" "$4" && grep -q "Profile 1.*left untouched" "$4"' _ "$cd_" "$tmp/c0" "$tmp/c1" "$tmp/err"
+  desc="and a healthy profile beside them is still changed"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Profile 2/Preferences") == true ]]' _ "$cd_"
+  printf 'not json' >"$cd_/Local State"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
+  desc="a Local State that does not parse is a doubt about the list only: the profile Chromium opens (Default) is still handled"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Default/Preferences") == true ]]' _ "$cd_"
+
+  # The browser running: nothing is written, whatever the profile.
+  printf '{"profile":{"last_used":"Profile 2","info_cache":{"Default":{},"Profile 2":{}}}}\n' >"$cd_/Local State"
+  printf '{"browser":{"custom_chrome_frame":false},"extensions":{"theme":{"id":"abc"}}}\n' >"$cd_/Default/Preferences"
+  printf '{"browser":{"custom_chrome_frame":false},"extensions":{"theme":{"id":"abc"}}}\n' >"$cd_/Profile 2/Preferences"
+  rm -f "$cd_"/*/Preferences.grassfield-backup
+  cp -p "$cd_/Default/Preferences" "$tmp/r0"; cp -p "$cd_/Profile 2/Preferences" "$tmp/r2"
+  ln -sfn "$(uname -n)-$$" "$cd_/SingletonLock"
+  run chromium >/dev/null
+  desc="the browser running (its SingletonLock names a live process of this host): no profile is written, no backup made"
+  check bash -c 'cmp -s "$2" "$1/Default/Preferences" && cmp -s "$3" "$1/Profile 2/Preferences" && [[ ! -e "$1/Default/Preferences.grassfield-backup" && ! -e "$1/Profile 2/Preferences.grassfield-backup" ]]' _ "$cd_" "$tmp/r0" "$tmp/r2"
+  ln -sfn "other-host-$$" "$cd_/SingletonLock"
+  run chromium >/dev/null
+  desc="a lock of another machine (a shared home) is never edited under"
+  check bash -c 'cmp -s "$2" "$1/Profile 2/Preferences"' _ "$cd_" "$tmp/r2"
+  ln -sfn "$(uname -n)-999999999" "$cd_/SingletonLock"
+  run chromium >/dev/null
+  desc="a stale lock (no such process) does not stop it"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Profile 2/Preferences") == true ]]' _ "$cd_"
+  rm -f "$cd_/SingletonLock"
+
+  # Links: never followed.
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_/Default" "$tmp/victim"
   printf '{"browser":{"custom_chrome_frame":false}}\n' >"$tmp/victim/prefs"
-  ln -s "$tmp/victim/prefs" "$pf"
-  run chromium >/dev/null
+  ln -s "$tmp/victim/prefs" "$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
   desc="Q-43: a Preferences that is a link is never edited through"
-  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" ]]' _ "$tmp/victim/prefs"
+  check bash -c '[[ $(cat "$1") == "{\"browser\":{\"custom_chrome_frame\":false}}" && $(ls "$2") == prefs ]]' _ "$tmp/victim/prefs" "$tmp/victim"
+  # A run whose temp name is planted: the stand-in is exec'd from a shell of the same pid, so a link is put at the name the
+  # old code guessed (.Preferences.grassfield.<pid>) and at the next ones.
+  run_planted() { # <dir> <target>: plants links in <dir>, then runs the stand-in (same pid)
+    : >"$FAKE_LOG"
+    env -u CHROME_CONFIG_HOME GRASSFIELD_DEV=1 XDG_CONFIG_HOME="$tmp/cfg" HOME="$tmp/home" GRASSFIELD_BROWSER_REAL="$tmp/bin/real" \
+      GRASSFIELD_BROWSER_BWRAP="$tmp/bin/bwrap" GRASSFIELD_BROWSER_POLICY_ROOT="$tmp/root" \
+      bash -c 'for i in 0 1 2 3 4 5 6 7 8 9; do ln -sfn "$2" "$1/.Preferences.grassfield.$(($$+i))"; done; exec bash "$3"' _ "$1" "$2" "$tmp/link/chromium" >/dev/null 2>&1
+  }
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_/Default" "$tmp/victim"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  printf 'precious\n' >"$tmp/victim/target"
+  run_planted "$cd_/Default" "$tmp/victim/target"
+  desc="a link planted at the temp name (the pid-guessed one) leaves its target intact; the profile is still changed"
+  check bash -c '[[ $(cat "$1/target") == precious && $(/usr/bin/jq -c .browser.custom_chrome_frame "$2/Default/Preferences") == true ]]' _ "$tmp/victim" "$cd_"
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  ln -s "$tmp/victim/bak" "$cd_/Default/Preferences.grassfield-backup"
+  run chromium >/dev/null 2>&1
+  desc="OD-4: a link as the backup name is never written through; the profile is left untouched and the log says so"
+  check bash -c '[[ ! -e $1/bak && $(/usr/bin/jq -c .browser.custom_chrome_frame "$2/Default/Preferences") == false ]]' _ "$tmp/victim" "$cd_"
+  rm -f "$cd_/Default/Preferences.grassfield-backup"; mkdir "$cd_/Default/Preferences.grassfield-backup"
+  run chromium >/dev/null 2>&1
+  desc="a directory as the backup name: nothing is moved into it, the profile is left untouched"
+  check bash -c '[[ -z $(ls -A "$1/Default/Preferences.grassfield-backup") && $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Default/Preferences") == false ]]' _ "$cd_"
+
+  # The mode of the old file is the mode of the new one (never widened).
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"; chmod 640 "$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
+  desc="the new Preferences keeps the old file's mode (640), the backup is not world-readable, no temp file is left"
+  check bash -c '[[ $(stat -c %a "$1/Preferences") == 640 && $(stat -c %a "$1/Preferences.grassfield-backup") == 600 && -z $(ls -A "$1" | grep "^\.Preferences") ]]' _ "$cd_/Default"
+
+  # A profile directory that is a link is never followed.
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_" "$tmp/victim/real"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$tmp/victim/real/Preferences"
+  ln -s "$tmp/victim/real" "$cd_/Default"
+  printf '{"profile":{"last_used":"Default","profiles_order":["Default"]}}\n' >"$cd_/Local State"
+  run chromium >/dev/null 2>"$tmp/err"
+  desc="a profile directory that is a link is not followed: its target is untouched, no backup there, and the log says so"
+  check bash -c '[[ $(cat "$1/real/Preferences") == "{\"browser\":{\"custom_chrome_frame\":false}}" && $(ls -A "$1/real") == Preferences ]] && grep -q "directory is a link" "$2"' _ "$tmp/victim" "$tmp/err"
+
+  # A name with a newline in info_cache is one name (here no profile), never two.
+  rm -rf "$tmp/cfg" "$tmp/victim"; mkdir -p "$cd_/Default" "$cd_/Evil" "$cd_/X"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/Evil/Preferences"
+  printf '{"browser":{"custom_chrome_frame":false}}\n' >"$cd_/X/Preferences"
+  printf '{"profile":{"last_used":"Default","info_cache":{"Evil\\nX":{}}}}\n' >"$cd_/Local State"
+  run chromium >/dev/null 2>&1
+  desc="an info_cache key holding a newline is one name, refused: neither Evil nor X (its two halves) is changed"
+  check bash -c '[[ $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/Evil/Preferences") == false && $(/usr/bin/jq -c .browser.custom_chrome_frame "$1/X/Preferences") == false ]]' _ "$cd_"
+
+  # Two JSON documents in one file: not an object, left untouched.
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"browser":{"custom_chrome_frame":false}}{"a":1}\n' >"$cd_/Default/Preferences"
+  cp -p "$cd_/Default/Preferences" "$tmp/two"
+  run chromium >/dev/null 2>"$tmp/err"
+  desc="a Preferences holding two JSON documents is left byte-identical, with no backup, and the log says so"
+  check bash -c 'cmp -s "$2" "$1/Default/Preferences" && [[ ! -e "$1/Default/Preferences.grassfield-backup" ]] && grep -q "left untouched" "$3"' _ "$cd_" "$tmp/two" "$tmp/err"
+
+  # The backup keeps the user's original theme across launches (a second change does not overwrite a theme by nothing).
+  rm -rf "$tmp/cfg"; mkdir -p "$cd_/Default"
+  printf '{"extensions":{"theme":{"id":"user_color_theme_id"}},"browser":{"theme":{"user_color2":-1},"custom_chrome_frame":false}}\n' >"$cd_/Default/Preferences"
+  run chromium >/dev/null 2>&1
+  run chromium >/dev/null 2>&1
+  run chromium >/dev/null 2>&1
+  desc="the original theme survives in the backup across three launches (the later, unchanged launches do not touch it)"
+  check bash -c '[[ $(/usr/bin/jq -r .extensions.theme.id "$1/Preferences.grassfield-backup") == user_color_theme_id && $(/usr/bin/jq -r .extensions.theme.id "$1/Preferences") == "" ]]' _ "$cd_/Default"
   rm -rf "$tmp/cfg" "$tmp/victim"
 else
-  echo "SKIP: Q-43 profile edits (no /usr/bin/jq here)"
+  echo "SKIP: Q-43 and OD-4 profile edits (no /usr/bin/jq here)"
 fi
 
 rm -rf "$tmp/cfg"

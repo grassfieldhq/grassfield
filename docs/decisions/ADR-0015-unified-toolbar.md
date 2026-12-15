@@ -1148,3 +1148,24 @@ layout): the owner accepted it. Omarchy's own script, when it runs again, sets i
 Grassfield session turns it off again. A browser already running keeps its mode until it restarts (the known limit above).
 The R7-OMA-01 rule "an existing profile is never read or written" is narrowed to this one key. Tests:
 tests/shell/browser_session.sh (Q-43 cases); the real browser's frame NOT VERIFIED here (the bench has no session to show it).
+
+## Amendment 2026-12-14: Grassfield's appearance in every Chromium profile (owner decision OD-4; GF-RQ-100, GF-RQ-402)
+
+The release-quality audit found two defects in the Q-43 stand-in. (GF-RQ-402) It edited `Default` when no `--profile-directory`
+was given, but Chromium opens `Local State`'s `profile.last_used`. (GF-RQ-100) In an existing profile it set only the frame:
+without the GTK appearance the browser drew Chromium's Classic controls, not the capsule Q-43 decided. The audit recommended
+leaving a profile that is not in the GTK appearance alone; the owner decided the opposite (OD-4, 2026-12-14): **impose
+Grassfield's appearance in every profile, including one with a colour theme chosen by the user.**
+
+The stand-in now, only while the browser is not running (the same SingletonLock test), in the profile Chromium will open
+(`--profile-directory`, else `profile.last_used`, else `Default`) and in every profile `Local State` lists
+(`profile.info_cache`, `profile.profiles_order`): sets `browser.custom_chrome_frame` true and `extensions.theme.system_theme` 1
+(the GTK appearance), and clears the colour theme: `extensions.theme.id` becomes "", and `browser.theme.user_color2`,
+`color_variant2` and `is_grayscale2` are removed (`color_scheme2`, the light or dark choice, is kept). All other keys stay.
+**A custom Chromium theme is replaced**; the user is told in the release notes. Before each change the old file is copied to
+`Preferences.grassfield-backup` beside it (the latest state before a change; copy it back, browser closed, to restore). jq checks
+and the atomic rename are kept: a file that is a link, of another owner, not valid JSON or holding a value of another type where
+a key goes is left untouched and the reason goes to stderr; a profile already in that state is not written again. `Local State`
+is only read. The R7-OMA-01 rule narrowed by Q-43 is narrowed once more, to these keys. Keys checked against the installed
+Chromium 159.0.8154.58 (the strings of `/usr/lib/chromium/chromium`). Tests: tests/shell/browser_session.sh. The frame on screen
+in a real profile: NOT VERIFIED (no session shows it here). The cahier's Q-43 row (French) is amended to OD-4.

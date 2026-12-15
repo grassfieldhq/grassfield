@@ -162,13 +162,17 @@ Item {
         }
     }
 
+    // A disabled row still reports the pointer (the menu takes the highlight off the row it came from) but never clicks.
     MouseArea {
         id: rowArea
         anchors.fill: parent
         hoverEnabled: true
-        enabled: root.enabled
-        onEntered: root.hovered()
+        // On a disabled row only a move counts: the position read on entering can still be the last one, so a pointer
+        // resting there when the rows redraw would look like one that moved.
+        onEntered: if (root.enabled)
+            root.hovered()
         onPositionChanged: root.hovered()
-        onClicked: root.clicked()
+        onClicked: if (root.enabled)
+            root.clicked()
     }
 }

@@ -641,7 +641,7 @@ QtObject {
     readonly property int dockSeparatorSpace: 17
     // the separator line: the Dock's ground colour (the one the horizon line takes) at this opacity, quieter than the line under the icons so it parts groups without reading as an indicator [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.4 Dock; docs/specs/dock.md § Shelf proportions]
     readonly property real dockSeparatorOpacity: opacityO30
-    // own value: the room between an app tile's edge and the live graph Activity Monitor gives it (View > Dock Icon, ADR-0038 AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
+    // own value: the room between an app tile's edge and the live graph Activity gives it (View > Dock Icon, ADR-0038 AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
     readonly property int dockTileGraphInset: 3
     // own value: the graph's dark plate over the tile, opaque enough for its bars to read over any icon (AM62) [ref: docs/specs/activity.md; docs/specs/dock.md]
     readonly property real dockTileGraphFillOpacity: 0.88
@@ -914,7 +914,7 @@ QtObject {
     readonly property int panelAboutWidth: 340
     // the width of the Stop an App panel (docs/design-system.md section 13: Stop an App…), px: one list of apps and its buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelForceQuitWidth: 380
-    // an app's icon in a Force Quit row: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
+    // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)
     readonly property int panelForceQuitIconSize: 18
     // estimate: three tiles of panel.sharePickerTileWidth with their gaps inside a sheet's padding (the system screen-sharing picker shows its displays and windows as a grid of thumbnails); no measured value yet, F1 sign-off pending (ADR-0035 D-6, step 7a)
     readonly property int panelSharePickerWidth: 620
@@ -930,7 +930,7 @@ QtObject {
     readonly property int panelSharePickerMinArea: 16
     // rows of tiles shown before the grid scrolls, so that the sheet stays smaller than a laptop's display (ADR-0035 D-6, step 7a)
     readonly property int panelSharePickerRows: 2
-    // the glyphs of a Control Center appearance choice, px: the optical size 20 (owner decision Q-49; UI audit of 2026-12-12, T1) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
+    // the glyphs of a Quick Settings appearance choice, px: the optical size 20 (owner decision Q-49; UI audit of 2026-12-12, T1) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int panelAppearanceGlyphSize: 20
     // a Quick Settings cell, px (docs/design-system.md section 12.12: cells of 63); a 2 x 1 tile is one cell high [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion]
     readonly property int panelTileHeight: 63
@@ -1719,13 +1719,13 @@ QtObject {
     readonly property int settingsAboutArtHeight: settingsAboutWindowArtHeight
     // a mark before a pane's heading (About: the Grassfield mark in the brand green): the symbol grid's largest optical size (docs/design-system.md section 10), about the cap height of the page heading (typography.heading, 34), so mark and name read as one lockup (R-5.3.2) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsHeadingMarkSize: 24
-    // the labels end at this share of the width, right-aligned, and the values start a spacing.sm after it (the mockup; About This Mac's two columns) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
+    // the labels end at this share of the width, right-aligned, and the values start a spacing.sm after it: About Grassfield's two columns of facts, labels and values (ADR-0040 ID-19; the mockup b3-about.svg) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property real settingsAboutWindowLabelColumn: 0.42
     // About Grassfield: the mark beside the name in Fraunces at the large heading role (typography.headingLarge, 44): its cap height and a little more, so that mark and name read as one lockup (R-5.3.2, the brand) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsAboutWindowMarkSize: Math.round(30 * Appearance.textScale)
-    // estimate: About This Computer maps once hostname1 has named the computer and its chassis (ADR-0040 P-2), at the latest after this long with what it has (P-6), ms; hostnamed starts on demand, a few hundred ms when cold [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
+    // estimate: About Grassfield maps once hostname1 has named the computer and its chassis (ADR-0040 P-2), at the latest after this long with what it has (P-6), ms; hostnamed starts on demand, a few hundred ms when cold [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/audits/identity-2026-10-29/mockups/b3-about.svg]
     readonly property int settingsAboutWindowRevealTimeout: 800
-    // lspci and pacman -Q for About This Computer and General > About, run as queries off the GUI thread (review of ce69dc6): the Backend's default query bound, ms (Backend::run, which they used, waited 3 s on the GUI thread) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/specs/settings.md]
+    // lspci and pacman -Q for About Grassfield and General > About, run as queries off the GUI thread (review of ce69dc6): the Backend's default query bound, ms (Backend::run, which they used, waited 3 s on the GUI thread) [ref: docs/decisions/ADR-0040-identity.md ID-19; docs/specs/settings.md]
     readonly property int settingsAboutQueryTimeout: 5000
     // the screen bezel of a device picture (Settings > Displays, DevicePicture): the brand ink, Encre (color.brand.ink, docs/design-system.md section 2.1), round the Grassfield artwork; the picture is drawn in the brand's palette, not as a metal device (UI audit of 2026-12-09, 5.10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property string settingsDeviceBezel: "#0C1A15"
@@ -1801,7 +1801,7 @@ QtObject {
     readonly property int settingsEmptyListHeight: 36
     // the glyph of a list row's end button, the (i) and the (...) alike: the symbol grid's 20 optical size (docs/design-system.md section 10), in a hit target of density.minHit (R-5.4.3; the UI audit of 2026-12-09, 5.10: the buttons were 17 to 22 and their glyphs two sizes); now the compact icon button's symbol, the row buttons being compact icon buttons in the 38 row (UI audit of 2026-12-12, K14: 20 in a 24 box was a third size) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int settingsInfoSize: controlToolIconCompactSize
-    // estimate: the red count of available updates on the sidebar's General row and General's Software Update row (U19), a capsule at the 11-pt caption size [ref: docs/specs/updates.md § Functional requirements; ADR-0033]
+    // estimate: the red count of available updates on the sidebar's General row and General's Updates row (U19), a capsule at the 11-pt caption size [ref: docs/specs/updates.md § Functional requirements; ADR-0033]
     readonly property int settingsCountBadgeSize: 16
     // the charts' first row: the segmented control 10 from the edges and the top, the status under it (baseline 55), 68 tall [ref: docs/audits/settings-parity-2026-10-26.md § Battery]
     readonly property int settingsChartHeaderHeight: 68
@@ -1887,7 +1887,7 @@ QtObject {
     readonly property int settingsDisplayPictureGap: 32
     // the band darkens to the text colour at this opacity at its bottom (244 on 255), from nothing at its top [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property real settingsDisplayBandOpacity: 0.045
-    // the push buttons under a pane's groups (Displays: Advanced…, Night Shift…) 20 under the last group [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
+    // the push buttons under a pane's groups (Displays: Arrange…) 20 under the last group [ref: docs/audits/settings-parity-2026-10-26.md § Displays]
     readonly property int settingsPushRowGap: 20
     // Displays pane: the previous display settings come back after this many seconds unless the new ones are kept, so a display that shows nothing recovers by itself (ADR-0031) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayTrialSeconds: 15
@@ -2793,7 +2793,7 @@ QtObject {
     readonly property int screenshotPixelateBlock: 16
     // estimate: a Blur's Gaussian sigma, in points, times the capture's scale [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property int screenshotBlurRadius: 8
-    // estimate: the alpha of the dark veil a Spotlight puts over everything outside its box [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
+    // estimate: the alpha of the dark veil a Halo puts over everything outside its box [ref: docs/specs/capture-suite.md § 2.4 Annotation editor]
     readonly property real screenshotSpotlightDim: 0.55
 
     // the Apps panel's width on a large screen, px: seven columns of cells and the panel's padding (docs/design-system.md section 12.15: a Mist overlay with its field inside); narrower outputs drop columns (launcher.minColumns); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
@@ -2935,7 +2935,7 @@ QtObject {
     readonly property real iconModeClearBackdropMid: 0.5
     // ADR-0014 Clear: share of the ink (in linear light, between the glass and the ink) that even black artwork gets, so that a dark monochrome glyph (Breeze network-wired, fcitx: 1.2:1 on a dark panel) stays distinguishable from the glass: about 2:1 against the plate; part of the black-vs-white internal contrast is traded for it
     readonly property real iconModeClearInkFloor: 0.15
-    // ADR-0014 Clear over the accent fill of a selected row (Search, Force Quit): opacity of the plate, dark on a bright accent and light on a dark one, so that the plate and the ink keep 4.5:1 against the accent (A2 accent row)
+    // ADR-0014 Clear over the accent fill of a selected row (Search, Stop an App): opacity of the plate, dark on a bright accent and light on a dark one, so that the plate and the ink keep 4.5:1 against the accent (A2 accent row)
     readonly property real iconModeClearPlateAlphaAccent: 1.0
     // the Tinted mode in the dark appearance: the plate is the tint colour at this share of its brightness, a dark tinted plate under a light glyph (ADR-0014) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes; ADR-0014]
     readonly property real iconModeTintedPlateScale: 0.3
@@ -2997,7 +2997,7 @@ QtObject {
     readonly property real iconModeTileDarkenExponent: 1.75
     // ADR-0014 Dark over a DARK accent fill of a selected row (the selection of the light appearance, #195E3F: relative luminance 0.09): lightness of the plate, black, so that the plate keeps 2.5:1 against the fill (graphite 0.13 measured 2.08:1 on the GPU run of 2026-11-09; black is 2.8:1); over a bright accent the graphite plate is unchanged
     readonly property real iconModeDarkPlateLumaOnDarkAccent: 0.0
-    // ADR-0014 Clear: from this material transparency (Control Center slider, 0..1) the wallpaper shows through the window material so much that Clear icons are drawn as over the bare wallpaper (smoked plate, opaque rim); A2 at 1.0 holds a floor of 2.0 in every mode, tint and size (docs/specs/ui.md)
+    // ADR-0014 Clear: from this material transparency (the Quick Settings slider, 0..1) the wallpaper shows through the window material so much that Clear icons are drawn as over the bare wallpaper (smoked plate, opaque rim); A2 at 1.0 holds a floor of 2.0 in every mode, tint and size (docs/specs/ui.md)
     readonly property real iconModeWallpaperLikeTransparency: 0.8
     // the sample icon in Settings' icon mode picker, px: an icon tile shown large enough to tell the modes apart; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/ui.md § Icon appearance modes]
     readonly property int iconModePreviewSize: 56

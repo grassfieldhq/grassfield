@@ -6,6 +6,13 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
+  When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
+  only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.
+  **A custom Chromium theme or colour you chose is replaced by Grassfield's appearance.** Before each change the profile's
+  `Preferences` file is copied beside it as `Preferences.grassfield-backup`: with Chromium closed, copy it back over
+  `Preferences` to get your theme again (Grassfield sets its appearance again at the next launch from the session).
+
 - New: Settings › Users (owner decision Q-59, ADR-0077). See the people who can log in to this computer, add an account
   (standard or administrator), remove one (keeping or erasing its home folder), change an account's full name, picture and
   password, and give or remove the administrator right. Changes to other accounts and to the administrator right ask for an

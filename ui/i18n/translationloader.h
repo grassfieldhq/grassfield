@@ -70,7 +70,7 @@ inline QTranslator *install(const QString &language, QTranslator *previous = nul
 
 // The locale whose formats dates, times and numbers use (`region.formats`, Settings > General > Language & Region). "auto" (or
 // anything that is not a locale name, the contract's localeName rule): the language's own. A locale name such as "fr_CH": the
-// language's words with that region's formats (macOS: the region changes the formats, never the words), i.e. the language in
+// language's words with that region's formats (the region changes the formats, never the words: docs/specs/i18n.md), i.e. the language in
 // that territory when Qt has it ("en" + "fr_CH" = en_CH); else that region's own locale (Qt has no fr_US: the formats of en_US
 // then come with its words).
 inline QLocale formatsLocale(const QString &language, const QString &formats)

@@ -206,7 +206,7 @@ TestCase {
     function test_facts() {
         const t = make();
         testCase.answer(t);
-        compare(row(t.win, "Processor").value, "AMD Ryzen 7 7840U", "the processor's name alone (About This Mac names the chip alone)");
+        compare(row(t.win, "Processor").value, "AMD Ryzen 7 7840U", "the processor's name alone (the About window's value column, ADR-0040 ID-19)");
         compare(row(t.win, "Memory").value, "32 GB");
         compare(row(t.win, "Graphics").value, "Intel Iris Xe Graphics");
         verify(text(t.win, "Version 1.0.0-rc1"));

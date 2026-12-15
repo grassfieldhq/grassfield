@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import qs.lib
 import qs.platform
+import Grassfield.Ui
 import "../platform/ScreenChoice.js" as ScreenChoice
 import "PopupKinds.js" as PopupKinds
 import Quickshell
@@ -164,7 +165,7 @@ Singleton {
     }
 
     function releasePointer(screen: string, x: real, y: real): void {
-        if (root.active && root.screenName === screen)
+        if (root.active && root.screenName === screen && PopupKinds.releaseRunsRow(y, Tokens.menubarHeight))
             root.pointerReleased(screen, x, y);
     }
 

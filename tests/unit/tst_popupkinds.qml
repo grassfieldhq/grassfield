@@ -42,6 +42,20 @@ TestCase {
         verify(PopupKinds.known("appabout"));
     }
 
+    // A quick click on a bar title (press and release on the title) leaves its menu open: the release runs no row, even when
+    // the sprouting menu's first row lies under the title (owner report 2026-12-13: About Grassfield opened). Only a release
+    // below the bar runs one; Popups.releasePointer asks this with the bar's height.
+    function test_aReleaseOnTheBarRunsNoRow() {
+        const h = Tokens.menubarHeight;
+        verify(!PopupKinds.releaseRunsRow(0, h));
+        verify(!PopupKinds.releaseRunsRow(h / 2, h));
+        verify(!PopupKinds.releaseRunsRow(h - 0.5, h));
+        verify(PopupKinds.releaseRunsRow(h, h));
+        verify(PopupKinds.releaseRunsRow(h + 40, h));
+        const popups = source("shell/services/Popups.qml");
+        verify(/PopupKinds\.releaseRunsRow\(y, Tokens\.menubarHeight\)/.test(popups), "Popups.releasePointer guards the release");
+    }
+
     // R7-FUN-08 / GF-002: the Overlay's keyboard mode and mask do not follow the loaded item, which is null for an instant at
     // each swap of one popup for another; they follow the kind.
     function test_theKeyboardIsHeldThroughASwap() {

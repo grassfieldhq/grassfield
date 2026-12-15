@@ -1,6 +1,6 @@
 .pragma library
 
-// A file name as shown in a label (GF-105, like Finder): the one helper every view of Files and Preview, and every message that
+// A file name as shown in a label (GF-105): the one helper every view of Files and Preview, and every message that
 // names a file, goes through. Line breaks become a return symbol (U+23CE), and the bidirectional override, embedding and
 // isolate controls (U+202A to U+202E, U+2066 to U+2069) and the line and paragraph separators (U+2028, U+2029) are written
 // out as "<U+202E>" so a name cannot reorder the text around it or break the line; so are the marks LRM, RLM and ALM (U+200E,

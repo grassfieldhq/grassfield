@@ -183,7 +183,7 @@ PopupMenu {
     // (Launch.optionRows); Remove from Dock on a recent forgets it until it is launched and quits again.
     function optionItems(): var {
         const items = [];
-        // The fixed Files tile (like the Finder's) is always in the Dock: no Keep or Remove, and no "Show in Files" on Files itself.
+        // The fixed Files tile is always in the Dock: no Keep or Remove, and no "Show in Files" on Files itself.
         if (info.fixed !== true) {
             const rows = Launch.optionRows({fixed: info.fixed, running: info.running, pinned: info.pinned, recent: info.recent});
             if (rows.keep)

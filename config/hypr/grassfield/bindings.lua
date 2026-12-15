@@ -194,7 +194,7 @@ end
 -- Input sources (Ctrl+Space selects the previous input source, Ctrl+Alt+Space the next one). Hyprland 0.56 has no Lua
 -- dispatcher for it (only `hyprctl switchxkblayout`), and an xkb group option would switch only the keyboard being typed on,
 -- so both go through hyprctl with "all": every keyboard follows. Bound from two layouts only: with one, Ctrl+Space stays with
--- the applications (completion in an editor), as on a Mac with a single input source. Settings > Keyboard writes the layouts and
+-- the applications (completion in an editor), as with a single input source. Settings > Keyboard writes the layouts and
 -- reloads, which parses this file again: the keys appear and disappear with that reload (the count is the kb_layout this parse
 -- has reached, read with hl.get_config: the layout of Omarchy, Settings or the user's own input.lua). They are `locked`: the
 -- password of the lock screen must be typeable in either layout (the old xkb option worked there too).
@@ -297,7 +297,7 @@ bind("SUPER + ALT + S", "Move the window to a plateau of its own", shell("stages
 bind("SUPER + ALT + P", "Focus the plateaus", shell("stages", "keyboard"))
 
 -- Keyboard launch keys: each opens the user's default app, resolved at press time by grassfield-launch-key (desktop entries
--- and xdg-mime, no package names). Search is Spotlight. Keys with no target here stay unbound.
+-- and xdg-mime, no package names); the Search key opens Grassfield's Search. Keys with no target here stay unbound.
 -- GRASSFIELD_LAUNCH_KEY (another launcher, quoted as is below) is dev plumbing like GRASSFIELD_SHELL_DIR: the real
 -- session ignores it, so a stray value cannot make these keys run another program.
 local launch_key = dev_session and os.getenv("GRASSFIELD_LAUNCH_KEY") or "/usr/lib/grassfield/grassfield-launch-key"

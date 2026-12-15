@@ -15,7 +15,7 @@ mkdir -p "$fix"
 cat > "$fix/notes.md" <<'MD'
 # Release notes
 
-Grassfield **Preview** shows a Markdown file *rendered*, as Quick Look does.
+Grassfield **Preview** shows a Markdown file *rendered*.
 
 ## What changed
 

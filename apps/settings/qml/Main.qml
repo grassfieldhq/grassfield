@@ -622,9 +622,21 @@ Window {
                 }
             }
 
-            Component.onCompleted: Qt.callLater(list.showSelected)
-            // The first height it has (and every later one): the selected row in view, the rows above it where they were.
-            onHeightChanged: Qt.callLater(list.showSelected)
+            Component.onCompleted: Qt.callLater(list.placeOnce)
+            // The first height the list can use brings the selected row into view, once. After that, or as soon as the person
+            // scrolls, a later height (a window resize) moves nothing: a deferred call must never undo a scroll under way.
+            property bool placed: false
+            onMovementStarted: list.placed = true
+            onHeightChanged: {
+                if (!list.placed)
+                    Qt.callLater(list.placeOnce);
+            }
+            function placeOnce(): void {
+                if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                    return;
+                list.placed = true;
+                list.showSelected();
+            }
 
             // The focus ring is for the keyboard (docs/design-system.md section 11): it appears with the first key that moves the focus or the selection
             // (Tab, Down, Return in the search field; the arrows here) and goes with the focus, so a click on a row or the focus

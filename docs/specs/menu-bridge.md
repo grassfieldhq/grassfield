@@ -60,8 +60,8 @@ top-level menus (Left/Right).
   3 s; at most 16 windows have an open menu (least recently opened dropped). A failed first `GetLayout` is read again
   after 0.5, 1 and 2 s, and the fourth failure is `layout-failed`: an application busy past the timeout (Files drawing the
   Applications location on a loaded machine answered NoReply and its window kept T0, website captures of 2026-10-30) gets
-  its menus once it answers. A menu shown before keeps its last good layout when a re-read fails (macOS keeps a busy
-  application's menus): the bridge reads it again only at the application's next signal and gives it up after three failed
+  its menus once it answers. A menu shown before keeps its last good layout when a re-read fails (a busy
+  application keeps its menus usable): the bridge reads it again only at the application's next signal and gives it up after three failed
   re-reads in a row.
 - **MB7 Mapping (untrusted application).** Only known properties are read (`label`, `enabled`, `visible`, `type`,
   `toggle-type`, `toggle-state`, `children-display`, `icon-name`, `shortcut`); wrong types fall back to the DBusMenu

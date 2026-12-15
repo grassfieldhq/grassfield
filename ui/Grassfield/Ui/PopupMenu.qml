@@ -208,12 +208,23 @@ FocusScope {
     }
 
     // The pointer is over row `index` at `p` (this menu's coordinates): the row takes the highlight, unless the pointer is on
-    // its way to the open submenu; then the row waits, for menu.submenuAimMs at most.
+    // its way to the open submenu; then the row waits, for menu.submenuAimMs at most. A disabled row counts as off every row
+    // (trackPointer): the highlight clears, except on the row whose submenu is open.
     function hoverRow(index: int, p: point): void {
         // A copy: a point read from a property follows the property (a value type reference), and aimPoint changes below.
         const from = root.aimKnown ? {x: root.aimPoint.x, y: root.aimPoint.y} : null;
         root.aimPoint = p;
         root.aimKnown = true;
+        if (!MenuNav.selectable(root.displayModel[index])) {
+            // Only a pointer that moved over this menu: a resting one is reported again whenever the rows redraw (and one
+            // just arrived has no path yet), and must not take away the highlight the keys gave.
+            const moved = from !== null && (from.x !== p.x || from.y !== p.y);
+            if (moved && root.openIndex < 0) {
+                root.endAim();
+                root.currentIndex = -1;
+            }
+            return;
+        }
         if (root.openIndex >= 0 && index !== root.openIndex && MenuNav.aimsAtSubmenu(from, p, root.submenuRect())) {
             root.aimIndex = index;
             aimTimer.restart();
@@ -385,6 +396,12 @@ FocusScope {
         mistClass: "menu"
         anchors.fill: parent
         radius: Tokens.radiusMenu
+    }
+
+    // A press on the menu stays the menu's: on a disabled row, a separator, a header or the padding it does nothing, where it
+    // used to fall through to the host's click-outside area (the overlay's), which closed the menu.
+    MouseArea {
+        anchors.fill: parent
     }
 
     Column {

@@ -2,9 +2,9 @@ import QtQuick
 import Grassfield.Ui
 import "SysInfo.js" as SysInfo
 
-// The computer's processor, memory and graphics in the UI language: Settings > General > About and the About This Computer
+// The computer's processor, memory and graphics in the UI language: Settings > General > About and the About Grassfield
 // window (AboutWindow.qml, ADR-0040 ID-19) show the same lines, the window the processor's name alone (`processorShort`:
-// About This Mac names the chip alone; its thread count made the French line wrap or cut the model, the integrator's nested
+// the window's value column, ADR-0040 ID-19, has room for the chip's name alone; its thread count made the French line wrap or cut the model, the integrator's nested
 // pass of 85c2c10). "" for what could not be read.
 // Nothing here waits on the GUI thread (review of ce69dc6): lspci runs as a read-only query (Backend.readOnlyQuery: the
 // allow-list in every session) and fills `graphics` when it answers (`graphicsDone`); /proc/cpuinfo and /proc/meminfo are

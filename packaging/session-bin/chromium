@@ -7,12 +7,10 @@
 # It does three things so that the browser draws Grassfield's window controls in its tab strip (R7-FUN-04, owner decisions
 # 2026-11-08 and Q-43):
 #
-# 1. A profile that has no Preferences file yet (a new profile: the system default applies until the user
-#    chooses) is created with the GTK appearance (pref extensions.theme.system_theme 1) and profile.created_by_version set
-#    to the installed browser's version (so Chromium does not treat it as an old profile). Chromium itself picks GTK only on
-#    desktops it knows as GNOME-like, which this session's XDG_CURRENT_DESKTOP is not. An existing profile is never read or
-#    written, so a user's choice stays; the browser's own setting still changes it afterwards. The file is created with
-#    noclobber (O_EXCL), so a planted file or link is never followed or replaced.
+# 1. A profile that has no Preferences file yet (a new profile) is created with the GTK appearance (pref
+#    extensions.theme.system_theme 1) and profile.created_by_version set to the installed browser's version (so Chromium does
+#    not treat it as an old profile). Chromium itself picks GTK only on desktops it knows as GNOME-like, which this session's
+#    XDG_CURRENT_DESKTOP is not. The file is created with noclobber (O_EXCL), so a planted file or link is never followed.
 # 2. Omarchy's theme switcher writes the machine policy BrowserThemeColor (color.json) into the browsers' policy directories,
 #    and a colour theme from policy replaces the GTK appearance's lights in every profile. No flag or variable moves
 #    Chromium's policy directory, so only when a color.json exists the browser runs in its own mount namespace (bubblewrap,
@@ -22,14 +20,18 @@
 #    color.json visible again until the browser restarts; bubblewrap sets no_new_privs on the browser and its children (sudo
 #    and pkexec do not work from a program it starts). Without bubblewrap, or where user namespaces are off, the browser
 #    starts as it is (its colour theme, no lights).
-# 3. Owner decision Q-43 (docs/cahier-des-charges.md § 13): Omarchy 4.6 checks "Use system title bar and borders" in every
-#    profile (pref browser.custom_chrome_frame false); the browser then draws no controls and the plugin gives it its bar
-#    above the tab strip (docs/specs/compositor.md P9c). When the profile's Preferences says false, and only while the browser
-#    is not running (its SingletonLock names no live process: a running browser keeps its own copy and writes it back), the
-#    stand-in sets it to true, so the browser draws its own frame and the controls in its tab strip. The pref is the
-#    profile's: the Omarchy session then shows the browser's own frame too (without buttons there: Omarchy empties the GTK
-#    button layout). Only that one key changes (jq), in a regular file of the user's, written beside it and renamed over it;
-#    without jq, or for a link or a file of another owner, nothing is touched. A new profile is created with it set.
+# 3. Owner decisions Q-43 and OD-4 (2026-12-14; docs/cahier-des-charges.md § 13): Grassfield's appearance in every profile.
+#    Omarchy 4.6 checks "Use system title bar and borders" (browser.custom_chrome_frame false) in every profile, and a profile
+#    may carry a colour theme; neither gives the capsule in the tab strip. So, only while the browser is not running (its
+#    SingletonLock names no live process: a running browser keeps its own copy and writes it back), the stand-in sets in the
+#    profile Chromium will open (--profile-directory, else Local State's profile.last_used, else Default) and in every profile
+#    Local State lists (profile.info_cache, profile.profiles_order): browser.custom_chrome_frame true, extensions.theme.
+#    system_theme 1 (the GTK appearance), and it clears the user's colour theme (extensions.theme.id, browser.theme.user_color2,
+#    color_variant2, is_grayscale2): a custom Chromium theme is replaced. Before a change the old file is copied to
+#    Preferences.grassfield-backup beside it (restore: copy it back with the browser closed). With jq, a regular file of the
+#    user's, one atomic rename; a file that does not parse, a link or one of another owner is left untouched and the reason is
+#    written to stderr. A profile already in that state is not written again. The Omarchy session then shows the browser's own
+#    frame too (without buttons there: Omarchy empties the GTK button layout). A new profile is created with both set.
 #
 # The browser and bubblewrap are run by absolute path. GRASSFIELD_BROWSER_REAL, _BWRAP and _POLICY_ROOT replace them for
 # tests only, and only in a dev run (GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1), as in hyprland-dialog.
@@ -54,7 +56,7 @@ esac
 
 # The profile the browser will open: --user-data-dir and --profile-directory as given, else its defaults.
 data_dir=${CHROME_CONFIG_HOME:-${XDG_CONFIG_HOME:-$HOME/.config}}/$cfg_name
-profile=Default
+profile=
 prev=
 for arg in "$@"; do
   case $prev in
@@ -68,6 +70,17 @@ for arg in "$@"; do
     --user-data-dir | --profile-directory) prev=$arg ;;
   esac
 done
+
+jq=/usr/bin/jq
+local_state=$data_dir/Local\ State
+valid_profile() { [[ -n $1 && $1 != */* && $1 != .* && $1 != *[[:cntrl:]]* ]]; }
+# Chromium opens Local State's profile.last_used when no profile is named, and Default when that names nothing.
+# (GF-RQ-402). Local State is read only as a regular file of the user's, and only through jq: a doubt gives Default.
+if [[ -z $profile && -f $local_state && ! -L $local_state && -O $local_state && -x $jq ]]; then
+  last=$("$jq" -r 'if (.profile.last_used | type) == "string" then .profile.last_used else "" end' -- "$local_state" 2>/dev/null) || last=
+  valid_profile "$last" && profile=$last
+fi
+[[ -n $profile ]] || profile=Default
 
 if [[ -n $data_dir && -n $profile && $profile != */* && $profile != .* && ! -e $data_dir/$profile/Preferences ]]; then
   if mkdir -p -- "$data_dir/$profile" 2>/dev/null; then
@@ -84,7 +97,7 @@ if [[ -n $data_dir && -n $profile && $profile != */* && $profile != .* && ! -e $
   fi
 fi
 
-# Q-43: the browser's own frame in an existing profile, while it is not running (above).
+# Q-43 and owner decision OD-4 (2026-12-14): Grassfield's appearance in every profile, while the browser is not running.
 browser_running() { # data dir: its SingletonLock is a link to "<host>-<pid>"; a live pid on this host is a running browser
   local lock target pid host
   lock=$1/SingletonLock
@@ -96,18 +109,66 @@ browser_running() { # data dir: its SingletonLock is a link to "<host>-<pid>"; a
   [[ $host == "$(uname -n)" ]] || return 0 # another machine's lock (a shared home): never edited under it
   kill -0 "$pid" 2>/dev/null
 }
-prefs=$data_dir/$profile/Preferences
-jq=/usr/bin/jq
-if [[ -n $profile && $profile != */* && $profile != .* && -f $prefs && ! -L $prefs && -O $prefs && -x $jq ]] && ! browser_running "$data_dir"; then
-  if [[ $("$jq" -r '.browser.custom_chrome_frame | tostring' -- "$prefs" 2>/dev/null) == false ]]; then
-    tmp=$data_dir/$profile/.Preferences.grassfield.$$
-    if (set -C; "$jq" -c '.browser.custom_chrome_frame = true' -- "$prefs" >"$tmp") 2>/dev/null && [[ -s $tmp ]]; then
-      chmod --reference="$prefs" -- "$tmp" 2>/dev/null
-      mv -f -- "$tmp" "$prefs" 2>/dev/null || rm -f -- "$tmp"
-    else
-      rm -f -- "$tmp"
-    fi
+# What changes in a profile's Preferences, nothing else: the frame (true: the browser draws its own, controls included), the
+# GTK appearance (system_theme 1) and the user's colour theme cleared (the id of a theme from the Web Store or of a colour
+# theme, and the colour keys), so that the GTK appearance applies. Any value of an unexpected type makes jq fail: no output.
+# shellcheck disable=SC2016
+impose='if type != "object" then error("not an object") else . end
+  | .browser.custom_chrome_frame = true
+  | .extensions.theme.system_theme = 1
+  | if (.extensions.theme.id // "") != "" then .extensions.theme.id = "" else . end
+  | del(.browser.theme.user_color2, .browser.theme.color_variant2, .browser.theme.is_grayscale2)'
+impose_profile() { # profile directory name: Preferences gets the appearance, a copy of the old file beside it, atomically
+  local dir=$data_dir/$1 f want have tmp bak tbak mode
+  f=$dir/Preferences
+  bak=$dir/Preferences.grassfield-backup
+  # A profile directory that is a link is never followed (its target could be anywhere).
+  if [[ -L $dir || ! -d $dir ]]; then
+    [[ -L $dir ]] && echo "grassfield: chromium profile \"$1\": the directory is a link, left untouched" >&2
+    return 0
   fi
+  [[ -f $f ]] || return 0 # no file (not a profile, or a new one the seed above did not make): nothing to change
+  if [[ -L $f || ! -O $f ]]; then
+    echo "grassfield: chromium profile \"$1\": Preferences is a link or not yours, left untouched" >&2
+    return 0
+  fi
+  if [[ -L $bak || -d $bak ]]; then
+    echo "grassfield: chromium profile \"$1\": the backup name is a link or a directory, left untouched" >&2
+    return 0
+  fi
+  # Exactly one JSON document, and an object: two documents would be written back as two.
+  "$jq" -se 'length == 1 and (.[0] | type == "object")' -- "$f" >/dev/null 2>&1 \
+    && have=$("$jq" -c . -- "$f" 2>/dev/null) && want=$("$jq" -c "$impose" -- "$f" 2>/dev/null) && [[ -n $have && -n $want ]] || {
+    echo "grassfield: chromium profile \"$1\": Preferences could not be read as expected, left untouched" >&2
+    return 0
+  }
+  [[ $have == "$want" ]] && return 0 # already in Grassfield's appearance (idempotent: no write, no new backup)
+  mode=$(stat -c %a -- "$f" 2>/dev/null) && [[ $mode =~ ^[0-7]{3,4}$ ]] || mode=600
+  # Temporary files are made by mktemp (O_EXCL, 0600, a fresh name), never at a name an attacker can guess.
+  tmp=$(mktemp -p "$dir" .Preferences.grassfield.XXXXXXXX 2>/dev/null) || tmp=
+  tbak=$(mktemp -p "$dir" .Preferences.grassfield.XXXXXXXX 2>/dev/null) || tbak=
+  # The user's own file first, as it was (a colour theme is replaced); the new one only when the copy is complete.
+  if [[ -n $tmp && -n $tbak ]] && cat -- "$f" >"$tbak" 2>/dev/null && [[ -s $tbak ]] \
+    && mv -T -f -- "$tbak" "$bak" 2>/dev/null \
+    && printf '%s\n' "$want" >"$tmp" 2>/dev/null && [[ -s $tmp ]] \
+    && chmod -- "$mode" "$tmp" 2>/dev/null && mv -T -f -- "$tmp" "$f" 2>/dev/null; then
+    return 0
+  fi
+  rm -f -- "${tmp:-/nonexistent}" "${tbak:-/nonexistent}"
+  echo "grassfield: chromium profile \"$1\": backup or write failed, left untouched" >&2
+}
+if [[ -x $jq ]] && ! browser_running "$data_dir"; then
+  targets=("$profile")
+  if [[ -f $local_state && ! -L $local_state && -O $local_state ]]; then
+    # Every profile Local State lists: the cache of profile names and the order shown in the profile picker.
+    while IFS= read -r -d '' name; do targets+=("$name"); done < <("$jq" -j '[(.profile.info_cache | if type == "object" then keys[] else empty end), (.profile.profiles_order | if type == "array" then .[] | strings else empty end)] | .[] | . + "\u0000"' -- "$local_state" 2>/dev/null)
+  fi
+  declare -A seen=()
+  for name in "${targets[@]}"; do
+    valid_profile "$name" && [[ -z ${seen[$name]:-} ]] || continue
+    seen[$name]=1
+    impose_profile "$name"
+  done
 fi
 
 mask=()

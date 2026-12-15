@@ -6,7 +6,7 @@
 // GTK portal's Inhibit backend): Inhibit(application, reason) -> cookie and UnInhibit(cookie). It keeps the cookies per
 // sender (a cookie is released only by the connection that took it, or when that connection leaves the bus) and tells
 // grassfield-shell ONE boolean (menu/1 "screensaver" line): while it is true the shell's idle module neither dims nor
-// locks on idle (macOS: a power assertion such as "prevent display sleep" while a video plays). Nothing else is served:
+// locks on idle (an application keeps the display awake while a video plays). Nothing else is served:
 // Lock, SetActive, GetActive, SimulateUserActivity and the other methods of the interface answer NotSupported (a member
 // the interface does not have: UnknownMethod; every other call is answered too, DBusObjects.h); a manual lock, the lid, the lock
 // before sleep and the display power-off on the lock screen are never affected. A bridge that dies drops the boolean

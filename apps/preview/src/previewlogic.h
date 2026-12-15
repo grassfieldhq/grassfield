@@ -33,7 +33,7 @@ QString localPathFromArgument(const QString &arg, const QString &cwd, QString *e
 Kind classify(const QString &path);
 
 // Markdown (the owner's report on 1.0.0-rc9: a .md file showed its source): a file whose type is text/markdown (or a type
-// inheriting it) is shown rendered, as Quick Look does, up to kMaxMarkdownChars characters (a longer one shows its source in
+// inheriting it) is shown rendered, up to kMaxMarkdownChars characters (a longer one shows its source in
 // pieces, P5). Decided by the type Preview already detects (the .md, .markdown, .mkd suffixes of shared-mime-info).
 constexpr int kMaxMarkdownChars = 512 * 1024;
 constexpr int kMaxMarkdownImages = 64; // pictures of one document shown; the rest show their alternative text

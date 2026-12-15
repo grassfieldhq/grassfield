@@ -13,7 +13,10 @@ Two rules on ui/tokens/tokens.json:
    macOS. Gate D1a's record of a moved colour ("was #X, 5.7 from #Y, the nearest colour of the D1a reference list; moved to
    10.5") names the reference colour it moved away from by its value only: since the UI audit of 2026-12-12 (D3) no source
    names the platform, even there, nor its file manager or toolkit.
+Since the release-quality audit (GF-RQ-304) a source names no Apple product or interface word either: the names are those of
+tests/ci/ui_names.py (BANNED, LEXICON and the whole word "Mac"), one list for visible strings and token sources.
 """
+import importlib.util
 import json
 import pathlib
 import re
@@ -23,9 +26,22 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKENS = ROOT / "ui" / "tokens" / "tokens.json"
 
-# What counts as citing macOS: the platform or its releases, Apple, the F1 analysis (docs/testing/f1-reference-gaps.md is
-# measured on macOS captures) and the reference captures.
-CITES_REFERENCE = re.compile(r"macOS|Mac OS|\bTahoe\b|Golden Gate|\bApple\b|\bFinder\b|AppKit|f1-reference-gaps|design/reference", re.I)
+
+def _ui_names():
+    spec = importlib.util.spec_from_file_location("ui_names", ROOT / "tests" / "ci" / "ui_names.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+UI_NAMES = _ui_names()
+# What counts as citing macOS: the platform or its releases (also run into a number, "macOS27"), its toolkit, the F1 analysis
+# (docs/testing/f1-reference-gaps.md is measured on macOS captures) and the reference captures; and every name of
+# tests/ci/ui_names.py: Apple's products and releases (BANNED, whole words, any case), the interface words the lexicon replaces
+# (LEXICON: "About This Computer", "Control Center"..., as names) and "Mac" as a whole word (not a "MAC address"). GF-RQ-304:
+# "About This Mac's two columns" and "Control Center slider" passed the narrower pattern.
+CITES_REFERENCE = re.compile(r"macOS|Mac OS|AppKit|f1-reference-gaps|design/reference", re.I)
+APPLE_NAMES = (UI_NAMES.PATTERN, UI_NAMES.WORDS, UI_NAMES.MAC)
 # Gate D1a's record of a moved colour (docs/design-system.md § 2.3): it names the reference colour the token moved away from, by
 # its value (UI audit of 2026-12-12, D3: it named the platform).
 D1A_MOVED = re.compile(r"gate D1a: was #[0-9A-Fa-f]{6}, [0-9.]+ from #[0-9A-Fa-f]{6}, the nearest colour of the D1a reference list; moved to")
@@ -62,7 +78,8 @@ def leaves(node, path=()):
 
 
 def cites_the_reference(source):
-    return bool(CITES_REFERENCE.search(D1A_MOVED.sub("", source)))
+    rest = D1A_MOVED.sub("", source)
+    return bool(CITES_REFERENCE.search(rest)) or any(names.search(rest) for names in APPLE_NAMES)
 
 
 def reference_citing(tokens):
@@ -92,6 +109,18 @@ class TokenProvenance(unittest.TestCase):
         self.assertTrue(cites_the_reference(old_record), "the record no longer names the platform (D3)")
         self.assertTrue(cites_the_reference("estimate (no capture of the Finder's grouped list)"), "nor its file manager")
         self.assertTrue(cites_the_reference(moved + "; as macOS does"), "anything more than the record is")
+        # GF-RQ-304: Apple's products and interface words, from tests/ci/ui_names.py.
+        self.assertTrue(cites_the_reference("a spacing.sm after it (the mockup; About This Mac's two columns)"), "the Mac")
+        self.assertTrue(cites_the_reference("the glyphs of a Control Center appearance choice"), "Apple's panel")
+        self.assertTrue(cites_the_reference("material transparency (Control Centre slider, 0..1)"), "in either spelling")
+        self.assertTrue(cites_the_reference("estimate: About This Computer maps once hostname1 has named it"), "a lexicon word")
+        self.assertTrue(cites_the_reference("an app's icon in a Force Quit row"), "a lexicon word")
+        self.assertTrue(cites_the_reference("the dark veil a Spotlight puts over the rest"), "a product name")
+        self.assertTrue(cites_the_reference("as measured on macOS27 captures"), "a release run into its number")
+        self.assertFalse(cites_the_reference("the glyphs of a Quick Settings appearance choice [ref: docs/design-system.md]"))
+        self.assertFalse(cites_the_reference("About Grassfield's two columns of facts (ADR-0040 ID-19)"))
+        self.assertFalse(cites_the_reference("the MAC address field of a network row"), "a MAC address is not the Mac")
+        self.assertFalse(cites_the_reference("a Machine name, a macro, a Mach port"), "only the whole word")
         sample = {"a": {"value": 1, "source": moved}, "b": {"value": 2, "source": "R-5.2: as macOS 27 [ref: ADR-0068]"},
                   "c": {"value": 3, "source": "measured on macOS 27"}}
         self.assertEqual(reference_citing(sample), ["b", "c"])

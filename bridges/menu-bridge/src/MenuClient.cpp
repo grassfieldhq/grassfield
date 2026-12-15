@@ -22,7 +22,7 @@ namespace gf::menubridge {
         // or whose menu object is not exported yet gets its menu once it answers; the fourth failed first read is given up.
         constexpr int kFirstReadTries = 4;
         constexpr int kRetryDelayMs   = 500;
-        // A menu shown before keeps its last layout when a re-read fails (macOS keeps a busy application's menus): the bridge
+        // A menu shown before keeps its last layout when a re-read fails (a busy application keeps its menus usable, docs/specs/menu-bridge.md): the bridge
         // does not read it again by itself, the application's next signal does (or one that arrived during the failed read,
         // after kRetryDelayMs), and it is given up only after this many failed re-reads in a row.
         constexpr int kMaxRereadFailures = 3;
