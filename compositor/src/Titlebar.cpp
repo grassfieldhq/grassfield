@@ -58,6 +58,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -201,8 +202,10 @@ namespace {
     // A rect or a texture drawn clipped (Element: CRectPassElement or CTexPassElement), its clip box placed where the renderer
     // draws its box, when the pass renders (GF-RQ-300, core clipWhereDrawn): in a window's pass drawn into a transformed
     // window's canvas (the overview, Stages), Hyprland moves the box into the canvas and not the clip box, so the bar's
-    // background and the content's corners were clipped away there. Unchanged in a monitor's pass. No bounding box: the pass
-    // gives it its whole damage, which the clip box limits (the bar's band).
+    // background and the content's corners were clipped away there. In a monitor's pass the clip is the one given, unless that
+    // pass has render modifiers (Hyprland's renderWorkspace with a translation or a scale): it then moves with the box too.
+    // The pass's simplification gets what Hyprland's own rect would report, without its mix of logical and device units
+    // (core clippedBounds, clippedOpaque): where it draws, and for an opaque rect the band it surely covers.
     template <typename Element>
     class CClippedPass final : public gf::compat::CCustomPassElement {
       public:
@@ -220,6 +223,35 @@ namespace {
                 out.emplace_back(makeUnique<Element>(data));
             });
             return out;
+        }
+
+        std::optional<CBox> boundingBoxGf() override {
+            std::optional<CBox> out;
+            gf::guarded("titlebar clipped bounds", [&] {
+                const auto mon = gf::compat::renderMonitor();
+                if (!mon)
+                    return;
+                const auto b = tb::clippedBounds(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale);
+                if (b.w > 0 && b.h > 0)
+                    out = CBox{b.x, b.y, b.w, b.h};
+            });
+            return out;
+        }
+
+        CRegion opaqueRegionGf() override {
+            CRegion out;
+            if constexpr (std::is_same_v<Element, CRectPassElement>) {
+                gf::guarded("titlebar clipped opaque", [&] {
+                    const auto mon = gf::compat::renderMonitor();
+                    if (!mon || m_data.color.a < 1.F || m_data.blur)
+                        return;
+                    for (const auto& o : tb::clippedOpaque(toRect(m_data.box), toRect(m_data.clipBox), mon->m_scale, m_data.round)) {
+                        if (o.w > 0 && o.h > 0)
+                            out.add(CBox{o.x, o.y, o.w, o.h});
+                    }
+                });
+            }
+            return out; // a texture may have transparent pixels: it covers nothing
         }
 
         const char* passName() override {
@@ -1296,9 +1328,10 @@ void CGrassfieldTitlebar::drawContentCorners(const PHLMONITOR& monitor, const PH
     // Only where the surface's texture maps 1:1 onto its box: no buffer transform, no viewport crop. Elsewhere the bar
     // colour drawn before stays (the former look). A window in the overview or Stages too: its pass (this decoration and its
     // surface) is drawn at the window's place, then the transformer moves the result, and the squares' clip follows the
-    // pass into its canvas (CClippedPass, GF-RQ-300). Not the content of a window hidden from captures while this display
-    // is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels there would be in the capture;
-    // the bar colour stays (core/CapturePrivacy.hpp).
+    // pass into its canvas (CClippedPass, GF-RQ-300). A window whose input is blocked too (a Stages strip window, an
+    // overview miniature): blocking input changes nothing in how its texture maps. Not the content of a window hidden from
+    // captures while this display is captured (SEC-01): Hyprland's black box rounds these corners away, so its pixels there
+    // would be in the capture; the bar colour stays (core/CapturePrivacy.hpp).
     if (!gf::capturePrivacy::mayDrawContent(w, monitor))
         return;
     const auto view    = w->wlSurface();

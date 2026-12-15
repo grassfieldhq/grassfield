@@ -83,7 +83,9 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   own texture there, unrounded, clipped to the two corner squares. That texture is drawn only where it maps 1:1 onto
   the surface box (no buffer transform, no viewport crop, the squares inside the texture), and not for a window hidden
   from captures while its display is captured (FR59); otherwise the bar colour stays. A window in the overview or
-  Stages keeps its whole bar and these corners: its pass is drawn at its place, then transformed (HV3). Known limits (R13 of F2a, 2026-10-22): XWayland windows keep a thin 1-px
+  Stages keeps its whole bar and these corners: its pass is drawn at its place, then transformed (HV3). A window whose
+  input is blocked gets them too (before GF-RQ-300 a transformed or input-blocked window kept the bar colour there):
+  blocking input changes nothing in how the texture maps. Known limits (R13 of F2a, 2026-10-22): XWayland windows keep a thin 1-px
   arc at the join (radius 12 and 26, scale 1 and 2; the patch is drawn, the anti-aliased edge of the rounded surface
   still blends with what is behind it, cause not proven); a translucent window (foot at alpha 0.5) shows lighter
   corner squares and the curve (before F2a: dark squares).
@@ -1406,8 +1408,11 @@ unchanged: 0.57's `__hyprland_api_get_client_hash` builds the same string with `
   minus the canvas's origin, applied to each element's box but never to its clip box (`IElementRenderer::drawRect` and
   `drawTex`): the titlebar's clipped elements (the bar's background, the content's corners) are queued as a
   `CClippedPass` that, when the pass renders, places the clip box where the renderer draws the box (core
-  `clipWhereDrawn`; unchanged in a monitor's pass). Before it, every window in the overview lost its bar's background
-  (GF-RQ-300). The scratch buffers' "still fits" test compares the frame size (0.57 shrinks the blur
+  `clipWhereDrawn`). In a monitor's pass the clip is the one given, unless that pass has render modifiers (Hyprland's
+  `renderWorkspace` with a translation or a scale, `Renderer.cpp`): the clip then moves and scales with the box, where it
+  used to stay put. Before it, every window in the overview lost its bar's background (GF-RQ-300). The element reports
+  to the pass's simplification where it draws and, for the bar's opaque background, the band it surely covers (core
+  `clippedBounds`, `clippedOpaque`; logical, before render modifiers, as Hyprland's own rects). The scratch buffers' "still fits" test compares the frame size (0.57 shrinks the blur
   buffer to 1x1 while blur is off).
 - **HV4** Known differences on 0.57 (the data is gone, not a choice): an X11 window's resize increments are no longer
   readable (only min and max sizes are exposed), so X11 tiles are not snapped to them; an X11 window of fixed size counts as

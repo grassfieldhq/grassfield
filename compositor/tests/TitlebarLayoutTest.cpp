@@ -479,6 +479,41 @@ TEST(ClipWhereDrawn, ScaledWithTheBox) {
     EXPECT_EQ(clipWhereDrawn(Rect{110, 20, 100, 30}, Rect{100, 20, 200, 90}, Rect{50, 10, 100, 45}), (Rect{55, 10, 50, 15}));
 }
 
+TEST(ClippedBounds, WhereTheBarsBackgroundDrawsInLogicalPixels) {
+    // The bar's background at 1.25: a rect 2 x 27 px taller than the 40 px band it is clipped to. The pass learns the band
+    // only, rounded outward (a damage test may not miss a pixel it draws).
+    const Rect bg{500, 250, 750, 94};
+    const Rect band{500, 250, 750, 40};
+    EXPECT_EQ(clippedBounds(bg, band, 1.25), (Rect{400, 200, 600, 32}));
+    EXPECT_EQ(clippedBounds(Rect{501, 251, 10, 10}, Rect{}, 1.25), (Rect{400, 200, 9, 9})) << "no clip: the box, rounded outward";
+    EXPECT_EQ(clippedBounds(bg, Rect{0, 0, 100, 100}, 1.25), Rect{}) << "the clip misses the box";
+    EXPECT_EQ(clippedBounds(bg, band, 0), Rect{});
+}
+
+TEST(ClippedBounds, TheOpaqueBandLeavesTheCornersOut) {
+    // Opaque: the band without the background's two 27 px top corners, rounded inward (claiming a pixel it does not cover
+    // would let the pass skip what shows through there): the full-height band between the corners, and the full-width
+    // band below them down to the clip.
+    const Rect bg{500, 250, 750, 94};
+    const Rect band{500, 250, 750, 40};
+    const auto o = clippedOpaque(bg, band, 1.25, 27);
+    EXPECT_EQ(o[0], (Rect{422, 200, 556, 32}));
+    EXPECT_EQ(o[1], (Rect{400, 222, 600, 10}));
+    for (const auto& r : o) {
+        EXPECT_GE(r.y, 200.0) << "inside the bar (logical 400, 200, 600 x 32)";
+        EXPECT_LE(r.y + r.h, 232.0);
+    }
+    // Hyprland's own CRectPassElement::opaqueRegion intersects its logical box with the device-pixel clip: at 1.25 that
+    // would claim logical y 250-276, inside the content under the bar. No corner: one band, the whole bar.
+    const auto square = clippedOpaque(bg, band, 1.25, 0);
+    EXPECT_EQ(square[0], (Rect{400, 200, 600, 32}));
+    EXPECT_EQ(square[1], (Rect{400, 200, 600, 32}));
+    const auto none = clippedOpaque(bg, Rect{0, 0, 100, 100}, 1.25, 27);
+    EXPECT_EQ(none[0], Rect{});
+    EXPECT_EQ(none[1], Rect{});
+    EXPECT_EQ(clippedOpaque(bg, band, 0, 27)[0], Rect{});
+}
+
 TEST(ClipWhereDrawn, EveryClippedElementOfTheTitlebarGoesThroughIt) {
     // The glue cannot run here: read Titlebar.cpp. Each clip box it gives a pass element is queued in a CClippedPass, which
     // places it where the renderer draws (a CRectPassElement or CTexPassElement queued with its clip box as is loses it in

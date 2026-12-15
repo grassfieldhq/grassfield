@@ -162,6 +162,15 @@ namespace gf::titlebar {
     // `box` has no area.
     Rect clipWhereDrawn(const Rect& clip, const Rect& box, const Rect& drawnBox);
 
+    // What the renderer's pass simplification is told about such an element (Hyprland's boundingBox() and opaqueRegion(), in
+    // monitor-local logical coordinates, before render modifiers, as its own rects report them). `box` and `clip` in device
+    // pixels at `scale`; an empty clip clips nothing. Bounds: where it can draw (box and clip intersected), rounded outward.
+    // Opaque: what an opaque rect with `roundPx` corners (device pixels) surely covers inside the clip: its box without the
+    // corners, as two rects (the box narrowed by the corner, the box shortened by it), each intersected with the clip and
+    // rounded inward. A rect with no area (all zero) is empty: nothing left, or a scale that is not positive.
+    Rect                clippedBounds(const Rect& box, const Rect& clip, double scale);
+    std::array<Rect, 2> clippedOpaque(const Rect& box, const Rect& clip, double scale, double roundPx);
+
     // ---- The window's corner in device pixels ----
     // Hyprland 0.56.2 hands its shaders the window's corner radius as an int: CWindow::rounding() (decoration.rounding x
     // rounding_power / 2, in points) times the output's scale, cut toward zero (the surface pass's `rounding` and the

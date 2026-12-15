@@ -836,11 +836,18 @@ namespace gf::compat {
     // 0.56 and 0.57 both run an EK_CUSTOM element's draw() while the pass renders (IElementRenderer::drawCustom), with the
     // context passed in 0.57; the element draws there with the renderer (drawGf), then the renderer draws the elements it
     // hands over (elementsGf: Hyprland's own, made while the pass renders, with that pass's render state; none by default).
-    // Neither may throw.
+    // The pass's simplification asks where it draws and what it covers (boundingBoxGf, opaqueRegionGf: monitor-local logical;
+    // by default no box, so it gets the pass's whole damage, and covers nothing). None of them may throw.
     class CCustomPassElement : public IPassElement {
       public:
         virtual void drawGf() = 0; // with the current context
         virtual std::vector<UP<IPassElement>> elementsGf() {
+            return {};
+        }
+        virtual std::optional<CBox> boundingBoxGf() {
+            return std::nullopt;
+        }
+        virtual CRegion opaqueRegionGf() {
             return {};
         }
 
@@ -856,10 +863,24 @@ namespace gf::compat {
         bool needsPrecomputeBlur(Render::CRenderContext& /*ctx*/) override {
             return false;
         }
+        std::optional<CBox> boundingBox(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion(Render::CRenderContext& ctx) override {
+            const CCurrentContext current{ctx};
+            return opaqueRegionGf();
+        }
 #else
         std::vector<UP<IPassElement>> draw() override {
             drawGf();
             return elementsGf();
+        }
+        std::optional<CBox> boundingBox() override {
+            return boundingBoxGf();
+        }
+        CRegion opaqueRegion() override {
+            return opaqueRegionGf();
         }
         bool needsLiveBlur() override {
             return false;

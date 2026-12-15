@@ -322,6 +322,51 @@ namespace gf::titlebar {
         return Rect{.x = drawnBox.x + ((clip.x - box.x) * sx), .y = drawnBox.y + ((clip.y - box.y) * sy), .w = clip.w * sx, .h = clip.h * sy};
     }
 
+    namespace {
+        // box and clip intersected (an empty clip clips nothing); all zero when they do not meet.
+        Rect clippedArea(const Rect& box, const Rect& clip) {
+            const bool   clips = clip.w > 0 && clip.h > 0;
+            const double x1    = clips ? std::max(box.x, clip.x) : box.x;
+            const double y1    = clips ? std::max(box.y, clip.y) : box.y;
+            const double x2    = clips ? std::min(box.x + box.w, clip.x + clip.w) : box.x + box.w;
+            const double y2    = clips ? std::min(box.y + box.h, clip.y + clip.h) : box.y + box.h;
+            if (!(x2 > x1) || !(y2 > y1)) // also NaN
+                return {};
+            return Rect{.x = x1, .y = y1, .w = x2 - x1, .h = y2 - y1};
+        }
+    } // namespace
+
+    Rect clippedBounds(const Rect& box, const Rect& clip, double scale) {
+        const Rect a = clippedArea(box, clip);
+        if (!(scale > 0) || !(a.w > 0))
+            return {};
+        const double x1 = std::floor(a.x / scale);
+        const double y1 = std::floor(a.y / scale);
+        const double x2 = std::ceil((a.x + a.w) / scale);
+        const double y2 = std::ceil((a.y + a.h) / scale);
+        return Rect{.x = x1, .y = y1, .w = x2 - x1, .h = y2 - y1};
+    }
+
+    std::array<Rect, 2> clippedOpaque(const Rect& box, const Rect& clip, double scale, double roundPx) {
+        std::array<Rect, 2> out{};
+        const double        r = std::max(0.0, roundPx);
+        if (!(scale > 0))
+            return out;
+        const std::array<Rect, 2> parts = {Rect{.x = box.x + r, .y = box.y, .w = box.w - (2 * r), .h = box.h}, Rect{.x = box.x, .y = box.y + r, .w = box.w, .h = box.h - (2 * r)}};
+        for (size_t i = 0; i < out.size(); ++i) {
+            if (!(parts[i].w > 0) || !(parts[i].h > 0))
+                continue;
+            const Rect   a  = clippedArea(parts[i], clip);
+            const double x1 = std::ceil(a.x / scale);
+            const double y1 = std::ceil(a.y / scale);
+            const double x2 = std::floor((a.x + a.w) / scale);
+            const double y2 = std::floor((a.y + a.h) / scale);
+            if (a.w > 0 && x2 > x1 && y2 > y1)
+                out[i] = Rect{.x = x1, .y = y1, .w = x2 - x1, .h = y2 - y1};
+        }
+        return out;
+    }
+
     int windowCornerPx(float rounding, float scale) {
         // Hyprland's float product, then the int conversion it does (toward zero); bounded so the conversion is defined.
         constexpr float MAX_PX = 1048576.F; // 2^20 device pixels, far past any output
