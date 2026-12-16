@@ -7,7 +7,7 @@
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
 var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange",
-    "tile_popover", "move_to", "group_front", "split", "unsplit"];
+    "tile_popover", "move_to", "group_front", "split", "unsplit", "capture_pointer"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -583,4 +583,10 @@ function blurAnswer(reply) {
     if (text === "ok")
         return "ok";
     return /^error\b/i.test(text) ? "rejected" : "unknown";
+}
+
+// hl.plugin.grassfield.capture_pointer(on) (core/CapturePointer.hpp, capture-suite.md C2b): the camera pointer of the capture
+// toolbar's window pick, on or off. Without the plugin nothing happens: the toolbar's crosshair stays.
+function capturePointerCall(on) {
+    return guardedPluginCall("capture_pointer", [on === true ? "true" : "false"]);
 }

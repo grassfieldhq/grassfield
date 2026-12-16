@@ -2,6 +2,7 @@
 
 #include "AppmenuServer.hpp"
 #include "ClientChrome.hpp"
+#include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
@@ -745,6 +746,14 @@ namespace gf::ipc {
             return 0;
         }
 
+        // hl.plugin.grassfield.capture_pointer(on) (core/CapturePointer.hpp): the camera pointer while `on` is true and a capture
+        // toolbar is mapped. Untrusted: only Lua's truth of the first argument is read (nil and false are off).
+        int luaCapturePointer(lua_State* L) {
+            const bool on = lua_toboolean(L, 1) != 0;
+            guarded("hl.plugin.grassfield.capture_pointer", [&] { capturePointer::arm(on); });
+            return 0;
+        }
+
         // hl.plugin.grassfield.monitors_reapply(name) (feature monitor-reapply; audit 2026-11-30, 2.1-2.3): the monitor's rule
         // applied again in full and its output really turned on again, on the event loop (MonitorReapply.hpp). `name` nil or
         // "": every monitor; a string: exactly that monitor (an unknown name does nothing). Returns a boolean: true when a
@@ -1007,6 +1016,7 @@ namespace gf::ipc {
         s.luaSettleRegistered       = addLua(gfc::kLuaSettle, luaSettle); // without it placement.lua's fit animates, as before
         // Without it the shell recovers a black output with Hyprland's own commands (dpms off and on, a reload).
         s.luaMonitorsReapplyRegistered = monitorReapply::ready() && addLua(gfc::kLuaMonitorsReapply, luaMonitorsReapply);
+        s.luaCapturePointerRegistered  = capturePointer::ready() && addLua(gfc::kLuaCapturePointer, luaCapturePointer); // only with its listener
         bool ok                = s.luaHelloRegistered && s.luaMinimizeRegistered && s.luaRestoreRegistered && s.luaConfigRegistered;
 
         s.hyprctlCommand = HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{gfc::kHyprctlCommand}, hyprctlGrassfield));
@@ -1073,6 +1083,7 @@ namespace gf::ipc {
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);
         removeLua(s.luaSettleRegistered, gfc::kLuaSettle);
         removeLua(s.luaMonitorsReapplyRegistered, gfc::kLuaMonitorsReapply);
+        removeLua(s.luaCapturePointerRegistered, gfc::kLuaCapturePointer);
         if (s.hyprctlCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlCommand);
             s.hyprctlCommand.reset();

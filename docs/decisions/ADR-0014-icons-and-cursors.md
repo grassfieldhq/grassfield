@@ -152,3 +152,11 @@ The cursor set is held to the direction rule (familiar in habits, distinct in fo
 - Limits: tinted third-party icons are approximations; running GTK/Qt apps keep their cursor until restarted.
 
 R7-REQ-13 follow-up (2026-11-10, GPU runs on 0d5820b1 and 403eb084: A2 51 of 51): on a mid-tone glass Clear takes the smoked plate at a minimum plate/surface ratio (`clearPlateMinRatio`) from the bottom of the dark/light hysteresis band to `clearSmokeSurfaceMax`, a tile on a light glass is darkened (`glassToneLightMin`), both edges with a hysteresis band (`IconModes.heldSurface`); the live Dock reads the wallpaper under its resting shelf through `Backdrop.wallpaperUnder` with the alpha the shelf really draws (opaque under Reduce Transparency, frosted under Increase Contrast), not with auto-hide or full screen, where it follows the bare-output backdrop or the appearance (docs/specs/ui.md). `a2-limits.json` stays empty; nothing is drawn around an icon.
+
+## Amendment 2026-12-13: a camera shape for the capture toolbar
+The theme gains one shape of Grassfield's own, `grassfield-camera` (`branding/cursors/src/camera.svg.in`, hotspot at its
+centre): a stills camera, a rounded body with a viewfinder hump on top and a round lens on the hotspot (not the video camera
+of `branding/icons/symbolic/camera.svg`: the pick takes a picture), in the theme's fill, outline and rim, so the person's
+colours and size apply. No toolkit asks for it (it is not a CSS or X11 name): the compositor plugin shows it during the capture toolbar's window pick (docs/specs/capture-suite.md C2b,
+docs/specs/compositor.md FR63). A custom-colour theme built before this shape existed lacks it until its next build; the
+pointer is then Hyprland's default arrow.

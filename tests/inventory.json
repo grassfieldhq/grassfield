@@ -702,6 +702,7 @@
  {"path": "tests/shell/watch_applications_pdeathsig.sh", "layer": "logic"},
  {"path": "tests/shell/watched_dir_race.sh", "layer": "headless"},
  {"path": "compositor/tests/AppmenuTest.cpp", "layer": "logic"},
+ {"path": "compositor/tests/CapturePointerTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/CursorRefreshTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/DeferredFocusTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/DesktopFocusTest.cpp", "layer": "logic"},

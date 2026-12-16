@@ -77,6 +77,8 @@ namespace gf::gfc {
     // "" = every monitor; an unknown name changes nothing. Returns true when it scheduled a reapply; a `monitor-reapplied`
     // event per monitor (monitorReappliedJson) follows (core/MonitorReapply.hpp, docs/specs/compositor.md "Monitor reapply").
     inline constexpr std::string_view kLuaMonitorsReapply = "monitors_reapply";
+    // hl.plugin.grassfield.capture_pointer(on): the camera pointer of the capture toolbar's window pick (core/CapturePointer.hpp)
+    inline constexpr std::string_view kLuaCapturePointer = "capture_pointer";
     // `hyprctl grassfield-tiling`: the tiling state (the `tiling` event is only a change notice, ADR-0036).
     inline constexpr std::string_view kHyprctlTilingCommand = "grassfield-tiling";
 
