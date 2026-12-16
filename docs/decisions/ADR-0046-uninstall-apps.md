@@ -88,6 +88,9 @@ its sheet.
 icons no longer rock and the red badge is retired: a removable app stands on a plate of Highland Mist with its Remove button
 (`docs/specs/apps.md` A12); Return on the selected removable app is its button. The hand-over to the Store and its alert are
 unchanged.
+*Amendment (pull request #100: an app's actions reachable from its icon in Apps; `docs/specs/apps.md` A13):* the right click,
+the Menu key or Shift+F10 opens the app's menu in the Apps panel (Open, Keep in Dock, Show in Files, Remove Apps…). Its Remove Apps… starts the delete mode; a long press and Alt still do. The
+hand-over to the Store and its alert are unchanged.
 **D7. Settings → Storage → Applications**: no Storage pane exists, so none is added.
 **D8. Dev-only seams** (ADR-0019): `GRASSFIELD_STORE_CMD` (the Store the launcher runs in a dev session, default
 `.dev/build/grassfield-store`) and `GRASSFIELD_FILES_REMOVABLE_JSON` (Files takes the Store's answer from this text instead of

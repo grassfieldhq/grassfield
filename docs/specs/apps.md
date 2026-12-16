@@ -41,7 +41,7 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
 11. A11 Discoverability (the habits kept, cahier § 1: a Dock tile, a dedicated key and a pinch gesture open Apps). (a) The Dock has a fixed first "Apps" tile (docs/specs/dock.md item 19). (b) Keyboard: F4 (owner decision Q-36 of 2026-12-10) and the XF86LaunchA key (the dedicated Apps media key) toggle Apps: `bind("F4", "Apps", …)` and `bind("XF86LaunchA", "Apps", …)` in `config/hypr/grassfield/bindings.lua` (shown in Settings > Keyboard from that file). F4 is taken from the applications that used it (htop, mc). (c) Trackpad: a four-finger pinch in (thumb and three fingers closing) opens Apps following the fingers (bindings.lua `tracked.gesture("apps-open", pinch_in)`: the panel's fade and rise follow the pinch, shell/platform/shortcuts GestureFollower; at the end it completes from where the fingers left it, or goes back), and the pinch out closes it the same way (`tracked.gesture("apps-close", pinch_out)`). With Reduce Motion the pinch opens or closes at its end. A Hyprland without the event dispatcher keeps the discrete gesture (`call apps open` / `close`). A hot corner set to Apps (Settings > Desktop & Dock > Screen Corners) also opens it. (b) and (c) are Hyprland configuration (not shell code); nested sessions have no touchpad, so the gesture is verified on real hardware only (L2).
 
 12. A12 Delete mode (ADR-0046 D6), static (UI audit of 2026-12-09, 5.7: the rocking icons and the red × badge were a copy of
-   another system's; owner decision Q-35, R-0.4, R-7.1): a press held on an icon (`launcher.holdDelay`), the right button or Alt
+   another system's; owner decision Q-35, R-0.4, R-7.1): a press held on an icon (`launcher.holdDelay`), the app menu's Remove Apps… (A13) or Alt
    starts it; Alt again, Esc, a Remove button or closing the panel ends it. Nothing moves: an app the Store may remove
    (`grassfield-store --removable`, fail closed) stands on **a plate of Highland Mist** (the panel class over the panel's
    overlay Mist, no shadow, the card corner `launcher.removePlateRadius` = `radius.group`, `spacing.xs` inside the cell round
@@ -53,6 +53,15 @@ a recents row, the header more-menu and the grid/list switch of the reference (n
    does nothing. Reduce Motion has nothing to change (there is no motion), Increase Contrast raises the plates as every Mist,
    Reduce Transparency makes them opaque. Tests: `tests/unit/tst_shellforms.qml` (`test_theDeleteModeIsStatic`, read as
    source), `tests/unit/tst_uninstall.qml` (no rocking left), nested `tests/shell/uninstall_nested.sh`.
+13. A13 App menu (pull request #100: an app's actions reachable from its icon; ADR-0046 D6 amended): a secondary click on an
+   app's icon opens its menu at the pointer, and the Menu key or Shift+F10 (the context menu keys of every surface, audit 10.6)
+   opens the selected app's menu under its icon with the keyboard focus in it (`Model.opensMenuByKey`: not in the chips or
+   the delete mode, nothing without a selected app), drawn in the Apps window itself (`PopupMenu`, kept inside the display by `MenuPlace`): Open (launches it and closes
+   Apps), Keep in Dock (checked while the app is kept in the Dock; choosing it again takes it out, `DockModel.pin` /
+   `unpinKey`, the Dock menu's rule), Show in Files (the folder of the entry's program, `Apps.revealExecutable`; disabled
+   without one; closes Apps) and Remove Apps…, which starts the delete mode (A12). Esc or a click outside closes the menu and
+   nothing else. In the delete mode the secondary click does nothing. Rows: the pure `Model.menuRows`
+   (`tests/unit/tst_appspanel.qml`).
 
 **Components (UI audit of 2026-12-12, K11).** The selected app (keyboard or query) wears the one selection ring round the icon's box, concentric with it; the hover plate is the pointer's alone and shows under the selected app too.
 
