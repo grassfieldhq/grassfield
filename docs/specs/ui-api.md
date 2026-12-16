@@ -380,6 +380,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+- 2026-12-15 `MenuItem`: a disabled row reports pointer moves through `hovered` and never `clicked`; `PopupMenu.hoverRow`
+  treats a disabled row like the gap between rows, and `PopupMenu` keeps a press on itself (disabled rows, separators,
+  headers, padding) so it never reaches the host's click-outside area (PR #99). Existing users unchanged (the volume
+  menu's rows are never disabled). Test: `tests/unit/tst_popupmenu.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

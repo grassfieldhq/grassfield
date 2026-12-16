@@ -43,7 +43,7 @@ TestCase {
     }
 
     // A quick click on a bar title (press and release on the title) leaves its menu open: the release runs no row, even when
-    // the sprouting menu's first row lies under the title (owner report 2026-12-13: About Grassfield opened). Only a release
+    // the sprouting menu's first row lies under the title (reported 2026-12-13 in PR #96: About Grassfield opened). Only a release
     // below the bar runs one; Popups.releasePointer asks this with the bar's height.
     function test_aReleaseOnTheBarRunsNoRow() {
         const h = Tokens.menubarHeight;
