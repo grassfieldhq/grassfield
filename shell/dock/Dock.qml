@@ -1506,7 +1506,7 @@ Scope {
             function openMenu(index: int): void {
                 root.keyboardMode = false;
                 const item = root.items[index];
-                if (!item || (item.kind !== "app" && item.kind !== "files" && item.kind !== "trash" && item.kind !== "folder"))
+                if (!item || (item.kind !== "app" && item.kind !== "files" && item.kind !== "trash" && item.kind !== "folder" && item.kind !== "separator"))
                     return;
                 const t = tileRepeater.itemAt(index);
                 // Centre of the tile along the Dock in screen coordinates; the menu opens above a bottom Dock and beside a side one.
@@ -1517,6 +1517,11 @@ Scope {
                     // The folder menu: Sort by, View content as, Remove from Dock, Open in Files.
                     const o = Stacks.optionsFor(Settings.dockStackOptions, item.path);
                     Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "folder", key: item.key, path: item.path, name: item.name, sort: o.sort, view: o.view, windows: [], running: false, source: win.tileSource(index)});
+                    return;
+                }
+                if (item.kind === "separator") {
+                    // The Dock's own menu (item 30): hiding, Position on Screen, Dock Settings…, for this display's Dock.
+                    Popups.open("dock", win.screen.name, at.x, at.y, at.align, {kind: "dock", screen: win.screenName, windows: [], running: false, source: win.tileSource(index)});
                     return;
                 }
                 if (item.kind === "trash") {
@@ -2186,6 +2191,13 @@ Scope {
                                                 if (active)
                                                     root.liveSize = Geometry.resizeSize(startSize, win.edge, translation.x, translation.y, Tokens.dockSizeMin, Tokens.dockSizeMax);
                                             }
+                                        }
+
+                                        // A secondary click on the separator opens the Dock's own menu (item 30), on the press like a tile's.
+                                        TapHandler {
+                                            acceptedButtons: Qt.RightButton
+                                            onPressedChanged: if (pressed)
+                                                Popups.withPointer(true, () => win.openMenu(tile.index))
                                         }
                                     }
                                 }

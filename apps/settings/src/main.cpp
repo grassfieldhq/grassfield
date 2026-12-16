@@ -44,7 +44,8 @@ int main(int argc, char *argv[])
 
     // --section=<id> opens that section first (screenshots, tests); unknown ids fall back to Appearance.
     // --about opens the About This Computer window (AboutWindow.qml, ADR-0040 ID-19; the shell's Grassfield menu).
-    // --display=<output name> (with --section=wallpaper): that pane opens on that display ("wallpaper@<output>" to the instance).
+    // --display=<output name> (with --section=wallpaper or --section=desktop): that pane opens on that display
+    // ("wallpaper@<output>" to the instance; Desktop & Dock only when the display has Dock settings of its own).
     QString startSection;
     QString startDisplay;
     bool about = false;

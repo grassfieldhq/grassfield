@@ -39,6 +39,21 @@ SettingsPage {
         dockScope.useAllDisplays();
     }
 
+    // The display another surface asks for (the Dock's own menu, Dock Settings…: `--section=desktop --display=<output name>`,
+    // or the display's key; docs/specs/dock.md item 30): the Dock settings open on that display when it has settings of its
+    // own, else on All Displays, which is what that Dock follows. "" asks for nothing.
+    property string requestedDisplay: ""
+
+    function applyRequest(): void {
+        if (root.requestedDisplay === "")
+            return;
+        const d = dockScope.displays.find(x => x.name === root.requestedDisplay || x.key === root.requestedDisplay);
+        dockScope.displayId = d && DisplayScope.hasOverride(dockScope.schema, dockScope.outputs, d) ? d.key : "all";
+    }
+
+    onRequestedDisplayChanged: root.applyRequest()
+    Component.onCompleted: root.applyRequest()
+
     title: qsTr("Desktop & Dock")
 
     // The Dock's form (cahier des charges R-4.2.6; docs/design-system.md section 12.4): the Horizon line (the default), the Mist

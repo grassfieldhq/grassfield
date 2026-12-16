@@ -386,6 +386,8 @@ Window {
 
     // The output Wallpaper is asked to show; set again, to the same name too, at each request.
     property string wallpaperDisplay: root.displayOf(root.startSection)
+    // The same for Desktop & Dock (the Dock's own menu, Dock Settings… for that Dock's display).
+    property string desktopDisplay: root.paneOf(root.startSection) === "desktop" ? root.displayOf(root.startSection) : ""
 
     // A sheet is over the window. Its answer goes to the page under it, so the pane does not change meanwhile (the global
     // menu's View items and a request from another process still reach select: the Wi-Fi password typed, or a display trial
@@ -404,6 +406,8 @@ Window {
         const shown = root.pointerPane(root.paneOf(id));
         root.wallpaperDisplay = "";
         root.wallpaperDisplay = root.paneOf(id) === "wallpaper" ? root.displayOf(id) : "";
+        root.desktopDisplay = "";
+        root.desktopDisplay = root.paneOf(id) === "desktop" ? root.displayOf(id) : "";
         root.navState = NavHistory.visit(root.navState, shown);
         root.selectedId = shown;
     }
@@ -1190,6 +1194,7 @@ Window {
         DesktopPage {
             store: cfg
             backend: root.backend
+            requestedDisplay: root.desktopDisplay
             onScreenCornersRequested: screenCornersSheet.open()
         }
     }

@@ -69,7 +69,7 @@ TestCase {
             const block = dock.slice(at, dock.indexOf("}", at));
             verify(block.indexOf("Easing.BezierSpline") > 0 && block.indexOf("Easing.OutQuad") < 0, id + " on a role's curve");
         }
-        compare(dock.split("Popups.withPointer(true, ").length - 1, 3, "a click, a hold and a secondary click open as the pointer's");
+        compare(dock.split("Popups.withPointer(true, ").length - 1, 4, "a click, a hold, a secondary click and a secondary click on the separator (dock.md item 30) open as the pointer's");
         verify(source("ui/tokens/tokens.json").indexOf('"rimOpacity": {"value": 0.34, "source": "Dock fidelity pass') < 0, "dock.rimOpacity goes");
     }
 
