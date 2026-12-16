@@ -241,6 +241,28 @@ r, _ = capture(["window", "--geometry", "100,50 800x600", "--pointer"])
 grim = calls("grim")
 check(r.returncode == 0 and calls("slurp") == [] and grim and grim[0]["argv"][:3] == ["-g", "100,50 800x600", "-c"],
       "Capture Selected Window with the window clicked: its box, no crosshair [%r]" % (grim[0]["argv"] if grim else None))
+# --window: the window clicked is captured itself (grim -T, its stableId), so one stacked under another or a box that took the
+# titlebar strip by mistake still gives that window alone; gone meanwhile, its box.
+STACKED = json.dumps([dict(client(1, [100, 50], [800, 600]), address="0x5a1", stableId="18000020"),
+                      dict(client(1, [100, 50], [800, 600]), address="0x5a2", stableId="18000034")])
+r, _ = capture(["window", "--geometry", "100,50 800x600", "--window", "5a1", "--pointer"], FAKE_CLIENTS=STACKED)
+grim = calls("grim")
+check(r.returncode == 0 and calls("slurp") == [] and grim and grim[0]["argv"][:3] == ["-T", "18000020", "-c"],
+      "Capture Selected Window with --window: that window itself, even under another of the same box [%r]"
+      % (grim[0]["argv"] if grim else None))
+r, _ = capture(["window", "--geometry", "100,50 800x600", "--window", "0x5a2"], FAKE_CLIENTS=STACKED)
+grim = calls("grim")
+check(r.returncode == 0 and grim and grim[0]["argv"][:2] == ["-T", "18000034"],
+      "--window with 0x: the same window [%r]" % (grim[0]["argv"] if grim else None))
+r, _ = capture(["window", "--geometry", "100,50 800x600", "--window", "5a9"], FAKE_CLIENTS=STACKED)
+grim = calls("grim")
+check(r.returncode == 0 and grim and grim[0]["argv"][:2] == ["-g", "100,50 800x600"],
+      "--window of a window gone meanwhile: its box [%r]" % (grim[0]["argv"] if grim else None))
+for bad in (["window", "--window", "5a1"], ["selection", "--geometry", "100,50 800x600", "--window", "5a1"],
+            ["window", "--geometry", "100,50 800x600", "--window", "5A1"], ["window", "--geometry", "100,50 800x600", "--window", "x"],
+            ["record", "selection", "--geometry", "100,50 800x600", "--window", "5a1"]):
+    r, _ = capture(bad)
+    check(r.returncode == 2 and calls() == [], "--window refused, nothing run: %r" % bad)
 for off, why in (("2500,40 300x200", "across two displays"), ("4400,0 200x100", "past the right edge"),
                  ("-10,0 100x100", "left of every display"), ("0,2800 100x100", "below DP-1")):
     r, _ = capture(["selection", "--geometry", off])

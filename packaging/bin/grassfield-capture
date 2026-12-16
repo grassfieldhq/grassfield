@@ -13,9 +13,10 @@
 #
 # The capture toolbar (Shift-Cmd-5, shell/capture) runs the same modes with its options, and a window mode:
 #   grassfield-capture screen|window|selection [--save screenshots|desktop|documents|clipboard|preview] [--timer 0|3|5|10]
-#                      [--pointer] [--output NAME (screen)] [--geometry "X,Y WxH" (window, selection)]
+#                      [--pointer] [--output NAME (screen)] [--geometry "X,Y WxH" (window, selection)] [--window ADDRESS (window)]
 # The toolbar chooses on its own surface: the frame of Capture Selected Portion and the window clicked in Capture
-# Selected Window come as --geometry (whole numbers, a positive size, wholly on one enabled display, or the usage, exit 2), the
+# Selected Window come as --geometry (whole numbers, a positive size, wholly on one enabled display, or the usage, exit 2), with
+# --window (the window clicked, its Hyprland address: grim -T captures that window alone, its box when it is gone), the
 # display clicked in Capture Entire Screen as --output (that display only; without it every display). Without --geometry the
 # helper's crosshair chooses (the keys, and the toolbar's fallback): `window` is the crosshair restricted to the windows (slurp
 # -r), a click picks the window drawn on top there. --save: the Screenshots folder in the Pictures folder (xdg-user-dir
@@ -166,6 +167,10 @@ LANGUAGE_CODES = dict(pair.split(":") for pair in (
     "ne:nep nl:nld nn:nor no:nor pa:pan pl:pol ps:pus pt:por ro:ron ru:rus si:sin sk:slk sl:slv sq:sqi sr:srp sv:swe sw:swa "
     "ta:tam te:tel tg:tgk th:tha tl:tgl tr:tur uk:ukr ur:urd uz:uzb vi:vie yi:yid").split())
 GEOMETRY_ARG = re.compile(r"(-?[0-9]{1,6}),(-?[0-9]{1,6}) ([0-9]{1,6})x([0-9]{1,6})")
+# The toolbar's --window: the clicked window's Hyprland address, hex with or without 0x (as hyprctl and Quickshell write it).
+WINDOW_ARG = re.compile(r"(?:0x)?([0-9a-f]{1,16})")
+# A window's ext-foreign-toplevel identifier as `hyprctl -j clients` lists it (stableId, hex): grim -T captures that window.
+STABLE_ID = re.compile(r"[0-9a-f]{1,16}")
 # While recording, the shell's lock marker is read this often (seconds): the session locking ends the recording.
 LOCK_POLL_SECONDS = 0.5
 # The shooting handshake (ADR-0066 D-1): before every grim call and recorder start the state says "shooting" with a random seq,
@@ -378,6 +383,17 @@ def hyprctl(what):
         return json.loads(r.stdout)
     except ValueError:
         return None
+
+
+def toplevel_id(address):
+    # The foreign-toplevel identifier (grim -T) of the mapped window at that address (hex, no 0x), or None.
+    for c in hyprctl("clients") or []:
+        if not isinstance(c, dict) or not isinstance(c.get("address"), str) or not c.get("mapped"):
+            continue
+        if WINDOW_ARG.fullmatch(c["address"]) and WINDOW_ARG.fullmatch(c["address"])[1] == address:
+            ident = c.get("stableId")
+            return ident if isinstance(ident, str) and STABLE_ID.fullmatch(ident) else None
+    return None
 
 
 def logical(m):
@@ -1122,7 +1138,11 @@ def shot(opts):
             sys.stderr.write("grassfield-capture: --geometry is not on one display\n")
             return 2
         ready = close_previous()
-        shots = [["grim", "-g", geometry_text(sel)] + pointer]
+        # The window clicked is captured itself (grim -T, its foreign-toplevel identifier), not the screen over its box: a
+        # window under another one, or a box that took the plugin's titlebar strip by mistake, still gives that window alone.
+        # Gone meanwhile, or no identifier: its box.
+        ident = toplevel_id(opts["window"]) if opts["window"] else None
+        shots = [(["grim", "-T", ident] if ident else ["grim", "-g", geometry_text(sel)]) + pointer]
         scales = [place_of(sel, monitors, "")[1]]
         area, output = sel, ""
     else:
@@ -1930,14 +1950,14 @@ def parse(args):
     if not args or args[0] not in (RECORD_MODES if action == "record" else MODES):
         return None
     out = {"action": action, "mode": args[0], "save": None, "timer": 0, "pointer": False, "mic": False, "output": "",
-           "geometry": None, "previous": False, "freeze": False}
+           "geometry": None, "window": None, "previous": False, "freeze": False}
     seen, i = set(), 1
     while i < len(args):
         option = args[i]
         if option in seen:
             return None
         seen.add(option)
-        if option in ("--save", "--timer", "--output", "--geometry") and i + 1 < len(args):
+        if option in ("--save", "--timer", "--output", "--geometry", "--window") and i + 1 < len(args):
             value = args[i + 1]
             if option == "--save" and value in SAVE_TO:
                 out["save"] = value
@@ -1951,6 +1971,8 @@ def parse(args):
                 out["geometry"] = {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])}
                 if out["geometry"]["w"] <= 0 or out["geometry"]["h"] <= 0:
                     return None
+            elif option == "--window" and action == "shot" and out["mode"] == "window" and WINDOW_ARG.fullmatch(value):
+                out["window"] = WINDOW_ARG.fullmatch(value)[1]
             else:
                 return None
             i += 2
@@ -1962,6 +1984,8 @@ def parse(args):
             return None
     if out["previous"] and out["geometry"] is not None:
         return None  # the remembered frame is the geometry
+    if out["window"] is not None and out["geometry"] is None:
+        return None  # the window comes with its box (the countdown and the notice show there)
     if out["freeze"] and (out["previous"] or out["geometry"] is not None or out["timer"]):
         return None  # the frozen screen is the picture: no remembered frame, no frame given, no countdown
     return out

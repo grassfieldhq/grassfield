@@ -120,6 +120,9 @@ function timerSeconds(timer) {
 // "X,Y WxH" in the compositor's logical coordinates, as grim -g and the helper's --geometry take it.
 var GEOMETRY = /^-?[0-9]{1,6},-?[0-9]{1,6} [0-9]{1,6}x[0-9]{1,6}$/;
 
+// A window's Hyprland address, as the helper's --window takes it: lower-case hex, with or without 0x.
+var WINDOW = /^(0x)?[0-9a-f]{1,16}$/;
+
 // The modes that draw the frame on the toolbar's display (Selected Portion, and the area Capture Text reads).
 function isFrame(mode) {
     return mode === "selection" || mode === "recordSelection" || mode === "text";
@@ -128,8 +131,9 @@ function isFrame(mode) {
 // The helper's arguments (packaging/bin/grassfield-capture) for a mode, the options ({location, timer, microphone,
 // showPointer}, as the settings store them), a display (`output`: the one clicked in an Entire Screen mode, the toolbar's for
 // Record Entire Screen; "" for every display) and the area chosen on the toolbar's surface (`geometry`, GEOMETRY: the frame of a
-// Selected Portion mode, the window clicked; "" lets the helper's crosshair choose).
-function helperArgs(mode, options, output, geometry) {
+// Selected Portion mode, the window clicked; "" lets the helper's crosshair choose), and in Capture Selected Window the window
+// clicked (`window`, WINDOW: its Hyprland address, which the helper captures by itself, not the screen over its box).
+function helperArgs(mode, options, output, geometry, window) {
     const o = options || {};
     // Capture Text (grassfield-capture text [--geometry]): the text goes to the clipboard, so no Save to, timer or pointer.
     if (mode === "text")
@@ -149,6 +153,9 @@ function helperArgs(mode, options, output, geometry) {
     if ((mode === "selection" || mode === "window" || mode === "recordSelection") && typeof geometry === "string"
             && GEOMETRY.test(geometry))
         args.push("--geometry", geometry);
+    if (mode === "window" && typeof geometry === "string" && GEOMETRY.test(geometry) && typeof window === "string"
+            && WINDOW.test(window))
+        args.push("--window", window);
     return args;
 }
 

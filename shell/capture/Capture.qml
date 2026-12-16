@@ -151,11 +151,12 @@ Scope {
     // Capture or Record (the button, Return, a click on a display or a window): the toolbar goes first, then the helper runs,
     // so that neither the bar, its frame nor its keyboard is in the picture and the window it captures is key again. `output`:
     // the display to capture or record ("" for every display, the toolbar's for Record Entire Screen); `geometry`: the frame or
-    // the window clicked, "X,Y WxH" in the compositor's coordinates ("" lets the helper's crosshair choose: the fallback).
-    function trigger(output: string, geometry: string): void {
+    // the window clicked, "X,Y WxH" in the compositor's coordinates ("" lets the helper's crosshair choose: the fallback). `window`:
+    // the window clicked in Capture Selected Window, its Hyprland address ("" for none), which the helper captures by itself.
+    function trigger(output: string, geometry: string, window: string): void {
         if (!open || (Model.isRecord(mode) && !canRecord))
             return;
-        pending = Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry);
+        pending = Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry, window);
         hide();
         launch.restart();
     }

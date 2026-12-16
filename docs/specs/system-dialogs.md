@@ -1734,7 +1734,7 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     Capture, Record and Return act on its geometry.
   - Capture Selected Window: the window under the pointer is tinted with the accent (`capture.windowHighlightOpacity`, its
     corner the window's own superellipse, `capture.windowHighlightRadius` at `capture.windowHighlightPower`): the window drawn on top there among the shown Desktop's windows of
-    the platform's window list (`Compositor.windowsOn`), the most recently activated one, a full-screen window hiding those
+    the platform's window list (`Compositor.windowsOn`), the most recently focused one in Hyprland's focus order (`focusHistoryID`, re-read when the toolbar opens; Hyprland raises the window it focuses, and its order covers XWayland windows, which have no foreign-toplevel handle for the shell's own recency), a full-screen window hiding those
     activated before it, clipped to the display. A click captures that window; a click where no window is does nothing; Esc
     closes. Every display's surface takes the pointer in this mode (input only; the bar stays on the toolbar's display, the keyboard
     follows the pointer's display: a layer with Exclusive keyboard keeps the pointer on its own display in the compositor). Grassfield's cursor theme has no camera pointer, so the arrow shows. Return and Capture take the window under the
@@ -1888,10 +1888,11 @@ The capture toolbar and recording (ADR-0045 OC-1) differ from macOS 27 here:
 - The frame of the Selected Portion modes is drawn on the toolbar's display only (to frame another display, open the toolbar
   there); the readout shows only while dragging; the handles, the veil, the readout and the highlight are estimates of macOS
   27's (`capture.*`), not measurements.
-- Capture Selected Window captures the window's box as it is on screen (whatever covers it, without its shadow and without
-  Grassfield's title bar where the plugin draws one): macOS captures the window alone with its shadow. "On top" is the most
-  recently activated window, not Hyprland's stacking order (the shell's window list has no stacking): a window raised without
-  being activated, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
+- Capture Selected Window captures the window clicked by itself (`grim -T` with its foreign-toplevel identifier, Hyprland's
+  `stableId`, the toolbar passing its address as `--window`): whatever covers it is left out, and so are its shadow and
+  Grassfield's title bar where the plugin draws one. A window gone meanwhile falls back to its box as it is on screen. "On top" is the most
+  recently focused window in Hyprland's focus order, not its stacking order (the shell's window list has no stacking): a
+  window raised without being focused, or a pinned one, may lose to another. A window's geometry is the window data the shell last read (read again
   when the toolbar opens and when the mode is chosen): a window that moved meanwhile is tinted where it was. There is no camera
   pointer (none in Grassfield's cursor theme): the arrow shows.
 - In the Entire Screen modes nothing marks the display under the pointer before the click.
