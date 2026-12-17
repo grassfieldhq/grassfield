@@ -403,12 +403,11 @@ TestCase {
 
     function test_insertCommandIsAnArgumentVector() {
         const script = "/usr/share/grassfield/shell/services/emoji-insert.sh";
-        const path = "/usr/share/omarchy/bin/omarchy-menu-emoji-insert";
-        compare(Logic.insertCommand("\u{1F44B}", path, script), ["sh", script, "\u{1F44B}", path]);
-        compare(Logic.insertCommand("$(reboot)", path, script), ["sh", script, "$(reboot)", path], "an argument, never a command line");
-        compare(Logic.insertCommand("a\nb", path, script), [], "a refused glyph runs nothing");
-        compare(Logic.insertCommand("-n", path, script), [], "nothing that reads as an option");
-        compare(Logic.insertCommand("", path, script), []);
+        compare(Logic.insertCommand("\u{1F44B}", script), ["sh", script, "\u{1F44B}"]);
+        compare(Logic.insertCommand("$(reboot)", script), ["sh", script, "$(reboot)"], "an argument, never a command line");
+        compare(Logic.insertCommand("a\nb", script), [], "a refused glyph runs nothing");
+        compare(Logic.insertCommand("-n", script), [], "nothing that reads as an option");
+        compare(Logic.insertCommand("", script), []);
     }
 
     function test_omarchyPath() {

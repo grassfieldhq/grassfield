@@ -500,15 +500,15 @@ function insertStep(s) {
     return s.expired !== false ? "the window did not come back" : "wait";
 }
 
-// The insertion as an argument vector: `script` (shell/services/emoji-insert.sh) runs Omarchy's omarchy-menu-emoji-insert (found
-// in PATH, else at `insert`, $OMARCHY_PATH/bin's), which copies the glyph with `wl-copy --sensitive` (the clipboard history does
-// not record it, docs/specs/clipboard.md PV-1) and sends Shift+Insert; without it wtype when it is installed; without either it
-// says "missing" (the service writes the journal line). The glyph is an argument, never part of a command line. [] for a glyph
-// isGlyph refuses or a glyph that would read as an option.
-function insertCommand(emoji, insert, script) {
+// The insertion as an argument vector: `script` (shell/services/emoji-insert.sh) copies the glyph with `wl-copy --sensitive`
+// (the clipboard history does not record it, docs/specs/clipboard.md PV-1), which the service pastes with Ctrl+V (Ctrl+Shift+V
+// in a terminal, ClipboardLogic.pasteRequest); without wl-copy, or when it fails, wtype types the glyph when it is installed;
+// without either it says "missing" (the service writes the journal line). The glyph is an argument, never part of a command
+// line. [] for a glyph isGlyph refuses or a glyph that would read as an option.
+function insertCommand(emoji, script) {
     if (!isGlyph(emoji) || emoji.startsWith("-"))
         return [];
-    return ["sh", String(script), emoji, String(insert || "")];
+    return ["sh", String(script), emoji];
 }
 
 // Omarchy's folder: OMARCHY_PATH when it is an absolute path, else /usr/share/omarchy (its default, config/hypr/grassfield/

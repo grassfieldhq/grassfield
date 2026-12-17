@@ -7,14 +7,17 @@ import qs.lib
 import qs.platform
 import qs.platform.shortcuts
 import "EmojiLogic.js" as Logic
+import "ClipboardLogic.js" as ClipboardLogic
 
 // Emoji & Characters (owner decision Q-25; ADR-0045 OC-3; docs/specs/clipboard.md "Emoji & Characters", ES-1 to ES-9):
 // Ctrl+Super+Space (bindings.lua, IPC `emoji toggle`) and the input menu's Emoji & Characters… open Grassfield's character
 // popover of the Overlay (popup kind "emoji", shell/overlay/EmojiPanel.qml) at the pointer, on the output under it. This service holds what the panel shows (Omarchy's own
 // list, read at run time and never copied; Recently Used, kept private on the disk) and does what a choice asks: the panel
 // closes, FocusReturn gives the keyboard back to the window that was active when it opened, and once that window is active
-// again Omarchy's omarchy-menu-emoji-insert copies the glyph (sensitive: the clipboard history does not record it) and sends
-// Shift+Insert; wtype types it when Omarchy's command is missing; without either one journal line says so (ADR-0045 OC-0.3).
+// again emoji-insert.sh copies the glyph (sensitive: the clipboard history does not record it) and the shell pastes it the way
+// the clipboard history does, Ctrl+V (Ctrl+Shift+V in a terminal, ClipboardLogic.pasteRequest); wtype types it when wl-copy is
+// missing or fails; without either one journal line says so (ADR-0045 OC-0.3). Shift+Insert, which Omarchy's
+// omarchy-menu-emoji-insert sends, pastes the primary selection in foot and Chromium, or nothing when primary-paste is off.
 // The decisions are EmojiLogic.js's, unit-tested (tests/unit/tst_emoji.qml).
 Singleton {
     id: root
@@ -39,7 +42,6 @@ Singleton {
 
     readonly property string omarchyDir: Logic.omarchyPath(Quickshell.env("OMARCHY_PATH"))
     readonly property string dataPath: root.omarchyDir + "/shell/plugins/emojis/emojis.json"
-    readonly property string insertPath: root.omarchyDir + "/bin/omarchy-menu-emoji-insert"
     readonly property string recentsPath: Mode.stateDir + "/emoji-recents.json"
 
     // The window the panel opened over (lower-case hex, "" for none: the desktop or nothing) and whether Hyprland closed it since:
@@ -50,6 +52,8 @@ Singleton {
     property var pendingInsert: null
     property bool insertExpired: false
     property string lastInsert: ""
+    // The window the running insertion's paste goes to (lower-case hex, "" for none): emoji-insert.sh runs, then Ctrl+V.
+    property string insertTarget: ""
 
     // The sections' titles (the tabs of ADR-0045 OC-3, the CLDR groups in everyday words): shown over the grid and in the
     // category bar's tooltips, and searched.
@@ -276,9 +280,10 @@ Singleton {
             console.info("grassfield: emoji not inserted: the previous insertion is still running");
             return;
         }
-        const command = Logic.insertCommand(p.emoji, root.insertPath, Quickshell.shellPath("services/emoji-insert.sh"));
+        const command = Logic.insertCommand(p.emoji, Quickshell.shellPath("services/emoji-insert.sh"));
         if (command.length === 0)
             return;
+        root.insertTarget = p.target;
         inserter.command = command;
         inserter.running = true;
     }
@@ -301,15 +306,29 @@ Singleton {
         }
     }
 
-    // emoji-insert.sh: Omarchy's command, else wtype, else nothing (it prints which; the glyph is an argument, never script text).
+    // emoji-insert.sh: wl-copy, else wtype, else nothing (it prints which; the glyph is an argument, never script text). After
+    // wl-copy the glyph is on the clipboard and goes into the window as the clipboard history pastes: Ctrl+V, Ctrl+Shift+V in
+    // a terminal, by the window's address (ClipboardLogic.pasteRequest checks it is still the active window).
     Process {
         id: inserter
         stdout: StdioCollector {
             onStreamFinished: {
                 const how = text.trim();
+                const address = root.insertTarget;
+                root.insertTarget = "";
+                if (how === "copied") {
+                    if (Compositor.dispatchRequest(ClipboardLogic.pasteRequest(address))) {
+                        root.lastInsert = "pasted";
+                        console.info("grassfield: emoji inserted through the clipboard");
+                    } else {
+                        root.lastInsert = "not sent";
+                        console.info("grassfield: emoji not inserted: the paste was not sent");
+                    }
+                    return;
+                }
                 root.lastInsert = how !== "" ? how : "sent";
                 if (how === "missing")
-                    console.warn("grassfield: emoji not inserted: neither omarchy-menu-emoji-insert nor wtype is installed");
+                    console.warn("grassfield: emoji not inserted: neither wl-copy nor wtype is installed");
                 else
                     console.info("grassfield: emoji inserted through", how !== "" ? how : "an unknown command");
             }

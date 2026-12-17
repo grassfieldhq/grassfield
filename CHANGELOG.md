@@ -6,6 +6,7 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed: Emoji & Characters inserted nothing in foot terminals whose primary-paste is off and in Chromium: its script sent Shift+Insert, which pastes the primary selection. The chosen emoji now goes on the clipboard (sensitive, so the clipboard history does not record it) and is pasted with Ctrl+V, or Ctrl+Shift+V in a terminal, as the clipboard history pastes.
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

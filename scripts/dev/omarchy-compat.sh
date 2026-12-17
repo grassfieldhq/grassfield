@@ -113,8 +113,8 @@ fi
 
 # --- Omarchy capabilities used by the session (ADR-0045; docs/compat.md rows) -------------------------------------------
 # Every one degrades gracefully when missing, but a rename or a changed contract would silently switch a feature off: fail.
-for c in omarchy-menu-emoji-insert omarchy-brightness-display-ddc omarchy-theme-set omarchy-theme-current omarchy-theme-list omarchy-menu-share omarchy-weather-location; do
-  have "command $c exists (ADR-0045: Emoji & Symbols, DDC brightness, terminal themes, LocalSend, Weather)" test -x "$omarchy/bin/$c"
+for c in omarchy-brightness-display-ddc omarchy-theme-set omarchy-theme-current omarchy-theme-list omarchy-menu-share omarchy-weather-location; do
+  have "command $c exists (ADR-0045: DDC brightness, terminal themes, LocalSend, Weather)" test -x "$omarchy/bin/$c"
 done
 emojis=$omarchy/shell/plugins/emojis/emojis.json
 have "Emoji list $emojis is a JSON array of {e, k} whose group-first glyphs come in Unicode order (Emoji & Symbols' categories)" \
@@ -124,7 +124,6 @@ glyphs = [d.get("e") for d in data if isinstance(d, dict)]
 firsts = ["\U0001F600", "\U0001F44B", "\U0001F435", "\U0001F347", "\U0001F30D", "\U0001F383", "\U0001F453", "\U0001F3E7", "\U0001F3C1"]
 at = [glyphs.index(g) if g in glyphs else -1 for g in firsts]
 sys.exit(0 if isinstance(data, list) and all(isinstance(d.get("k"), str) for d in data) and at[0] == 0 and at == sorted(at) and -1 not in at else 1)' "$emojis"
-have "omarchy-menu-emoji-insert still copies with wl-copy --sensitive and pastes with Shift+Insert" bash -c 'grep -q "wl-copy.*--sensitive" "$1" && grep -q "shift -k Insert" "$1"' _ "$omarchy/bin/omarchy-menu-emoji-insert"
 have "omarchy-brightness-display-ddc still takes <monitor> [+N%|N%-|N%] (Brightness.qml, Settings > Displays)" has_grep '<monitor> \[+N%|N%-|N%\]' "$omarchy/bin/omarchy-brightness-display-ddc"
 for th in catppuccin-latte tokyo-night; do
   have "theme $th exists (a default of terminal.lightTheme/darkTheme)" test -d "$omarchy/themes/$th"
