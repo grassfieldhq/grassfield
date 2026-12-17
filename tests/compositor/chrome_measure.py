@@ -2,14 +2,13 @@
 """Measures the plugin titlebar of one window on a GF-REF capture (tests/compositor/chrome.sh). No third-party modules.
 
 Usage: chrome_measure.py <capture.ppm> <surface x> <surface y> <surface w> <bar height> <close x> <minimize x> <zoom x>
-       <bar middle> [fill=<rrggbb>] [radius=<px>] [bar=<rrggbb>] [inactive=<rrggbb>] [rule=<rrggbb>] [rim=<px>]
+       <bar middle> [fill=<rrggbb>] [radius=<px>] [bar=<rrggbb>] [inactive=<rrggbb>] [rim=<px>]
 Positions in output pixels (scale 1): the surface box from `hyprctl clients`, the titlebar geometry from
 tests/compositor/titlebar_geometry.sh (button centres right of the surface's left edge, bar middle above its top edge).
 The corners are found where the fill colour starts: the titlebar's colour by default; without the plugin (bar height 0)
 the window's own content colour (fill=). radius= is the window's rounding, for the junction check. bar= and inactive=:
-the palette of the appearance measured (ui/tokens/tokens.json "titlebar"; the dark values below by default). rule=: the
-colour of the hairline the plugin draws in the bar's last row (titlebar.rule* over the bar, ADR-0039 step 21); without it
-the bar is measured to the surface. rim=: the device pixels of the dark appearance's inner rim the plugin draws just inside
+the palette of the appearance measured (ui/tokens/tokens.json "titlebar"; the dark values below by default). The bar is
+measured down to the surface: the plugin draws no line under it. rim=: the device pixels of the dark appearance's inner rim the plugin draws just inside
 the frame (FR57): the bar's first rows and the window's side columns; the bar is measured inside it.
 Prints key=value lines:
   <light>_cx <light>_cy   centre of the light (close, minimize, zoom), coverage-weighted, output px (pixel edges)
@@ -24,14 +23,11 @@ Prints key=value lines:
   junction_left/_right    (with radius=) pixels of the content's top corner squares that the rounding cuts away (outside
                           the corner curve) and that differ from the content next to them: the curve between bar and
                           content; 0 when the bar and the content join square
-  rule_rows               (with rule=) rows of the rule's colour right above the surface, 40 px left of its right edge
-  rule_colour             the colour of the row right above the surface there (rrggbb)
-  bar_rows                rows of bar colour above them (right above the surface without rule=)
-  bar_bottom_gap          pixels of the bar's last row (30 px from either end) that are not its colour: the rule's with
-                          rule=, the bar's without
+  last_row_colour         the colour of the row right above the surface, 40 px left of its right edge (rrggbb)
+  bar_rows                rows of bar colour right above the surface there
+  bar_bottom_gap          pixels of the bar's last row (30 px from either end) that are not its colour
   rim_rows                rows lighter than the bar above its rows (the rim along the bar's top; up to rim + 2)
-  bar_left_gap            pixels of the bar's first column inside the rim (below the corner, above the rule) that are not
-                          bar colour
+  bar_left_gap            pixels of the bar's first column inside the rim (below the corner) that are not bar colour
   rim_left_rows           (with rim=) pixels of the frame's first column there that are lighter than the bar: the rim;
                           rim_left_expected, how many there are
   corner_diag             first pixel of bar colour on the diagonal from the bar's top-left corner (-1: none)
@@ -48,7 +44,6 @@ LIGHTS = {
     "zoom": (0x2D, 0xC4, 0x7A),
 }
 INACTIVE = (0x5A, 0x5A, 0x5E)  # ui/tokens/tokens.json titlebar.inactiveButtonDark (titlebarPalette(Dark).inactiveLight)
-RULE = None  # the hairline under the bar (option rule=; titlebar.rule* composited over the bar)
 RIM = 0  # device pixels of the dark appearance's inner rim along the frame (option rim=; the plugin's FR57), 0 without it
 ROUNDING_POWER = 2.6  # config/hypr/grassfield/looknfeel.lua decoration.rounding_power
 
@@ -177,18 +172,16 @@ def main():
         raise SystemExit(__doc__)
     img = Image(sys.argv[1])
     sx, sy, sw, bar_h, close_x, min_x, zoom_x, mid = (int(v) for v in sys.argv[2:10])
-    global BAR, INACTIVE, RULE, RIM  # the palette of the appearance measured (options bar=, inactive= and rule=, from the tokens)
+    global BAR, INACTIVE, RIM  # the palette of the appearance measured (options bar= and inactive=, from the tokens)
     fill, radius = None, 0
     for option in sys.argv[10:]:
         key, _, value = option.partition("=")
-        if key in ("fill", "bar", "inactive", "rule"):
+        if key in ("fill", "bar", "inactive"):
             colour = (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16))
             if key == "fill":
                 fill = colour
             elif key == "bar":
                 BAR = colour
-            elif key == "rule":
-                RULE = colour
             else:
                 INACTIVE = colour
         elif key == "radius":
@@ -205,32 +198,25 @@ def main():
 
     col = sx + sw - 40
     last = img.at(col, sy - 1)
-    out["rule_colour"] = "%02x%02x%02x" % last if last else "none"
-    # The hairline in the bar's last row (ADR-0039 step 21), then the bar's own colour above it.
-    rule_rows = 0
-    if RULE is not None:
-        while rule_rows < 8 and close_to(img.at(col, sy - 1 - rule_rows), RULE, 8):
-            rule_rows += 1
-        out["rule_rows"] = rule_rows
+    out["last_row_colour"] = "%02x%02x%02x" % last if last else "none"
     # The bar is flat, its token colour exactly; the window border right above it (black 0.58 in the dark appearance since
     # ADR-0024's note of 2026-11-03) came within 8 levels of the dark bar over a mauve wallpaper and was counted as a 32nd row.
     rows = 0
-    while rows < 200 and close_to(img.at(col, sy - 1 - rule_rows - rows), BAR, 2):
+    while rows < 200 and close_to(img.at(col, sy - 1 - rows), BAR, 2):
         rows += 1
     out["bar_rows"] = rows
     # The dark appearance's inner rim (rim=, the plugin's FR57): rows lighter than the bar above them, along the bar's top.
     rim_rows = 0
-    while rim_rows < RIM + 2 and lighter(img.at(col, sy - 1 - rule_rows - rows - rim_rows), BAR):
+    while rim_rows < RIM + 2 and lighter(img.at(col, sy - 1 - rows - rim_rows), BAR):
         rim_rows += 1
     out["rim_rows"] = rim_rows
 
     top = sy - bar_h
-    bottom = RULE if RULE is not None else BAR
-    out["bar_bottom_gap"] = sum(1 for x in range(sx + 30, sx + sw - 30) if not close_to(img.at(x, sy - 1), bottom, 8))
-    out["bar_left_gap"] = sum(1 for y in range(top + 30, sy - rule_rows) if not close_to(img.at(sx + RIM, y), BAR, 8))
+    out["bar_bottom_gap"] = sum(1 for x in range(sx + 30, sx + sw - 30) if not close_to(img.at(x, sy - 1), BAR, 8))
+    out["bar_left_gap"] = sum(1 for y in range(top + 30, sy) if not close_to(img.at(sx + RIM, y), BAR, 8))
     if RIM:
-        out["rim_left_rows"] = sum(1 for y in range(top + 30, sy - rule_rows) if lighter(img.at(sx, y), BAR))
-        out["rim_left_expected"] = max(0, sy - rule_rows - top - 30)
+        out["rim_left_rows"] = sum(1 for y in range(top + 30, sy) if lighter(img.at(sx, y), BAR))
+        out["rim_left_expected"] = max(0, sy - top - 30)
 
     k = first_fill_on_diagonal(img, sx, top, 1, fill)
     out["corner_diag"] = k
