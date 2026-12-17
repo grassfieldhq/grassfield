@@ -24,7 +24,7 @@ namespace gf::rim {
 
     // The window's frame (logical): its surface, and above it the plugin's titlebar while that is shown (`bar`, its height;
     // 0 for client chrome, a window without a bar or a Split View member's). The rim runs along the frame, so it sits along
-    // the TOP of a third-party window's bar, never under the bar's hairline.
+    // the TOP of a third-party window's bar, never under it.
     Box frameOf(const Box& surface, double bar);
 
     // The frame on the output as Hyprland 0.56.2 places a window's decorations: the logical box scaled, then hyprutils'
@@ -32,12 +32,6 @@ namespace gf::rim {
     // bottom edges, round(x + w - round(x))). Hyprland's border is placed the same way, so the rim's outer edge is the
     // contact pixel's inner edge, on whole device pixels at any scale.
     Box snap(const Box& logical, double scale);
-
-    // A line of `pt` points along the bottom of a logical box, on the output: the box snapped as Hyprland snaps it (snap()), the
-    // line's height the whole device pixels of widthPx() and its bottom the snapped box's bottom edge, so it has one thickness
-    // whatever the box's position (the plugin's titlebar hairline: scaling the line's own box and rounding gave 2 px for one
-    // position in four at 1.25, UI audit of 2026-12-12, P7). An empty box when the line has no pixel.
-    Box bottomLine(const Box& logical, int pt, float scale);
 
     // Whole device pixels of a line of `pt` points at `scale`, rounded as Hyprland 0.56.2's renderBorder rounds a border's
     // size ((int) roundf(pt * scale), read from the binary): 1 at 1 and 1.25, 2 at 1.5 and 2. 0 for pt <= 0.

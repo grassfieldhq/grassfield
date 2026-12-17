@@ -3464,16 +3464,6 @@ QtObject {
     readonly property real titlebarPreviewRimOpacity: 0.22
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     readonly property int titlebarPreviewRimWidth: 2
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleLight: "#000000"
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityLight: 0.08
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property string titlebarRuleDark: "#FFFFFF"
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property real titlebarRuleOpacityDark: 0.16
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    readonly property int titlebarRuleWidth: 1
 
     // the Store: the default window width, px: the sidebar and two cards per row (store.contentReferenceWidth) at 1440 x 900; kept from the Store's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/store.md § Functional requirements]
     readonly property int storeWindowWidth: 1180

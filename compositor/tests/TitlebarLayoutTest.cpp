@@ -530,11 +530,6 @@ TEST(Theme, PaletteComesFromTheTokensForBothAppearances) {
     EXPECT_TRUE(same(light.ink, fromHex(tokens::kTitlebarTitleLight)));
     EXPECT_TRUE(same(light.previewTint, fromHex(tokens::kTitlebarPreviewTintLight, static_cast<float>(tokens::kTitlebarPreviewTintAlpha))));
     EXPECT_TRUE(same(dark.previewRim, fromHex(tokens::kTitlebarPreviewRimDark, static_cast<float>(tokens::kTitlebarPreviewRimOpacity))));
-    // The hairline under the bar: the apps' separator, black at 0.08 in the light appearance, white at 0.16 in the dark one
-    // (ADR-0039 Q8, step 21), one point wide.
-    EXPECT_TRUE(same(light.rule, fromHex(0x000000, 0.08F)));
-    EXPECT_TRUE(same(dark.rule, fromHex(0xFFFFFF, 0.16F)));
-    EXPECT_DOUBLE_EQ(kTitlebarRuleWidth, 1.0);
     // A light bar and dark text in the light appearance, the reverse in the dark one; the title readable on its bar.
     const auto luma = [](const Rgba& c) { return (0.2126F * c.r) + (0.7152F * c.g) + (0.0722F * c.b); };
     EXPECT_GT(luma(light.background), 0.8F);
