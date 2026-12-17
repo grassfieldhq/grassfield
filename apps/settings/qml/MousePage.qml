@@ -74,6 +74,17 @@ SettingsPage {
                 onToggled: c => root.change("mouse_natural_scroll", c)
             }
         }
+
+        GestureRow {
+            title: qsTr("Middle-click paste")
+            subtitle: qsTr("Pressing the middle button pastes the primary selection")
+
+            Toggle {
+                accessibleName: qsTr("Middle-click paste")
+                checked: root.settings.middle_click_paste
+                onToggled: c => root.change("middle_click_paste", c)
+            }
+        }
     }
 
     // The push button under the group, right-aligned (Advanced…, Set Up Bluetooth Mouse… and ?).

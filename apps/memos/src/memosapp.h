@@ -40,6 +40,7 @@ class MemosApp : public QObject
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
+    Q_PROPERTY(bool middleClickPaste READ middleClickPaste NOTIFY appearanceChanged)
     // "" while the memos are written, else why the last write failed, as one short sentence (M1 of the 2026-11 audit): every
     // memo shows it until a write passes (each window's "Not saved" band), and Quit waits for a write that passes.
     Q_PROPERTY(QString saveError READ saveError NOTIFY saveStateChanged)
@@ -100,6 +101,7 @@ public:
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString shortcutStyle() const { return m_shortcutStyle; }
+    bool middleClickPaste() const { return m_middleClickPaste; }
     QString saveError() const { return m_saveError; }
     bool dirty() const { return m_changeGen != m_savedGen; }
 
@@ -192,6 +194,7 @@ private:
     QString m_accentColor = QStringLiteral("multicolor");
     QString m_accentHighlight = QStringLiteral("automatic");
     QString m_shortcutStyle = QStringLiteral("pc");
+    bool m_middleClickPaste = true;
 };
 
 } // namespace memos

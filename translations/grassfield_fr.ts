@@ -11665,6 +11665,14 @@
         <translation>Le contenu suit le mouvement des doigts</translation>
     </message>
     <message>
+        <source>Middle-click paste</source>
+        <translation>Collage par clic du milieu</translation>
+    </message>
+    <message>
+        <source>Pressing the middle button pastes the primary selection</source>
+        <translation>Le bouton du milieu colle la sélection primaire</translation>
+    </message>
+    <message>
         <source>Set Up Bluetooth Mouse…</source>
         <translation>Configurer une souris Bluetooth…</translation>
     </message>

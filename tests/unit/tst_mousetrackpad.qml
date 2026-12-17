@@ -40,6 +40,7 @@ TestCase {
         compare(MT.parse("").tap_to_click, true);
         compare(MT.parse("").secondary_click, "two_finger");
         compare(MT.parse(undefined).secondary_click, "two_finger");
+        compare(MT.parse("").middle_click_paste, true);
     }
 
     function test_roundtrip() {
@@ -52,6 +53,9 @@ TestCase {
         compare(back.mouse_natural_scroll, true);
         compare(back.tap_to_click, false);
         compare(back.secondary_click, "corner");
+        const off = MT.parse(MT.serialize(MT.with_(MT.defaults(), "middle_click_paste", false)));
+        compare(off.middle_click_paste, false);
+        compare(MT.parse("return {\n  middle_click_paste = false,\n}\n").middle_click_paste, false);
     }
 
     function test_invalid_values_are_ignored() {

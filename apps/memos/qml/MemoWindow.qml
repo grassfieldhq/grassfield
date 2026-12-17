@@ -479,10 +479,10 @@ Window {
             }
         }
 
-        // The middle button pastes the primary selection on Linux: plain text too.
+        // The middle button pastes the primary selection on Linux, unless Settings > Mouse > Middle-click paste is off.
         MouseArea {
             anchors.fill: flick
-            enabled: !memo.collapsed
+            enabled: !memo.collapsed && memo.backend.middleClickPaste
             acceptedButtons: Qt.MiddleButton
             onClicked: mouse => {
                 const p = textEdit.positionAt(mouse.x + flick.contentX, mouse.y + flick.contentY);

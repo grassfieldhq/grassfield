@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QQuickTextDocument>
+#include <QRegularExpression>
 #include <QTime>
 #include <QWindow>
 
@@ -60,12 +61,18 @@ MemosApp::MemosApp(const QString &storeDir, std::function<QHash<QString, Frame>(
     const QString dir = QFileInfo(file).absolutePath();
     if (QFileInfo(dir).isDir())
         m_watcher.addPath(dir);
+    const QString mouseFile = QFileInfo(file).absolutePath() + QStringLiteral("/mouse-trackpad.lua");
     if (QFileInfo::exists(file))
         m_watcher.addPath(file);
+    if (QFileInfo::exists(mouseFile))
+        m_watcher.addPath(mouseFile);
     const auto reread = [this] {
         const QString f = configFile();
         if (QFileInfo::exists(f) && !m_watcher.files().contains(f))
             m_watcher.addPath(f);
+        const QString mf = QFileInfo(f).absolutePath() + QStringLiteral("/mouse-trackpad.lua");
+        if (QFileInfo::exists(mf) && !m_watcher.files().contains(mf))
+            m_watcher.addPath(mf);
         readAppearance();
     };
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, reread);
@@ -451,6 +458,17 @@ void MemosApp::readAppearance()
     QString accent = QStringLiteral("multicolor");
     QString highlight = QStringLiteral("automatic");
     QString shortcutSetting;
+    bool middlePaste = true;
+    QFile mf(QFileInfo(configFile()).absolutePath() + QStringLiteral("/mouse-trackpad.lua"));
+    if (mf.open(QIODevice::ReadOnly) && mf.size() < 64 * 1024) {
+        // Settings writes this chunk; read the one key as text, never run it.
+        static const QRegularExpression re(QStringLiteral("^\\s*middle_click_paste\\s*=\\s*(true|false)\\b"));
+        const QStringList lines = QString::fromUtf8(mf.readAll()).split(QLatin1Char('\n'));
+        for (const QString &ln : lines) {
+            const auto m = re.match(ln);
+            if (m.hasMatch()) { middlePaste = m.captured(1) == QLatin1String("true"); break; }
+        }
+    }
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
@@ -476,7 +494,7 @@ void MemosApp::readAppearance()
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
     if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || opaque != m_reduceTransparency || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
-        || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
+        || highlight != m_accentHighlight || shortcuts != m_shortcutStyle || middlePaste != m_middleClickPaste) {
         m_dark = dark;
         m_reduceMotion = reduce;
         m_increaseContrast = contrast;
@@ -487,6 +505,7 @@ void MemosApp::readAppearance()
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
+        m_middleClickPaste = middlePaste;
         emit appearanceChanged();
     }
 }

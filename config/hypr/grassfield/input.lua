@@ -19,6 +19,7 @@
 --   gesture_spaces       boolean        swipe left or right with three fingers between Spaces (bindings.lua)
 --   gesture_overview     boolean        swipe up and down with three fingers for the Overview
 --   gesture_apps         boolean        pinch with the thumb and three fingers for Apps
+--   middle_click_paste   boolean        the middle button pastes the primary selection (Grassfield apps)
 --
 -- Settings > Keyboard writes keyboard.lua next to it, the same kind of chunk; only the keys it holds are applied:
 --   repeat_rate          integer 0..100     repeats per second (0: keys do not repeat)
@@ -42,6 +43,7 @@ M.defaults = {
   gesture_spaces = true,
   gesture_overview = true,
   gesture_apps = true,
+  middle_click_paste = true,
 }
 
 local function config_file(name)
@@ -197,7 +199,7 @@ function M.settings(path)
   if type(saved.sensitivity) == "number" and saved.sensitivity >= -1 and saved.sensitivity <= 1 then
     out.sensitivity = saved.sensitivity
   end
-  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps" }) do
+  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps", "middle_click_paste" }) do
     if type(saved[k]) == "boolean" then out[k] = saved[k] end
   end
   if saved.secondary_click == "two_finger" or saved.secondary_click == "corner" then

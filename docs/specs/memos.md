@@ -8,7 +8,7 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
   corner resizes it; dragging the strip moves it; double-clicking the strip collapses the note to its strip (showing its first
   line) and back.
 - Colours: yellow (the default), blue, green, pink, purple, grey (Color menu, Command-1 to Command-6).
-- Font menu: Bold, Italic, Underline, Bigger, Smaller; lists in the text; Paste and Match Style.
+- Font menu: Bold, Italic, Underline, Bigger, Smaller; lists in the text; Paste and Match Style; the middle button pastes the primary selection unless Settings > Mouse > Middle-click paste is off (`middle_click_paste` in `mouse-trackpad.lua`, read live).
 - Note menu: Translucent (the desktop shows through), Collapse. (macOS also has Float on Top; Memos does not ship it for now, ADR-0051 D-6.)
 - Closing a note with text asks before deleting it. Quitting keeps every note; at the next launch each one comes back where it
   was, at its size and colour. A new note opens near the front note.
