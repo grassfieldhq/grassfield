@@ -814,7 +814,7 @@ Scope {
             // pointer on the bar or its edge strip too; a revealed full-screen titlebar below it too.
             readonly property var hideInhibitors: ({
                     pointer: winHover.hovered,
-                    popup: tracking || navButton !== null || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
+                    popup: win.barPopup || navButton !== null || (Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")),
                     forced: titlebarRevealed
                 })
             readonly property var hideTiming: ({
@@ -858,7 +858,10 @@ Scope {
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
             readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
-            readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
+            // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
+            // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
+            readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
+            readonly property bool tracking: win.barPopup && Logic.hoverTracks(Popups.kind)
 
             function hoverSwitch(kind: string): void {
                 if (win.tracking && Popups.kind !== kind)
