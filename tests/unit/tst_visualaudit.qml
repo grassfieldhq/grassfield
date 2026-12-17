@@ -138,9 +138,9 @@ TestCase {
     // 10 from the edge.
     function test_menuBarMetrics() {
         compare(Tokens.menubarIconSize, 16);
-        // The app name starts at 55 and the mark is centred at 27: inset + icon + two paddings.
-        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 55);
-        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 27);
+        // The app name starts at 48 and the mark is centred at 20: inset + icon + two paddings.
+        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize + 2 * Tokens.menubarItemPadding, 48);
+        compare(Tokens.menubarInsetLeft + Tokens.menubarIconSize / 2, 20);
         // The speaker's body fills the grid: its ink (17 units and the stroke, 18.75 of 24) is 12-13.5 tall at the one size.
         const speakerInk = Tokens.menubarIconSize * 18.75 / 24;
         verify(speakerInk >= 12 && speakerInk <= 13.5, String(speakerInk));
