@@ -294,6 +294,15 @@ TEST(OverviewEvents, NewReasons) {
     EXPECT_EQ(reasonName(Reason::Fullscreen), "fullscreen");
 }
 
+// A maximized window (Hyprland's maximized mode, Window > Zoom without tiling) left the other windows of its workspace as
+// empty places, since Hyprland draws only the maximized one there. Such a workspace is not transformed, as a full-screen
+// one: the shell falls back to thumbnails.
+TEST(OverviewFullscreen, OnlyAWorkspaceWithNothingFullScreenIsTransformed) {
+    EXPECT_TRUE(transformsWorkspace(WorkspaceFullscreen::None));
+    EXPECT_FALSE(transformsWorkspace(WorkspaceFullscreen::Maximized));
+    EXPECT_FALSE(transformsWorkspace(WorkspaceFullscreen::Fullscreen));
+}
+
 // R13 review: closing the active window while open must retarget, not end the overview.
 TEST(OverviewFocus, OnlyAChosenWindowEndsTheOverview) {
     EXPECT_TRUE(focusEndsOverview(FocusCause::UserOrOther));
