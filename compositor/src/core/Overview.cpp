@@ -230,6 +230,10 @@ namespace gf::overview {
         return "";
     }
 
+    bool transformsWorkspace(WorkspaceFullscreen presented) {
+        return presented == WorkspaceFullscreen::None;
+    }
+
     bool focusEndsOverview(FocusCause cause) {
         switch (cause) {
             case FocusCause::UserOrOther: return true;

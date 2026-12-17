@@ -295,9 +295,12 @@ Defects found and fixed during the spike (nested only, before any further run):
 Answers:
 - **(a) Windows.** The shell lists them; the plugin transforms a window only if it is mapped, not hidden, not pinned,
   on the active, non-special workspace of its monitor (minimized windows on `special:minimized` are excluded) and not
-  full screen (`FSMODE_FULLSCREEN`; maximized windows are transformed), and if its rect lies inside that monitor. A
-  window that closes, moves to another workspace, becomes full screen or pinned while the overview is shown goes back
-  to normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
+  full screen, on a workspace that presents no window maximized or full screen (`FSMODE_MAXIMIZED` or `FSMODE_FULLSCREEN`:
+  Hyprland then draws only that window there, its floating windows skipped, so the others would be transformed into empty
+  places; the request ends with reason `no-windows` and the shell shows that workspace with thumbnails;
+  `ov::transformsWorkspace`, `compositor/tests/OverviewTest.cpp`), and if its rect lies inside that monitor. A window that
+  closes, moves to another workspace, becomes maximized, full screen or pinned while the overview is shown goes back to
+  normal rendering at once. Popups are not transformed (Hyprland: "transformers for now only affect the main pass").
 - **(b) Layering.** The windows stay in Hyprland's normal window pass, between the Bottom and the Top layers. Chosen:
   the shell splits its overview in two surfaces: the backdrop (dim, and blur through `BackgroundEffect` if wanted) on
   the **Bottom** layer, above the wallpaper and the desktop icons (Background) and below the windows, and the chrome

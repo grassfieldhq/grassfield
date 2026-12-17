@@ -101,16 +101,24 @@ namespace {
         return nullptr;
     }
 
-    // The workspace shows a full-screen window (FSMODE_FULLSCREEN; maximized does not count). A full-screen app
-    // is a Desktop of its own, and Hyprland draws only the full-screen window there: such a workspace is not overviewed.
+    // The workspace shows a window maximized or full screen. Hyprland then draws only that window there (its floating
+    // windows are skipped), so the workspace is not overviewed (ov::transformsWorkspace): the shell shows its thumbnails.
     bool showsFullscreen(const PHLWORKSPACE& ws) {
         const auto& fullscreen = Fullscreen::controller();
-        return !fullscreen || (ws && fullscreen->getFullscreenModes(ws).internal == Fullscreen::FSMODE_FULLSCREEN);
+        if (!fullscreen)
+            return true;
+        if (!ws)
+            return false;
+        const auto mode      = fullscreen->getFullscreenModes(ws).internal;
+        const auto presented = (mode & Fullscreen::FSMODE_FULLSCREEN) ? ov::WorkspaceFullscreen::Fullscreen
+            : (mode & Fullscreen::FSMODE_MAXIMIZED)                   ? ov::WorkspaceFullscreen::Maximized
+                                                                      : ov::WorkspaceFullscreen::None;
+        return !ov::transformsWorkspace(presented);
     }
 
     // Windows of the current workspace of their monitor, drawn by Hyprland's normal window pass: mapped, visible, not
     // pinned (pinned windows are drawn on every workspace), not on a special workspace (minimized windows live on
-    // special:minimized), not full screen and not on a workspace that shows a full-screen window (maximized is fine).
+    // special:minimized), not full screen and not on a workspace that shows a window maximized or full screen.
     bool eligible(const PHLWINDOW& w) {
         if (!w || !gf::compat::mapped(w) || w->isHidden() || gf::compat::pinned(w))
             return false;
