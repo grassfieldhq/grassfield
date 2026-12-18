@@ -29,8 +29,8 @@ tp_class=$(sed -n 's/.*name = "gf-client-chrome-third-party", match = { class = 
 check "the third-party client-chrome rule matches a class list (GF-056)" $? "$tp_class"
 tp_re=${tp_class//\\\\/\\}
 okc=0
-for id in md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus sanaga grassfield-notes; do [[ $id =~ $tp_re ]] || okc=1; done
-for id in sanaga-beta xsanaga; do [[ $id =~ $tp_re ]] && okc=1; done
+for id in md.obsidian.Obsidian org.gnome.Evince org.gnome.Nautilus sanaga com.anthropic.Claude grassfield-notes; do [[ $id =~ $tp_re ]] || okc=1; done
+for id in sanaga-beta xsanaga com.anthropic.ClaudeHelper com_anthropic_Claude; do [[ $id =~ $tp_re ]] && okc=1; done
 for id in chromium google-chrome google-chrome-beta chrome-example.com__-Default firefox org.mozilla.firefox; do [[ $id =~ $tp_re ]] && okc=1; done
 check "the third-party list holds Obsidian, Evince, Nautilus, Sanaga (owner report on rc13) and Notes (audit of 2026-12-24); no longer Firefox (rc7 audit, ADR-0015 amendment 2026-11-08) nor Chromium and Google Chrome (their system title bar had no controls; amendment 2026-12-09), never an app window (chrome-<site>-Default)" $okc
 # P9c (ADR-0015 amendment 2026-12-09): Chromium and Google Chrome carry the plugin's mark, not the client-chrome tag; the plugin
