@@ -36,6 +36,15 @@ function forcing(inh) {
     return !!(inh.drag || inh.popup || inh.hold || inh.keyboard || inh.forced || inh.attention);
 }
 
+// The tile whose press holds the Dock out (the `hold` inhibitor) after `tile`'s press went down (`pressed`) or up: a press takes the
+// hold, a release gives it back only when it is that tile's. Tiles are compared as objects, never by index: a rebuild during the
+// press moves the indices, and an index kept from the press then matched no release and held the Dock out until the next click.
+function pressHolder(holder, tile, pressed) {
+    if (pressed)
+        return tile;
+    return holder === tile ? null : holder;
+}
+
 // Next machine after `dt` ms. `timing` is {hideGrace, hideDuration, revealDwell, revealDuration}; with `enabled` false
 // the Dock is simply shown.
 function step(m, inh, enabled, timing, dt) {

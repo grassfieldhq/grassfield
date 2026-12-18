@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed: with auto-hide on, the Dock no longer stays out after an app is removed from it or the Dock's tiles change while
+  you click one. Until now it stayed out until the next click on a Dock icon.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

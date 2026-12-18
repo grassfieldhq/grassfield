@@ -1372,7 +1372,10 @@ Scope {
             readonly property real blurLength: shelfMoving ? Geometry.quantiseUp(shelfWidth, Geometry.regionStep(pitch)) : shelfWidth
 
             // Autohide state machine (AutoHide.js, table in docs/specs/dock.md): inhibitors keep the shelf shown.
-            property int pressedTile: -1
+            // The tile whose press holds the shelf out (AutoHide.pressHolder): the tile itself, not its index, so a rebuild that moves
+            // or removes it during the press (Remove from Dock, an app that opens or quits) cannot leave the hold on. A destroyed
+            // tile makes it null.
+            property Item pressedTile: null
             property var hideMachine: AutoHide.create()
             onHideMachineChanged: {
                 if (revealPending && hideMachine.state === "shown")
@@ -1383,7 +1386,7 @@ Scope {
                     pointer: pointerActive,
                     drag: isDockScreen && dragFrom >= 0,
                     popup: isDockScreen && (Popups.kind === "dock" || Popups.kind === "dockstack"),
-                    hold: isDockScreen && (pressedTile >= 0 || resizing),
+                    hold: isDockScreen && (pressedTile !== null || resizing),
                     keyboard: isDockScreen && root.keyboardMode,
                     forced: isDockScreen && root.testReveal,
                     attention: isDockScreen && root.attentionReveal
@@ -2939,7 +2942,7 @@ Scope {
                                         if (VisualFixtures.active)
                                             console.info("dock-launch: pressed", pressed, Date.now());
                                         // Auto-hide inhibitor: a press (and hold) in progress on this tile.
-                                        win.pressedTile = pressed ? tile.index : (win.pressedTile === tile.index ? -1 : win.pressedTile);
+                                        win.pressedTile = AutoHide.pressHolder(win.pressedTile, tile, pressed);
                                         if (pressed) {
                                             tile.ownsPress = win.tileOwningPress(leftTap.point.scenePosition) === tile.index;
                                             tile.tipSuppressed = true;
