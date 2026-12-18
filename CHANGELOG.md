@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed: Claude Desktop no longer shows Grassfield's title bar above its own window controls (two sets of controls).
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.
