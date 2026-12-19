@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
 import "StatusLogic.js" as Logic
@@ -56,8 +57,12 @@ BarButton {
         height: Tokens.menubarIconSize
 
         Image {
+            id: trayIcon
             objectName: "menubar-tray-icon"
             anchors.fill: parent
+            // A symbolic icon is drawn by the effect below in the bar's text colour, not as the app shipped it.
+            readonly property bool symbolic: Logic.symbolicIcon(root.item ? root.item.icon : "")
+            visible: !trayIcon.symbolic
             // The item can already be gone while its delegate is being removed. Never the item's icon URL as such: an app's
             // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); ThemeIcons
             // keeps the pixels the app sent and plain theme names (a copy the shell made when the file is the app's).
@@ -67,6 +72,17 @@ BarButton {
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true
+        }
+
+        // A symbolic icon in the bar's text colour (MenuBar's barText, dark or light with the bar), as the bar's own glyphs.
+        MultiEffect {
+            anchors.fill: parent
+            visible: trayIcon.symbolic
+            source: trayIcon
+            autoPaddingEnabled: false
+            brightness: 1.0
+            colorization: 1.0
+            colorizationColor: root.bar.barText
         }
 
         // Needs attention (SNI NeedsAttention): a dot at the corner.
