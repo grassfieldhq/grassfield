@@ -77,6 +77,12 @@ namespace gf::gfc {
     // "" = every monitor; an unknown name changes nothing. Returns true when it scheduled a reapply; a `monitor-reapplied`
     // event per monitor (monitorReappliedJson) follows (core/MonitorReapply.hpp, docs/specs/compositor.md "Monitor reapply").
     inline constexpr std::string_view kLuaMonitorsReapply = "monitors_reapply";
+    // hl.plugin.grassfield.sprout(appIds, x, y, w, h) (feature sprout, ADR-0078): the shell launched an app from its Dock tile
+    // (x, y, w, h: the tile, layout coordinates); the app's first window that opens within core/Sprout.hpp kLaunchWindowMs grows
+    // from that tile. `appIds`: up to kSproutMaxIds ids the window's class may have (the desktop entry's id, its StartupWMClass),
+    // separated by one space. Never sent under Reduce Motion.
+    inline constexpr std::string_view kLuaSprout = "sprout";
+    inline constexpr std::size_t      kSproutMaxIds = 4;
     // `hyprctl grassfield-tiling`: the tiling state (the `tiling` event is only a change notice, ADR-0036).
     inline constexpr std::string_view kHyprctlTilingCommand = "grassfield-tiling";
 
@@ -180,6 +186,9 @@ namespace gf::gfc {
     // and config("accentColors", "#accent,#accentText,#accentLine") are accepted (the line colour is kept for the protocol; no
     // titlebar draws a line since owner decision Q-44). Advertised with config; a shell pushes the keys only when it sees it.
     inline constexpr std::string_view kFeatureCapsule = "capsule";
+    // A window launched from its Dock tile grows from it (verb sprout, ADR-0078): advertised while the verb is registered and the
+    // plugin's open listener and frame hook are up.
+    inline constexpr std::string_view kFeatureSprout = "sprout";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -193,7 +202,7 @@ namespace gf::gfc {
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
-                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false);
+                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool sprout = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).

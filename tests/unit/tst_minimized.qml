@@ -143,6 +143,21 @@ TestCase {
         compare(Minimized.windowCall("minimize", "55ab", {x: "1); os.exit(", y: 0, w: 1, h: 1}), "");
     }
 
+    // ADR-0078: a launch from a Dock tile, with the ids its window's class may have.
+    function test_sproutCallIsBuiltFromValidatedPieces() {
+        compare(Minimized.sproutCall("com.discordapp.Discord.desktop", "discord", {x: 2300.4, y: 1010.6, w: 52, h: 52}),
+                "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.sprout then p.sprout(\"com.discordapp.Discord discord\", 2300, 1011, 52, 52) end end");
+        compare(Minimized.sproutIds("foot", ""), ["foot"]);
+        compare(Minimized.sproutIds("org.gnome.Nautilus", "org.gnome.Nautilus"), ["org.gnome.Nautilus", "Nautilus"], "a duplicate once");
+        compare(Minimized.sproutIds("Foot", "foot"), ["Foot"], "duplicates compare without case");
+        // Rejected: no id, an id that is not plain, no tile.
+        compare(Minimized.sproutCall("", "", {x: 0, y: 0, w: 52, h: 52}), "");
+        compare(Minimized.sproutCall("a\"); os.exit() --", "b c", {x: 0, y: 0, w: 52, h: 52}), "");
+        compare(Minimized.sproutCall("foot", "", null), "");
+        compare(Minimized.sproutCall("foot", "", {x: 0, y: 0, w: 0, h: 0}), "");
+        compare(Minimized.sproutCall("foot", "", {x: NaN, y: 0, w: 52, h: 52}), "");
+    }
+
     function test_configCallAllowlist() {
         compare(Minimized.configCall("titlebarDoubleClick", "minimize"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"titlebarDoubleClick\", \"minimize\") end end");

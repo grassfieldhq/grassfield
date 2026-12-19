@@ -7,7 +7,7 @@
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
 var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange",
-    "tile_popover", "move_to", "group_front", "split", "unsplit"];
+    "tile_popover", "move_to", "group_front", "split", "unsplit", "sprout"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -32,6 +32,31 @@ function windowCall(verb, address, rect) {
     const args = ["\"0x" + hex + "\""];
     [r.x, r.y, r.w, r.h].forEach(n => args.push(String(Math.round(n))));
     return guardedPluginCall(verb, args);
+}
+
+// The ids a launched app's window may have as its class (ADR-0078): the desktop entry's id without ".desktop", its
+// StartupWMClass, and the last part of a reverse-DNS id ("com.discordapp.Discord" -> "Discord"); each a plain id (letters,
+// digits, . _ -; at most 255), case-folded duplicates once, at most four. The plugin compares them without case.
+function sproutIds(entryId, startupClass) {
+    const out = [];
+    const id = String(entryId || "").replace(/\.desktop$/i, "");
+    const dot = id.lastIndexOf(".");
+    for (const c of [id, String(startupClass || ""), dot >= 0 ? id.slice(dot + 1) : ""]) {
+        if (/^[A-Za-z0-9._-]{1,255}$/.test(c) && !out.some(o => o.toLowerCase() === c.toLowerCase()) && out.length < 4)
+            out.push(c);
+    }
+    return out;
+}
+
+// hl.plugin.grassfield.sprout(appIds, x, y, w, h) (capability "sprout", ADR-0078): an app launched from its Dock tile `rect`
+// (layout coordinates); its first window grows from there. "" when no id or no finite rectangle is left (callers must not
+// dispatch it).
+function sproutCall(entryId, startupClass, rect) {
+    const ids = sproutIds(entryId, startupClass);
+    const r = finiteRect(rect);
+    if (ids.length === 0 || !r || r.w <= 0 || r.h <= 0)
+        return "";
+    return guardedPluginCall("sprout", ["\"" + ids.join(" ") + "\""].concat([r.x, r.y, r.w, r.h].map(n => String(Math.round(n)))));
 }
 
 // hl.plugin.grassfield.tile(address, place) (capability "window-tiling", compositor FR49): Window > Move & Resize and

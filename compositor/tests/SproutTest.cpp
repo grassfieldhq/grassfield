@@ -2,6 +2,7 @@
 // the launch bookkeeping and the geometry of core/Sprout.hpp, the same as the shell's popups (ui/Grassfield/Ui/SproutPath.js,
 // tests/unit/tst_sprout.qml).
 
+#include "core/Protocol.hpp"
 #include "core/Sprout.hpp"
 #include "core/ThemeTokens.hpp"
 
@@ -29,6 +30,25 @@ TEST(Sprout, AnnouncedLaunchIsTakenByTheAppsFirstWindow) {
     ASSERT_TRUE(l.has_value());
     EXPECT_EQ(l.value_or(Launch{}).tile, TILE);
     EXPECT_FALSE(take(pending, "org.grassfield.Files", 1600).has_value()) << "only its first window";
+}
+
+TEST(Sprout, AppIdsCompareWithoutCase) {
+    std::vector<Launch> pending;
+    ASSERT_TRUE(announce(pending, "Discord", TILE, MONITORS, 0));
+    EXPECT_TRUE(take(pending, "discord", 100).has_value());
+    ASSERT_TRUE(announce(pending, "foot", TILE, MONITORS, 200));
+    ASSERT_TRUE(announce(pending, "FOOT", TILE, MONITORS, 210));
+    EXPECT_EQ(pending.size(), 1u) << "the same app in another case replaces it";
+}
+
+TEST(Sprout, ALaunchUnderSeveralIdsIsTakenOnce) {
+    std::vector<Launch> pending;
+    ASSERT_TRUE(announce(pending, "com.discordapp.Discord", TILE, MONITORS, 0));
+    ASSERT_TRUE(announce(pending, "discord", TILE, MONITORS, 0));
+    ASSERT_TRUE(announce(pending, "files", Box{2400, 1010, 52, 52}, MONITORS, 0));
+    EXPECT_TRUE(take(pending, "discord", 100).has_value());
+    EXPECT_FALSE(take(pending, "com.discordapp.Discord", 120).has_value()) << "its other id went with it";
+    EXPECT_TRUE(take(pending, "files", 130).has_value()) << "another tile's launch stays";
 }
 
 TEST(Sprout, ALateWindowDoesNotSprout) {
@@ -78,4 +98,15 @@ TEST(Sprout, TheScaleRisesPastItsSizeAndSettles) {
         peak = std::max(peak, scaleAt(i / 1000.0));
     EXPECT_GT(peak, 1.02) << "rises 2 to 3 % past its size (R-7.2)";
     EXPECT_LT(peak, 1.035);
+}
+
+TEST(Sprout, TheFeatureIsAdvertisedOnlyWhenReady) {
+    using gf::gfc::capabilitiesJson;
+    using gf::gfc::features;
+    EXPECT_EQ(gf::gfc::kFeatureSprout, "sprout");
+    EXPECT_EQ(gf::gfc::kLuaSprout, "sprout");
+    EXPECT_EQ(capabilitiesJson(features(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
+                                        false, false, false, false, false, false, false, false, true)),
+              R"({"v":"gfc/1","type":"capabilities","features":["decorations","sprout"]})");
+    EXPECT_EQ(capabilitiesJson(features(true, true, true)).find("sprout"), std::string::npos);
 }

@@ -12,6 +12,7 @@
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
+#include "Sprout.hpp"
 #include "Surfaces.hpp"
 #include "Stages.hpp"
 #include "Tiling.hpp"
@@ -38,6 +39,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <span>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -202,6 +204,10 @@ namespace gf::ipc {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
     }
 
+    bool sproutAvailable() {
+        return state().luaSproutRegistered && sprouter::ready();
+    }
+
     bool monitorPresentedAvailable() {
         return state().hyprctlPresentedCommand != nullptr && monitorPresented::ready();
     }
@@ -214,7 +220,7 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered);
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, sproutAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -580,6 +586,55 @@ namespace gf::ipc {
         int luaRestore(lua_State* L) {
             const SWindowCall call = readWindowCall(L);
             windowCallNoThrow(call, false);
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.sprout(appIds, x, y, w, h) (feature sprout, ADR-0078): a launch from the Dock tile (x, y, w, h,
+        // layout coordinates); `appIds` up to gfc::kSproutMaxIds ids separated by one space. Untrusted: copied out of Lua with
+        // a fixed limit, each id and the tile validated in core/Sprout (announce), never interpolated. Only trivially
+        // destructible values live in this frame (Lua reports errors with longjmp).
+        struct SSproutCall {
+            SLuaString<gfc::kSproutMaxIds * 256> ids;
+            std::array<double, 4>                rect{};
+            bool                                 rectOk = false;
+        };
+
+        void sproutNoThrow(const SSproutCall& call) noexcept {
+            guarded("hl.plugin.grassfield.sprout", [&] {
+                std::array<std::string_view, gfc::kSproutMaxIds> ids{};
+                std::size_t                                      count = 0;
+                bool                                             ok    = call.ids.ok && call.rectOk && call.ids.size > 0;
+                for (std::string_view rest = call.ids.view(); ok && !rest.empty();) {
+                    const auto space = rest.find(' ');
+                    if (count == ids.size()) {
+                        ok = false;
+                        break;
+                    }
+                    ids[count++] = rest.substr(0, space);
+                    rest         = space == std::string_view::npos ? std::string_view{} : rest.substr(space + 1);
+                }
+                if (!ok || !sprouter::announce(std::span{ids.data(), count}, minimize::Box{call.rect[0], call.rect[1], call.rect[2], call.rect[3]}))
+                    logRequest(Log::WARN, "sprout: rejected (up to {} app ids separated by one space, and a tile on a monitor)", gfc::kSproutMaxIds);
+            });
+        }
+
+        int luaSprout(lua_State* L) {
+            SSproutCall call;
+            call.ids    = readString<gfc::kSproutMaxIds * 256>(L, 1);
+            call.rectOk = true;
+            for (int i = 0; i < 4; ++i) {
+                int isNumber = 0;
+                if (lua_type(L, 2 + i) != LUA_TNUMBER) {
+                    call.rectOk = false;
+                    break;
+                }
+                call.rect[static_cast<size_t>(i)] = lua_tonumberx(L, 2 + i, &isNumber);
+                if (!isNumber) {
+                    call.rectOk = false;
+                    break;
+                }
+            }
+            sproutNoThrow(call);
             return pushNoOpDispatcher(L);
         }
 
@@ -1007,6 +1062,7 @@ namespace gf::ipc {
         s.luaSettleRegistered       = addLua(gfc::kLuaSettle, luaSettle); // without it placement.lua's fit animates, as before
         // Without it the shell recovers a black output with Hyprland's own commands (dpms off and on, a reload).
         s.luaMonitorsReapplyRegistered = monitorReapply::ready() && addLua(gfc::kLuaMonitorsReapply, luaMonitorsReapply);
+        s.luaSproutRegistered          = sprouter::ready() && addLua(gfc::kLuaSprout, luaSprout); // only with its listeners
         bool ok                = s.luaHelloRegistered && s.luaMinimizeRegistered && s.luaRestoreRegistered && s.luaConfigRegistered;
 
         s.hyprctlCommand = HyprlandAPI::registerHyprCtlCommand(s.handle, compat::ctlCommand(std::string{gfc::kHyprctlCommand}, hyprctlGrassfield));
@@ -1073,6 +1129,7 @@ namespace gf::ipc {
         removeLua(s.luaListFilesRegistered, gfc::kLuaListFiles);
         removeLua(s.luaSettleRegistered, gfc::kLuaSettle);
         removeLua(s.luaMonitorsReapplyRegistered, gfc::kLuaMonitorsReapply);
+        removeLua(s.luaSproutRegistered, gfc::kLuaSprout);
         if (s.hyprctlCommand) {
             HyprlandAPI::unregisterHyprCtlCommand(s.handle, s.hyprctlCommand);
             s.hyprctlCommand.reset();

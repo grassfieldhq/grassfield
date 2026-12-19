@@ -304,8 +304,8 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule sprout
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply sprout
 ```
 
 ## Evidence
@@ -395,3 +395,12 @@ the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` |
 `accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
 field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
 docs/specs/compositor.md FR4 to FR4c.
+
+## Amendment 2026-12-18: sprout from the Dock tile (additive)
+A verb for the sprout of a window launched from its Dock tile (owner decision Q-54, cahier des charges R-7.2; ADR-0078):
+`hl.plugin.grassfield.sprout(appIds, x, y, w, h)`, `appIds` up to four plain ids separated by one space (the desktop entry's
+id, its StartupWMClass, the last part of a reverse-DNS id), the rectangle the tile in layout coordinates. The first window of
+that app that opens within 8 s grows from the tile; nothing is returned and no event follows. Feature `sprout`, last in the
+list, while the verb is registered and the plugin's listeners are up. The shell sends it only with that feature and never
+under Reduce Motion; without it, a new window fades in at its size. Contract and mechanism: docs/specs/compositor.md "Sprout
+from the Dock tile".

@@ -73,6 +73,7 @@ namespace gf {
         bool                               luaListFilesRegistered      = false;
         bool                               luaSettleRegistered         = false;
         bool                               luaMonitorsReapplyRegistered = false;
+        bool                               luaSproutRegistered          = false;
 
         // Settings pushed by the shell (hl.plugin.grassfield.config).
         gfc::DoubleClickAction doubleClickAction = gfc::DoubleClickAction::Zoom;

@@ -325,6 +325,7 @@ Scope {
         if (!click.start)
             return;
         launchClickedAt = Date.now();
+        Compositor.announceLaunch(item.key, item.entry);
         Apps.launch(item.entry);
         launching = click.launching;
         launchTimer.restart();
@@ -1651,6 +1652,16 @@ Scope {
                     indicatorArea: indicatorArea
                 });
                 return r ? {x: mon.x + r.x, y: mon.y + r.y, w: r.w, h: r.h} : null;
+            }
+
+            // The icon of the app tile `key`, global layout coordinates; null when this Dock has no such tile or no monitor (the
+            // app's window then fades in). Called by Compositor.announceLaunch for this screen.
+            function appTileRect(key: string): var {
+                const mon = Compositor.monitorByName(win.screen.name);
+                const at = root.items.findIndex(it => (it.kind === "app" || it.kind === "files") && it.key === key);
+                if (!mon || at < 0)
+                    return null;
+                return globalTileRect(mon, Geometry.centersFor(widths, win.dockSpacing, PixelGrid.snapDown((Geometry.mainSize(edge, screen.width, screen.height) - Geometry.totalWidth(widths, win.dockSpacing)) / 2, win.pixelRatio))[at]);
             }
 
             // The icon of the tile whose centre is `mainCenter` along the Dock, in global layout coordinates (the monitor `mon`).

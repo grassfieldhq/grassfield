@@ -73,6 +73,9 @@ namespace gf::ipc {
     // hl.plugin.grassfield.monitors_reapply is registered and Hyprland's monitor rule manager is there (monitor-reapply).
     bool monitorReapplyAvailable();
 
+    // hl.plugin.grassfield.sprout is registered and the sprout's listeners are up (sprout, ADR-0078).
+    bool sproutAvailable();
+
     // Registers the Lua function(s) (hl.plugin.grassfield.*) and the hyprctl command. Returns false if any failed.
     bool registerAll();
 

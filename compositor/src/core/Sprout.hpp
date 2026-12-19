@@ -7,8 +7,8 @@
 // that app that opens within kLaunchWindowMs grows from motion.sproutFrom of its size about the point of its box nearest the
 // tile's centre, past its size and back, in motion.sproutDuration on motion.curveSprout. Same geometry as the shell's popups
 // (ui/Grassfield/Ui/SproutPath.js). Under Reduce Motion the shell sends no launch: Hyprland's own Reduce Motion form (a fade in
-// place) runs. The Hyprland glue (the request, a window transformer on open) is not written yet: it needs an ADR (it crosses the
-// shell, the protocol and the plugin) and a build against Hyprland.
+// place) runs. The Hyprland glue is src/Sprout.cpp (ADR-0078): the request hl.plugin.grassfield.sprout and a window transformer
+// on open.
 
 #include "Minimize.hpp"
 
@@ -46,10 +46,13 @@ namespace gf::sprout {
     bool isValidAppId(std::string_view appId);
 
     // Records a launch: refused (false) for an invalid app id or a tile that is no valid animation target on `monitors`
-    // (gf::minimize::isValidTarget). A newer launch of the same app replaces the older one.
+    // (gf::minimize::isValidTarget). A newer launch of the same app replaces the older one. App ids compare without case (a
+    // desktop entry "Discord" and a window class "discord" are one app). One launch may be announced under several ids (the
+    // entry's id, its StartupWMClass): announce each with the same tile and `nowMs`.
     bool announce(std::vector<Launch>& pending, std::string_view appId, const Box& tile, std::span<const Box> monitors, int64_t nowMs);
 
-    // The launch a window of `appId` opening at `nowMs` takes, removed from `pending`; launches past kLaunchWindowMs go too.
+    // The launch a window of `appId` opening at `nowMs` takes, removed from `pending` with the launch's other ids (same tile and
+    // time); launches past kLaunchWindowMs go too.
     std::optional<Launch> take(std::vector<Launch>& pending, std::string_view appId, int64_t nowMs);
 
     // The point the window grows about, in its own coordinates: the tile's centre brought inside the window's box (a window above a

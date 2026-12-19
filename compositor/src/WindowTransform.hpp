@@ -62,11 +62,12 @@ namespace gf::transform {
 
     // Who keeps the transforms' own output buffers (WM-01, WM-02: monitor-sized buffers whose drawn box is known, so a frame
     // clears only that box and the new one instead of a whole buffer per window). They are released, GL context current,
-    // once no user is left (the overview closed and Stages draws nothing): call use() before attaching a transformer and
+    // once no user is left (the overview closed, Stages draws nothing and no window sprouts): call use() before attaching a transformer and
     // release() when the module transforms nothing any more (and on unload: nothing of them may outlive dlclose).
     enum class EUser : uint8_t {
         Overview = 1U << 0,
         Stages   = 1U << 1,
+        Sprout   = 1U << 2,
     };
     void use(EUser user);
     void release(EUser user);

@@ -1348,28 +1348,33 @@ plugin observes `input.mouse.button` and never cancels it, for presses and relea
   release), and the plugin would have to re-implement it; nothing is gained because the default path
   already keeps both events from clients.
 
-## Sprout from the Dock tile (owner decision Q-54): planned, core only
+## Sprout from the Dock tile (owner decision Q-54; ADR-0078)
 
-A window opened from its Dock tile should grow from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
-section 8), as the shell's menus and panels already grow from their source (`docs/specs/menubar.md` 2e). Today Hyprland's
-`windowsIn` popin grows every new window from its own centre (`config/hypr/grassfield/looknfeel.lua`), and its styles take no
-origin. State of the work:
+A window opened from its Dock tile grows from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
+section 8), as the shell's menus and panels grow from their source (`docs/specs/menubar.md` 2e). Hyprland's `windowsIn` styles
+take no origin, so the plugin draws it:
 
-- **Done, core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: an app id
-  checked like a desktop entry's, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing
-  the older, at most `kMaxPending`; `take`: the first window of that app within `kLaunchWindowMs`), the origin (the tile's centre
-  brought inside the window's box: a window above a bottom Dock grows from its bottom edge over the tile), the drawn box at a scale
-  and the scale along `motion.curveSprout` from `motion.sproutFrom` (tokens exported to `ThemeTokens.hpp`). The same geometry as
-  the shell's `SproutPath`.
-- **To do, glue** (not written: it needs an ADR, as it crosses the shell, gfc/1 and the plugin, and a build against Hyprland):
-  a request `hl.plugin.grassfield.sprout(appId, x, y, w, h)` behind a capability `sprout` (the shell sends it from
-  `Dock.launchItem` with the tile's global rectangle, as `Compositor.dockRect` does for the fold, and never under Reduce Motion;
-  `tests/ci/gfc_parity.py` holds both sides); on `openWindow`, a window whose class takes a pending launch gets a window
-  transformer (`src/WindowTransform.hpp` `drawFitted`) that draws it at `boxAt(surface, origin, scaleAt(t))` for
-  `motion.sproutDuration`, with Hyprland's own popin turned off for that window. The desktop's folders open in Files, a window:
-  the same path would let the desktop announce the icon it opened from.
+- **Shell** (`Dock.launchItem`, `Compositor.announceLaunch`, `Minimized.sproutCall`; `tests/unit/tst_minimized.qml`): just before
+  a launch from a tile, with the feature `sprout` and Reduce Motion off, `hl.plugin.grassfield.sprout(appIds, x, y, w, h)`: the
+  tile's icon in global layout coordinates (`Dock.appTileRect`) and up to four ids the window's class may have
+  (`Minimized.sproutIds`: the desktop entry's id without ".desktop", its StartupWMClass, the last part of a reverse-DNS id).
+- **Core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: plain ids
+  compared without case, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing the
+  older, at most `kMaxPending`; `take`: the first window of that app within `kLaunchWindowMs`, the launch's other ids going with
+  it), the origin (the tile's centre brought inside the window's box: a window above a bottom Dock grows from its bottom edge
+  over the tile), the drawn box at a scale and the scale along `motion.curveSprout` from `motion.sproutFrom` (tokens exported to
+  `ThemeTokens.hpp`). The same geometry as the shell's `SproutPath`.
+- **Glue** (`src/Sprout.cpp`): on `window.open`, a window whose class takes a pending launch (not full screen, not in a Stages
+  strip) gets a window transformer (`src/WindowTransform.hpp` `drawFitted`) that draws its surface box at `boxAt(surface,
+  origin, scaleAt(t))` for `motion.sproutDuration`; each frame damages the old and new boxes, and the transformer leaves when
+  the time is up or the window closes. Hyprland's popin is settled for that window (its fade runs). Feature `sprout` while
+  the verb is registered and the listeners are up (`tests/ci/gfc_parity.py` holds both sides).
 
-Not verified: everything on a compositor (no Hyprland in the development container); `just check` with the plugin built.
+A window that does not come from a tile (a keyboard launch, a second window, a dialog), and an app whose window class is none
+of the ids, keeps Hyprland's `windowsIn`. The desktop's folders open in Files, a window: the same verb would let the desktop
+announce the icon it opened from.
+
+Not verified: the look on a real output at 1x and 1.25; Hyprland 0.56 (built against 0.57 headers only).
 
 ## Hyprland versions: 0.56 and 0.57 (one source, `src/HyprCompat.hpp`)
 
