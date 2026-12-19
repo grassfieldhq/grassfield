@@ -4,9 +4,10 @@ import Grassfield.Ui
 import "../../shell/platform/Minimized.js" as Minimized
 
 // The sprout (cahier des charges R-7.2, R-7.3, R-7.7; docs/design-system.md section 8; lot 6 of ADR-0068): a window opening
-// grows, rises past its size by 2 to 3 % and settles in motion.sproutDuration, on curves that are tokens. Hyprland draws it
-// (config/hypr/grassfield/looknfeel.lua: windowsIn, the gfSprout curve); the shell sends its Reduce Motion form, a fade of at
-// most motion.reducedMax (shell/platform/Minimized.js motionLeaves). The look on a compositor is the nested pass (not here).
+// from its source grows, rises past its size by 2 to 3 % and settles in motion.sproutDuration, on curves that are tokens
+// (config/hypr/grassfield/looknfeel.lua: the gfSprout curve). A window with no visible source fades in at its size (Q-54:
+// windowsIn); the shell sends its Reduce Motion form, a fade of at most motion.reducedMax (shell/platform/Minimized.js
+// motionLeaves). The look on a compositor is the nested pass (not here).
 // Sprout from every source (owner decision Q-54): SproutPath's geometry and SproutScale, the transform the shell's menus,
 // popovers and the Dock's folder panels grow with, from their title, anchor or tile; a fade with no visible source, a short fade
 // and no scale under Reduce Motion.
@@ -90,13 +91,17 @@ TestCase {
         compare(luaCurve(read("config/hypr/grassfield/looknfeel.lua"), "gfSprout"), curve.slice(0, 4));
     }
 
-    function test_aWindowOpensWithTheSproutInItsDuration() {
+    // Q-54: Hyprland's windowsIn has no source to grow from, so a window fades in at its size, with the fade's own timing:
+    // no growth from its centre and no overshoot past its size.
+    function test_aWindowWithNoVisibleSourceFadesIn() {
         const lua = read("config/hypr/grassfield/looknfeel.lua");
         const open = luaLeaf(lua, "windowsIn");
-        compare(open.bezier, "gfSprout");
+        compare(open.style, "popin 100%", "the window keeps its size");
+        verify(open.bezier !== "gfSprout", "no overshoot");
+        const fade = luaLeaf(lua, "fadeIn");
+        compare([open.speed, open.bezier], [fade.speed, fade.bezier], "it moves with its fade");
         // Hyprland's speed is in tenths of a second.
-        compare(Math.round(open.speed * 100), Tokens.motionSproutDuration);
-        compare(open.style, "popin " + Math.round(Tokens.motionSproutFrom * 100) + "%", "it grows from motion.sproutFrom of its size");
+        verify(Math.round(open.speed * 100) <= Tokens.motionSproutDuration, "no longer than the sprout it stands in for");
         // The shell restores the same leaf when Reduce Motion goes off.
         const normal = leafOf(Minimized.motionLeaves.normal, "windowsIn");
         compare([normal.speed, normal.bezier, normal.style], [open.speed, open.bezier, open.style]);

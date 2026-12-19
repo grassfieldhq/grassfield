@@ -1368,8 +1368,8 @@ plugin observes `input.mouse.button` and never cancels it, for presses and relea
 
 A window opened from its Dock tile should grow from that tile (cahier des charges R-7.2 and section 13, Q-54; docs/design-system.md
 section 8), as the shell's menus and panels already grow from their source (`docs/specs/menubar.md` 2e). Today Hyprland's
-`windowsIn` popin grows every new window from its own centre (`config/hypr/grassfield/looknfeel.lua`), and its styles take no
-origin. State of the work:
+`windowsIn` styles take no origin, so a new window has no visible source and only fades in at its size (Q-54: `popin 100%` on
+the fade's curve, `config/hypr/grassfield/looknfeel.lua`; it grew from its own centre past its size until 2026-12-18). State of the work:
 
 - **Done, core** (`src/core/Sprout.hpp`, `compositor/tests/SproutTest.cpp`, pure C++): the launch bookkeeping (`announce`: an app id
   checked like a desktop entry's, a tile that is a valid animation target as the fold's, a newer launch of the same app replacing

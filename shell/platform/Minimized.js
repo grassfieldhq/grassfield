@@ -243,8 +243,8 @@ function overviewFocusCall(target, id) {
     return guardedPluginCall("overview_focus", ["\"" + json.replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\""]);
 }
 
-// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): a window's sprout as it opens
-// (cahier des charges R-7.2, R-7.3), its closing and the Spaces slide become fades in place of at most motion.reducedMax
+// Reduce Motion for the animations Hyprland itself runs (A11Y-06; the shell cannot draw them): a window's fade as it opens
+// (Q-54: no visible source; cahier des charges R-7.3), its closing and the Spaces slide become fades in place of at most motion.reducedMax
 // (speed 1 = 100 ms): the window keeps its size (popin 100%) and only its fade runs, which the fadeIn and fadeOut leaves time;
 // window moves stop animating. `normal` mirrors config/hypr/grassfield/looknfeel.lua (tests/unit/tst_minimized.qml checks the
 // two agree; tests/unit/tst_sprout.qml holds the sprout to its tokens); the call is a Lua function sent through the same
@@ -252,7 +252,7 @@ function overviewFocusCall(target, id) {
 // API) does nothing. Nothing in it comes from outside.
 var motionLeaves = {
     normal: [
-        {leaf: "windowsIn", speed: 3.5, bezier: "gfSprout", style: "popin 85%"},
+        {leaf: "windowsIn", speed: 2.2, bezier: "gfDecelerate", style: "popin 100%"},
         {leaf: "windowsOut", speed: 1.2, bezier: "gfAccelerate", style: "popin 96%"},
         {leaf: "fadeIn", speed: 2.2, bezier: "gfDecelerate"},
         {leaf: "fadeOut", speed: 1.2, bezier: "gfAccelerate"},
