@@ -38,8 +38,20 @@ Column {
         width: Math.min(root.width, implicitWidth)
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Details")
-        Accessible.expandable: true
-        Accessible.expanded: root.expanded
+        // Accessible.expandable and Accessible.expanded are Qt 6.12; a direct assignment fails the whole component on 6.11 (the
+        // polkit agent with it), so they are bound only where the attached object has them.
+        Binding {
+            target: disclosure.Accessible
+            property: "expandable"
+            value: true
+            when: "expandable" in disclosure.Accessible
+        }
+        Binding {
+            target: disclosure.Accessible
+            property: "expanded"
+            value: root.expanded
+            when: "expanded" in disclosure.Accessible
+        }
         Accessible.onPressAction: if (disclosure.visible && disclosure.enabled)
             root.toggle()
         onClicked: root.toggle()
