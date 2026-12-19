@@ -118,6 +118,7 @@ add HorizonProgress
 add HorizonPager
 add SproutScale
 add SproutPath
+add HistoryGraph
 add MistPhase
 ```
 
@@ -373,6 +374,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   "reduced"), `at`, `running`, `grow`, `ink` (the host's opacity), `play()`, `settle()`; `SproutPath` is its pure geometry
   (`hasSource`, `form`, `origin`, `drawnRect`, `startScale`, `fadeDuration`, `scaleAt`). Used by the shell's Overlay. Test:
   `tests/unit/tst_sprout.qml`.
+
+- 2026-12-18 add HistoryGraph (the System Stats status item, docs/specs/menubar.md item 6): a line graph of `values` (oldest
+  first) over `maximum`, the newest at the right edge and `capacity` samples (default `stats.historySamples`) across the
+  width, stroked in `color` (default `colors.text`) at `stats.graphStroke` over a fill at `fillOpacity` (default
+  `stats.barGraphFillOpacity`); read-only `points`, `inset`. Decorative for the screen reader: its caller says the value.
+  Test: `tests/unit/tst_historygraph.qml`.
 
 - 2026-12-12 `MistPhase` (ADR-0075, owner decision Q-52: the Mist follows the time of day) and on `Appearance`: `dayPhase`
   (string, default `""`), `mistPhased` (`{output: true}`, default `{}`), `mistPhaseNow` (the glided `{light, dark, shadow}`),

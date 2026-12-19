@@ -11393,6 +11393,14 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>System Stats, processor %1%, memory %2%</source>
+        <translation>Statistiques système, processeur %1&#xa0;%, mémoire %2&#xa0;%</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
+    </message>
+    <message>
         <source>Calm is on</source>
         <translation>Calme est activé</translation>
     </message>
@@ -11534,6 +11542,10 @@
     <message>
         <source>Screen Capture</source>
         <translation>Capture d’écran</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
     </message>
     <message>
         <source>Allow in the Menu Bar</source>
@@ -18912,6 +18924,180 @@
     <message>
         <source>Log Out</source>
         <translation>Fermer la session</translation>
+    </message>
+</context>
+<context>
+    <name>SystemStatsPopover</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1 KB</source>
+        <translation>%1&#xa0;Ko</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1&#xa0;Mo</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1&#xa0;Go</translation>
+    </message>
+    <message>
+        <source>%1 TB</source>
+        <translation>%1&#xa0;To</translation>
+    </message>
+    <message>
+        <source>%1 B</source>
+        <translation>%1&#xa0;o</translation>
+    </message>
+    <message>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message numerus="yes">
+        <source>Up %n day(s), %1 h</source>
+        <translation>
+            <numerusform>Allumé depuis %n&#xa0;jour, %1&#xa0;h</numerusform>
+            <numerusform>Allumé depuis %n&#xa0;jours, %1&#xa0;h</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Up %1 h %2 min</source>
+        <translation>Allumé depuis %1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>System Stats</source>
+        <translation>Statistiques système</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>–</source>
+        <translation>–</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <translation>%1, %2, %3</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Processeur</translation>
+    </message>
+    <message>
+        <source>…</source>
+        <translation>…</translation>
+    </message>
+    <message>
+        <source>User %1</source>
+        <translation>Utilisateur %1</translation>
+    </message>
+    <message>
+        <source>System %1</source>
+        <translation>Système %1</translation>
+    </message>
+    <message>
+        <source>Load %1</source>
+        <translation>Charge %1</translation>
+    </message>
+    <message>
+        <source>Graphics</source>
+        <translation>Graphismes</translation>
+    </message>
+    <message>
+        <source>Memory %1 of %2</source>
+        <translation>Mémoire %1 sur %2</translation>
+    </message>
+    <message>
+        <source>%1 °C</source>
+        <translation>%1&#xa0;°C</translation>
+    </message>
+    <message>
+        <source>%1 W</source>
+        <translation>%1&#xa0;W</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Mémoire</translation>
+    </message>
+    <message>
+        <source>%1 of %2 used</source>
+        <translation>%1 utilisés sur %2</translation>
+    </message>
+    <message>
+        <source>Cached %1</source>
+        <translation>En cache %1</translation>
+    </message>
+    <message>
+        <source>Swap %1</source>
+        <translation>Swap %1</translation>
+    </message>
+    <message>
+        <source>Network</source>
+        <translation>Réseau</translation>
+    </message>
+    <message>
+        <source>In %1 · Out %2</source>
+        <translation>Reçu %1 · Envoyé %2</translation>
+    </message>
+    <message>
+        <source>Disks</source>
+        <translation>Disques</translation>
+    </message>
+    <message>
+        <source>Read %1 · Write %2</source>
+        <translation>Lecture %1 · Écriture %2</translation>
+    </message>
+    <message>
+        <source>Processes</source>
+        <translation>Processus</translation>
+    </message>
+    <message>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <source>RAM</source>
+        <translation>RAM</translation>
+    </message>
+    <message>
+        <source>%1, processor %2, graphics %3, memory %4</source>
+        <translation>%1, processeur %2, carte graphique %3, mémoire %4</translation>
+    </message>
+    <message>
+        <source>%1, processor %2, memory %3</source>
+        <translation>%1, processeur %2, mémoire %3</translation>
+    </message>
+    <message>
+        <source>Sorted descending</source>
+        <translation>Tri décroissant</translation>
+    </message>
+    <message>
+        <source>%1 used, %2 free on %3</source>
+        <translation>%1 utilisés, %2 libres sur %3</translation>
+    </message>
+    <message>
+        <source>Sorted ascending</source>
+        <translation>Tri croissant</translation>
+    </message>
+    <message>
+        <source>Measuring…</source>
+        <translation>Mesure en cours…</translation>
+    </message>
+    <message>
+        <source>Open Activity</source>
+        <translation>Ouvrir Activité</translation>
     </message>
 </context>
 <context>

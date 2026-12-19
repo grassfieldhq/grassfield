@@ -64,7 +64,7 @@ Variants {
             restoreMode: Binding.RestoreNone
         }
         // The loaded panel's way in and out (a kind that has one), else null.
-        readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
+        readonly property PanelMotion panelMotion: (holder.item as QuickSettings)?.panelMotion ?? (holder.item as NowPlayingPopover)?.panelMotion ?? (holder.item as SystemStatsPopover)?.panelMotion ?? (holder.item as OngoingPopover)?.panelMotion ?? (holder.item as EmojiPanel)?.panelMotion ?? null
         // A panel is the popup open here, loaded: set when it is, kept until its exit has ended. A state of its own, not read
         // from panelMotion.presence: that comes from holder.item, which the Loader's `active` decides, so reading it made a
         // binding loop (panelLeaving -> leaving -> active -> item -> panelMotion). Set before the popup closes, so it already
@@ -574,6 +574,8 @@ Variants {
                     return trayMenu;
                 case "nowplaying":
                     return nowPlayingPopover;
+                case "systemstats":
+                    return systemStatsPopover;
                 case "ongoing":
                     return ongoingPopover;
                 case "volume":
@@ -655,6 +657,12 @@ Variants {
         Component {
             id: nowPlayingPopover
             NowPlayingPopover {}
+        }
+
+        // The System Stats status item's popover: the processor, graphics, memory, network and disks, with their graphs.
+        Component {
+            id: systemStatsPopover
+            SystemStatsPopover {}
         }
 
         // An ongoing activity's popover (ADR-0052): what an app published, drawn by the shell.

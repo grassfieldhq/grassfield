@@ -4,7 +4,7 @@
 // caller, IPC included, can map an empty overlay that takes the keyboard (the retired "about" did, review of ce69dc6).
 // Unit-tested in tests/unit/tst_popupkinds.qml, which also holds this list to the Overlay's.
 
-const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "volume", "network", "battery",
+const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "systemstats", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "input",
     "emoji", "barnav"];
 
@@ -35,7 +35,7 @@ function holdsKeyboard(open, kind, loaderFailed) {
 
 // The panels of the Overlay: each leaves by its own PanelMotion (shell/platform/PanelMotion.qml; lot D), held by the Overlay
 // while its presence lasts. tests/unit/tst_popupkinds.qml holds this list to the Overlay's.
-const panels = ["controlcenter", "nowplaying", "ongoing", "emoji"];
+const panels = ["controlcenter", "nowplaying", "systemstats", "ongoing", "emoji"];
 
 // Whether a closed popup of `kind` leaves by the Overlay's fade of motion.fast on the standard curve (docs/design-system.md
 // section 8, "Menus: instant; 120 ms fade out"): every kind the Overlay draws but the panels (their own exit) and the bar's
@@ -49,7 +49,7 @@ function fadesOut(kind) {
 // and the panels with an entrance of their own (PanelMotion); Now Playing, a popover whose PanelMotion has no entrance ("none"),
 // sprouts from its bar item and leaves by its own fade. It grows from its source (Popups' payload `source`: a menu's title, a
 // status item, a Dock tile, the zoom light) or, with none, fades in (SproutPath.form).
-const sproutingPanels = ["nowplaying"];
+const sproutingPanels = ["nowplaying", "systemstats"];
 
 function sprouts(kind) {
     return (fadesOut(kind) && dialogs.indexOf(kind) < 0) || sproutingPanels.indexOf(kind) >= 0;
@@ -75,7 +75,7 @@ function noticeSymbol(symbol) {
 function blurCorner(kind, dialogCorner, tokens) {
     if (dialogs.indexOf(kind) >= 0 && typeof dialogCorner === "number")
         return dialogCorner;
-    if (kind === "nowplaying" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
+    if (kind === "nowplaying" || kind === "systemstats" || kind === "ongoing" || kind === "emoji" || kind === "tilingSuggest")
         return tokens.radiusPopover;
     if (kind === "dockstack")
         return tokens.radiusPanel;

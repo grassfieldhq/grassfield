@@ -61,8 +61,10 @@ TOKEN = re.compile(r"(?<![\w.$])(?<!\w-)(?<!\$\{)(?:(?:/[\w.+-]+)*/)?(" + NAME +
 COMPOSE = re.compile(r"(?<![\w.-])compose\s+(?:up|down|run|exec|build|pull|create|start|stop|ps|logs|config|-f|--file|-p|--project-name)\b")
 CLI_PATH = r"(?:/[\w.+-]+)*/"  # an absolute path before the name: /usr/bin/docker, /usr/local/bin/podman
 # Lines that name a container CLI without running a container, and the stubs that stand in for docker: (file, exact stripped
-# line text). Each is a visible, reviewed exception; nothing else is waived. Seven today.
+# line text). Each is a visible, reviewed exception; nothing else is waived. Eight today.
 ALLOW = {
+    # the System Stats sampler's list of virtual network interface prefixes (docker0, podman0 bridges): a name to skip, no command
+    ("shell/services/StatsLogic.js", 'const VIRTUAL_NET = /^(lo|veth|virbr|vnet|docker|br-|podman|cni|flannel|tun|tap|wg|tailscale|zt|vboxnet|vmnet)/;'),
     # a message and a test label that say "docker" in prose
     ("scripts/gates/rc-toolkit.sh", 'expect "network: no proxy -> docker\'s default network" "$(rc_network "" "")" default'),
     ("scripts/gates/rc-toolkit.sh", '{ echo "rc-toolkit: INCONCLUSIVE: no docker daemon (this gate runs only in a throwaway docker container; rootless podman is not '

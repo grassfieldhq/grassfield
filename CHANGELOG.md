@@ -6,6 +6,12 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: System Stats in the menu bar. A small graph of the processor's recent load and its figure; a click opens a popover
+  with the processor, the graphics card (NVIDIA), memory, network and disks (with each disk's used and free space), each
+  with its graph, the busiest processes (their processor, graphics and memory use, the memory in megabytes; sorted by any
+  column with a click on its header) and a button to Activity. Nothing is measured while the item is hidden. Turn it off in
+  Settings › Menu Bar.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

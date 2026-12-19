@@ -4007,6 +4007,27 @@ QtObject {
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryCriticalPercent: 5
 
+    // the System Stats status item (docs/specs/menubar.md item 6, status area): its sampler reads /proc every this many ms while the item is in a bar, the System widget's rhythm (widget.sampleMs), inside gate P1's idle budget [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsSampleMs: widgetSampleMs
+    // the System Stats graphs keep this many samples, two minutes at stats.sampleMs: long enough to see a burst come and go, short enough that a sample stays wider than a device pixel in the popover's graphs [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsHistorySamples: 60
+    // the System Stats item's processor graph in the bar, px: the last 26 samples one logical pixel each, as tall as a status glyph (menubar.iconSize), so the item reads as one more status item and not a panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsBarGraphWidth: 26
+    // the area under the bar graph's line, in the bar's own text colour at this opacity: one colour as every status glyph (A2 over any wallpaper), the line carrying the value and the fill only its mass (R-8.4: no information by colour) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property real statsBarGraphFillOpacity: opacityO35
+    // the System Stats popover's width, px: a graph of stats.historySamples samples at better than five device pixels each and the longest French detail line (« Lecture 999,9 Mo/s · Écriture 999,9 Mo/s ») on one line at the body size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsPopoverWidth: 320
+    // a System Stats popover graph's height, px: five sections, the busiest processes and the Activity button fit under the bar at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsGraphHeight: 30
+    // the System Stats popover lists this many of the busiest processes (owner request); the popover still fits under the bar at 1366 x 768; Activity, one click away, has them all [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsProcessRows: 9
+    // the System Stats popover's process list is measured over this many seconds (top's delay), and only while the popover is open [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsProcessSeconds: 2
+    // the line of a System Stats graph, px: the stroke of the Grassfield line glyphs (tiling.glyphStroke, files.viewGlyphStroke), so the bar graph reads as one more status glyph at menubar.iconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property real statsGraphStroke: 1.5
+    // the full height of a System Stats rate graph (network, disks) is at least this many bytes per second, 100 KB/s: an idle link or disk draws a flat floor instead of magnifying its background noise into peaks [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int statsRateFloor: 100000
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]

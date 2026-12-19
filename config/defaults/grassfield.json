@@ -110,6 +110,7 @@
     "showBatteryPercentage": true,
     "showCalm": true,
     "showScreenCapture": false,
+    "showSystemStats": true,
     "showDesktop": true,
     "clockDate": "auto",
     "clockShowDayOfWeek": true,

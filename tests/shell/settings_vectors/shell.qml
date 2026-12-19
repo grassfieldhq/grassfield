@@ -61,6 +61,7 @@ ShellRoot {
             "menubar.showBatteryPercentage": "menubarShowBatteryPercentage",
             "menubar.showCalm": "menubarShowCalm",
             "menubar.showScreenCapture": "menubarShowScreenCapture",
+            "menubar.showSystemStats": "menubarShowSystemStats",
             "menubar.showDesktop": "menubarShowDesktop",
             "menubar.clockDate": "menubarClockDate",
             "menubar.clockShowAmPm": "menubarClockShowAmPm",

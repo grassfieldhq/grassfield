@@ -128,6 +128,7 @@ TestCase {
             {tag: "Emoji & Characters", path: "shell/overlay/EmojiPanel.qml", tail: false},
             {tag: "weather location", path: "shell/widgets/LocationEditor.qml", tail: false},
             {tag: "Now Playing", path: "shell/overlay/NowPlayingPopover.qml", tail: false},
+            {tag: "System Stats", path: "shell/overlay/SystemStatsPopover.qml", tail: false},
             {tag: "In Progress", path: "shell/overlay/OngoingPopover.qml", tail: true}
         ];
     }

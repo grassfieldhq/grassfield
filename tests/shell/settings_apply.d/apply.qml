@@ -74,6 +74,7 @@ ShellRoot {
         ["menubar.showBatteryPercentage", false, () => Settings.menubarShowBatteryPercentage === false],
         ["menubar.showCalm", false, () => Settings.menubarShowCalm === false],
         ["menubar.showScreenCapture", true, () => Settings.menubarShowScreenCapture === true],
+        ["menubar.showSystemStats", false, () => Settings.menubarShowSystemStats === false],
         ["menubar.showDesktop", false, () => Settings.menubarShowDesktop === false],
         ["menubar.clockDate", "never", () => Settings.menubarClockDate === "never"],
         ["menubar.clockDate", "bogus", () => Settings.menubarClockDate === "auto"],

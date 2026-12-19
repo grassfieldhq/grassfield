@@ -41,6 +41,7 @@
    {"file": "shell/notifications/NotificationContent.qml", "class": "secondary", "count": 1},
    {"file": "shell/notifications/NotificationList.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/QuickSettings.qml", "class": "secondary", "count": 2},
+   {"file": "shell/overlay/SystemStatsPopover.qml", "class": "secondary", "count": 2},
    {"file": "shell/overlay/Dialog.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/AppAboutPanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/SharePickerPanel.qml", "class": "secondary", "count": 3},
@@ -121,6 +122,7 @@
     {"file": "shell/overlay/QuickSettings.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/overlay/EmojiPanel.qml", "class": "opacity-dynamic", "count": 5},
     {"file": "shell/overlay/NowPlayingPopover.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/overlay/SystemStatsPopover.qml", "class": "opacity-dynamic", "count": 10},
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
@@ -162,7 +164,7 @@
    "exempt": "the idle dim fades the session to the shadow colour for the last seconds before the lock and draws no text of its own",
    "sites": [{"file": "shell/security/idle/IdleDim.qml", "class": "backdrop", "count": 1}]},
   {"id": "menu bar of an output that is not the active one, light foreground (dimmed)", "fg": "darkColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-light-tone", "kind": "icon", "sites": [
-   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 11}
+   {"file": "shell/menubar/MenuBar.qml", "class": "opacity-dynamic", "count": 12}
   ]},
   {"id": "menu bar of an output that is not the active one, dark foreground (dimmed)", "fg": "lightColors.barText", "opacity": ["menubar.inactiveOpacity"], "backdrop": "bar-dark-tone", "kind": "icon", "sites": []},
   {"id": "disabled text", "fg": "colors.textSecondary", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",

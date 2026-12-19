@@ -205,6 +205,13 @@ SettingsPage {
             title: qsTr("Screen Capture")
             symbol: "capture-selection"
         }
+
+        // The processor's recent load as a small graph and its figure; a click opens the System Stats popover.
+        ControlRow {
+            key: "menubar.showSystemStats"
+            title: qsTr("System Stats")
+            symbol: "activity"
+        }
     }
 
     SettingsGroup {
