@@ -307,7 +307,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      (Sunday)" or a day: `region.firstDayOfWeek`), Date format and Number format (read-only: the region's). The shell
      applies the formats at once (`Translator.formats`, docs/specs/i18n.md) and the first day in the Calendar widget. Not
      built: more than one preferred language, other calendars, temperature and measurement units (the Weather
-     widget takes °F or °C from the formats' locale, ADR-0045 OC-14), custom date and number formats, per-app languages. Last row of the formats group, macOS's Live Text
+     widget takes °F or °C from the formats' locale, or with "auto" from the system's measurement setting, ADR-0045 OC-14), custom date and number formats, per-app languages. Last row of the formats group, macOS's Live Text
      (ADR-0045 OC-2): "Select Text in Images" with the subtitle "Preview and Glance recognise the text and QR codes in images, so you can copy the text or open the link." (the row says what it does, not its title again) and a
      switch (`preview.textInImages`, default on), which Preview and Glance read with their appearance (docs/specs/preview.md
      P13: tesseract and zbarimg when installed; without them the switch still shows and the viewer just finds nothing).
