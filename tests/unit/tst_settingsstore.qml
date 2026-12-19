@@ -94,7 +94,7 @@ TestCase {
                 compare(r.min, s.minimum, path);
             if (s.maximum !== undefined)
                 compare(r.max, s.maximum, path);
-            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "appNames" || r.type === "pathList" ? "array" : r.type, s.type, path);
+            compare(r.type === "integer" || (r.type === "enum" && typeof r.values[0] === "number") ? "integer" : r.type === "enum" || r.type === "tint" || r.type === "folderColor" || r.type === "pointerColor" || r.type === "localeName" || r.type === "plainText" || r.type === "nodeName" || r.type === "wallpaperPath" ? "string" : r.type === "wallpaperOutputs" || r.type === "dockOutputs" || r.type === "menubarOutputs" || r.type === "hotCornersOutputs" || r.type === "mainDisplays" || r.type === "notificationApps" || r.type === "notificationStyles" || r.type === "appNames" || r.type === "pathList" || r.type === "zoneIds" ? "array" : r.type, s.type, path);
             // Defaults satisfy their own rule.
             compare(Store.validate(path, Store.DEFAULTS[path]), "", path);
         }
@@ -113,7 +113,7 @@ TestCase {
     function test_menuBarPaneKeys() {
         const booleans = ["showWifi", "showSound", "showBattery", "showBatteryPercentage", "showCalm", "showNowPlaying", "showSearch",
             "showBackground", "showTrayItems", "clockShowAmPm", "clockFlashSeparators", "clockShowDayOfWeek", "clockShowSeconds",
-            "showScreenCapture", "showDesktop"];
+            "showScreenCapture", "showDesktop", "showWorldClock"];
         for (const k of booleans) {
             const path = "menubar." + k;
             compare(Store.validate(path, true), "", path);
@@ -122,6 +122,12 @@ TestCase {
         compare(Store.DEFAULTS["menubar.clockShowSeconds"], false);
         compare(Store.DEFAULTS["menubar.showScreenCapture"], false, "the Screen Capture item is off by default");
         compare(Store.DEFAULTS["menubar.showDesktop"], true, "the desktop's name is shown by default");
+        compare(Store.DEFAULTS["menubar.showWorldClock"], true, "the World Clock item is on by default");
+        compare(Store.DEFAULTS["menubar.worldClockZones"], [], "no city besides your own until you add one");
+        compare(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Europe/Paris"]), "");
+        verify(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Asia/Tokyo"]) !== "", "each city once");
+        verify(Store.validate("menubar.worldClockZones", ["../etc/passwd"]) !== "", "zone names only");
+        compare(Store.read({menubar: {worldClockZones: ["Asia/Tokyo", 7, "bad zone", "Asia/Tokyo", "UTC"]}}, "menubar.worldClockZones"), ["Asia/Tokyo", "UTC"], "a reader keeps the good names");
         compare(Store.DEFAULTS["menubar.clockDate"], "auto");
         compare(Store.DEFAULTS["menubar.recentItems"], 10);
         for (const m of ["auto", "always", "never"])

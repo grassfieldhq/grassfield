@@ -890,6 +890,25 @@
           "description": "Show the Screen Capture item in the menu bar: a click, or Return or Space from the keyboard, opens the capture toolbar as Shift-Super-5 does; Esc or the toolbar's Close button dismisses it. Optional (it gives way when the bar is crowded). Default false.",
           "default": false
         },
+        "showWorldClock": {
+          "type": "boolean",
+          "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default true.",
+          "default": true
+        },
+        "worldClockZones": {
+          "type": "array",
+          "description": "The World Clock's cities besides your own, in order, by their time zone name (\"Asia/Tokyo\"; the city is the zone's): at most 12, each once. Added and removed from the World Clock popover.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_+-]{0,31}(/[A-Za-z0-9_+-]{1,32}){0,2}$"
+          },
+          "maxItems": 12,
+          "uniqueItems": true,
+          "default": [],
+          "x-grassfield": {
+            "rule": "zoneIds"
+          }
+        },
         "showDesktop": {
           "type": "boolean",
           "description": "Show the name of the desktop each display shows, leftmost in the menu bar's status area (a click opens the Overview). Optional (it gives way first when the bar is crowded). Default true (owner request on 1.0.0-rc13: it can be removed).",

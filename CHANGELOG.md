@@ -6,6 +6,10 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: World Clock in the menu bar. A globe whose popover gives the time of your own city and of the cities you add, with
+  their date, how far they are from your time, their sunrise and sunset, a strip of their day and their weather. Add a city
+  with + and remove one with − or Delete. Nothing runs while the popover is closed. Turn it off in Settings › Menu Bar.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

@@ -521,6 +521,8 @@ Scope {
             readonly property color barShadow: darkTone ? barPalette.materialHighlight : barPalette.shadow
             readonly property var battery: UPower.displayDevice
             // Now Playing ("Show When Active"): while a player has a session (playing, or paused with a track).
+            // World Clock: a globe whose popover gives the time of your cities (WorldClock, docs/specs/menubar.md item 6).
+            readonly property bool showWorldClock: Settings.menubarShowWorldClock
             readonly property bool showNowPlaying: Logic.nowPlayingShown(Settings.menubarShowNowPlaying, Media.available, Media.playing, Media.title)
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
@@ -701,6 +703,8 @@ Scope {
                     list.push({key: "capture", width: statusIconWidth, optional: true});
                 if (showNowPlaying)
                     list.push({key: "nowplaying", width: statusIconWidth, optional: true});
+                if (showWorldClock)
+                    list.push({key: "worldclock", width: statusIconWidth, optional: true});
                 if (showRecording)
                     list.push({key: "recording", width: recordingButton.implicitWidth, optional: false});
                 if (showScreenShare)
@@ -838,6 +842,11 @@ Scope {
                 if (!showNowPlaying && isOpen("nowplaying"))
                     Qt.callLater(Popups.close);
             }
+            // World Clock switched off in Settings: its open popover goes with it.
+            onShowWorldClockChanged: {
+                if (!showWorldClock && isOpen("worldclock"))
+                    Qt.callLater(Popups.close);
+            }
 
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
@@ -857,7 +866,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "worldclock", "screenshare", "input"]
             readonly property bool tracking: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
 
             function hoverSwitch(kind: string): void {
@@ -1033,7 +1042,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "screenshare", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "worldclock", "screenshare", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1265,6 +1274,10 @@ Scope {
                 case "nowplaying":
                     if (win.showNowPlaying)
                         openFor("nowplaying", nowPlayingButton, "right", {});
+                    break;
+                case "worldclock":
+                    if (win.showWorldClock)
+                        openFor("worldclock", worldClockButton, "right", {});
                     break;
                 case "screenshare":
                     if (win.showScreenShare)
@@ -1889,6 +1902,31 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "now-playing"
+                            }
+                        }
+
+                        // World Clock: a globe; its popover gives your cities' time, daylight and weather. Optional: it gives way
+                        // when the bar is crowded. Nothing runs for it until its popover opens.
+                        BarButton {
+                            id: worldClockButton
+                            menuKind: "worldclock"
+                            objectName: "menubar-worldclock"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showWorldClock && !win.hiddenStatus.worldclock
+                            accessibleName: qsTr("World Clock")
+                            active: win.isOpen("worldclock")
+                            onActivated: win.popup("worldclock")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("worldclock")
+
+                            Icon {
+                                size: Tokens.menubarIconSize
+                                heavy: true
+                                color: win.barText
+                                name: "globe"
                             }
                         }
 

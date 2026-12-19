@@ -116,6 +116,7 @@ TestCase {
             // with its tail (docs/design-system.md section 12.10).
             {tag: "Quick Settings", path: "shell/overlay/QuickSettings.qml", classes: ["panel"], elevation: "menu"},
             {tag: "Now Playing popover", path: "shell/overlay/NowPlayingPopover.qml", classes: []},
+            {tag: "World Clock popover", path: "shell/overlay/WorldClockPopover.qml", classes: []},
             {tag: "In Progress popover", path: "shell/overlay/OngoingPopover.qml", classes: []},
             // The weather location, About This Wallpaper, the tiling suggestions, Emoji & Characters, the Viewer's Info and the
             // colour well draw the one popover too (UI audit of 2026-12-12, K6; test_thePopoversAreThePopover in tst_popover).

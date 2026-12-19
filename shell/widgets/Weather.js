@@ -258,7 +258,61 @@ function condition(code, night) {
     return {key: "unknown", symbol: "cloud"};
 }
 
-// °F for the formats of the United States, Liberia and Myanmar (Omarchy's localeUsesImperial), °C everywhere else.
+// A condition's name in the shell's language (context "Weather"), "" for an unknown one; a clear night is "Clear".
+function conditionName(key, night) {
+    switch (key) {
+    case "clear":
+        return night ? qsTranslate("Weather", "Clear") : qsTranslate("Weather", "Sunny");
+    case "partlyCloudy":
+        return qsTranslate("Weather", "Partly cloudy");
+    case "cloudy":
+        return qsTranslate("Weather", "Cloudy");
+    case "fog":
+        return qsTranslate("Weather", "Fog");
+    case "drizzle":
+        return qsTranslate("Weather", "Drizzle");
+    case "freezingDrizzle":
+        return qsTranslate("Weather", "Freezing drizzle");
+    case "rain":
+        return qsTranslate("Weather", "Rain");
+    case "heavyRain":
+        return qsTranslate("Weather", "Heavy rain");
+    case "freezingRain":
+        return qsTranslate("Weather", "Freezing rain");
+    case "sleet":
+        return qsTranslate("Weather", "Sleet");
+    case "snow":
+        return qsTranslate("Weather", "Snow");
+    case "heavySnow":
+        return qsTranslate("Weather", "Heavy snow");
+    case "blowingSnow":
+        return qsTranslate("Weather", "Blowing snow");
+    case "blizzard":
+        return qsTranslate("Weather", "Blizzard");
+    case "thunderstorms":
+        return qsTranslate("Weather", "Thunderstorms");
+    }
+    return "";
+}
+
+// The unit shown: with formats chosen in Settings (`regionFormats`, a locale name) their rule (useFahrenheit); with "auto",
+// the system's measurement locale (`measurementLocale`, POSIX order LC_ALL, LC_MEASUREMENT, LANG) under the same rule: a
+// session in US English that measures in Canadian or British units shows °C, as the person chose. Not Qt.locale(): with
+// "auto" the Translator makes the language's locale Qt's default, which drops LC_MEASUREMENT.
+function fahrenheitFor(regionFormats, systemLocale) {
+    if (typeof regionFormats === "string" && regionFormats !== "" && regionFormats !== "auto")
+        return useFahrenheit(regionFormats);
+    return useFahrenheit(systemLocale);
+}
+
+// The locale that decides measurements, from the environment's LC_ALL, LC_MEASUREMENT and LANG: the first one set.
+function measurementLocale(lcAll, lcMeasurement, lang) {
+    for (const v of [lcAll, lcMeasurement, lang])
+        if (typeof v === "string" && v !== "")
+            return v;
+    return "";
+}
+
 function useFahrenheit(localeName) {
     const name = String(localeName || "").replace(".", "_");
     return /^en[_-]US($|[_.@-])/.test(name) || /^en[_-]LR($|[_.@-])/.test(name) || /^my($|[_.@-])/.test(name);

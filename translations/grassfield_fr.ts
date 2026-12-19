@@ -11393,6 +11393,10 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
         <source>Calm is on</source>
         <translation>Calme est activé</translation>
     </message>
@@ -11534,6 +11538,10 @@
     <message>
         <source>Screen Capture</source>
         <translation>Capture d’écran</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
     </message>
     <message>
         <source>Allow in the Menu Bar</source>
@@ -20744,6 +20752,85 @@
     <message>
         <source>Window titlebars, minimize and global menus need it. After an update of Hyprland, Grassfield builds it again in the background.</source>
         <translation>Les barres de titre, la réduction des fenêtres et les menus globaux en dépendent. Après une mise à jour de Hyprland, Grassfield la recompile en arrière-plan.</translation>
+    </message>
+</context>
+<context>
+    <name>WorldClockPopover</name>
+    <message>
+        <source>ddd MMM d</source>
+        <translation>ddd d MMM</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Your time</source>
+        <translation>Votre heure</translation>
+    </message>
+    <message>
+        <source>Same time</source>
+        <translation>Même heure</translation>
+    </message>
+    <message>
+        <source>%1%2 h</source>
+        <translation>%1%2&#xa0;h</translation>
+    </message>
+    <message>
+        <source>%1%2 h %3</source>
+        <translation>%1%2&#xa0;h&#xa0;%3</translation>
+    </message>
+    <message>
+        <source>Sun up all day</source>
+        <translation>Soleil levé toute la journée</translation>
+    </message>
+    <message>
+        <source>Sun down all day</source>
+        <translation>Soleil couché toute la journée</translation>
+    </message>
+    <message>
+        <source>Sunrise %1 · Sunset %2</source>
+        <translation>Lever %1 · Coucher %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>World Clock</source>
+        <translation>Horloge mondiale</translation>
+    </message>
+    <message>
+        <source>Add City (the list is full)</source>
+        <translation>Ajouter une ville (la liste est pleine)</translation>
+    </message>
+    <message>
+        <source>Add City</source>
+        <translation>Ajouter une ville</translation>
+    </message>
+    <message>
+        <source>City or country</source>
+        <translation>Ville ou pays</translation>
+    </message>
+    <message>
+        <source>Search for a city</source>
+        <translation>Rechercher une ville</translation>
+    </message>
+    <message>
+        <source>No city found</source>
+        <translation>Aucune ville trouvée</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Retirer %1</translation>
+    </message>
+    <message>
+        <source>Add a city with + to see its time here.</source>
+        <translation>Ajoutez une ville avec + pour voir son heure ici.</translation>
     </message>
 </context>
 <context>

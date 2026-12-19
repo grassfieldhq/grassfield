@@ -4007,6 +4007,23 @@ QtObject {
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryCriticalPercent: 5
 
+    // the World Clock keeps at most this many cities besides your own: every row stays one glance under the bar at 1366 x 768 with the popover scrolled, and the stored list stays small [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockMaxCities: 12
+    // the World Clock's city search lists this many matches under its field, best first (the time zone table's order), enough to tell two cities of one name apart [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockSearchResults: 6
+    // the World Clock popover's width, px: a city's name, its weather and its time on one line, and the longest French detail line (« Après-demain · +10 h 30 · Lever 07:45 ») under it at the caption size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockPopoverWidth: 340
+    // the height of a World Clock row's daylight strip, px: midnight to midnight, the hours of daylight drawn in the text colour; a line under the row, not a panel; the times of sunrise and sunset are written beside it (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockDaylightHeight: 4
+    // the World Clock daylight strip's mark for now, px: a disc twice the strip's height, so it reads on the lit and the dark part alike [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockMarkerSize: 8
+    // the World Clock reads its cities' weather again after this many ms while the popover is open, and when it opens on older readings: 15 minutes, as the ported Elsewhen panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherRefreshMs: 900000
+    // curl's --max-time for the World Clock's one weather request, the Weather widget's [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherFetchSeconds: widgetWeatherFetchSeconds
+    // the largest weather answer the World Clock reads: the current conditions of at most 13 places are under 4 KB; curl's --max-filesize and the parser's cap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int worldClockWeatherMaxBytes: 65536
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]

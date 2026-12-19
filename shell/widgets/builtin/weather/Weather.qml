@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Grassfield.Ui
 import qs.services
 import qs.widgets
@@ -15,16 +16,17 @@ import "../../Weather.js" as WeatherLogic
 // place); this widget only shows it and, while it is shown and placed (never as a gallery preview), counts as one of its
 // users. States (docs/design-system.md section 12.20): the first report on its way is the shared Spinner alone; no report
 // and a failure is the StateMessage ("Weather unavailable", or the one offline sentence); a failure after a report keeps the
-// last values in the secondary colour and says the state in the condition's place. °F for the formats of the United States
-// (region.formats, else the session's), °C everywhere else. Texts go through qsTranslate with this file's context, as the
-// Clock does (Registry.qml: qsTr stayed English in the first moments of a French session).
+// last values in the secondary colour and says the state in the condition's place. °F for formats chosen in Settings
+// that use it (region.formats: the United States'), else for a system that measures in US units (LC_MEASUREMENT). Texts go
+// through qsTranslate with this file's context, as the Clock does (Registry.qml: qsTr stayed English in the first moments
+// of a French session).
 WidgetBase {
     id: root
 
     readonly property var report: WeatherSampler.report
     readonly property string status: WeatherSampler.status
     readonly property bool greyed: status === "unavailable"
-    readonly property bool fahrenheit: WeatherLogic.useFahrenheit(Settings.regionFormats !== "auto" ? Settings.regionFormats : Qt.locale().name)
+    readonly property bool fahrenheit: WeatherLogic.fahrenheitFor(Settings.regionFormats, WeatherLogic.measurementLocale(Quickshell.env("LC_ALL"), Quickshell.env("LC_MEASUREMENT"), Quickshell.env("LANG")))
     readonly property var current: report ? report.current : null
     readonly property var now: current ? WeatherLogic.condition(current.code, current.night) : ({key: "unknown", symbol: "cloud"})
     readonly property string placeText: WeatherSampler.place !== "" ? WeatherSampler.place : qsTranslate("Weather", "Current Location")
@@ -62,39 +64,7 @@ WidgetBase {
 
     // The conditions in words, in sentence case (docs/design-system.md section 13: a state line takes no full stop).
     function conditionName(key: string, night: bool): string {
-        switch (key) {
-        case "clear":
-            return night ? qsTranslate("Weather", "Clear") : qsTranslate("Weather", "Sunny");
-        case "partlyCloudy":
-            return qsTranslate("Weather", "Partly cloudy");
-        case "cloudy":
-            return qsTranslate("Weather", "Cloudy");
-        case "fog":
-            return qsTranslate("Weather", "Fog");
-        case "drizzle":
-            return qsTranslate("Weather", "Drizzle");
-        case "freezingDrizzle":
-            return qsTranslate("Weather", "Freezing drizzle");
-        case "rain":
-            return qsTranslate("Weather", "Rain");
-        case "heavyRain":
-            return qsTranslate("Weather", "Heavy rain");
-        case "freezingRain":
-            return qsTranslate("Weather", "Freezing rain");
-        case "sleet":
-            return qsTranslate("Weather", "Sleet");
-        case "snow":
-            return qsTranslate("Weather", "Snow");
-        case "heavySnow":
-            return qsTranslate("Weather", "Heavy snow");
-        case "blowingSnow":
-            return qsTranslate("Weather", "Blowing snow");
-        case "blizzard":
-            return qsTranslate("Weather", "Blizzard");
-        case "thunderstorms":
-            return qsTranslate("Weather", "Thunderstorms");
-        }
-        return "";
+        return WeatherLogic.conditionName(key, night);
     }
 
     // A forecast slot's time in the place's own hours, written as the formats write a time (the locale's short time format:

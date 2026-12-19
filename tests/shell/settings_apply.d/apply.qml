@@ -74,6 +74,8 @@ ShellRoot {
         ["menubar.showBatteryPercentage", false, () => Settings.menubarShowBatteryPercentage === false],
         ["menubar.showCalm", false, () => Settings.menubarShowCalm === false],
         ["menubar.showScreenCapture", true, () => Settings.menubarShowScreenCapture === true],
+        ["menubar.showWorldClock", false, () => Settings.menubarShowWorldClock === false],
+        ["menubar.worldClockZones", ["Asia/Tokyo"], () => Settings.menubarWorldClockZones.length === 1 && Settings.menubarWorldClockZones[0] === "Asia/Tokyo"],
         ["menubar.showDesktop", false, () => Settings.menubarShowDesktop === false],
         ["menubar.clockDate", "never", () => Settings.menubarClockDate === "never"],
         ["menubar.clockDate", "bogus", () => Settings.menubarClockDate === "auto"],
