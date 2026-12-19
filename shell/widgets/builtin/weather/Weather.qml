@@ -80,39 +80,7 @@ WidgetBase {
 
     // The conditions in words, in sentence case (docs/design-system.md section 13: a state line takes no full stop).
     function conditionName(key: string, night: bool): string {
-        switch (key) {
-        case "clear":
-            return night ? qsTranslate("Weather", "Clear") : qsTranslate("Weather", "Sunny");
-        case "partlyCloudy":
-            return qsTranslate("Weather", "Partly cloudy");
-        case "cloudy":
-            return qsTranslate("Weather", "Cloudy");
-        case "fog":
-            return qsTranslate("Weather", "Fog");
-        case "drizzle":
-            return qsTranslate("Weather", "Drizzle");
-        case "freezingDrizzle":
-            return qsTranslate("Weather", "Freezing drizzle");
-        case "rain":
-            return qsTranslate("Weather", "Rain");
-        case "heavyRain":
-            return qsTranslate("Weather", "Heavy rain");
-        case "freezingRain":
-            return qsTranslate("Weather", "Freezing rain");
-        case "sleet":
-            return qsTranslate("Weather", "Sleet");
-        case "snow":
-            return qsTranslate("Weather", "Snow");
-        case "heavySnow":
-            return qsTranslate("Weather", "Heavy snow");
-        case "blowingSnow":
-            return qsTranslate("Weather", "Blowing snow");
-        case "blizzard":
-            return qsTranslate("Weather", "Blizzard");
-        case "thunderstorms":
-            return qsTranslate("Weather", "Thunderstorms");
-        }
-        return "";
+        return WeatherLogic.conditionName(key, night);
     }
 
     // A forecast slot's time in the place's own hours, written as every other time (Appearance.timeText:

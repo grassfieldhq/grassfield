@@ -63,7 +63,7 @@ adding `version` is safe for a downgrade.
 
 ## Decision
 1. **Schema as the single source.** Every leaf gets a `default`; rules the schema cannot express are `x-grassfield`
-   annotations (`tint`, `folderColor`, `pointerColor`, `wallpaperPath`, `wallpaperOutputs`, `notificationApps`, `notificationStyles`, `pathList`,
+   annotations (`tint`, `folderColor`, `pointerColor`, `wallpaperPath`, `wallpaperOutputs`, `notificationApps`, `notificationStyles`, `pathList`, `zoneIds`,
    `settable: false`, `qmlType`). `scripts/dev/gen-settings.py` (stdlib only, the `ui/tools/gen-tokens.py` pattern)
    writes `config/defaults/grassfield.json`, `ui/Grassfield/Ui/SettingsContract.js` (`VERSION`, `DEFAULTS`, `RULES`,
    `validate`, `normalize`, `versionStatus`, `ALL_DEFAULTS`) and `apps/settingscontract.h`. (No generated JsonAdapter

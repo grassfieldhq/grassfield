@@ -225,6 +225,8 @@ Singleton {
     readonly property bool menubarShowBatteryPercentage: store.menubarShowBatteryPercentage
     readonly property bool menubarShowCalm: store.menubarShowCalm
     readonly property bool menubarShowScreenCapture: store.menubarShowScreenCapture
+    readonly property bool menubarShowWorldClock: store.menubarShowWorldClock
+    readonly property var menubarWorldClockZones: store.menubarWorldClockZones
     readonly property bool menubarShowDesktop: store.menubarShowDesktop
     readonly property string menubarClockDate: store.menubarClockDate
     readonly property bool menubarClockShowAmPm: store.menubarClockShowAmPm
@@ -365,6 +367,10 @@ Singleton {
 
     function setDockPinned(list: var): void {
         store.setDockPinned(list);
+    }
+
+    function setMenubarWorldClockZones(list: var): void {
+        store.setMenubarWorldClockZones(list);
     }
 
     function setDockRecent(list: var): void {

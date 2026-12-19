@@ -258,6 +258,16 @@ TestCase {
     }
 
     function test_units() {
+        // "auto": the system's measurement locale decides, not the language (a US English session measuring in Canadian units).
+        verify(!Weather.fahrenheitFor("auto", "en_CA.UTF-8"), "auto with a metric LC_MEASUREMENT is °C");
+        verify(Weather.fahrenheitFor("auto", "en_US.UTF-8"), "auto with a US LC_MEASUREMENT is °F");
+        verify(!Weather.fahrenheitFor("auto", ""), "nothing set is °C");
+        verify(Weather.fahrenheitFor("en_US", "en_CA"), "formats chosen in Settings keep their rule");
+        verify(!Weather.fahrenheitFor("en_CA", "en_US"));
+        compare(Weather.measurementLocale(undefined, "en_CA.UTF-8", "en_US.UTF-8"), "en_CA.UTF-8", "LC_MEASUREMENT before LANG");
+        compare(Weather.measurementLocale("C.UTF-8", "en_US", "en_US"), "C.UTF-8", "LC_ALL first");
+        compare(Weather.measurementLocale("", null, "en_US.UTF-8"), "en_US.UTF-8", "LANG last");
+        compare(Weather.measurementLocale(undefined, undefined, undefined), "");
         verify(Weather.useFahrenheit("en_US"));
         verify(Weather.useFahrenheit("en_US.UTF-8"));
         verify(Weather.useFahrenheit("en-US"));
