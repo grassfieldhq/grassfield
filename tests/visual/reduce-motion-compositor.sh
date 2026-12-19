@@ -26,9 +26,9 @@ wait_leaf() { # name field value
 
 vs_session >/dev/null
 vs_ipc controlcenter reduceMotion false >/dev/null
-wait_leaf windowsIn style "popin 85%" || true
+wait_leaf windowsIn style "popin 100%" || true
 echo "normal: windowsIn $(leaf windowsIn style) speed $(leaf windowsIn speed); workspaces $(leaf workspaces style) speed $(leaf workspaces speed); windowsMove enabled $(leaf windowsMove enabled)"
-check "motion normal: windows open with the sprout (the config's style and curve)" bash -c '[[ $1 == "popin 85%" && $2 == gfSprout ]]' _ "$(leaf windowsIn style)" "$(leaf windowsIn bezier)"
+check "motion normal: windows with no visible source fade in at their size (Q-54; the config's style and curve)" bash -c '[[ $1 == "popin 100%" && $2 == gfDecelerate ]]' _ "$(leaf windowsIn style)" "$(leaf windowsIn bezier)"
 check "motion normal: Spaces slide" test "$(leaf workspaces style)" = slide
 
 vs_ipc controlcenter reduceMotion true >/dev/null
