@@ -25,3 +25,4 @@ InputMenu 1.0 InputMenu.qml
 SharePickerPanel 1.0 SharePickerPanel.qml
 EmojiPanel 1.0 EmojiPanel.qml
 BarNav 1.0 BarNav.qml
+AgentUsagePopover 1.0 AgentUsagePopover.qml

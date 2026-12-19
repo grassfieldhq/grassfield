@@ -198,6 +198,13 @@ SettingsPage {
             symbol: "now-playing"
         }
 
+        // The AI coding subscriptions' limits and token summary; a click opens its popover.
+        ControlRow {
+            key: "menubar.showAgentUsage"
+            title: qsTr("Agent Usage")
+            symbol: "sparkle"
+        }
+
         // The Screen Capture control is added to the menu bar from here (owner 2026-11-07): off by default; a click on
         // the item opens the capture toolbar, as Shift-Super-5.
         ControlRow {

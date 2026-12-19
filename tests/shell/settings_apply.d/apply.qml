@@ -67,6 +67,7 @@ ShellRoot {
         ["menubar.autoHide", "always", () => Settings.menubarAutoHide === "always"],
         ["menubar.autoHide", "bogus", () => Settings.menubarAutoHide === "fullscreen"],
         ["menubar.showNowPlaying", false, () => Settings.menubarShowNowPlaying === false],
+        ["menubar.showAgentUsage", false, () => Settings.menubarShowAgentUsage === false],
         ["menubar.showSearch", false, () => Settings.menubarShowSearch === false],
         ["menubar.showWifi", false, () => Settings.menubarShowWifi === false],
         ["menubar.showSound", false, () => Settings.menubarShowSound === false],

@@ -218,6 +218,7 @@ Singleton {
     readonly property bool menubarShowBackground: store.menubarShowBackground
     readonly property string menubarAutoHide: store.menubarAutoHide
     readonly property bool menubarShowNowPlaying: store.menubarShowNowPlaying
+    readonly property bool menubarShowAgentUsage: store.menubarShowAgentUsage
     readonly property bool menubarShowSearch: store.menubarShowSearch
     readonly property bool menubarShowWifi: store.menubarShowWifi
     readonly property bool menubarShowSound: store.menubarShowSound

@@ -52,6 +52,7 @@
 ],
 "tests": [
  {"path": "tests/unit/tst_a11ypress.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_agentusagelogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_appearanceswitch.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accent.qml", "layer": "headless"},
  {"path": "tests/unit/tst_accountpicker.qml", "layer": "headless"},
@@ -508,6 +509,7 @@
  {"path": "tests/shell/pointer_delivery/shell.qml", "layer": "headless"},
  {"path": "tests/shell/pointer_store/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_vectors/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/agent_usage/shell.qml", "layer": "headless"},
  {"path": "tests/shell/dock_pinned_migration/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_reload/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_bounds/shell.qml", "layer": "headless"},

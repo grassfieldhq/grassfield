@@ -848,6 +848,11 @@
           "description": "Show the Now Playing item in the menu bar while a media player has a session (playing, or paused with a track loaded). Default true.",
           "default": true
         },
+        "showAgentUsage": {
+          "type": "boolean",
+          "description": "Show the Agent Usage item in the menu bar: the AI coding subscriptions' limits and token summary read from Omarchy's agent-usage records; a click opens its popover. Optional (it gives way when the bar is crowded) and hidden while no records exist. Default true.",
+          "default": true
+        },
         "showSearch": {
           "type": "boolean",
           "description": "Show the Search item (magnifier) in the menu bar. Default true.",

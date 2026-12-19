@@ -114,7 +114,7 @@ TestCase {
     // their source in the Overlay; the panels run their own entrance, the dialogs an alert's, the bar's keyboard mode draws nothing.
     function test_whatSprouts() {
         for (const k of ["system", "app", "appfile", "appwindow", "appbridge", "tray", "volume", "network", "battery", "screenshare",
-                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying"])
+                "input", "dock", "dockstack", "tiling", "tilingSuggest", "nowplaying", "agentusage"])
             verify(PopupKinds.sprouts(k), k + " sprouts");
         for (const k of ["controlcenter", "ongoing", "emoji"].concat(PopupKinds.dialogs, ["barnav", "", "about"]))
             verify(!PopupKinds.sprouts(k), k + ": not the Overlay's sprout");
@@ -144,7 +144,7 @@ TestCase {
     function test_thePanelsAreTheOverlays() {
         const overlay = source("shell/overlay/Overlay.qml");
         const line = overlay.slice(overlay.indexOf("readonly property PanelMotion panelMotion:"), overlay.indexOf("\n", overlay.indexOf("readonly property PanelMotion panelMotion:")));
-        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
+        const types = {controlcenter: "QuickSettings", nowplaying: "NowPlayingPopover", agentusage: "AgentUsagePopover", ongoing: "OngoingPopover", emoji: "EmojiPanel"};
         compare(PopupKinds.panels.slice().sort(), Object.keys(types).sort());
         for (const k of PopupKinds.panels)
             verify(line.indexOf("(holder.item as " + types[k] + ")?.panelMotion") > 0, k);

@@ -3846,6 +3846,27 @@ QtObject {
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
 
+    // the Agent Usage popover's width, px: a subscription's name, tier and limit line fit on one row beside the meter, and the longest French note wraps to two lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePopoverWidth: 360
+    // the Agent Usage popover's tallest box, px: about eight subscription rows; beyond it the popover scrolls, so it never reaches the Dock at 1366 x 768 (CLAUDE.md section 4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePopoverMaxHeight: 460
+    // the inset of the Agent Usage popover's content, on the Quick Settings panel's padding so the two popovers read as one family [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePadding: quicksettingsPadding
+    // the square of an agent's initial in the Agent Usage popover, px: a status-glyph-sized plate beside the agent's name, wide enough for one capital at the body size [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsageBadgeSize: 26
+    // the Agent Usage heading's glyph, px: one of the two symbol sizes (owner decision Q-49, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
+    readonly property int agentUsageIconSize: 20
+    // how often Agent Usage runs Omarchy's omarchy-agent-usage-update while the menu bar item is shown, seconds: the Agents panel's own fifteen-minute refresh [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageRefreshIntervalSec: 900
+    // opening the Agent Usage popover checks the limits again when the records are older than this, seconds: Omarchy's three-minute floor for probing providers (Anthropic refuses more often) [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageOpenRefreshAfterSec: 180
+    // a collector whose record carries retryAdvised is retried this long after the last update, seconds: Omarchy's Agents panel retry interval [ref: docs/cahier-des-charges.md; docs/specs/menubar.md]
+    readonly property int agentUsageRetryAfterSec: 30
+    // while the Agent Usage popover is open, its reset countdowns and last-updated line move once a minute, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsageClockMs: 60000
+    // the Agent Usage popover's summary line swaps to its next fact at this pace, ms: the Agents panel's 2.8-second rotation [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/menubar.md]
+    readonly property int agentUsagePhraseIntervalMs: 2800
+
     // own value: ongoing activities the menu bar shows at once, the most recently started (ADR-0052 D6) [ref: docs/decisions/ADR-0052-ongoing-activities.md; docs/specs/menubar.md]
     readonly property int ongoingBarMax: 3
     // estimate: an ongoing activity's popover under the menu bar, about Now Playing's two Quick Settings columns wide (ADR-0052 D6) [ref: docs/decisions/ADR-0052-ongoing-activities.md; docs/specs/menubar.md]

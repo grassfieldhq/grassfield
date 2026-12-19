@@ -1392,6 +1392,251 @@
     </message>
 </context>
 <context>
+    <name>AgentUsageLogic</name>
+    <message>
+        <source>Session</source>
+        <translation>Session</translation>
+    </message>
+    <message>
+        <source>Weekly</source>
+        <translation>Hebdomadaire</translation>
+    </message>
+    <message>
+        <source>Monthly</source>
+        <translation>Mensuel</translation>
+    </message>
+    <message>
+        <source>Spend limit</source>
+        <translation>Plafond de dépenses</translation>
+    </message>
+    <message>
+        <source>Limit</source>
+        <translation>Limite</translation>
+    </message>
+    <message>
+        <source>%1 session</source>
+        <translation>Session %1</translation>
+    </message>
+    <message>
+        <source>%1 weekly</source>
+        <translation>%1 hebdomadaire</translation>
+    </message>
+    <message>
+        <source>%1 monthly</source>
+        <translation>%1 mensuel</translation>
+    </message>
+    <message>
+        <source>Balance unavailable</source>
+        <translation>Solde indisponible</translation>
+    </message>
+    <message>
+        <source>Out of credits</source>
+        <translation>Crédits épuisés</translation>
+    </message>
+    <message>
+        <source>%1 limits unavailable</source>
+        <translation>Limites de %1 indisponibles</translation>
+    </message>
+    <message>
+        <source>%1 unavailable</source>
+        <translation>%1 indisponible</translation>
+    </message>
+    <message>
+        <source>Sign-in expired</source>
+        <translation>Connexion expirée</translation>
+    </message>
+    <message>
+        <source>Waiting for auth</source>
+        <translation>Connexion en attente</translation>
+    </message>
+    <message>
+        <source>Limits paused</source>
+        <translation>Limites en pause</translation>
+    </message>
+    <message>
+        <source>Run %1 to restore authoritative usage.</source>
+        <translation>Exécutez %1 pour restaurer l’utilisation officielle.</translation>
+    </message>
+    <message>
+        <source>Run %1 to authenticate.</source>
+        <translation>Exécutez %1 pour vous authentifier.</translation>
+    </message>
+    <message>
+        <source>Start %1, or run %2, to sign in.</source>
+        <translation>Lancez %1 ou exécutez %2 pour vous connecter.</translation>
+    </message>
+    <message>
+        <source>Start %1 to see its limits; signing in again is not needed.</source>
+        <translation>Lancez %1 pour voir ses limites&#xa0;; il n’est pas nécessaire de vous reconnecter.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s saved sign-in expired. Start %1 to refresh it.</source>
+        <translation>La connexion enregistrée de %1 a expiré. Lancez %1 pour l’actualiser.</translation>
+    </message>
+    <message>
+        <source>Set %1, run %2, or sign in to Fireworks in pi or opencode.</source>
+        <translation>Définissez %1, exécutez %2, ou connectez-vous à Fireworks dans pi ou opencode.</translation>
+    </message>
+    <message>
+        <source>%1 not found in PATH</source>
+        <translation>%1 est introuvable dans PATH</translation>
+    </message>
+    <message>
+        <source>%1 usage scan failed</source>
+        <translation>L’analyse d’utilisation de %1 a échoué</translation>
+    </message>
+    <message>
+        <source>Limits may be out of date</source>
+        <translation>Les limites peuvent être obsolètes</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its session allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation de session</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its weekly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation hebdomadaire</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its monthly allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation mensuelle</translation>
+    </message>
+    <message>
+        <source>%1: %2% of its %3 allowance</source>
+        <translation>%1&#xa0;: %2&#xa0;% de son allocation «&#xa0;%3&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Last updated time unavailable</source>
+        <translation>Heure de la dernière mise à jour inconnue</translation>
+    </message>
+    <message>
+        <source>Last updated less than a minute ago</source>
+        <translation>Mis à jour il y a moins d’une minute</translation>
+    </message>
+    <message>
+        <source>Last updated %1 ago</source>
+        <translation>Mis à jour il y a %1</translation>
+    </message>
+    <message>
+        <source>%1m</source>
+        <comment>duration in minutes</comment>
+        <translation>%1m</translation>
+    </message>
+    <message>
+        <source>%1h %2m</source>
+        <comment>duration in hours and minutes</comment>
+        <translation>%1h %2m</translation>
+    </message>
+    <message>
+        <source>%1d %2h</source>
+        <comment>duration in days and hours</comment>
+        <translation>%1j %2h</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Réinitialisé</translation>
+    </message>
+    <message>
+        <source>Resets in %1</source>
+        <translation>Réinitialisation dans %1</translation>
+    </message>
+    <message>
+        <source>Not updated yet</source>
+        <translation>Pas encore mis à jour</translation>
+    </message>
+    <message>
+        <source>Updated just now</source>
+        <translation>Mis à jour à l’instant</translation>
+    </message>
+    <message>
+        <source>Updated %1 min ago</source>
+        <translation>Mis à jour il y a %1 min</translation>
+    </message>
+    <message>
+        <source>Updated %1 ago</source>
+        <translation>Mis à jour il y a %1</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 restants</translation>
+    </message>
+    <message>
+        <source>about %1</source>
+        <translation>environ %1</translation>
+    </message>
+    <message>
+        <source>%1 of %2 this month</source>
+        <translation>%1 sur %2 ce mois-ci</translation>
+    </message>
+    <message>
+        <source>%1 in 30 days</source>
+        <translation>%1 sur 30 jours</translation>
+    </message>
+    <message>
+        <source>Unknown model</source>
+        <translation>Modèle inconnu</translation>
+    </message>
+    <message>
+        <source>%1 tokens this week</source>
+        <translation>%1 jetons cette semaine</translation>
+    </message>
+    <message>
+        <source>%1 tokens today</source>
+        <translation>%1 jetons aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Mostly %1</source>
+        <translation>Surtout %1</translation>
+    </message>
+    <message>
+        <source>Busiest day: %1</source>
+        <translation>Jour le plus actif&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>%1 prompts today</source>
+        <translation>%1 invites aujourd’hui</translation>
+    </message>
+    <message>
+        <source>%1 sessions today</source>
+        <translation>%1 sessions aujourd’hui</translation>
+    </message>
+</context>
+<context>
+    <name>AgentUsagePopover</name>
+    <message>
+        <source>No activity recorded yet</source>
+        <translation>Aucune activité enregistrée pour l’instant</translation>
+    </message>
+    <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
+    </message>
+    <message>
+        <source>No subscriptions found</source>
+        <translation>Aucun abonnement trouvé</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Limit</source>
+        <translation>Limite</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1: %2%</source>
+        <translation>%1&#xa0;: %2&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Updating…</source>
+        <translation>Mise à jour…</translation>
+    </message>
+</context>
+<context>
     <name>AlertDetails</name>
     <message>
         <source>Details</source>
@@ -11393,6 +11638,14 @@
         <translation>En cours de lecture</translation>
     </message>
     <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
+    </message>
+    <message>
+        <source>Agent Usage, a limit is nearly reached</source>
+        <translation>Usage des agents, une limite est presque atteinte</translation>
+    </message>
+    <message>
         <source>Calm is on</source>
         <translation>Calme est activé</translation>
     </message>
@@ -11530,6 +11783,10 @@
     <message>
         <source>Calm</source>
         <translation>Calme</translation>
+    </message>
+    <message>
+        <source>Agent Usage</source>
+        <translation>Usage des agents</translation>
     </message>
     <message>
         <source>Screen Capture</source>

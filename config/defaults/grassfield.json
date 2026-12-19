@@ -103,6 +103,7 @@
     "showBackground": false,
     "autoHide": "fullscreen",
     "showNowPlaying": true,
+    "showAgentUsage": true,
     "showSearch": true,
     "showWifi": true,
     "showSound": true,
