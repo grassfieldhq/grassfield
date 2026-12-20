@@ -2137,6 +2137,11 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   changes focus (measured: press on the back window's visible part raises it, with and without the plugin), but not when
   focus arrives without a press (switcher, Dock, `focus` dispatcher, a program asking for focus): that window stayed behind
   the other one while being active, and a later press did nothing (no focus change, so no raise). The hook covers it.
+  A full-screen window that becomes active sends every other floating window drawn over it (`allowed_over_fullscreen`,
+  not pinned) behind it (`alter_zorder bottom`), so the full-screen window is shown again when focus returns to it by the
+  switcher or the Dock; activating one of those windows later brings it over the full-screen window again (owner report
+  2026-12-20: switching back to a full-screen game with Super+Tab left the terminals drawn above it). Hyprland 0.57 marks
+  a focused floating window allowed over full screen and does not clear it when a full-screen window takes the focus back.
 - Placement: a browser window (class list in `placement.lua`) that opens smaller than 72 % x 82 % of the monitor's usable
   area (output minus the menu bar and Dock) is grown to that size; larger sizes are kept, and the window is centred by
   Hyprland.
