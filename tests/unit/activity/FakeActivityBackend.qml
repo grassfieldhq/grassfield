@@ -30,6 +30,7 @@ QtObject {
     property string view: "all"
     readonly property string viewTitle: backend.views.find(v => v.key === backend.view)?.title ?? ""
     readonly property var views: [
+        {key: "apps", title: "Apps"},
         {key: "all", title: "All Processes"},
         {key: "mine", title: "My Processes"},
         {key: "system", title: "System Processes"}

@@ -20,6 +20,7 @@ struct ViewInfo {
 };
 
 const ViewInfo kViews[] = {
+    {View::Apps, "apps", QT_TRANSLATE_NOOP("ActivityView", "Apps")},
     {View::All, "all", QT_TRANSLATE_NOOP("ActivityView", "All Processes")},
     {View::Tree, "tree", QT_TRANSLATE_NOOP("ActivityView", "All Processes, Hierarchically")},
     {View::Mine, "mine", QT_TRANSLATE_NOOP("ActivityView", "My Processes")},
@@ -90,8 +91,8 @@ QString viewTitle(View view)
 
 const std::vector<View> &views()
 {
-    // The plain views first, the grouped views last: by Type (Windows 11's, AM65), then by GPU.
-    static const std::vector<View> all{View::All,      View::Tree, View::Mine,     View::System,   View::OtherUsers,
+    // Apps first (the view the window opens on), then the plain views, the grouped views last: by Type (Windows 11's, AM65), then by GPU.
+    static const std::vector<View> all{View::Apps,     View::All,      View::Tree, View::Mine,     View::System,   View::OtherUsers,
                                        View::Active,   View::Inactive, View::Gpu,  View::Windowed, View::Selected,
                                        View::ByType,   View::ByGpu};
     return all;
@@ -556,6 +557,7 @@ bool ProcessTable::accepts(const TableRow &row) const
 {
     const ProcessRow &p = row.process;
     switch (m_view) {
+    case View::Apps: // its rows are chosen by apps()
     case View::All:
     case View::Tree:
     case View::ByType:
@@ -633,6 +635,136 @@ const TableRow *ProcessTable::processAt(int row) const
 EntryKey ProcessTable::keyOf(const Entry &entry) const
 {
     return EntryKey{entry.row ? rowId(*entry.row) : kHeaderId, entry.group};
+}
+
+// AM80: one row per app, its helpers folded into it. An app is a process that owns a window (the shell's projection), or, with
+// no window, a launch's unit whose desktop entry is known (an app in the background). Its helpers are the processes started
+// from it (the nearest window owner among its ancestors) and the others of its unit, so a browser started from a terminal is
+// not the terminal's. Two window owners of one app in one unit are one row. The row is the app's own process (its pid, what
+// Quit, Inspect and Copy act on) under the app's name, with the sums of the group; the search keeps an app when any of its
+// processes matches (AM14).
+std::vector<TableRow> ProcessTable::apps() const
+{
+    QHash<int, const TableRow *> byPid;
+    for (const TableRow &r : m_all) {
+        if (own(r))
+            byPid.insert(r.process.pid, &r);
+    }
+    const auto older = [](const TableRow *a, const TableRow *b) {
+        return a->process.start != b->process.start ? a->process.start < b->process.start : a->process.pid < b->process.pid;
+    };
+    const auto nameOf = [](const TableRow &r) { return r.appName.isEmpty() ? r.name : r.appName; };
+    // The app of each window owner: itself, or the oldest owner of the same app in its unit.
+    QHash<const TableRow *, const TableRow *> owners;
+    QHash<QPair<quint64, QString>, const TableRow *> firstOfApp;
+    QHash<quint64, const TableRow *> ofUnit; // the oldest window owner of a unit, else its oldest process
+    std::vector<const TableRow *> rows;
+    rows.reserve(m_all.size());
+    for (const TableRow &r : m_all) {
+        if (own(r))
+            rows.push_back(&r);
+    }
+    std::sort(rows.begin(), rows.end(), older);
+    for (const TableRow *r : rows) {
+        if (!r->windowed)
+            continue;
+        const quint64 unit = r->process.unitKey;
+        const TableRow *&first = firstOfApp[{unit != 0 ? unit : quint64(r->process.pid), nameOf(*r)}];
+        if (!first)
+            first = r;
+        owners.insert(r, first);
+        if (unit != 0 && !ofUnit.contains(unit))
+            ofUnit.insert(unit, first);
+    }
+    for (const TableRow *r : rows) {
+        if (r->process.unitKey != 0 && r->process.kind == Kind::App && !r->appName.isEmpty() && !ofUnit.contains(r->process.unitKey))
+            ofUnit.insert(r->process.unitKey, r);
+    }
+    constexpr int kMaxAncestors = 64;
+    const auto appOf = [&](const TableRow *r) -> const TableRow * {
+        const TableRow *at = r;
+        for (int i = 0; at && i < kMaxAncestors; ++i) {
+            if (const TableRow *app = owners.value(at))
+                return app;
+            const TableRow *parent = byPid.value(at->process.ppid);
+            // A parent younger than its child: its pid was reused.
+            at = parent && parent != at && parent->process.start <= at->process.start ? parent : nullptr;
+        }
+        return r->process.unitKey != 0 ? ofUnit.value(r->process.unitKey) : nullptr;
+    };
+    QHash<const TableRow *, size_t> placed;
+    std::vector<TableRow> out;
+    std::vector<bool> kept;
+    const auto add = [](auto &sum, auto value) { sum += value; };
+    // -1 is "not known" (a first sample, another reading): it never counts as a value.
+    const auto addRate = [](double &sum, double value) { sum = value < 0 ? sum : sum < 0 ? value : sum + value; };
+    for (const TableRow *r : rows) {
+        const TableRow *app = appOf(r);
+        if (!app)
+            continue;
+        const auto at = placed.constFind(app);
+        if (at == placed.constEnd()) {
+            placed.insert(app, out.size());
+            TableRow row = *app;
+            row.name = nameOf(*app);
+            if (row.appName.isEmpty())
+                row.appName = row.name;
+            out.push_back(std::move(row));
+            kept.push_back(matches(*app));
+        }
+        const size_t index = placed.value(app);
+        kept[index] = kept[index] || matches(*r);
+        if (r == app)
+            continue;
+        TableRow &row = out[index];
+        ProcessRow &p = row.process;
+        const ProcessRow &q = r->process;
+        addRate(p.cpuPercent, q.cpuPercent);
+        addRate(row.cpuSeconds, r->cpuSeconds);
+        add(p.threads, q.threads);
+        addRate(p.wakeRate, q.wakeRate);
+        if (q.hasGpu) {
+            addRate(p.gpuPercent, q.gpuPercent);
+            p.hasGpu = true;
+        }
+        add(p.gpuNs, q.gpuNs);
+        if (q.openFiles >= 0)
+            p.openFiles = std::max(0, p.openFiles) + q.openFiles;
+        if (q.hasMemory) {
+            add(p.memory, q.memory);
+            add(p.realMemory, q.realMemory);
+            add(p.privateMemory, q.privateMemory);
+            p.sharedMemory = std::max(p.sharedMemory, q.sharedMemory); // the same pages, seen from each process
+            add(p.swapped, q.swapped);
+            add(p.peakMemory, q.peakMemory);
+            p.hasMemory = true;
+        }
+        add(p.majorFaults, q.majorFaults);
+        addRate(p.energyImpact, q.energyImpact);
+        addRate(p.averageEnergyImpact, q.averageEnergyImpact);
+        if (q.hasIo) {
+            add(p.bytesRead, q.bytesRead);
+            add(p.bytesWritten, q.bytesWritten);
+            addRate(p.readRate, q.readRate);
+            addRate(p.writeRate, q.writeRate);
+            p.hasIo = true;
+        }
+        add(p.tcpSent, q.tcpSent);
+        add(p.tcpReceived, q.tcpReceived);
+        add(p.tcpSegsOut, q.tcpSegsOut);
+        add(p.tcpSegsIn, q.tcpSegsIn);
+        if (row.icon.isEmpty())
+            row.icon = r->icon;
+        row.preventingSleep = row.preventingSleep || r->preventingSleep;
+        row.notResponding = row.notResponding || r->notResponding;
+    }
+    std::vector<TableRow> shown;
+    shown.reserve(out.size());
+    for (size_t i = 0; i < out.size(); ++i) {
+        if (kept[i] || matches(out[i]))
+            shown.push_back(std::move(out[i]));
+    }
+    return shown;
 }
 
 // AM13: a tree by parent pid, each level sorted by the sort column. A row whose parent is not listed, or is not older than
@@ -907,7 +1039,20 @@ void ProcessTable::rebuild()
     m_sortKeys.clear(); // the rows, the column or the locale may have changed since the last one
     // The target: the rows the view and the search keep, sorted (and grouped); pointers into the last sample, nothing copied.
     std::vector<Entry> target;
-    if (m_view == View::Tree) {
+    // Apps' rows are made here: the last ones stay alive until the changes are signalled, as m_previous does for a sample's.
+    const std::vector<TableRow> appsBefore = std::move(m_apps);
+    m_apps.clear();
+    if (m_view == View::Apps) {
+        m_apps = apps();
+        std::vector<const TableRow *> rows;
+        rows.reserve(m_apps.size());
+        for (const TableRow &r : m_apps)
+            rows.push_back(&r);
+        std::stable_sort(rows.begin(), rows.end(), [this](const TableRow *a, const TableRow *b) { return less(*a, *b); });
+        target.resize(rows.size());
+        for (size_t i = 0; i < rows.size(); ++i)
+            target[i].row = rows[i];
+    } else if (m_view == View::Tree) {
         target = tree();
     } else if (m_view == View::ByGpu) {
         target = byGpu();

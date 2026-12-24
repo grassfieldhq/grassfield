@@ -28,7 +28,7 @@ struct TabState {
 struct ActivityState {
     int width = 0, height = 0; // 0: the token size (AM2)
     Tab tab = Tab::Cpu;
-    View view = View::All;
+    View view = View::Apps;
     int interval = 5; // AM9: 1, 2 or 5 seconds (AD3: Normally)
     std::map<Tab, TabState> tabs;
     QString diskGraph = QStringLiteral("io");          // AM42: "io" or "data"

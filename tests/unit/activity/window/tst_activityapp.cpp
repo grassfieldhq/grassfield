@@ -81,6 +81,7 @@ TEST(ActivityApp, SamplesOnlyWhileShownAndNoRateAcrossAGap)
     f.process(101, "other", kMe, 50, 1, nul({"other"}), "/");
     Isolated iso;
     ActivityApp app(fixtureOptions(f), iso.statePath());
+    app.setView(QStringLiteral("all")); // every process (the window opens on Apps, AM80)
     EXPECT_EQ(app.processSamples(), 0); // nothing samples while nothing is shown (AM-P3)
 
     app.setWindowShown(true);
@@ -307,13 +308,35 @@ TEST(ActivityState, ABrokenFileIsSetAside)
     const ActivityState t = readState(path);
     EXPECT_EQ(t.interval, 5);
     EXPECT_EQ(t.tab, Tab::Cpu);
-    EXPECT_EQ(t.view, View::All); // Selected Processes holds one run's rows
+    EXPECT_EQ(t.view, View::Apps); // Selected Processes holds one run's rows: the default
     EXPECT_EQ(t.width, 0);
     const TabState &cpu = t.tabs.at(Tab::Cpu);
     EXPECT_EQ(cpu.columns, (std::vector<Column>{Column::Name, Column::Pid, Column::CpuPercent}));
     EXPECT_EQ(cpu.sort, Column::CpuPercent);
     EXPECT_TRUE(cpu.widths.isEmpty());
     EXPECT_TRUE(QFile::exists(path)); // a readable version 1 file stays where it is
+}
+
+// AM80: the window opens on Apps, also for a file written before that view existed, whose "all" was the default and not a
+// choice; another view named there was chosen and is kept, and so is All Processes once it is chosen.
+TEST(ActivityState, TheWindowOpensOnApps)
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/activity.json");
+    EXPECT_EQ(readState(path).view, View::Apps);
+    const auto from = [&](const QByteArray &json) {
+        QFile f(path);
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(json);
+        f.close();
+        return readState(path).view;
+    };
+    EXPECT_EQ(from(R"({"version": 1, "view": "all"})"), View::Apps);
+    EXPECT_EQ(from(R"({"version": 1, "view": "tree"})"), View::Tree);
+    ActivityState s = defaultState();
+    s.view = View::All;
+    ASSERT_TRUE(writeState(path, s));
+    EXPECT_EQ(readState(path).view, View::All);
 }
 
 // AM74: activity.json is the owner's alone (0600), whatever the umask.

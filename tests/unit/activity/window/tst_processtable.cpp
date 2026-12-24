@@ -411,6 +411,76 @@ TEST(ProcessTable, ByTypeGroupsTheKindsAndTheApps)
     EXPECT_EQ(names(f.table).mid(0, 2), (QStringList{"Apps (2)", "Window App (2)"}));
 }
 
+// AM80 (audit of 2026-12-24, U14): one row per app under its name, its helpers' work added to its own; what is no app is not
+// listed. A helper goes to the nearest window owner above it, then to its unit's app; an app started from another app's
+// window is its own; an app in the background (a unit with a known entry, no window) is listed. The row is the app's own
+// process: its pid, its selection, and one process for the actions.
+TEST(ProcessTable, AppsFoldsTheHelpersIntoTheirApp)
+{
+    Fixture f;
+    f.table.setView(View::Apps);
+    f.table.setColumns({Column::Name, Column::CpuPercent, Column::Memory, Column::Pid});
+    const auto app = [](int pid, int ppid, const char *name, double cpu, uint64_t memory, uint64_t unit, const char *appName = "", bool windowed = false) {
+        TableRow r = proc(pid, name, cpu, true, static_cast<uint64_t>(pid));
+        r.process.ppid = ppid;
+        r.process.kind = unit != 0 ? Kind::App : Kind::Session;
+        r.process.unitKey = unit;
+        r.process.hasMemory = true;
+        r.process.memory = memory * 1000 * 1000;
+        r.appName = QString::fromLatin1(appName);
+        r.icon = *appName ? QString::fromLatin1(appName).toLower() : QString();
+        r.windowed = windowed;
+        return r;
+    };
+    TableRow firefox = app(100, 1, "firefox-bin", 4, 200, 0xa1, "Firefox", true);
+    TableRow content = app(101, 100, "Isolated Web Co", 10, 300, 0xa1);
+    TableRow orphan = app(102, 1, "crashhelper", 1, 10, 0xa1);                    // its unit's, not its child
+    TableRow foot = app(200, 1, "foot", 1, 20, 0xb2, "Terminal", true);
+    TableRow shell = app(201, 200, "bash", 0, 5, 0xb2);
+    TableRow editor = app(202, 201, "kate", 7, 90, 0xb2, "Kate", true);           // started from the terminal
+    TableRow lsp = app(203, 202, "clangd", 2, 60, 0xb2);
+    TableRow loose = app(300, 1, "mpv", 3, 40, 0, "", true);                      // a window, no unit, no entry
+    TableRow looseHelper = app(301, 300, "yt-dlp", 2, 30, 0);
+    TableRow background = app(400, 1, "syncthing", 1, 50, 0xc3, "Syncthing");     // an entry, no window
+    TableRow command = app(500, 1, "sleep", 0, 1, 0xd4);                          // a command run as a unit: no app
+    TableRow shellPart = app(600, 1, "qs", 9, 100, 0);
+    f.table.setRows({kernelRow(2), shellPart, command, content, firefox, orphan, foot, shell, editor, lsp, loose, looseHelper, background,
+                     proc(700, "sshd", 1, false)});
+    EXPECT_EQ(names(f.table), (QStringList{"Firefox", "Kate", "mpv", "Terminal", "Syncthing"}));
+    EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::CellsRole).toStringList(), (QStringList{"Firefox", "15.0", "510.0 MB", "100"}));
+    EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::IconRole).toString(), "firefox");
+    EXPECT_EQ(f.table.data(f.table.index(1), ProcessTable::CellsRole).toStringList(), (QStringList{"Kate", "9.0", "150.0 MB", "202"}));
+    EXPECT_EQ(f.table.data(f.table.index(3), ProcessTable::CellsRole).toStringList(), (QStringList{"Terminal", "1.0", "25.0 MB", "200"}));
+    EXPECT_FALSE(f.table.data(f.table.index(0), ProcessTable::GroupRole).toBool());
+
+    // The selection follows the app across samples; what is acted on is its own process.
+    f.table.click(1, Qt::NoModifier);
+    ASSERT_EQ(f.table.selectedRows().size(), 1u);
+    EXPECT_EQ(f.table.selectedRows().front().process.pid, 202);
+    EXPECT_EQ(f.table.selectedRows().front().name, "Kate");
+    editor.process.cpuPercent = 80;
+    lsp.process.cpuPercent = -1; // no rate yet: nothing is taken away
+    f.table.setRows({firefox, content, foot, shell, editor, lsp});
+    EXPECT_EQ(names(f.table), (QStringList{"Kate", "Firefox", "Terminal"}));
+    EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::CellsRole).toStringList().at(1), "80.0");
+    EXPECT_TRUE(f.table.data(f.table.index(0), ProcessTable::SelectedRole).toBool());
+    // The search finds an app by its name and by one of its processes (AM14).
+    f.table.setSearch(QStringLiteral("clang"));
+    EXPECT_EQ(names(f.table), (QStringList{"Kate"}));
+    f.table.setSearch(QStringLiteral("term"));
+    EXPECT_EQ(names(f.table), (QStringList{"Terminal"}));
+    f.table.setSearch(QString());
+    // Back to the processes, and to the apps: every row is there again.
+    f.table.setView(View::All);
+    EXPECT_EQ(f.table.count(), 6);
+    f.table.setView(View::Apps);
+    EXPECT_EQ(f.table.count(), 3);
+    // Two windows owned by two processes of one app in one unit are one app.
+    TableRow second = app(110, 1, "firefox-bin", 1, 10, 0xa1, "Firefox", true);
+    f.table.setRows({firefox, second});
+    EXPECT_EQ(names(f.table), (QStringList{"Firefox"}));
+}
+
 // AM27, AM70: the Status column, what is wrong first: Not Responding (the projection), then Efficiency Mode (the unit's
 // weight), then the kernel's Stopped and Zombie; nothing for a running process.
 TEST(ProcessTable, TheStatusColumn)
@@ -448,7 +518,11 @@ TEST(ProcessTable, TheGpuViewsReadTheGpus)
     EXPECT_EQ(readsForView(View::Tree), 0u);
     EXPECT_EQ(viewTitle(View::Tree), QStringLiteral("All Processes, Hierarchically"));
     EXPECT_EQ(viewTitle(View::ByGpu), QStringLiteral("Processes, by GPU"));
-    EXPECT_EQ(views().at(1), View::Tree);
+    EXPECT_EQ(views().front(), View::Apps);
+    EXPECT_EQ(views().at(1), View::All);
+    EXPECT_EQ(views().at(2), View::Tree);
+    EXPECT_EQ(viewTitle(View::Apps), QStringLiteral("Apps"));
+    EXPECT_EQ(readsForView(View::Apps), 0u);
     EXPECT_EQ(views().back(), View::ByGpu);
     EXPECT_EQ(views().at(views().size() - 2), View::ByType);
     EXPECT_EQ(viewTitle(View::ByType), QStringLiteral("Processes, by Type"));
