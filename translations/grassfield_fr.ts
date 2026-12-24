@@ -1720,20 +1720,24 @@
         <translation>Écran entier</translation>
     </message>
     <message>
+        <source>New Folder</source>
+        <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Change Wallpaper…</source>
+        <translation>Changer le fond d’écran…</translation>
+    </message>
+    <message>
+        <source>Edit Widgets…</source>
+        <translation>Modifier les widgets…</translation>
+    </message>
+    <message>
         <source>About %1</source>
         <translation>À propos de %1</translation>
     </message>
     <message>
-        <source>About Desktop</source>
-        <translation>À propos du bureau</translation>
-    </message>
-    <message>
         <source>Hide %1</source>
         <translation>Masquer %1</translation>
-    </message>
-    <message>
-        <source>Hide</source>
-        <translation>Masquer</translation>
     </message>
     <message>
         <source>Hide Others</source>
@@ -1746,10 +1750,6 @@
     <message>
         <source>Quit %1</source>
         <translation>Quitter %1</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation>Quitter</translation>
     </message>
     <message>
         <source>New Window</source>
@@ -2099,6 +2099,29 @@
     <message>
         <source>Reduce Motion</source>
         <translation>Réduire les animations</translation>
+    </message>
+</context>
+<context>
+    <name>Apps</name>
+    <message>
+        <source>New Window</source>
+        <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>New Tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
+        <source>New Terminal</source>
+        <translation>Nouveau terminal</translation>
+    </message>
+    <message>
+        <source>New Private Window</source>
+        <translation>Nouvelle fenêtre privée</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Réglages</translation>
     </message>
 </context>
 <context>
@@ -2733,6 +2756,18 @@
         <translation>Supprimer</translation>
     </message>
     <message>
+        <source>,</source>
+        <translation>,</translation>
+    </message>
+    <message>
+        <source>/</source>
+        <translation>/</translation>
+    </message>
+    <message>
+        <source>0</source>
+        <translation>0</translation>
+    </message>
+    <message>
         <source>[</source>
         <translation>[</translation>
     </message>
@@ -2833,6 +2868,74 @@
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
     </message>
     <message>
+        <source>Applications</source>
+        <translation>Applications</translation>
+    </message>
+    <message>
+        <source>Quit the application</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
+        <source>In the Application</source>
+        <translation>Dans l’app</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>New tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>Print</source>
+        <translation>Imprimer</translation>
+    </message>
+    <message>
+        <source>Reload</source>
+        <translation>Actualiser</translation>
+    </message>
+    <message>
+        <source>Settings of the application</source>
+        <translation>Réglages de l’app</translation>
+    </message>
+    <message>
+        <source>Zoom in in the application</source>
+        <translation>Agrandir dans l’app</translation>
+    </message>
+    <message>
+        <source>Zoom out in the application</source>
+        <translation>Réduire dans l’app</translation>
+    </message>
+    <message>
+        <source>Actual size in the application</source>
+        <translation>Taille réelle dans l’app</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>Desktops</source>
+        <translation>Bureaux</translation>
+    </message>
+    <message>
+        <source>Tiling</source>
+        <translation>Mosaïque</translation>
+    </message>
+    <message>
         <source>Tile the window to the top-right quarter</source>
         <translation>Placer la fenêtre sur le quart supérieur droit</translation>
     </message>
@@ -2911,10 +3014,6 @@
     <message>
         <source>Previous window</source>
         <translation>Fenêtre précédente</translation>
-    </message>
-    <message>
-        <source>Raise window</source>
-        <translation>Mettre la fenêtre au premier plan</translation>
     </message>
     <message>
         <source>Switch application</source>
@@ -3085,6 +3184,10 @@
         <translation>Suivant</translation>
     </message>
     <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
         <source>Beginning of the line</source>
         <translation>Début de la ligne</translation>
     </message>
@@ -3121,8 +3224,24 @@
         <translation>Supprimer jusqu’au début de la ligne</translation>
     </message>
     <message>
+        <source>System</source>
+        <translation>Système</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
         <source>Next Desktop</source>
         <translation>Bureau suivant</translation>
+    </message>
+    <message>
+        <source>Move the window to the previous Desktop</source>
+        <translation>Déplacer la fenêtre vers le bureau précédent</translation>
+    </message>
+    <message>
+        <source>Move the window to the next Desktop</source>
+        <translation>Déplacer la fenêtre vers le bureau suivant</translation>
     </message>
     <message>
         <source>Previous Desktop</source>
@@ -6179,6 +6298,18 @@
 <context>
     <name>FailureNotice</name>
     <message>
+        <source>“%1” could not be put back</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être remis en place</translation>
+    </message>
+    <message>
+        <source>The last change could not be undone</source>
+        <translation>La dernière modification n’a pas pu être annulée</translation>
+    </message>
+    <message>
+        <source>Its name is in use again, or it is no longer in the Trash. Nothing was changed.</source>
+        <translation>Son nom est de nouveau utilisé, ou l’élément n’est plus dans la corbeille. Rien n’a été modifié.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -6218,6 +6349,14 @@
         <source>Try again, or turn the device off.</source>
         <translation>Réessayez, ou éteignez l’appareil.</translation>
     </message>
+    <message>
+        <source>The screen is not locked</source>
+        <translation>L’écran n’est pas verrouillé</translation>
+    </message>
+    <message>
+        <source>The system file that checks your password is missing, so the lock could not be opened again. Click to repair it, then lock again.</source>
+        <translation>Le fichier système qui vérifie votre mot de passe manque&#xa0;: l’écran verrouillé ne pourrait plus s’ouvrir. Cliquez pour le réparer, puis verrouillez de nouveau.</translation>
+    </message>
 </context>
 <context>
     <name>Feed</name>
@@ -6239,6 +6378,10 @@
     <message>
         <source>The Feed</source>
         <translation>Le Fil</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
     </message>
     <message>
         <source>Calm</source>
@@ -7905,6 +8048,10 @@
         <translation>%1 (ne répond pas)</translation>
     </message>
     <message>
+        <source>No open application</source>
+        <translation>Aucune app ouverte</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -9070,6 +9217,34 @@
         <translation>Mettre à la corbeille</translation>
     </message>
     <message>
+        <source>Undo Rename</source>
+        <translation>Annuler le renommage</translation>
+    </message>
+    <message>
+        <source>Undo Move to Trash</source>
+        <translation>Annuler la mise à la corbeille</translation>
+    </message>
+    <message>
+        <source>Undo New Folder</source>
+        <translation>Annuler le nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Undo Duplicate</source>
+        <translation>Annuler la duplication</translation>
+    </message>
+    <message>
+        <source>Undo Make Link</source>
+        <translation>Annuler la création du lien</translation>
+    </message>
+    <message>
+        <source>Undo Compress</source>
+        <translation>Annuler la compression</translation>
+    </message>
+    <message>
+        <source>Undo Paste</source>
+        <translation>Annuler le collage</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -9606,6 +9781,18 @@
         <translation>Symboles</translation>
     </message>
     <message>
+        <source>Change Desktop with Ctrl</source>
+        <translation>Changer de bureau avec Ctrl</translation>
+    </message>
+    <message>
+        <source>Ctrl+Left, Ctrl+Right and Ctrl+1 to 9 change Desktop. In the apps, use Alt+Left and Alt+Right to move by word.</source>
+        <translation>Ctrl+Gauche, Ctrl+Droite et Ctrl+1 à 9 changent de bureau. Dans les apps, Alt+Gauche et Alt+Droite déplacent le curseur mot par mot.</translation>
+    </message>
+    <message>
+        <source>Off: Ctrl+Left and Ctrl+Right move by word in the apps. To change Desktop, use Super+Alt+Left and Super+Alt+Right.</source>
+        <translation>Désactivé&#xa0;: Ctrl+Gauche et Ctrl+Droite déplacent le curseur mot par mot dans les apps. Pour changer de bureau, utilisez Super+Alt+Gauche et Super+Alt+Droite.</translation>
+    </message>
+    <message>
         <source>Keyboard Shortcuts…</source>
         <translation>Raccourcis clavier…</translation>
     </message>
@@ -9681,12 +9868,12 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>Shortcuts are read-only here. They are defined in %1.</source>
-        <translation>Les raccourcis sont en lecture seule ici. Ils sont définis dans %1.</translation>
-    </message>
-    <message>
         <source>The shortcuts file could not be read: %1</source>
         <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Super+/ shows this list from anywhere.</source>
+        <translation>Super+/ affiche cette liste à tout moment.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -11440,6 +11627,10 @@
         <translation>Date et heure&#xa0;: %1. Ouvrir le Fil</translation>
     </message>
     <message>
+        <source>Date and time: %1. Notifications you have not seen. Open the Feed</source>
+        <translation>Date et heure&#xa0;: %1. Des notifications n’ont pas été vues. Ouvrir Le Fil</translation>
+    </message>
+    <message>
         <source>Input source: %1</source>
         <translation>Méthode de saisie&#xa0;: %1</translation>
     </message>
@@ -12551,6 +12742,10 @@
     <message>
         <source>Current desktop</source>
         <translation>Bureau actuel</translation>
+    </message>
+    <message>
+        <source>Remove %1</source>
+        <translation>Supprimer %1</translation>
     </message>
     <message>
         <source>Rename %1</source>
@@ -16322,6 +16517,40 @@
     </message>
 </context>
 <context>
+    <name>ShortcutList</name>
+    <message>
+        <source>Search shortcuts</source>
+        <translation>Rechercher un raccourci</translation>
+    </message>
+    <message>
+        <source>The list of shortcuts could not be read.</source>
+        <translation>La liste des raccourcis n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>No results for “%1”</source>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+</context>
+<context>
+    <name>ShortcutsPanel</name>
+    <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>Super with a letter is the command of the app in front: Super+S saves, Super+F finds.</source>
+        <translation>Super suivi d’une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
     <name>Sidebar</name>
     <message>
         <source>Sidebar</source>
@@ -18917,6 +19146,14 @@
         <translation>À propos de Grassfield</translation>
     </message>
     <message>
+        <source>Keyboard Shortcuts</source>
+        <translation>Raccourcis clavier</translation>
+    </message>
+    <message>
+        <source>Super+/</source>
+        <translation>Super+/</translation>
+    </message>
+    <message>
         <source>Recents</source>
         <translation>Récents</translation>
     </message>
@@ -18939,6 +19176,10 @@
     <message>
         <source>Lock Screen</source>
         <translation>Verrouiller l’écran</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+Q</source>
+        <translation>Super+Ctrl+Q</translation>
     </message>
     <message>
         <source>Log Out %1…</source>
@@ -19120,6 +19361,68 @@
     <message>
         <source>Open Terminal</source>
         <translation>Ouvrir le Terminal</translation>
+    </message>
+</context>
+<context>
+    <name>TextMenu</name>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Ctrl+C</source>
+        <translation>Ctrl+C</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <source>Ctrl+A</source>
+        <translation>Ctrl+A</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Ctrl+Z</source>
+        <translation>Ctrl+Z</translation>
+    </message>
+    <message>
+        <source>Redo</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Ctrl+Shift+Z</source>
+        <translation>Ctrl+Maj+Z</translation>
+    </message>
+    <message>
+        <source>Cut</source>
+        <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Ctrl+X</source>
+        <translation>Ctrl+X</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Ctrl+V</source>
+        <translation>Ctrl+V</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+</context>
+<context>
+    <name>TextMenuPopup</name>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
     </message>
 </context>
 <context>
