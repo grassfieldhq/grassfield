@@ -42,6 +42,12 @@ TestCase {
         verify(list.rows.length > 80, "rows: " + list.rows.length);
         // Every row of the real files has a group of its own title.
         verify(list.rows.every(r => r.group !== "" && r.keys.length > 0), JSON.stringify(list.rows.find(r => r.group === "")));
+        // The groups are headed on screen (seen without headings: ListView's sections do not read an array's entries).
+        const view = find(list, i => i instanceof ListView);
+        tryVerify(() => view.itemAtIndex(0) !== null);
+        const heading = i => find(view.itemAtIndex(i), x => x.objectName === "shortcutHeading");
+        verify(heading(0).visible && heading(0).text === list.rows[0].group && heading(0).text !== "");
+        verify(!heading(1).visible, "once a group");
         const field = find(list, i => i instanceof SearchField);
         verify(field !== null);
         list.forceActiveFocus();

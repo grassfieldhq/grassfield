@@ -73,63 +73,67 @@ FocusScope {
                 Accessible.name: qsTr("Keyboard shortcuts")
                 Keys.onDownPressed: flickBy(1)
                 Keys.onUpPressed: flickBy(-1)
-                section.property: "modelData.group"
-                section.delegate: Item {
-                    id: head
-
-                    required property string section
-
-                    width: list.width - bar.width
-                    height: title.implicitHeight + Tokens.spacingMd
-
-                    SectionHeader {
-                        id: title
-                        width: parent.width
-                        anchors.bottom: parent.bottom
-                        text: head.section
-                    }
-                }
 
                 KeyFocus {
                     id: listFocus
                     target: list
                 }
 
+                // The first row of a group carries its heading (ListView's sections do not read a field of a JavaScript array's
+                // entries: no heading showed).
                 delegate: Item {
                     id: row
 
                     required property var modelData
+                    required property int index
+                    readonly property bool headed: row.index === 0 || root.rows[row.index - 1]?.group !== row.modelData.group
 
                     width: list.width - bar.width
-                    height: Math.max(Tokens.menuItemHeight, action.implicitHeight + Tokens.spacingXs)
+                    height: line.y + line.height
                     Accessible.role: Accessible.ListItem
                     Accessible.name: row.modelData.title + ", " + row.modelData.keys.join(", ")
 
-                    Text {
-                        id: action
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - keys.width - Tokens.spacingLg
-                        textFormat: Text.PlainText
-                        text: row.modelData.title
-                        wrapMode: Text.Wrap
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyBodyLineHeight
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        Accessible.ignored: true
+                    SectionHeader {
+                        id: heading
+                        objectName: "shortcutHeading"
+                        visible: row.headed
+                        y: row.index === 0 ? 0 : Tokens.spacingMd
+                        width: parent.width
+                        text: row.modelData.group
                     }
 
-                    Text {
-                        id: keys
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        textFormat: Text.PlainText
-                        text: row.modelData.keys.join("  ")
-                        color: root.secondaryColor
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        Accessible.ignored: true
+                    Item {
+                        id: line
+                        y: row.headed ? heading.y + heading.height : 0
+                        width: parent.width
+                        height: Math.max(Tokens.menuItemHeight, action.implicitHeight + Tokens.spacingXs)
+
+                        Text {
+                            id: action
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - keys.width - Tokens.spacingLg
+                            textFormat: Text.PlainText
+                            text: row.modelData.title
+                            wrapMode: Text.Wrap
+                            lineHeightMode: Text.FixedHeight
+                            lineHeight: Tokens.typographyBodyLineHeight
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                            Accessible.ignored: true
+                        }
+
+                        Text {
+                            id: keys
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            textFormat: Text.PlainText
+                            text: row.modelData.keys.join("  ")
+                            color: root.secondaryColor
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                            Accessible.ignored: true
+                        }
                     }
                 }
             }
