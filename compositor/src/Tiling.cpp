@@ -10,6 +10,7 @@
 #include "Minimize.hpp"
 #include "Titlebar.hpp"
 #include "TopClamp.hpp"
+#include "core/DesktopFocus.hpp"
 #include "core/Minimize.hpp"
 #include "core/TitlebarLayout.hpp"
 
@@ -193,7 +194,7 @@ namespace gf::tiler {
         }
 
         // The quick look panel (docs/specs/preview.md) is never tiled (TL9).
-        constexpr std::string_view kGlanceClass = "org.grassfield.Preview.Glance";
+        constexpr std::string_view kGlanceClass = gf::desktopfocus::kGlanceClass;
 
         tiling::Rect toRect(const CBox& b) {
             return tiling::Rect{b.x, b.y, b.w, b.h};

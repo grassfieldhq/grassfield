@@ -481,6 +481,14 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   every 50 ms: its destruction drops the keyboard without any focus event, measured). A press, a new lock or the end of the
   window cancels it; `stop()` removes its event-loop callback and timer. Hyprland 0.56.2 alone refocuses at the cursor only,
   so with the pointer on the desktop or the menu bar the keys typed after an unlock reached no window.
+  (f) A window that opens while the desktop holds the keyboard gets it (audit of 2026-12-24, T2; seen on Hyprland 0.57.2:
+  4 openings of 4 came up without the keys, and what was typed was lost). Hyprland maps a window with no initial focus while a layer
+  surface that takes the keyboard has it, so a file opened from the desktop, or an app started after a click on it, was in front
+  and deaf while the menu bar still said "Desktop". On `window.open`, when the seat keyboard is on the desktop surface, one
+  attempt runs from the event loop: if the desktop itself still holds the keyboard (never its menu, a grab, an Exclusive layer or a
+  lock), the window (mapped, on a shown Desktop, takes input) gets it through the shared focus, reason `FOCUS_REASON_NEW_WINDOW`.
+  Left as they are: the Glance (`org.grassfield.Preview.Glance`: the desktop keeps the arrows, Space and Escape under it), a window
+  with a `no_initial_focus` rule, a dialog of another window. Nested case 9 of `tests/compositor/desktop_focus.sh`.
   Decision logic pure (`core/DesktopFocus.*`: press table, target source, pending grant, unlock step).
 - **FR31** `desktop-focus` is advertised only when its listeners registered. `PLUGIN_EXIT` removes the button, layer,
   commit and focus listeners and any pending grant before the other teardown steps; the keyboard stays where it is.

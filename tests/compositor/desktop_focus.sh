@@ -29,6 +29,8 @@
 #   7 slow desktop commit (the fixture switches to OnDemand 700 ms after the press): a focus dispatch (what a key binding
 #     runs) or a new window within that time keeps the keyboard and the late commit does not take it back (plugin log: the pending
 #     grant was cancelled); without interference the late commit still gives the desktop the keys (R13 review of 5706cbd)
+#   9 the desktop holds the keyboard and no window is open on its output's Desktop, then a window opens (a file opened from the
+#     desktop): it gets the keys without a click (FR30 (f); audit of 2026-12-24, T2)
 #   5 unload the plugin while the desktop holds the keyboard: Hyprland alive, capabilities withdrawn (empty list), keys
 #     still delivered (to the desktop), a click on another foot works; loaded again: "desktop-focus" back, policy works
 #   health: Hyprland alive, no core dump of its PID, no grassfield exception in the nested log
@@ -368,6 +370,20 @@ done
 check "2 click the desktop, type at once: the desktop gets the keys" $? "$ok2/5 rounds, foot A held the keyboard before the click in $pre2/5"
 
 if [[ $mode == check ]]; then
+  # ---- 9. a window that opens while the desktop holds the keyboard ----
+  say "case 9: desktop focused for a while, a window opens"
+  focus_desktop
+  r=$(type_now "ko"); [[ $r == *"desktopA=ko "* ]]; check "9a the desktop holds the keys before the window opens" $? "$r"
+  cap_o=$run/foot-o.cap
+  p=$(foot_probe "$cap_o"); pids+=("$p")
+  win_o=$(address_of "$p")
+  sleep 0.8
+  r=$(type_now "no")
+  r="$r footO=$(cap_new "$cap_o" 0)"
+  [[ -n $win_o && $r == *"desktopA= "* && $r == *"footO=no"* ]]
+  check "9 a window that opens while the desktop holds the keyboard gets the keys, without a click" $? "$r"
+  kill "$p" 2>/dev/null
+  sleep 0.5
   # ---- 3. hover and presses on the Dock and the menu bar keep the keyboard on the desktop ----
   say "case 3: the desktop keeps the keys over the Dock and the menu bar"
   focus_desktop

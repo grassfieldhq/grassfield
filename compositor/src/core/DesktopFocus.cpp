@@ -167,6 +167,12 @@ namespace gf::desktopfocus {
         return m_surface;
     }
 
+    bool newWindowTakesKeyboard(const Seat& seat, const NewWindow& window) {
+        if (seat.locked || seat.exclusiveLayer || seat.keyboardGrab || seat.keyboard != SurfaceKind::Desktop)
+            return false;
+        return window.focusable && !window.noInitialFocus && !window.quickLook && !window.isChild;
+    }
+
     UnlockStep unlockStep(const UnlockSeat& seat) {
         if (seat.locked || seat.windowFocusRefused)
             return UnlockStep::Done;

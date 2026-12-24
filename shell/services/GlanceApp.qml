@@ -6,7 +6,8 @@ import Quickshell.Io
 
 // Glance (`grassfield-preview --glance <files>`) for the surfaces of the shell. Lives in a singleton so the
 // process outlives the surface that asked for it, and so Space can toggle it: a layer surface keeps the
-// keyboard focus when a window maps, so Glance cannot always close itself from the desktop.
+// keyboard focus when a window maps, so Glance cannot always close itself from the desktop. (The compositor plugin gives the
+// keyboard to any other window that opens there and leaves Glance out: docs/specs/compositor.md FR30 (f).)
 // toggle(paths): closes the running Glance when it shows the same files, otherwise shows these files.
 // A missing binary is reported instead of failing silently. Dev: GRASSFIELD_PREVIEW_CMD points at the dev build.
 Singleton {

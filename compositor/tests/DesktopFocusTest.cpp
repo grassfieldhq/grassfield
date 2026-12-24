@@ -361,6 +361,36 @@ TEST(DesktopFocusUnlock, ArmedOnlyWithinItsWindow) {
     EXPECT_FALSE(refocus.armed(t0)) << "a press or a decision ends it";
 }
 
+// Audit of 2026-12-24, T2: a file opened from the desktop, or an app started while the desktop is key.
+TEST(DesktopFocusNewWindow, GetsTheKeyboardTheDesktopHeld) {
+    Seat      seat{.keyboard = SurfaceKind::Desktop};
+    NewWindow window{.focusable = true};
+    EXPECT_TRUE(newWindowTakesKeyboard(seat, window));
+    window.focusable = false;
+    EXPECT_FALSE(newWindowTakesKeyboard(seat, window)) << "unmapped, on a hidden Desktop, or takes no input";
+}
+
+TEST(DesktopFocusNewWindow, LeavesEveryOtherHolderAlone) {
+    const NewWindow window{.focusable = true};
+    for (const auto holder : {SurfaceKind::None, SurfaceKind::DesktopPopup, SurfaceKind::Window, SurfaceKind::WindowPopup, SurfaceKind::ShellLayer, SurfaceKind::OtherLayer,
+                              SurfaceKind::Other})
+        EXPECT_FALSE(newWindowTakesKeyboard(Seat{.keyboard = holder}, window)) << kindName(holder);
+}
+
+TEST(DesktopFocusNewWindow, NeverPastALockAGrabOrAnExclusiveLayer) {
+    const NewWindow window{.focusable = true};
+    EXPECT_FALSE(newWindowTakesKeyboard(Seat{.keyboard = SurfaceKind::Desktop, .keyboardGrab = true}, window));
+    EXPECT_FALSE(newWindowTakesKeyboard(Seat{.keyboard = SurfaceKind::Desktop, .exclusiveLayer = true}, window));
+    EXPECT_FALSE(newWindowTakesKeyboard(Seat{.keyboard = SurfaceKind::Desktop, .locked = true}, window));
+}
+
+TEST(DesktopFocusNewWindow, GlanceRulesAndDialogsKeepTheirOwnWay) {
+    const Seat seat{.keyboard = SurfaceKind::Desktop};
+    EXPECT_FALSE(newWindowTakesKeyboard(seat, NewWindow{.focusable = true, .quickLook = true})) << "the desktop keeps the arrows and Escape";
+    EXPECT_FALSE(newWindowTakesKeyboard(seat, NewWindow{.focusable = true, .noInitialFocus = true})) << "Picture-in-Picture";
+    EXPECT_FALSE(newWindowTakesKeyboard(seat, NewWindow{.focusable = true, .isChild = true}));
+}
+
 TEST(DesktopFocusNames, AreStable) {
     EXPECT_EQ(grantUpdateName(GrantUpdate::Cancelled), "cancelled");
     EXPECT_EQ(grantUpdateName(GrantUpdate::Fulfilled), "fulfilled");
