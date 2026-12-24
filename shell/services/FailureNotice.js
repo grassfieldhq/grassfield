@@ -7,7 +7,7 @@
 // Written sentences only: the tool's exit status or message goes to the journal (Failures.report's `detail`), never here.
 // Pure: tests/unit/tst_failurenotice.qml.
 
-// {title, body, section} for `kind`, or null for a kind it does not know. `subject`: what the failure is about (a device's
+// {title, body, section, repair} for `kind`, or null for a kind it does not know. `subject`: what the failure is about (a device's
 // name), plain text, shown between curly quotes.
 function notice(kind, subject) {
     const name = String(subject || "");
@@ -27,6 +27,14 @@ function notice(kind, subject) {
             title: name !== "" ? qsTr("“%1” could not be disconnected").arg(name) : qsTr("The device could not be disconnected"),
             body: qsTr("Try again, or turn the device off."),
             section: "bluetooth"
+        };
+    // Urgent: it shows during Calm. The click runs the repair ("lock": Omarchy's own set-up of the lock's authentication).
+    case "lock":
+        return {
+            title: qsTr("The screen is not locked"),
+            body: qsTr("The system file that checks your password is missing, so the lock could not be opened again. Click to repair it, then lock again."),
+            section: "",
+            repair: "lock"
         };
     }
     return null;

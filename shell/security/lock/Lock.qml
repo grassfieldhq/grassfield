@@ -316,6 +316,8 @@ Singleton {
         // A lock nobody could open is refused, except when restoring one (never fail open).
         if (!controller.pamAvailable && reason !== "restore") {
             console.warn("grassfield-lock: refused (" + reason + "): /etc/pam.d/omarchy-lock-password is missing");
+            // Said on screen by the UI (LockClient, Failures): a key or an idle time that locks nothing must not look like it did.
+            publisher.refused++;
             return "refused: missing-pam";
         }
         strandedProbe.stop();

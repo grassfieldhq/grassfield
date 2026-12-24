@@ -95,6 +95,8 @@ sheet-not-published|shell/lib/LockState.js|        authorizing: authorizing === 
 sheet-keyboard-not-published|shell/lib/LockState.js|        securityKeyboard: securityKeyboard === true|        securityKeyboard: false
 sheet-field-loose|shell/lib/LockState.js|    if (o.authorizing !== undefined && typeof o.authorizing !== "boolean")\n        return bad;|
 sheet-keyboard-field-loose|shell/lib/LockState.js|    if (o.securityKeyboard !== undefined && typeof o.securityKeyboard !== "boolean")\n        return bad;|
+refusal-of-another-process|shell/lib/LockState.js|    return read.writer === last.writer && read.refused > last.refused;|    return read.refused > last.refused;
+refusal-every-beat|shell/lib/LockState.js|    return read.writer === last.writer && read.refused > last.refused;|    return read.writer === last.writer && read.refused >= last.refused;
 sheet-shown-when-stale|shell/lib/LockState.js|    return known === true && stale === false && read !== null|    return known === true && read !== null
 EOF
 exit "$fail"

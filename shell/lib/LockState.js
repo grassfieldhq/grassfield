@@ -83,8 +83,10 @@ function cleanMotion(motion) {
 // The file's text: one line of JSON. `writer` is the writing process's id (Quickshell.processId), so that a restarted
 // process whose sequence starts again counts as a new beat. `authorizing` (the polkit sheet or a secret sheet is open,
 // shown or held) and `securityKeyboard` (one of them, or its key sink, may hold the keyboard) come from the sheets that run
-// beside the lock since ADR-0041 S3: booleans only, never what a sheet shows.
-function format(state, seq, writer, displaysOff, motion, authorizing, securityKeyboard) {
+// beside the lock since ADR-0041 S3: booleans only, never what a sheet shows. `refused`: how many lock requests this process
+// refused since it started because no password could open the lock (audit of 2026-12-24, T6: the key did nothing and said
+// nothing); a count, so that the UI says each one. It never changes what reads locked.
+function format(state, seq, writer, displaysOff, motion, authorizing, securityKeyboard, refused) {
     return JSON.stringify({
         v: VERSION,
         state: state,
@@ -93,7 +95,8 @@ function format(state, seq, writer, displaysOff, motion, authorizing, securityKe
         displaysOff: displaysOff === true,
         motion: cleanMotion(motion),
         authorizing: authorizing === true,
-        securityKeyboard: securityKeyboard === true
+        securityKeyboard: securityKeyboard === true,
+        refused: isCount(refused) ? refused : 0
     });
 }
 
@@ -105,7 +108,7 @@ function isCount(n) {
 // {ok: false} for anything else (empty, too long, not one JSON object, an unknown version or state, a sequence or writer
 // that is not a whole number, a field of the wrong type). An unknown motion entry is dropped, never the state. `authorizing`
 // and `securityKeyboard` may be absent (a security process from before S3, which hosts no sheet: read false); present, they
-// must be booleans.
+// must be booleans. `refused` may be absent (an earlier security process: 0); present, it must be a count.
 function parse(text) {
     var bad = {ok: false};
     var s = String(text === undefined || text === null ? "" : text);
@@ -131,8 +134,18 @@ function parse(text) {
         return bad;
     if (o.securityKeyboard !== undefined && typeof o.securityKeyboard !== "boolean")
         return bad;
+    if (o.refused !== undefined && !isCount(o.refused))
+        return bad;
     return {ok: true, state: o.state, seq: o.seq, writer: o.writer, displaysOff: o.displaysOff, motion: cleanMotion(o.motion),
-        authorizing: o.authorizing === true, securityKeyboard: o.securityKeyboard === true};
+        authorizing: o.authorizing === true, securityKeyboard: o.securityKeyboard === true, refused: o.refused === undefined ? 0 : o.refused};
+}
+
+// A lock request was refused since the last state taken: the same writer's count went up. The first state read and a restarted
+// writer say nothing (what they count was said before, or to nobody).
+function newlyRefused(last, read) {
+    if (!read || read.ok !== true || !last || last.ok !== true)
+        return false;
+    return read.writer === last.writer && read.refused > last.refused;
 }
 
 // A read is a new beat when its writer or its sequence differs from the last one taken. The first read is never one: a file

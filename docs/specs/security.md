@@ -1990,7 +1990,8 @@ goes through the security review (R12), visual ones included.
   (`Appearance.mistDensity("lock", t, true)`: `mist.classLockDark`, x`mist.levelLightScale` at Light Mist, moved by the
   transparency slider; the security host, pinned, binds neither the slider nor the level, so the real lock draws at their
   defaults, or Opaque under Reduce Transparency), over the whole surface; the near plane under the two text bands (the date and clock, the account
-  column; the band edges as before: `lock.scrimFeather` ramps on the far side, bound to the two columns' geometry), that
+  column; between the band edges, bound to the two columns' geometry, the Mist thins over the whole clear part and reaches the far
+  plane half way, eased at both ends, so that no edge shows; `lock.scrimFeather` is the least ramp), that
   density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 1, over the lock's
   own opaque backdrop: the wallpaper still, the artwork or the ground colour, never the session, `session_lock_xray` off),
   no grain.
@@ -2360,7 +2361,12 @@ Decisions:
 - Prompts are counted per `pamMessage` (one answer, a second prompt aborts): `responseRequired` stays true after
   `respond()` until PAM's next message (found in nested L2).
 - Missing `/etc/pam.d/omarchy-lock-password`: new locks are refused (`refused: missing-pam`, logged); a lock being
-  restored proceeds with a persistent "Authentication service unavailable" message (never fail open).
+  restored proceeds with a persistent "Authentication service unavailable" message (never fail open). A refusal is said on screen
+  (audit of 2026-12-24, T6: Super+Ctrl+Q did nothing and said nothing): the security process counts its refusals in the lock state
+  file (`refused`, a count that never changes what reads locked, `LockState.format`), and the UI, seeing the same writer's count go
+  up (`LockState.newlyRefused`), posts one urgent notice, "The screen is not locked", which shows through Calm and stays; a click
+  runs Omarchy's own repair, `omarchy-apply-lock`, in its terminal, where the person gives the password. The request may come from the
+  key, the menu, the idle timer or a sleep: each refusal is said.
 - Dev PAM suppression (defence in depth, R12 review #3 MAJOR): in a dev session (Dev gate) the lock never
   hands a password to PAM unless `GRASSFIELD_DEV_ALLOW_PAM=1` is also set (the opt-in for the L2 failure-path test).
   `Lock.qml` sets `LockController.pamSuppressed` from these at start; a suppressed `submit()` logs
@@ -2384,8 +2390,8 @@ Decisions:
 - Lock screen contrast (gate A2, both appearances, every Mist level, any wallpaper; ADR-0068 lot 6, "The lock screen's look"):
   white text (dark palette, both appearances) with a soft shadow on the near plane of the lock's Highland Mist (the dark Mist
   tint at `lock.mistBandAlpha` 0.68 over the sharp wallpaper, under the date and clock band and under the account column; the
-  far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; the `lock.scrimFeather`
-  ramps on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
+  far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; eased ramps
+  over the whole clear part on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
   plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 1,
   under Reduce Transparency, and raised by `mist.contrastBoost` with Increase Contrast), and a dark password field (shadow
   colour at `lock.fieldFillOpacity` 0.45, `textSecondary` placeholder centred in the field; no focus ring: the field always

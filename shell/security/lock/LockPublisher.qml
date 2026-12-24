@@ -12,7 +12,8 @@ import "../../lib/LockState.js" as LockState
 // corrected by the next beat, and a process that stopped writing reads as stale, hence locked, within LockState.STALE_MS).
 // Only this process writes it; nothing is read back from the UI. A write that fails is logged once and retried by the
 // next beat: the lock itself never depends on it (the UI reads "locked" from a missing or stale state, fail closed).
-// Never private state: no name, no message, no attempt count.
+// Never private state: no name, no message, no attempt count (`refused` counts lock requests that could not be served, never a
+// password).
 Scope {
     id: root
 
@@ -22,6 +23,8 @@ Scope {
     property var motion: ({})
     property bool authorizing: false
     property bool securityKeyboard: false
+    // Lock requests refused since this process started (LockState.format).
+    property int refused: 0
 
     readonly property string path: LockState.filePath(Quickshell.env("XDG_RUNTIME_DIR"), Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"), Quickshell.env("WAYLAND_DISPLAY"))
     // One more for every write (push or beat), from 1; the writer's process id tells a restarted process apart.
@@ -46,7 +49,7 @@ Scope {
             return;
         }
         root.sequence += 1;
-        const text = LockState.format(root.state, root.sequence, root.writer, root.displaysOff, root.motion, root.authorizing, root.securityKeyboard) + "\n";
+        const text = LockState.format(root.state, root.sequence, root.writer, root.displaysOff, root.motion, root.authorizing, root.securityKeyboard, root.refused) + "\n";
         file.setText(text);
         if (why !== "beat")
             console.info("grassfield-lock: published " + root.state + " (" + why + ", beat " + root.sequence + ")");
@@ -57,6 +60,7 @@ Scope {
     onMotionChanged: root.publish("clouds")
     onAuthorizingChanged: root.publish("sheets")
     onSecurityKeyboardChanged: root.publish("sheets")
+    onRefusedChanged: root.publish("refusal")
 
     FileView {
         id: file

@@ -669,14 +669,16 @@ class ContrastTokens(unittest.TestCase):
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
                      "readonly property bool banded: lowerEdge - upperEdge > 2 * feather",
                      "position: scrim.banded ? scrim.upperEdge : 0\n                color: scrim.near",
-                     "position: scrim.banded ? scrim.upperEdge + scrim.feather : 0\n                color: scrim.banded ? scrim.far : scrim.near",
-                     "position: scrim.banded ? scrim.lowerEdge - scrim.feather : 1\n                color: scrim.banded ? scrim.far : scrim.near",
+                     # Between the edges the Mist only thins, down to the far plane half way: no text line lies there.
+                     "readonly property real reach: (lowerEdge - upperEdge) / 2",
+                     "position: scrim.banded ? scrim.upperEdge + scrim.reach : 0\n                color: scrim.banded ? scrim.far : scrim.near",
+                     "scrim.nearAlpha + (scrim.farAlpha - scrim.nearAlpha) * t * t * (3 - 2 * t)",
                      "position: scrim.banded ? scrim.lowerEdge : 1\n                color: scrim.near"):
             self.assertIn(line, mist_file)
         for line in ("readonly property var colors: Appearance.darkColors",
                      # The banded Mist (ADR-0068 lot 6 over ADR-0040 step 4a's bands; LockMist, above): the near plane from the
                      # top to the bottom of the date and clock and from the top of the account column down; the far plane only
-                     # between them, on the far side of each feather; all on the near plane without room for it. The dark Mist's
+                     # half way between them, each ramp on the clear side of its edge; all on the near plane without room for it. The dark Mist's
                      # tint, the lock class's dark density at the level, Opaque at t = 0 and Increase Contrast's boost.
                      "fillColor: Appearance.withAlpha(root.colors.fill, Tokens.lockAvatarFillOpacity)",
                      "textColor: root.colors.text",
@@ -710,9 +712,10 @@ class ContrastTokens(unittest.TestCase):
         with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockMessage.qml")) as f:
             line_file = f.read()
         self.assertIn("color: root.textColor\n", line_file)
-        # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the two middle stops use it.
-        self.assertEqual(len(re.findall(r"scrim\.far\b", mist_file)), 2)
-        self.assertEqual(mist_file.count("GradientStop {"), 6)
+        # The far plane is lighter than the near one (test_lock_mist_band_holds_the_floor), and only the middle stop uses it: near at both ends of
+        # each text band (4), three eased steps on each side of the middle (6).
+        self.assertEqual(len(re.findall(r"scrim\.far\b", mist_file)), 1)
+        self.assertEqual(mist_file.count("GradientStop {"), 11)
         self.assertNotIn("GradientStop {", view)
         # The grain lies in the Mist (a child of it: it fades with it), only at the Mist levels without Increase Contrast.
         mist = mist_file[mist_file.index("id: scrim"):]

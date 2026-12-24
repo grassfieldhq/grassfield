@@ -9,14 +9,14 @@ TestCase {
     name: "FailureNotice"
 
     function test_everyKindIsWritten() {
-        for (const kind of ["trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect"]) {
+        for (const kind of ["trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect", "lock"]) {
             const n = FailureNotice.notice(kind, "");
             verify(n !== null, kind);
             verify(n.title !== "" && !n.title.endsWith("."), kind + ": a title without a full stop");
             verify(n.title[0] === n.title[0].toUpperCase(), kind + ": sentence case");
             verify(n.body.endsWith("."), kind + ": the body is whole sentences");
             const words = String(n.title) + " " + String(n.body);
-            for (const jargon of ["ktrash", "hyprsunset", "grassfield-nightshift", "BlueZ", "bluez", "exit", "rfkill", "D-Bus"])
+            for (const jargon of ["ktrash", "hyprsunset", "grassfield-nightshift", "BlueZ", "bluez", "exit", "rfkill", "D-Bus", "PAM", "omarchy-apply-lock"])
                 verify(words.indexOf(jargon) < 0, kind + ": no tool or protocol name: " + jargon);
             verify(words.indexOf("'") < 0, kind + ": typographic apostrophes");
         }
@@ -28,6 +28,13 @@ TestCase {
         compare(n.section, "bluetooth", "a click opens Bluetooth Settings");
         compare(FailureNotice.notice("bluetoothDisconnect", "Mouse").title, "“Mouse” could not be disconnected");
         compare(FailureNotice.notice("trash", "").section, "", "no pane to open");
+    }
+
+    // Audit of 2026-12-24, T6: a lock that could not close is said, and a click repairs it. Only this notice runs something.
+    function test_theLockIsRepairedByAClick() {
+        compare(FailureNotice.notice("lock", "").repair, "lock");
+        for (const kind of ["trash", "nightLight", "bluetoothConnect"])
+            verify(FailureNotice.notice(kind, "").repair === undefined, kind);
     }
 
     function test_anUnknownKindSaysNothing() {

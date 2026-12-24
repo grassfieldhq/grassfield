@@ -82,9 +82,11 @@ TestCase {
         verify(/readonly property real nearAlpha: Appearance\.mistRaised\(Math\.max\(Tokens\.lockMistBandAlpha, scrim\.density\), scrim\.transparency\)\n/.test(mist));
         verify(/readonly property color near: Appearance\.withAlpha\(root\.colors\.materialTint, scrim\.nearAlpha\)\n/.test(mist));
         verify(/readonly property color far: Appearance\.withAlpha\(root\.colors\.materialTint, scrim\.farAlpha\)\n/.test(mist));
-        // Two reliefs: the near plane at both ends, the far plane only in the two middle stops.
+        // Two reliefs: the near plane at both ends, the far plane half way between the edges, eased ramps between them (audit of
+        // 2026-12-24, D9: no band edge shows).
         compare((mist.match(/color: scrim\.near\n/g) || []).length, 4);
-        compare((mist.match(/color: scrim\.banded \? scrim\.far : scrim\.near\n/g) || []).length, 2);
+        compare((mist.match(/color: scrim\.banded \? scrim\.far : scrim\.near\n/g) || []).length, 1);
+        compare((mist.match(/color: scrim\.banded \? scrim\.ramp\(0\.(25|5|75)\) : scrim\.near\n/g) || []).length, 6);
         // The grain: in the Mist (it fades with it), the dark Mist's, only at the Mist levels without Increase Contrast.
         verify(/readonly property bool grainShown: scrim\.transparency > 0 && !Appearance\.increaseContrast\n/.test(mist));
         const grain = block(mist, "MistGrain {");

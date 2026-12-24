@@ -88,6 +88,8 @@ Singleton {
         const fresh = LockState.isNewBeat(root.last, read);
         if (fresh && root.last !== null && read.writer !== root.last.writer)
             console.info("grassfield: the security process restarted (writer " + read.writer + ")");
+        if (LockState.newlyRefused(root.last, read))
+            Failures.report("lock", "", "the security process refused the request: no password could open the lock");
         const restarted = root.last === null || read.writer !== root.last.writer;
         // The positions the last state had, when they are the same (the beat repeats them).
         if (root.last !== null && JSON.stringify(root.last.motion) === JSON.stringify(read.motion))

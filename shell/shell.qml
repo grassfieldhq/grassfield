@@ -583,8 +583,11 @@ ShellRoot {
     Connections {
         target: Failures
 
-        function onReported(title: string, body: string, section: string): void {
-            if (section !== "")
+        function onReported(title: string, body: string, section: string, repair: string): void {
+            // The lock's authentication, set up again by Omarchy's own command in its terminal (it asks for the password there).
+            if (repair === "lock")
+                Notifications.postInternalUrgent(title, body, () => Apps.openDetached(["omarchy-launch-floating-terminal-with-presentation", "omarchy-apply-lock"]));
+            else if (section !== "")
                 Notifications.postInternalAction(title, body, () => SettingsApp.openSection(section));
             else
                 Notifications.postInternal(title, body);
