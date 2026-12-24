@@ -167,6 +167,23 @@ Dialog {
                     }
                 }
             }
+
+            // Nothing to stop: the well says so (audit of 2026-12-24: it was an empty box).
+            Text {
+                objectName: "forceQuitEmpty"
+                anchors.centerIn: parent
+                width: parent.width - 2 * Tokens.spacingLg
+                visible: root.windows.length === 0
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: qsTr("No open application")
+                textFormat: Text.PlainText
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyMenuSize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
+            }
         }
     ]
 

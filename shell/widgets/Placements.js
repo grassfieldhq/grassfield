@@ -13,11 +13,12 @@ function empty() {
     return {version: VERSION, center: [], desktop: []};
 }
 
-// The state of an account that never edited its widgets (no widgets.json, or an empty one): the Calendar and Clock widgets
-// are in the Feed from the first day (docs/specs/widgets.md). Held in memory only until the first
+// The state of an account that never edited its widgets (no widgets.json, or an empty one): the Calendar widget is
+// in the Feed from the first day (docs/specs/widgets.md). Not the Clock: the Feed opens from the menu bar's clock, which says the time
+// and the date just above, and the Calendar says the date again (audit of 2026-12-24). Held in memory only until the first
 // change, which writes the whole state. A file that exists with a state (even "center": []) is the user's.
 function firstRun() {
-    return addCenter(addCenter(empty(), "calendar", "medium"), "clock", "small");
+    return addCenter(empty(), "calendar", "medium");
 }
 
 function clone(state) {

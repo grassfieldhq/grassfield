@@ -623,7 +623,7 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   lot 6: now `PlateausToggle.qml`), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
   `just check-contracts`).
 - **Setting.** `windows.stages` in grassfield.json (schema, defaults `false`, Settings app Store rules). Off by default (C-X-13).
-  The Quick Settings tile "Plateaus" (a 1x1 toggle tile among the toggles, after Airplane Mode; docs/specs/controlcenter.md) exists only
+  The Quick Settings tile "Plateaus" (a toggle tile among the toggles, after Airplane Mode; docs/specs/controlcenter.md) exists only
   with `Capabilities.has("stages-available")`; the Settings app cannot see capabilities, so its row "Plateaus" ("Keep the
   windows of one app in front and stage the other recent apps on plates behind them, each with its name.") is always listed
   with a footnote that the compositor extension is needed.

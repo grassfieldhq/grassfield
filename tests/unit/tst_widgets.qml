@@ -129,12 +129,12 @@ TestCase {
     function test_firstRunShowsCalendar() {
         const s = Placements.firstRun();
         compare(s.version, 1);
-        compare(s.center.length, 2);
+        // The Calendar alone: the Clock said the menu bar's time and date again, just under it (audit of 2026-12-24).
+        compare(s.center.length, 1);
         compare(s.center[0].id, "calendar");
         compare(s.center[0].size, "medium");
-        compare(s.center[1].id, "clock");
         compare(s.desktop.length, 0);
-        compare(Placements.parse(Placements.serialize(Placements.remove(Placements.remove(s, "calendar-1"), "clock-1"))).state.center.length, 0);
+        compare(Placements.parse(Placements.serialize(Placements.remove(s, "calendar-1"))).state.center.length, 0);
         compare(Placements.parse("").state.center.length, 0);
     }
 

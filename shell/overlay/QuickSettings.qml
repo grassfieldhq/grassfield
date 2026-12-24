@@ -13,7 +13,8 @@ import "../menubar/StatusLogic.js" as StatusLogic
 // panel of Highland Mist (the panel class) under its menu bar item, the tiles laid on it as its near plane (cahier § 5.2, "Deux
 // reliefs"). From the top:
 //  * the toggles, on the 4-column grid of quicksettings.cell and quicksettings.gap: Wi-Fi, Bluetooth, Calm (calm.on, the one
-//    mode of Q-42) and Appearance as 2x1 tiles, then Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles;
+//    mode of Q-42), Appearance, Airplane Mode, Plateaus, Night Light and Low Power Mode, a tile of two cells each, its name and
+//    its state in words;
 //    a toggle with nothing behind it is not shown and the others close up (a Flow, declared in row order, so Tab follows rows);
 //  * the levels: one tile of rows for the display, the keyboard backlight and the sound (mute, volume, the devices);
 //  * Now Playing, a strip across the panel;
@@ -330,7 +331,6 @@ FocusScope {
 
                     ToggleTile {
                         id: wifi
-                        cols: 2
                         iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
                         title: qsTr("Wi-Fi")
                         subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
@@ -347,7 +347,6 @@ FocusScope {
 
                     ToggleTile {
                         id: bluetooth
-                        cols: 2
                         iconName: "bluetooth"
                         title: qsTr("Bluetooth")
                         subtitle: BluetoothState.description
@@ -363,7 +362,6 @@ FocusScope {
                     // held back but critical ones and those of its allowed apps (calm.on); its schedule is in Settings > Calm.
                     ToggleTile {
                         id: calm
-                        cols: 2
                         iconName: "moon"
                         title: qsTr("Calm")
                         subtitle: Notifications.calm ? qsTr("On") : qsTr("Off")
@@ -375,7 +373,6 @@ FocusScope {
                     // meaning (UI audit 2026-12-09, 5.4).
                     ToggleTile {
                         id: appearance
-                        cols: 2
                         iconName: "appearance"
                         // Not a switch: the tile opens the Appearance detail and says so (role Button).
                         switches: false
@@ -390,7 +387,6 @@ FocusScope {
 
                     ToggleTile {
                         id: airplane
-                        cols: 1
                         iconName: "airplane"
                         title: qsTr("Airplane Mode")
                         subtitle: Connectivity.airplane ? qsTr("On") : qsTr("Off")
@@ -406,7 +402,6 @@ FocusScope {
                     // Night Light: warmer colours (grassfield-nightshift, hyprsunset behind it). Hidden without the helper.
                     ToggleTile {
                         id: nightLight
-                        cols: 1
                         iconName: "lightbulb"
                         title: qsTr("Night Light")
                         subtitle: NightShift.on ? qsTr("On") : qsTr("Off")
@@ -418,7 +413,6 @@ FocusScope {
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.
                     ToggleTile {
                         id: lowPower
-                        cols: 1
                         iconName: "battery"
                         title: qsTr("Low Power Mode")
                         subtitle: Battery.lowPower ? qsTr("On") : qsTr("Off")
