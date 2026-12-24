@@ -29,3 +29,16 @@ targetRules = ["private-key"]
 paths = [
   '''^tests/shell/make_signing_key\.sh$''',
 ]
+
+# Narrower than by path alone: only a line that is a file's name and its SHA-256, so anything else in that file is still reported.
+[[allowlists]]
+description = "SHA-256 checksums of Omarchy's public files (keybindings.json, *-key-*: the name looks like a key's), written by scripts/dev/omarchy-setup-pins.py"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^packaging/store/omarchy-setups\.json$''',
+]
+regexes = [
+  '''^\s*"[A-Za-z0-9._/+-]+": "[0-9a-f]{64}",?\s*$''',
+]
