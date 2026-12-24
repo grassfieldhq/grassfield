@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QEventLoopLocker>
 #include <QObject>
 #include <QPointer>
 #include <QProcess>
@@ -100,6 +101,8 @@ private:
     bool m_unsafe = false;
     // Entries the marking may walk (0: no cap); only a test changes it (ArchiveJobTestAccess, tst_fileslaunch.cpp).
     static inline qint64 s_markCap = 0;
+    // Files stays running while an archive is made or expanded, also with its last window closed (KIO's jobs hold the same lock).
+    QEventLoopLocker m_running;
     friend class ArchiveJobTestAccess;
     // Called on the removal worker right before a staging item is removed; only a test sets it (tst_archive.cpp).
     static inline std::function<void()> s_beforeRemoval;

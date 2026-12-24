@@ -165,3 +165,22 @@ appearance, its paper being light in both. Translucent applies to the paper alon
 docs/specs/system-dialogs.md section 3 requires), with full-width buttons. The six papers are drawn
 from Grassfield's palette since owner decision Q-33 (Gold, Sage, Lichen, Lake, Earth, Light, in that order); memos saved
 with the former names migrate on load.
+
+## Amendment 2026-12-24: a deleted memo's text goes to the Trash (D-5)
+
+**Change.** The audit of 2026-12-24 noted that the close box of a memo destroys its text after one alert: the button people use to
+put a window away was the one that loses what they wrote. The owner accepted the audit's recommendations the same day.
+
+**Decision.** Close keeps its meaning (it deletes the memo; Quit keeps every memo) and an empty memo still goes at once. For a memo
+with text, Delete first writes the plain text to the user's Trash as a text file named after its first line, recorded as deleted
+from Documents, and the memo goes only once that file is written. The alert says so, and Delete is its default. When the Trash
+cannot take the file the memo stays, and a second Delete, then destructive and never the default, removes it for good.
+
+**Options rejected.** A trash of Memos' own (a second place to look for deleted things, and a second lifetime to explain);
+keeping the memo closed but stored (nothing in the app lists closed memos); the styled text as HTML (a file few people can
+read; the text is what is worth getting back).
+
+**Consequences.** Memos writes outside its own store for the first time: only new files (`O_EXCL`, no link followed, 0600) in the home
+Trash (`$XDG_DATA_HOME/Trash`), never in a dev session (ADR-0019). The memo's text is then in a file any program of the user can
+read until the Trash is emptied, as every deleted document is; the store itself is 0600 and readable by the same programs. No
+memo text goes to the journal.

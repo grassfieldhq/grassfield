@@ -27,6 +27,8 @@ Window {
     property string gfChromeRole: ""
     // The Delete alert is up (Close on a memo with text).
     property bool confirmingClose: false
+    // Its text could not go to the Trash (a full disk): the alert then asks about losing it for good.
+    property bool trashFailed: false
     // Main.qml is deleting it: the close goes through.
     property bool deleting: false
     property string firstLine: ""
@@ -150,8 +152,19 @@ Window {
         }
         if (memo.collapsed)
             memo.setCollapsed(false);
+        memo.trashFailed = false;
         memo.confirmingClose = true;
         alert.forceActiveFocus();
+    }
+
+    // Delete in the alert: the text goes to the Trash first, and the memo goes only once it is there.
+    function confirmDelete(): void {
+        if (!memo.trashFailed && !memo.backend.moveToTrash(MemoLogic.title(memo.firstLine, qsTr("Memo")), memo.plainText())) {
+            memo.trashFailed = true;
+            alert.forceActiveFocus();
+            return;
+        }
+        memo.manager.deleteMemo(memo);
     }
 
     function cancelClose(): void {
@@ -288,9 +301,10 @@ Window {
         onActivated: memo.manager.requestQuit()
         onActivatedAmbiguously: memo.manager.requestQuit()
     }
-    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    // Print… on Super+P (Q-32): the Grassfield session sends Super+P as Ctrl+P (ADR-0078); elsewhere Super reaches the app as
+    // Qt's Meta.
     Shortcut {
-        sequence: "Meta+P"
+        sequences: ["Ctrl+P", "Meta+P"]
         enabled: memo.canPrint
         onActivated: memo.printMemo()
         onActivatedAmbiguously: memo.printMemo()
@@ -455,6 +469,10 @@ Window {
             visible: memo.first && !memo.collapsed && textEdit.length === 0
             scene: "memo"
             sceneDark: false
+            // The words whole first: in a longer language or at a larger text size the picture gives them its place. The writing
+            // area has its own margins.
+            padding: 0
+            sceneRoom: flick.height
             color: Tokens.memosInk
             text: qsTr("Your first memo")
             detail: qsTr("Type here. Memos keeps what you write.")
@@ -580,10 +598,18 @@ Window {
         visible: memo.confirmingClose
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
         focus: memo.confirmingClose
-        // A destructive button is never the default (docs/specs/system-dialogs.md section 3): Return and Esc cancel.
+        // Delete is the default: the text is in the Trash after it. When it could not go there, Delete loses it: a destructive
+        // button is never the default (docs/specs/system-dialogs.md section 3), and Return cancels as Esc does.
         Keys.onEscapePressed: memo.cancelClose()
-        Keys.onReturnPressed: memo.cancelClose()
-        Keys.onEnterPressed: memo.cancelClose()
+        Keys.onReturnPressed: alert.byDefault()
+        Keys.onEnterPressed: alert.byDefault()
+
+        function byDefault(): void {
+            if (memo.trashFailed)
+                memo.cancelClose();
+            else
+                memo.confirmDelete();
+        }
 
         // The text below is not reachable through the alert.
         MouseArea {
@@ -615,8 +641,9 @@ Window {
             }
 
             Text {
+                objectName: "memoDeleteDetail"
                 width: parent.width
-                text: qsTr("Its text can’t be recovered.")
+                text: memo.trashFailed ? qsTr("It couldn’t be moved to the Trash. Its text can’t be recovered.") : qsTr("Its text goes to the Trash.")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
@@ -648,10 +675,10 @@ Window {
                     objectName: "memoConfirmDelete"
                     width: Math.max(implicitWidth, (deleteButtons.width - deleteButtons.spacing) / 2)
                     push: true
-                    // It loses the text: destructive, never the default.
-                    destructive: true
+                    primary: !memo.trashFailed
+                    destructive: memo.trashFailed
                     text: qsTr("Delete")
-                    onClicked: memo.manager.deleteMemo(memo)
+                    onClicked: memo.confirmDelete()
                 }
             }
         }

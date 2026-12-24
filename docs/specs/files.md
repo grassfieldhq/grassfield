@@ -629,7 +629,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-52 | Delete Immediately ⌥⌘⌫ on any item (confirmed) | done (combined PR 3–5): ⌥⌘⌫ on any item, confirmed | none | `KIO::del` | — | 5 |
 | FP-53 | Duplicate ⌘D | done | — | `KIO::copyAs` | — | — |
 | FP-54 | Make Alias ⌃⌘A ("name alias"); ⌥⌘-drag makes an alias | done (combined PR 3–5): ⌃⌘A makes "name alias", a symbolic link to the item's absolute path; one Undo step for all the aliases of the command (review of PR #98) | none | symbolic link (`BatchOps`, no name ever replaced) | a macOS alias survives moves; a symbolic link does not | 4 |
-| FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always) | none | KFileItem link target | — | 4 |
+| FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always, also with a link selected since 2026-12-24) | none | KFileItem link target | — | 4 |
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
 | FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
@@ -641,8 +641,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-64 | Copy as Pathname ⌥⌘C | done (combined PR 3–5): ⌥⌘C, one path per line | none | clipboard | — | 4 |
 | FP-65 | Open With: the list, Other…, Change All… | done (combined PR 3–5): Other… (the Choose Application panel, ADR-0035), Change All… in Get Info (mimeapps.list) | Finder-Get-Info | KApplicationTrader, `mimeapps.list` | — | 5 |
 | FP-66 | Drag modifiers: ⌥ copies, ⌘ moves, ⌥⌘ makes an alias | done (PR 2) | none | `FilesApp.drop` | ⌘ is Ctrl: Ctrl-drag moves, Alt-drag copies, Ctrl+Alt makes a link (PR 2) | 2 |
-| FP-67 | File-exists sheet: Keep Both / Stop / Replace, Apply to All | done (ADR-0035 step 4a): Keep Both / Skip / Stop / Replace, Merge for folders, Apply to All | Finder-Replace | KIO `AskUserActionInterface` (ADR-0022) | — | 5 |
-| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy); the bar is the horizon line under the job's title, which names the items (the shared `ProgressBar`, owner decision Q-53), the amounts in words under it | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
+| FP-67 | File-exists sheet: Keep Both / Stop / Replace, Apply to All | done (ADR-0035 step 4a): Keep Both (the default since 2026-12-24, ADR-0035 Q18 amended) / Skip / Stop / Replace, Merge for folders, Apply to All | Finder-Replace | KIO `AskUserActionInterface` (ADR-0022) | — | 5 |
+| FP-68 | Copy progress window (name, bar, "41.9 MB of 111.6 MB – About 10 seconds", ×) | done (combined PR 3–5): the copy window (measured on Finder-Copy) with the bar, amounts, time left and a stop button; a paste follows the copy or move KIO's PasteJob runs inside (`FilesApp::forwardSubjobAmounts`), so it shows amounts too; the title names the items asked for and the folder they go to ("Copying 12 items to “Docs”", `FileLogic::copyTitle`), the line says "Preparing…" and the bar sweeps while KIO has no total (it is looking through the folders to copy); the bar is the horizon line under the job's title, which names the items (the shared `ProgressBar`, owner decision Q-53), the amounts in words under it. Since the audit of 2026-12-24 the window is titled "In Progress", a Compress and an Expand have a row in it like a copy (the bar sweeps: bsdtar tells no amounts) with a working Stop (`ArchiveJob::cancel`: the child is killed and reaped, the staging item removed), and it outlives the browser windows: "Files with no window left" below | Finder-Copy | KJob speed and size signals | the progress pie on the destination icon: later | 5 |
 | FP-69 | Print ⌘P | missing | none | the default application's print | — | later |
 | FP-70 | Show Package Contents, Burn to Disc | n/a | — | — | no bundles or optical burning in scope | never |
 
@@ -711,7 +711,24 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   carries job progress and notices (a search stopped early) until the progress window exists (FP-68, PR 5): from PR 2
   to PR 5 it shows itself while a job runs or a notice is up, whatever the setting, so nothing is hidden; FP-68 then
   takes the progress. Combined PR 3–5: the copy window takes KIO's jobs; the status bar still shows itself for a notice and
-  while Compress or Expand runs (bsdtar's jobs are no KIO jobs).
+  while Compress or Expand runs (bsdtar's jobs are no KIO jobs). Since 2026-12-24 these have their row, and their Stop, in
+  the progress window too, and the status bar shows itself only until that window lists them.
+- **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
+  deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
+  once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come
+  as its sheets (`promptWindow`), an error that no browser window is left to show is a sheet there, one at a time, the
+  window growing to `files.progressAskingHeight` to hold them; it closes when the work has ended and nothing waits for an
+  answer, and Files quits with it, as after its last window. Closing it with a question up gives that question its safe
+  answer (Esc's); the work goes on and shows the window again when it has something to say. Files stays running until an
+  archive's child is reaped and its staging item removed (`QEventLoopLocker` in `ArchiveJob` and its reaper, as KIO's jobs
+  hold one). With no work running (`--info`) a question still gets its safe answer at once. `tests/unit/tst_filesbrowser.qml`,
+  `tests/unit/files/tst_fileops.cpp`.
+- **F-24 Opening several items, a refused name** (audit of 2026-12-24, U13): items whose default application is the same
+  start it once with all of them, in order (ten pictures are one Viewer with ten files); a folder, an item on a server and a
+  type with no application still open one by one; every item is decided by `LaunchGuard` first, as before. A new name that
+  is refused (not allowed, taken, the job failed) is not lost: the banner says why and the field opens again on what was
+  typed, the cursor at its end (`FilesApp::renameRefused`, `BrowserTab.renameRefused`). `tests/unit/files/tst_fileslaunch.cpp`,
+  `tests/unit/tst_filesrename.qml`, `tests/unit/tst_filesbrowser.qml`.
 - **F-13 Show Original and reload** (combined PR 3–5): ⌘R is the Finder's Show Original when one alias is selected; with
   anything else it reloads the folder, as before, and F5 always reloads (the PC habit).
 - **F-14 Search scope** (combined PR 3–5): typing in a browser window's field searches This Computer (the Finder's
@@ -919,7 +936,8 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   EPERM, a sandbox's seccomp filter; the same inode checked on the descriptor), reads the format from the content and
   at most 16 MiB. The answer arrives as the row's `dataChanged` and the pane reads it then; answers are kept per path
   for the listed time and size (at most 256). A listing destroyed during a read waits 150 ms for it, then abandons it.
-- **Quick actions** (pictures Files can turn without a loss: JPEG, PNG, BMP; `imagerotate.h`): Rotate Left, and More…
+- **Quick actions** (pictures Files can turn without a loss: JPEG, PNG, BMP; `imagerotate.h`; they change the file, where the
+  Viewer's Rotate turns the view only and never writes, docs/specs/preview.md P11): Rotate Left, and More…
   with Rotate Right; none for a selection of more than 100 items (each is looked at on disk as the selection changes).
   The name's type only offers the action; what is done is decided by the content (`ImageRotate::methodForContent`): a
   JPEG turns through its tag whatever it is called, a real PNG or BMP is written again in that same format (Qt's reading

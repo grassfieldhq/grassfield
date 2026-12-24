@@ -172,6 +172,8 @@ private:
     QString m_folder;
     std::function<void()> m_beforeRemoval;
     int m_pending = 0;
+    // Files quits by itself only once the child is reaped and the staging item gone (its last window may close right after Stop).
+    QEventLoopLocker m_running;
 };
 } // namespace
 

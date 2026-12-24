@@ -54,3 +54,9 @@ Archive Utility, as described above; Compress never asks for a format.
 - Progress: the status bar ("Compressing “Archive.zip”…"); the copy window (FP-68) shows KIO's jobs only.
 - Tests: `tests/unit/files/tst_archive.cpp` (real bsdtar round trips with an `@name`, a folder and a link; a member
   named `../payload-out` writes nothing outside; a cancel and a broken archive leave no temporary name).
+
+## Amendment 2026-12-24: progress and Stop
+The audit of 2026-12-24 (T7) found that nothing called the job's cancel: a long Compress or Expand could not be stopped. An
+archive now has a row in Files' progress window and an ongoing activity in the menu bar (ADR-0052), as a KIO job has, each with
+Stop: the child is killed and reaped by the event loop, the staging item is removed on a worker, no error is shown. The bar
+sweeps, since bsdtar tells no amounts. Files does not quit before the child is gone and the staging item removed.

@@ -141,7 +141,7 @@ Platform.MenuBar {
 
         // AM50, AM55 (step 2c): the sheets of the window; AM57 (step 2d): the selected process's Inspect window.
         Platform.MenuItem {
-            text: qsTr("Quit Process")
+            text: bar.win.appsShown ? qsTr("Quit App") : qsTr("Quit Process")
             shortcut: "Ctrl+Alt+Q"
             enabled: bar.keysHere && bar.backend.actions.canQuit
             onTriggered: bar.win.sheets.openQuit()

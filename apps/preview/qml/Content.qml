@@ -137,7 +137,7 @@ Item {
         target: loader.item
         property: "searchText"
         value: root.searchText
-        when: loader.item !== null && root.info.kind === "pdf"
+        when: loader.item !== null && (root.info.kind === "pdf" || root.info.kind === "text")
     }
 
     Binding {

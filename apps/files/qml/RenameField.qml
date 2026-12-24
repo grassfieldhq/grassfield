@@ -14,6 +14,9 @@ Item {
 
     property string originalName: ""
     property int baseLength: originalName.length
+    // A name that was refused (already taken, not allowed): the field opens again on it with the cursor at its end, so it is
+    // corrected, not typed again ("": a rename that starts).
+    property string draft: ""
     property int horizontalAlignment: TextInput.AlignLeft
     property bool done: false
 
@@ -53,7 +56,7 @@ Item {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: root.horizontalAlignment
-        text: root.originalName
+        text: root.draft !== "" ? root.draft : root.originalName
         clip: true
         focus: true
         // The name keeps the size it is drawn at in the view.
@@ -62,7 +65,10 @@ Item {
 
         Component.onCompleted: {
             input.forceActiveFocus();
-            input.select(0, Math.min(root.baseLength, input.text.length));
+            if (root.draft !== "")
+                input.cursorPosition = input.text.length;
+            else
+                input.select(0, Math.min(root.baseLength, input.text.length));
         }
         // Decided a turn later: a field taken out of the window loses the keyboard while it still names the window.
         onActiveFocusChanged: if (!input.activeFocus && !root.done) settle.restart()

@@ -251,6 +251,7 @@ TEST(Inspection, TheAppOpensTheSelectedRowOrADoubleClickedOne)
     o.clockTicks = 100;
     o.maxKeptFiles = 4096;
     ActivityApp app(o, state.path() + QStringLiteral("/activity.json"));
+    app.setView(QStringLiteral("all")); // every process (the window opens on Apps, AM80)
     QSignalSpy sampled(&app, &ActivityApp::sampled);
     app.setWindowShown(true);
     ASSERT_TRUE(sampled.wait(5000));

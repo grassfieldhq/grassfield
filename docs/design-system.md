@@ -644,8 +644,9 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 13/600; buttons full width. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
 (`Dialog.qml` draws them since K7). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
-destructive label, Cancel is the filled default and takes Return and Esc; the one written exception (Files' copy and move
-conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's confirmation apply it by themselves. Popovers: radius 18, a tail of 19 × 13.
+destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
+with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
+sheet's extra button that loses something says so with `destructive: true`. Popovers: radius 18, a tail of 19 × 13.
 
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×

@@ -2,23 +2,38 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The copy window (FP-68): one row per running copy, move or deletion with the document icon,
+// The progress window (FP-68): one row per running copy, move, deletion, Compress or Expand with the document icon,
 // "Copying “name” to “Desktop”", the bar, "41.9 MB of 111.6 MB – About 10 seconds" and the stop button (FilesApp.jobs,
 // cancelJob). Main.qml shows it once a job has run for Tokens.filesProgressShowDelay and hides it when none is left.
+// With no browser window left it is all there is of Files: KIO's questions and the errors of the running work come as its
+// sheets (Main.qml promptWindow, failures), and the window grows to hold them.
 Window {
     id: root
 
     required property var app
+    // Main.qml: where KIO's questions are placed, and the errors no browser window is left to show.
+    required property var manager
+    readonly property bool asking: root.manager.promptWindow === root || root.manager.failures.length > 0
 
-    title: qsTr("Copy")
+    title: qsTr("In Progress")
     width: Tokens.filesProgressWindowWidth
-    height: chrome.height + Math.max(1, rows.count) * Tokens.filesProgressRowHeight
+    readonly property real fitHeight: Math.max(chrome.height + Math.max(1, rows.count) * Tokens.filesProgressRowHeight, root.asking ? Tokens.filesProgressAskingHeight : 0)
     minimumWidth: Tokens.filesProgressWindowWidth
-    minimumHeight: height
-    maximumHeight: height
+    height: root.fitHeight
+    minimumHeight: root.fitHeight
+    maximumHeight: root.fitHeight
     color: Appearance.windowFill
     // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui), as Get Info.
     property string gfChromeRole: "info"
+
+    // Closed with a sheet up: its safe answer (Esc's), once the window is gone (the next question may show it again). The work
+    // goes on, and shows the window again when it has something to say.
+    onClosing: {
+        if (kioSheets.shownId >= 0)
+            Qt.callLater(kioSheets.cancel);
+        failureSheet.close();
+        root.manager.failures = [];
+    }
 
     UnifiedToolbar {
         id: chrome
@@ -105,6 +120,38 @@ Window {
                     onClicked: root.app.cancelJob(row.modelData.id)
                 }
             }
+        }
+    }
+
+    KioSheets {
+        id: kioSheets
+        // Above the window's toolbar, as in a browser window.
+        z: 900
+        prompts: root.app.prompts ?? null
+        shown: root.manager.promptWindow === root && !failureSheet.shown
+    }
+
+    // An error that came with no browser window left to show it.
+    Sheet {
+        id: failureSheet
+        readonly property string failure: root.manager.failures.length > 0 ? root.manager.failures[0] : ""
+
+        z: 900
+        keepsKeyboard: true
+        title: qsTr("The operation can’t be completed.")
+        confirmText: qsTr("OK")
+        showCancel: false
+        onFailureChanged: failureSheet.refresh()
+        Component.onCompleted: failureSheet.refresh()
+        // After the sheet has closed: the next error may open it again at once.
+        onAccepted: root.manager.failureSeen()
+        onCanceled: root.manager.failureSeen()
+
+        function refresh(): void {
+            if (failureSheet.failure === "")
+                return;
+            failureSheet.message = failureSheet.failure;
+            failureSheet.open();
         }
     }
 }

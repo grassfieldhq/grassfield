@@ -1191,6 +1191,27 @@ void FilesApp::open(const QList<QUrl> &urls)
         openInTextEditor(url);
     for (const auto &program : std::as_const(programs))
         requestRun(program.first, program.second);
+    // Several documents of one application open together: ten pictures are one Viewer with ten files, not ten windows.
+    QStringList order;
+    QHash<QString, QList<QUrl>> together;
+    if (allowed.size() > 1) {
+        for (const QUrl &url : std::as_const(allowed)) {
+            const KService::Ptr service = url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() ? KApplicationTrader::preferredService(mimeTypeOf(url)) : KService::Ptr();
+            if (!service || service->desktopEntryName() == QLatin1String("org.grassfield.files"))
+                continue; // a folder, an item on a server, a type with no application: each opens by itself, below
+            const QString id = service->storageId();
+            if (!together.contains(id))
+                order << id;
+            together[id] << url;
+        }
+    }
+    for (const QString &id : std::as_const(order)) {
+        const QList<QUrl> group = together.value(id);
+        if (group.size() < 2)
+            continue;
+        allowed.removeIf([&group](const QUrl &url) { return group.contains(url); });
+        openWithChecked(id, group, group); // decided above, item by item: no sheet
+    }
     for (const QUrl &url : std::as_const(allowed)) {
         auto *job = new KIO::OpenUrlJob(url, this);
         attachDelegate(job);
@@ -2519,6 +2540,13 @@ void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject
     m_activity = activity;
     m_activityPercent = -1;
     emit activityChanged();
+    // A row of the progress window and an ongoing activity like a copy's, each with Stop (cancelJob).
+    JobProgress progress;
+    progress.id = m_nextJobId++;
+    progress.activity = activity;
+    progress.archive = true;
+    m_progress.insert(job, progress);
+    m_progressTimer.start();
     QPointer<QObject> target = folder;
     connect(job, &ArchiveJob::finished, this, [this, job, target](bool ok, const QString &error, const QString &result) {
         // A downloaded archive whose marks could not be copied onto every file: nothing was kept, and a sheet says why.
@@ -2531,8 +2559,10 @@ void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject
                 f->expect(QUrl::fromLocalFile(result), false);
         }
         m_archiveJobs.removeAll(job);
+        m_progress.remove(job);
         job->deleteLater();
         archiveActivityEnded();
+        publishJobs();
     });
     job->start();
 }
@@ -2575,15 +2605,6 @@ void FilesApp::expand(const QUrl &archive, QObject *folder)
     }
     auto *job = ArchiveJob::expand(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), archive.toLocalFile(), this);
     startArchiveJob(job, tr("Expanding “%1”…").arg(FileLogic::displayName(job->subject())), folder);
-}
-
-void FilesApp::cancelArchives()
-{
-    const auto jobs = m_archiveJobs;
-    for (const QPointer<ArchiveJob> &job : jobs) {
-        if (job)
-            job->cancel();
-    }
 }
 
 namespace
@@ -2856,7 +2877,7 @@ void FilesApp::publishJobs()
         QString title = FileLogic::copyTitle(p.verb, p.item, p.count, p.destination);
         if (title.isEmpty())
             title = p.activity;
-        const QString detail = FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent);
+        const QString detail = p.archive ? QString() : FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent);
         const int percent = FileLogic::copyPercent(p.processed, p.total, p.percent);
         list.append(QVariantMap{{QStringLiteral("id"), int(p.id)}, {QStringLiteral("title"), title}, {QStringLiteral("detail"), detail}, {QStringLiteral("percent"), percent}});
         // The same row as an ongoing activity (ADR-0052): the bar sweeps while the job tells no amount.
@@ -2880,8 +2901,14 @@ void FilesApp::cancelJob(int id)
 {
     for (auto it = m_progress.cbegin(); it != m_progress.cend(); ++it) {
         if (int(it->id) == id) {
+            // An archive's: bsdtar is killed and reaped, and what it had written goes (ArchiveJob::cancel, no error shown).
+            if (auto *archive = qobject_cast<ArchiveJob *>(it.key())) {
+                archive->cancel();
+                return;
+            }
             // A stopped job reports ERR_USER_CANCELED, which track() never shows as an error.
-            it.key()->kill(KJob::EmitResult);
+            if (auto *job = qobject_cast<KJob *>(it.key()))
+                job->kill(KJob::EmitResult);
             return;
         }
     }
@@ -3046,6 +3073,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
         return;
     if (!FileLogic::isValidFileName(newName)) {
         emit operationFailed(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
+        emit renameRefused(url, newName, folder);
         return;
     }
     const QUrl destination = childUrl(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash), newName);
@@ -3054,6 +3082,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     if ((localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
         || folderIndex(parent).taken(newName, url.fileName())) {
         emit operationFailed(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
+        emit renameRefused(url, newName, folder);
         return;
     }
     // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
@@ -3062,11 +3091,13 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, destination, job);
     QPointer<QObject> target = folder;
     const QStringList pending = beginStyleMoves({url});
-    connect(job, &KJob::result, this, [this, job, url, destination, target, pending] {
+    connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending] {
         if (job->error()) {
             endStyleMoves(pending);
-            if (job->error() != KIO::ERR_USER_CANCELED)
+            if (job->error() != KIO::ERR_USER_CANCELED) {
                 emit operationFailed(job->errorString());
+                emit renameRefused(url, newName, target);
+            }
             return;
         }
         styleMoved(url, destination);

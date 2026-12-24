@@ -340,7 +340,7 @@ TestCase {
         const sheet = t.win.sheets.quitSheet;
         verify(sheet.shown);
         compare(sheet.title, "Are you sure you want to quit this process?");
-        compare(sheet.message, "“foot” (PID 2001)");
+        compare(sheet.message, "“foot” (PID 2001)\nStop ends it at once: work that isn’t saved is lost.");
         verify(buttonNamed(sheet, "Stop") && buttonNamed(sheet, "Cancel") && buttonNamed(sheet, "Quit"));
         keyClick(Qt.Key_Return);
         verify(!sheet.shown);
@@ -349,7 +349,8 @@ TestCase {
         t.backend.actions.sheet = Object.assign({}, t.backend.actions.sheet, {count: 3});
         keyClick(Qt.Key_Q, Qt.ControlModifier | Qt.AltModifier);
         compare(sheet.title, "Are you sure you want to quit these 3 processes?");
-        compare(sheet.message, "");
+        compare(sheet.message, "Stop ends them at once: work that isn’t saved is lost.");
+        verify(buttonNamed(sheet, "Stop").destructive, "drawn as the choice that loses something");
         mouseClick(buttonNamed(sheet, "Stop"));
         verify(!sheet.shown);
         compare(calls(t).slice(3), ["prepare:quit", "forceQuit", "release"]);
@@ -357,6 +358,19 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!sheet.shown);
         compare(calls(t).slice(6), ["prepare:quit", "release"]);
+    }
+
+    // AM80: with the Apps view the sheet names the app, not a process and its number.
+    function test_quitSheetOfAnApp() {
+        const t = make();
+        t.backend.view = "apps";
+        t.backend.actions.canQuit = true;
+        mouseClick(t.win.stopButton);
+        const sheet = t.win.sheets.quitSheet;
+        compare(sheet.title, "Are you sure you want to quit “foot”?");
+        compare(sheet.message, "Stop ends it at once: work that isn’t saved is lost.");
+        keyClick(Qt.Key_Escape);
+        verify(!sheet.shown);
     }
 
     // AM52, AM53: Quit that cannot be done safely leaves Force Quit alone, which Return does not trigger; an error stays shown.
@@ -548,10 +562,10 @@ TestCase {
         compare(t.win.view, "processes");
         const group = t.win.viewGroup;
         const buttons = findAll(group, i => i.objectName && i.objectName.startsWith("view-"));
-        compare(buttons.map(b => b.Accessible.name), ["Processes", "Performance", "App History"]);
-        verify(buttons[0].checked && !buttons[1].checked && !buttons[2].checked);
+        compare(buttons.map(b => b.Accessible.name), ["Apps", "Processes", "Performance", "App History"]);
+        compare(buttons.map(b => b.checked), [false, true, false, false]);
         verify(t.win.tabs.visible && t.win.searchField.visible && t.win.stopButton.visible);
-        mouseClick(buttons[1]);
+        mouseClick(buttons[2]);
         compare(t.win.view, "performance");
         verify(t.win.performanceView !== null && t.win.performanceView.visible && !t.win.summary.visible && !t.win.processList.visible);
         compare(t.win.historyView, null, "a view not shown is not made");
@@ -570,6 +584,31 @@ TestCase {
         keyClick(Qt.Key_F, Qt.ControlModifier);
         compare(t.win.view, "processes");
         tryVerify(() => t.win.searchField.activeFocus);
+    }
+
+    // AM80 (audit of 2026-12-24, U14): Apps and Processes are one click apart, the two choices of one table; Processes comes back
+    // to the last view that lists processes, and with Apps the window speaks of apps.
+    function test_appsAndProcesses() {
+        const t = make();
+        const buttons = findAll(t.win.viewGroup, i => i.objectName && i.objectName.startsWith("view-"));
+        t.backend.view = "mine";
+        mouseClick(buttons[0]);
+        compare(t.backend.view, "apps");
+        verify(t.win.appsShown && t.win.processesShown && t.win.tabs.visible && t.win.searchField.visible);
+        compare(buttons.map(b => b.checked), [true, false, false, false]);
+        compare(t.win.stopButton.accessibleName, "Quit App");
+        compare(t.win.actionItems()[0].text, "Quit App");
+        compare(t.win.processList.headerOf({key: "name", title: "Process Name"}), "App");
+        compare(t.win.processList.headerOf({key: "cpuPercent", title: "% CPU"}), "% CPU");
+        mouseClick(buttons[3]);
+        compare(t.win.view, "history");
+        verify(!t.win.appsShown && !buttons[0].checked);
+        mouseClick(buttons[0]);
+        verify(t.win.appsShown, "back on the apps");
+        mouseClick(buttons[1]);
+        compare(t.backend.view, "mine", "the last view of the processes");
+        compare(t.win.stopButton.accessibleName, "Quit Process");
+        verify(!t.win.appsShown);
     }
 
     // AM67: View > App History (Ctrl+6): the view, read each time it shows; the period pop-up reads again; a header sorts; no
@@ -721,7 +760,7 @@ TestCase {
         verify(w.quitButton.enabled);
         mouseClick(w.quitButton);
         verify(w.sheets.quitSheet.shown);
-        compare(w.sheets.quitSheet.message, "“foot” (PID 2001)");
+        compare(w.sheets.quitSheet.message, "“foot” (PID 2001)\nStop ends it at once: work that isn’t saved is lost.");
         mouseClick(buttonNamed(w.sheets.quitSheet, "Quit"));
         verify(!w.sheets.quitSheet.shown);
         compare(calls(t).filter(c => c.startsWith("inspect-")), ["inspect-prepare:quit", "inspect-quit", "inspect-release"]);

@@ -28,8 +28,8 @@ measurements.
    Motion as the rest of the shell (crossfades ≤ 100 ms).
 3. **Keyboard.** Every control reachable with Tab and Shift+Tab, a visible focus ring (`Appearance.focusRingColor`), Return
    activates the default button, Esc (and Cmd-.) cancels, Space activates the focused button. A destructive button is never
-   the default, with one written exception: the copy/move conflict sheet of Files (section 9), whose default is Replace, as
-   the Finder's (owner decision Q18, ADR-0035, 2026-10-28). Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
+   the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
+   default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
 4. **Accessibility.** `Accessible.role: Accessible.Dialog`, `Accessible.name` = the title, `Accessible.description` = the
    message; every control has a role and a name; secure fields expose no text (A1).
@@ -1596,8 +1596,8 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   while it runs (ADR-0035 4a-2: KIO gives its own sub-jobs and Undo's jobs a default delegate of their own, which
   `KIO::delegateExtension` reads before the parent's, `src/core/jobuidelegatefactory.h:102-126`; KIO's factory comes back when
   Files' prompts go):
-  - `AskUserActionInterface`: rename/overwrite (Keep Both / Skip at the leading edge, Stop / Replace at the trailing edge,
-    "Merge" for a folder onto a folder, Apply to All for several items; Keep Both names the new item as KIO does,
+  - `AskUserActionInterface`: rename/overwrite (Replace / Skip at the leading edge, Replace drawn as a destructive choice; Stop / Keep Both at the
+    trailing edge; without Keep Both, Skip takes its place; "Merge" for a folder onto a folder, Apply to All for several items; Keep Both names the new item as KIO does,
     `KFileUtils::suggestName`; Resume / Start Over / Stop for a copy that stopped part way), skip (Try Again, or Rename for characters the destination refuses, Stop, and for several
     items Skip and Apply to All; one item that can't be retried: OK), the permanent deletions KIO asks about (a plain move to the Trash is not asked), `requestUserMessageBox` as a sheet
     with the worker's buttons (Show Details for its details), `askIgnoreSslErrors` as the certificate sheet (Show Certificate
@@ -1621,8 +1621,10 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
   KIO's progress window (4a-12).
 - KD5 Paste is offered for items only: text or an image on the clipboard is not pasted (4a-14).
 - KD6 Return never takes a warning's action or a deletion (Cancel, or the secondary action where there is no Cancel,
-  4a-17); in the copy/move conflict sheet Return replaces (Merge onto a folder, Resume for a copy that stopped part way),
-  as the Finder (owner decision Q18, the exception to common rule 3); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
+  4a-17); in the copy/move conflict sheet Return keeps both items, or skips the item where no other name is possible, and stops
+  where only Replace is left (Merge onto a folder, whose items are asked about one by one by the same rule; Resume for a copy
+  that stopped part way): no item is lost by habit, and the sheet says that a replaced item can't be recovered (ADR-0035 Q18,
+  amended on 2026-12-24); a question takes no input for the double-click interval after it shows, a key's auto-repeat answers nothing,
   and a question opens with the keyboard on the sheet,
   not on a button clicked before (4a-18); a long text scrolls inside the sheet, the buttons stay on screen (4a-19); names
   inside KIO's texts show their direction controls (4a-20).

@@ -1041,6 +1041,56 @@ TEST_F(FilesLaunch, OpenWithAnyHandlerOfAProgramOrScriptAsksForADownloadedOne)
         QFile::remove(apps + QLatin1Char('/') + h.first + QStringLiteral(".desktop"));
 }
 
+// Several pictures open as one start of their application with every file (audit of 2026-12-24, U13: ten pictures opened ten
+// Viewer windows); a document of another application starts its own.
+TEST_F(FilesLaunch, SeveralDocumentsOfOneApplicationOpenTogether)
+{
+    FilesApp app(QList<QUrl>{});
+    Session s(app);
+    const QString apps = QStandardPaths::writableLocation(QStandardPaths::ApplicationsLocation);
+    QDir().mkpath(apps);
+    const QString viewer = recorder(QStringLiteral("gf-picture-viewer"));
+    const QString reader = recorder(QStringLiteral("gf-pdf-reader"));
+    const auto entry = [&](const QString &id, const QString &command, const QByteArray &type) {
+        QFile f(apps + QLatin1Char('/') + id + QStringLiteral(".desktop"));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("[Desktop Entry]\nType=Application\nName=" + id.toUtf8() + "\nExec=" + QFile::encodeName(d(QStringLiteral("bin/")) + command) + " %U\nMimeType=" + type + ";\n");
+    };
+    entry(QStringLiteral("org.example.GfPictures"), QStringLiteral("gf-picture-viewer"), "image/png");
+    entry(QStringLiteral("org.example.GfReader"), QStringLiteral("gf-pdf-reader"), "application/pdf");
+    KSycoca::self()->ensureCacheValid();
+    ASSERT_TRUE(app.setDefaultApplication(QStringLiteral("image/png"), QStringLiteral("org.example.GfPictures.desktop")));
+    ASSERT_TRUE(app.setDefaultApplication(QStringLiteral("application/pdf"), QStringLiteral("org.example.GfReader.desktop")));
+    KSycoca::self()->ensureCacheValid();
+    QList<QUrl> pictures;
+    QStringList paths;
+    QDir().mkpath(d(QStringLiteral("Pictures")));
+    for (int i = 0; i < 4; ++i) {
+        const QString path = d(QStringLiteral("Pictures/p%1.png").arg(i));
+        QFile f(path);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("\x89PNG\r\n\x1a\n");
+        pictures << QUrl::fromLocalFile(path);
+        paths << path;
+    }
+    const QString paper = d(QStringLiteral("Pictures/paper.pdf"));
+    {
+        QFile f(paper);
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("%PDF-1.4\n");
+    }
+    QList<QUrl> all = pictures;
+    all.insert(2, QUrl::fromLocalFile(paper));
+    app.open(all);
+    ASSERT_TRUE(waitFor([&] { return lines(viewer).size() > 1 && lines(reader).size() > 1; }, 10000));
+    EXPECT_EQ(lines(viewer).mid(1), paths) << "one start with every picture, in order";
+    EXPECT_EQ(lines(reader).mid(1), QStringList{paper});
+    EXPECT_TRUE(s.asked.isEmpty());
+    EXPECT_TRUE(s.told.isEmpty()) << s.told.join(QLatin1Char('\n')).toStdString();
+    QFile::remove(apps + QStringLiteral("/org.example.GfPictures.desktop"));
+    QFile::remove(apps + QStringLiteral("/org.example.GfReader.desktop"));
+}
+
 // Third counter-review of fd5823de (m-c): what an Expand is still writing is never listed (hidden files shown too), renamed,
 // copied, moved, trashed, duplicated, dropped, pasted, dragged or given other permissions from Files, and nothing is dropped
 // into it: its unmarked programs can't be taken out from under the staging name.

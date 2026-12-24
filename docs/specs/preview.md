@@ -73,6 +73,11 @@ single instance.
    show "This file is not text". Decoded as UTF-8. Playlists (M3U, PLS, XSPF, WPL, every ASX suffix: asx, wax, wvx,
    wmx) are text, never handed to the player and never followed or fetched: decided by the canonical MIME type,
    its aliases and ancestors, the suffix, and the first 512 bytes (extensionless files).
+   Find (audit of 2026-12-24: Ctrl+F did nothing in a text): Ctrl+F or the toolbar's search opens the field PDFs have. The places
+   are found whatever their case, in what is shown (a rendered Markdown document as it reads, its source when that is shown, a
+   long text in all its pieces), at most 10,000; the first one is selected and brought on screen, the field says "2 of 14", Enter
+   and Ctrl+G go to the next, Shift+Enter and Ctrl+Shift+G to the one before, round at the ends; what is typed is never read as a
+   pattern; Copy takes the place shown; Esc closes the field. `tests/unit/tst_previewfind.qml`.
    Markdown (owner report on 1.0.0-rc9, "Preview does not preview .md files": they showed their source; macOS Quick Look
    and Preview show a Markdown file formatted). A file of type `text/markdown` (or a type inheriting it: the `.md`,
    `.markdown`, `.mkd` suffixes of shared-mime-info) shows rendered in the viewer and the Glance: headings, emphasis,
@@ -144,7 +149,10 @@ single instance.
     "n of N"; the sidebar lists the files as thumbnails (decoded at their size by `image://preview/thumb/<index>`), Selection is a ring in the accent colour around the thumbnail (macOS Preview), never a solid plate over it; a text file shows its first lines (`PreviewApp.textSnippet`, 12 lines of 40 characters) on white paper (GF-101).
     starts closed for a folder and open for several named files; Info (Ctrl+I) shows kind, size, dimensions, date and
     folder; a slideshow (full screen, `preview.slideshowInterval`) steps through the images and stops after the last;
-    zoom and rotation are view-only. Everything is read only: nothing is ever written.
+    zoom and rotation are view-only. Everything is read only: nothing is ever written. Rotate therefore differs from Files' on
+    purpose (looked at again in the audit of 2026-12-24): here it turns what is on screen, for any picture and any PDF, and is
+    forgotten with the next file; Files' quick action turns the file itself, for the types it can turn without a loss
+    (`docs/specs/files.md`, Quick actions). The Viewer opens files other people sent, so it keeps no way to write one.
 12. P12 Asynchronous listing: the opened file is shown immediately. The folder is listed in a worker thread
     (`PreviewApp::startBrowse`, started after the window's first frame so that it never competes with the first
     render); the GUI thread never blocks. The arrows and "n of N" appear when the list arrives (`files`, `startIndex`,
@@ -200,8 +208,9 @@ single instance.
       any other code is labelled "QR Code" (numbered when there are several) and never shown, since it may be a Wi-Fi
       password or a one-time-password secret: "Copy" puts it on the clipboard with the password-manager hint
       (`x-kde-passwordManagerHint`, as Omarchy's `wl-copy --sensitive`), so the clipboard history (ADR-0034) skips it.
-14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (written
-    `Meta+P` for Qt: Super reaches the app as Qt's Meta, and the compositor binds no Super+P) print the file shown: a picture,
+14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (shown
+    as Super+P; the window answers Ctrl+P, as which the Grassfield session sends it, ADR-0078, and `Meta+P`, Super as Qt's Meta
+    elsewhere) print the file shown: a picture,
     a PDF or a text (not a sound, a video, a file it cannot show, nor during a slideshow). `PreviewApp.printFile` makes it a PDF
     (`apps/printdocument.h`): a PDF goes as it is (its file opened read-only); a picture is decoded on a worker thread with
     the viewer's caps, EXIF orientation applied, at most 4096 px per side, and laid on one page (landscape when wider than

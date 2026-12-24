@@ -159,6 +159,20 @@ TestCase {
         verify(item.enabled);
         item.triggered();
         compare(printBackend.printed, [0], "the file shown");
+        // Super+P as the Grassfield session sends it, Ctrl+P (ADR-0078), and as Qt's Meta+P. The shortcut itself, not a key: this
+        // test holds several viewers in one window's tree, all active together, and Qt gives the key to the first of them.
+        let keys = null;
+        for (let i = 0; i < printViewer.data.length; i++) {
+            const o = printViewer.data[i];
+            if (o && o.sequences !== undefined && o.sequences.length === 2 && o.sequences[1] === "Meta+P")
+                keys = o;
+        }
+        verify(keys !== null, "the window's Print shortcut");
+        compare(keys.sequences[0], "Ctrl+P");
+        verify(keys.enabled);
+        keys.activated();
+        compare(printBackend.printed, [0, 0]);
+        printBackend.printed = [0];
         printBackend.printFailed("a.png");
         const alert = findAlert(printViewer.contentItem);
         verify(alert !== null && alert.shown, "the alert");

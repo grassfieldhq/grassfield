@@ -67,8 +67,10 @@ TestCase {
             function findPrefix(prefix: string, from: int): int {
                 return -1;
             }
+            // Rows of the listing by address (the refused rename looks its item up).
+            property var rows: ({})
             function rowForUrl(target: url): int {
-                return -1;
+                return folder.rows[String(target)] ?? -1;
             }
             // The rows that are folders.
             property var dirRows: []
@@ -85,7 +87,9 @@ TestCase {
             }
             function expectAlone(target: url): void {
             }
+            property int reloads: 0
             function reload(): void {
+                folder.reloads++;
             }
             function requestPreview(row: int, large: bool): void {
             }
@@ -260,8 +264,17 @@ TestCase {
         function placeShortcut(kind: string, target: url): string {
             return "";
         }
+        property string linkGoesTo: ""
         function linkTarget(target: url): url {
-            return "";
+            return fakeApp.linkGoesTo;
+        }
+        signal renameRefused(url target, string name, var folder)
+        property var renames: []
+        // "taken": refused at once, as FilesApp does for a name already there.
+        function rename(target: url, name: string, folder: var): void {
+            fakeApp.renames = fakeApp.renames.concat([name]);
+            if (name === "taken")
+                fakeApp.renameRefused(target, name, folder);
         }
         function isRecents(target: url): bool {
             return false;
@@ -1244,6 +1257,122 @@ TestCase {
         };
         compare(fakePrompts.replies, [{id: 9, button: "stop"}]);
         compare(files.promptWindow, null);
+    }
+
+    // A refused name is not lost: the field opens again on it, on the same item; the view gets the keyboard only once a name is
+    // taken (audit of 2026-12-24, U13).
+    function test_aRefusedRenameKeepsTheTypedName() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const item = "file:///sandbox/a.txt";
+        tab.folder.rows = {[item]: 0};
+        fakeApp.renames = [];
+        tab.renameModel = tab.folder;
+        tab.renameTarget = item;
+        tab.commitRename("taken");
+        verify(tab.renameModel === tab.folder, "the field is open again");
+        compare(String(tab.renameTarget), item);
+        compare(tab.renameDraft, "taken");
+        wait(20);
+        verify(tab.renameModel === tab.folder, "and stays");
+        tab.commitRename("free");
+        verify(tab.renameModel === null, "accepted: the field is gone");
+        compare(fakeApp.renames, ["taken", "free"]);
+        // A refusal that comes later (the job failed) for an item no longer listed opens nothing.
+        fakeApp.renameRefused("file:///sandbox/gone.txt", "taken", tab.folder);
+        verify(tab.renameModel === null);
+    }
+
+    // F5 reads the folder again and stays in it, also with a link selected; Ctrl+R shows the link's original.
+    function test_f5StaysInTheFolder() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.linkGoesTo = "file:///elsewhere/original";
+        tab.folder.selected = [0];
+        const before = tab.folder.reloads;
+        test.type(Qt.Key_F5, Qt.NoModifier);
+        compare(tab.folder.reloads, before + 1);
+        compare(String(tab.url), "file:///sandbox");
+        fakeApp.linkGoesTo = "";
+    }
+
+    // The last window closes while a copy runs (audit of 2026-12-24, T7): the progress window shows at once and takes over. KIO's
+    // question and an error that comes later show there; it goes when the work has ended and nothing is left to answer.
+    function test_progressTakesOverAfterTheLastWindow() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        verify(files.progressWindow === null, "nothing runs");
+        fakeApp.activity = "Copying…";
+        files.windows[0].close();
+        tryCompare(files.windows, "length", 0);
+        const progress = files.progressWindow;
+        verify(progress !== null && progress.visible, "shown without the delay");
+        fakeApp.jobs = [{id: 3, title: "Copying “a.txt”", detail: "", percent: 10}];
+        const low = progress.height;
+        fakePrompts.current = {
+            id: 21,
+            kind: "conflict",
+            name: "a.txt",
+            folder: "dest",
+            mode: "copy",
+            merge: false,
+            replace: true,
+            keepBoth: true,
+            skip: false,
+            applyToAll: false
+        };
+        verify(files.promptWindow === progress, "the question comes to the progress window");
+        compare(fakePrompts.replies, [], "not answered for the user");
+        tryVerify(() => test.kioSheet(progress).visible, 1000);
+        verify(progress.height > low, "the window grows to hold the sheet");
+        test.kioSheet(progress).confirm();
+        compare(fakePrompts.replies, [{id: 21, button: "keepBoth"}]);
+        verify(progress.visible, "the copy still runs");
+        // An error of the job that ends: it stays until it is read.
+        fakeApp.operationFailed("The disk is full.");
+        fakeApp.activity = "";
+        fakeApp.jobs = [];
+        wait(50);
+        verify(progress.visible, "the error is still to be read");
+        compare(files.failures, ["The disk is full."]);
+        const alert = test.failureSheet(progress.contentItem);
+        verify(alert !== null && alert.visible);
+        compare(alert.message, "The disk is full.");
+        alert.confirm();
+        tryVerify(() => !progress.visible, 1000, "read: the window goes, and Files with it");
+        compare(files.failures, []);
+    }
+
+    // Closing the progress window with a question up gives the question its safe answer (Esc's).
+    function test_closingTheProgressWindowStopsItsQuestion() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.activity = "Copying…";
+        files.windows[0].close();
+        tryCompare(files.windows, "length", 0);
+        const progress = files.progressWindow;
+        fakePrompts.current = {id: 22, kind: "conflict", name: "a.txt", folder: "dest", mode: "copy", merge: false, replace: true, keepBoth: true, skip: false, applyToAll: false};
+        tryVerify(() => test.kioSheet(progress).visible, 1000);
+        progress.close();
+        tryCompare(fakePrompts, "replies", [{id: 22, button: "stop"}]);
+        verify(!progress.visible);
+        fakeApp.activity = "";
+    }
+
+    // The sheet of the progress window that shows an error (not KIO's questions).
+    function failureSheet(item: var): var {
+        for (let i = 0; i < item.children.length; i++) {
+            const child = item.children[i];
+            if (child instanceof Sheet)
+                return child;
+            const found = child instanceof KioSheets ? null : test.failureSheet(child);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     // One sheet at a time in a window (AppKit queues them): KIO's question waits while Go to Folder is open, out of sight and

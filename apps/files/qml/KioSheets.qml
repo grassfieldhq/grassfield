@@ -42,6 +42,11 @@ Item {
         });
     }
 
+    // The safe answer, as Esc gives it (the progress window closes with a question up).
+    function cancel(): void {
+        sheet.cancel();
+    }
+
     // The question on screen changed, or the window that shows it (the reply itself may bring the next one).
     function refresh(): void {
         const current = root.shown && root.prompts ? root.prompts.current : ({});

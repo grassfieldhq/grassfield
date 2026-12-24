@@ -24,7 +24,8 @@ Platform.MenuBar {
             onTriggered: bar.win.manager.newMemo()
         }
         Platform.MenuSeparator {}
-        // Print… (owner decision Q-32): Super+P, written "Meta+P" for Qt (Super is Qt's Meta), exported as Super+P.
+        // Print… (owner decision Q-32): shown and exported as Super+P, written "Meta+P" for Qt (Super is Qt's Meta). In the
+        // Grassfield session that chord arrives as Ctrl+P (ADR-0078), which the window answers too.
         Platform.MenuItem {
             text: qsTr("Print…")
             shortcut: "Meta+P"

@@ -86,7 +86,7 @@ items (Settings does it); a background collector; any network access.
   focus. Step 2d: the Info button sits between Stop and the action menu. Since the UI audit of 2026-12-09 (8.2) the three
   are one `ToolbarGroup` with its dividers, the title is 15/600 with a Callout subtitle, and the segmented control and the
   search field are as tall as the group (26; docs/design-system.md section 12.9). UI audit 2026-12-09 (T7): the window has
-  three views, chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
+  three views (four choices since AM80), chosen in a `ToolbarGroup` of radio buttons at the head of the trailing controls (Processes `list`,
   Performance `chart-line`, a new symbol of the shared set, App History `clock`; the selected view its pill), by the View menu's checked items and by
   Ctrl+1 to Ctrl+6. The subtitle names the view (the table's view for Processes, "Performance", "App History"). The Stop,
   Info and action group, the five tabs and the search field belong to the table: shown with Processes only. Owner report
@@ -149,7 +149,7 @@ items (Settings does it); a background collector; any network access.
   Memory, Energy by Energy Impact, Disk by Bytes Written, Network by Sent Bytes, each descending.
 - **AM11** Selection: one or several rows (Shift, Ctrl). The selection follows its processes (row identity) across samples
   and sorts; a process that ends leaves the selection. The scroll position never jumps on a refresh.
-- **AM12** Views (View menu, one checked; the subtitle names it): All Processes (default); All Processes, Hierarchically
+- **AM12** Views (View menu, one checked; the subtitle names it): Apps (AM80, the default since 2026-12-24); All Processes; All Processes, Hierarchically
   (AM13); My Processes (own); System Processes (system accounts and the Kernel row); Other User Processes (other owners
   that are not system accounts); Active Processes (CPU share above 0 in the last sample); Inactive Processes (the others);
   GPU Processes (with a GPU client); Windowed Processes (owning a window per the projection); Selected Processes (the rows
@@ -331,7 +331,8 @@ items (Settings does it); a background collector; any network access.
   and Force Quit. A process without windows → `SIGTERM` through AM51's descriptor. A command run in a terminal (a controlling
   terminal, and a parent in the same app unit: not the process that started the unit) → `SIGTERM` (ADR-0038 AD43, the
   integrator's decision on the review of 1153365).
-- **AM53** Force Quit → `SIGKILL` through AM51's descriptor. ESRCH (it ended) is silent; any other error shows "The process couldn't
+- **AM53** Force Quit (the button "Stop", drawn as a destructive choice) → `SIGKILL` through AM51's descriptor. The quit sheet says
+  what it does before it is chosen (audit of 2026-12-24, T7): "Stop ends it at once: work that isn't saved is lost." ESRCH (it ended) is silent; any other error shows "The process couldn't
   be quit." with the reason in the journal.
 - **AM54** Session processes (AD22): the user's processes in units of `session.slice` or `session-graphical.slice`, in uwsm's
   `wayland-session-bindpid@*.service` (whatever its slice), in the login session's `session-<n>.scope` under
@@ -340,6 +341,18 @@ items (Settings does it); a background collector; any network access.
   of it." (for a signal: "Sending a signal to “%1” may end your session or stop part of it."), buttons Cancel (the default)
   and Continue (destructive). The app refuses to signal itself from the table (its own row's Quit closes its window
   instead). Step 2c: the warning comes when the action is chosen, before the quit sheet or Send Signal's sheet (AD44).
+- **AM80** Apps (audit of 2026-12-24, U14: the window opened on `qs`, `sh` and `(sd-pam)`): the view the window opens on. One row
+  per app: its icon and its name (AM17), the values of its helpers added to its own (shared memory: the largest, the pages
+  being the same). An app is a process that owns a window (the projection, AM60), or, with no window, an app unit whose desktop
+  entry is known (an app in the background); without the shell's projection only the second is known. A process belongs to the
+  nearest window owner among itself and its ancestors, else to its unit's app, so an app started from a terminal is not the
+  terminal's; what belongs to no app is not listed. Two window owners of one app in one unit are one row. The row is the app's
+  own process: Quit, Force Quit, Inspect and Copy act on it, the quit sheet names the app ("Are you sure you want to quit
+  “Firefox”?"), the button and the menu say "Quit App". The search keeps an app when its name or one of its processes matches.
+  None open: "No app is open". The processes are one click away: Apps (`apps`) and Processes (`list`) are the first two choices
+  of the toolbar's view group, the same table; Processes comes back to the last view that lists processes. The choice is
+  remembered under `processView` (AM74); a file written before has `view`, whose "all" was the default and not a choice: it opens
+  on Apps, any other view is kept.
 - **AM55** View > Send Signal to Process… (one row): a sheet with a pop-up of Hangup (SIGHUP), Interrupt (SIGINT), Quit
   (SIGQUIT), Abort (SIGABRT), Kill (SIGKILL), Alarm (SIGALRM), Terminate (SIGTERM), User Defined 1 (SIGUSR1), User Defined 2
   (SIGUSR2), Stop (SIGSTOP), Continue (SIGCONT); Cancel and Send; the descriptor path of AM51. For a session process AM54's
@@ -587,6 +600,7 @@ utilisé »; « (ne répond pas) » as the Force Quit panel. Sizes and times in 
 | A-W2 | Quit sheet → `SIGTERM` for a windowless fixture, Force Quit → `SIGKILL`, ESRCH silent; Send Signal to a fixture classified as a session process shows the second sheet and offers no Stop; the dev guard refuses a process outside its roots | `tests/apps/activity_actions.sh` (the window-qml cases `ActivityActions.*` on the real /proc; step 2c) and `tests/unit/tst_activitymain.qml` (the sheets on a fake backend) | L1 |
 | A-S11 | AM57's and AM58's reads: the parsers (stat's policy after a name with parentheses, `smaps_rollup`, `btime`, the socket tables, the unit), every tab of an own process on a fixture tree, another owner's (no io, unit, command line, links or descriptors), % CPU between two reads, `smaps_rollup` at most every 5 s, a younger parent, a process ended or replaced; a real child's pipe, TCP listener and local socket through its descriptor | `tests/unit/activity/tst_inspect.cpp` (step 2d) | L0 |
 | A-S12 | AM65's groups (kinds in order with their counts, an app unit's header with its name and icon, a window owner outside a unit, the Kernel row with the System Processes, collapsed headers kept, the search); a unit's number for its processes; AM70's Status column in its order | `tests/unit/activity/window/tst_processtable.cpp`, `tst_sampler.cpp` (step 4) | L0 |
+| A-S21 | AM80: the apps and their helpers (a window owner, its children, its unit's others, an app started from a terminal, a window outside any unit, an app in the background, a command that is no app), the sums, the row's process for the actions, the search, the view the window opens on and the older file's | `tests/unit/activity/window/tst_processtable.cpp` (AppsFoldsTheHelpersIntoTheirApp), `window/tst_activityapp.cpp` (TheWindowOpensOnApps), `qml/tst_window.cpp` (TheWindowOpensOnTheApps), `tests/unit/tst_activitymain.qml` | L0 |
 | A-S13 | AM68: available for an own app unit only, the reasons, nothing without the user manager (AM76); the unit read again when chosen; idle on, 1 on an older systemd, unset off; a failure said; the sampler's `cpu.idle` and `cpu.weight` reads, once per unit, a change made elsewhere followed | `tests/unit/activity/window/tst_efficiency.cpp`, `tst_sampler.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |
 | A-S20 | AM77: `tests/unit/activity/tst_sampler.cpp` (TotalsKeepTheCountersOfDevicesThatWent, ASocketCountsForTheProcessThatHoldsIt, TheSpeedIsReadOnlyWhenAsked), `window/tst_apphistory.cpp` (TheJournalIsReadOnTheWorker), `window/tst_performance.cpp`, `window/tst_processtable.cpp` (OnlyTheRowsThatChangedAreAnnounced) | L0 |
 | A-S14 | AM67: the journal's records of the launches only, summed per app with the live units, the period, the caption, the sort, "not available" when journalctl fails | `tests/unit/activity/window/tst_apphistory.cpp`, `tests/unit/tst_activitymain.qml` (step 4) | L0 |

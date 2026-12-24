@@ -16,7 +16,7 @@ if [[ " $* " == *" --asan "* ]]; then
   cxxflags+=(-g -fsanitize=address,undefined -fno-omit-frame-pointer)
   suffix="-asan"
 fi
-core=("$here"/src/hyprframes.cpp "$here"/src/memoformatter.cpp "$here"/src/memosapp.cpp "$here"/src/memostore.cpp)
+core=("$here"/src/hyprframes.cpp "$here"/src/memoformatter.cpp "$here"/src/memosapp.cpp "$here"/src/memostore.cpp "$here"/src/memotrash.cpp)
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 generated=()

@@ -35,6 +35,24 @@ Window {
     // The view shown: "processes", "performance" or "history" (the toolbar's view group, the View menu, Ctrl+1 to Ctrl+6).
     property string view: "processes"
     readonly property bool processesShown: root.view === "processes"
+    // AM80: the table lists apps, one row each with its helpers (the view the window opens on), rather than processes. The
+    // choice is the backend's view, remembered; "Processes" in the toolbar comes back to the last view that lists processes.
+    readonly property bool appsShown: root.processesShown && root.backend.view === "apps"
+    property string processView: root.backend.view !== "apps" ? root.backend.view : "all"
+
+    function showTable(apps: bool): void {
+        if (apps !== (root.backend.view === "apps"))
+            root.backend.view = apps ? "apps" : root.processView;
+        root.view = "processes";
+    }
+
+    Connections {
+        target: root.backend
+        function onViewChanged(): void {
+            if (root.backend.view !== "apps")
+                root.processView = root.backend.view;
+        }
+    }
     // The search field narrows where the toolbar would leave the title less than its room (UI audit 2026-11-05 U5); measured
     // with the full width, so narrowing cannot widen it again (as Files' compactViews). The five resources are not in the
     // toolbar any more: they have the resource bar under it (owner report 2026-12-12, AM3).
@@ -166,7 +184,7 @@ Window {
         const actions = root.backend.actions;
         const efficiency = root.backend.efficiency;
         const items = [
-            {id: "quit", text: qsTr("Quit Process"), shortcut: "Ctrl+Alt+Q", enabled: actions.canQuit},
+            {id: "quit", text: root.appsShown ? qsTr("Quit App") : qsTr("Quit Process"), shortcut: "Ctrl+Alt+Q", enabled: actions.canQuit},
             {id: "inspect", text: qsTr("Inspect Process"), shortcut: "Ctrl+I", enabled: root.backend.canInspect},
             {id: "signal", text: qsTr("Send Signal to Process…"), enabled: actions.canSignal}
         ];
@@ -219,7 +237,7 @@ Window {
         doubleClickAction: root.backend.titlebarDoubleClick
 
         trailing: [
-            // The three views: one toolbar group of choices, the selected view its pill (docs/design-system.md section 12.9).
+            // The four views: one toolbar group of choices, the selected view its pill (docs/design-system.md section 12.9).
             ToolbarGroup {
                 id: viewGroupItem
                 objectName: "viewGroup"
@@ -229,6 +247,7 @@ Window {
 
                 Repeater {
                     model: [
+                        {id: "apps", icon: "apps", name: qsTr("Apps")},
                         {id: "processes", icon: "list", name: qsTr("Processes")},
                         {id: "performance", icon: "chart-line", name: qsTr("Performance")},
                         {id: "history", icon: "clock", name: qsTr("App History")}
@@ -241,10 +260,16 @@ Window {
                         capsule: true
                         checkable: true
                         radio: true
-                        checked: root.view === viewButton.modelData.id
+                        checked: viewButton.modelData.id === "apps" ? root.appsShown
+                            : viewButton.modelData.id === "processes" ? root.processesShown && !root.appsShown : root.view === viewButton.modelData.id
                         iconName: viewButton.modelData.icon
                         accessibleName: viewButton.modelData.name
-                        onClicked: root.view = viewButton.modelData.id
+                        onClicked: {
+                            if (viewButton.modelData.id === "apps" || viewButton.modelData.id === "processes")
+                                root.showTable(viewButton.modelData.id === "apps");
+                            else
+                                root.view = viewButton.modelData.id;
+                        }
                     }
                 }
             },
@@ -266,7 +291,7 @@ Window {
                     // The one close symbol (R-4.9.2): ends the selected process; the tooltip says so.
                     iconName: "close-glyph"
                     enabled: root.backend.actions.canQuit
-                    accessibleName: qsTr("Quit Process")
+                    accessibleName: root.appsShown ? qsTr("Quit App") : qsTr("Quit Process")
                     onClicked: sheetsItem.openQuit()
 
                     HoverHandler {
@@ -317,7 +342,7 @@ Window {
                 toolbar: true
                 width: root.compactToolbar ? Tokens.activitySearchCompactWidth : Tokens.activitySearchWidth
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                Accessible.name: qsTr("Search processes")
+                Accessible.name: root.appsShown ? qsTr("Search apps") : qsTr("Search processes")
                 // AM14: a live filter, no Return needed.
                 onTextChanged: root.backend.search = search.text
                 Keys.onDownPressed: processList.forceActiveFocus()
@@ -493,8 +518,8 @@ Window {
             : infoHover.hovered ? infoButton : moreHover.hovered ? moreButton : null
         readonly property point place: over ? over.mapToItem(root.contentItem, 0, over.height) : Qt.point(0, 0)
         // AM50: with another owner's process or the Kernel row selected, the Stop button says why it is off.
-        text: over === tabsControl ? qsTr("Choose the resource the table shows") : over === search ? qsTr("Search processes by name, user, command or PID")
-            : over === stopButton ? (root.backend.actions.refusal !== "" ? root.backend.actions.refusal : qsTr("Quit the selected processes"))
+        text: over === tabsControl ? qsTr("Choose the resource the table shows") : over === search ? (root.appsShown ? qsTr("Search apps by name, or by one of their processes") : qsTr("Search processes by name, user, command or PID"))
+            : over === stopButton ? (root.backend.actions.refusal !== "" ? root.backend.actions.refusal : root.appsShown ? qsTr("Quit the selected apps") : qsTr("Quit the selected processes"))
             : over === infoButton ? qsTr("Inspect the selected process")
             : over === moreButton ? qsTr("Act on the selected processes") : ""
         shown: over !== null
@@ -516,6 +541,7 @@ Window {
     ActionSheets {
         id: sheetsItem
         objectName: "actionSheets"
+        apps: root.appsShown
         actions: root.backend.actions
         backend: root.backend
         focusBack: processList

@@ -261,6 +261,7 @@ FocusScope {
                     height: parent.height
                     sourceComponent: RenameField {
                         originalName: page.name
+                        draft: root.tab.renameDraft ?? ""
                         baseLength: root.tab.app.baseNameLength(page.name, page.isDir)
                         horizontalAlignment: TextInput.AlignHCenter
                         onCommitted: name => root.tab.commitRename(name)

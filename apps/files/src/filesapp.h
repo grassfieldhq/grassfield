@@ -363,7 +363,6 @@ public:
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
-    Q_INVOKABLE void cancelArchives();
     // Get Info's Sharing & Permissions (ADR-0028 option 1: the user's own items, no privilege). permissionsOf gives
     // {valid, mode, modeText, owner, group, isDir, editable, reason, groups (the user's groups), access: [owner, group,
     // others] (PermissionLogic::Access)}. A symbolic link, an item off the local disks or under /proc, /sys or /dev, and an
@@ -539,6 +538,8 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    // rename() did not take `name` (not allowed, already taken, the job failed): `folder`'s tab opens the field again on it.
+    void renameRefused(const QUrl &url, const QString &name, QObject *folder);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -608,8 +609,11 @@ private:
         qulonglong total = 0;
         qulonglong speed = 0;
         int percent = -1;
+        // A Compress or an Expand (ArchiveJob): bsdtar tells no amounts, so its row has a title and a sweeping bar.
+        bool archive = false;
     };
-    QHash<KJob *, JobProgress> m_progress;
+    // By job: KIO's (KJob) and the archives' (ArchiveJob).
+    QHash<QObject *, JobProgress> m_progress;
     quint64 m_nextJobId = 1;
     QTimer m_progressTimer;
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).

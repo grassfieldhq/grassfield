@@ -3,7 +3,8 @@
 // ended processes go, new ones come in, the others change in place and move to their sorted place, so the list view keeps
 // its scroll position (no model reset) and the selection follows its processes (AM11). Two views group the rows (step 2b):
 // All Processes, Hierarchically (a tree by parent, each level sorted) and Processes, by GPU (a header row per GPU, its
-// client processes under it); a row of either can be collapsed, and stays so across samples.
+// client processes under it); a row of either can be collapsed, and stays so across samples. Apps (audit of 2026-12-24), the
+// view the window opens on, has one row per app: its name and icon, its helpers' work added to its own.
 #pragma once
 
 #include "columns.h"
@@ -21,7 +22,7 @@
 namespace activity {
 
 // AM12's views of steps 2a, 2b, 3 (Windowed Processes with the shell's projection) and 4 (Processes, by Type).
-enum class View { All, Tree, Mine, System, OtherUsers, Active, Inactive, Gpu, Windowed, Selected, ByGpu, ByType };
+enum class View { Apps, All, Tree, Mine, System, OtherUsers, Active, Inactive, Gpu, Windowed, Selected, ByGpu, ByType };
 
 QString viewKey(View view);
 std::optional<View> viewFromKey(const QString &key);
@@ -169,6 +170,7 @@ private:
     const QString &sortKeyOf(const TableRow &row) const;
     // Whether an entry that stays shows other values than before (its row in the last sample, its row now).
     bool entryChanged(const Entry &before, const Entry &now) const;
+    std::vector<TableRow> apps() const;
     std::vector<Entry> tree() const;
     std::vector<Entry> byGpu();
     std::vector<Entry> byType();
@@ -185,12 +187,13 @@ private:
     std::vector<Column> m_columns;
     Column m_sort = Column::CpuPercent;
     bool m_descending = true;
-    View m_view = View::All;
+    View m_view = View::All; // the window sets it from its state (ActivityState::view)
     QString m_search;
     bool m_swappedMemory = false;
     QLocale m_locale;
     std::vector<TableRow> m_all;      // the last sample
     std::vector<TableRow> m_previous; // the sample before, alive while a new one's changes are signalled
+    std::vector<TableRow> m_apps;     // Apps: a row per app, made at each rebuild from m_all
     // What the view and the search keep, sorted (and grouped): rows of m_all (of m_previous while a new sample comes in),
     // never copied.
     std::vector<Entry> m_shown;

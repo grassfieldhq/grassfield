@@ -39,6 +39,11 @@ FocusScope {
         font.pixelSize: Tokens.typographyCaptionSize
         font.weight: Tokens.typographyTitleWeight
     }
+    // The first column's header names what its rows are: apps, or processes (AM80).
+    function headerOf(column: var): string {
+        return column.key === "name" && root.backend.view === "apps" ? qsTr("App") : column.title;
+    }
+
     function headerWidth(column: var): real {
         return Math.ceil(headerMetrics.advanceWidth(column.title)) + 2 * Tokens.spacingSm + Tokens.spacingXs + Appearance.symbolSize(Tokens.activityChevronSize);
     }
@@ -104,7 +109,7 @@ FocusScope {
                 height: headerRow.height
                 activeFocusOnTab: false
                 Accessible.role: Accessible.ColumnHeader
-                Accessible.name: column.modelData.title
+                Accessible.name: root.headerOf(column.modelData)
                 Accessible.description: column.active ? (root.backend.sortDescending ? qsTr("Sorted descending") : qsTr("Sorted ascending")) : ""
                 Accessible.onPressAction: root.backend.sortBy(column.modelData.key)
 
@@ -138,7 +143,7 @@ FocusScope {
                     anchors.rightMargin: arrow.visible ? 0 : Tokens.spacingSm
                     anchors.verticalCenter: parent.verticalCenter
                     horizontalAlignment: column.modelData.numeric ? Text.AlignRight : Text.AlignLeft
-                    text: column.modelData.title
+                    text: root.headerOf(column.modelData)
                     color: column.active ? Appearance.colors.text : Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -237,9 +242,11 @@ FocusScope {
     StateMessage {
         objectName: "noResults"
         anchors.fill: list
-        visible: list.count === 0 && String(root.backend.search || "") !== ""
-        glyph: "search"
-        text: qsTr("No results")
+        // Apps (AM80) with none open says so too, once the first sample is in.
+        readonly property bool searching: String(root.backend.search || "") !== ""
+        visible: list.count === 0 && (searching || (root.backend.view === "apps" && root.backend.processSamples > 0))
+        glyph: searching ? "search" : "apps"
+        text: searching ? qsTr("No results") : qsTr("No app is open")
     }
 
     ListView {

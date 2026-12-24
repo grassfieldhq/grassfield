@@ -112,8 +112,13 @@ ActivityState readState(const QString &path)
     }
     if (const std::optional<Tab> tab = tabFromKey(root.value(QStringLiteral("tab")).toString()))
         s.tab = *tab;
-    if (const std::optional<View> view = viewFromKey(root.value(QStringLiteral("view")).toString()); view && *view != View::Selected)
-        s.view = *view; // Selected Processes holds rows of one run only
+    // Selected Processes holds rows of one run only. "view" is the key of the versions before Apps (AM80): its "all" was the
+    // default they wrote, not a choice, so it gives the new default; any other view it names was chosen, and is kept.
+    if (const std::optional<View> view = viewFromKey(root.value(QStringLiteral("processView")).toString()); view && *view != View::Selected)
+        s.view = *view;
+    else if (const std::optional<View> old = viewFromKey(root.value(QStringLiteral("view")).toString());
+             !root.contains(QStringLiteral("processView")) && old && *old != View::Selected && *old != View::All)
+        s.view = *old;
     const int interval = root.value(QStringLiteral("interval")).toInt(5);
     if (interval == 1 || interval == 2 || interval == 5)
         s.interval = interval;
@@ -169,7 +174,7 @@ bool writeState(const QString &path, const ActivityState &state)
     if (!others.isEmpty())
         root.insert(QStringLiteral("windows"), others);
     root.insert(QStringLiteral("tab"), tabKey(state.tab));
-    root.insert(QStringLiteral("view"), viewKey(state.view == View::Selected ? View::All : state.view));
+    root.insert(QStringLiteral("processView"), viewKey(state.view == View::Selected ? View::All : state.view));
     root.insert(QStringLiteral("interval"), state.interval);
     root.insert(QStringLiteral("diskGraph"), state.diskGraph);
     root.insert(QStringLiteral("networkGraph"), state.networkGraph);

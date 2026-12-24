@@ -48,6 +48,8 @@ FocusScope {
     // property so it stringifies like the delegates' url roles (percent-encoded).
     property url renameTarget
     property var renameModel: null
+    // The refused name the rename field opens again on ("": none; renameRefused).
+    property string renameDraft: ""
     property string typeBuffer: ""
     property real typeTime: 0
 
@@ -134,6 +136,14 @@ FocusScope {
             root.applyPrefs(root.folder);
             if (root.view && root.view.applyPrefs)
                 root.view.applyPrefs();
+        }
+    }
+
+    Connections {
+        target: root.app
+        ignoreUnknownSignals: true
+        function onRenameRefused(target: url, name: string, folder: var): void {
+            root.renameRefused(target, name, folder);
         }
     }
 
@@ -678,6 +688,7 @@ FocusScope {
     function startRename(model: var, row: int): void {
         if (root.chooser)
             return;
+        root.renameDraft = "";
         root.renameModel = model;
         root.renameTarget = model.urlAt(row);
     }
@@ -690,15 +701,32 @@ FocusScope {
         const m = root.renameModel;
         const target = root.renameTarget;
         root.renameModel = null;
-        // FilesApp.rename ignores an unchanged name.
+        // FilesApp.rename ignores an unchanged name; a refused one opens the field again (renameRefused), at once or once the
+        // job has failed.
         if (m)
             root.app.rename(target, name, m);
-        Qt.callLater(root.focusView);
+        Qt.callLater(root.renameEnded);
+    }
+
+    // The keyboard goes back to the view, unless a field is open (a refused name).
+    function renameEnded(): void {
+        if (root.renameModel === null)
+            root.focusView();
+    }
+
+    // The name was refused; the banner says why. The field opens again on what was typed, on the same item, unless the user has
+    // gone elsewhere since (another rename, another folder).
+    function renameRefused(target: url, name: string, model: var): void {
+        if (root.renameModel !== null || !model || (model !== root.folder && model !== root.activeFolder) || model.rowForUrl(target) < 0)
+            return;
+        root.renameDraft = name;
+        root.renameTarget = target;
+        root.renameModel = model;
     }
 
     function cancelRename(): void {
         root.renameModel = null;
-        Qt.callLater(root.focusView);
+        Qt.callLater(root.renameEnded);
     }
 
     function getInfo(): void {

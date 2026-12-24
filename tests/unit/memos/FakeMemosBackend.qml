@@ -92,6 +92,15 @@ QtObject {
         }
     }
 
+    // As MemosApp.moveToTrash: what went to the Trash; `trashResult` false: it could not be written.
+    property var trashed: []
+    property bool trashResult: true
+    function moveToTrash(title, text) {
+        if (root.trashResult)
+            root.trashed = root.trashed.concat([{title: title, text: text}]);
+        return root.trashResult;
+    }
+
     function remove(id) {
         root.removed = root.removed.concat([id]);
         root.memos = root.memos.filter(m => m.id !== id);

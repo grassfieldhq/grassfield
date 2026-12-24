@@ -12,6 +12,8 @@ Item {
     required property var actions
     // AM68: the backend's Efficiency Mode and its "Don't ask again".
     property var backend: null
+    // AM80: the rows acted on are apps, not processes: the quit sheet speaks of the app.
+    property bool apps: false
     property Item focusBack: null
     // prepare()'s answer for the open sheet.
     property var info: ({})
@@ -123,12 +125,16 @@ Item {
     Sheet {
         id: quitSheetItem
         objectName: "quitSheet"
-        title: (root.info.count || 1) === 1 ? qsTr("Are you sure you want to quit this process?")
+        // What Stop does, said before it is chosen (audit of 2026-12-24, T7): the app gets no chance to save.
+        readonly property string stopNote: qsTr("Stop ends it at once: work that isn’t saved is lost.")
+        title: (root.info.count || 1) === 1 ? (root.apps ? qsTr("Are you sure you want to quit “%1”?").arg(root.info.name || "") : qsTr("Are you sure you want to quit this process?"))
+            : root.apps ? qsTr("Are you sure you want to quit these %n apps?", "", root.info.count)
             : qsTr("Are you sure you want to quit these %n processes?", "", root.info.count) // two or more: each language's plural
-        message: (root.info.count || 1) === 1 ? qsTr("“%1” (PID %2)").arg(root.info.name || "").arg(root.info.pid || 0) : ""
+        message: (root.info.count || 1) !== 1 ? qsTr("Stop ends them at once: work that isn’t saved is lost.")
+            : root.apps ? quitSheetItem.stopNote : qsTr("“%1” (PID %2)").arg(root.info.name || "").arg(root.info.pid || 0) + "\n" + quitSheetItem.stopNote
         // AM50: Cancel, Force Quit and Quit (the default); AM52: Force Quit alone once Quit could not be done safely, and
         // then Return does not force it.
-        extraButtons: root.forceOnly ? [] : [{id: "force", text: qsTr("Stop")}]
+        extraButtons: root.forceOnly ? [] : [{id: "force", text: qsTr("Stop"), destructive: true}]
         confirmText: root.forceOnly ? qsTr("Stop") : qsTr("Quit")
         destructive: root.forceOnly
         returnCancels: root.forceOnly
