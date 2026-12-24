@@ -27,7 +27,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   slides out to the right and fades over `motion.normal` (220 ms) on `motion.curveExit` while the slot closes on the move curve
   (`BannerStack.qml`, `exit` and `demote`; `tests/unit/tst_feedform.qml`); under Reduce Motion a fade in place within `motion.reducedMax`. Calm holds them back but critical ones and those of its
   allowed apps.
-- **Le Fil / The Feed** opens from the clock in the menu bar (click), `SUPER+N` or IPC: a column `notification.centerWidth`
+- **Le Fil / The Feed** opens from the clock in the menu bar (click), `Super+Ctrl+H` or IPC: a column `notification.centerWidth`
   wide at the right edge under the bar, every surface in it Mist of the notification class. It comes in from the screen's right
   edge over `motion.panel` on `motion.curvePanel` (its control point 1.04 is the "slight overshoot" of R-7.7); under Reduce
   Motion it fades in where it stands within `motion.reducedMax` and its cards only fade (R-7.3). Closed, it leaves back towards
@@ -95,7 +95,7 @@ per notification (the sender's sound-file and sound-name hints are not played), 
 4. N4 Clicking the banner invokes the `default` action if present and focuses the sender window if known.
 5. N5 Actions render as buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
 6. N6 History persisted per ADR-0004 (0600, ≤ 200 entries, ≤ 7 days, transient not stored).
-7. N7 Le Fil / The Feed: opens from the clock or `SUPER+N`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
+7. N7 Le Fil / The Feed: opens from the clock or `Super+Ctrl+H`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
 8. N8 Calm (`calm.on`; cahier des charges section 13, Q-42: Calm and the former Quiet are one mode): the switch in the Feed's head,
    the Quick Settings tile and Settings > Calm; suppresses banners except critical ones and those of its allowed apps; menu bar
    moon indicator. It also holds the alert sounds (an application's bell) and the notification sound, never the sounds that
@@ -390,7 +390,7 @@ Not verified: transparency 0.6, Reduce Motion, two outputs, the fr strings on sc
   clear model (hover x on a card, group x growing into Clear All, Show Less, slide-out) was verified with `scripts/dev/pointer.sh` on the
   nested private bus (2026-10-19); the nested compositor draws few frames while idle, so the slide-out can look frozen in a capture taken
   right after the click (it finishes on the next frames; a pointer nudge drives them).
-- Banners appear on the active display (`Compositor.activeScreenName`: the active window's display, else the pointer's; cahier des charges R-4.2.7, owner decision Q-22, which replaces ADR-0044's main display), as the Feed (SUPER+N, IPC), Search and the OSD; the first screen only when the compositor reports neither.
+- Banners appear on the active display (`Compositor.activeScreenName`: the active window's display, else the pointer's; cahier des charges R-4.2.7, owner decision Q-22, which replaces ADR-0044's main display), as the Feed (Super+Ctrl+H, IPC), Search and the OSD; the first screen only when the compositor reports neither.
 
 ## Per-app previews (ADR-0004, C-NOTIF-2; owner decision 2026-10-23: follow macOS)
 macOS keeps one "Show previews" default (Always, When Unlocked, Never) and lets every app override it. Grassfield does the same; the earlier decision that the single global key was the whole requirement is superseded, and the global key stays as the default.

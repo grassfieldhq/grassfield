@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui as Ui
 import "../../apps/settings/qml/Store.js" as Store
-import "../../apps/settings/qml/Bindings.js" as Bindings
+import "../../ui/Grassfield/Ui/Bindings.js" as Bindings
 import "../../apps/settings/qml/SysInfo.js" as SysInfo
 
 // grassfield-settings logic: JSON merge/validation, ConfigStore refusal of malformed files, parsers.
@@ -530,6 +530,18 @@ TestCase {
         compare(Bindings.uiName("Force Quit Applications"), "Stop an App");
         compare(Bindings.uiName("Activity Monitor"), "Activity");
         compare(Bindings.uiName("Search"), "Search");
+        // The sheet's rows (ShortcutList): by group, in their order, several keys of one action in one row, the filter on every
+        // word without accents or case, no media key.
+        const rows = Bindings.rows(list, "", t => t, k => k);
+        compare(rows[0].group, "Applications");
+        verify(rows.some(r => r.title === "Save" && r.keys[0] === "Super+S" && r.group === "In the Application"));
+        verify(rows.some(r => r.title === "Next Desktop" && r.keys.indexOf("Super+Alt+Right") >= 0));
+        verify(rows.every(r => r.keys.every(k => k.indexOf("XF86") < 0)));
+        compare(rows.filter(r => r.title === "Quit the application").length, 1);
+        compare(Bindings.rows(list, "DESKTOP next", t => t, k => k).map(r => r.title), ["Next Desktop", "Move the window to the next Desktop"]);
+        compare(Bindings.rows(list, "enregistrer", t => t === "Save" ? "Enregistrer" : t, k => k).length, 1);
+        compare(Bindings.rows(list, "fermer fenetre", t => t === "Close window" ? "Fermer la fenêtre" : t, k => k).length, 1);
+        compare(Bindings.rows(list, "zzz", t => t, k => k).length, 0);
     }
 
     function test_sysInfo() {

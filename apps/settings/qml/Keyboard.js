@@ -42,7 +42,7 @@ function stringField(text, key) {
     return m ? m[1] : undefined;
 }
 
-// The choices the file holds ({rate, delay, sources: [{layout, variant}]}, each absent when the file does not set it), with the
+// The choices the file holds ({rate, delay, desktopKeys: "control", sources: [{layout, variant}]}, each absent when the file does not set it), with the
 // rules of input.lua: a rate 0-100, a delay 100-3000, 1 to 4 layouts with their variants.
 function parse(text) {
     const out = {};
@@ -54,6 +54,8 @@ function parse(text) {
     const delay = field(text, "repeat_delay");
     if (delay !== undefined && /^\d{3,4}$/.test(delay) && Number(delay) >= 100 && Number(delay) <= 3000)
         out.delay = Number(delay);
+    if (stringField(text, "desktop_keys") === "control")
+        out.desktopKeys = "control";
     const lay = stringField(text, "kb_layout");
     if (lay !== undefined) {
         const layouts = lay.split(",");
@@ -76,6 +78,8 @@ function serialize(choices) {
         lines.push("  repeat_rate = " + c.rate + ",");
     if (Number.isInteger(c.delay) && c.delay >= 100 && c.delay <= 3000)
         lines.push("  repeat_delay = " + c.delay + ",");
+    if (c.desktopKeys === "control")
+        lines.push("  desktop_keys = \"control\",");
     const sources = Array.isArray(c.sources) ? c.sources.filter(s => s && validLayout(s.layout) && validVariant(s.variant || "")) : [];
     if (sources.length > 0 && sources.length <= MAX_LAYOUTS) {
         lines.push("  kb_layout = \"" + sources.map(s => s.layout).join(",") + "\",");

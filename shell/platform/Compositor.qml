@@ -80,7 +80,7 @@ Singleton {
     // The output of the active window ("" with none): a window on a display wins over where the pointer happens to be.
     readonly property string activeWindowScreenName: Hyprland.activeToplevel && Hyprland.activeToplevel.workspace && Hyprland.activeToplevel.workspace.monitor
         ? Hyprland.activeToplevel.workspace.monitor.name : ""
-    // Where a surface opens when nobody named an output (SUPER+N, IPC, keyboard): the active display (Q-22: the active window's
+    // Where a surface opens when nobody named an output (Super+Ctrl+H, IPC, keyboard): the active display (Q-22: the active window's
     // output, else the pointer's), the first output only as a last resort (ScreenChoice.js). Every such surface uses this rule.
     readonly property string activeScreenName: ScreenChoice.pick("", ScreenChoice.active(activeWindowScreenName, focusedScreenName, Screens.names), Screens.names)
 
@@ -1455,6 +1455,12 @@ Singleton {
         function hide(): void {
             if (root.focusedAppId !== "" && !SessionState.refuses("windows hide"))
                 root.hideApp(root.focusedAppId);
+        }
+
+        // Super+Q: every window of the application in front is asked to close, as the app menu's Quit does.
+        function quit(): void {
+            if (root.focusedAppId !== "" && !SessionState.refuses("windows quit"))
+                root.toplevelsFor(root.focusedAppId).forEach(t => root.close(t));
         }
 
         // SUPER+F3 (Super as ⌘, CLAUDE.md §2): Show Desktop.

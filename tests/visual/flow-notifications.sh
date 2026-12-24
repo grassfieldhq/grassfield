@@ -7,7 +7,7 @@
 #      and the notification is in the history;
 #   2. act: a notification with actions (notify-send -A) is invoked through the dev hook as a click on its button, and the
 #      SENDER receives the action id (notify-send prints it): the full D-Bus round trip, ActionInvoked included;
-#   3. history: the Notification Center (`toggleCenter`, the click on the date and time / SUPER+N) opens and holds what was
+#   3. history: the Notification Center (`toggleCenter`, the click on the date and time / Super+Ctrl+H) opens and holds what was
 #      received, and closes again;
 #   4. Do Not Disturb hides banners: while on, a normal notification goes to the history but no banner appears; a critical
 #      one still shows (time-sensitive alerts break through); with DND off banners show again;

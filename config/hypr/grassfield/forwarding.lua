@@ -46,7 +46,7 @@ end
 
 -- Hyprland sends the chord to the focused surface itself (a window or a layer-shell panel such as Search) with explicit
 -- modifiers, so the physically held Alt or Super does not merge into it, and the chord does not run through the binds again
--- (CTRL+LEFT in bindings.lua is a Spaces bind). The down/up split
+-- (with the Desktops back on Ctrl, CTRL+LEFT in bindings.lua is a Spaces bind). The down/up split
 -- follows Omarchy's universal clipboard (default/hypr/bindings/clipboard.lua): one send_shortcut can leave synthetic key
 -- state stuck (https://github.com/hyprwm/Hyprland/discussions/14099).
 local function forward(mods, key)
@@ -169,9 +169,36 @@ bind("SUPER + A", "Select all", terminal_aware("CTRL", "A"))
 bind("SUPER + Z", "Undo", terminal_aware("CTRL", "Z"), { repeating = true })
 bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating = true })
 
--- Command+number and Command+Up: Ctrl+1..9 and Ctrl+Up are Spaces and Overview here, so the keys an application
--- advertises with Ctrl (Files views Ctrl+1..4, Preview Zoom to Fit Ctrl+9, Files Enclosing Folder Ctrl+Up) are sent by
--- Super+1..9 and Super+Up. Bound by keycode, so they work on every layout.
+-- The other letters (ADR-0078): Super plays ⌘ for every command of an application, so Super+S saves, Super+T opens a tab and
+-- Super+F finds, with Shift too. Without a bind here the chord reached the application with Super held and the letter was
+-- typed in the document. Not in the list: the letters the session keeps for the window (Q, W, M, H: bindings.lua), and
+-- those above. In a terminal the letters belong to the shell inside it: only the terminals' own commands go through, with
+-- Ctrl+Shift as terminals have them (new window, new tab, find), the others do nothing.
+-- The commands most applications share have a line of their own, so the shortcut sheet lists them.
+bind("SUPER + N", "New", terminal_aware("CTRL", "N", "CTRL SHIFT"))
+bind("SUPER + O", "Open", terminal_aware("CTRL", "O"))
+bind("SUPER + S", "Save", terminal_aware("CTRL", "S"))
+bind("SUPER + T", "New tab", terminal_aware("CTRL", "T", "CTRL SHIFT"))
+bind("SUPER + F", "Find", terminal_aware("CTRL", "F", "CTRL SHIFT"))
+bind("SUPER + P", "Print", terminal_aware("CTRL", "P"))
+bind("SUPER + R", "Reload", terminal_aware("CTRL", "R"))
+for _, letter in ipairs({ "B", "D", "E", "G", "I", "J", "K", "L", "U", "Y" }) do
+  bind("SUPER + " .. letter, "Command+" .. letter .. " in the application", terminal_aware("CTRL", letter))
+end
+for _, letter in ipairs({ "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "R", "S", "T", "U", "V", "X", "Y" }) do
+  bind("SUPER + SHIFT + " .. letter, "Command+Shift+" .. letter .. " in the application", terminal_aware("CTRL SHIFT", letter))
+end
+-- Command+comma opens the application's settings; Command+minus, equal and 0 change its zoom, in terminals too. The keys by
+-- their symbol without Shift, so they are the same on every layout; the 0 by position, as the numbers below.
+bind("SUPER + comma", "Settings of the application", terminal_aware("CTRL", "comma"))
+bind("SUPER + minus", "Zoom out in the application", forward("CTRL", "minus"), { repeating = true })
+bind("SUPER + equal", "Zoom in in the application", forward("CTRL", "equal"), { repeating = true })
+bind("SUPER + SHIFT + equal", "Zoom in in the application", forward("CTRL SHIFT", "equal"), { repeating = true })
+bind("SUPER + code:19", "Actual size in the application", forward("CTRL", "code:19"))
+
+-- Command+number and Command+Up: the keys an application advertises with Ctrl (Files views Ctrl+1..4, Preview Zoom to Fit
+-- Ctrl+9, a browser's tabs, Files Enclosing Folder Ctrl+Up, which is the Overview's here) are sent by Super+1..9 and
+-- Super+Up. Bound by keycode, so they work on every layout.
 for number = 1, 9 do
   bind("SUPER + code:" .. tostring(number + 9), "Command+" .. number .. " in the application", forward("CTRL", "code:" .. tostring(number + 9)))
 end
@@ -203,8 +230,15 @@ bind("SUPER + SHIFT + DOWN", "Select to the end of the document", forward("CTRL 
 
 -- Command+Backspace deletes to the start of the line: select to it (Shift+Home), then Backspace, as two chords. The second
 -- goes right after the first one's key-up (50 ms, forward above): a longer wait only lets typed keys land between the two.
+-- In Files, Command+Backspace moves the selection to the Trash (Files' own Ctrl+Backspace, which deletes
+-- the word before the cursor while a name is edited).
 local select_to_line_start, delete_back = forward("SHIFT", "Home"), forward("", "BackSpace")
+local files_trash = forward("CTRL", "BackSpace")
 bind("SUPER + BACKSPACE", "Delete to the beginning of the line", function()
+  if files_focused() then
+    files_trash()
+    return
+  end
   select_to_line_start()
   hl.timer(delete_back, { timeout = 60, type = "oneshot" })
 end)

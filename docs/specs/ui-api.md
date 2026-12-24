@@ -119,6 +119,8 @@ add HorizonPager
 add SproutScale
 add SproutPath
 add MistPhase
+add Bindings
+add ShortcutList
 ```
 
 ## Property changes of public types

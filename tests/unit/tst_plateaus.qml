@@ -410,7 +410,7 @@ TestCase {
     function test_theVisibleWordIsPlateausNeverStages() {
         const visible = /(?:qsTr\(|QT_TRANSLATE_NOOP\(\s*"[^"]*"\s*,)\s*"([^"]*)"/g;
         const files = ["shell/plateaus/Plateaus.qml", "shell/plateaus/Tier.qml", "shell/overlay/controlcenter/PlateausToggle.qml",
-            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/WindowsPage.qml", "apps/settings/qml/Bindings.js"];
+            "apps/settings/qml/DesktopPage.qml", "apps/settings/qml/WindowsPage.qml", "ui/Grassfield/Ui/Bindings.js"];
         for (const f of files) {
             const text = read(f);
             verify(text.length > 0, f + " read");

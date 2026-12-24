@@ -93,7 +93,7 @@ check bash -c 'for want in "SUPER + SPACE	dsp.event	gfkey/1 search toggle" "CTRL
     "SUPER + M	dsp.event	gfkey/1 windows minimize" "SUPER + ALT + 3	dsp.event	gfkey/1 stages activate 3"; do
     grep -qxF "bind	$want" <<<"$1" || { echo "missing: $want"; exit 1; }; done
   grep -qE "^bind	SUPER \+ TAB	dsp.event	gfkey/1 switcher next [0-9]+$" <<<"$1" &&
-  grep -qE "^bind	SUPER \+ Q	dsp.event	gfkey/1 switcher quit$|^bind	SUPER \+ Q	dsp.window.close" <<<"$1"' _ "$on"
+  grep -qxF "bind	SUPER + Q	dsp.event	gfkey/1 windows quit" <<<"$1" && grep -qxF "bind	SUPER + slash	dsp.event	gfkey/1 menubar panel shortcuts" <<<"$1"' _ "$on"
 desc="no shell key starts a process: the only qs ipc command of the bindings is the lock key's (security process, then its stand-in)"
 check bash -c '[[ $(grep -P "^bind\t" <<<"$1" | grep -c "qs ipc") == 1 ]] &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\tdsp.exec_cmd\t" <<<"$1" | grep -q "qs ipc -p .*security.qml.* call lock lock" &&

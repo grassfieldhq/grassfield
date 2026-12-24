@@ -331,7 +331,7 @@ Singleton {
             closeCenter();
             return;
         }
-        // Nothing opens over the lock screen (GF-116): SUPER+N, the clock, a screen corner and IPC alike.
+        // Nothing opens over the lock screen (GF-116): Super+Ctrl+H, the clock, a screen corner and IPC alike.
         if (SessionState.refuses("notification center"))
             return;
         centerScreen = screen !== "" ? screen : Compositor.activeScreenName;

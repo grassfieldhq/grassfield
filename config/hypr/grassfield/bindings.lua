@@ -129,7 +129,8 @@ local function window_size(mode)
 end
 
 -- Windows
-bind("SUPER + Q", "Close window", in_switcher_else("quit", hl.dsp.window.close()))
+-- Super+Q quits the application (every window of it is asked to close, as the app menu's Quit does), Super+W closes the window.
+bind("SUPER + Q", "Quit the application", in_switcher_else("quit", shell("windows", "quit")))
 bind("SUPER + W", "Close window", hl.dsp.window.close())
 bind("SUPER + CTRL + F", "Full screen", window_size("fullscreen"))
 bind("SUPER + ALT + F", "Zoom (fill the screen)", window_size("maximized"))
@@ -161,7 +162,7 @@ bind("SUPER + CTRL + ALT + SHIFT + DOWN", "Arrange the windows bottom and in qua
 bind("SUPER + CTRL + ALT + LEFT", "Move the window to the display on the left", shell("windows", "nextOutput left"))
 bind("SUPER + CTRL + ALT + RIGHT", "Move the window to the display on the right", shell("windows", "nextOutput right"))
 bind("SUPER + CTRL + code:46", "Show the tiling options of the window", shell("windows", "tilePopover"))
-bind("SUPER + T", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
+bind("SUPER + CTRL + G", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + M", "Minimize window", shell("windows", "minimize"))
 bind("SUPER + H", "Hide app", in_switcher_else("hide", shell("windows", "hide")))
 bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
@@ -178,17 +179,73 @@ end
 -- The key above Tab (grave on a US layout, ² on AZERTY): bound by keycode, so it works on every layout.
 bind("SUPER + code:49", "Next window of the application", shell("windows", "cycleApp"))
 
--- Window cycling inside the active Stage (Hyprland cycle_next; docs/specs/stages.md ST10).
-bind("ALT + TAB", "Next window", hl.dsp.window.cycle_next())
-bind("ALT + TAB", "Raise window", hl.dsp.window.bring_to_top())
-bind("ALT + SHIFT + TAB", "Previous window", hl.dsp.window.cycle_next({ next = false }))
-bind("ALT + SHIFT + TAB", "Raise window", hl.dsp.window.bring_to_top())
+-- Alt+Tab goes through the windows of the Desktop (or of the active Stage; docs/specs/stages.md ST10), the most recently used
+-- first: one press goes back to the window used just before, held Alt goes further with each Tab. The order is read once, when
+-- the hold starts: every step gives a window the focus, which would reorder a list read again. Windows that take no input (the
+-- other Stages' tiers) are left out, as Hyprland's own cycle does. Without the window list (another Hyprland), or with a list of
+-- one, that cycle as before.
+local cycle = { held = false, list = {}, at = 1 }
 
--- Spaces
-bind("CTRL + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
-bind("CTRL + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
+local function recent_windows()
+  local ok, workspace = pcall(hl.get_active_workspace)
+  if not ok or type(workspace) ~= "table" and type(workspace) ~= "userdata" then return {} end
+  local listed, windows = pcall(hl.get_workspace_windows, workspace)
+  local out = {}
+  for _, w in ipairs(listed and type(windows) == "table" and windows or {}) do
+    if w.mapped ~= false and not w.hidden and w.accepts_input ~= false and type(w.address) == "string" and type(w.focus_history_id) == "number" then
+      out[#out + 1] = { address = w.address, id = w.focus_history_id }
+    end
+  end
+  table.sort(out, function(a, b) return a.id < b.id end)
+  return out
+end
+
+local function cycle_windows(step)
+  return function()
+    if not cycle.held then
+      cycle.held, cycle.list, cycle.at = true, recent_windows(), 1
+    end
+    if #cycle.list < 2 then
+      hl.dispatch(hl.dsp.window.cycle_next({ next = step > 0 }))
+      hl.dispatch(hl.dsp.window.bring_to_top())
+      return
+    end
+    cycle.at = (cycle.at - 1 + step) % #cycle.list + 1
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. cycle.list[cycle.at].address }))
+    hl.dispatch(hl.dsp.window.bring_to_top())
+  end
+end
+
+local function cycle_release()
+  cycle.held = false
+end
+bind("ALT + TAB", "Next window", cycle_windows(1))
+bind("ALT + SHIFT + TAB", "Previous window", cycle_windows(-1))
+for _, key in ipairs({ "ALT + Alt_L", "ALT + Alt_R", "Alt_L", "Alt_R" }) do
+  bind(key, "End the window cycle", cycle_release, { release = true, non_consuming = true, transparent = true })
+end
+
+-- Spaces (Desktops in the interface). Super+Alt+Left/Right goes to the next one, with Shift the window goes along; Super+Ctrl+1..9
+-- goes to the n-th, with Shift the window goes there and the view follows it. Ctrl+Left/Right and Ctrl+1..9 stay with the
+-- applications, where they move by word and open tabs and views (ADR-0078, which amends ADR-0002); Settings > Keyboard gives
+-- them back to the Desktops (desktop_keys = "control" in keyboard.lua, read by input.lua).
+local input = package.loaded["grassfield.input"]
+bind("SUPER + ALT + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
+bind("SUPER + ALT + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
+bind("SUPER + ALT + SHIFT + LEFT", "Move the window to the previous Space", hl.dsp.window.move({ workspace = "r-1", follow = true }))
+bind("SUPER + ALT + SHIFT + RIGHT", "Move the window to the next Space", hl.dsp.window.move({ workspace = "r+1", follow = true }))
 for space = 1, 9 do
-  bind("CTRL + code:" .. tostring(space + 9), "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
+  local code = "code:" .. tostring(space + 9)
+  bind("SUPER + CTRL + " .. code, "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
+  bind("SUPER + CTRL + SHIFT + " .. code, "Move the window to Space " .. space, hl.dsp.window.move({ workspace = tostring(space), follow = true }))
+end
+if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
+  -- hl.bind, not bind(): the shortcut sheet lists the literal bind() lines, and these are second keys for the same action.
+  hl.bind("CTRL + LEFT", hl.dsp.focus({ workspace = "r-1" }), { description = "Previous Space" })
+  hl.bind("CTRL + RIGHT", hl.dsp.focus({ workspace = "r+1" }), { description = "Next Space" })
+  for space = 1, 9 do
+    hl.bind("CTRL + code:" .. tostring(space + 9), hl.dsp.focus({ workspace = tostring(space) }), { description = "Switch to Space " .. space })
+  end
 end
 
 -- Input sources (Ctrl+Space selects the previous input source, Ctrl+Alt+Space the next one). Hyprland 0.56 has no Lua
@@ -263,7 +320,7 @@ bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
 bind("CTRL + UP", "Overview", shell("overview", "toggle"))
 bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
 -- The lid switch is bound once, in system.lua (real session only): /usr/lib/grassfield/grassfield-lid calls `lock lid`.
-bind("SUPER + N", "Notification Center", shell("notifications", "toggleCenter"))
+bind("SUPER + CTRL + H", "Notification Center", shell("notifications", "toggleCenter"))
 -- The capture toolbar (Shift-Super-5; ADR-0045 OC-1): a shell surface, so it opens in the nested session too, where it
 -- runs no capture (shell/services/CaptureState.qml). Bound by keycode (digits need Shift on some layouts). The screenshot keys
 -- and the stop key are system.lua's (real session only).
@@ -272,6 +329,10 @@ bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("captu
 -- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
 hl.bind("SUPER + SHIFT + code:84", shell("capture", "toggle"), { description = "Screenshot and recording options" })
 bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
+-- The keyboard shortcuts sheet: Super+/ (the key that carries the slash: with Shift on a layout such as AZERTY).
+bind("SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
+hl.bind("SUPER + SHIFT + slash", shell("menubar", "panel shortcuts ''"), { description = "Keyboard shortcuts" })
+hl.bind("SUPER + SHIFT + colon", shell("menubar", "panel shortcuts ''"), { description = "Keyboard shortcuts" })
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))
@@ -328,7 +389,6 @@ bind("XF86KbdBrightnessDown", "Keyboard brightness down", shell("keyboard", "dow
 
 -- Trackpad gestures (L2: verified by the owner on real hardware; nested sessions have no touchpad). Settings > Trackpad > More
 -- Gestures turns each off (mouse-trackpad.lua, read by grassfield.input, which the session loads first; without it, all on).
-local input = package.loaded["grassfield.input"]
 local gestures = (type(input) == "table" and input.settings) and input.settings() or { gesture_spaces = true, gesture_overview = true, gesture_apps = true }
 if gestures.gesture_spaces then
   hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })

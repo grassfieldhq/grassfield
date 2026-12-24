@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "Bindings.js" as Bindings
 import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
@@ -110,6 +109,20 @@ SettingsPage {
                 model: [{id: "automatic", text: qsTr("Automatic")}, {id: "mac", text: qsTr("Symbols")}, {id: "pc", text: qsTr("Key Names")}]
                 value: root.store.value("keyboard.shortcutStyle")
                 onPicked: id => root.store.set("keyboard.shortcutStyle", id)
+            }
+        }
+
+        // Off by default: these keys move by word and open tabs and views in the apps (ADR-0078). bindings.lua reads the choice.
+        SettingsRow {
+            title: qsTr("Change Desktop with Ctrl")
+            subtitle: root.choices.desktopKeys === "control"
+                ? qsTr("Ctrl+Left, Ctrl+Right and Ctrl+1 to 9 change Desktop. In the apps, use Alt+Left and Alt+Right to move by word.")
+                : qsTr("Off: Ctrl+Left and Ctrl+Right move by word in the apps. To change Desktop, use Super+Alt+Left and Super+Alt+Right.")
+
+            Toggle {
+                accessibleName: qsTr("Change Desktop with Ctrl")
+                checked: root.choices.desktopKeys === "control"
+                onToggled: c => root.change("desktopKeys", c ? "control" : undefined)
             }
         }
 

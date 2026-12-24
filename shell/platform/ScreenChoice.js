@@ -1,6 +1,6 @@
 .pragma library
 
-// Which output a shell surface opens on when nobody named one (SUPER+N, IPC, keyboard): the Feed, Search, the Overview, the OSD
+// Which output a shell surface opens on when nobody named one (Super+Ctrl+H, IPC, keyboard): the Feed, Search, the Overview, the OSD
 // and the banners open on the active display (cahier des charges R-4.2.7, owner decision Q-22). One rule for every such
 // surface (`Compositor.activeScreenName`): the requested output when it exists, else the active display, else the first
 // output as a last resort, else "".

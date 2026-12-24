@@ -594,6 +594,8 @@ Variants {
                     return stackPopup;
                 case "forcequit":
                     return forceQuit;
+                case "shortcuts":
+                    return shortcutsPanel;
                 case "sharePicker":
                     return sharePicker;
                 case "confirm":
@@ -626,6 +628,12 @@ Variants {
         Component {
             id: systemMenu
             SystemMenu {}
+        }
+
+        // The keyboard shortcuts of the session (Super+/, the Grassfield menu).
+        Component {
+            id: shortcutsPanel
+            ShortcutsPanel {}
         }
 
         // The menu bar's keyboard mode with no menu open: a key holder, nothing drawn (the bar draws the focus ring).

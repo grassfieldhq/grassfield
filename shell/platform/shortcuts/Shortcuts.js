@@ -24,6 +24,7 @@ const requests = {
         tilePopover: [],
         minimize: [],
         hide: [],
+        quit: [],
         cycleApp: [],
         showDesktop: []
     },

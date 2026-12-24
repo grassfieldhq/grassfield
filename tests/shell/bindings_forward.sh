@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# GF-024 / A11Y-04: Ctrl+arrows and Ctrl+1..9 stay Spaces, Ctrl+Up stays Overview; every application still gets
-# word navigation through Alt+arrows (forwarded as the Ctrl chord), terminals keep their Alt+arrows, and Super+1..9 /
-# Super+Up reach the keys Grassfield Files and Preview advertise (Ctrl+1..4, Ctrl+9, Ctrl+Up). bindings.lua and forwarding.lua in config/hypr/grassfield
+# GF-024 / A11Y-04, ADR-0078: Super with a letter reaches the application as its Ctrl chord, Ctrl+arrows and Ctrl+1..9 are the
+# applications' (the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9, and on Ctrl too when Settings asks), Ctrl+Up stays
+# Overview; word navigation works through Alt+arrows too (forwarded as the Ctrl chord), terminals keep their Alt+arrows, and
+# Super+1..9 / Super+Up reach the keys Grassfield Files and Preview advertise (Ctrl+1..4, Ctrl+9, Ctrl+Up). bindings.lua and forwarding.lua in config/hypr/grassfield
 # run by a plain Lua interpreter against a stub of Hyprland's `hl` table: what each bind sends is checked, not whether
 # Hyprland delivers it (that is the nested check in docs/owner-setup/real-session.md section 5). Needs `lua`.
 set -euo pipefail
@@ -14,7 +15,7 @@ check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi;
 
 cat >"$tmp/run.lua" <<'LUA'
 local repo = arg[1]
-local binds, dispatched, timers, active = {}, {}, {}, nil
+local binds, dispatched, timers, active, windows = {}, {}, {}, nil, {}
 local current = ""
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
@@ -22,16 +23,15 @@ local function proxy(path)
 end
 hl = setmetatable({
   bind = function(keys, d, opts)
-    -- A key bound twice is a clash: across the loaded files always, within a file only for the two intended pairs (the window
-    -- cycling binds run a second action on the same chord).
-    local first = binds[keys]
-    assert(first == nil or (first.file == current and (keys == "ALT + TAB" or keys == "ALT + SHIFT + TAB")),
-           "duplicate bind across the loaded files: " .. keys)
-    binds[keys] = first or { d = d, opts = opts or {}, file = current }
+    -- A key bound twice is a clash.
+    assert(binds[keys] == nil, "duplicate bind: " .. keys)
+    binds[keys] = { d = d, opts = opts or {}, file = current }
   end,
   dispatch = function(d) dispatched[#dispatched + 1] = d end,
   timer = function(fn) timers[#timers + 1] = fn end,
   get_active_window = function() return active end,
+  get_active_workspace = function() return { id = 1 } end,
+  get_workspace_windows = function() return windows end,
   get_layers = function() return {} end,
   gesture = function() end,
 }, { __index = function() return function() end end })
@@ -59,9 +59,38 @@ local function sent(keys, class, expect)
   print((got == expect and "ok" or "BAD") .. " " .. keys .. " [" .. tostring(class) .. "] -> " .. got)
 end
 
--- Spaces and Overview are untouched.
-local function dsp_of(keys) return type(binds[keys].d) == "table" and binds[keys].d.dsp or "function" end
-print("spaces " .. dsp_of("CTRL + LEFT") .. " " .. dsp_of("CTRL + RIGHT") .. " " .. dsp_of("CTRL + code:10") .. " " .. dsp_of("CTRL + code:18") .. " " .. dsp_of("CTRL + UP"))
+-- The Desktops: Super+Alt+arrows and Super+Ctrl+1..9, with Shift the window goes along; Ctrl+arrows and Ctrl+1..9 are the
+-- applications'. Overview keeps Ctrl+Up.
+local function dsp_of(keys)
+  local b = binds[keys]
+  if not b then return "free" end
+  if type(b.d) ~= "table" then return "function" end
+  local a = b.d.args[1]
+  return b.d.dsp .. (type(a) == "table" and a.workspace and "(" .. a.workspace .. (a.follow and ",follow" or "") .. ")" or "")
+end
+local line = {}
+for _, k in ipairs({ "CTRL + LEFT", "CTRL + RIGHT", "CTRL + code:10", "CTRL + code:18", "CTRL + UP", "SUPER + ALT + LEFT", "SUPER + ALT + RIGHT",
+  "SUPER + ALT + SHIFT + RIGHT", "SUPER + CTRL + code:12", "SUPER + CTRL + SHIFT + code:12" }) do line[#line + 1] = dsp_of(k) end
+print("spaces " .. table.concat(line, " "))
+-- Alt+Tab: the windows by last use, the order read once per hold; a window that takes no input (another tier) is left out.
+local function cycle_keys(...)
+  local out = {}
+  for _, k in ipairs({ ... }) do
+    dispatched = {}
+    binds[k].d()
+    for _, d in ipairs(dispatched) do
+      local a = d.args[1]
+      out[#out + 1] = d.dsp == "dsp.focus" and a.window or (d.dsp == "dsp.window.cycle_next" and "hyprland") or nil
+    end
+  end
+  return table.concat(out, " ")
+end
+windows = { { address = "0xc", focus_history_id = 2, mapped = true }, { address = "0xa", focus_history_id = 0, mapped = true },
+  { address = "0xz", focus_history_id = 1, mapped = true, accepts_input = false }, { address = "0xb", focus_history_id = 1, mapped = true } }
+print("cycle one " .. cycle_keys("ALT + TAB", "Alt_L"))
+print("cycle held " .. cycle_keys("ALT + TAB", "ALT + TAB", "ALT + TAB", "ALT + SHIFT + TAB", "Alt_L"))
+windows = { { address = "0xa", focus_history_id = 0, mapped = true } }
+print("cycle single " .. cycle_keys("ALT + TAB", "Alt_L"))
 
 -- Word navigation in a normal application: the Ctrl chord, key down then up.
 sent("ALT + LEFT", "firefox", "send_key_state(CTRL,Left,down) send_key_state(CTRL,Left,up)")
@@ -98,6 +127,24 @@ sent("SUPER + A", "org.grassfield.Notes", both("CTRL", "A"))
 sent("SUPER + Z", "firefox", both("CTRL", "Z"))
 for _, k in ipairs({ "SUPER + X", "SUPER + A", "SUPER + Z", "SUPER + SHIFT + Z" }) do sent(k, "kitty", ""); sent(k, "org.omarchy.btop", "") end
 sent("SUPER + SHIFT + Z", "firefox", both("CTRL SHIFT", "Z"))
+-- Super with any other letter is the application's command, with Shift too; in a terminal only its own commands go through.
+for _, l in ipairs({ "S", "T", "F", "N", "O", "P", "R", "L", "B", "K" }) do sent("SUPER + " .. l, "org.kde.kate", both("CTRL", l)) end
+for _, l in ipairs({ "S", "T", "N", "P", "C", "V" }) do sent("SUPER + SHIFT + " .. l, "firefox", both("CTRL SHIFT", l)) end
+for _, l in ipairs({ "T", "N", "F" }) do sent("SUPER + " .. l, "foot", both("CTRL SHIFT", l)) end
+for _, l in ipairs({ "S", "R", "P", "O", "L", "D", "K", "U" }) do sent("SUPER + " .. l, "kitty", "") end
+sent("SUPER + SHIFT + T", "kitty", "")
+sent("SUPER + comma", "org.kde.kate", both("CTRL", "comma"))
+sent("SUPER + minus", "foot", both("CTRL", "minus"))
+sent("SUPER + equal", "firefox", both("CTRL", "equal"))
+sent("SUPER + code:19", "firefox", both("CTRL", "code:19"))
+-- Every letter does something: none is typed in the document with Super held.
+local silent = {}
+for c = string.byte("A"), string.byte("Z") do
+  for _, m in ipairs({ "SUPER + ", "SUPER + SHIFT + " }) do
+    if not binds[m .. string.char(c)] and not (m == "SUPER + SHIFT + " and (c == string.byte("Q") or c == string.byte("W"))) then silent[#silent + 1] = m .. string.char(c) end
+  end
+end
+print("unbound letters: " .. table.concat(silent, ", "))
 -- Command+arrows (the text habit); Grassfield Files keeps Enclosing Folder / Open on Command+Up / Down.
 sent("SUPER + UP", "org.grassfield.Files", both("CTRL", "Up"))
 sent("SUPER + DOWN", "org.grassfield.Files", both("CTRL", "Down"))
@@ -112,6 +159,8 @@ sent("SUPER + SHIFT + UP", "firefox", both("CTRL SHIFT", "Home"))
 sent("SUPER + SHIFT + DOWN", "org.grassfield.Files", both("CTRL SHIFT", "End"))
 -- Command+Backspace: Shift+Home, then BackSpace from the timer (the stub runs timers in order, including ones they add).
 sent("SUPER + BACKSPACE", "firefox", both("SHIFT", "Home") .. " " .. both("", "BackSpace"))
+-- In Files it is Move to Trash.
+sent("SUPER + BACKSPACE", "org.grassfield.Files", both("CTRL", "BackSpace"))
 print("repeat " .. tostring(binds["ALT + LEFT"].opts.repeating) .. " " .. tostring(binds["ALT + BACKSPACE"].opts.repeating) .. " undo " .. tostring(binds["SUPER + Z"].opts.repeating) .. " " .. tostring(binds["SUPER + SHIFT + Z"].opts.repeating))
 -- Keyboard access to the bar (gate A1, rc7 audit R7-A11Y-02): what Ctrl+F2 and Ctrl+F8 run, and their descriptions.
 local function cmd_of(keys)
@@ -144,10 +193,38 @@ LUA
 
 out=$(env -i PATH="$PATH" lua "$tmp/run.lua" "$root")
 echo "$out" | sed 's/^/    /'
-desc="Spaces and Overview binds are still dispatchers (CTRL+LEFT/RIGHT, CTRL+1..9 focus Spaces, CTRL+UP sends the Overview request in-process, CIO-01): those keys are kept"
-check grep -q "^spaces dsp.focus dsp.focus dsp.focus dsp.focus dsp.event$" <<<"$out"
+desc="ADR-0078: Ctrl+arrows and Ctrl+1..9 are free for the applications, the Desktops are on Super+Alt+arrows and Super+Ctrl+1..9 (Shift: with the window), Ctrl+Up sends the Overview request in-process"
+check grep -qF "spaces free free free free dsp.event dsp.focus(r-1) dsp.focus(r+1) dsp.window.move(r+1,follow) dsp.focus(3) dsp.window.move(3,follow)" <<<"$out"
+desc="ADR-0078: Settings' switch gives Ctrl+arrows and Ctrl+1..9 back to the Desktops, and the new keys stay"
+mkdir -p "$tmp/config"
+printf 'return {\n  desktop_keys = "control",\n}\n' >"$tmp/config/keyboard.lua"
+cat >"$tmp/desktop-keys.lua" <<'LUA'
+local repo = arg[1]
+local binds, configured = {}, {}
+local function proxy(path)
+  return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
+                            __call = function(_, ...) return { dsp = path, args = { ... } } end })
+end
+hl = setmetatable({
+  bind = function(keys, d) binds[keys] = d end,
+  config = function(c) for k in pairs(c.input or {}) do configured[k] = true end end,
+  get_layers = function() return {} end,
+  get_config = function() return nil end,
+}, { __index = function() return function() end end })
+hl.dsp = proxy("dsp")
+package.loaded["grassfield.input"] = dofile(repo .. "/config/hypr/grassfield/input.lua")
+dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+local function of(k) return binds[k] and binds[k].args[1].workspace or "free" end
+print(of("CTRL + LEFT") .. " " .. of("CTRL + RIGHT") .. " " .. of("CTRL + code:18") .. " " .. of("SUPER + ALT + LEFT") .. " option " .. tostring(configured.desktop_keys))
+LUA
+check test "$(env -i PATH="$PATH" GRASSFIELD_CONFIG_HOME="$tmp/config" lua "$tmp/desktop-keys.lua" "$root")" = "r-1 r+1 9 r-1 option nil"
+check test "$(env -i PATH="$PATH" GRASSFIELD_CONFIG_HOME="$tmp/none" lua "$tmp/desktop-keys.lua" "$root")" = "free free free r-1 option nil"
+desc="Alt+Tab goes back to the window used just before, further while Alt is held, and leaves Hyprland's cycle to a single window"
+check bash -c 'grep -qx "cycle one address:0xb" <<<"$1" && grep -qx "cycle held address:0xb address:0xc address:0xa address:0xc" <<<"$1" && grep -qx "cycle single hyprland" <<<"$1"' _ "$out"
+desc="no letter is left to be typed in a document with Super held"
+check grep -qx "unbound letters: " <<<"$out"
 desc="every forwarded key sends exactly the expected chord (no BAD line)"
-check bash -c '! grep -q "^BAD" <<<"$1" && [[ $(grep -c "^ok " <<<"$1") == 64 ]]' _ "$out"
+check bash -c '! grep -q "^BAD" <<<"$1" && [[ $(grep -c "^ok " <<<"$1") == 97 ]]' _ "$out"
 desc="the editing keys (Super+C/V/X/A/Z, Super+Shift+Z) are bound once, only in forwarding.lua, with a literal bind() line each (Settings > Keyboard lists them) and clash with no other Grassfield bind"
 check bash -c 'for k in "SUPER + C" "SUPER + V" "SUPER + X" "SUPER + A" "SUPER + Z" "SUPER + SHIFT + Z"; do [ "$(grep -c "^bind(\"$k\"" "$1/config/hypr/grassfield/forwarding.lua")" = 1 ] && ! grep -q "^bind(\"$k\"" "$1/config/hypr/grassfield/bindings.lua" || exit 1; done; grep -q "^bind(\"SUPER + CTRL + V\", \"Clipboard history\"" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"
 desc="word navigation repeats while the keys are held"
@@ -160,7 +237,7 @@ desc="Files and Preview menus show the chord the user presses (Super+1..4, Super
 check bash -c 'f="$1/apps/files/qml/GlobalMenu.qml"; p="$1/apps/preview/qml/GlobalMenu.qml"; for k in 1 2 3 4 Up; do grep -q "shortcut: \"Super+$k\"" "$f" || exit 1; done; grep -q "shortcut: \"Super+9\"" "$p" && grep -q "shortcut: \"Ctrl+O\"" "$f" && ! grep -q "shortcut: \"Ctrl+\(1\|2\|3\|4\|Up\|Down\|9\)\"" "$f" "$p"' _ "$root"
 
 desc="Settings > Keyboard lists forwarding.lua (page reads it, parser accepts word_key lines)"
-check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "word_key" "$1/apps/settings/qml/Bindings.js"' _ "$root"
+check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "word_key" "$1/ui/Grassfield/Ui/Bindings.js"' _ "$root"
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")
@@ -168,7 +245,7 @@ desc="R7-A11Y-02: Ctrl+F8 (Move focus to status menus) is bound, and runs exactl
 want=$(sed -e 's/^Focus the menu bar | /Focus the status menus | /' -e "s/ menubar open system\$/ menubar open status/" <<<"$f2")
 check bash -c '[[ $1 == *"| gfkey/1 menubar open system" && $2 == *"| gfkey/1 menubar open status" && $2 == "$3" ]]' _ "$f2" "$f8" "$want"
 desc="R7-A11Y-02: Settings > Keyboard lists Ctrl+F8 (a literal bind() line, its description listed for translation, with a French text)"
-check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/apps/settings/qml/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
+check bash -c 'grep -qx "bind(\"CTRL + F8\", \"Focus the status menus\", shell(\"menubar\", \"open status '"''"'\"))" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "QT_TRANSLATE_NOOP(\"Bindings\", \"Focus the status menus\")" "$1/ui/Grassfield/Ui/Bindings.js" && grep -A1 -F "<source>Focus the status menus</source>" "$1/translations/grassfield_fr.ts" | grep -qF "<translation>Activer les menus d’état</translation>"' _ "$root"
 
 desc="GF-106 / GF-064: Show Desktop on Super+F3 and the zoom keys (Super+Alt+8, =, -) reach the shell, and none of them clashes with another bind"
 check bash -c 'f="$1/config/hypr/grassfield/bindings.lua"; for k in "SUPER + F3" "SUPER + ALT + code:17" "SUPER + ALT + code:21" "SUPER + ALT + code:20"; do [ "$(grep -c "^bind(\"$k\"" "$f")" = 1 ] || exit 1; done; grep -q "shell(\"windows\", \"showDesktop\")" "$f" && grep -q "shell(\"zoom\", \"toggle\")" "$f"' _ "$root"

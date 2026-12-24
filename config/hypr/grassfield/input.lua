@@ -25,6 +25,7 @@
 --   repeat_delay         integer 100..3000  milliseconds before a held key repeats
 --   kb_layout            "us" or "us,fr"    1 to 4 xkb layouts
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
+--   desktop_keys         "control"          Ctrl+Left/Right and Ctrl+1..9 change Desktop too (bindings.lua; else they are the apps')
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
 -- no xkb group option is set (an xkb group option would switch only the keyboard being typed on).
@@ -186,6 +187,13 @@ function M.keyboard(path)
     out.kb_layout, out.kb_variant, layouts = M.latin_first(out.kb_layout, out.kb_variant)
   end
   return out
+end
+
+-- Whether Ctrl+Left/Right and Ctrl+1..9 change Desktop (Settings > Keyboard; ADR-0078): bindings.lua asks. Not an input option of
+-- Hyprland, so it is not among keyboard()'s values.
+function M.control_changes_desktop(path)
+  local saved = read_table(path or M.keyboard_path())
+  return saved ~= nil and saved.desktop_keys == "control"
 end
 
 -- The user's saved values over the defaults; invalid or unknown entries are ignored (the default stays).

@@ -1020,6 +1020,7 @@
  {"path": "tests/ci/drop_rings.py", "layer": "logic"},
  {"path": "tests/ci/retarget.py", "layer": "logic"},
  {"path": "tests/unit/tst_mistphase.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_shortcutlist.qml", "layer": "headless"},
  {"path": "tests/shell/menubar_capsule.sh", "layer": "headless"},
  {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"}
 ]

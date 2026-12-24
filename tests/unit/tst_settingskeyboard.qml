@@ -32,6 +32,10 @@ TestCase {
         compare(Keyboard.parse('  kb_layout = "us,fr",\n  kb_variant = "intl;x,bepo",\n').sources, [{layout: "us", variant: ""}, {layout: "fr", variant: ""}]);
         // A variant list of the wrong length: no variants.
         compare(Keyboard.parse('  kb_layout = "us,fr",\n  kb_variant = "intl",\n').sources, [{layout: "us", variant: ""}, {layout: "fr", variant: ""}]);
+        // Ctrl for the Desktops (ADR-0078): written only when it was chosen; another value reads as the default.
+        compare(Keyboard.parse(Keyboard.serialize({desktopKeys: "control"})), {desktopKeys: "control"});
+        compare(Keyboard.serialize({desktopKeys: undefined}).indexOf("="), -1);
+        compare(Keyboard.parse('  desktop_keys = "alt",\n'), {});
         // The writer never writes what the reader would refuse.
         compare(Keyboard.serialize({rate: 500, delay: 7, sources: [{layout: "US", variant: ""}]}).indexOf("="), -1);
     }

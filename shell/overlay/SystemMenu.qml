@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 import qs.services
 
-// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
+// Grassfield menu (the Grassfield mark): About Grassfield, Settings, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
 // Lock Screen, Log Out; the lexicon's words (cahier R-4.8.5, docs/design-system.md section 13).
 // About Grassfield and Settings… launch grassfield-settings (`--about` for the first; GRASSFIELD_SETTINGS_CMD overrides the
 // command in dev). Lock Screen engages the session lock.
@@ -17,6 +17,7 @@ PopupMenu {
         {separator: true},
         // Software Update's releases after the label (ADR-0033 U19).
         {id: "settings", text: qsTr("Settings…"), detail: SoftwareUpdate.menuDetail},
+        {id: "shortcuts", text: qsTr("Keyboard Shortcuts"), shortcut: qsTr("Super+/")},
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
         ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recents"), submenu: RecentItems.menu()}, {separator: true}] : []),
@@ -26,7 +27,7 @@ PopupMenu {
         {id: "restart", text: qsTr("Restart…")},
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
-        {id: "lock", text: qsTr("Lock Screen")},
+        {id: "lock", text: qsTr("Lock Screen"), shortcut: qsTr("Super+Ctrl+Q")},
         {id: "logout", text: qsTr("Log Out %1…").arg(SystemInfo.user)}
     ]
 
@@ -55,6 +56,9 @@ PopupMenu {
         case "settings":
             SettingsApp.open();
             Popups.close();
+            break;
+        case "shortcuts":
+            Popups.withPointer(byPointer, () => Popups.openCentered("shortcuts", {}));
             break;
         case "forcequit":
             // Its list's ring shows on open after Return only, not after a click (Popups.openedByPointer).
