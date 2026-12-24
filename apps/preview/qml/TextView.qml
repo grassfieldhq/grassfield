@@ -240,6 +240,11 @@ Item {
             selectionColor: Appearance.highlight
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.previewCodeFontSize * root.factor
+
+            Keys.forwardTo: [plainMenu]
+            TextMenu {
+                id: plainMenu
+            }
         }
 
         // The rendered Markdown: rich text made by the backend from Qt's own Markdown reader (its raw HTML off), pictures
@@ -284,6 +289,11 @@ Item {
 
             HoverHandler {
                 cursorShape: rich.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+            }
+
+            Keys.forwardTo: [richMenu]
+            TextMenu {
+                id: richMenu
             }
         }
     }
@@ -330,6 +340,16 @@ Item {
             selectionColor: Appearance.highlight
             font.family: Tokens.typographyMonoFamily
             font.pixelSize: Tokens.previewCodeFontSize * root.factor
+
+            // The whole text's Copy and Select All, not this piece's.
+            Keys.forwardTo: [pieceMenu]
+            TextMenu {
+                id: pieceMenu
+                commands: ({
+                        copy: () => root.copy(),
+                        selectAll: () => root.selectAll()
+                    })
+            }
 
             function follow(): void {
                 if (root.allSelected)

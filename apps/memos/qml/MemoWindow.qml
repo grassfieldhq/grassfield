@@ -450,6 +450,16 @@ Window {
                     memo.first = false
                 onCursorRectangleChanged: flick.ensureVisible(cursorRectangle)
 
+                // The right click's and the Menu key's menu, as every text of Grassfield (audit of 2026-12-24, U4); its Paste is plain
+                // text too.
+                Keys.forwardTo: [textMenu]
+                TextMenu {
+                    id: textMenu
+                    commands: ({
+                            paste: () => memo.paste()
+                        })
+                }
+
                 // Paste (Ctrl+V, Shift+Insert) is plain text, before the TextEdit's own rich paste.
                 Keys.onPressed: event => {
                     if (event.matches(StandardKey.Paste)) {

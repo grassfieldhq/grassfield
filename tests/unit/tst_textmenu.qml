@@ -135,6 +135,20 @@ TestCase {
         compare(labels(f), ["copy", "selectAll"]);
     }
 
+    // A host's own command stands for the text's (Memos' plain paste, the Viewer's copy of a text in pieces).
+    function test_aHostsCommandIsRunInstead() {
+        const f = createTemporaryObject(component, testCase).field;
+        const menu = createTemporaryQmlObject("import Grassfield.Ui; TextMenu {}", f);
+        let ran = 0;
+        menu.commands = {paste: () => ran++};
+        const before = f.text;
+        menu.run("paste");
+        compare(ran, 1);
+        compare(f.text, before);
+        menu.run("selectAll");
+        compare(f.selectedText, before, "the others are the text's");
+    }
+
     function test_staysInsideTheWindow() {
         const f = createTemporaryObject(component, testCase).field;
         f.y = testCase.height - 40;

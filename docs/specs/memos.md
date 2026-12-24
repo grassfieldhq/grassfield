@@ -46,6 +46,7 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 | Ctrl+Q | Quit (keeps every memo) |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, Redo |
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, Copy, Paste (plain text), Select All |
+| Right click, Menu key, Shift+F10 | The text's menu (`TextMenu`): Undo, Redo, Cut, Copy, Paste (plain text), Delete, Select All |
 | Ctrl+B, Ctrl+I, Ctrl+U | Bold, Italic, Underline |
 | Ctrl++ (Ctrl+=), Ctrl+- | Bigger, Smaller |
 | Ctrl+Shift+7 | Bulleted List |

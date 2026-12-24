@@ -47,8 +47,16 @@ Item {
         ];
     }
 
+    // What a row does where the text's own command is not enough: {id: function}. Memos pastes plain text; the Viewer copies and
+    // selects a text drawn in pieces.
+    property var commands: ({})
+
     function run(id: string): void {
         const f = root.field;
+        if (typeof root.commands[id] === "function") {
+            root.commands[id]();
+            return;
+        }
         switch (id) {
         case "undo":
             f.undo();
