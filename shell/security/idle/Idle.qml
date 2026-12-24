@@ -23,8 +23,9 @@ import "../../lib/RunMode.js" as RunMode
 // died meanwhile cannot leave the screen dark). While unlocked, lock.displayOffBattery / lock.displayOffPower minutes without
 // input (the power source in use; 0 = never) also switch them off, without locking (macOS 27 Lock Screen: Turn display off when
 // inactive); a lock that follows keeps them off until input. Also hosts the lock-before-sleep inhibitor, and the automatic
-// sleep (macOS 27 Energy, Battery > Options…): IdleModel.AUTO_SLEEP_SECONDS after this module turned the displays off for
-// lack of input, the computer sleeps, unless energy.preventSleep is on (default; battery and power adapter alike); only in
+// sleep (Settings > Energy, Battery > Options…): once this module turned the displays off for lack of input, the computer sleeps:
+// on battery after energy.batterySleepMinutes without input (15 by default), on the power adapter only when
+// energy.preventSleep is off (on by default), a minute later (owner decision Q-E of 2026-12-24); only in
 // the LOCKED state with the lock secure (an unlocked session is locked first: the one lock it can add), never in the nested
 // dev session.
 //
@@ -531,16 +532,17 @@ Scope {
         onEnabledChanged: root.updateDisplays()
     }
 
-    // ---- Automatic sleep (macOS 27 Energy and Battery > Options…: Prevent automatic sleeping when the display is off). The idle
+    // ---- Automatic sleep (Settings > Energy, and Battery > Options…). The idle
     // lock, the display-off lock and the lock screen's power-off above never read any of this. The one lock it can cause is
     // the lock before an automatic sleep on a session not locked yet (autoSleepAction "lock"), which only ever adds a lock. On
-    // battery and on the power adapter alike, the computer sleeps only when energy.preventSleep is false (default true:
-    // Grassfield never put a computer to sleep by itself before, and a value that cannot be read keeps it awake;
-    // IdleModel.sleepPrevented, integrator decision 2026-11-04). ----
-    readonly property bool sleepPrevented: IdleModel.sleepPrevented(Settings.energyPreventSleep)
+    // battery the computer sleeps after energy.batterySleepMinutes, on the power adapter only when energy.preventSleep is false;
+    // a value that cannot be read keeps it awake (IdleModel.sleepPrevented, owner decision Q-E of 2026-12-24). ----
+    readonly property bool sleepPrevented: IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery)
     readonly property bool autoSleepArmed: IdleModel.autoSleepArmed(root.displayOff, root.sleepPrevented, root.busInhibited)
     // Seconds the displays stay off without input before the sleep; a dev test shortens it (`idle devAutoSleep <seconds>`).
-    property int autoSleepSeconds: IdleModel.AUTO_SLEEP_SECONDS
+    property int autoSleepSeconds: IdleModel.autoSleepDelay(Settings.energyBatterySleepMinutes, root.inactiveOffSeconds, UPower.onBattery, root.autoSleepLockedFirst)
+    // The automatic sleep locked this session itself: the delay on battery passed already.
+    property bool autoSleepLockedFirst: false
     // autoSleepSeconds passed since the displays went off (a monotonic Timer: the idle monitor below may count from the last
     // input, which came well before the displays went off).
     property bool autoSleepWaited: false
@@ -559,7 +561,7 @@ Scope {
         if (!sleepMonitor.enabled || !IdleModel.autoSleepDue(root.autoSleepArmed, sleepMonitor.isIdle, root.autoSleepWaited, root.autoSleepAsked))
             return;
         // Read afresh at the moment of the decision (a binding that missed a change must not put the computer to sleep).
-        if (IdleModel.sleepPrevented(Settings.energyPreventSleep) || root.busInhibited)
+        if (IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery) || root.busInhibited)
             return;
         const action = IdleModel.autoSleepAction(Lock.currentState(), Lock.currentlySecure());
         if (action === "wait")
@@ -570,7 +572,8 @@ Scope {
             // due time, with the lock LOCKED and secure, suspends.
             console.info("grassfield-idle: displays off for " + root.autoSleepSeconds + " s without input; locking before the automatic sleep");
             const result = Lock.lock("sleep");
-            if (result !== "ok" && result !== "already-locked")
+            root.autoSleepLockedFirst = result === "ok" || result === "already-locked";
+            if (!root.autoSleepLockedFirst)
                 console.warn("grassfield-idle: lock before the automatic sleep not engaged:", result, "; staying awake");
             return;
         }
@@ -596,6 +599,7 @@ Scope {
     function autoSleepLockChanged(): void {
         const next = IdleModel.autoSleepOnLockChange(Lock.currentState(), Lock.currentlySecure());
         if (next === "end") {
+            root.autoSleepLockedFirst = false;
             root.autoSleepWaited = false;
             root.autoSleepAsked = false;
         } else if (next === "recheck") {

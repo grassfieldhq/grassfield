@@ -1258,14 +1258,15 @@ screen): NOT VERIFIED.
   (no compositor in the cloud container; L2†).
 - Automatic sleep (2026-11-04, Settings > Energy without a battery, Battery > Options… with one; macOS 27): before this,
   nothing in Grassfield or Omarchy suspended a computer on idle (logind `IdleAction=ignore`, Omarchy's idle service never
-  suspends), so a computer never slept by itself. Now `IdleModel.AUTO_SLEEP_SECONDS` (60 s) after this module turned the
+  suspends), so a computer never slept by itself. Now, a time (below) after this module turned the
   displays off for lack of input (either monitor above) the computer sleeps, through `systemctl --no-ask-password suspend` (logind, never an authorization prompt behind the lock; an
   application's sleep block inhibitor refuses it, and the lock before sleep runs as for any sleep):
-  - only when `energy.preventSleep` is false, on battery and on the power adapter alike ("Prevent automatic sleeping when
-    the display is off"; integrator decision 2026-11-04: macOS always sleeps on battery, but Grassfield and Omarchy never
-    suspended a computer by itself and the owner runs long builds and agents on battery). Default true, and anything but an
-    exact false reads as true (`IdleModel.sleepPrevented`): a value that cannot be read gives back the old behaviour (no
-    sleep by itself), never a sleep;
+  - by the power source (owner decision Q-E of 2026-12-24, which replaces the integrator's of 2026-11-04 that one switch rules
+    both; `IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes` without input (15 by default, 1 to 240, 0 =
+    never), counted from the last input (`autoSleepDelay` takes off what the displays waited before they went off; a session this
+    module had to lock first waited already: a minute); on the power adapter, or without a battery, only when
+    `energy.preventSleep` is false (default true), a minute after the displays went off. A value that cannot be read, or a power
+    source that is not known, keeps the computer awake;
   - only while the displays are off by this module, no input and no Wayland idle inhibitor for the delay (a third
     `IdleMonitor`, `respectInhibitors: true`, enabled only then, with a monotonic `Timer` for the delay itself), and no
     ScreenSaver cookie held (`IdleModel.autoSleepArmed`);
@@ -1282,7 +1283,7 @@ screen): NOT VERIFIED.
     without input) is asked again every `IdleModel.AUTO_SLEEP_RETRY_MS` (5 minutes, monotonic, so the time asleep does not
     count) while the displays stay off (review of 95dab794: a laptop otherwise stayed awake all night once the download
     ended); never a tight loop, and input (the displays come on) stops it (`test_autoSleepRetry`);
-  - the idle lock, the display-off lock and the displays' power-off never read `energy.preventSleep` (`timings`,
+  - the idle lock, the display-off lock and the displays' power-off never read either key (`timings`,
     `idleArmed`, `inactiveOffArmed`, `requireAfterDisplayOffMs`, `displaysOff` do not take it; `test_lockIndependentOfSleep`).
     The one lock the setting can lead to is the lock before an automatic sleep on a session that is not locked yet, which
     only ever adds a lock: never removes, delays or skips one (`test_autoSleepOnlyAddsLocks`: the automatic sleep's code

@@ -509,6 +509,8 @@ Scope {
     // On the power adapter (or without a battery) the computer does not sleep by itself once the displays are off
     // (Settings > Energy). Sleep only: never read by a lock decision (shell/security/idle).
     readonly property bool energyPreventSleep: read("energy.preventSleep")
+    // On battery: minutes without input before the computer sleeps; 0 = never. Sleep only, as above.
+    readonly property int energyBatterySleepMinutes: read("energy.batterySleepMinutes")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).
     readonly property bool searchShowApps: read("search.showApps")
