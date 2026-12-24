@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../ui/Grassfield/Ui/Artwork.js" as Artwork
+import "../../shell/dock/Indicators.js" as Indicators
 
 // The Grassfield artworks (ADR-0040 step 2, ID-1): every palette from the `artwork.*` tokens, the default unchanged (the dark
 // Evening is the picture the lock and the screen saver keep until step 4a), the seeded geometry the same at every start, and
@@ -88,6 +89,63 @@ TestCase {
         compare(Artwork.starCount(320, 200), 7);
         compare(Artwork.starCount(7680, 4320), 400);
         compare(JSON.stringify(Artwork.stars(7, 5)), JSON.stringify(Artwork.stars(7, 5)));
+    }
+
+    // Audit of 2026-12-24, D4: no hill has a crease. The slope and its change stay continuous across every knot, the picture's middle included.
+    function test_theHillsAreSmooth() {
+        for (const hill of Artwork.HILLS) {
+            const line = Artwork.hillLine(hill);
+            const e = 1e-3;
+            const slope = x => (Artwork.hillAt(line, x + e / 2) - Artwork.hillAt(line, x - e / 2)) / e;
+            for (let x = 0.02; x < 0.98; x += 0.005) {
+                verify(Math.abs(slope(x + e) - slope(x - e)) < 0.02, "a crease at " + x + ": " + slope(x - e) + " " + slope(x + e));
+                const y = Artwork.hillAt(line, x);
+                verify(y > 0.4 && y < 1, "inside the picture: " + y);
+            }
+            // The line passes through its knots.
+            for (let i = 0; i < Artwork.HILL_X.length; i++)
+                fuzzyCompare(Artwork.hillAt(line, Artwork.HILL_X[i]), line.ys[i], 1e-9);
+        }
+        verify(/^M0 .*Z$/.test(Artwork.hillPath(0, 320, 200)));
+        compare(Artwork.hillPath(0, 0, 200), "");
+        compare(Artwork.hillPath(9, 320, 200), "");
+    }
+
+    // D1: the grid known from the geometry holds every pixel the artwork draws, and the Dock's line has one ink of 3:1 on it, at every
+    // phase and in both sets.
+    function test_theGridFromTheGeometryHoldsThePixels() {
+        for (const [phase, set] of [["day", "light"], ["evening", "dark"], ["dawn", "light"]]) {
+            const item = createTemporaryObject(artComponent, testCase, {artwork: "grassfield", variant: phase + "." + set, width: 320, height: 180});
+            const grid = item.luminanceGrid(Tokens.mistGridColumns, Tokens.mistGridRows, 1366, 768);
+            const shot = grabImage(item);
+            let out = 0;
+            for (let y = 1; y < 180; y += 3) {
+                for (let x = 1; x < 320; x += 3) {
+                    const c = shot.pixel(x, y);
+                    const l = GlassTint.luminance([c.r, c.g, c.b]);
+                    const i = Math.floor(y * grid.rows / 180) * grid.cols + Math.floor(x * grid.cols / 320);
+                    if (l < grid.min[i] - 0.02 || l > grid.max[i] + 0.02)
+                        out++;
+                }
+            }
+            verify(out === 0, phase + "." + set + ": " + out + " pixels outside their cell's range");
+        }
+        compare(createTemporaryObject(artComponent, testCase, {artwork: "meadow", variant: "light"}).luminanceGrid(16, 10, 1366, 768), null);
+    }
+
+    function test_theDockLineHasItsInkEverywhere() {
+        const light = String(Tokens.colorBrand.surface), deep = String(Tokens.colorBrand.forest);
+        const lum = c => GlassTint.luminance(GlassTint.channels(c));
+        for (const phase of ["dawn", "day", "evening", "night"]) {
+            for (const set of ["light", "dark"]) {
+                const p = Artwork.palette(Tokens, "grassfield", phase + "." + set);
+                const grid = Artwork.hillGrid(p, Tokens.mistGridColumns, Tokens.mistGridRows, 1366, 768, lum);
+                const r = GlassTint.gridRange(grid, Qt.rect(330, 750, 700, 18), Tokens.mistBackdropPad);
+                const ink = Indicators.inkOver(r.lumMin, r.lumMax, set === "dark", light, deep);
+                const worst = Indicators.worstRatio(lum(ink), r.lumMin, r.lumMax);
+                verify(worst >= 3, phase + "." + set + ": " + ink + " " + worst);
+            }
+        }
     }
 
     // ADR-0040 step 9 (IQ-W3 A): the moving variant's clouds and light.

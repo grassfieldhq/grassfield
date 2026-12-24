@@ -19,6 +19,10 @@ Item {
     readonly property alias art: inner.art
     readonly property alias artPalette: inner.artPalette
 
+    function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
+        return inner.luminanceGrid(cols, rows, outW, outH);
+    }
+
     GrassfieldArtwork {
         id: inner
         anchors.fill: parent

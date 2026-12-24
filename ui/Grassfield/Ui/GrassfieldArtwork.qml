@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "Artwork.js" as ArtworkLogic
+import "GlassTint.js" as GlassTint
 
 // The Grassfield artworks (ADR-0040 step 2, ID-1), drawn procedurally from the `artwork.*` tokens: Grassfield (sky, sun,
 // layered hills) in four phases of the day and two sets, Meadow (grass blades close up), Field Rows (a field seen from
@@ -23,6 +24,12 @@ Item {
     // menu bar tone and every colour for the glass backdrop's range.
     readonly property var artPalette: ArtworkLogic.palette(Tokens, root.artwork, root.variant)
     readonly property var art: ArtworkLogic.flat(root.artPalette)
+
+    // The luminance grid (GlassTint.gridOf's form) of the Grassfield artwork on an output of outW x outH, from its geometry; null
+    // for the other artworks.
+    function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
+        return ArtworkLogic.hillGrid(root.artPalette, cols, rows, outW, outH, c => GlassTint.luminance(GlassTint.channels(c)));
+    }
 
     // ---- the moving variant (ADR-0040 IQ-W3 A, step 9; the Grassfield artwork only) ----
     // `moving`: clouds drift across the sky and the sun's light changes slowly, drawn at `motionMs`. It advances only while
@@ -175,71 +182,24 @@ Item {
         }
     }
 
-    // Grassfield: layered hills, far to near; each is a smooth closed curve.
+    // Grassfield: layered hills, far to near; each is a smooth closed curve (Artwork.hillPath).
     Repeater {
-        model: root.artPalette.artwork === "grassfield" ? [
-                {
-                    "color": root.artPalette.hills[0],
-                    "base": 0.62,
-                    "amp": 0.10,
-                    "phase": 0.0
-                },
-                {
-                    "color": root.artPalette.hills[1],
-                    "base": 0.72,
-                    "amp": 0.09,
-                    "phase": 1.3
-                },
-                {
-                    "color": root.artPalette.hills[2],
-                    "base": 0.82,
-                    "amp": 0.08,
-                    "phase": 2.6
-                },
-                {
-                    "color": root.artPalette.hills[3],
-                    "base": 0.92,
-                    "amp": 0.06,
-                    "phase": 4.0
-                }
-            ] : []
+        model: root.artPalette.artwork === "grassfield" ? root.artPalette.hills : []
 
         Shape {
             id: hill
 
-            required property var modelData
+            required property color modelData
+            required property int index
 
             anchors.fill: parent
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
-                fillColor: hill.modelData.color
+                fillColor: hill.modelData
                 strokeColor: "transparent"
-                startX: 0
-                startY: hill.height
-                PathLine {
-                    x: 0
-                    y: hill.height * (hill.modelData.base - hill.modelData.amp * Math.sin(hill.modelData.phase))
-                }
-                PathCubic {
-                    x: hill.width * 0.5
-                    y: hill.height * (hill.modelData.base - hill.modelData.amp * Math.sin(hill.modelData.phase + 2.0))
-                    control1X: hill.width * 0.18
-                    control1Y: hill.height * (hill.modelData.base - hill.modelData.amp * 2.0)
-                    control2X: hill.width * 0.34
-                    control2Y: hill.height * (hill.modelData.base + hill.modelData.amp)
-                }
-                PathCubic {
-                    x: hill.width
-                    y: hill.height * (hill.modelData.base - hill.modelData.amp * Math.sin(hill.modelData.phase + 4.0))
-                    control1X: hill.width * 0.68
-                    control1Y: hill.height * (hill.modelData.base - hill.modelData.amp * 1.8)
-                    control2X: hill.width * 0.84
-                    control2Y: hill.height * (hill.modelData.base + hill.modelData.amp * 0.8)
-                }
-                PathLine {
-                    x: hill.width
-                    y: hill.height
+                PathSvg {
+                    path: ArtworkLogic.hillPath(hill.index, hill.width, hill.height)
                 }
             }
         }

@@ -313,10 +313,29 @@ Scope {
                 if (!win.modelData)
                     return;
                 // (Not before the first frame: the window is not mapped yet, nothing can be grabbed; markReady measures again.)
-                if (!desc || desc.kind === "color" || (desc.video !== undefined && desc.video !== "") || VisualFixtures.wallpaperFile !== "" || !win.shown || win.width <= 0 || !win.firstReady) {
+                gridRetry.stop();
+                if (!desc || desc.kind === "color" || (desc.video !== undefined && desc.video !== "") || VisualFixtures.wallpaperFile !== "" || !win.shown || win.width <= 0) {
                     Backdrop.reportGrid(win.modelData.name, null);
                     return;
                 }
+                // The Grassfield artwork is known from its geometry, before any pixel is read: the horizon line has the right ink at
+                // every start (audit of 2026-12-24, D1: the reading below came or not, and the line was then dark on dark hills).
+                Backdrop.reportGrid(win.modelData.name, desc.kind === "art"
+                    ? win.shown.luminanceGrid(Tokens.mistGridColumns, Tokens.mistGridRows, win.width, win.height) : null);
+                if (!win.firstReady)
+                    return;
+                win.gridTries = 0;
+                win.grabGrid();
+            }
+
+            // The reading of the pixels can be lost (the slot not rendered yet, the canvas not painted): it is asked again a few
+            // times until a grid came.
+            property int gridTries: 0
+            function grabGrid(): void {
+                if (!win.modelData || !win.shown)
+                    return;
+                win.gridTries++;
+                gridRetry.restart();
                 win.shown.grabToImage(result => {
                     win.gridGrab = result;
                     if (gridProbe.isImageLoaded(result.url))
@@ -324,6 +343,17 @@ Scope {
                     else
                         gridProbe.loadImage(result.url);
                 }, Qt.size(gridProbe.width, gridProbe.height));
+            }
+
+            Timer {
+                id: gridRetry
+                interval: 1000
+                onTriggered: {
+                    if (win.gridTries < 5)
+                        win.grabGrid();
+                    else
+                        console.warn("grassfield: the wallpaper of", win.outputKey, "could not be measured");
+                }
             }
 
             Canvas {
@@ -346,6 +376,7 @@ Scope {
                     const grid = GlassTint.gridOf(ctx.getImageData(0, 0, width, height).data, width, height, Tokens.mistGridColumns, Tokens.mistGridRows, win.width, win.height);
                     unloadImage(grab.url);
                     win.gridGrab = null;
+                    gridRetry.stop();
                     // Not inside the paint: the glass bindings must change outside the render sync.
                     Qt.callLater(() => {
                         if (win.modelData)

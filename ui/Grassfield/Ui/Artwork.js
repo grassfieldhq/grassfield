@@ -179,6 +179,118 @@ function stars(seed, count) {
     return out;
 }
 
+// ---- The hills of the Grassfield artwork, far to near ----
+// Each hill line passes through six heights at the fractions HILL_X of the width: `base` less `amp` times the knot, in fractions of
+// the picture's height. A natural cubic spline joins them, so the line has no corner and no jump of curvature anywhere (audit of
+// 2026-12-24, D4: two cubics met at the middle of the picture without a common tangent and every hill was creased there). The
+// knots are the summits and hollows of the first drawing, so the picture keeps its composition.
+const HILL_X = [0, 0.14, 0.36, 0.6, 0.84, 1];
+const HILL_KNOTS = [[0, 0.72, 0.25, 1.08, -0.15, -0.76], [0.96, 1.08, -0.11, 0.51, -0.21, -0.83], [0.52, 0.89, -0.42, 0.07, 0.1, 0.31], [-0.76, 0.4, -0.2, 0.46, 0.33, 0.99]];
+const HILLS = [{base: 0.62, amp: 0.10, knots: 0}, {base: 0.72, amp: 0.09, knots: 1}, {base: 0.82, amp: 0.08, knots: 2}, {base: 0.92, amp: 0.06, knots: 3}];
+
+// The slope at each knot of the natural cubic spline through (HILL_X, ys).
+function hillSlopes(ys) {
+    const n = HILL_X.length;
+    const h = [], m = new Array(n).fill(0), diag = new Array(n).fill(1), upper = new Array(n).fill(0), right = new Array(n).fill(0);
+    for (let i = 0; i < n - 1; i++)
+        h.push(HILL_X[i + 1] - HILL_X[i]);
+    // The second derivatives (0 at both ends), by elimination of the tridiagonal system.
+    for (let i = 1; i < n - 1; i++) {
+        const k = h[i - 1] / diag[i - 1];
+        diag[i] = 2 * (h[i - 1] + h[i]) - k * upper[i - 1];
+        upper[i] = h[i];
+        right[i] = 6 * ((ys[i + 1] - ys[i]) / h[i] - (ys[i] - ys[i - 1]) / h[i - 1]) - k * right[i - 1];
+    }
+    for (let i = n - 2; i > 0; i--)
+        m[i] = (right[i] - upper[i] * m[i + 1]) / diag[i];
+    const out = [];
+    for (let i = 0; i < n - 1; i++)
+        out.push((ys[i + 1] - ys[i]) / h[i] - h[i] * (2 * m[i] + m[i + 1]) / 6);
+    out.push((ys[n - 1] - ys[n - 2]) / h[n - 2] + h[n - 2] * (m[n - 2] + 2 * m[n - 1]) / 6);
+    return out;
+}
+
+// A hill's knots in fractions of the picture's height, and the slope at each: {ys, slopes}.
+function hillLine(hill) {
+    const ys = HILL_KNOTS[hill.knots].map(k => hill.base - hill.amp * k);
+    return {ys: ys, slopes: hillSlopes(ys)};
+}
+
+// The hill's line as an SVG path from the left edge to the right one, for a picture of w x h.
+function hillCurve(hill, w, h) {
+    const l = hillLine(hill);
+    let d = "M0 " + num(h * l.ys[0]);
+    for (let i = 0; i < HILL_X.length - 1; i++) {
+        const third = (HILL_X[i + 1] - HILL_X[i]) / 3;
+        d += "C" + num(w * (HILL_X[i] + third)) + " " + num(h * (l.ys[i] + l.slopes[i] * third)) + " " + num(w * (HILL_X[i + 1] - third)) + " "
+            + num(h * (l.ys[i + 1] - l.slopes[i + 1] * third)) + " " + num(w * HILL_X[i + 1]) + " " + num(h * l.ys[i + 1]);
+    }
+    return d;
+}
+
+// Hill `i` of the artwork (0 the far one), closed along the bottom of the picture.
+function hillPath(i, w, h) {
+    return HILLS[i] && w > 0 && h > 0 ? hillCurve(HILLS[i], w, h) + "L" + num(w) + " " + num(h) + "L0 " + num(h) + "Z" : "";
+}
+
+// The height of a hill's line at the fraction x of the width.
+function hillAt(line, x) {
+    let i = 0;
+    while (i < HILL_X.length - 2 && x > HILL_X[i + 1])
+        i++;
+    const span = HILL_X[i + 1] - HILL_X[i];
+    const t = Math.max(0, Math.min(1, (x - HILL_X[i]) / span));
+    const a = line.ys[i], d = line.ys[i + 1], b = a + line.slopes[i] * span / 3, c = d - line.slopes[i + 1] * span / 3;
+    const u = 1 - t;
+    return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+}
+
+// The luminance grid of the Grassfield artwork from its geometry, in the form GlassTint.gridOf gives for the pixels of any
+// wallpaper: what each cell can show (its sky, the glow, the hills whose land crosses it). It is there at once and at every start;
+// the desktop's reading of the drawn pixels only narrows it. null for another artwork. `lum`: "#rrggbb" to its relative luminance.
+function hillGrid(p, cols, rows, outW, outH, lum) {
+    if (!p || p.artwork !== "grassfield" || !(cols > 0) || !(rows > 0) || !(outW > 0) || !(outH > 0))
+        return null;
+    const lines = HILLS.map(hillLine);
+    const lands = p.hills.map(lum);
+    const sky = p.sky.map(lum);
+    const sun = lum(p.sun);
+    const min = [], max = [];
+    const SAMPLES = 8;
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const y0 = r / rows, y1 = (r + 1) / rows, x0 = c / cols, x1 = (c + 1) / cols;
+            const seen = [];
+            // The highest and the lowest point of each line over the cell.
+            const span = lines.map(l => {
+                let lo = 1, hi = 0;
+                for (let k = 0; k <= SAMPLES; k++) {
+                    const y = hillAt(l, x0 + (x1 - x0) * k / SAMPLES);
+                    lo = Math.min(lo, y);
+                    hi = Math.max(hi, y);
+                }
+                return {lo: lo, hi: hi};
+            });
+            if (y0 < span[0].hi) {
+                seen.push(...sky);
+                const g = p.glow;
+                const dx = Math.max(x0 - g.x, 0, g.x - x1) * outW, dy = Math.max(y0 - g.y, 0, g.y - y1) * outH;
+                if (dx * dx + dy * dy < g.r * g.r * outH * outH)
+                    seen.push(sun);
+            }
+            for (let i = 0; i < lines.length; i++) {
+                // Its land starts at its line and is covered from the nearest line in front of it.
+                const cover = lines.slice(i + 1).length > 0 ? Math.min(...span.slice(i + 1).map(s => s.hi)) : 1;
+                if (y1 > span[i].lo && y0 < cover)
+                    seen.push(lands[i]);
+            }
+            min.push(Math.min(...seen));
+            max.push(Math.max(...seen));
+        }
+    }
+    return {width: outW, height: outH, cols: cols, rows: rows, min: min, max: max};
+}
+
 // Ridgeline's two hill lines for a picture of width w and height h: [far, near] SVG paths.
 function ridgelinePaths(w, h) {
     return ["M0 " + num(h * 0.80) + "C" + num(w * 0.3) + " " + num(h * 0.72) + " " + num(w * 0.65) + " " + num(h * 0.86) + " " + num(w) + " " + num(h * 0.76) + "V" + num(h) + "H0Z",
@@ -218,11 +330,11 @@ function starCount(w, h) {
 
 // ---- The empty-state scenes (owner decision Q-55; docs/design-system.md section 12.20) ----
 // A small Highlands scene of this family for an empty view or a first launch: the Grassfield artwork's hills (the curve that
-// GrassfieldArtwork.qml draws: a base, an amplitude and a phase, the same two cubics), three flat layers instead of four, closed
+// GrassfieldArtwork.qml draws, hillCurve), three flat layers instead of four, closed
 // inside the scene's rounded frame so that no layer reaches past its corners, and one quiet subject per kind of empty view.
 // Colours: the brand palette (`color.brand.*`, docs/design-system.md section 2.1) only, so a scene adds no colour to gate D1a.
 const SCENES = ["folder", "search", "feed", "memo"];
-const SCENE_HILLS = [{base: 0.62, amp: 0.10, phase: 0.0}, {base: 0.74, amp: 0.09, phase: 1.3}, {base: 0.86, amp: 0.07, phase: 2.6}];
+const SCENE_HILLS = [{base: 0.62, amp: 0.10, knots: 0}, {base: 0.74, amp: 0.09, knots: 1}, {base: 0.86, amp: 0.07, knots: 2}];
 // The control length of a cubic that draws a quarter circle, as a fraction of its radius.
 const QUARTER = 0.5523;
 
@@ -253,11 +365,7 @@ function sceneHillPath(i, w, h, r) {
     const s = SCENE_HILLS[i];
     if (!s || !(w > 0) || !(h > 0))
         return "";
-    const at = f => num(h * (s.base - s.amp * f));
-    return "M0 " + at(Math.sin(s.phase))
-        + "C" + num(w * 0.18) + " " + at(2.0) + " " + num(w * 0.34) + " " + at(-1.0) + " " + num(w * 0.5) + " " + at(Math.sin(s.phase + 2.0))
-        + "C" + num(w * 0.68) + " " + at(1.8) + " " + num(w * 0.84) + " " + at(-0.8) + " " + num(w) + " " + at(Math.sin(s.phase + 4.0))
-        + frameBottom(w, h, Math.max(0, r));
+    return hillCurve(s, w, h) + frameBottom(w, h, Math.max(0, r));
 }
 
 // The subject of a scene, as SVG paths in drawing order: [{path, part}], `part` naming its palette entry ("sun", "back",

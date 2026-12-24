@@ -39,6 +39,10 @@ Item {
     // The artwork's palette (the window's base colour and the menu bar tone of the artwork come from it).
     readonly property var art: artworkItem.art
     readonly property var artPalette: artworkItem.artPalette
+
+    function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
+        return artworkItem.luminanceGrid(cols, rows, outW, outH);
+    }
     // The picture is decoded and shown (never true for an empty or failed source).
     readonly property bool pictureReady: image.status === Image.Ready && root.url !== ""
 
