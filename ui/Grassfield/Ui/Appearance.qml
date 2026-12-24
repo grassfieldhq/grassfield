@@ -340,7 +340,9 @@ QtObject {
         if (t <= 0)
             return Tokens.mistLevelOpaque;
         const entry = mistClasses[mistClass] ?? mistClasses.panel;
-        const a = mistDensity(mistClass, t, dark);
+        // The light tint over a dark picture keeps its own colour (mist.nightLift): it read as a dull grey there.
+        const lift = !dark && backdrop && backdrop.lumMax < Tokens.mistNightLuma ? Tokens.mistNightLift : 0;
+        const a = mistDensity(mistClass, t, dark) + lift;
         return Math.min(Tokens.mistLevelOpaque, entry.legible ? Math.max(a, mistFloor(backdrop, tint)) : a);
     }
 
