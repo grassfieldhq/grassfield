@@ -36,7 +36,14 @@ Item {
 
     readonly property bool canZoom: true
     readonly property bool canRotate: false
-    readonly property bool canSearch: false
+    // Find (Ctrl+F, the toolbar's search field; audit of 2026-12-24): what the field holds, how many places have it, and which of
+    // them is shown (-1: none). The place shown is the view's selection, so Copy takes it.
+    readonly property bool canSearch: root.chunked || root.edit.length > 0
+    property string searchText: ""
+    readonly property int matches: root.found.length
+    property int matchIndex: -1
+    // The places, in the text's order: {piece, at, length} (`piece` 0 where the text is not in pieces).
+    property var found: []
     readonly property string zoomLabel: Math.round(root.factor * 100) + "%"
     readonly property int pageCount: 1
     property int currentPage: 0
@@ -67,6 +74,82 @@ Item {
         root.allSelected = true;
     }
 
+    // At most this many places are counted: a letter in a 2 MiB text.
+    readonly property int maxFound: 10000
+
+    // Every place of `searchText`, upper and lower case alike, in what is on screen: the text, or a Markdown document as it is
+    // rendered. The place shown stays the nearest one after the one before (typing on narrows it down).
+    function find(): void {
+        findSoon.stop();
+        const before = root.matchIndex >= 0 ? root.found[root.matchIndex] : null;
+        const places = [];
+        if (root.searchText !== "") {
+            const pattern = new RegExp(root.searchText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+            const texts = root.chunked ? root.chunks : [root.rendered ? rich.getText(0, rich.length) : plain.text];
+            for (let i = 0; i < texts.length && places.length < root.maxFound; i++) {
+                pattern.lastIndex = 0;
+                let m = pattern.exec(texts[i]);
+                while (m && places.length < root.maxFound) {
+                    places.push({piece: i, at: m.index, length: m[0].length});
+                    m = pattern.exec(texts[i]);
+                }
+            }
+        }
+        root.matchIndex = -1;
+        root.found = places;
+        if (places.length === 0)
+            return;
+        const next = before ? places.findIndex(p => p.piece > before.piece || (p.piece === before.piece && p.at >= before.at)) : 0;
+        root.showMatch(Math.max(0, next));
+    }
+
+    // Selects a place and brings it on screen.
+    function showMatch(index: int): void {
+        const place = root.found[index];
+        if (!place)
+            return;
+        root.matchIndex = index;
+        root.allSelected = false;
+        let item = root.edit;
+        const view = root.chunked ? list : flick;
+        if (root.chunked) {
+            list.positionViewAtIndex(place.piece, ListView.Contain);
+            item = list.itemAtIndex(place.piece);
+            if (!item)
+                return;
+        }
+        item.select(place.at, place.at + place.length);
+        const line = item.positionToRectangle(place.at);
+        const top = item.mapToItem(view.contentItem, 0, line.y).y;
+        if (top < view.contentY || top + line.height > view.contentY + view.height)
+            root.scrollBy(view, top - view.contentY - (view.height - line.height) / 2);
+    }
+
+    // Next and previous go round at the ends, as in a PDF.
+    function nextMatch(): void {
+        if (findSoon.running)
+            root.find();
+        else if (root.matches > 0)
+            root.showMatch((root.matchIndex + 1) % root.matches);
+    }
+    function previousMatch(): void {
+        if (findSoon.running)
+            root.find();
+        else if (root.matches > 0)
+            root.showMatch((root.matchIndex + root.matches - 1) % root.matches);
+    }
+
+    onSearchTextChanged: root.searchText === "" ? root.find() : findSoon.restart()
+    onRenderedChanged: if (root.searchText !== "")
+        findSoon.restart()
+
+    // A debounce (logic, ADR-0039 D7), not a visible timing: a long text is searched once the typing pauses.
+    Timer {
+        id: findSoon
+        interval: 120
+        onTriggered: root.find()
+    }
+
     function scrollBy(view: var, step: real): void {
         view.contentY = Math.max(view.originY, Math.min(view.originY + view.contentHeight - view.height, view.contentY + step));
     }
@@ -91,6 +174,8 @@ Item {
         root.allSelected = false;
         root.selectedChunk = -1;
         root.chunkSelection = "";
+        if (root.searchText !== "")
+            findSoon.restart();
     }
 
     // A debounce (logic, ADR-0039 D7), not a visible timing.

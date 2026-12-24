@@ -557,7 +557,7 @@ Window {
                 }
             }
 
-            // Search (PDF): a circle that opens into a field.
+            // Search (PDF, text): a circle that opens into a field.
             Item {
                 id: searchBox
                 visible: viewerWin.view?.canSearch ?? false
@@ -614,7 +614,10 @@ Window {
                         }
                         visible: searchInput.text !== ""
                         textFormat: Text.PlainText
-                        text: viewerWin.view && viewerWin.view.matches !== undefined ? qsTr("%1 found").arg(viewerWin.view.matches) : ""
+                        // Where the view knows which match it shows (a text), its place among them; else how many there are (a PDF).
+                        text: !viewerWin.view || viewerWin.view.matches === undefined ? ""
+                            : viewerWin.view.matchIndex !== undefined && viewerWin.view.matchIndex >= 0 ? qsTr("%1 of %2").arg(viewerWin.view.matchIndex + 1).arg(viewerWin.view.matches)
+                            : qsTr("%1 found").arg(viewerWin.view.matches)
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
