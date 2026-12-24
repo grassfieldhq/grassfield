@@ -9,6 +9,7 @@
 
 #include "translationloader.h"
 #include "applicationslogic.h"
+#include "filelogic.h"
 #include "filesapp.h"
 #include "globalmenu.h"
 #include "keywindow.h"
@@ -22,7 +23,10 @@
 #include <QDBusConnectionInterface>
 
 #include <KIO/CopyJob>
+#include <KIO/ListJob>
+#include <KIO/RestoreJob>
 
+#include <algorithm>
 #include <cstdio>
 
 #ifndef GRASSFIELD_FILES_QML_DIR
@@ -84,6 +88,46 @@ int main(int argc, char *argv[])
             return 2;
         }
         KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
+        job->setUiDelegate(nullptr);
+        if (!job->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(job->errorString()));
+            return 1;
+        }
+        return 0;
+    }
+    // The undo of the desktop's Move to Trash: `--put-back -- PATH...`, the paths they were trashed from. The last item trashed from
+    // each path goes back there, all of them or none, and never over an item that took the name since (KIO's error). Same exit
+    // statuses as --trash.
+    if (argc >= 2 && qstrcmp(argv[1], "--put-back") == 0) {
+        QCoreApplication core(argc, argv);
+        QStringList paths = core.arguments().mid(2);
+        if (!paths.isEmpty() && paths.constFirst() == QLatin1String("--"))
+            paths.removeFirst();
+        if (paths.isEmpty() || std::any_of(paths.cbegin(), paths.cend(), [](const QString &path) { return !path.startsWith(QLatin1Char('/')); })) {
+            std::fprintf(stderr, "usage: grassfield-files --put-back -- PATH...   (absolute paths)\n");
+            return 2;
+        }
+        QList<FileLogic::TrashedItem> items;
+        KIO::ListJob *list = KIO::listDir(QUrl(QStringLiteral("trash:/")), KIO::HideProgressInfo);
+        list->setUiDelegate(nullptr);
+        // kio_trash gives an item's original path and its deletion date in the two extra fields of an entry.
+        QObject::connect(list, &KIO::ListJob::entries, list, [&items](KIO::Job *, const KIO::UDSEntryList &entries) {
+            for (const KIO::UDSEntry &entry : entries) {
+                const QString url = entry.stringValue(KIO::UDSEntry::UDS_URL);
+                items << FileLogic::TrashedItem{url.isEmpty() ? QUrl(QStringLiteral("trash:/") + entry.stringValue(KIO::UDSEntry::UDS_NAME)) : QUrl(url),
+                                                entry.stringValue(KIO::UDSEntry::UDS_EXTRA), entry.stringValue(KIO::UDSEntry::UDS_EXTRA + 1)};
+            }
+        });
+        if (!list->exec()) {
+            std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(list->errorString()));
+            return 1;
+        }
+        const QList<QUrl> back = FileLogic::lastTrashedFrom(items, paths);
+        if (back.isEmpty()) {
+            std::fprintf(stderr, "grassfield-files: not in the Trash any more\n");
+            return 1;
+        }
+        KIO::RestoreJob *job = KIO::restoreFromTrash(back, KIO::HideProgressInfo);
         job->setUiDelegate(nullptr);
         if (!job->exec()) {
             std::fprintf(stderr, "grassfield-files: %s\n", qUtf8Printable(job->errorString()));

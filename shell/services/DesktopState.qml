@@ -17,4 +17,6 @@ Singleton {
     }
     // The keyboard asks for the desktop (Show Desktop, GF-106): the icons surface asks the compositor for the keyboard.
     signal focusRequested
+    // The menu bar's Desktop menu asks for a new folder: the surface that holds the icons makes it and opens its name.
+    signal newFolderRequested
 }

@@ -36,6 +36,22 @@ TestCase {
         m.destroy();
     }
 
+    // Audit of 2026-12-24: the desktop's last change can be taken back, by name, first in its menu.
+    function test_undoIsOfferedByName() {
+        const words = {rename: "Undo Rename", trash: "Undo Move to Trash", folder: "Undo New Folder", copy: "Undo Duplicate", link: "Undo Make Link", archive: "Undo Compress", paste: "Undo Paste"};
+        for (const what in words) {
+            const change = what === "rename" || what === "trash" ? {kind: what} : {kind: "made", what: what};
+            const m = menu({kind: "desktop", undoable: change, showKeyHints: true});
+            compare(ids(m)[0], "undo");
+            compare(m.model[0].text, words[what]);
+            compare(m.model[0].shortcut, "Ctrl+Z");
+            m.destroy();
+        }
+        const other = menu({kind: "desktop", undoable: {kind: "rename"}, itemsHere: false});
+        verify(ids(other).indexOf("undo") < 0, "not on a display without the icons");
+        other.destroy();
+    }
+
     // Another display than the one with the icons: the menu opens there too, without New Folder, Paste (their rename field and
     // result are on the icons' screen) and Clean Up.
     function test_secondDisplayOffersNoArrangement() {

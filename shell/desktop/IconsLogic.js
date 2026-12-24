@@ -1,5 +1,11 @@
 .pragma library
 
+// The desktop's own changes that Undo takes back, the last one last: `change` added to `stack`, at most `max` of them. A new list.
+// {kind: "rename", from, to} | {kind: "trash", paths} | {kind: "made", what: "folder" | "copy" | "link" | "archive" | "paste", names}.
+function recorded(stack, change, max) {
+    return stack.concat([change]).slice(-max);
+}
+
 // Desktop icons (pure logic, docs/specs/desktop.md): grid placement, rename validation, positions
 // file, names, URI lists, icon names. No QML types, no I/O.
 // Grid: slot (col, row); col 0 is the right-most column, col grows to the left, row 0 is the top row.

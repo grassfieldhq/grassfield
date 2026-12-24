@@ -328,6 +328,16 @@ FocusScope {
         }
     }
 
+    // New Folder from the menu bar's Desktop menu.
+    Connections {
+        target: DesktopState
+        enabled: root.iconsHere
+
+        function onNewFolderRequested(): void {
+            root.files.newFolder();
+        }
+    }
+
     function applyMenu(action: string): void {
         const names = selectedNames;
         const paths = selectedPaths;
@@ -336,6 +346,8 @@ FocusScope {
         if (kind === "desktop") {
             if (action === "newFolder")
                 files.newFolder();
+            else if (action === "undo")
+                files.undo();
             else if (action === "paste")
                 files.paste();
             else if (action === "getInfo")
@@ -532,7 +544,7 @@ FocusScope {
 
     // Active only while the desktop surface holds the keyboard (keysActive).
     // Keyboard actions that change or open files (Return/F2 rename, Ctrl+O, Ctrl+Backspace, and the file keys Ctrl+I Get
-    // Info, Ctrl+D Duplicate, Ctrl+C Copy, Ctrl+V Paste) are on only while the
+    // Info, Ctrl+D Duplicate, Ctrl+C Copy, Ctrl+V Paste, Ctrl+Z Undo) are on only while the
     // compositor enforces the desktop focus policy (ADR-0012, "desktop-focus-v2" capability), set by the host: without
     // it the desktop can keep the keyboard after a click on Hyprland's active window, which the shell cannot observe.
     // Arrows, Ctrl+A, Space (Glance) and Esc only change the selection or a preview.
@@ -595,6 +607,9 @@ FocusScope {
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_V && root.fileKeyActions) {
             files.pasteFromClipboard();
+            event.accepted = true;
+        } else if (ctrl && event.key === Qt.Key_Z && !(event.modifiers & Qt.ShiftModifier) && root.fileKeyActions) {
+            files.undo();
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_Backspace && root.fileKeyActions) {
             if (root.selectedPaths.length > 0)
@@ -838,6 +853,7 @@ FocusScope {
                 bounds: menuPopup.contentItem
                 kind: root.menuKind
                 showKeyHints: root.fileKeyActions
+                undoable: root.files.lastChange
                 itemsHere: root.iconsHere
                 aboutWallpaper: root.screen !== null && WallpaperState.aboutEntry(root.screen.name) !== null
                 count: root.selectedNames.length

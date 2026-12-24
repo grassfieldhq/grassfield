@@ -309,17 +309,29 @@ QtObject {
         return t.length > max ? t.slice(0, max - 1) + "…" : t;
     }
 
+    // The words of a desktop entry's action (AppMenus: Apps.actionName).
+    property var actionText: name => name
+
     function appMenu(ctx: var): var {
-        const has = ctx.hasApp;
         const n = ctx.appName;
+        // The desktop's own menu (audit of 2026-12-24: the app's five rows, all greyed): what its context menu offers, in its words.
+        if (!ctx.hasApp)
+            return [
+                {id: "desktopNewFolder", text: qsTr("New Folder"), enabled: ctx.desktopItems !== false},
+                {separator: true},
+                {id: "desktopWallpaper", text: qsTr("Change Wallpaper…")},
+                {id: "desktopWidgets", text: qsTr("Edit Widgets…")},
+                {separator: true},
+                {id: "showAll", text: qsTr("Show All"), enabled: ctx.hiddenCount > 0}
+            ];
         return [
-            {id: "about", text: has ? qsTr("About %1").arg(n) : qsTr("About Desktop"), enabled: has},
+            {id: "about", text: qsTr("About %1").arg(n)},
             {separator: true},
-            {id: "hide", text: has ? qsTr("Hide %1").arg(n) : qsTr("Hide"), shortcut: root.shortcuts.hide, enabled: has},
-            {id: "hideOthers", text: qsTr("Hide Others"), enabled: has && ctx.othersCount > 0},
+            {id: "hide", text: qsTr("Hide %1").arg(n), shortcut: root.shortcuts.hide},
+            {id: "hideOthers", text: qsTr("Hide Others"), enabled: ctx.othersCount > 0},
             {id: "showAll", text: qsTr("Show All"), enabled: ctx.hiddenCount > 0},
             {separator: true},
-            {id: "quit", text: has ? qsTr("Quit %1").arg(n) : qsTr("Quit"), enabled: has && ctx.windows.length > 0}
+            {id: "quit", text: qsTr("Quit %1").arg(n), enabled: ctx.windows.length > 0}
         ];
     }
 
@@ -338,7 +350,7 @@ QtObject {
         const others = [];
         for (let i = 0; i < actions.length; i++) {
             if (actions[i].id !== "new-window")
-                others.push({id: "entryAction", index: i, text: actions[i].name});
+                others.push({id: "entryAction", index: i, text: root.actionText(actions[i].name)});
         }
         if (others.length > 0 && items.length > 0)
             items.push({separator: true});

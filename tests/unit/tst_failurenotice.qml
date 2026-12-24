@@ -9,7 +9,7 @@ TestCase {
     name: "FailureNotice"
 
     function test_everyKindIsWritten() {
-        for (const kind of ["trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect", "lock"]) {
+        for (const kind of ["trash", "nightLight", "bluetoothConnect", "bluetoothDisconnect", "lock", "desktopUndo"]) {
             const n = FailureNotice.notice(kind, "");
             verify(n !== null, kind);
             verify(n.title !== "" && !n.title.endsWith("."), kind + ": a title without a full stop");

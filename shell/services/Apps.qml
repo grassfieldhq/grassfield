@@ -680,6 +680,22 @@ Singleton {
         return out.sort((a, b) => (b.id === first) - (a.id === first) || a.name.localeCompare(b.name));
     }
 
+    // An action of a desktop entry in the interface's language: the entry's own words, but for the few names nearly every app uses when
+    // it gives them in English only (audit of 2026-12-24: "New Terminal" between two French rows of a Dock menu).
+    readonly property var commonActions: ({
+            "New Window": qsTr("New Window"),
+            "New Tab": qsTr("New Tab"),
+            "New Terminal": qsTr("New Terminal"),
+            "New Private Window": qsTr("New Private Window"),
+            "New Incognito Window": qsTr("New Private Window"),
+            "Preferences": qsTr("Settings"),
+            "Settings": qsTr("Settings")
+        })
+
+    function actionName(name: string): string {
+        return Object.prototype.hasOwnProperty.call(root.commonActions, name) ? root.commonActions[name] : name;
+    }
+
     function nameFor(appId: string): string {
         const entry = lookup(appId);
         return entry ? root.displayName(entry) : appId;

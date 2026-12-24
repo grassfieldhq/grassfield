@@ -12,6 +12,12 @@
 function notice(kind, subject) {
     const name = String(subject || "");
     switch (kind) {
+    case "desktopUndo":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be put back").arg(name) : qsTr("The last change could not be undone"),
+            body: qsTr("Its name is in use again, or it is no longer in the Trash. Nothing was changed."),
+            section: ""
+        };
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

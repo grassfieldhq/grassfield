@@ -50,3 +50,6 @@ Finder's conflict sheet and progress.
   `DesktopFiles.trash` in a real session. A dev session keeps `gio trash` into the isolated trash under
   `.dev/apps-home` (the dev build of Files runs with its own isolated homes, so its trash would not be the Dock's). The
   other desktop operations still run their own commands.
+- Amendment (audit 2026-12-24): the desktop's changes can be taken back. Move to Trash's undo is the second operation done the ADR's
+  way: `grassfield-files --put-back -- PATH...` (KIO::restoreFromTrash of the last item trashed from each path), in a real session and
+  in a dev session (the dev build of Files). The record of what can be undone is the desktop's own, in memory.

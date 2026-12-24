@@ -383,6 +383,20 @@ TEST(UnicodeNames, EquivalentNameFindsOnlyTheTwin)
     EXPECT_TRUE(equivalentName({QStringLiteral("Resume.txt")}, nfc).isEmpty());
 }
 
+// Undo of the desktop's Move to Trash (audit of 2026-12-24): the last item trashed from each path, all of them or none.
+TEST(FileLogic, LastTrashedFrom)
+{
+    const QList<TrashedItem> items{
+        {QUrl(QStringLiteral("trash:/0-a.txt")), QStringLiteral("/d/a.txt"), QStringLiteral("2026-12-24T10:00:00")},
+        {QUrl(QStringLiteral("trash:/0-a (1).txt")), QStringLiteral("/d/a.txt"), QStringLiteral("2026-12-24T11:00:00")},
+        {QUrl(QStringLiteral("trash:/0-b")), QStringLiteral("/d/b"), QStringLiteral("2026-12-23T09:00:00")},
+    };
+    EXPECT_EQ(lastTrashedFrom(items, {QStringLiteral("/d/a.txt")}), QList<QUrl>{QUrl(QStringLiteral("trash:/0-a (1).txt"))});
+    EXPECT_EQ(lastTrashedFrom(items, {QStringLiteral("/d/b"), QStringLiteral("/d/a.txt")}).size(), 2);
+    EXPECT_TRUE(lastTrashedFrom(items, {QStringLiteral("/d/b"), QStringLiteral("/d/gone")}).isEmpty());
+    EXPECT_TRUE(lastTrashedFrom({}, {QStringLiteral("/d/b")}).isEmpty());
+}
+
 TEST(UnicodeNames, TrashInfoGivesTheOriginalPath)
 {
     EXPECT_EQ(trashInfoOriginalPath("[Trash Info]\nPath=/home/u/R%C3%A9sum%C3%A9.txt\nDeletionDate=2026-10-24T10:00:00\n"), QString::fromUtf8("/home/u/R\xc3\xa9sum\xc3\xa9.txt"));

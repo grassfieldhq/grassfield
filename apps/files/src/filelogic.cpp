@@ -517,6 +517,23 @@ bool gnomeCopiedFilesCut(const QByteArray &list)
     return (end < 0 ? list : list.left(end)).trimmed() == "cut";
 }
 
+QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &paths)
+{
+    QList<QUrl> out;
+    for (const QString &path : paths) {
+        const TrashedItem *last = nullptr;
+        for (const TrashedItem &item : items) {
+            if (item.original == path && (!last || item.deleted > last->deleted))
+                last = &item;
+        }
+        if (!last)
+            return {};
+        if (!out.contains(last->url))
+            out << last->url;
+    }
+    return out;
+}
+
 QString trashInfoOriginalPath(const QByteArray &trashinfo)
 {
     bool inGroup = false;

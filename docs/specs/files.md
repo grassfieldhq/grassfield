@@ -449,7 +449,8 @@ installed (not built here).
   update as a cancellation only). Files starts kded6 (package `kded`) through D-Bus activation, whose `trashdirnotify`
   module tells every KDE application's listings too. In a real session the desktop's Move to Trash runs
   `grassfield-files --trash -- PATH...` (KIO's trash, no window; exit status 0, 1 on failure, 2 for a usage error;
-  ADR-0022) and the Dock empties with `ktrash6 --empty`.
+  ADR-0022), its undo `grassfield-files --put-back -- PATH...` (the last item trashed from each path goes back there, all of them
+  or none, never over an item that took the name since: `FileLogic::lastTrashedFrom`; the same exit statuses) and the Dock empties with `ktrash6 --empty`.
 - Mounts: a mount or unmount anywhere (udisks2's mount points, and the mount table itself: `poll()` on
   `/proc/self/mountinfo`) asks the sidebar's folders about again (a favorite on a stick stops being dimmed once it is
   mounted), reads the trashes again and lists again a shown local folder that is the mount point, lies under it or holds

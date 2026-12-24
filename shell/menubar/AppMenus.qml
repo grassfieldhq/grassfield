@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.notifications
 import qs.platform
 import qs.services
 import "model"
@@ -12,7 +13,9 @@ import "model"
 Singleton {
     id: root
 
-    readonly property AppMenuModel model: AppMenuModel {}
+    readonly property AppMenuModel model: AppMenuModel {
+        actionText: name => Apps.actionName(name)
+    }
 
     // The Window menu opens: whether its window fits half of its output (Full Screen Tile, ADR-0036 D57), and whether it is
     // of fixed size (ADR-0040 step 1b), is read again from the plugin; the menu follows when the reply comes.
@@ -76,6 +79,7 @@ Singleton {
         return {
             displayOnly: displayOnly,
             hasApp: hasApp,
+            desktopItems: Settings.desktopShowIcons,
             appName: hasApp ? Apps.nameFor(appId) : "",
             entry: entry,
             singleMain: entry ? root.singleMain[entry.id] === true : false,
@@ -110,6 +114,18 @@ Singleton {
         switch (item.id) {
         case "about":
             Popups.openCentered("appabout", {appId: appId});
+            return;
+        case "desktopNewFolder":
+            Popups.close();
+            DesktopState.newFolderRequested();
+            return;
+        case "desktopWallpaper":
+            Popups.close();
+            SettingsApp.openSection("wallpaper", Compositor.focusedScreenName);
+            return;
+        case "desktopWidgets":
+            Popups.close();
+            Notifications.openWidgetGallery(Compositor.focusedScreenName);
             return;
         case "hide":
             Compositor.hideApp(appId);

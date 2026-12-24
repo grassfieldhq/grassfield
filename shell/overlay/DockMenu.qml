@@ -143,7 +143,7 @@ PopupMenu {
         if (desktopActions.length > 0) {
             items.push({separator: true});
             for (let i = 0; i < desktopActions.length; i++)
-                items.push({id: "action", index: i, text: desktopActions[i].name});
+                items.push({id: "action", index: i, text: Apps.actionName(desktopActions[i].name)});
         }
         items.push({separator: true});
         items.push({

@@ -52,9 +52,13 @@ TestCase {
         verify(!model.appMenu(ctx({othersCount: 0})).find(i => i.id === "hideOthers").enabled);
     }
 
-    function test_appMenuWithoutAppIsDisabled() {
-        const items = model.appMenu(ctx({hasApp: false, appName: "", windows: [], entry: null}));
-        verify(items.filter(i => !i.separator && i.id !== "showAll").every(i => i.enabled === false));
+    // The desktop's menu does something (audit of 2026-12-24: it was the app's five rows, all greyed).
+    function test_theDesktopsMenu() {
+        const at = extra => model.appMenu(ctx(Object.assign({hasApp: false, appName: "", windows: [], entry: null}, extra)));
+        compare(ids(at({})).join(","), "desktopNewFolder,desktopWallpaper,desktopWidgets,showAll");
+        verify(at({}).filter(i => !i.separator && i.id !== "showAll").every(i => i.enabled !== false));
+        verify(at({hiddenCount: 2}).find(i => i.id === "showAll").enabled);
+        verify(!at({desktopItems: false}).find(i => i.id === "desktopNewFolder").enabled, "no icons on the desktop: no folder to see there");
     }
 
     function test_fileMenuFromDesktopActions() {

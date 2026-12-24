@@ -95,17 +95,56 @@ Scope {
         releaseTimer.restart();
     }
 
+    // ---- undo (audit of 2026-12-24: a rename or a Move to Trash on the desktop could not be taken back) ----
+    // The last changes made here that can be taken back (IconsLogic.recorded), for Ctrl+Z and the desktop's menu; in memory, each once it
+    // succeeded. An undo is never recorded itself.
+    readonly property int undoMax: 20
+    property var changes: []
+    readonly property var lastChange: changes.length > 0 ? changes[changes.length - 1] : null
+
+    function record(change: var): void {
+        changes = Logic.recorded(changes, change, undoMax);
+    }
+
+    // Takes the last change back: the old name again, the items out of the Trash, or what was made to the Trash. Nothing is ever
+    // replaced: a name taken since refuses it, and the person is told.
+    function undo(): void {
+        const change = lastChange;
+        if (change === null)
+            return;
+        changes = changes.slice(0, -1);
+        if (change.kind === "rename") {
+            if (takenNames().indexOf(change.to) < 0 || renameTo(change.to, change.from, false) !== "")
+                Failures.report("desktopUndo", change.from, "the name is taken or the item is gone");
+        } else if (change.kind === "trash") {
+            const cmd = (Mode.devValue("FILES_CMD") || "grassfield-files").split(" ").filter(w => w !== "");
+            run(cmd.concat(["--put-back", "--"]).concat(change.paths), "put back", ok => {
+                Trash.refresh();
+                if (!ok)
+                    Failures.report("desktopUndo", Logic.baseName(change.paths[0]), "put back failed");
+            }, Apps.openEnvironment());
+        } else if (change.kind === "made") {
+            moveToTrash(change.names.filter(n => takenNames().indexOf(n) >= 0).map(n => path(n)), false);
+        }
+    }
+
     // Move files to the trash. `paths` are absolute. A real session runs Files' own operation (`grassfield-files --trash`,
     // ADR-0022): KIO's trash, which keeps KIO's record of the Trash and tells the open Trash windows at once (gio trash did
     // neither; audit 2026-11-30, 3.2). In a dev session the trash is the isolated one under .dev/apps-home (XDG_DATA_HOME of
     // Apps.openEnvironment(), where the Dock's dev Trash looks), never the owner's (ADR-0011): gio trash there, as the dev
     // build of Files keeps its own isolated homes.
     function trash(paths: var): void {
+        moveToTrash(paths, true);
+    }
+
+    function moveToTrash(paths: var, undoable: bool): void {
         const list = paths.filter(p => typeof p === "string" && p.startsWith("/"));
         if (list.length === 0)
             return;
         const argv = Mode.dev ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"];
-        run(argv.concat(list), "trash", () => {
+        run(argv.concat(list), "trash", ok => {
+            if (ok && undoable)
+                record({kind: "trash", paths: list});
             Trash.refresh();
         }, Apps.openEnvironment());
     }
@@ -114,6 +153,10 @@ Scope {
     // an operation still running counts as taken (takenNames), and one the listing does not show (a hidden file, a file
     // made since the last listing) makes the command fail instead, as in importPaths.
     function rename(name: string, next: string): string {
+        return renameTo(name, next, true);
+    }
+
+    function renameTo(name: string, next: string, undoable: bool): string {
         const why = Logic.validateName(next, name, takenNames());
         if (why !== "")
             return why;
@@ -127,6 +170,8 @@ Scope {
                 positions = Logic.renamed(positions, next, name);
                 lastError = qsTr("Could not rename \"%1\".").arg(name);
                 renameFailed(name, lastError);
+            } else if (undoable) {
+                record({kind: "rename", from: name, to: next});
             }
             unmarkBusy(next);
             scheduleSave();
@@ -147,8 +192,10 @@ Scope {
         markBusy(name);
         run(["gio", "mkdir", "-p", path(name)], "mkdir", ok => {
             unmarkBusy(name);
-            if (ok)
+            if (ok) {
+                record({kind: "made", what: "folder", names: [name]});
                 return;
+            }
             if (attempt < root.newFolderRetries) {
                 createFolder(taken.concat([name]), attempt + 1);
                 return;
@@ -187,6 +234,8 @@ Scope {
             const argv = move ? ["mv", "--update=none-fail", "--no-target-directory", "--", src, dest] : ["cp", "-a", "--no-clobber", "--no-target-directory", "--", src, dest];
             run(argv, move ? "move" : "copy", ok => {
                 unmarkBusy(name);
+                if (ok && !move)
+                    record({kind: "made", what: "paste", names: [name]});
                 if (ok && onMoved)
                     onMoved(name);
             });
@@ -317,7 +366,11 @@ Scope {
             taken.push(copy);
             added.push(copy);
             markBusy(copy);
-            run(["cp", "-a", "--no-clobber", "--no-target-directory", "--", path(name), path(copy)], "duplicate", () => unmarkBusy(copy));
+            run(["cp", "-a", "--no-clobber", "--no-target-directory", "--", path(name), path(copy)], "duplicate", ok => {
+                unmarkBusy(copy);
+                if (ok)
+                    record({kind: "made", what: "copy", names: [copy]});
+            });
         }
         return added;
     }
@@ -331,7 +384,11 @@ Scope {
             taken.push(alias);
             added.push(alias);
             markBusy(alias);
-            run(["ln", "-s", "--", path(name), path(alias)], "make alias", () => unmarkBusy(alias));
+            run(["ln", "-s", "--", path(name), path(alias)], "make alias", ok => {
+                unmarkBusy(alias);
+                if (ok)
+                    record({kind: "made", what: "link", names: [alias]});
+            });
         }
         return added;
     }
@@ -343,7 +400,11 @@ Scope {
             return "";
         const archive = Logic.archiveName(itemNames, takenNames());
         markBusy(archive);
-        run(["bsdtar", "-a", "-cf", path(archive), "-C", dir].concat(itemNames.map(n => "./" + n)), "compress", () => unmarkBusy(archive));
+        run(["bsdtar", "-a", "-cf", path(archive), "-C", dir].concat(itemNames.map(n => "./" + n)), "compress", ok => {
+            unmarkBusy(archive);
+            if (ok)
+                record({kind: "made", what: "archive", names: [archive]});
+        });
         return archive;
     }
 

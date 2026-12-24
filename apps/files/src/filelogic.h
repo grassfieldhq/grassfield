@@ -152,6 +152,15 @@ private:
 // The original path of a trashed item from its .trashinfo (the `Path=` line of the [Trash Info] group, percent-decoded), or ""
 // (no such line, or a relative path: a trash outside the home volume, left to the system).
 QString trashInfoOriginalPath(const QByteArray &trashinfo);
+// An item of the Trash as its listing gives it: its address there, where it came from and when it went (ISO 8601).
+struct TrashedItem {
+    QUrl url;
+    QString original;
+    QString deleted;
+};
+// The items to put back so that every path of `paths` is there again: for each, the last one trashed from it. Empty when one of
+// them has none (all or nothing: an undo that brings back half of what it took away would hide the loss).
+QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &paths);
 // The call into the running shell that plays the Trash's "emptied" sound once Files' Empty Trash has succeeded, the sound the
 // Dock and Search play (ADR-0047 A-1; shell/services/Sounds.qml): `qs ipc -p <shell> call sounds trashEmptied`, from
 // `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there

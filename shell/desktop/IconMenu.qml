@@ -5,7 +5,7 @@ import Grassfield.Ui
 // a Clean Up By item: "cleanUpBy:<key>").
 // kind "icon", for the selection: Open, Open With ▸, Move to Trash, Get Info, Rename, Compress, Duplicate, Make Alias,
 // Glance (our quick preview, Space), Copy.
-// kind "desktop", on the empty desktop: New Folder, Paste Item(s) when the clipboard holds files, Get Info (of the
+// kind "desktop", on the empty desktop: Undo of the last change made here (named), New Folder, Paste Item(s) when the clipboard holds files, Get Info (of the
 // desktop folder), Change Wallpaper…, Edit Widgets…, Clean Up, Clean Up By ▸.
 PopupMenu {
     id: root
@@ -25,7 +25,27 @@ PopupMenu {
     property int pasteCount: 0
     // Apps that open the selection, the default first: [{id, name}] (empty: no Open With submenu).
     property var openWithApps: []
+    // The last change of the desktop that can be taken back (DesktopFiles.lastChange), null for none: the desktop's menu offers it by name.
+    property var undoable: null
     signal choose(string action)
+
+    function undoText(change: var): string {
+        switch (change.kind === "made" ? change.what : change.kind) {
+        case "rename":
+            return qsTr("Undo Rename");
+        case "trash":
+            return qsTr("Undo Move to Trash");
+        case "folder":
+            return qsTr("Undo New Folder");
+        case "copy":
+            return qsTr("Undo Duplicate");
+        case "link":
+            return qsTr("Undo Make Link");
+        case "archive":
+            return qsTr("Undo Compress");
+        }
+        return qsTr("Undo Paste");
+    }
 
     accessibleName: qsTr("Desktop menu")
     // No row highlighted until the pointer or a key selects one: opening the menu chooses nothing.
@@ -97,6 +117,15 @@ PopupMenu {
 
     function desktopItems(): var {
         const items = [];
+        if (itemsHere && undoable) {
+            items.push({
+                id: "undo",
+                text: undoText(undoable),
+                shortcut: showKeyHints ? "Ctrl+Z" : ""
+            }, {
+                separator: true
+            });
+        }
         if (itemsHere) {
             items.push({
                 id: "newFolder",
