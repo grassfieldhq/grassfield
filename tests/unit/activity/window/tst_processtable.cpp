@@ -447,9 +447,9 @@ TEST(ProcessTable, AppsFoldsTheHelpersIntoTheirApp)
     f.table.setRows({kernelRow(2), shellPart, command, content, firefox, orphan, foot, shell, editor, lsp, loose, looseHelper, background,
                      proc(700, "sshd", 1, false)});
     EXPECT_EQ(names(f.table), (QStringList{"Firefox", "Kate", "mpv", "Terminal", "Syncthing"}));
-    EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::CellsRole).toStringList(), (QStringList{"Firefox", "15.0", "510.0 MB", "100"}));
+    EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::CellsRole).toStringList(), (QStringList{"Firefox", "15.0", "510 MB", "100"}));
     EXPECT_EQ(f.table.data(f.table.index(0), ProcessTable::IconRole).toString(), "firefox");
-    EXPECT_EQ(f.table.data(f.table.index(1), ProcessTable::CellsRole).toStringList(), (QStringList{"Kate", "9.0", "150.0 MB", "202"}));
+    EXPECT_EQ(f.table.data(f.table.index(1), ProcessTable::CellsRole).toStringList(), (QStringList{"Kate", "9.0", "150 MB", "202"}));
     EXPECT_EQ(f.table.data(f.table.index(3), ProcessTable::CellsRole).toStringList(), (QStringList{"Terminal", "1.0", "25.0 MB", "200"}));
     EXPECT_FALSE(f.table.data(f.table.index(0), ProcessTable::GroupRole).toBool());
 

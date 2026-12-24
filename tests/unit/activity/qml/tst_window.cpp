@@ -215,7 +215,17 @@ TEST(ActivityWindow, TheWindowOpensOnTheApps)
     ASSERT_NE(empty, nullptr);
     EXPECT_TRUE(empty->isVisible());
     EXPECT_EQ(empty->property("text").toString(), "No app is open");
-    QQuickItem *processes = named(w.win, "view-processes");
+    // The toolbar's buttons are a Repeater's: children of the group on screen, not in the object tree.
+    const std::function<QQuickItem *(QQuickItem *)> button = [&](QQuickItem *item) -> QQuickItem * {
+        if (!item || item->objectName() == QLatin1String("view-processes"))
+            return item;
+        for (QQuickItem *child : item->childItems()) {
+            if (QQuickItem *found = button(child))
+                return found;
+        }
+        return nullptr;
+    };
+    QQuickItem *processes = button(w.win->contentItem());
     ASSERT_NE(processes, nullptr);
     ASSERT_TRUE(QMetaObject::invokeMethod(processes, "clicked"));
     EXPECT_EQ(w.backend->view(), "all");
