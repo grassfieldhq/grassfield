@@ -888,8 +888,23 @@
         <translation>Continuer</translation>
     </message>
     <message>
+        <source>Stop ends it at once: work that isn’t saved is lost.</source>
+        <translation>Arrêter y met fin aussitôt&#xa0;: le travail non enregistré est perdu.</translation>
+    </message>
+    <message>
         <source>Are you sure you want to quit this process?</source>
         <translation>Voulez-vous vraiment quitter ce processus&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit “%1”?</source>
+        <translation>Voulez-vous vraiment quitter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Are you sure you want to quit these %n apps?</source>
+        <translation>
+            <numerusform>Voulez-vous vraiment quitter cette app&#xa0;?</numerusform>
+            <numerusform>Voulez-vous vraiment quitter ces %n apps&#xa0;?</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>Are you sure you want to quit these %n processes?</source>
@@ -897,6 +912,10 @@
             <numerusform>Voulez-vous vraiment quitter ce processus&#xa0;?</numerusform>
             <numerusform>Voulez-vous vraiment quitter ces %n processus&#xa0;?</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Stop ends them at once: work that isn’t saved is lost.</source>
+        <translation>Arrêter y met fin aussitôt&#xa0;: le travail non enregistré est perdu.</translation>
     </message>
     <message>
         <source>“%1” (PID %2)</source>
@@ -1224,6 +1243,10 @@
 </context>
 <context>
     <name>ActivityView</name>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
     <message>
         <source>All Processes</source>
         <translation>Tous les processus</translation>
@@ -8163,6 +8186,10 @@
         <translation>Quitter le processus</translation>
     </message>
     <message>
+        <source>Quit App</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
         <source>Inspect Process</source>
         <translation>Inspecter le processus</translation>
     </message>
@@ -9720,34 +9747,6 @@
         <translation>Voulez-vous le fusionner avec celui que vous copiez&#xa0;? Les éléments de même nom vous seront demandés un par un.</translation>
     </message>
     <message>
-        <source>Do you want to replace it with the newer one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus récent que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the older one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus ancien que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re moving?</source>
-        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the newer one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus récent que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the older one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par l’élément plus ancien que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it with the one you’re copying?</source>
-        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;?</translation>
-    </message>
-    <message>
-        <source>Do you want to replace it?</source>
-        <translation>Voulez-vous le remplacer&#xa0;?</translation>
-    </message>
-    <message>
         <source>Merge</source>
         <translation>Fusionner</translation>
     </message>
@@ -9854,6 +9853,22 @@
     <message>
         <source>OK</source>
         <translation>OK</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re moving? A replaced item can’t be recovered.</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous déplacez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Do you want to keep both, or replace it with the one you’re copying? A replaced item can’t be recovered.</source>
+        <translation>Voulez-vous garder les deux, ou le remplacer par celui que vous copiez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re moving? A replaced item can’t be recovered.</source>
+        <translation>Voulez-vous le remplacer par celui que vous déplacez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Do you want to replace it with the one you’re copying? A replaced item can’t be recovered.</source>
+        <translation>Voulez-vous le remplacer par celui que vous copiez&#xa0;? Un élément remplacé ne peut pas être récupéré.</translation>
     </message>
     <message numerus="yes">
         <source>Do you want to move these %n items to the Trash?</source>
@@ -11144,6 +11159,10 @@
         <translation>Quitter le processus</translation>
     </message>
     <message>
+        <source>Quit App</source>
+        <translation>Quitter l’app</translation>
+    </message>
+    <message>
         <source>Inspect Process</source>
         <translation>Inspecter le processus</translation>
     </message>
@@ -11162,6 +11181,10 @@
     <message>
         <source>View</source>
         <translation>Présentation</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Processes</source>
@@ -11184,6 +11207,10 @@
         <translation>Actions</translation>
     </message>
     <message>
+        <source>Search apps</source>
+        <translation>Rechercher des apps</translation>
+    </message>
+    <message>
         <source>Resource</source>
         <translation>Ressource</translation>
     </message>
@@ -11204,8 +11231,16 @@
         <translation>Rechercher des processus par nom, utilisateur, commande ou PID</translation>
     </message>
     <message>
+        <source>Search apps by name, or by one of their processes</source>
+        <translation>Rechercher des apps par leur nom ou par l’un de leurs processus</translation>
+    </message>
+    <message>
         <source>Quit the selected processes</source>
         <translation>Quitter les processus sélectionnés</translation>
+    </message>
+    <message>
+        <source>Quit the selected apps</source>
+        <translation>Quitter les apps sélectionnées</translation>
     </message>
     <message>
         <source>Inspect the selected process</source>
@@ -11290,16 +11325,20 @@
         <translation>Supprimer ce mémo&#xa0;?</translation>
     </message>
     <message>
-        <source>Its text can’t be recovered.</source>
-        <translation>Son texte ne pourra pas être récupéré.</translation>
-    </message>
-    <message>
         <source>Your latest changes couldn’t be saved.</source>
         <translation>Vos dernières modifications n’ont pas pu être enregistrées.</translation>
     </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>It couldn’t be moved to the Trash. Its text can’t be recovered.</source>
+        <translation>Il n’a pas pu aller dans la corbeille. Son texte ne pourra pas être récupéré.</translation>
+    </message>
+    <message>
+        <source>Its text goes to the Trash.</source>
+        <translation>Son texte va dans la corbeille.</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13562,6 +13601,10 @@
 <context>
     <name>ProcessList</name>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
         <source>Sorted descending</source>
         <translation>Tri décroissant</translation>
     </message>
@@ -13576,6 +13619,10 @@
     <message>
         <source>No results</source>
         <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>No app is open</source>
+        <translation>Aucune app n’est ouverte</translation>
     </message>
     <message>
         <source>Processes</source>
@@ -13776,12 +13823,20 @@
 <context>
     <name>ProgressWindow</name>
     <message>
-        <source>Copy</source>
-        <translation>Copie</translation>
+        <source>In Progress</source>
+        <translation>En cours</translation>
     </message>
     <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>The operation can’t be completed.</source>
+        <translation>L’opération ne peut pas être effectuée.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
 </context>
 <context>
@@ -21495,6 +21550,10 @@
     <message>
         <source>The memos couldn&apos;t be written.</source>
         <translation>Les mémos n’ont pas pu être enregistrés.</translation>
+    </message>
+    <message>
+        <source>Memo</source>
+        <translation>Mémo</translation>
     </message>
 </context>
 <context>
