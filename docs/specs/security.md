@@ -1991,7 +1991,7 @@ goes through the security review (R12), visual ones included.
   transparency slider; the security host, pinned, binds neither the slider nor the level, so the real lock draws at their
   defaults, or Opaque under Reduce Transparency), over the whole surface; the near plane under the two text bands (the date and clock, the account
   column; the band edges as before: `lock.scrimFeather` ramps on the far side, bound to the two columns' geometry), that
-  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 0.97, over the lock's
+  density raised to `lock.mistBandAlpha` 0.68. Reduce Transparency: both Opaque (`mist.levelOpaque` 1, over the lock's
   own opaque backdrop: the wallpaper still, the artwork or the ground colour, never the session, `session_lock_xray` off),
   no grain.
   Increase Contrast: `mist.contrastBoost` on both (`Appearance.mistRaised`), no grain. The grain (`MistGrain`, the tile and
@@ -2386,7 +2386,7 @@ Decisions:
   tint at `lock.mistBandAlpha` 0.68 over the sharp wallpaper, under the date and clock band and under the account column; the
   far plane between them, the lock class's density `mist.classLockDark` 0.42, where no text lies; the `lock.scrimFeather`
   ramps on the far side of each band edge, the edges bound to the two columns' geometry, so every text line lies on the near
-  plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 0.97,
+  plane at every text scale; the whole surface on the near plane when there is no room; both Opaque, `mist.levelOpaque` 1,
   under Reduce Transparency, and raised by `mist.contrastBoost` with Increase Contrast), and a dark password field (shadow
   colour at `lock.fieldFillOpacity` 0.45, `textSecondary` placeholder centred in the field; no focus ring: the field always
   holds the keyboard on the lock and its blinking caret is the cue (UI audit 2026-11-05 U23)). The Mist alone carries the

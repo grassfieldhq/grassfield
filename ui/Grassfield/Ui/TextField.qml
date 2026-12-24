@@ -4,7 +4,7 @@ import QtQuick.Templates as T
 // Single-line text field (QtQuick.Templates TextField): a rounded field (white with a fine border in the light appearance;
 // a translucent fill in the dark one), the I-beam pointer, the
 // accent selection, the placeholder in the secondary colour, and the keyboard focus ring while it has the focus.
-// Input method, selection, clipboard and accessibility (EditableText) are the template's.
+// Input method, selection, clipboard and accessibility (EditableText) are the template's; the right click's menu is TextMenu.
 T.TextField {
     id: root
 
@@ -57,6 +57,10 @@ T.TextField {
 
     TextCursor {}
     FocusGuard {}
+    Keys.forwardTo: [textMenu]
+    TextMenu {
+        id: textMenu
+    }
 
     // The placeholder, in the secondary colour while the field is empty: the template does not draw it (a style must), so a
     // field's hint (a sheet's "~/Documents", Search) showed nothing (ADR-0039 step 14).

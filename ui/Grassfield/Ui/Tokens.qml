@@ -4197,8 +4197,8 @@ QtObject {
     readonly property int mistBlurPassesFull: 3
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int mistBlurPassesBalanced: 2
-    // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
-    readonly property real mistLevelOpaque: 0.97
+    // fully opaque: with no blur under it, 3 % of transparency let the text of the window behind read sharply through a panel (audit of 2026-12-24, D10; owner decision Q-62); was 0.97 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
+    readonly property int mistLevelOpaque: 1
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property real mistLevelMistScale: 1.0
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

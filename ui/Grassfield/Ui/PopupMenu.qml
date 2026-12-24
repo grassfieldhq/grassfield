@@ -34,6 +34,8 @@ FocusScope {
     // The rows as shown: each row's alternate while Alt is held.
     readonly property var displayModel: (root.model || []).map(item => root.alternatesShown && item && item.alternate ? item.alternate : item)
     property string accessibleName: ""
+    // Drawn on the Opaque Mist: a host in a surface with no blur region for the menu.
+    property bool opaque: false
     // Index of the row whose submenu is open, -1 if none.
     property int openIndex: -1
     // Optional area that submenus stay inside (an app window's menu layer): a submenu that would cross its right edge
@@ -340,7 +342,10 @@ FocusScope {
         root.altHeld = event.key === Qt.Key_Alt ? false : (event.modifiers & Qt.AltModifier) !== 0;
     }
 
-    Keys.onPressed: event => {
+    Keys.onPressed: event => root.keyPressed(event)
+
+    // A key for the menu; a host whose text keeps the focus while the menu is open passes its own on (TextMenu).
+    function keyPressed(event: var): void {
         root.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
         root.endAim();
         // Letters select by their first letters; Space too while a prefix is being typed (alone it activates).
@@ -394,6 +399,7 @@ FocusScope {
     Material {
         id: material
         mistClass: "menu"
+        transparency: root.opaque ? 0 : Appearance.effectiveTransparency
         anchors.fill: parent
         radius: Tokens.radiusMenu
     }

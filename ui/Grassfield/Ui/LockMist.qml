@@ -7,7 +7,7 @@ import QtQuick
 // down, the far plane between them, each edge a lock.scrimFeather ramp on the far side, so that every text line lies on the near
 // plane. Without room for the far plane (a short screen, a large text scale), the whole surface is the near plane. The tint is
 // the dark Mist's (the lock face draws the dark palette whatever the appearance, ADR-0041 S4, tests/security/lock_palette.py);
-// the level is the Mist's: Opaque at transparency 0 (Reduce Transparency: mist.levelOpaque, 0.97, over the face's own opaque
+// the level is the Mist's: Opaque at transparency 0 (Reduce Transparency: mist.levelOpaque, over the face's own opaque
 // backdrop, never the session), else the lock class's density at the level (the far plane) and, under the text, that density
 // raised to lock.mistBandAlpha (the near plane); Increase Contrast raises both (Appearance.mistRaised). Neither host binds the
 // transparency slider nor the Mist level: the face draws at their defaults, or Opaque under Reduce Transparency. No blur: the

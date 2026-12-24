@@ -92,6 +92,7 @@ internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
 internal FieldFrame FieldFrame.qml
 internal StateScene StateScene.qml
+internal TextMenuPopup TextMenuPopup.qml
 AutoAppearance 1.0 AutoAppearance.js
 NotificationPrefs 1.0 NotificationPrefs.js
 SettingsContract 1.0 SettingsContract.js
@@ -111,3 +112,4 @@ TypeAhead 1.0 TypeAhead.js
 MistPhase 1.0 MistPhase.js
 Bindings 1.0 Bindings.js
 ShortcutList 1.0 ShortcutList.qml
+TextMenu 1.0 TextMenu.qml

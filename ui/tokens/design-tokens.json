@@ -497,8 +497,8 @@
    "source": "R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
   },
   "levelOpaque": {
-   "value": 0.97,
-   "source": "R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
+   "value": 1,
+   "source": "fully opaque: with no blur under it, 3 % of transparency let the text of the window behind read sharply through a panel (audit of 2026-12-24, D10; owner decision Q-62); was 0.97 [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]"
   },
   "levelMistScale": {
    "value": 1.0,

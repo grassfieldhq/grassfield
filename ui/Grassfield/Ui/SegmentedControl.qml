@@ -81,7 +81,9 @@ T.Control {
         // the track's corners, in the selection colour. It slides only when the choice changes, not while the row lays out.
         Rectangle {
             id: pill
-            readonly property Item segment: root.currentIndex >= 0 && segments.count > root.currentIndex ? segments.itemAt(root.currentIndex) : null
+            // itemAt() tells nobody when a segment arrives: in a page built by an asynchronous Loader (Settings, back on a
+            // page) the segments come after this binding ran, and the choice stayed without its pill. `segments.made` counts them.
+            readonly property Item segment: root.currentIndex >= 0 && segments.made > 0 && segments.count > root.currentIndex ? segments.itemAt(root.currentIndex) : null
             readonly property real inset: root.prominent ? 0 : root.pillInset
             property bool sliding: false
             visible: pill.segment !== null
@@ -127,14 +129,21 @@ T.Control {
         }
     }
 
-    onCurrentIndexChanged: pill.sliding = true
+    // Not the first choice, before any segment is there: the pill is drawn in its place, it does not come from the left.
+    onCurrentIndexChanged: pill.sliding = segments.made > 0
 
     contentItem: Row {
         id: row
 
         Repeater {
             id: segments
+
+            // Segments that arrived or left: read by the pill, which asks for its segment again.
+            property int made: 0
+
             model: root.model
+            onItemAdded: segments.made++
+            onItemRemoved: segments.made++
 
             delegate: T.AbstractButton {
                 id: segment

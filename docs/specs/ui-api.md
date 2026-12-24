@@ -121,6 +121,7 @@ add SproutPath
 add MistPhase
 add Bindings
 add ShortcutList
+add TextMenu
 ```
 
 ## Property changes of public types

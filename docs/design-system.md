@@ -175,7 +175,7 @@ The grain is **fixed to the screen**: it never moves with content, never animate
 
 | Level | Tint alpha | Blur | Grain |
 |---|---|---|---|
-| Opaque (= Reduce Transparency) | 0.97 | none | none |
+| Opaque (= Reduce Transparency) | 1 (Q-62: nothing shows through) | none | none |
 | Mist (default) | the class value below | 28 px | yes |
 | Light Mist | class value × 0.78 | 18 px | yes |
 
