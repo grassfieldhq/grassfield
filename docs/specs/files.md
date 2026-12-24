@@ -628,7 +628,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-52 | Delete Immediately ⌥⌘⌫ on any item (confirmed) | done (combined PR 3–5): ⌥⌘⌫ on any item, confirmed | none | `KIO::del` | — | 5 |
 | FP-53 | Duplicate ⌘D | done | — | `KIO::copyAs` | — | — |
 | FP-54 | Make Alias ⌃⌘A ("name alias"); ⌥⌘-drag makes an alias | done (combined PR 3–5): ⌃⌘A makes "name alias", a symbolic link to the item's absolute path; one Undo step for all the aliases of the command (review of PR #98) | none | symbolic link (`BatchOps`, no name ever replaced) | a macOS alias survives moves; a symbolic link does not | 4 |
-| FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always) | none | KFileItem link target | — | 4 |
+| FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always, also with a link selected since 2026-12-24) | none | KFileItem link target | — | 4 |
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
 | FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
@@ -935,7 +935,8 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   EPERM, a sandbox's seccomp filter; the same inode checked on the descriptor), reads the format from the content and
   at most 16 MiB. The answer arrives as the row's `dataChanged` and the pane reads it then; answers are kept per path
   for the listed time and size (at most 256). A listing destroyed during a read waits 150 ms for it, then abandons it.
-- **Quick actions** (pictures Files can turn without a loss: JPEG, PNG, BMP; `imagerotate.h`): Rotate Left, and More…
+- **Quick actions** (pictures Files can turn without a loss: JPEG, PNG, BMP; `imagerotate.h`; they change the file, where the
+  Viewer's Rotate turns the view only and never writes, docs/specs/preview.md P11): Rotate Left, and More…
   with Rotate Right; none for a selection of more than 100 items (each is looked at on disk as the selection changes).
   The name's type only offers the action; what is done is decided by the content (`ImageRotate::methodForContent`): a
   JPEG turns through its tag whatever it is called, a real PNG or BMP is written again in that same format (Qt's reading

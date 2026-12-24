@@ -1191,6 +1191,27 @@ void FilesApp::open(const QList<QUrl> &urls)
         openInTextEditor(url);
     for (const auto &program : std::as_const(programs))
         requestRun(program.first, program.second);
+    // Several documents of one application open together: ten pictures are one Viewer with ten files, not ten windows.
+    QStringList order;
+    QHash<QString, QList<QUrl>> together;
+    if (allowed.size() > 1) {
+        for (const QUrl &url : std::as_const(allowed)) {
+            const KService::Ptr service = url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() ? KApplicationTrader::preferredService(mimeTypeOf(url)) : KService::Ptr();
+            if (!service || service->desktopEntryName() == QLatin1String("org.grassfield.files"))
+                continue; // a folder, an item on a server, a type with no application: each opens by itself, below
+            const QString id = service->storageId();
+            if (!together.contains(id))
+                order << id;
+            together[id] << url;
+        }
+    }
+    for (const QString &id : std::as_const(order)) {
+        const QList<QUrl> group = together.value(id);
+        if (group.size() < 2)
+            continue;
+        allowed.removeIf([&group](const QUrl &url) { return group.contains(url); });
+        openWithChecked(id, group, group); // decided above, item by item: no sheet
+    }
     for (const QUrl &url : std::as_const(allowed)) {
         auto *job = new KIO::OpenUrlJob(url, this);
         attachDelegate(job);
@@ -3052,6 +3073,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
         return;
     if (!FileLogic::isValidFileName(newName)) {
         emit operationFailed(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
+        emit renameRefused(url, newName, folder);
         return;
     }
     const QUrl destination = childUrl(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash), newName);
@@ -3060,6 +3082,7 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     if ((localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
         || folderIndex(parent).taken(newName, url.fileName())) {
         emit operationFailed(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
+        emit renameRefused(url, newName, folder);
         return;
     }
     // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
@@ -3068,11 +3091,13 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, destination, job);
     QPointer<QObject> target = folder;
     const QStringList pending = beginStyleMoves({url});
-    connect(job, &KJob::result, this, [this, job, url, destination, target, pending] {
+    connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending] {
         if (job->error()) {
             endStyleMoves(pending);
-            if (job->error() != KIO::ERR_USER_CANCELED)
+            if (job->error() != KIO::ERR_USER_CANCELED) {
                 emit operationFailed(job->errorString());
+                emit renameRefused(url, newName, target);
+            }
             return;
         }
         styleMoved(url, destination);

@@ -436,6 +436,7 @@ FocusScope {
                 height: parent.height - Tokens.spacingXs / 2
                 sourceComponent: RenameField {
                     originalName: row.name
+                    draft: root.tab.renameDraft ?? ""
                     baseLength: root.tab.app.baseNameLength(row.name, row.isDir)
                     onCommitted: name => root.tab.commitRename(name)
                     onCanceled: root.tab.cancelRename()

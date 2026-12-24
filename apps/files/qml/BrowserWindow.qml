@@ -625,8 +625,15 @@ Window {
         onActivatedAmbiguously: activated()
     }
     Shortcut {
-        // Finder's Show Original (⌘R) when one alias is selected; otherwise Ctrl+R reloads, as F5 (the PC habit).
-        sequences: ["Ctrl+R", "F5"]
+        // F5 reads the folder again, whatever is selected: it never leaves the folder.
+        sequence: "F5"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.folder.reload()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        // Show Original when one link is selected; otherwise Ctrl+R reloads, as F5.
+        sequence: "Ctrl+R"
         enabled: !browserWin.keysHeld
         onActivated: {
             const urls = browserWin.tab.selection();

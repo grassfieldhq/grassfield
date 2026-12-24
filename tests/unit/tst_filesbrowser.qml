@@ -67,8 +67,10 @@ TestCase {
             function findPrefix(prefix: string, from: int): int {
                 return -1;
             }
+            // Rows of the listing by address (the refused rename looks its item up).
+            property var rows: ({})
             function rowForUrl(target: url): int {
-                return -1;
+                return folder.rows[String(target)] ?? -1;
             }
             // The rows that are folders.
             property var dirRows: []
@@ -85,7 +87,9 @@ TestCase {
             }
             function expectAlone(target: url): void {
             }
+            property int reloads: 0
             function reload(): void {
+                folder.reloads++;
             }
             function requestPreview(row: int, large: bool): void {
             }
@@ -260,8 +264,17 @@ TestCase {
         function placeShortcut(kind: string, target: url): string {
             return "";
         }
+        property string linkGoesTo: ""
         function linkTarget(target: url): url {
-            return "";
+            return fakeApp.linkGoesTo;
+        }
+        signal renameRefused(url target, string name, var folder)
+        property var renames: []
+        // "taken": refused at once, as FilesApp does for a name already there.
+        function rename(target: url, name: string, folder: var): void {
+            fakeApp.renames = fakeApp.renames.concat([name]);
+            if (name === "taken")
+                fakeApp.renameRefused(target, name, folder);
         }
         function isRecents(target: url): bool {
             return false;

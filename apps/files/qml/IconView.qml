@@ -731,6 +731,7 @@ FocusScope {
             width: cell.width - Tokens.spacingXs
             sourceComponent: RenameField {
                 originalName: cell.name
+                draft: root.tab.renameDraft ?? ""
                 baseLength: root.tab.app.baseNameLength(cell.name, cell.isDir)
                 horizontalAlignment: TextInput.AlignHCenter
                 onCommitted: name => root.tab.commitRename(name)

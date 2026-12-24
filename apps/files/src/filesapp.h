@@ -538,6 +538,8 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    // rename() did not take `name` (not allowed, already taken, the job failed): `folder`'s tab opens the field again on it.
+    void renameRefused(const QUrl &url, const QString &name, QObject *folder);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
