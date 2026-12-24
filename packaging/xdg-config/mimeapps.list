@@ -1,0 +1,42 @@
+# Grassfield session: text opens in a window, not in a terminal (owner decision Q-A, usage audit of 2026-12-24, U9). Installed as
+# /usr/share/grassfield/xdg-config/mimeapps.list and read through XDG_CONFIG_DIRS (packaging/uwsm/env-grassfield), in this
+# session only: below every list of the person's own ~/.config (grassfield-mimeapps.list, which Settings and Files write, and
+# mimeapps.list, which `omarchy default editor` and xdg-mime write), so any choice made anywhere wins; above Omarchy's packaged
+# list, whose omarchy-launch-editor opens Neovim in a terminal when Plain is not the editor.
+# Plain is Omarchy's own graphical editor since 4.6, GNOME Text Editor the next one looked for; with neither installed, the line
+# says nothing and Omarchy's list decides. Neovim stays in Open With. Markdown is Notes' (ADR-0055), HTML the browser's.
+[Default Applications]
+text/plain=plain.desktop;org.gnome.TextEditor.desktop;
+text/english=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-log=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-makefile=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-c++hdr=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-c++src=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-chdr=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-csrc=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-c=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-c++=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-java=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-moc=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-pascal=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-tcl=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-tex=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-python=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-python3=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-rust=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-go=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-lua=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-ini=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-diff=plain.desktop;org.gnome.TextEditor.desktop;
+text/css=plain.desktop;org.gnome.TextEditor.desktop;
+text/javascript=plain.desktop;org.gnome.TextEditor.desktop;
+application/javascript=plain.desktop;org.gnome.TextEditor.desktop;
+application/json=plain.desktop;org.gnome.TextEditor.desktop;
+application/toml=plain.desktop;org.gnome.TextEditor.desktop;
+application/yaml=plain.desktop;org.gnome.TextEditor.desktop;
+application/x-yaml=plain.desktop;org.gnome.TextEditor.desktop;
+application/xml=plain.desktop;org.gnome.TextEditor.desktop;
+text/xml=plain.desktop;org.gnome.TextEditor.desktop;
+application/x-shellscript=plain.desktop;org.gnome.TextEditor.desktop;
+text/x-shellscript=plain.desktop;org.gnome.TextEditor.desktop;
+application/x-zerosize=plain.desktop;org.gnome.TextEditor.desktop;

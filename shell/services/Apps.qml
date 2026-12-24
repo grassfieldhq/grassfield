@@ -304,7 +304,7 @@ Singleton {
     }
 
     // Starts a desktop entry or one of its actions. The one launch path of the Dock, Apps, Search and the
-    // menus.
+    // menus (an app chosen in a list of apps goes through `open`, which brings an open one forward).
     function launch(target: var): void {
         if (!target)
             return;
@@ -312,6 +312,45 @@ Singleton {
         if (target.actions !== undefined && typeof target.id === "string")
             root.launched(target.id);
         whenScopeKnown(() => root.launchNow(target));
+    }
+
+    // The open windows of the app `entry` stands for (the lookup the Dock groups its tiles with: StartupWMClass and Flatpak ids
+    // included).
+    function windowsOf(entry: var): var {
+        const all = entry && Compositor.toplevels ? Compositor.toplevels.values : [];
+        return all.filter(t => {
+            const e = root.lookup(t.appId);
+            return !!e && e.id === entry.id;
+        });
+    }
+
+    // Opens an app from a list of apps (Search, Apps, the Grassfield menu; usage audit of 2026-12-24, T7): an app that is open
+    // comes forward with its most recent window, on that window's own Desktop, and is never started a second time; any other is
+    // started. `surface`: the namespace of the layer the choice was made on; Hyprland gives a window no focus while such a layer
+    // holds the keyboard, so the window waits for it to go (Compositor.activateAfterLayer). Returns "activated" or "launched".
+    function open(entry: var, surface: string): string {
+        const windows = root.windowsOf(entry);
+        const at = AppLaunch.windowToShow(windows.map(t => Compositor.windowInfo(t)));
+        if (at < 0) {
+            root.launch(entry);
+            return "launched";
+        }
+        root.showWindow(windows[at], surface);
+        return "activated";
+    }
+
+    // Brings one window forward once `surface` is gone; the keyboard is not given back to the window that had it before.
+    function showWindow(toplevel: var, surface: string): void {
+        // The app's CPU and I/O limits (ADR-0048) are lifted before its window comes forward, as for a click on its Dock tile.
+        AppEnergy.wakeToplevels([toplevel]);
+        FocusReturn.skip();
+        Compositor.activateAfterLayer(toplevel, surface);
+    }
+
+    // Another window of an app that is open: the entry's own New Window action, else the app started again.
+    function newWindow(entry: var): void {
+        if (entry)
+            root.launch(AppLaunch.newWindowAction(entry.actions) ?? entry);
     }
 
     function launchNow(target: var): void {

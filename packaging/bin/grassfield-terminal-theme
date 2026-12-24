@@ -14,12 +14,15 @@
 # omarchy-theme-set is written for the Omarchy session. It runs here in an environment that keeps it out of the Grassfield
 # session (every side effect and what happens to it: ADR-0045 OC-11 "Implementation note"):
 #   - first in PATH, a private folder this helper makes at each run ($XDG_RUNTIME_DIR/grassfield/terminal-theme-bin, 0700,
-#     refused when it is a link or not the user's) holding two stand-ins: `hyprctl`, which does nothing and fails, so the
+#     refused when it is a link or not the user's) holding four stand-ins: `hyprctl`, which does nothing and fails, so the
 #     chain's hyprctl calls, omarchy-restart-hyprctl's `hyprctl reload` (Omarchy 4.5.0: `hyprctl --instance 0 reload` outside
 #     a session) and, in 4.5.0, omarchy-theme-set's read of animations:enabled (which then reads as off: no wallpaper intro),
 #     never reach Grassfield's Hyprland (a reload resets what the shell set at run time); and `pkexec`, which fails as if absent (127), so the Chromium colour step
 #     (omarchy-theme-set-browser-policy, which looks pkexec up in PATH when Omarchy's passwordless sudoers rule does not
-#     apply) never puts an administrator password sheet on screen: it then leaves Chromium's colour as it was;
+#     apply) never puts an administrator password sheet on screen: it then leaves Chromium's colour as it was; and, for Omarchy
+#     4.6 (docs/upstream/omarchy-4.6.3.lock), `omarchy-theme-set-splash` and `omarchy-theme-set-icons`, which do nothing: the
+#     theme of a terminal must not recolour the computer's boot splash, login screen and shutdown picture (root's files, written
+#     through a passwordless sudoers rule), nor redraw the apps' icons in the person's icon folder, which the Dock and Apps show;
 #   - no HYPRLAND_INSTANCE_SIGNATURE either (defence in depth: a hyprctl found another way reaches no compositor), and no
 #     SUDO_ASKPASS (the chain's sudo is `sudo -n -l -l`, then `sudo` only after that listing showed a NOPASSWD grant; no -A
 #     anywhere, and with stdin /dev/null sudo has no terminal to ask on);
@@ -32,7 +35,7 @@
 #     never puts that directory before the stand-ins), then the rest of PATH (absolute entries only). Its calls to Omarchy's
 #     shell (applyTheme, themeTransition, the theme picker's preload) are refused by the stand-in; nothing restarts or
 #     signals grassfield-shell. Without the stand-ins nothing runs;
-#   - Omarchy 4.5.0's omarchy-theme-set (docs/upstream/omarchy-4.5.0.lock; the helper follows 4.0.6 and 4.5.0) returns once what
+#   - Omarchy 4.5.0's omarchy-theme-set (docs/upstream/omarchy-4.5.0.lock; the helper follows 4.0.6, 4.5.0 and 4.6.3) returns once what
 #     is on screen has changed and runs the other retints (GTK, browser policy, editors) detached, in the same process group, so
 #     the limits and the lock above cover them; they run directly on this PATH (no login shell: the stand-ins stay first). Its
 #     calls to the OWE video-wallpaper client (`owe`) fail where owed does not run (the Grassfield session: the shell draws the
@@ -80,6 +83,10 @@ STUBS = {
               "# in the Grassfield session.\necho \"pkexec: not available during a Grassfield terminal theme change\" >&2\nexit 127\n",
     "hyprctl": "#!/bin/sh\n# grassfield-terminal-theme (ADR-0045 OC-11): an Omarchy theme change never reloads Grassfield's Hyprland.\n"
                "exit 1\n",
+    "omarchy-theme-set-splash": "#!/bin/sh\n# grassfield-terminal-theme (ADR-0045 OC-11): the terminal's theme does not recolour the boot splash,\n"
+                                "# the login screen and the shutdown picture of this computer.\nexit 0\n",
+    "omarchy-theme-set-icons": "#!/bin/sh\n# grassfield-terminal-theme (ADR-0045 OC-11): the terminal's theme does not redraw the apps' icons in\n"
+                               "# ~/.local/share/icons, which every session shows.\nexit 0\n",
 }
 # terminal.lightTheme / terminal.darkTheme in config/schema/grassfield.schema.json (pattern and defaults).
 THEME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,62}")

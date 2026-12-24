@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Senders.js" as Senders
 
 // Settings > Notifications (docs/audits/settings-parity-2026-10-26.md § Notifications): the header
 // card, the Notifications panel (what it is, then how previews show and how long the panel keeps notifications), and the
@@ -29,23 +30,14 @@ SettingsPage {
 
     function loadApps(): void {
         const f = root.backend.readText(root.appsFile);
-        let names = [];
-        if (f.exists && f.ok) {
-            try {
-                const parsed = JSON.parse(f.text);
-                names = Array.isArray(parsed.apps) ? parsed.apps.filter(n => typeof n === "string") : [];
-            } catch (e) {
-                names = [];
-            }
-        }
-        root.seenApps = names;
+        root.seenApps = f.exists && f.ok ? Senders.names(f.text) : [];
     }
 
-    // An app's icon in the icon theme, guessed from its name ("Thunderbird" -> thunderbird); a name that is not a plain icon
-    // name (a path, other characters: the senders are untrusted) gets the apps tile.
+    // The apps' pictures by the names they go by (Senders.pictures), read off the GUI thread.
+    property var pictures: ({})
+
     function iconFor(name: string): string {
-        const id = String(name).trim().toLowerCase().replace(/\s+/g, "-");
-        return /^[a-z0-9][a-z0-9._-]{0,127}$/.test(id) ? id : "";
+        return Senders.iconFor(name, root.pictures);
     }
 
     function styleText(id: string): string {
@@ -67,10 +59,18 @@ SettingsPage {
     Component.onCompleted: {
         root.backend.watch(root.appsFile);
         root.loadApps();
+        if (typeof root.backend.readDesktopEntries === "function")
+            root.backend.readDesktopEntries(root.backend.applicationDirs, "notifications.apps");
     }
 
     Connections {
         target: root.backend
+        ignoreUnknownSignals: true
+
+        function onDesktopEntriesRead(tag: string, entries: var): void {
+            if (tag === "notifications.apps")
+                root.pictures = Senders.pictures(entries);
+        }
 
         function onFileChanged(p: string): void {
             if (p === root.appsFile)
@@ -109,7 +109,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        caption: qsTr("Application Notifications")
+        caption: qsTr("App Notifications")
         footnote: root.apps.length === 0 ? qsTr("Apps appear here after they send a notification.") : ""
 
         Repeater {

@@ -201,7 +201,7 @@ TestCase {
         verify(position.inline);
         position.picked("left");
         compare(last(t.store), {"dock.position": "left"});
-        const toggles = [["Minimize windows into application icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening applications", "dock.animateOpening"], ["Show indicators for open applications", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
+        const toggles = [["Minimize windows into app icon", "dock.minimizeIntoApp"], ["Automatically hide and show the Dock", "dock.autohide"], ["Click an open app’s icon to minimize its windows", "dock.clickMinimizes"], ["Animate opening apps", "dock.animateOpening"], ["Show indicators for open apps", "dock.showIndicators"], ["Show only the windows of the current desktop", "dock.currentDesktopOnly"], ["Show recent apps in Dock", "dock.showRecents"], ["Show End Task in Dock menus", "dock.endTask"]];
         for (const [name, key] of toggles) {
             const toggle = named(t.page.contentItem, name);
             verify(toggle, name);
@@ -368,8 +368,8 @@ TestCase {
         }
     }
 
-    // Settings' own search (Main.qml's sections) and the shell's Search (Search.qml's pages) find Windows for the tiling words and
-    // Desktop & Dock for the Dock's (integrator review of 1c08d6b, MINOR 5).
+    // Settings' own search and the shell's Search read one list (Grassfield.Ui SearchIndex): the tiling words find Windows and the
+    // Dock's Desktop & Dock (integrator review of 1c08d6b, MINOR 5).
     function source(path) {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
@@ -379,35 +379,22 @@ TestCase {
     }
 
     function test_searchWordsFindTiling() {
-        const settingsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
-        verify(settingsLine, "Main.qml: the desktop section");
-        const words = /keywords: qsTr\("([^"]*)"\)/.exec(settingsLine)[1].split(" ");
+        const page = id => SearchIndex.pages().find(p => p.id === id);
+        const words = page("desktop").keywords.split(" ");
         for (const w of ["form", "horizon", "shelf", "corners"])
-            verify(words.indexOf(w) >= 0, "Settings' search finds Desktop & Dock for " + w);
+            verify(words.indexOf(w) >= 0, "Desktop & Dock for " + w);
         verify(words.indexOf("magnification") < 0, "no search word offers the retired magnification (R-4.2.1)");
-        const windowsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
-        verify(windowsLine, "Main.qml: the windows section");
-        const windowWords = /keywords: qsTr\("([^"]*)"\)/.exec(windowsLine)[1].split(" ");
-        for (const w of ["tile", "tiling", "layouts", "plateaus", "capsule"])
-            verify(windowWords.indexOf(w) >= 0, "Settings' search finds Windows for " + w);
-        const appsLine = source("apps/settings/qml/Main.qml").split("\n").find(l => l.indexOf('{id: "default-apps"') >= 0);
-        verify(appsLine && appsLine.indexOf('parent: "general"') >= 0, "Default Apps is a sub-pane of General");
-        const searchLine = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "desktop"') >= 0);
-        verify(searchLine, "Search.qml: the desktop page");
-        for (const w of ["dock form", "horizon line", "mist shelf", "screen corners"])
-            verify(searchLine.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Desktop & Dock for " + w);
-        verify(searchLine.indexOf("magnification") < 0, "the shell's Search offers no magnification");
-        // The shell's Search sends the tiling words to Windows and has Default Apps (SettingsPages.js knows both).
-        const shellWindows = source("shell/search/Search.qml").split("\n").find(l => l.indexOf('{id: "windows"') >= 0);
-        verify(shellWindows, "Search.qml: the windows page");
-        for (const w of ["tile", "tiling", "layouts", "plateaus"]) {
-            verify(shellWindows.indexOf('qsTr("' + w + '")') >= 0, "the shell's Search finds Windows for " + w);
-            verify(searchLine.indexOf('qsTr("' + w + '")') < 0, "and not Desktop & Dock for " + w);
+        const windowWords = page("windows").keywords.split(" ");
+        for (const w of ["tile", "tiling", "layouts", "plateaus", "capsule"]) {
+            verify(windowWords.indexOf(w) >= 0, "Windows for " + w);
+            verify(words.indexOf(w) < 0, "and not Desktop & Dock for " + w);
         }
-        verify(source("shell/search/Search.qml").indexOf('{id: "default-apps"') >= 0, "Search.qml: the default apps page");
-        const pages = source("shell/search/SettingsPages.js");
-        verify(pages.indexOf('{id: "windows", icon: "overview"}') >= 0 && pages.indexOf('{id: "default-apps", icon: "apps"}') >= 0
-               && pages.indexOf('{id: "desktop", icon: "desktop"}') >= 0, "SettingsPages.js: the pages and their symbols");
+        compare(page("windows").icon, "overview");
+        compare(page("desktop").icon, "desktop");
+        compare(page("default-apps").parent, "general", "Default Apps is a sub-pane of General");
+        // Both searches take the list from there.
+        verify(source("apps/settings/qml/Main.qml").indexOf("SearchIndex.pages()") >= 0);
+        verify(source("shell/search/Search.qml").indexOf("SearchIndex.pages()") >= 0);
     }
 
     function test_showItemsOnDesktop() {

@@ -13,7 +13,7 @@ ShellRoot {
     // id -> [French name, English name]
     readonly property var expected: ({
             "org.grassfield.Files": ["Fichiers", "Files"],
-            "org.grassfield.Settings": ["Réglages Grassfield", "Grassfield Settings"],
+            "org.grassfield.Settings": ["Réglages", "Settings"],
             "org.grassfield.Preview": ["Visionneuse", "Viewer"]
         })
     property string phase: "fr"

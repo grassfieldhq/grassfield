@@ -1,0 +1,233 @@
+.pragma library
+
+// The one vocabulary and the one matcher of every search that finds a setting (cahier des charges § 6.6, R-8.4; usage audit of
+// 2026-12-24, T3): the sidebar search of Grassfield Settings and the shell's Search list the same pages, under the same names,
+// with the same words, and read a query the same way. Pure but for the translation calls (tests/unit/tst_searchindex.qml).
+//
+// Reading a query: case, accents, hyphens, apostrophes and spaces do not count ("wifi" is "Wi-Fi", "ecran" is "Écran"); the words
+// come in any order; the small words of a sentence ("le", "the") are dropped; a word matches at the start of a word, never in its
+// middle ("fich" is not in "Afficher"). Only when nothing at all matches so, one typo is forgiven in words of four letters or more.
+
+const EXACT = 100;
+const PREFIX = 80;
+const WORD = 65;
+// The query's words, but not together ("night" and "light" in "night mode light mode"): just under the same words in a row.
+const SCATTERED = 63;
+// A keyword counts a little under the title.
+const KEYWORD_FACTOR = 0.8;
+// A match through a forgiven typo, under every real one (the shell's floor for a real match is 50).
+const TYPO_FACTOR = 0.5;
+const TYPO_MIN_LENGTH = 4;
+
+const STOP_WORDS = new Set(["a", "an", "the", "of", "to", "on", "in", "my", "and", "or", "for", "le", "la", "les", "l", "un", "une", "des", "de", "du", "d",
+    "et", "ou", "mon", "ma", "mes", "au", "aux", "en", "sur", "pour"]);
+
+const COMBINING = /[\u0300-\u036f]/g;
+// What separates words: spaces of every kind, ASCII and Latin-1 punctuation (not the letters ª µ º nor ² ³ ¼ ½ ¾), general
+// punctuation, CJK marks. (The engine has no Unicode property escapes, so the ranges are written out.)
+const SEPARATORS = /[\s!-\/:-@\[-`{-~\u00a0-\u00a9\u00ab-\u00b1\u00b4\u00b6-\u00b8\u00bb\u00bf\u2000-\u206f\u3000-\u303f]+/g;
+const MAX_FOLDED = 4000;
+let folded = new Map();
+
+// The words of a text, folded and separated by single spaces.
+function fold(s) {
+    if (typeof s !== "string" || s === "")
+        return "";
+    const hit = folded.get(s);
+    if (hit !== undefined)
+        return hit;
+    const f = s.toLowerCase().normalize("NFD").replace(COMBINING, "").normalize("NFC").replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/ß/g, "ss")
+        .replace(SEPARATORS, " ").trim();
+    if (folded.size >= MAX_FOLDED)
+        folded = new Map();
+    folded.set(s, f);
+    return f;
+}
+
+function words(s) {
+    const f = fold(s);
+    return f === "" ? [] : f.split(" ");
+}
+
+// The words that carry a query's meaning: the small words go, unless there is nothing else.
+function queryWords(query) {
+    const all = words(query);
+    const kept = all.filter(w => !STOP_WORDS.has(w));
+    return kept.length > 0 ? kept : all;
+}
+
+// Whether `a` and `b` differ by one letter changed, added, left out, or two neighbours swapped.
+function oneTypo(a, b) {
+    if (a === b)
+        return true;
+    if (Math.abs(a.length - b.length) > 1)
+        return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i])
+        i++;
+    if (a.length === b.length)
+        return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
+// Whether the word `q` typed with one slip starts (or is) the word `w`. The first letter counts: a slip on it is rare, and without
+// it short words would find each other ("fire" and "wire").
+function typoWord(w, q) {
+    if (q.length < TYPO_MIN_LENGTH || w.length < TYPO_MIN_LENGTH - 1 || w[0] !== q[0])
+        return false;
+    return oneTypo(w, q) || (w.length > q.length && (oneTypo(w.slice(0, q.length), q) || oneTypo(w.slice(0, q.length + 1), q)))
+        || (w.length >= q.length && oneTypo(w.slice(0, q.length - 1), q) && q.length > TYPO_MIN_LENGTH);
+}
+
+// How well one text answers the whole query: the same text (100), its beginning (80), the beginning of one of its words (65; the
+// query's words in any order 63), else 0. `tight` is the query without its spaces.
+function textScore(list, q, tight, typos) {
+    if (list.length === 0 || q.length === 0)
+        return 0;
+    const whole = list.join("");
+    if (whole === tight || list.length === q.length && q.every(w => list.indexOf(w) >= 0))
+        return EXACT;
+    if (whole.startsWith(tight))
+        return PREFIX;
+    // "wifi" in "réglages wi fi": the query without spaces starts at a word and may run over the next ones.
+    let from = 0;
+    for (const w of list) {
+        if (whole.startsWith(tight, from))
+            return WORD;
+        from += w.length;
+    }
+    if (q.every(x => list.some(w => w.startsWith(x))))
+        return q.length > 1 ? SCATTERED : WORD;
+    if (typos && q.every(x => list.some(w => w.startsWith(x) || typoWord(w, x))))
+        return WORD * TYPO_FACTOR;
+    return 0;
+}
+
+// The score of an entry {title, keywords: [text]}: the title, a keyword a little under it, or every word of the query found
+// somewhere in the two.
+function score(entry, query, typos) {
+    const q = queryWords(query);
+    if (q.length === 0)
+        return 0;
+    const tight = q.join("");
+    const title = words(entry.title);
+    let best = textScore(title, q, tight, typos === true);
+    const all = title.slice();
+    for (const k of entry.keywords || []) {
+        const list = words(k);
+        best = Math.max(best, textScore(list, q, tight, typos === true) * KEYWORD_FACTOR);
+        for (const w of list)
+            all.push(w);
+    }
+    if (best === 0)
+        best = textScore(all, q, tight, typos === true) * KEYWORD_FACTOR;
+    return best;
+}
+
+// The entries that answer the query, best first (equal scores keep their order): [{entry, score, typo, at}]. A typo is forgiven only
+// when nothing matches as typed.
+function match(entries, query) {
+    for (const typos of [false, true]) {
+        const hits = [];
+        for (let i = 0; i < entries.length; i++) {
+            const s = score(entries[i], query, typos);
+            if (s > 0)
+                hits.push({entry: entries[i], score: s, typo: typos, at: i});
+        }
+        if (hits.length > 0)
+            return hits.sort((a, b) => b.score - a.score || a.at - b.at);
+    }
+    return [];
+}
+
+// ---- What a query asks for ----------------------------------------------------------------------------------------------------
+
+// The verbs of a command that switches something, folded, in English and French: with one of them the query asks for the action;
+// without ("wifi") it names a thing, and a command that would cut that thing is never the answer Return gives.
+const VERBS = new Set(["turn", "switch", "off", "disable", "stop", "cut", "enable", "toggle", "disconnect", "mute", "unmute",
+    "couper", "coupe", "desactiver", "desactive", "eteindre", "eteins", "arreter", "arrete", "activer", "active", "allumer", "allume", "rallumer",
+    "deconnecter", "deconnecte", "basculer", "remettre", "retablir"]);
+
+function asksForAction(query) {
+    return words(query).some(w => VERBS.has(w));
+}
+
+// ---- The pages of Grassfield Settings -------------------------------------------------------------------------------------------
+
+// Every page, once: `group` (the sidebar's groups) or `parent` (the hub that opens a sub-pane), its name, its symbol, its translated
+// keywords and `also`, the everyday words of both languages (someone who works in French types "wifi password" too). One symbol, one
+// meaning (UI audit of 2026-12-09, 5.10). A function: a language change reads the names again.
+function pages() {
+    return [
+        {id: "wifi", group: 1, title: qsTranslate("Main", "Wi-Fi"), icon: "wifi-3", keywords: qsTranslate("Main", "wireless network internet networkmanager"), also: "wifi wlan connexion sans fil réseau hidden network réseau masqué hotspot mot de passe wifi password"},
+        {id: "bluetooth", group: 1, title: qsTranslate("Main", "Bluetooth"), icon: "bluetooth", keywords: qsTranslate("Main", "devices headphones pair connect"), also: "bt airpods earbuds écouteurs casque appairer jumeler manette controller"},
+        {id: "network", group: 1, title: qsTranslate("Main", "Network"), icon: "network-wired", keywords: qsTranslate("Main", "ethernet wired ip address router dns firewall"), also: "internet câble cable lan filaire connexion proxy pare-feu"},
+        {id: "vpn", group: 1, title: qsTranslate("Main", "VPN"), icon: "vpn", keywords: qsTranslate("Main", "vpn wireguard openvpn tunnel"), also: "réseau privé private network"},
+        {id: "battery", group: 1, title: qsTranslate("Main", "Battery"), icon: "battery", keywords: qsTranslate("Main", "battery power low power mode energy health charging charge limit hibernation hibernate swap"), also: "autonomie veille sleep économie d’énergie secteur power saving"},
+        // Desktops: the power mode of Battery, without a battery (Battery and Energy are never both offered).
+        {id: "energy", group: 1, title: qsTranslate("Main", "Energy"), icon: "bolt", keywords: qsTranslate("Main", "energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap"), also: "économie d’énergie power saving veille consommation"},
+        {id: "general", group: 2, title: qsTranslate("Main", "General"), icon: "gear", keywords: qsTranslate("Main", "about updates software update storage date time language region login items startup"), also: ""},
+        {id: "accessibility", group: 2, title: qsTranslate("Main", "Accessibility"), icon: "person", keywords: qsTranslate("Main", "vision hearing physical motor zoom display motion alert flash keyboard"), also: "a11y handicap lisibilité"},
+        {id: "appearance", group: 2, title: qsTranslate("Main", "Appearance"), icon: "appearance", keywords: qsTranslate("Main", "dark light theme transparency material motion icons tint terminal"), also: "dark mode mode sombre light mode mode clair night mode mode nuit thème couleur d’accent accent color apparence look style"},
+        {id: "desktop", group: 2, title: qsTranslate("Main", "Desktop & Dock"), icon: "desktop", keywords: qsTranslate("Main", "dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners"), also: "taskbar barre des tâches launcher lanceur bureaux workspaces"},
+        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): window behaviour, tiling and Plateaus have their own pane.
+        {id: "windows", group: 2, title: qsTranslate("Main", "Windows"), icon: "overview", keywords: qsTranslate("Main", "window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild"), also: "maximize agrandir snap côte à côte side by side réparer repair"},
+        {id: "displays", group: 2, title: qsTranslate("Main", "Displays"), icon: "display", keywords: qsTranslate("Main", "monitor screen resolution refresh scale arrangement brightness external display ddc"), also: "écran screens moniteurs second screen deuxième écran mirror recopie dupliquer duplicate projector projecteur hdmi luminosité night light veilleuse lumière bleue blue light éclairage nocturne warm colors hz"},
+        {id: "menubar", group: 2, title: qsTranslate("Main", "Menu Bar"), icon: "control-center", keywords: qsTranslate("Main", "menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing background transparent"), also: "barre du haut top bar horloge"},
+        {id: "search", group: 2, title: qsTranslate("Main", "Search"), icon: "search", keywords: qsTranslate("Main", "search results history calculator conversions documents commands clipboard copy paste"), also: "chercher find presse-papiers"},
+        {id: "wallpaper", group: 2, title: qsTranslate("Main", "Wallpaper"), icon: "wallpaper", keywords: qsTranslate("Main", "background picture photo image folder slideshow shuffle colour color desktop picture"), also: "fond d’écran arrière-plan papier peint"},
+        {id: "notifications", group: 3, title: qsTranslate("Main", "Notifications"), icon: "bell", keywords: qsTranslate("Main", "the feed calm do not disturb previews banners"), also: "alertes alerts messages"},
+        {id: "sound", group: 3, title: qsTranslate("Main", "Sound"), icon: "volume-3", keywords: qsTranslate("Main", "volume output input speakers microphone mute audio alert sound effects beep feedback"), also: "haut-parleur micro casque headphones headset"},
+        // One pane for the one mode (owner decision Q-42; docs/design-system.md section 13, « Calme »).
+        {id: "calm", group: 3, title: qsTranslate("Main", "Calm"), icon: "moon", keywords: qsTranslate("Main", "calm quiet focus do not disturb silence banners schedule allowed apps"), also: "dnd silencieux silent"},
+        {id: "lock", group: 4, title: qsTranslate("Main", "Lock Screen"), icon: "lock", keywords: qsTranslate("Main", "idle inactivity password"), also: "verrouillage lock screen saver économiseur d’écran veille screensaver"},
+        {id: "privacy", group: 4, title: qsTranslate("Main", "Privacy & Security"), icon: "hand", keywords: qsTranslate("Main", "privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks"), also: "vie privée"},
+        // ADR-0045 OC-6, OC-7: finger or security key for sudo and administrator prompts, finger for the lock screen.
+        {id: "fingerprint", group: 4, title: qsTranslate("Main", "Fingerprint & Key"), icon: "fingerprint", keywords: qsTranslate("Main", "fingerprint reader enrol finger security key fido2 sudo administrator unlock password"), also: "yubikey biométrie biometrics"},
+        // Q-59, ADR-0077: the accounts of the computer.
+        {id: "users", group: 4, title: qsTranslate("Main", "Users"), icon: "people", keywords: qsTranslate("Main", "users accounts people person add new remove delete administrator admin standard password picture photo full name login"), also: "compte account famille family avatar"},
+        {id: "keyboard", group: 5, title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "shortcuts keys bindings dictation voice typing speech model voxtype"), also: "layout disposition azerty qwerty bépo input source langue du clavier key repeat répétition"},
+        {id: "mouse", group: 5, title: qsTranslate("Main", "Mouse"), icon: "mouse", keywords: qsTranslate("Main", "pointer tracking speed scrolling natural wheel bluetooth"), also: "souris cursor curseur"},
+        {id: "trackpad", group: 5, title: qsTranslate("Main", "Trackpad"), icon: "trackpad", keywords: qsTranslate("Main", "touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch"), also: "pavé tactile"},
+        {id: "printers", group: 5, title: qsTranslate("Main", "Printers"), icon: "printer", keywords: qsTranslate("Main", "printer printing print queue cups paper size default printer add remove airprint ipp everywhere"), also: "imprimante scanner"},
+        {id: "about", parent: "general", title: qsTranslate("Main", "About"), icon: "info", keywords: qsTranslate("Main", "version system hardware processor memory computer name graphics serial"), also: "à propos informations infos ram cpu gpu nom de l’ordinateur hostname"},
+        {id: "software-update", parent: "general", title: qsTranslate("Main", "Updates"), icon: "arrow-down-circle", keywords: qsTranslate("Main", "software update upgrade new version release notes beta omarchy packages automatic"), also: "maj mise à jour"},
+        {id: "storage", parent: "general", title: qsTranslate("Main", "Storage"), icon: "drive", keywords: qsTranslate("Main", "disk space volume free used documents downloads pictures music videos trash"), also: "espace disque ssd"},
+        {id: "datetime", parent: "general", title: qsTranslate("Main", "Date & Time"), icon: "clock", keywords: qsTranslate("Main", "clock time zone city automatic network time ntp 24-hour"), also: "fuseau horaire timezone heure"},
+        {id: "login", parent: "general", title: qsTranslate("Main", "Login Items"), icon: "list", keywords: qsTranslate("Main", "login items startup autostart open at login background services"), also: "démarrage automatique lancer au démarrage boot"},
+        {id: "language", parent: "general", title: qsTranslate("Main", "Language & Region"), icon: "globe", keywords: qsTranslate("Main", "language region formats locale date number first day of week calendar text in images text recognition qr code"), also: "langue français french english anglais ocr"},
+        {id: "default-apps", parent: "general", title: qsTranslate("Main", "Default Apps"), icon: "apps", keywords: qsTranslate("Main", "default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code"), also: "ouvrir avec open with navigateur par défaut éditeur editor"},
+        {id: "sharing", parent: "general", title: qsTranslate("Main", "Sharing"), icon: "transfer", keywords: qsTranslate("Main", "sharing remote login ssh server"), also: "partage"},
+        {id: "accessibility-zoom", parent: "accessibility", title: qsTranslate("Main", "Zoom"), icon: "zoom-in", keywords: qsTranslate("Main", "accessibility magnify magnifier zoom level larger screen"), also: "loupe"},
+        {id: "accessibility-display", parent: "accessibility", title: qsTranslate("Main", "Display"), icon: "eye", keywords: qsTranslate("Main", "accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill"), also: "taille du texte police font big text gros texte"},
+        {id: "accessibility-motion", parent: "accessibility", title: qsTranslate("Main", "Motion"), icon: "motion", keywords: qsTranslate("Main", "accessibility reduce motion animations"), also: "reduced motion animation"},
+        {id: "accessibility-alerts", parent: "accessibility", title: qsTranslate("Main", "Alerts"), icon: "flag", keywords: qsTranslate("Main", "accessibility hearing deaf alert sound flash screen edge visual alert"), also: ""},
+        {id: "accessibility-keyboard", parent: "accessibility", title: qsTranslate("Main", "Keyboard"), icon: "key", keywords: qsTranslate("Main", "accessibility sticky keys slow keys"), also: "key repeat répétition des touches"},
+        {id: "privacy-location", parent: "privacy", title: qsTranslate("Main", "Location Services"), icon: "location", keywords: qsTranslate("Main", "privacy location where apps allow"), also: "gps position géolocalisation"},
+        {id: "privacy-background", parent: "privacy", title: qsTranslate("Main", "Background Apps"), icon: "background", keywords: qsTranslate("Main", "privacy background apps running allow"), also: ""},
+        {id: "privacy-camera", parent: "privacy", title: qsTranslate("Main", "Camera"), icon: "camera", keywords: qsTranslate("Main", "privacy camera webcam video apps allow"), also: ""},
+        {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
+        {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
+    ];
+}
+
+// The pages in the form the matcher reads, kept while the list is the same.
+function entriesOf(list) {
+    return list.map(p => ({page: p, title: p.title, keywords: [p.keywords, p.also]}));
+}
+
+// The pages of `list` (pages(), or what a machine has of them) that answer the query, best first: [{page, score, typo}].
+function matchPages(list, query) {
+    return match(entriesOf(list), query).map(h => ({page: h.entry.page, score: h.score, typo: h.typo}));
+}
+
+// The pages a machine has: Battery with a laptop battery and Energy without one, Mouse and Trackpad where there is one.
+function available(list, has) {
+    return list.filter(p => (p.id !== "battery" || has.battery) && (p.id !== "energy" || !has.battery) && (p.id !== "mouse" || has.mouse)
+        && (p.id !== "trackpad" || has.trackpad));
+}
+
+// Whether `id` names a page (a stale or foreign id is never opened).
+function known(id) {
+    return typeof id === "string" && pages().some(p => p.id === id);
+}

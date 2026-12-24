@@ -5,14 +5,19 @@ import qs.services
 import qs.overlay.controlcenter
 import "Model.js" as Model
 
-// Expanded Wi-Fi section (CC1): scan results sorted by strength, connect to known/open networks,
-// inline password for new WPA/WPA2/WPA3 personal networks (Quickshell connectWithPsk), and
-// nm-connection-editor for 802.1X. SSIDs are untrusted: plain text, elided.
+// Expanded Wi-Fi section (CC1): scan results sorted by strength, connect to known/open networks, inline password for new
+// WPA/WPA2/WPA3 personal networks (Quickshell connectWithPsk); a network that asks for an account (802.1X) opens Settings, which
+// has its form. A click on the network in use shows its details, with Disconnect as a button of its own (U11). SSIDs are
+// untrusted: plain text, elided.
 Column {
     id: root
 
     // A row's height in whole device pixels (panel.ccRowHeight 34 is 42.5 at 1.25; PixelGrid, ADR-0073; UI audit of 2026-12-12, P9).
     readonly property real rowHeight: PixelGrid.snapUp(Tokens.panelCcRowHeight, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
+    // The network in use whose details show under the list, "" for none.
+    property string detailsName: ""
+    readonly property var detailsRow: root.detailsName === "" ? null : (Connectivity.networks.find(r => r.name === root.detailsName && r.connected) ?? null)
 
     // The network waiting for a password (name; the row objects are rebuilt on every scan update).
     property string pendingName: ""
@@ -56,6 +61,13 @@ Column {
         root.watchName = "";
         root.failure = "";
         root.failedName = "";
+        root.detailsName = "";
+    }
+
+    // "Strong signal · Secured": what the scan knows of a network.
+    function factsOf(row: var): string {
+        const signal = {strong: qsTr("Strong signal"), fair: qsTr("Fair signal"), weak: qsTr("Weak signal")}[Model.signalKey(row.strength)];
+        return [qsTr("Connected"), signal, row.secured ? qsTr("Secured") : qsTr("Not secured")].join(" · ");
     }
 
     // One written sentence per kind of failure (the detail line under "Could not join …"; never NetworkManager's own code).
@@ -94,8 +106,13 @@ Column {
         password.clear();
         const action = Connectivity.activate(row);
         root.pendingName = action === "password" ? row.name : "";
+        root.detailsName = action === "details" && root.detailsName !== row.name ? row.name : "";
         if (action === "password")
             password.forceActiveFocus();
+        if (action === "signin") {
+            Popups.close();
+            SettingsApp.openSection("wifi");
+        }
     }
 
     // Hands keyboard focus back to the previous item (the network row) so the hidden field does
@@ -200,10 +217,30 @@ Column {
             text: modelData.name
             iconName: modelData.strength < 0.34 ? "wifi-1" : (modelData.strength < 0.67 ? "wifi-2" : "wifi-3")
             trailingIcon: modelData.secured ? "lock" : ""
-            trailing: modelData.connecting ? qsTr("Connecting") : ""
+            trailing: modelData.connecting ? qsTr("Connecting") : modelData.connected && Connectivity.signInNeeded ? qsTr("Sign-in needed") : ""
             selected: modelData.connected
-            accessibleName: [modelData.name, modelData.secured ? qsTr("secured") : qsTr("open"), modelData.connected ? qsTr("connected") : ""].join(", ")
+            accessibleName: [modelData.name, modelData.secured ? qsTr("secured") : qsTr("open"), modelData.connected ? qsTr("connected") : ""].filter(t => t !== "").concat(trailing !== "" ? [trailing] : []).join(", ")
             onActivated: root.activateRow(modelData)
+        }
+    }
+
+    ConnectedDetails {
+        objectName: "wifiDetails"
+        width: parent.width
+        visible: root.detailsRow !== null
+        name: root.detailsName
+        facts: root.detailsRow !== null ? root.factsOf(root.detailsRow) : ""
+        notice: Connectivity.signInNeeded ? qsTr("This network wants you to sign in before it gives you the internet.") : ""
+        noticeAction: Connectivity.signInNeeded ? qsTr("Open the Sign-In Page…") : ""
+        onNoticeRequested: {
+            Popups.close();
+            Connectivity.openSignIn();
+        }
+        onDisconnectRequested: {
+            const row = root.detailsRow;
+            root.detailsName = "";
+            if (row !== null)
+                Connectivity.disconnect(row);
         }
     }
 

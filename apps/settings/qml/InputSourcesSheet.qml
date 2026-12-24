@@ -7,13 +7,31 @@ import "Keyboard.js" as Keyboard
 // − removes the selected one, a drag (or Alt+Up/Down) moves it. Each change goes back to the page at once (`changed`), which
 // writes keyboard.lua; with two or more, Ctrl+Space selects the previous source and Ctrl+Option+Space the next on every keyboard (bindings.lua, bound from two layouts). A Latin layout always comes first, as
 // input.lua applies them (Keyboard.latinFirst: the bindings resolve against the first layout, and a Latin password must be
-// typeable at the lock screen), so the last Latin one cannot be removed.
+// typeable at the lock screen), so the last Latin one cannot be removed. The login screen types with the system's layouts
+// (/etc/vconsole.conf), not with a person's: while they differ, a row says which and offers to use these there too (keyboard.login,
+// which asks for an administrator's password).
 Sheet {
     id: root
 
     property var sources: []
     property var layouts: ({names: {}, all: []})
     property int selected: 0
+
+    // SystemService and the Backend (Main.qml), null in a test without them: no login screen row.
+    property var system: null
+    property var backend: null
+    // The layouts of the login screen, read when the sheet opens and after a change.
+    property var loginSources: []
+    readonly property string loginTag: "keyboard.login"
+    readonly property bool loginDiffers: root.loginSources.length > 0 && !Keyboard.sameSources(root.loginSources, root.sources)
+
+    function readLogin(): void {
+        root.loginSources = root.backend !== null ? Keyboard.latinFirst(Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text)) : [];
+    }
+
+    function useAtLogin(): void {
+        root.system.act("login screen keyboard", Keyboard.loginKeyboard(root.sources), root.loginTag);
+    }
 
     signal changed(var sources)
     signal addRequested(var layouts, var sources)
@@ -30,6 +48,8 @@ Sheet {
         root.sources = Keyboard.latinFirst(list);
         root.layouts = layouts;
         root.selected = 0;
+        root.errorText = "";
+        root.readLogin();
         root.open();
     }
 
@@ -71,6 +91,23 @@ Sheet {
 
     function indexAt(y: real): int {
         return Math.max(0, Math.min(root.sources.length - 1, Math.floor(y / Tokens.settingsRowHeight)));
+    }
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFailed(tag: string, reason: string): void {
+            if (tag === root.loginTag)
+                root.errorText = reason !== "" ? qsTr("The login screen was not changed: %1.").arg(reason) : qsTr("The login screen was not changed.");
+        }
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag !== root.loginTag || !ok)
+                return;
+            root.errorText = "";
+            root.readLogin();
+        }
     }
 
     // Built the first time the sheet opens, and kept (Sheet.bodyComponent).
@@ -173,6 +210,26 @@ Sheet {
                     removeName: qsTr("Remove the selected input source")
                     onAddClicked: root.addRequested(root.layouts, root.sources)
                     onRemoveClicked: root.remove()
+                }
+            }
+
+            SettingsGroup {
+                objectName: "loginKeyboard"
+                visible: root.loginSources.length > 0
+
+                SettingsRow {
+                    title: qsTr("Login screen")
+                    subtitle: root.loginDiffers ? root.loginSources.map(s => Keyboard.sourceName(s, root.layouts.names)).join(", ") : qsTr("Uses these input sources")
+
+                    Button {
+                        objectName: "useAtLogin"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.loginDiffers
+                        enabled: root.system !== null && !root.system.busy(root.loginTag)
+                        push: true
+                        text: qsTr("Use These There Too…")
+                        onClicked: root.useAtLogin()
+                    }
                 }
             }
         }

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 import "Calm.js" as Calm
+import "Senders.js" as Senders
 
 // Settings > Calm (cahier des charges section 13, Q-42: Calm and the former Quiet are one mode, « Calme », with its schedule and
 // its exceptions; Q-28 and Q-38 apply to it; docs/specs/settings.md): the mode's switch (calm.on), its schedule (calm.scheduled,
@@ -22,27 +23,18 @@ SettingsPage {
     // The senders the shell has seen and the apps already allowed, once each, by name.
     property var seenApps: []
     readonly property string appsFile: root.backend.configFile.replace(/[^/]*$/, "notification-apps.json")
-    readonly property var apps: NotificationPrefs.appsToList(root.seenApps.concat(NotificationPrefs.normalizeNames(root.allowed)), [])
+    readonly property var apps: NotificationPrefs.appsToList(root.seenApps.concat(NotificationPrefs.normalizeNames(root.allowed)).filter(n => Senders.isApp(n)), [])
 
     function loadApps(): void {
         const f = root.backend.readText(root.appsFile);
-        let names = [];
-        if (f.exists && f.ok) {
-            try {
-                const parsed = JSON.parse(f.text);
-                names = Array.isArray(parsed.apps) ? parsed.apps.filter(n => typeof n === "string") : [];
-            } catch (e) {
-                names = [];
-            }
-        }
-        root.seenApps = names;
+        root.seenApps = f.exists && f.ok ? Senders.names(f.text) : [];
     }
 
-    // An app's icon in the icon theme, guessed from its name (as Notifications does); a name that is not a plain icon name gets
-    // the apps symbol (the senders are untrusted).
+    // The apps' pictures by the names they go by (Senders.pictures), read off the GUI thread.
+    property var pictures: ({})
+
     function iconFor(name: string): string {
-        const id = String(name).trim().toLowerCase().replace(/\s+/g, "-");
-        return /^[a-z0-9][a-z0-9._-]{0,127}$/.test(id) ? id : "";
+        return Senders.iconFor(name, root.pictures);
     }
 
     // A time of the schedule in the region's short form ("10:00 PM", « 22:00 »).
@@ -53,10 +45,18 @@ SettingsPage {
     Component.onCompleted: {
         root.backend.watch(root.appsFile);
         root.loadApps();
+        if (typeof root.backend.readDesktopEntries === "function")
+            root.backend.readDesktopEntries(root.backend.applicationDirs, "calm.apps");
     }
 
     Connections {
         target: root.backend
+        ignoreUnknownSignals: true
+
+        function onDesktopEntriesRead(tag: string, entries: var): void {
+            if (tag === "calm.apps")
+                root.pictures = Senders.pictures(entries);
+        }
 
         function onFileChanged(p: string): void {
             if (p === root.appsFile)

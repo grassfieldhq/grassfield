@@ -427,8 +427,7 @@ TestCase {
             verify(!/\bStages?\b/i.test(b[1]), "a shortcut's description: " + b[1]);
         verify(lua.indexOf("\"Bring Plateau \" .. n .. \" forward\"") > 0);
         verify(lua.indexOf("bind(\"SUPER + ALT + P\", \"Focus the plateaus\", shell(\"stages\", \"keyboard\"))") > 0, "the keyboard's way in");
-        verify(/qsTr\("plateaus"\)/.test(read("shell/search/Search.qml")), "Search finds the Settings page by the word");
-        verify(/keywords: qsTr\("[^"]*\bplateaus\b[^"]*"\)/.test(read("apps/settings/qml/Main.qml")), "and so does Settings' own search");
+        compare(SearchIndex.matchPages(SearchIndex.pages(), "plateaus")[0].page.id, "windows", "Search and Settings find the page by the word");
     }
 
     // R-4.8.3: the reworked module is renamed (shell/plateaus, qs.plateaus), and nothing it declares carries the old name; it

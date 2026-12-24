@@ -495,7 +495,7 @@ const HELPER_PHASES = ["checking", "snapshot", "keyring", "downloading", "instal
 // (what made the run Omarchy's terminal's) and `userStep` (Omarchy's step for the user while configuring), each one token of
 // these lists; anything else reads as "" (Settings then says the general sentence). The pane words each kind itself.
 const RUN_REASONS = ["servers", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"];
-const RUN_NEEDS = ["keyring", "conflict", "migration", "scan", "pending"];
+const RUN_NEEDS = ["keyring", "conflict", "migration", "password", "unreviewed", "scan", "pending"];
 const RUN_USER_STEPS = ["migrate", "hook", "tools"];
 const MAX_RUN_TEXT = 4096;
 

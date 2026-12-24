@@ -286,7 +286,7 @@ TestCase {
     Component {
         id: fakeStore
         QtObject {
-            property var values: ({"energy.preventSleep": true, "energy.slowHiddenApps": true})
+            property var values: ({"energy.preventSleep": true, "energy.batterySleepMinutes": 15, "energy.slowHiddenApps": true})
             property var writes: []
             function value(key: string): var {
                 return values[key];
@@ -402,13 +402,21 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const sheet = createTemporaryObject(comp, testCase, {store: store});
         sheet.open();
-        // One switch, the desktop wording, on battery and on the power adapter alike (integrator decision 2026-11-04); the
-        // footnote says so.
-        const sw = find(sheet, i => i.accessibleName === "Prevent automatic sleeping when the display is off" && i.toggled !== undefined);
+        // The power adapter's switch, and the time on battery, 15 minutes by default (owner decision Q-E of 2026-12-24).
+        const after = find(sheet, i => i.accessibleName === "Sleep on battery" && i.picked !== undefined);
+        verify(after);
+        compare(after.value, "15");
+        compare(after.model.map(m => m.id), ["5", "10", "15", "30", "60", "120", "0"]);
+        compare(after.model[2].text, "After 15 minutes");
+        compare(after.model[4].text, "After 1 hour");
+        compare(after.model[after.model.length - 1].text, "Never");
+        after.picked("0");
+        compare(store.writes, [{"energy.batterySleepMinutes": 0}]);
+        compare(after.value, "0");
+        store.writes = [];
+        const sw = find(sheet, i => i.accessibleName === "Prevent automatic sleeping on power adapter when the display is off" && i.toggled !== undefined);
         verify(sw);
         verify(sw.checked);
-        verify(find(sheet, i => i.accessibleName === "Prevent automatic sleeping on power adapter when the display is off") === null);
-        verify(find(sheet, i => typeof i.footnote === "string" && i.footnote.indexOf("Applies on battery and on power adapter.") === 0));
         sw.toggled(false);
         compare(store.writes, [{"energy.preventSleep": false}]);
         sw.toggled(true);

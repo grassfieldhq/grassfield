@@ -484,6 +484,12 @@ TEST(DisplayFiles, LinesAreCheckedFieldByField)
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("auto"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("8"))})
         EXPECT_FALSE(isDisplayLine(bad)) << qPrintable(bad);
+    // A display turned off or made a mirror (ADR-0081).
+    for (const char *use : {"#use\toff\tdesc:Dell U2720Q 7XX", "#use\toff\toutput:eDP-1", "#use\tmirror\tdesc:LG TV\toutput:eDP-1"})
+        EXPECT_TRUE(isDisplayLine(QString::fromLatin1(use))) << use;
+    for (const char *use : {"#use", "#use\toff", "#use\toff\t", "#use\toff\tdesc:", "#use\toff\tdesc:A\tdesc:B", "#use\ton\tdesc:A", "#use\tmirror\tdesc:A",
+                            "#use\tmirror\tdesc:A\tdesc:A", "#use\toff\toutput:DP-1\"", "# use\toff\tdesc:A", "#use\toff\tdesc:A\n"})
+        EXPECT_FALSE(isDisplayLine(QString::fromLatin1(use))) << use;
     EXPECT_TRUE(isDisplayTrialId(QStringLiteral("a1B2")));
     for (const char *bad : {"", "a-b", "a b", "x\n", "123456789012345678901234567890123"})
         EXPECT_FALSE(isDisplayTrialId(QString::fromLatin1(bad))) << bad;
@@ -696,6 +702,28 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // Displays > Night Light: the shell's own helper, on or off, and its one question.
+    const QString night = QStringLiteral("grassfield-nightshift");
+    EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("on")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("off")}));
+    for (const QStringList &no : {QStringList{night}, QStringList{night, QStringLiteral("toggle")}, QStringList{night, QStringLiteral("on"), QStringLiteral("x")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
+    // Windows > Repair: one exact command, followed until it ends, longer than the tool's own limits; its question is read-only.
+    const QString rebuild = QStringLiteral("/usr/lib/grassfield/grassfield-compositor-rebuild");
+    EXPECT_TRUE(isAllowedAction({rebuild, QStringLiteral("--session")}));
+    for (const QStringList &no : {QStringList{rebuild}, QStringList{rebuild, QStringLiteral("--vetted")}, QStringList{rebuild, QStringLiteral("--session"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-compositor-rebuild"), QStringLiteral("--session")}})
+        EXPECT_FALSE(isAllowedAction(no));
+    EXPECT_TRUE(isReadOnlyQuery({rebuild, QStringLiteral("--status")}));
+    EXPECT_FALSE(isReadOnlyQuery({rebuild, QStringLiteral("--session")}));
+    EXPECT_TRUE(runsAlone({rebuild, QStringLiteral("--session")}));
+    EXPECT_FALSE(runsAlone({report}));
+    EXPECT_GT(actionTimeoutMs({rebuild, QStringLiteral("--session")}, 15000), 2 * 900 * 1000);
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols; id")}));
     EXPECT_EQ(actionTimeoutMs({report}, 120000), 120000);
     EXPECT_EQ(actionTimeoutMs({QStringLiteral("wpctl"), QStringLiteral("set-mute"), QStringLiteral("1"), QStringLiteral("0")}, 15000), 15000);
     EXPECT_FALSE(asksForPassword({report}));
@@ -731,6 +759,10 @@ TEST(ActionGuard, XdgOpenOnlyOpensOneCleanHttpsLink)
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://commons.wikimedia.org/wiki/File:Example.jpg")}));
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://creativecommons.org/licenses/by-sa/4.0/")}));
     // Local files and entries run whatever handler claims them; other schemes, credentials, options, extra words: no.
+    // A network's sign-in page: this one plain http address (a captive portal cannot answer an https one), nothing near it.
+    EXPECT_TRUE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt?x")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/")}));
     for (const char *no : {"file:///etc/passwd", "/home/u/app.desktop", "app.desktop", "http://example.org/", "ftp://example.org/",
                            "javascript:alert(1)", "https://", "https://user:pw@example.org/", "--help", "-",
                            "https://example.org/a b", "https://example.org/\na", "https://exa\u202emple.org/", ""})

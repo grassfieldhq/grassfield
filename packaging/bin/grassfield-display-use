@@ -1,0 +1,170 @@
+#!/usr/bin/python3 -I
+"""grassfield-display-use: the displays the person turned off or made mirrors in Settings > Displays (ADR-0081), applied.
+
+Started by grassfield-lid after its own decision (a display added or removed, the configuration read again, the lid): Hyprland
+forgets a rule given at run time when it reads its configuration again, and what a display is used for depends on what else is
+there. No argument, no input but the two files of Settings (ADR-0031), read line by line, never run:
+
+  displays.conf    $GRASSFIELD_CONFIG_HOME, else $XDG_CONFIG_HOME/grassfield, else ~/.config/grassfield: the kept choices
+  display trial    $XDG_RUNTIME_DIR/grassfield-display-trial.conf ($GRASSFIELD_STATE_HOME/display-trial.conf in the nested dev
+                   session): a change on trial, in place of displays.conf until its deadline (at most 60 s ahead)
+
+Its lines are comments for config/hypr/grassfield/displays.lua, which reads the other ones:
+  #use <TAB> off <TAB> <key>                      the display is not used
+  #use <TAB> mirror <TAB> <key> <TAB> <key>       it shows what the other one shows
+A key is desc:<description> or output:<connector>, as in the other lines.
+
+A display is turned off, or mirrors, only while another one is lit on its own: the last display is never turned off, whatever
+the files say (a laptop whose screen is off comes back when the external display is unplugged), and a mirror whose source is not
+there is an ordinary display again. The laptop panel that clamshell mode switched off (grassfield-lid's marker) is not one that
+is lit. Only a display this program changed is given back ($XDG_RUNTIME_DIR/grassfield-display-use, one name per line): one the
+person's own monitors.lua disables stays as it is.
+Exit: 0, also when Hyprland does not answer (the next event asks again); 2 usage."""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+KEY = re.compile(r"desc:[^\x00-\x1f\x7f]{1,160}|output:[A-Za-z][A-Za-z-]{0,23}-[0-9]{1,4}")
+NAME = re.compile(r"[A-Za-z0-9._:-]{1,32}")
+MAX_BYTES = 8192
+MAX_DISPLAYS = 16
+MAX_TRIAL_SECONDS = 60
+
+
+def env(name):
+    return os.environ.get(name) or ""
+
+
+def dev():
+    return env("GRASSFIELD_DEV") == "1" and env("GRASSFIELD_SESSION") != "1"
+
+
+def lines_of(path):
+    """The whole lines in the first MAX_BYTES of a file, [] when it cannot be read."""
+    try:
+        with open(path, "rb") as f:
+            text = f.read(MAX_BYTES + 1)
+    except OSError:
+        return []
+    if len(text) > MAX_BYTES:
+        text = text[:MAX_BYTES].rpartition(b"\n")[0]
+    return text.decode("utf-8", "replace").split("\n")
+
+
+def trial(now):
+    """The running trial's lines, None without one."""
+    if dev():
+        path = env("GRASSFIELD_STATE_HOME") and env("GRASSFIELD_STATE_HOME") + "/display-trial.conf"
+    else:
+        path = env("XDG_RUNTIME_DIR") and env("XDG_RUNTIME_DIR") + "/grassfield-display-trial.conf"
+    lines = lines_of(path) if path else []
+    head = re.fullmatch(r"trial [A-Za-z0-9]{1,32} until ([0-9]{1,12})", lines[0]) if lines else None
+    if not head or not now < int(head.group(1)) <= now + MAX_TRIAL_SECONDS:
+        return None
+    return lines[1:]
+
+
+def kept():
+    folder = env("GRASSFIELD_CONFIG_HOME") or (env("XDG_CONFIG_HOME") or env("HOME") + "/.config") + "/grassfield"
+    return lines_of(folder + "/displays.conf")
+
+
+def uses(lines):
+    """[(key, source key or None for off)] of the #use lines, the first one of a display."""
+    out = {}
+    for line in lines:
+        f = line.split("\t")
+        if f[0] != "#use" or len(out) == MAX_DISPLAYS:
+            continue
+        if len(f) == 3 and f[1] == "off" and KEY.fullmatch(f[2]):
+            out.setdefault(f[2], None)
+        elif len(f) == 4 and f[1] == "mirror" and KEY.fullmatch(f[2]) and KEY.fullmatch(f[3]) and f[2] != f[3]:
+            out.setdefault(f[2], f[3])
+    return out
+
+
+def wanted(displays, use, unlit):
+    """{name: None (off) or the name of the display it mirrors} for the connected `displays` ({name: description}). `unlit`: the
+    names that cannot be the one that stays lit (the panel under a closed lid)."""
+    def named(key):
+        return [n for n, d in displays.items() if key in ("output:" + n, "desc:" + d)]
+    out = {}
+    for key, source in use.items():
+        for name in named(key):
+            out.setdefault(name, source)
+    lit = [n for n in displays if n not in out and n not in unlit]
+    for name, source in list(out.items()):
+        if source is None:
+            continue
+        target = [n for n in named(source) if n in lit]
+        if len(target) == 1:
+            out[name] = target[0]
+        else:
+            del out[name]  # nothing to mirror: an ordinary display
+            if name not in unlit:
+                lit.append(name)
+    return out if lit else {}
+
+
+def hyprctl(*args):
+    try:
+        r = subprocess.run(["hyprctl", *args], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    return r.stdout if r.returncode == 0 else ""
+
+
+def rule(fields):
+    hyprctl("eval", "hl.monitor({ %s })" % fields)
+
+
+def marked_panel(runtime):
+    name = (lines_of(runtime + "/grassfield-lid-internal-off") or [""])[0]
+    return {name} if re.fullmatch(r"(eDP|LVDS|DSI)-[0-9A-Za-z]+", name) else set()
+
+
+def main(argv):
+    if argv:
+        print("usage: grassfield-display-use (run by grassfield-lid)", file=sys.stderr)
+        return 2
+    runtime = env("XDG_RUNTIME_DIR")
+    if not runtime:
+        return 0
+    state = runtime + "/grassfield-display-use"
+    changed = [n for n in lines_of(state) if NAME.fullmatch(n)][:MAX_DISPLAYS]
+    lines = trial(int(time.time()))
+    use = uses(kept() if lines is None else lines)
+    if not use and not changed:
+        return 0  # the usual case: nothing asked of Hyprland
+    try:
+        answer = json.loads(hyprctl("-j", "monitors", "all") or "null")
+        monitors = {m["name"]: m for m in answer if NAME.fullmatch(m["name"])}
+    except (ValueError, TypeError, KeyError):
+        return 0
+    if not monitors:
+        return 0
+    want = wanted({n: str(m.get("description", "")) for n, m in monitors.items()}, use, marked_panel(runtime))
+    back = [n for n in changed if n in monitors and n not in want]
+    with open(state + ".new", "w", encoding="ascii") as f:
+        f.write("".join(n + "\n" for n in want))
+    os.replace(state + ".new", state)
+    # First what comes back, then the mirrors, then what goes off: a display is lit at every moment.
+    if back:
+        for name in back:
+            rule('output = "%s", disabled = false, mirror = ""' % name)
+        # The Settings > Displays rules once more after it, as a parse orders them (grassfield-lid does the same).
+        hyprctl("eval", 'local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end')
+    for name, source in want.items():
+        if source is not None and (monitors[name].get("disabled") is True or monitors[name].get("mirrorOf") not in (source, str(monitors[source].get("id")))):
+            rule('output = "%s", mode = "preferred", position = "auto", scale = 1, disabled = false, mirror = "%s"' % (name, source))
+    for name, source in want.items():
+        if source is None and monitors[name].get("disabled") is not True:
+            rule('output = "%s", disabled = true' % name)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

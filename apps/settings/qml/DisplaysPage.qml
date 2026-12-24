@@ -95,15 +95,28 @@ SettingsPage {
 
     // "Use as" (several displays): every display offers Main display and Extended display, the main one too (the
     // owner's rc6 report: the main display's pop-up offered nothing else, so the role could not be moved from the display shown
-    // first). Mirroring is not offered (ADR-0044 D-4).
-    readonly property var useAsChoices: root.monitors.length > 1 ? [{id: "main", text: qsTr("Main display")}, {id: "extended", text: qsTr("Extended display")}] : []
+    // first); then showing what another display shows, and Off (ADR-0081, which replaces ADR-0044 D-4). There is always
+    // another lit display to do either with: the ones listed here are the lit ones.
+    readonly property var useAsChoices: root.monitors.length > 1 ? [{id: "main", text: qsTr("Main display")}, {id: "extended", text: qsTr("Extended display")}]
+        .concat(root.nameable ? root.monitors.filter(m => m.name !== root.monitorName && Displays.useLine(root.monitor, m, root.monitors) !== "")
+                                    .map(m => ({id: "mirror:" + m.name, text: qsTr("Mirror of %1").arg(root.nameOf(m))})) : [])
+        .concat(root.nameable ? [{id: "off", text: qsTr("Off")}] : []) : []
     readonly property string useAsValue: root.isMain ? "main" : "extended"
 
     // The selected display's new role: Main display makes it main; Extended display on the main display hands the role to
-    // another one (DisplayRole.successor: the built-in panel, else the next display). Anything else changes nothing.
+    // another one (DisplayRole.successor: the built-in panel, else the next display). A mirror and Off are trials, as every
+    // change of the picture: taken back unless they are kept. Anything else changes nothing.
     function useAs(role: string): void {
         if (root.monitor === null || root.monitors.length < 2 || role === root.useAsValue)
             return;
+        if (role === "off" || role.startsWith("mirror:")) {
+            if (!root.settable)
+                return;
+            const source = role === "off" ? null : root.monitors.find(m => m.name === role.slice(7)) ?? null;
+            if (role === "off" || source !== null)
+                root.tryLines([Displays.useLine(root.monitor, source, root.monitors)], {use: role});
+            return;
+        }
         if (role === "main") {
             root.makeMain(root.monitor.name);
         } else if (role === "extended") {
@@ -113,7 +126,29 @@ SettingsPage {
         }
     }
 
+    // The displays that are off or mirrors: no state describes them, the kept lines do (or the trial's, while it runs).
+    property var unused: []
+
+    function nameOf(m: var): string {
+        return Displays.isBuiltIn(m) ? qsTr("Built-in Display") : String(m.model).trim() !== "" ? String(m.model).trim() : m.name;
+    }
+
+    // The name of a display a line gives: as the header has it while the display is lit, else what its key says.
+    function nameOfKey(key: string): string {
+        const m = root.monitors.find(o => Displays.useKeyOf(o, root.monitors) === key);
+        return m ? root.nameOf(m) : Displays.labelOfKey(key) || qsTr("Built-in Display");
+    }
+
+    // Used again, as a display of its own: a trial too.
+    function useAgain(line: string): void {
+        if (root.trialId === "")
+            root.tryAll(root.backend.displaysConf().filter(l => l !== line), {use: "again"});
+    }
+
     function refresh(): void {
+        const unused = Displays.unusedOf(root.trialId !== "" ? root.trialLines : root.backend.displaysConf());
+        if (JSON.stringify(unused) !== JSON.stringify(root.unused))
+            root.unused = unused;
         const path = root.backend.displaysStateFile;
         const r = path !== "" ? root.backend.readText(path) : {ok: false};
         root.displayState = r.ok ? Displays.parseState(r.text) : null;
@@ -139,7 +174,12 @@ SettingsPage {
         root.notice = "";
         if (fresh.some(l => l === ""))
             return;
-        const lines = Displays.mergeLines(root.backend.displaysConf(), fresh, root.monitors);
+        root.tryAll(Displays.mergeLines(root.backend.displaysConf(), fresh, root.monitors), change);
+    }
+
+    // Try `lines` as the whole of the kept choices.
+    function tryAll(lines: var, change: var): void {
+        root.notice = "";
         const id = Displays.trialId(Math.random);
         const until = Math.floor(Date.now() / 1000) + Tokens.settingsDisplayTrialSeconds;
         const error = root.backend.writeDisplayTrial(id, until, lines);
@@ -152,6 +192,7 @@ SettingsPage {
         root.trialChange = change;
         applied.restart();
         root.keepRequested(until);
+        root.refresh();
     }
 
     // The lines of `changes` ([{monitor, change}]), then those of the displays that share a description with one of them (two
@@ -211,6 +252,7 @@ SettingsPage {
             root.notice = qsTr("The display settings were not kept: the Grassfield shell did not answer.");
         }
         root.endTrial();
+        root.refresh();
     }
 
     function revert(): void {
@@ -218,6 +260,7 @@ SettingsPage {
             return;
         root.backend.markDisplayTrial("revert", root.trialId);
         root.endTrial();
+        root.refresh();
     }
 
     // ArrangeSheet's answer: [{name, x, y}] for the displays that moved.
@@ -298,6 +341,28 @@ SettingsPage {
         if (root.backend.displaysStateFile !== "")
             root.backend.watch(root.backend.displaysStateFile);
         root.refresh();
+        root.readNightLight();
+    }
+
+    // "on" or "off", "" while the helper or hyprsunset is not there (no row then).
+    property string nightLight: ""
+
+    function readNightLight(): void {
+        if (typeof root.backend.hasCommand === "function" && root.backend.hasCommand("grassfield-nightshift") && root.backend.hasCommand("hyprsunset"))
+            root.system.query(["grassfield-nightshift", "status"], "nightlight.state");
+    }
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            const state = output.trim();
+            if (tag === "nightlight.state")
+                root.nightLight = ok && (state === "on" || state === "off") ? state : "";
+            else if (tag === "nightlight.act")
+                root.readNightLight();
+        }
     }
 
     DisplayHeader {
@@ -327,8 +392,36 @@ SettingsPage {
                 inline: true
                 accessibleName: qsTr("Use as")
                 model: root.useAsChoices
-                value: root.useAsValue
+                value: root.trialChange && root.trialChange.use !== undefined ? root.trialChange.use : root.useAsValue
                 onPicked: id => root.useAs(id)
+            }
+        }
+    }
+
+    // The displays that are off or show another one's picture. The way back is here, whether they are connected now or not.
+    SettingsGroup {
+        objectName: "unusedDisplays"
+        visible: root.unused.length > 0
+        caption: qsTr("Off or mirrored")
+        footnote: qsTr("A display that is off comes on by itself when no other one is lit.")
+
+        Repeater {
+            model: root.unused
+
+            delegate: SettingsRow {
+                id: unusedRow
+                required property var modelData
+                title: root.nameOfKey(unusedRow.modelData.key)
+                subtitle: unusedRow.modelData.source === "" ? qsTr("Off") : qsTr("Mirror of %1").arg(root.nameOfKey(unusedRow.modelData.source))
+
+                Button {
+                    anchors.verticalCenter: parent.verticalCenter
+                    push: true
+                    enabled: root.trialId === ""
+                    text: qsTr("Use as a Display")
+                    Accessible.name: qsTr("Use %1 as a display").arg(unusedRow.title)
+                    onClicked: root.useAgain(unusedRow.modelData.line)
+                }
             }
         }
     }
@@ -400,6 +493,30 @@ SettingsPage {
                 onPicked: id => root.tryChange({transform: parseInt(id, 10)})
             }
         }
+    }
+
+    // Night Light, Quick Settings' switch (packaging/bin/grassfield-nightshift, hyprsunset behind it): only when both are installed.
+    SettingsGroup {
+        objectName: "nightLight"
+        visible: root.nightLight !== ""
+
+        SettingsRow {
+            title: qsTr("Night Light")
+            subtitle: qsTr("Warmer colours, easier on the eyes in the evening.")
+            symbol: "lightbulb"
+
+            Toggle {
+                accessibleName: qsTr("Night Light")
+                enabled: !root.system.busy("nightlight.act")
+                checked: root.nightLight === "on"
+                onToggled: c => root.system.act("night light", ["grassfield-nightshift", c ? "on" : "off"], "nightlight.act")
+            }
+        }
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "nightlight.act"
     }
 
     // The push buttons under the groups, right-aligned (Advanced…).

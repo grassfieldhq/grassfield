@@ -109,6 +109,8 @@ bool isAllowedAction(const QStringList &argv);
 // polkit dialog of its helper). Backend::act runs one per tag at a time (busjobs.h InFlight), as busAct does for the polkit
 // actions of ADR-0030 (privilegedAction).
 bool asksForPassword(const QStringList &argv);
+// An action the pages follow until it ends (Backend.pendingActions), one at a time: it asks for a password, or takes minutes.
+bool runsAlone(const QStringList &argv);
 
 // How long an allowed action may run: `requested`, or 130 s for an action that asks for a password (asksForPassword), which may
 // wait for its prompt as long as a polkit call of ADR-0030 waits for the user; at least 90 s for the diagnostic report.

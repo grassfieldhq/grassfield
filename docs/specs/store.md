@@ -92,7 +92,9 @@ Discover and sections (step 2)
 Search (step 2)
 - SR6. Typing in the sidebar field (Ctrl+F focuses it) shows results while typing from the local merged catalog (our catalog,
   AppStream, the `[omarchy]` list): name, keywords, summary and package name, ranked name-prefix first; Esc clears, then
-  leaves the field. Empty result: "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
+  leaves the field. Nothing found says which it is (ADR-0080 s4): "Loading apps…" while Arch's list is read or downloaded, "This
+  computer is offline" or "The list of apps could not be downloaded" with "Try Again" when it is not on this computer, and with a
+  list, "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
   scene, a cairn on empty hills (owner decision Q-55; the category, type and Installed pages and the catalogue's loading line
   use the same component, UI audit of 2026-12-12, K8). An app's button is the Store variant of the shared `Button` (the accent
   ink at the title weight; disabled, the whole button dims) and the product page's (…) a round `ToolButton` (K3). The search runs on a worker
@@ -150,8 +152,8 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   without a launcher. Disabled with a tooltip when offline, while an update or another package manager runs, or when the source
   is turned off; a Flatpak's while Flathub is off ("Turn on Flathub in the Store's settings to install from it.") or the
   `flatpak` package is missing ("Flathub needs the flatpak package."); a setup's, and an AUR
-  app's, while the installed Omarchy differs from the catalog's pins or the catalog does not pin the AUR's two commands,
-  with that reason (ADR-0037 g, SD19, SD21); an AUR app's while the AUR is off ("Turn on the AUR in the Store's settings
+  app's, while a file its Omarchy command reaches is neither the one Grassfield read for a supported release nor the catalog's
+  (ADR-0080 s1: that command's files only), or while neither names the command, with that reason (ADR-0037 g, SD21); an AUR app's while the AUR is off ("Turn on the AUR in the Store's settings
   to install from it.") or when a repository has its name ("A repository has this package: the Store installs it from
   there, from its own page."); an AUR app whose name the deny list names ("The system, Omarchy or Grassfield uses this
   name, so the Store doesn't build it from the AUR." « Le système, Omarchy ou Grassfield utilise ce nom : le Store ne le
@@ -178,15 +180,15 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR15. Before the operation runs, the plan check of ADR-0037 e.4, and again right before it starts (the helper and
   `grassfield-store-run` check under Omarchy's lock):
   - `pacman -Qu` lists a package not marked "[ignored]" (the last system update did not finish, S12) → "Finish the system
-    update first" (« Terminez d'abord la mise à jour du système ») with "Update Now…" (« Mettre à jour maintenant… »),
-    which opens Software Update;
-  - the system older than its mirror (ADR-0037 e.4, SD29: Software Update's last successful check, whatever its state,
-    found other updates or an Omarchy release after pacman last completed a sync of the databases, one that wrote a
-    database (S27); or a file of the plan the mirror no
-    longer has, every file asked with a HEAD at once before anything downloads, AUR installs included), a
-    plan that upgrades an installed package, or an unresolvable plan → "Update your system first" (« Mettez d'abord le
-    système à jour »): "Your system needs to be updated before you can install apps. Update it in Settings > General >
-    Updates, then get the app again." with "Update Now…". An install pacman ended because the mirror answered 404, 410 or too
+    update first" (« Terminez d'abord la mise à jour du système »);
+  - a file of the plan the mirror no longer has (every file asked with a HEAD at once before anything downloads, AUR installs
+    included; when Software Update found newer packages after pacman last wrote its databases, S27, a file the mirror does not
+    answer for counts as gone: ADR-0080 s2), a plan that upgrades an installed package, or an unresolvable plan → "Update your
+    system first" (« Mettez d'abord le système à jour »). Updates that wait do not stop an install whose files are all there;
+  - both offer "Update, Then Install" (« Mettre à jour, puis installer », ADR-0080 s3): the Store runs Software Update's own
+    update, then plans and installs the app (an AUR app shows its sheet again); the app's button and the queue say "Updating the
+    system first…". It ends in Omarchy's terminal, or fails: nothing is installed, the reason with "Open Updates". Without
+    the update's runner, "Update Now…" (« Mettre à jour maintenant… ») opens Software Update. An install pacman ended because the mirror answered 404, 410 or too
     much for a package or its `.sig` ends the same way: "Your system needs to be updated before you can install apps."
     (« Votre système doit être mis à jour avant que vous puissiez installer des apps. ») with "Update Now…" in the notice
     and on the app's page, no "Try Again" and no "Details…". The mirror's and pacman's words go to the log only; the
@@ -412,10 +414,10 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 ## Refusals (what is refused, and what the user sees)
 | Case | Behaviour |
 |---|---|
-| A plan that upgrades an installed package or cannot be resolved (database newer than the system, S4) | sheet: "Update your system first", "Your system needs to be updated before you can install apps. …", "Update Now…"; nothing runs |
-| The system older than its mirror: Software Update's last successful check (up-to-date, available or not-set-up) found other updates or an Omarchy release after pacman last completed a sync (S27), or a file of the plan the mirror no longer has (HEAD 404/410; S5; SD29) | same sheet, before anything downloads; the mirror's answer in the log only |
+| A plan that upgrades an installed package or cannot be resolved (database newer than the system, S4) | sheet: "Update your system first", why, "Update, Then Install" (ADR-0080 s3); nothing runs before it is pressed |
+| A file of the plan the mirror no longer has (HEAD 404/410; S5; SD29), or, when Software Update found newer packages after pacman last completed a sync (S27), one the mirror does not answer for (ADR-0080 s2) | same sheet, before anything downloads; the mirror's answer in the log only |
 | An install pacman ended on the mirror's 404, 410 or oversized answer for a package or its `.sig` | "Your system needs to be updated before you can install apps." with "Update Now…" (notice and page), no Try Again, no Details…; pacman's output in the log |
-| `pacman -Qu` lists packages not "[ignored]" (the last system update did not finish, S12) | "Finish the system update first", "Open Software Update"; nothing installs from a repository, the AUR or a setup |
+| `pacman -Qu` lists packages not "[ignored]" (the last system update did not finish, S12) | "Finish the system update first", "Update, Then Install" (ADR-0080 s3); nothing installs from a repository, the AUR or a setup |
 | `db.lck` present, or Omarchy's update running (S11) | "Another installation or an update is running"; nothing queued |
 | An exit code 0 without the planned state, or the planned state without an exit code | "interrupted" (SR20), never "installed" |
 | Omarchy's terminal does not start the script within 60 s | "The terminal did not open"; the late script refuses to start |
@@ -428,14 +430,14 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | A catalog with a bad or missing signature, a key not trusted or revoked, a lower serial, an invalid top level | not used, not cached; the previous catalog stays; one line in the settings window "The catalog could not be verified" |
 | A catalog entry that breaks a rule (unknown repo, bad name, http URL, oversized icon, wrong hash) | that entry is dropped, the rest is used |
 | A recipe the installed Omarchy does not have | the setup is hidden |
-| A file the catalog pins differs or is missing in the installed Omarchy (an Omarchy update the catalog has not checked yet) | every setup's Get and Uninstall… dimmed with "This setup hasn't been checked with your version of Omarchy yet" (SD19); the plan check and `grassfield-store-run` refuse it too (exit 5), naming the file |
+| A file a setup's recipe reaches is another one in the installed Omarchy than in every release Grassfield read and in the catalog (ADR-0080 s1) | that setup's Get and Uninstall… dimmed with "This setup hasn't been checked with your version of Omarchy yet"; the plan check and `grassfield-store-run` refuse it too (exit 5), naming the file |
 | A catalog without valid Omarchy pins, or a setup whose recipes they do not name | the setup is dropped (ADR-0037 g) |
 | An AUR install while the AUR source is off | not offered: "Turn on the AUR in the Store's settings to install from it." |
 | An AUR package whose name the deny list names (Omarchy's prefix and lists, `yay`, Grassfield's prefix, the system's, `HoldPkg`), or a plan that would build one; Omarchy's lists unread | not offered ("The system, Omarchy or Grassfield uses this name, …"); the plan refuses a dependency so named; `grassfield-store-run` refuses them too (exit 7; ADR-0037 SD30) |
 | An AUR package whose name a repository has | not offered from the AUR (its repository page installs it); the plan and `grassfield-store-run` refuse it too (ADR-0037 b.2, exit 7) |
 | An AUR name a repository resolves otherwise (a package that provides it, a group) | the plan refuses it: "A repository has this package, or one that provides it: the Store installs it from there, without building it."; `grassfield-store-run` too (`pacman -Sp`, exit 7) |
 | An AUR package, or one of its dependencies, that neither the repositories nor the AUR have | the sheet: "The AUR doesn't have this package (anymore)." or "It needs …, which neither the repositories nor the AUR have."; nothing runs |
-| A catalog that does not pin the AUR's two commands, or an installed Omarchy that differs from its pins | every AUR Get and Uninstall… dimmed with "Installing from the AUR hasn't been checked with your version of Omarchy yet" (SD21); `grassfield-store-run` refuses it too (exit 5) |
+| The AUR's two commands, or a file they call, are other ones in the installed Omarchy than in every release Grassfield read and in the catalog | every AUR Get and Uninstall… dimmed with "Installing from the AUR hasn't been checked with your version of Omarchy yet" (SD21); `grassfield-store-run` refuses it too (exit 5) |
 | The system changed between the sheet and the terminal (a repository has the name now; a package now protected, needed or no longer installed explicitly) | `grassfield-store-run` refuses it under the lock (exit 7), nothing run; "The installation was refused: the system changed since the Store checked it. Try again from its page." (SD23) |
 | A web app URL that is not https | not offered (the catalog's CI refuses it too) |
 | Offline / metered | Get and Update All disabled with the reason; no automatic fetch on a metered link |
@@ -538,7 +540,8 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
   an app whose removal would take one of them along (SR22); those stay removable outside the Store.
 - Apps outside AppStream and our catalog show pacman's one-line description and a generic icon.
 - Omarchy's recipes are Omarchy's: their effects are those of the installed Omarchy release; our catalog's text describes the
-  release it was written against (4.0.4), and CI checks the names, not the behaviour.
+  release it was written against (4.0.4), and CI checks the names, not the behaviour. The files that run are the ones Grassfield
+  read for the installed release (`omarchy-setups.json`, ADR-0080).
 - A replayed old catalog is refused only once a newer one has been seen on that machine.
 - Flatpaks are not updated by `omarchy update` (the Store updates them, step 4) and have no Dock badge (ST8). A Flatpak install
   can be stopped (what flatpak finished, runtimes, stays for the next install or the next removal's `--unused`); a removal

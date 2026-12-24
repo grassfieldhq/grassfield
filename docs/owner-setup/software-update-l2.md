@@ -106,7 +106,7 @@ Send these files, after looking at them: they hold package names, versions and t
 |---|---|---|
 | No **Update Now** (only "Update in Terminal…" or nothing) | the pane found no update, or the build predates step 3 | send step 0's output |
 | A terminal window, or a password dialog that is not Grassfield's | the polkit agent is not Grassfield's (an Omarchy session?) | close it; check that you are in the Grassfield session |
-| "This update asks questions that need Omarchy's terminal." | the run stopped before the compatibility check, or a migration needs a person; nothing was changed | send section 2's files |
+| "This update runs in Omarchy's terminal." | the run stopped before the compatibility check, or a migration needs a person; the line under it says which; nothing was changed | send section 2's files |
 | "Connect this computer to power to update." or "This computer needs 10 GB of free space to update." | the run stopped at its first checks; nothing was changed | plug in or free space, then try again |
 | "Another update is running." | Omarchy's update or another run holds the lock | wait for it to finish, then try again |
 | "The update could not be installed. Nothing was changed." | offline, or a mirror did not answer | send section 2's files |

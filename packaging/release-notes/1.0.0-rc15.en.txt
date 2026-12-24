@@ -1,0 +1,4 @@
+New keys: Super with a letter now commands the app in front, so Super+S saves. Change desktop with Super+Alt+arrows; Super+/ lists every shortcut.
+Undo in more places: cleared notifications, changes on the desktop, copies that keep both files, and memos that go to the Trash.
+Search finds Settings whatever the accents, brings open apps forward, and the Store updates before it installs.
+Softer shadows, smoother hills, named desktops that stay, menus that scroll, and a notice when the screen cannot be locked.

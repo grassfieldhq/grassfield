@@ -113,3 +113,4 @@ MistPhase 1.0 MistPhase.js
 Bindings 1.0 Bindings.js
 ShortcutList 1.0 ShortcutList.qml
 TextMenu 1.0 TextMenu.qml
+SearchIndex 1.0 SearchIndex.js

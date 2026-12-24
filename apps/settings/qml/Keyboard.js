@@ -104,8 +104,25 @@ function sessionSources(vconsole) {
     return layouts.filter(validLayout).map((l, i) => ({layout: l, variant: validVariant(variants[i] || "") ? (variants[i] || "") : ""}));
 }
 
+// Whether two lists of sources are the same ones in the same order.
+function sameSources(a, b) {
+    const key = list => (Array.isArray(list) ? list : []).map(s => s.layout + ":" + (s.variant || "")).join(",");
+    return key(a) === key(b);
+}
+
+// The sources as the login screen's request (src/systembus.h keyboard.login), null when one is not an xkb name.
+function loginKeyboard(sources) {
+    const list = Array.isArray(sources) ? sources : [];
+    if (list.length < 1 || list.length > MAX_LAYOUTS || !list.every(s => validLayout(s.layout) && validVariant(s.variant || "")))
+        return null;
+    return {op: "keyboard.login", layout: list.map(s => s.layout).join(","), variant: list.map(s => s.variant || "").join(",")};
+}
+
 // xkb's base.lst: {names: {"fr": "French", "fr:bepo": "French (BEPO)"}, all: [{layout, variant, name}] sorted by name}.
-function parseLayouts(text) {
+// `words` ({English name: the session's language's}, Backend.layoutNames: xkeyboard-config's own translations) names each in the
+// person's language; `english` keeps the original, so a search finds either.
+function parseLayouts(text, words) {
+    const named = name => words && words[name] ? words[name] : name;
     const names = {};
     const all = [];
     let section = "";
@@ -118,14 +135,14 @@ function parseLayouts(text) {
         if (section === "layout") {
             const m = /^\s+(\S+)\s+(.+?)\s*$/.exec(line);
             if (m && validLayout(m[1])) {
-                names[m[1]] = m[2];
-                all.push({layout: m[1], variant: "", name: m[2]});
+                names[m[1]] = named(m[2]);
+                all.push({layout: m[1], variant: "", name: named(m[2]), english: m[2]});
             }
         } else if (section === "variant") {
             const m = /^\s+(\S+)\s+([a-z][a-z0-9_-]*):\s+(.+?)\s*$/.exec(line);
             if (m && validVariant(m[1]) && validLayout(m[2])) {
-                names[m[2] + ":" + m[1]] = m[3];
-                all.push({layout: m[2], variant: m[1], name: m[3]});
+                names[m[2] + ":" + m[1]] = named(m[3]);
+                all.push({layout: m[2], variant: m[1], name: named(m[3]), english: m[3]});
             }
         }
     }

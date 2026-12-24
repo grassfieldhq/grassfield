@@ -3,6 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 import "../../apps/settings/qml/Calm.js" as CalmJs
+import "../../apps/settings/qml/Senders.js" as Senders
 
 // Settings > Notifications and Calm (docs/audits/settings-parity-2026-10-26.md § Notifications,
 // § Focus): the header card at the measured places, Notification Center's pop-ups, the apps as rows that open their sub-pane
@@ -41,7 +42,13 @@ TestCase {
         QtObject {
             property string configFile: "/home/u/.config/grassfield/grassfield.json"
             property var files: ({})
+            property var applicationDirs: ["/usr/share/applications"]
+            property string entriesTag: ""
             signal fileChanged(string path)
+            signal desktopEntriesRead(string tag, var entries)
+            function readDesktopEntries(dirs: var, tag: string): void {
+                entriesTag = tag;
+            }
             function readText(p: string): var {
                 return files[p] !== undefined ? {exists: true, ok: true, text: files[p]} : {exists: false, ok: true, text: ""};
             }
@@ -121,6 +128,34 @@ TestCase {
 
     function last(store) {
         return store.writes[store.writes.length - 1];
+    }
+
+    // A command a script signs with is no app; an app has its own picture, whatever language it signed in (usage audit, D11).
+    function test_senders() {
+        compare(Senders.names(JSON.stringify({apps: ["Mail", "notify-send", 3, "Files"]})), ["Mail", "Files"]);
+        compare(Senders.names("not json"), []);
+        compare(Senders.names("null"), []);
+        const entry = (file, lines) => ({dir: "/a", file: file, text: ["[Desktop Entry]", "Type=Application"].concat(lines).join("\n")});
+        const known = Senders.pictures([
+            entry("org.grassfield.Files.desktop", ["Name=Files", "Name[fr]=Fichiers", "Exec=grassfield-files %U", "Icon=org.grassfield.Files"]),
+            entry("org.gnome.Nautilus.desktop", ["Name=Files", "Exec=nautilus", "Icon=org.gnome.Nautilus"]),
+            entry("hidden.desktop", ["Name=Ghost", "Exec=ghost", "Icon=ghost-icon", "NoDisplay=true"]),
+            entry("odd.desktop", ["Name=Odd", "Exec=odd", "Icon=/tmp/x.png"])]);
+        compare(Senders.iconFor("Files", known), "org.grassfield.Files");
+        compare(Senders.iconFor("fichiers", known), "org.grassfield.Files");
+        compare(Senders.iconFor("grassfield-files", known), "org.grassfield.Files");
+        compare(Senders.iconFor("nautilus", known), "org.gnome.Nautilus");
+        compare(Senders.iconFor("Ghost", known), "ghost");
+        compare(Senders.iconFor("Odd", known), "", "a path is never looked up");
+        compare(Senders.iconFor("../x", known), "");
+        compare(Senders.iconFor("constructor", known), "constructor", "no name of a JavaScript object is taken for an app");
+        const t = make(["Files", "notify-send"]);
+        compare(t.page.apps, ["Files"]);
+        compare(t.backend.entriesTag, "notifications.apps");
+        t.backend.desktopEntriesRead("other", []);
+        compare(t.page.iconFor("Files"), "files");
+        t.backend.desktopEntriesRead("notifications.apps", [entry("org.grassfield.Files.desktop", ["Name=Files", "Exec=x", "Icon=org.grassfield.Files"])]);
+        compare(t.page.iconFor("Files"), "org.grassfield.Files");
     }
 
     // The one pane header form (UI audit of 2026-12-09, 5.10): the pane says its name once, in its heading (R-5.3.2), and what it

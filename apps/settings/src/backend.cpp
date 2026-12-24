@@ -37,6 +37,7 @@
 #include <QTimer>
 
 #include "busjobs.h"
+#include "mocatalog.h"
 #include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
@@ -405,8 +406,8 @@ bool Backend::act(const QString &what, const QStringList &argv, const QString &t
         qWarning().noquote() << "refused an action with an unknown program:" << what;
         return false;
     }
-    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt).
-    const bool latch = grassfield::settings::asksForPassword(argv);
+    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt) or takes minutes.
+    const bool latch = grassfield::settings::runsAlone(argv);
     if (latch && !beginAction(tag, what))
         return false;
     start(argv, tag, grassfield::settings::actionTimeoutMs(argv, timeoutMs), latch ? Track::Action : Track::None);
@@ -882,6 +883,27 @@ int Backend::zoneOffsetAt(const QString &zone, double ms) const
     return tz.offsetFromUtc(QDateTime::fromMSecsSinceEpoch(qint64(ms)));
 }
 
+QVariantMap Backend::layoutNames() const
+{
+    // The app's language ("fr_FR", then "fr"); English is the source, so it has nothing to translate.
+    const QString name = QLocale().name();
+    if (name == QLatin1String("C") || name.startsWith(QLatin1String("en")))
+        return {};
+    // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
+    for (const QString &lang : {name, name.section(QLatin1Char('_'), 0, 0)}) {
+        for (const QLatin1String domain : {QLatin1String("xkeyboard-config-2"), QLatin1String("xkeyboard-config")}) { // i18n-ignore: catalogue names
+            QFile f(QStringLiteral("/usr/share/locale/%1/LC_MESSAGES/%2.mo").arg(lang, domain));
+            constexpr qint64 kMaxCatalog = 4 * 1024 * 1024;
+            if (f.size() > kMaxCatalog || !f.open(QIODevice::ReadOnly))
+                continue;
+            const QVariantMap found = grassfield::settings::readMoCatalog(f.read(kMaxCatalog));
+            if (!found.isEmpty())
+                return found;
+        }
+    }
+    return {};
+}
+
 QVariantList Backend::regionLocales() const
 {
     // The default locale is the UI language (translationloader.h). A region's name carries the script only when it is not
@@ -1217,7 +1239,8 @@ QString Backend::displayLinesProblem(const QStringList &lines) const
     for (const QString &line : lines) {
         if (!grassfield::settings::isDisplayLine(line))
             return QCoreApplication::translate("SystemBus", "a display line is not well formed");
-        const QString desc = line.section(QLatin1Char('\t'), 1, 1);
+        const bool use = line.startsWith(QLatin1Char('#')); // a display has one line of each kind at most
+        const QString desc = use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
         if (seen.contains(desc))
             return QCoreApplication::translate("SystemBus", "a display appears twice");
         seen.insert(desc);

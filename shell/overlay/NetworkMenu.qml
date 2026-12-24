@@ -18,6 +18,7 @@ PopupMenu {
         {separator: true, visible: root.wifiUsable},
         {id: "state", text: Connectivity.available ? Connectivity.description : qsTr("The network is not available"), enabled: false},
         {id: "wired", text: qsTr("Ethernet: connected"), enabled: false, visible: Connectivity.wiredConnected},
+        {id: "signin", text: qsTr("Open the Sign-In Page…"), visible: Connectivity.signInNeeded},
         {separator: true},
         {id: "settings", text: root.wifiUsable || !Connectivity.available ? qsTr("Wi-Fi Settings…") : qsTr("Network Settings…")}
     ].filter(i => i.visible !== false)
@@ -32,6 +33,8 @@ PopupMenu {
         if (item.id === "wifi")
             Connectivity.setWifiEnabled(!Connectivity.wifiEnabled);
         Popups.close();
+        if (item.id === "signin")
+            Connectivity.openSignIn();
         if (item.id === "settings")
             SettingsApp.openSection(root.wifiUsable || !Connectivity.available ? "wifi" : "network");
     }

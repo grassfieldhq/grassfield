@@ -5,7 +5,8 @@ import qs.services
 import qs.overlay.controlcenter
 import "Model.js" as Model
 
-// Expanded Bluetooth section (CC2): paired devices, connect / disconnect, battery when exposed.
+// Expanded Bluetooth section (CC2): the paired devices with their battery when they say it. A click connects a device; on one that
+// is connected it shows its details, with Disconnect as a button of its own (usage audit of 2026-12-24, U11).
 Column {
     id: root
 
@@ -26,6 +27,22 @@ Column {
         root.rows = root.held ? Model.holdOrder(root.rows, BluetoothState.devices, r => r.dev ? r.dev.address : r.name) : BluetoothState.devices;
     }
     onHeldChanged: root.refreshRows()
+
+    // The connected device whose details show under the list, "" for none.
+    property string detailsAddress: ""
+    readonly property var detailsRow: root.detailsAddress === "" ? null : (BluetoothState.devices.find(r => r.connected && r.dev && r.dev.address === root.detailsAddress) ?? null)
+    onVisibleChanged: if (!visible)
+        root.detailsAddress = ""
+
+    function activateRow(row: var): void {
+        const address = row.dev ? row.dev.address : "";
+        if (!row.connected) {
+            root.detailsAddress = "";
+            BluetoothState.toggleDevice(row);
+        } else {
+            root.detailsAddress = root.detailsAddress === address ? "" : address;
+        }
+    }
 
     Connections {
         target: BluetoothState
@@ -78,7 +95,21 @@ Column {
             trailing: modelData.connected ? (Model.batteryText(modelData.battery) !== "" ? Model.batteryText(modelData.battery) : qsTr("Connected")) : ""
             selected: modelData.connected
             accessibleName: [modelData.name, modelData.connected ? qsTr("connected") : qsTr("not connected"), Model.batteryText(modelData.battery)].filter(s => s !== "").join(", ")
-            onActivated: BluetoothState.toggleDevice(modelData)
+            onActivated: root.activateRow(modelData)
+        }
+    }
+
+    ConnectedDetails {
+        objectName: "bluetoothDetails"
+        width: parent.width
+        visible: root.detailsRow !== null
+        name: root.detailsRow !== null ? root.detailsRow.name : ""
+        facts: root.detailsRow === null ? "" : [qsTr("Connected"), root.detailsRow.battery >= 0 ? qsTr("Battery %1").arg(Model.batteryText(root.detailsRow.battery)) : ""].filter(t => t !== "").join(" · ")
+        onDisconnectRequested: {
+            const row = root.detailsRow;
+            root.detailsAddress = "";
+            if (row !== null)
+                BluetoothState.toggleDevice(row);
         }
     }
 

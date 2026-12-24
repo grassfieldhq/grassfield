@@ -161,6 +161,12 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Privacy & Security > Disk Encryption (ADR-0045 OC-8): the block devices as JSON, with what holds each mount point.
     if (program == QLatin1String("lsblk"))
         return args == QStringList{QStringLiteral("-J"), QStringLiteral("-o"), QStringLiteral("NAME,TYPE,FSTYPE,MOUNTPOINTS")};
+    // Windows > Compositor Extension: whether a build matches the installed Hyprland (it reads stamps and versions, and runs nothing).
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-compositor-rebuild"))
+        return args == QStringList{QStringLiteral("--status")};
+    // Displays > Night Light: hyprsunset's temperature, read (packaging/bin/grassfield-nightshift, the shell's own helper).
+    if (program == QLatin1String("grassfield-nightshift"))
+        return args == QStringList{QStringLiteral("status")};
     // omarchy-language is not a query: a dev session never runs a script nobody here has read (ADR-0019), and the owner's
     // Omarchy 4.0.4 does not ship it. Language & Region reads it only in a real session, and only when it is installed.
     // Nor is `timeout -k 2 12 omarchy-brightness-display-ddc <connector>` (Displays: an external display's level, ADR-0045 OC-4). It
@@ -375,13 +381,21 @@ bool isWallpaperQuery(const QStringList &argv, const WallpaperContext &ctx)
     return false;
 }
 
+// Settings > Windows > Repair: the compositor extension built for the installed Hyprland, as the person, into their own cache, and
+// loaded into the running session when it is the one it was built for (packaging/arch/grassfield-compositor-rebuild).
+static const QString kExtensionTool = QStringLiteral("/usr/lib/grassfield/grassfield-compositor-rebuild");
+static bool isExtensionRepair(const QStringList &argv)
+{
+    return argv == QStringList{kExtensionTool, QStringLiteral("--session")};
+}
+
 bool isActionProgram(const QString &program)
 {
     return program == QLatin1String("wpctl") || program == QLatin1String("xdg-open") || program == QLatin1String("omarchy-language")
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
-        || program == QLatin1String("pw-play");
+        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -426,22 +440,25 @@ bool isDisplayTrialId(const QString &id)
     return re.match(id).hasMatch();
 }
 
+// What a line names a display by: desc:<description> or output:<connector>.
+static bool isDisplayKey(const QString &key)
+{
+    if (!key.startsWith(QLatin1String("desc:")))
+        return key.startsWith(QLatin1String("output:")) && isConnectorName(key.mid(7));
+    const QString desc = key.mid(5);
+    return !desc.isEmpty() && desc.toUtf8().size() <= 160
+        && std::none_of(desc.cbegin(), desc.cend(), [](QChar c) { return c.unicode() < 0x20 || c.unicode() == 0x7f; });
+}
+
 bool isDisplayLine(const QString &line)
 {
     const QStringList f = line.split(QLatin1Char('\t'));
-    if (f.size() != 6 || f.at(0) != QLatin1String("v1"))
+    // A display turned off, or one that shows what another one shows (ADR-0081; packaging/bin/grassfield-display-use).
+    if (f.at(0) == QLatin1String("#use"))
+        return (f.size() == 3 && f.at(1) == QLatin1String("off") && isDisplayKey(f.at(2)))
+            || (f.size() == 4 && f.at(1) == QLatin1String("mirror") && isDisplayKey(f.at(2)) && isDisplayKey(f.at(3)) && f.at(2) != f.at(3));
+    if (f.size() != 6 || f.at(0) != QLatin1String("v1") || !isDisplayKey(f.at(1)))
         return false;
-    if (f.at(1).startsWith(QLatin1String("desc:"))) {
-        const QString desc = f.at(1).mid(5);
-        if (desc.isEmpty() || desc.toUtf8().size() > 160)
-            return false;
-        for (const QChar c : desc) {
-            if (c.unicode() < 0x20 || c.unicode() == 0x7f)
-                return false;
-        }
-    } else if (!f.at(1).startsWith(QLatin1String("output:")) || !isConnectorName(f.at(1).mid(7))) {
-        return false;
-    }
     if (f.at(2) != QLatin1String("preferred")) {
         static const QRegularExpression mode(QRegularExpression::anchoredPattern(QStringLiteral("([0-9]{1,5})x([0-9]{1,5})@([0-9]{1,4})(\\.[0-9]{1,3})?")));
         const QRegularExpressionMatch m = mode.match(f.at(2));
@@ -471,6 +488,11 @@ bool asksForPassword(const QStringList &argv)
     return !argv.isEmpty() && (argv.first() == QLatin1String("omarchy-language") || argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"));
 }
 
+bool runsAlone(const QStringList &argv)
+{
+    return asksForPassword(argv) || isExtensionRepair(argv);
+}
+
 int actionTimeoutMs(const QStringList &argv, int requested)
 {
     constexpr int kPromptMs = 130000;
@@ -478,6 +500,10 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     constexpr int kReportMs = 90000;
     if (!argv.isEmpty() && argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-report"))
         return std::max(requested, kReportMs);
+    // The configure and the build have 15 minutes each (the tool's own limits): it ends by itself before this.
+    constexpr int kRepairMs = 31 * 60 * 1000;
+    if (isExtensionRepair(argv))
+        return std::max(requested, kRepairMs);
     return asksForPassword(argv) ? std::max(requested, kPromptMs) : requested;
 }
 
@@ -515,7 +541,10 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-voxtype-remove"),
                                         // Omarchy 4.5 renamed the two (the old names are gone there; Setups.js picks the installed one).
                                         QStringLiteral("omarchy-install-dictation-voxtype"),
-                                        QStringLiteral("omarchy-remove-dictation-voxtype")};
+                                        QStringLiteral("omarchy-remove-dictation-voxtype"),
+                                        // Windows > Compositor Extension: what grassfield-compositor-rebuild builds with (the
+                                        // package's optional dependencies), installed by Omarchy's own command.
+                                        QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}; // i18n-ignore: a command
     return argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-update-run")}
         || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation") && inTerminal.contains(argv.at(1)))
         // Dictation's Language Model… (ADR-0045 OC-5): Omarchy's command opens its floating terminal itself (`voxtype setup model`).
@@ -525,10 +554,15 @@ bool isLaunch(const QStringList &argv)
 
 bool isAllowedAction(const QStringList &argv)
 {
+    if (isExtensionRepair(argv))
+        return true;
     if (argv.isEmpty() || !isActionProgram(argv.first()))
         return false;
     if (argv.first() == QLatin1String("pw-play"))
         return isSoundPreview(argv);
+    // Displays > Night Light: on or off, what Quick Settings' tile runs.
+    if (argv.first() == QLatin1String("grassfield-nightshift"))
+        return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Omarchy's own per-user language switch (it generates the locale through Omarchy's sudoers grant or pkexec): one code.
     if (argv.first() == QLatin1String("omarchy-language"))
         return argv.size() == 2 && isLanguageCode(argv.at(1));
@@ -582,6 +616,10 @@ bool isAllowedAction(const QStringList &argv)
     if (argv.size() != 2)
         return false;
     const QString &link = argv.at(1);
+    // A network's sign-in page (a captive portal answers any plain http address with it): this one address, the one Arch's
+    // NetworkManager asks for its own check, and the shell's (shell/services/Connectivity.qml signInPage).
+    if (link == QLatin1String("http://ping.archlinux.org/nm-check.txt"))
+        return true;
     if (link.startsWith(QLatin1Char('-')))
         return false;
     for (const QChar c : link) {

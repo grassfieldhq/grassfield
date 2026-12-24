@@ -18,6 +18,28 @@ Rectangle {
     // The side the content lies on: the matt edge runs down it ("right" for a sidebar on the window's left).
     property string contentSide: "right"
 
+    // The width the sidebar's labels ask for (R-8.4; usage audit of 2026-12-24, D11: the names were cut at a larger Text Size and in
+    // French). The host names its rows (`labels`), what stands beside a label in a row, margins included (`labelRoom`), and its
+    // own width (`baseWidth`), and takes `fittedWidth`: never under its own width, never over sidebar.maxWidth, whole device pixels.
+    property var labels: []
+    property real labelRoom: 0
+    property real baseWidth: 0
+    readonly property real fittedWidth: {
+        void labelMetrics.font;
+        let longest = 0;
+        for (const label of root.labels)
+            longest = Math.max(longest, labelMetrics.advanceWidth(label));
+        const wanted = Math.min(Math.ceil(longest + root.labelRoom), Tokens.sidebarMaxWidth);
+        return PixelGrid.snap(Math.max(root.baseWidth, wanted), root.pixelRatio);
+    }
+
+    FontMetrics {
+        id: labelMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyBodySize
+        font.weight: Tokens.typographyMenuWeight
+    }
+
     color: Appearance.colors.sidebarFill
 
     // The Mist of the sidebar class over the sidebar's own ground: its tint is the same colour, so it adds only the grain fixed to

@@ -81,6 +81,7 @@
   },
   "energy": {
     "preventSleep": true,
+    "batterySleepMinutes": 15,
     "slowHiddenApps": true
   },
   "hotCorners": {

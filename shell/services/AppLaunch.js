@@ -211,3 +211,26 @@ function autostartText(entry) {
     text += "Terminal=" + (entry.runInTerminal === true ? "true" : "false") + "\n";
     return text;
 }
+
+// ---- opening an app that may already be open ------------------------------------------------------------------------------
+
+// The window a request for an open app brings forward: the most recently used one that is shown, else the most recently used
+// minimized one; -1 without any (the app is then started). `windows`: [{minimized, stamp}] (Compositor.windowInfo).
+function windowToShow(windows) {
+    let best = -1;
+    (windows || []).forEach((w, i) => {
+        const b = best >= 0 ? windows[best] : null;
+        if (!b || (b.minimized && !w.minimized) || (b.minimized === w.minimized && w.stamp > b.stamp))
+            best = i;
+    });
+    return best;
+}
+
+// The entry's own "new window" action (freedesktop has no fixed id: new-window, NewWindow, new_window are the usual ones), or null.
+function newWindowAction(actions) {
+    for (const a of actions || []) {
+        if (a && typeof a.id === "string" && /^new[-_ ]?window$/i.test(a.id))
+            return a;
+    }
+    return null;
+}

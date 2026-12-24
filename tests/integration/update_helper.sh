@@ -376,7 +376,7 @@ expect "a Grassfield build without BUILD-DEPS -> exit 6 for every tracked packag
 
 say "Omarchy's migrations (s3.6)"
 publish "${cur[@]/omarchy-1/omarchy-2}"; run_helper
-expect "omarchy 2 adds a migration that calls a command (a file in usr/bin, a link in usr/share/omarchy/bin) that calls sudo -> exit 7, needs migration 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 200|:1-1"
+expect "omarchy 2 adds a migration that calls a command (a file in usr/bin, a link in usr/share/omarchy/bin) that calls sudo -> exit 7, needs password 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs password 200|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-4}"; run_helper
 expect "a migration that reads /dev/tty -> exit 7, needs migration 400 (300 is plain)" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 400|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-5}"; run_helper
@@ -394,7 +394,7 @@ publish "${cur[@]/omarchy-1/omarchy-9}"
 mv /tmp /tmp.away && touch /tmp
 run_helper
 rm -f /tmp && mv /tmp.away /tmp
-expect "with /tmp unusable, a 3500-file omarchy package whose migration calls sudo through a command -> exit 7, needs migration 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 200|:1-1"
+expect "with /tmp unusable, a 3500-file omarchy package whose migration calls sudo through a command -> exit 7, needs password 200, not installed" test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs password 200|:1-1"
 publish "${cur[@]/omarchy-1/omarchy-3}"; run_helper 100.sh
 expect "omarchy 3 adds a plain migration, 100 named pending -> exit 0, omarchy 3" test "$rc:$(ver omarchy)" == "0:3-1"
 expect "  the log names the migrations scanned" grep -q 'none needs a person: .*300.sh' "$D/$op.log"

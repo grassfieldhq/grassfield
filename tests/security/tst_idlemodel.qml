@@ -220,17 +220,38 @@ TestCase {
         verify(IdleModel.DIM_UNTIL_LOCK_MAX_MS > 0 && IdleModel.DIM_UNTIL_LOCK_MAX_MS <= 10000);
     }
 
-    // ---- Automatic sleep (Settings > Energy / Battery > Options…: Prevent automatic sleeping when the display is off;
-    // energy.preventSleep, default true; on battery and on the power adapter alike, integrator decision 2026-11-04). ----
+    // ---- Automatic sleep (Settings > Energy / Battery > Options…). On the power adapter energy.preventSleep decides (default
+    // true: never), on battery energy.batterySleepMinutes (default 15; owner decision Q-E of 2026-12-24). ----
 
-    // Only an exact false lets the computer sleep, on battery as on the power adapter; anything else (the default, a value
-    // that cannot be read) keeps it awake, as before the setting.
+    // On the power adapter only an exact false lets the computer sleep; on battery only a whole number of minutes from 1 to 240;
+    // anything else keeps it awake.
     function test_sleepPrevented() {
-        verify(IdleModel.sleepPrevented(true), "the default: prevented");
-        verify(!IdleModel.sleepPrevented(false), "switch off: sleeps");
+        verify(IdleModel.sleepPrevented(true, 15, false), "the default on the power adapter: never");
+        verify(!IdleModel.sleepPrevented(false, 15, false), "switch off: sleeps");
+        verify(!IdleModel.sleepPrevented(true, 15, true), "the default on battery: sleeps");
+        verify(IdleModel.sleepPrevented(false, 0, true), "never on battery, whatever the power adapter's switch says");
         for (const v of [undefined, null, "false", 0, "", "no", [], {}])
-            verify(IdleModel.sleepPrevented(v), "unreadable value " + JSON.stringify(v) + " keeps the computer awake");
-        compare(IdleModel.sleepPrevented.length, 1, "no power source parameter: the switch applies on battery too");
+            verify(IdleModel.sleepPrevented(v, 15, false), "unreadable value " + JSON.stringify(v) + " keeps the computer awake");
+        for (const v of [undefined, null, "15", 0, -1, 241, 1.5, NaN, Infinity, true, [15], {}])
+            verify(IdleModel.sleepPrevented(true, v, true), "on battery, " + String(v) + " keeps the computer awake");
+        for (const odd of [undefined, null, 1, "true"])
+            verify(IdleModel.sleepPrevented(true, 15, odd), "an unknown power source is not a battery: " + String(odd));
+    }
+
+    // On battery the time counts from the last input: the displays' own delay is part of it. A session this module locked first
+    // waited already. Never under the minute, never less than what was asked.
+    function test_autoSleepDelay() {
+        compare(IdleModel.autoSleepDelay(15, 120, true, false), 780, "displays off at 2 minutes, asleep at 15");
+        compare(IdleModel.autoSleepDelay(15, 0, true, false), 900, "displays off with the lock: never sooner than asked");
+        compare(IdleModel.autoSleepDelay(5, 600, true, false), IdleModel.AUTO_SLEEP_SECONDS, "the displays took longer than the sleep");
+        compare(IdleModel.autoSleepDelay(15, 120, true, true), IdleModel.AUTO_SLEEP_SECONDS, "locked by the sleep itself");
+        compare(IdleModel.autoSleepDelay(15, 600, false, false), IdleModel.AUTO_SLEEP_SECONDS, "the power adapter: a minute");
+        for (const v of [undefined, null, "15", NaN])
+            compare(IdleModel.autoSleepDelay(v, 120, true, false), IdleModel.AUTO_SLEEP_SECONDS);
+        compare(IdleModel.autoSleepDelay(15, undefined, true, false), 900);
+    }
+
+    function test_autoSleepSecondsBounds() {
         verify(IdleModel.AUTO_SLEEP_SECONDS >= 30 && IdleModel.AUTO_SLEEP_SECONDS <= 120);
     }
 
@@ -278,10 +299,10 @@ TestCase {
 
     // The idle decisions of a session whose displays went off for inactivity (unlocked) or on the lock screen (locked and
     // secure), with the switch on and off, on battery and on the power adapter: what Idle.qml derives from IdleModel.
-    function decisions(prevent, onBattery, state) {
+    function decisions(prevent, minutes, onBattery, state) {
         const locked = state !== Machine.UNLOCKED;
         const t = IdleModel.timings(5);
-        const prevented = IdleModel.sleepPrevented(prevent);
+        const prevented = IdleModel.sleepPrevented(prevent, minutes, onBattery);
         const displaysOff = IdleModel.displaysOff(locked, !locked, locked, locked);
         const armed = IdleModel.autoSleepArmed(displaysOff, prevented, false);
         return {
@@ -303,9 +324,9 @@ TestCase {
     function test_lockIndependentOfSleep() {
         for (const onBattery of [false, true]) {
             for (const state of [Machine.UNLOCKED, Machine.LOCKED]) {
-                const on = decisions(true, onBattery, state);
-                const off = decisions(false, onBattery, state);
-                const odd = decisions("x", onBattery, state);
+                const on = decisions(true, 0, onBattery, state);
+                const off = decisions(false, 15, onBattery, state);
+                const odd = decisions("x", "x", onBattery, state);
                 compare(off.lock, on.lock, "battery " + onBattery + ", " + state);
                 compare(odd.lock, on.lock);
                 verify(on.lock.idleLock && on.lock.lockSeconds === 300 && on.lock.displayOffLockMs === 0);
@@ -320,17 +341,17 @@ TestCase {
         compare(IdleModel.displaysOff.length, 4);
     }
 
-    // The integrator decision of 2026-11-04: prevent-sleep on means no automatic sleep, on battery as on the power adapter;
-    // off, an unlocked session is locked first and a locked one sleeps, on battery as on the power adapter.
-    function test_idleDecisionsWithPreventSleep() {
-        for (const onBattery of [false, true]) {
-            const where = onBattery ? "battery" : "power adapter";
-            compare(decisions(true, onBattery, Machine.UNLOCKED).sleep, "none", where + ", on, unlocked: no sleep");
-            compare(decisions(true, onBattery, Machine.LOCKED).sleep, "none", where + ", on, locked: no suspend");
-            compare(decisions(false, onBattery, Machine.UNLOCKED).sleep, "lock", where + ", off, unlocked: the lock first");
-            compare(decisions(false, onBattery, Machine.LOCKED).sleep, "suspend", where + ", off, locked: suspend");
-            compare(decisions(undefined, onBattery, Machine.LOCKED).sleep, "none", where + ": an unreadable setting keeps the computer awake");
-        }
+    // The owner's decision Q-E (2026-12-24): by default nothing on the power adapter, and on battery a sleep after 15 minutes; an
+    // unlocked session is locked first and a locked one sleeps.
+    function test_idleDecisionsByPowerSource() {
+        compare(decisions(true, 15, false, Machine.UNLOCKED).sleep, "none", "power adapter, the defaults: no sleep");
+        compare(decisions(true, 15, false, Machine.LOCKED).sleep, "none", "power adapter, the defaults, locked: no suspend");
+        compare(decisions(true, 15, true, Machine.UNLOCKED).sleep, "lock", "battery, the defaults: the lock first");
+        compare(decisions(true, 15, true, Machine.LOCKED).sleep, "suspend", "battery, the defaults, locked: suspend");
+        compare(decisions(false, 0, true, Machine.LOCKED).sleep, "none", "battery, never: no suspend");
+        compare(decisions(false, 0, false, Machine.LOCKED).sleep, "suspend", "power adapter, allowed: suspend");
+        compare(decisions(undefined, undefined, false, Machine.LOCKED).sleep, "none", "an unreadable setting keeps the computer awake");
+        compare(decisions(undefined, undefined, true, Machine.LOCKED).sleep, "none", "on battery too");
     }
 
     // The automatic sleep only ever ADDS a lock (review of 95dab794: it is the one path where energy.preventSleep leads to a
@@ -449,7 +470,7 @@ TestCase {
         const text = source();
         verify(/function onSecureChanged\(\): void \{\s*root\.autoSleepLockChanged\(\);\s*\}/.test(text));
         verify(/function onLockStateChanged\(\): void \{\s*root\.autoSleepLockChanged\(\);\s*\}/.test(text));
-        verify(/const next = IdleModel\.autoSleepOnLockChange\(Lock\.currentState\(\), Lock\.currentlySecure\(\)\);\s*if \(next === "end"\) \{\s*root\.autoSleepWaited = false;\s*root\.autoSleepAsked = false;\s*\} else if \(next === "recheck"\) \{\s*Qt\.callLater\(root\.autoSleepCheck\);\s*\}/.test(text));
+        verify(/const next = IdleModel\.autoSleepOnLockChange\(Lock\.currentState\(\), Lock\.currentlySecure\(\)\);\s*if \(next === "end"\) \{\s*root\.autoSleepLockedFirst = false;\s*root\.autoSleepWaited = false;\s*root\.autoSleepAsked = false;\s*\} else if \(next === "recheck"\) \{\s*Qt\.callLater\(root\.autoSleepCheck\);\s*\}/.test(text));
         compare(text.split("\n").filter(l => l.indexOf("Qt.callLater(root.autoSleepCheck)") >= 0).length, 1, "the only deferred check is the recheck");
         verify(/if \(!sleepMonitor\.enabled \|\| !IdleModel\.autoSleepDue\(root\.autoSleepArmed, sleepMonitor\.isIdle, root\.autoSleepWaited, root\.autoSleepAsked\)\)\s*return;/.test(text));
     }
@@ -619,9 +640,11 @@ TestCase {
         const lockLines = lines.filter(l => /IdleModel\.(timings|idleArmed|inactiveOffArmed|inactiveDisplayOffSeconds|requireAfterDisplayOffMs|displaysOff)\(|Lock\.lock\("(idle|display-off)"\)/.test(l));
         verify(lockLines.length >= 6, "found the lock paths: " + lockLines.length);
         for (const l of lockLines)
-            verify(!/preventSleep|sleepPrevented|autoSleep/.test(l), "a lock path reads the sleep setting: " + l.trim());
+            verify(!/preventSleep|batterySleep|sleepPrevented|autoSleep/i.test(l), "a lock path reads the sleep setting: " + l.trim());
         // The setting is read in exactly two places: the binding and the fresh check before acting.
         compare(lines.filter(l => l.indexOf("Settings.energyPreventSleep") >= 0).length, 2);
+        compare(lines.filter(l => l.indexOf("IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery)") >= 0).length, 2,
+                "both read the power source afresh");
         // The suspend is asked for only on the "suspend" answer, re-read right before systemctl, and never in the dev session.
         verify(/if \(root\.devHooks\) \{\s*root\.autoSleepSuppressed\+\+;/.test(text));
         compare(lines.filter(l => l.indexOf("autoSleepRequest.running = true") >= 0).length, 1);

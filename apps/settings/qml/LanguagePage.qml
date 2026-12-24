@@ -19,6 +19,9 @@ SettingsPage {
     required property var system
     required property var store
 
+    // Log Out… once a language was changed: Main asks first, then ends the session as the system menu does.
+    signal logOutRequested()
+
     title: qsTr("Language & Region")
 
     property var languages: []
@@ -118,6 +121,19 @@ SettingsPage {
                 model: root.languages.map(l => ({id: l.code, text: l.name === l.english ? l.name : qsTr("%1 — %2").arg(l.name).arg(l.english)}))
                 value: root.waiting && root.pending !== "" ? root.pending : root.language
                 onPicked: id => root.setLanguage(id)
+            }
+        }
+
+        SettingsRow {
+            objectName: "languageLogOut"
+            visible: root.changed !== "" && root.system.errors["language.act"] === undefined
+            title: qsTr("The new language needs a new session")
+
+            Button {
+                anchors.verticalCenter: parent.verticalCenter
+                push: true
+                text: qsTr("Log Out…")
+                onClicked: root.logOutRequested()
             }
         }
     }

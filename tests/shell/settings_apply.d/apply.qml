@@ -120,6 +120,7 @@ ShellRoot {
         ["lock.message", "Back at 3", () => Settings.lockMessage === "Back at 3"],
         ["lock.message", "two\nlines", () => Settings.lockMessage === ""],
         ["energy.preventSleep", false, () => Settings.energyPreventSleep === false],
+        ["energy.batterySleepMinutes", 30, () => Settings.energyBatterySleepMinutes === 30],
         ["search.showApps", false, () => Settings.searchShowApps === false],
         ["search.showDocuments", false, () => Settings.searchShowDocuments === false],
         ["search.showRecents", false, () => Settings.searchShowRecents === false],

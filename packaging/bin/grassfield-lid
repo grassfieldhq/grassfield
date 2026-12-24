@@ -32,9 +32,13 @@
 #  - `reconcile` (the monitor events, the reloads) decides once the events have settled for SETTLE seconds, so a display that
 #    disappears for a moment during a resume does not end clamshell mode; the lid's own events decide at once.
 #
+# After each decision the displays the person turned off, or made mirrors, in Settings > Displays are applied again
+# (grassfield-display-use, ADR-0081): these are the same moments (a display added or removed, the configuration read again), and
+# which display may be off depends on the panel this script just switched.
+#
 # Test hooks (dev plumbing, ADR-0019): GRASSFIELD_LID_PROC (default /proc/acpi/button/lid), GRASSFIELD_DRM (default
 # /sys/class/drm), GRASSFIELD_LID_LOCK (the lock command), GRASSFIELD_LID_FALLBACK (the stand-in), GRASSFIELD_LID_SETTLE
-# (seconds, default 1.5), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
+# (seconds, default 1.5), GRASSFIELD_LID_USE (grassfield-display-use), honoured only in a dev session (GRASSFIELD_DEV exactly "1" and GRASSFIELD_SESSION not "1"). Outside
 # it a stray value is ignored: the lid always asks the installed shell, falls back to the installed stand-in and reads the
 # real lid and display state, so the session environment cannot redirect or drop the lock request (follow-up of the
 # re-review of bf9e280; a fake "external display connected" would have skipped the fallback). XDG_RUNTIME_DIR holds the
@@ -55,11 +59,13 @@ STAMP=$RUNTIME/grassfield-lid.last
 LOCK_CMD="qs ipc -p /usr/share/grassfield/shell/security.qml call lock lid"
 FALLBACK=/usr/lib/grassfield/omarchy-shims/omarchy-shell
 SETTLE=1.5
+USE=/usr/lib/grassfield/grassfield-display-use
 if [[ ${GRASSFIELD_DEV:-} == 1 && ${GRASSFIELD_SESSION:-} != 1 ]]; then
   LID_PROC=${GRASSFIELD_LID_PROC:-$LID_PROC}
   DRM=${GRASSFIELD_DRM:-$DRM}
   LOCK_CMD=${GRASSFIELD_LID_LOCK:-$LOCK_CMD}
   FALLBACK=${GRASSFIELD_LID_FALLBACK:-$FALLBACK}
+  USE=${GRASSFIELD_LID_USE:-$USE}
   [[ ${GRASSFIELD_LID_SETTLE:-} =~ ^[0-9]{1,2}(\.[0-9]{1,3})?$ ]] && SETTLE=$GRASSFIELD_LID_SETTLE
 fi
 
@@ -156,6 +162,9 @@ decide() {
     else
       rm -f "$MARKER"
     fi
+    # Bounded: a stuck Hyprland never holds the next decision (the lock was asked for before this).
+    [[ -x $USE ]] && timeout -k 1 15 "$USE" 9>&-
+    :
   ) 9>"$LOCKFILE"
 }
 

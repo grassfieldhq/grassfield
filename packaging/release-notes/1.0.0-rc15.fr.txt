@@ -1,0 +1,4 @@
+Nouvelles touches : Super suivi d’une lettre commande l’app au premier plan, donc Super+S enregistre. Changez de bureau avec Super+Alt+flèches ; Super+/ montre tous les raccourcis.
+On peut annuler plus souvent : notifications effacées, changements sur le bureau, copies qui gardent les deux fichiers, mémos mis à la corbeille.
+La recherche trouve les Réglages avec ou sans accents, ramène les apps ouvertes, et la Boutique met à jour avant d’installer.
+Ombres plus douces, collines plus lisses, bureaux nommés qui restent, menus qui défilent, et un avis quand l’écran ne peut pas être verrouillé.

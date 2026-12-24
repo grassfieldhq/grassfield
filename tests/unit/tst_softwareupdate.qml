@@ -497,7 +497,7 @@ TestCase {
             compare(run({reason: r}).reason, r, r);
         for (const bad of ["", "error: failed retrieving file", "Servers", "servers ", 7, null, ["servers"]])
             compare(run({reason: bad}).reason, "", "not a reason: " + JSON.stringify(bad));
-        for (const n of ["keyring", "conflict", "migration", "scan", "pending"])
+        for (const n of ["keyring", "conflict", "migration", "password", "unreviewed", "scan", "pending"])
             compare(run({result: "terminal", need: n}).need, n, n);
         compare(run({result: "terminal", need: "rm -rf /"}).need, "");
         compare(run({}).reason, "", "an older runner's state has none");

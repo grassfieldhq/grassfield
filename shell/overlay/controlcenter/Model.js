@@ -24,14 +24,27 @@ function sortNetworks(rows) {
     });
 }
 
-// What clicking a Wi-Fi row does: "disconnect" | "connect" | "password" | "editor".
-// Enterprise networks (802.1X) cannot be set up inline: they go to nm-connection-editor.
+// What clicking a Wi-Fi row does: "details" | "connect" | "password" | "signin".
+// The network in use shows its details, where Disconnect is a button of its own: a click never cuts a connection. A network
+// that asks for an account (802.1X) has more to fill in than a password: Settings has its form.
 function networkAction(row) {
     if (row.connected)
-        return "disconnect";
+        return "details";
     if (row.known || !row.secured)
         return "connect";
-    return row.enterprise ? "editor" : "password";
+    return row.enterprise ? "signin" : "password";
+}
+
+// The notification of a network that wants a sign-in, as notify-send's argument vector: one action, a click on it (the network's name
+// is anyone's text: an argument after "--", never an option, and libnotify's markup characters written out).
+function signInNotice(title, body, open) {
+    const plain = t => String(t).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return ["notify-send", "--app-name=Grassfield", "--icon=network-wireless", "--action=default=" + String(open), "--", String(title).replace(/[\u0000-\u001f\u007f]/g, " "), plain(body)];
+}
+
+// How strong a signal is, as a key the views word: "strong" | "fair" | "weak" (the thirds of the Wi-Fi symbol).
+function signalKey(strength) {
+    return strength < 0.34 ? "weak" : strength < 0.67 ? "fair" : "strong";
 }
 
 // Paired Bluetooth devices: {name, paired, connected, battery (0..1 or -1), dev}; connected first, then by name.

@@ -14,11 +14,11 @@ noindex et la revue juridique précède toute annonce.
 
 ## English
 
-Grassfield is a desktop session for **Omarchy 4.0.6 or newer**, or an Omarchy development build (`omarchy-dev`) 4.0.0.r7608 or newer (Arch Linux, x86_64). Installing it does not remove Omarchy: you
+Grassfield is a desktop session for **Omarchy 4.6 or newer**, or an Omarchy development build (`omarchy-dev`) 4.0.0.r7608 or newer (Arch Linux, x86_64). Installing it does not remove Omarchy: you
 choose which one starts at login, and you can go back at any time.
 
 ### Before you start
-- A working Omarchy 4.0.6+ (or `omarchy-dev` 4.0.0.r7608+, the oldest development build Grassfield was tested on) with about 4 GiB free, and `pacman-contrib`. If updates are waiting, the script says how many and asks "Install them now? [Y/n]" (`--yes` answers yes): it then runs Omarchy's own update and goes on; answer no and it stops, changing nothing.
+- A working Omarchy 4.6 or newer (its login manager, greetd, runs Grassfield's login screen; from 4.0.6 on, the script offers Omarchy's own update first; or `omarchy-dev` 4.0.0.r7608+, the oldest development build Grassfield was tested on) with about 4 GiB free, and `pacman-contrib`. If updates are waiting, the script says how many and asks "Install them now? [Y/n]" (`--yes` answers yes): it then runs Omarchy's own update and goes on; answer no and it stops, changing nothing.
 - An administrator account (the script asks for your password with `sudo`).
 - Omarchy's snapshots are used if they are set up: the script takes one before it changes anything, and stops if it fails.
 
@@ -33,7 +33,7 @@ curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh
 curl -fsSLO https://packages.grassfield.site/install/grassfield-install.sh.sha256
 sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 ```
-Checksum: `SHA256: eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Checksum: `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae5714d015d89cde` (`grassfield-install.sh`), also published next to the script as `grassfield-install.sh.sha256`; the site and the README will carry it at the announcement (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **What each form protects against, and what it does not**
 - *The one line* runs whatever the host serves at that moment. You rely on the TLS connection to the host and on the host
@@ -71,7 +71,7 @@ It never reorders your repositories and never touches Omarchy's files.
 
 ### After the install
 Restart the computer once. The first start shows the new boot screen: type the disk password as usual (Esc shows the plain text
-prompt). Updates then arrive from Settings > Software Update. The login screen is Grassfield's own, on greetd (Omarchy 4.6
+prompt). Updates then arrive in Settings > General > Updates. The login screen is Grassfield's own, on greetd (Omarchy 4.6
 and later): type your password and Grassfield starts; with several accounts on the computer, choose yours first (arrows, then
 Return). If Omarchy signs you in by itself at boot (autologin), that starts Grassfield too. Omarchy's greetd configuration
 (`/etc/greetd/config.toml`) is never edited: Grassfield reads it at each start of the login screen and keeps its user and
@@ -117,16 +117,16 @@ What only a real Omarchy 4.6 machine shows (ADR-0071; nothing here restarts gree
 
 ## Français
 
-Grassfield est une session de bureau pour **Omarchy 4.0.6 ou plus récent**, ou une version de développement d'Omarchy (`omarchy-dev`) 4.0.0.r7608 ou plus récente (Arch Linux, x86_64). L'installer ne supprime pas
-Omarchy : tu choisis ce qui démarre à la connexion et tu peux revenir en arrière à tout moment.
+Grassfield est une session de bureau pour **Omarchy 4.6 ou plus récent**, ou une version de développement d'Omarchy (`omarchy-dev`) 4.0.0.r7608 ou plus récente (Arch Linux, x86_64). L'installer ne supprime pas
+Omarchy : vous choisissez ce qui démarre à la connexion et vous pouvez revenir en arrière à tout moment.
 
 ### Avant de commencer
-- Un Omarchy 4.0.6+ (ou `omarchy-dev` 4.0.0.r7608+, la plus ancienne version de développement testée avec Grassfield) qui fonctionne, avec environ 4 Gio libres, et `pacman-contrib`. Si des mises à jour attendent, le script dit combien et demande « Les installer maintenant ? [O/n] » (`--yes` répond oui) : il lance alors la mise à jour d'Omarchy puis continue ; réponds non et il s'arrête sans rien changer.
-- Un compte administrateur (le script demande ton mot de passe via `sudo`).
+- Un Omarchy 4.6 ou plus récent (son gestionnaire de connexion, greetd, fait tourner l'écran de connexion de Grassfield ; à partir de la 4.0.6, le script propose d'abord la mise à jour d'Omarchy ; ou `omarchy-dev` 4.0.0.r7608+, la plus ancienne version de développement testée avec Grassfield) qui fonctionne, avec environ 4 Gio libres, et `pacman-contrib`. Si des mises à jour attendent, le script dit combien et demande « Les installer maintenant ? [O/n] » (`--yes` répond oui) : il lance alors la mise à jour d'Omarchy puis continue ; répondez non et il s'arrête sans rien changer.
+- Un compte administrateur (le script demande votre mot de passe via `sudo`).
 - Les snapshots d'Omarchy sont utilisés s'ils sont configurés : le script en prend un avant toute modification et s'arrête s'il échoue.
 
 ### Installer
-Ouvre un terminal dans Omarchy. N'utilise pas `sudo` toi-même. Une ligne :
+Ouvrez un terminal dans Omarchy. N'utilisez pas `sudo` vous-même. Une ligne :
 ```bash
 curl -fsSL https://packages.grassfield.site/install/grassfield-install.sh | bash
 ```
@@ -139,14 +139,14 @@ sha256sum -c grassfield-install.sh.sha256 && bash grassfield-install.sh
 Limite connue : la seule somme publiée aujourd'hui est servie par le même hôte que le script ; elle protège d'un téléchargement
 abîmé, pas d'un hôte compromis. Une copie indépendante (site, README) viendra avec l'annonce.
 
-Somme de contrôle : `SHA256: eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d7044b745fc4095131` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
+Somme de contrôle : `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae5714d015d89cde` (`grassfield-install.sh`), aussi publiée à côté du script (`grassfield-install.sh.sha256`) ; le site et le README la porteront à l'annonce (SITE.PLACEHOLDER, README.PLACEHOLDER).
 
 **Ce que chaque forme protège, et ce qu'elle ne protège pas**
-- *La ligne unique* exécute ce que l'hôte sert à cet instant. Tu t'appuies sur la connexion TLS vers l'hôte et sur l'hôte
-  lui-même. Tu ne peux pas lire le script avant, mais il affiche quand même un plan et demande confirmation avant de modifier quoi que ce soit.
-- *Télécharger, vérifier, lancer* te permet de lire le script et de ne le lancer que si la somme correspond. Une somme
+- *La ligne unique* exécute ce que l'hôte sert à cet instant. Vous vous appuyez sur la connexion TLS vers l'hôte et sur l'hôte
+  lui-même. Vous ne pouvez pas lire le script avant, mais il affiche quand même un plan et demande confirmation avant de modifier quoi que ce soit.
+- *Télécharger, vérifier, lancer* vous permet de lire le script et de ne le lancer que si la somme correspond. Une somme
   téléchargée **depuis le même hôte ne prouve rien contre un hôte compromis** : qui contrôle l'hôte peut servir un script et la
-  somme qui lui correspond. Elle protège d'un téléchargement abîmé ou coupé. Pour une vraie vérification, compare la somme avec
+  somme qui lui correspond. Elle protège d'un téléchargement abîmé ou coupé. Pour une vraie vérification, comparez la somme avec
   la copie publiée ailleurs (le site et le README), qu'un attaquant devrait aussi modifier.
 - Dans les deux cas la clé de signature est fixée dans le script (empreinte `E4921A382C349308BAA50D2F44C31B5D862EBEFA`, à comparer avec le
   site). Le script récupère la clé dans un trousseau temporaire et vérifie que sa clé **primaire** a exactement cette empreinte
@@ -156,31 +156,31 @@ Somme de contrôle : `SHA256: eda7ef2123b3b6fa27b832c3b1471d655c4c5de6477953d704
   prix d'une installation depuis un dépôt tiers ; `--uninstall` retire la clé.
 
 ### Ce qui se passe
-1. Le script vérifie d'abord ton système et affiche ce qui ne va pas avec le correctif exact, sans rien modifier.
-2. Il affiche un **plan** de tout ce qu'il va changer et te demande de confirmer. `--dry-run` montre le plan et s'arrête ;
-   `--yes` supprime la question ; `--channel beta` suit le canal bêta ; `--session omarchy` garde Omarchy à ta prochaine
+1. Le script vérifie d'abord votre système et affiche ce qui ne va pas avec le correctif exact, sans rien modifier.
+2. Il affiche un **plan** de tout ce qu'il va changer et vous demande de confirmer. `--dry-run` montre le plan et s'arrête ;
+   `--yes` supprime la question ; `--channel beta` suit le canal bêta ; `--session omarchy` garde Omarchy à votre prochaine
    connexion ; `--without-login-themes` saute les écrans de connexion et de démarrage ; `--help` liste les options.
 3. Il modifie, dans cet ordre : un snapshot ; fait confiance à la clé de signature dans pacman ; ajoute le dépôt `[grassfield]`
    (`/etc/pacman.d/grassfield.conf` et deux lignes à la fin de `/etc/pacman.conf` ; une copie datée de `pacman.conf` est gardée à
    côté) ; installe `grassfield-desktop`, `grassfield-compositor`, `grassfield-store` et `grassfield-login-themes` ; confie le dépôt à
-   `grassfield-channel-set` ; fait de Grassfield la session de ta prochaine connexion ; active l'écran de connexion et l'écran de
+   `grassfield-channel-set` ; fait de Grassfield la session de votre prochaine connexion ; active l'écran de connexion et l'écran de
    démarrage Grassfield (l'image de démarrage est reconstruite comme le fait Omarchy, ce qui prend une minute). Le snapshot ne
    couvre **pas** `/boot` (la partition de démarrage est hors de lui), il ne peut donc pas annuler une image de démarrage. Si la
    reconstruction échoue, le script remet l'ancien thème de démarrage et relance la reconstruction d'Omarchy ; si elle échoue
    aussi, il s'arrête et donne la commande exacte pour réessayer. Dans ce cas l'ordinateur peut démarrer l'entrée précédente, et
-   tu peux choisir une entrée de snapshot dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
+   vous pouvez choisir une entrée de snapshot dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
    règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`.
 4. **Si quelque chose échoue entre l'ajout du dépôt et l'installation des paquets, le script remet tout** (les lignes du
-   dépôt, son fichier, la clé, les listes de paquets téléchargées) et t'explique comment réessayer.
+   dépôt, son fichier, la clé, les listes de paquets téléchargées) et vous explique comment réessayer.
 5. Tout est écrit dans `~/.local/state/grassfield/install.log`.
 
-Il ne réordonne jamais tes dépôts et ne touche jamais aux fichiers d'Omarchy.
+Il ne réordonne jamais vos dépôts et ne touche jamais aux fichiers d'Omarchy.
 
 ### Après l'installation
-Redémarre l'ordinateur une fois. Le premier démarrage affiche le nouvel écran de démarrage : saisis le mot de passe de disque comme
-d'habitude (Échap affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages > Mise à jour. L'écran de
-connexion est celui de Grassfield, avec greetd (Omarchy 4.6 et plus récent) : saisis ton mot de passe et Grassfield démarre ;
-s'il y a plusieurs comptes sur l'ordinateur, choisis d'abord le tien (flèches, puis Entrée). Si Omarchy t'ouvre la session tout
+Redémarrez l'ordinateur une fois. Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe du disque comme
+d'habitude (Échap affiche l'invite texte simple). Les mises à jour arrivent ensuite depuis Réglages > Général > Mises à jour. L'écran de
+connexion est celui de Grassfield, avec greetd (Omarchy 4.6 et plus récent) : saisissez votre mot de passe et Grassfield démarre ;
+s'il y a plusieurs comptes sur l'ordinateur, choisissez d'abord le vôtre (flèches, puis Entrée). Si Omarchy vous ouvre la session tout
 seul au démarrage (connexion automatique), c'est aussi Grassfield qui démarre. La configuration greetd d'Omarchy
 (`/etc/greetd/config.toml`) n'est jamais modifiée : Grassfield la lit à chaque démarrage de l'écran de connexion et en garde
 l'utilisateur et la connexion automatique. Si l'écran de connexion de Grassfield ne s'affiche pas, le démarrage suivant montre
@@ -189,37 +189,37 @@ celui d'Omarchy jusqu'au prochain redémarrage.
 Grassfield ne prend plus en charge SDDM, le gestionnaire de connexion d'Omarchy avant la 4.6 (décision Q-30, ADR-0071 A-13).
 Sur un tel ordinateur, le script d'installation propose d'abord la mise à jour d'Omarchy (elle fait passer l'écran de connexion
 à greetd) et s'arrête, sans rien installer de Grassfield, si le gestionnaire de connexion n'est toujours pas greetd ensuite :
-redémarre, puis relance-le.
+redémarrez, puis relancez-le.
 
 `grassfield-login-check` dit si l'écran de connexion mène bien à Grassfield.
 
 ### Revenir à Omarchy
-- Seulement pour la prochaine connexion : `grassfield-login set omarchy`, puis ferme la session.
+- Seulement pour la prochaine connexion : `grassfield-login set omarchy`, puis fermez la session.
 - Une session qui se termine moins de 20 s après son début deux fois de suite fait démarrer l'autre session une fois à la
   connexion suivante (grassfield-login, SS-11).
-- Retirer Grassfield complètement : relance le script avec `--uninstall` (`bash grassfield-install.sh --uninstall`). Il prend un
+- Retirer Grassfield complètement : relancez le script avec `--uninstall` (`bash grassfield-install.sh --uninstall`). Il prend un
   snapshot, désactive les mises à jour Grassfield, remet la session sur Omarchy, remet les écrans de connexion et de démarrage
   précédents, retire les paquets, le dépôt `[grassfield]` et la clé, supprime les fichiers qui ne servent qu'à Grassfield
-  (lien des portails, thème de pointeur, cache). Tes réglages et ton état Grassfield (dont la liste des applications par défaut de la session) sont gardés : le script
+  (lien des portails, thème de pointeur, cache). Vos réglages et votre état Grassfield (dont la liste des applications par défaut de la session) sont gardés : le script
   indique où ils sont et la commande qui les supprime. Le groupe système `grassfield-update` est conservé, comme Arch le fait pour
-  les groupes système. Redémarre une fois. Avec greetd, retirer `grassfield-desktop` retire l'écran de connexion de Grassfield :
+  les groupes système. Redémarrez une fois. Avec greetd, retirer `grassfield-desktop` retire l'écran de connexion de Grassfield :
   dès ce redémarrage greetd affiche celui d'Omarchy, exactement comme avant.
-- Garder Grassfield installé mais utiliser l'écran de connexion d'Omarchy (greetd) : en root, fais de
-  `/etc/systemd/system/greetd.service.d/zz-grassfield.conf` un lien vers `/dev/null`, puis redémarre.
+- Garder Grassfield installé mais utiliser l'écran de connexion d'Omarchy (greetd) : en root, faites de
+  `/etc/systemd/system/greetd.service.d/zz-grassfield.conf` un lien vers `/dev/null`, puis redémarrez.
 
-Relance l'installation à tout moment pour réparer ou mettre à jour : rien n'est jamais dupliqué.
+Relancez l'installation à tout moment pour réparer ou mettre à jour : rien n'est jamais dupliqué.
 
 ### Omarchy 4.6 : vérifier l'écran de connexion (propriétaire, vraie machine)
 Ce que seule une vraie machine Omarchy 4.6 montre (ADR-0071 ; rien ici ne redémarre greetd depuis une session) :
-1. Après l'installation, redémarre. L'écran de connexion est celui de Grassfield (sa forme, ton nom, la disposition de clavier
+1. Après l'installation, redémarrez. L'écran de connexion est celui de Grassfield (sa forme, votre nom, la disposition de clavier
    de `/etc/vconsole.conf`) ; `journalctl -b -t grassfield-greetd` dit « the login screen is Grassfield's ».
 2. Un mauvais mot de passe : le message, le champ vide, un nouvel essai. Le bon : Grassfield démarre ;
    `loginctl show-session $XDG_SESSION_ID -p Service -p Desktop` affiche `omarchy-login` ; `journalctl -b -t grassfield-session`
    montre grassfield-login.
-3. `grassfield-login set omarchy`, ferme la session : l'écran de connexion démarre Omarchy. `grassfield-login set grassfield`
+3. `grassfield-login set omarchy`, fermez la session : l'écran de connexion démarre Omarchy. `grassfield-login set grassfield`
    pour revenir.
-4. Avec la connexion automatique d'Omarchy (`sudo omarchy-system-login TON_UTILISATEUR --autologin`), redémarre : Grassfield
-   démarre sans écran de connexion ; ferme la session : l'écran de connexion.
+4. Avec la connexion automatique d'Omarchy (`sudo omarchy-system-login VOTRE_UTILISATEUR --autologin`), redémarrez : Grassfield
+   démarre sans écran de connexion ; fermez la session : l'écran de connexion.
 5. `grassfield-login-check` : aucun WARN. `systemctl cat greetd` se termine par le fichier de Grassfield, et `greetd --help`
    liste `--config`.
-6. `--uninstall`, redémarre : l'écran de connexion d'Omarchy ; `/etc/greetd/config.toml` est le fichier écrit par Omarchy.
+6. `--uninstall`, redémarrez : l'écran de connexion d'Omarchy ; `/etc/greetd/config.toml` est le fichier écrit par Omarchy.

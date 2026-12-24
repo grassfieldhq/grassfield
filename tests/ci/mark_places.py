@@ -7,7 +7,7 @@
 
 The places (the optical version, grassfield-logo; the full mark has none today): the menu bar's system button (monochrome,
 the bar's text colour), About Grassfield and Settings > General > About (the brand green), Updates'
-Grassfield release row (the brand green, as About's) and the Search result for About. Shell dialogs show their subject's
+Grassfield release row (the brand green, as About's). Shell dialogs show their subject's
 symbol instead: every Popups.notice(title, message, symbol) names one (a third argument, not undefined, null or empty;
 a literal one is a file of ui/Grassfield/Ui/icons), and neither NoticeDialog nor ConfirmDialog falls back to the mark. The
 mark is found in any string literal that names it, a file path included ("…/grassfield-logo.svg",
@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[2]
 SUBDIRS = ("shell", "ui/Grassfield", "apps")
 PLACES = {
     "shell/menubar/MenuBar.qml": "the menu bar's system button (monochrome)",
-    "shell/search/SettingsPages.js": "the Search result for About",
     "apps/settings/qml/AboutWindow.qml": "About Grassfield's product line (the brand green)",
     "apps/settings/qml/AboutPage.qml": "Settings > General > About's Grassfield row (the brand green)",
     "apps/settings/qml/SoftwareUpdatePage.qml": "Updates' Grassfield release row (the brand green)",

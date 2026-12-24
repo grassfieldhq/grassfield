@@ -122,6 +122,7 @@ add MistPhase
 add Bindings
 add ShortcutList
 add TextMenu
+add SearchIndex
 ```
 
 ## Property changes of public types
@@ -383,6 +384,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+
+- 2026-12-24 `add SearchIndex` (JS; usage audit of 2026-12-24, T3): the one vocabulary and matcher of the searches that find a
+  setting. `pages()` (every page of Grassfield Settings: id, group or parent, title, icon, keywords, `also`), `available(list,
+  {battery, mouse, trackpad})`, `known(id)`, `fold(text)`, `score(entry, query, typos)`, `match(entries, query)`,
+  `matchPages(list, query)`, `typoWord(word, typed)`, `asksForAction(query)`. Used by Settings' sidebar and the shell's Search.
+  Test: `tests/unit/tst_searchindex.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

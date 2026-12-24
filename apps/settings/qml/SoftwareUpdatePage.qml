@@ -165,7 +165,11 @@ SettingsPage {
         case "conflict":
             return qsTr("A package conflicts with one already installed, and you choose what to do there.");
         case "migration":
-            return qsTr("One of Omarchy’s steps in this update asks questions, or needs your password there.");
+            return qsTr("One of Omarchy’s steps in this update asks you questions.");
+        case "password":
+            return qsTr("One of Omarchy’s steps in this update needs your password there.");
+        case "unreviewed":
+            return qsTr("This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them.");
         }
         return qsTr("Omarchy’s update asks them there and installs everything listed here.");
     }
@@ -248,7 +252,7 @@ SettingsPage {
         if (root.run.state === "done") {
             switch (root.run.result) {
             case "terminal":
-                return { text: qsTr("This update asks questions that need Omarchy’s terminal."),
+                return { text: qsTr("This update runs in Omarchy’s terminal."),
                     detail: root.needText(root.run.need) + " " + (root.run.synced ? qsTr("The updates were not installed.") : qsTr("Nothing was changed.")),
                     action: "terminal", details: true };
             case "stalelock":

@@ -40,60 +40,9 @@ Window {
     }
 
     // The sidebar's sections in their groups (`group`: a gap before each new one; docs/specs/settings.md). Sub-panes name their
-    // hub (`parent`): they are not in the sidebar, the hub's rows open them, and the search finds them and names their hub.
-    // One symbol, one meaning (UI audit of 2026-12-09, 5.10): no two sections share a symbol (Calm alone takes the moon the menu
-    // bar and the Feed show for it; Q-42 made Calm and the former Quiet one mode and one pane).
-    readonly property var sections: [
-        {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
-        {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
-        {id: "network", group: 1, title: qsTr("Network"), icon: "network-wired", keywords: qsTr("ethernet wired ip address router dns firewall")},
-        {id: "vpn", group: 1, title: qsTr("VPN"), icon: "vpn", keywords: qsTr("vpn wireguard openvpn tunnel")},
-        {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
-        // A computer without a battery shows Energy in its place: Energy Mode and Prevent automatic sleeping.
-        {id: "energy", group: 1, title: qsTr("Energy"), icon: "bolt", keywords: qsTr("energy power mode low power high power performance sleep prevent automatic sleeping display off hibernation hibernate swap")},
-        {id: "general", group: 2, title: qsTr("General"), icon: "gear", keywords: qsTr("about updates software update storage date time language region login items startup")},
-        {id: "accessibility", group: 2, title: qsTr("Accessibility"), icon: "person", keywords: qsTr("vision hearing physical motor zoom display motion alert flash keyboard")},
-        {id: "appearance", group: 2, title: qsTr("Appearance"), icon: "appearance", keywords: qsTr("dark light theme transparency material motion icons tint terminal")},
-        {id: "desktop", group: 2, title: qsTr("Desktop & Dock"), icon: "desktop", keywords: qsTr("dock form horizon line mist shelf size position autohide hide indicators recent apps end task folders stacks desktop icons items screen corners")},
-        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): how windows minimize, their controls, tiling, Plateaus.
-        {id: "windows", group: 2, title: qsTr("Windows"), icon: "overview", keywords: qsTr("window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild")},
-        {id: "displays", group: 2, title: qsTr("Displays"), icon: "display", keywords: qsTr("monitor screen resolution refresh scale arrangement brightness external display ddc")},
-        {id: "menubar", group: 2, title: qsTr("Menu Bar"), icon: "control-center", keywords: qsTr("menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent")},
-        {id: "search", group: 2, title: qsTr("Search"), icon: "search", keywords: qsTr("search results history calculator conversions documents commands clipboard copy paste")},
-        {id: "wallpaper", group: 2, title: qsTr("Wallpaper"), icon: "wallpaper", keywords: qsTr("background picture photo image folder slideshow shuffle colour color desktop picture")},
-        {id: "notifications", group: 3, title: qsTr("Notifications"), icon: "bell", keywords: qsTr("the feed calm do not disturb previews banners")},
-        {id: "sound", group: 3, title: qsTr("Sound"), icon: "volume-3", keywords: qsTr("volume output input speakers microphone mute audio alert sound effects beep feedback")},
-        // Calm, the one mode (Q-42): the former names stay lower-case keywords, so a habit still finds it.
-        {id: "calm", group: 3, title: qsTr("Calm"), icon: "moon", keywords: qsTr("calm quiet focus do not disturb silence banners schedule allowed apps")},
-        {id: "lock", group: 4, title: qsTr("Lock Screen"), icon: "lock", keywords: qsTr("idle inactivity password")},
-        {id: "privacy", group: 4, title: qsTr("Privacy & Security"), icon: "hand", keywords: qsTr("privacy permissions location camera background screen sharing remote desktop apps flatpak portal security encryption disk password disk encryption luks")},
-        // ADR-0045 OC-6: the fingerprint reader and security keys.
-        {id: "fingerprint", group: 4, title: qsTr("Fingerprint & Key"), icon: "fingerprint", keywords: qsTr("fingerprint reader enrol finger security key fido2 sudo administrator unlock password")},
-        // Q-59, ADR-0077: the accounts of this computer.
-        {id: "users", group: 4, title: qsTr("Users"), icon: "people", keywords: qsTr("users accounts people person add new remove delete administrator admin standard password picture photo full name login")},
-        {id: "keyboard", group: 5, title: qsTr("Keyboard"), icon: "keyboard", keywords: qsTr("shortcuts keys bindings dictation voice typing speech model voxtype")},
-        {id: "mouse", group: 5, title: qsTr("Mouse"), icon: "mouse", keywords: qsTr("pointer tracking speed scrolling natural wheel bluetooth")},
-        {id: "trackpad", group: 5, title: qsTr("Trackpad"), icon: "trackpad", keywords: qsTr("touchpad pointer tracking speed scrolling natural tap click secondary right click gestures swipe pinch")},
-        {id: "printers", group: 5, title: qsTr("Printers"), icon: "printer", keywords: qsTr("printer printing print queue cups paper size default printer add remove airprint ipp everywhere")},
-        {id: "about", parent: "general", title: qsTr("About"), icon: "info", keywords: qsTr("version system hardware processor memory computer name graphics serial")},
-        {id: "software-update", parent: "general", title: qsTr("Updates"), icon: "arrow-down-circle", keywords: qsTr("software update upgrade new version release notes beta omarchy packages automatic")},
-        {id: "storage", parent: "general", title: qsTr("Storage"), icon: "drive", keywords: qsTr("disk space volume free used documents downloads pictures music videos trash")},
-        {id: "datetime", parent: "general", title: qsTr("Date & Time"), icon: "clock", keywords: qsTr("clock time zone city automatic network time ntp 24-hour")},
-        {id: "login", parent: "general", title: qsTr("Login Items"), icon: "list", keywords: qsTr("login items startup autostart open at login background services")},
-        {id: "language", parent: "general", title: qsTr("Language & Region"), icon: "globe", keywords: qsTr("language region formats locale date number first day of week calendar text in images text recognition qr code")},
-        {id: "default-apps", parent: "general", title: qsTr("Default Apps"), icon: "apps", keywords: qsTr("default apps web browser email mail reader terminal open documents with spreadsheets presentations pdf pictures music videos archives text code")},
-        {id: "sharing", parent: "general", title: qsTr("Sharing"), icon: "transfer", keywords: qsTr("sharing remote login ssh server")},
-        {id: "accessibility-zoom", parent: "accessibility", title: qsTr("Zoom"), icon: "zoom-in", keywords: qsTr("accessibility magnify magnifier zoom level larger screen")},
-        {id: "accessibility-display", parent: "accessibility", title: qsTr("Display"), icon: "eye", keywords: qsTr("accessibility contrast transparency text size larger pointer cursor size mouse large color colour outline fill")},
-        {id: "accessibility-motion", parent: "accessibility", title: qsTr("Motion"), icon: "motion", keywords: qsTr("accessibility reduce motion animations")},
-        {id: "accessibility-alerts", parent: "accessibility", title: qsTr("Alerts"), icon: "flag", keywords: qsTr("accessibility hearing deaf alert sound flash screen edge visual alert")},
-        {id: "accessibility-keyboard", parent: "accessibility", title: qsTr("Keyboard"), icon: "key", keywords: qsTr("accessibility sticky keys slow keys")},
-        {id: "privacy-location", parent: "privacy", title: qsTr("Location Services"), icon: "location", keywords: qsTr("privacy location where apps allow")},
-        {id: "privacy-background", parent: "privacy", title: qsTr("Background Apps"), icon: "background", keywords: qsTr("privacy background apps running allow")},
-        {id: "privacy-camera", parent: "privacy", title: qsTr("Camera"), icon: "camera", keywords: qsTr("privacy camera webcam video apps allow")},
-        {id: "privacy-remote-desktop", parent: "privacy", title: qsTr("Remote Desktop"), icon: "remote-desktop", keywords: qsTr("privacy remote desktop control saved choices")},
-        {id: "privacy-screen-sharing", parent: "privacy", title: qsTr("Screen Sharing"), icon: "screen-share", keywords: qsTr("privacy screen sharing recording window saved choices")}
-    ]
+    // hub (`parent`): they are not in the sidebar, the hub's rows open them, and the search finds them and names their hub. The list
+    // is the one the shell's Search offers too (Grassfield.Ui SearchIndex: one vocabulary for both).
+    readonly property var sections: SearchIndex.pages()
     // An app's sub-pane of Notifications: "notifications/<app name>" (the name as the shell saw it).
     readonly property string notificationAppPrefix: "notifications/"
     readonly property string notificationApp: root.selectedId.indexOf(root.notificationAppPrefix) === 0 ? root.selectedId.substring(root.notificationAppPrefix.length) : ""
@@ -122,14 +71,11 @@ Window {
     // devices, read again with the system state while the window is active.
     property bool hasMouse: false
     property bool hasTouchpad: false
-    readonly property var available: root.sections.filter(s => (s.id !== "battery" || root.hasBattery) && (s.id !== "energy" || !root.hasBattery)
-        && (s.id !== "mouse" || root.hasMouse) && (s.id !== "trackpad" || root.hasTouchpad))
-    readonly property var filtered: {
-        const q = root.query.trim().toLowerCase();
-        if (q === "")
-            return root.available.filter(s => s.parent === undefined);
-        return root.available.filter(s => s.title.toLowerCase().indexOf(q) >= 0 || s.keywords.toLowerCase().indexOf(q) >= 0);
-    }
+    readonly property var available: SearchIndex.available(root.sections, {battery: root.hasBattery, mouse: root.hasMouse, trackpad: root.hasTouchpad})
+    readonly property bool searching: SearchIndex.fold(root.query) !== ""
+    // Best match first while searching (accents, hyphens, word order and one typo do not count: SearchIndex.match).
+    readonly property var filtered: root.searching ? SearchIndex.matchPages(root.available, root.query).map(h => h.page)
+        : root.available.filter(s => s.parent === undefined)
 
     // The hub a sub-pane belongs to ("" for a sidebar section): the sidebar keeps the hub selected while one of its sub-panes is open.
     function parentOf(id: string): string {
@@ -160,7 +106,7 @@ Window {
         return reason.trim().replace(/[.\s]+$/, "");
     }
 
-    title: qsTr("Grassfield Settings")
+    title: qsTr("Settings")
     width: Tokens.settingsWindowWidth
     height: Tokens.settingsWindowHeight
     minimumWidth: Tokens.settingsWindowMinWidth
@@ -186,6 +132,9 @@ Window {
         diskPassword.clearFields();
         if (shareNetwork.shown)
             shareNetwork.close();
+        if (joinNetwork.shown)
+            joinNetwork.cancel();
+        joinNetwork.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
             addAccount.cancel();
@@ -204,6 +153,9 @@ Window {
     Component.onCompleted: {
         // The first height fits the screen's free area (UI audit 2026-12-09 § 10.2, R-8.5; WindowActions.initialExtent, the free area
         // of placement.lua's fit): once, at creation, so a later change of screen never resizes a window the person sized.
+        // The width grows by what the sidebar takes for its names, so the pane keeps its own.
+        if (root.width === Tokens.settingsWindowWidth)
+            root.width = Math.round(Tokens.settingsWindowWidth + Math.max(0, sidebar.width - Tokens.settingsSidebarWidth));
         if (root.height === Tokens.settingsWindowHeight) // a height given at creation is kept
             root.height = WindowActions.initialExtent(Tokens.settingsWindowHeight, Tokens.settingsWindowMinHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight);
         root.readPointers();
@@ -493,7 +445,8 @@ Window {
         id: sidebar
         z: 1 // above the detail pane
         // Whole device pixels (223 is 278.75 at 1.25: the sidebar's edge and the detail pane on half a pixel; PixelGrid, P9).
-        width: PixelGrid.snap(Tokens.settingsSidebarWidth, root.pixelRatio)
+        // As wide as its longest name asks (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut.
+        width: panel.fittedWidth
         height: parent.height
 
         // The sidebar, edge to edge in Mist (cahier des charges § 6.3, docs/design-system.md section 12.9), the detail pane
@@ -501,6 +454,9 @@ Window {
         SidebarPanel {
             id: panel
             anchors.fill: parent
+            baseWidth: Tokens.settingsSidebarWidth
+            labels: root.available.filter(s => s.parent === undefined).map(s => s.title)
+            labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.settingsSidebarInset + Tokens.settingsSidebarIconSize + 3 * Tokens.spacingSm
         }
 
         // The window lights, in the corner of the sidebar panel (ADR-0015); the toolbar over the detail pane holds the title.
@@ -550,23 +506,27 @@ Window {
                 left: parent.left
                 right: parent.right
                 bottom: panel.bottom
-                // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own.
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset
-                rightMargin: Tokens.settingsSidebarInset
+                // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own; less the room
+                // of the focus ring, which the list would clip (its own margins below).
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset - Tokens.controlFocusOutline
+                rightMargin: Tokens.settingsSidebarInset - Tokens.controlFocusOutline
                 bottomMargin: Tokens.windowSidebarPanelInset
             }
             model: root.filtered
             spacing: 0
-            // Room for the focus ring outside the first and last rows (the list clips).
+            // Room for the focus ring outside the rows, on every side (the list clips).
             topMargin: Tokens.controlFocusOutline
             bottomMargin: Tokens.controlFocusOutline
+            leftMargin: Tokens.controlFocusOutline
+            rightMargin: Tokens.controlFocusOutline
             clip: true
             // The wheel and two-finger scrolling move the list, stopping at the ends; the mouse never drags it, so a
             // click on a row always selects it. The shared overlay scroll bar sits on the right edge (faint when idle).
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
-            activeFocusOnTab: true
+            // Nothing to move to while the search finds nothing.
+            activeFocusOnTab: root.filtered.length > 0
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Sections")
             ScrollBar.vertical: ScrollBar {}
@@ -604,7 +564,7 @@ Window {
 
             // Search results start at the top; clearing the search brings the selected section back into view.
             function showResults(): void {
-                if (root.query.trim() === "") {
+                if (!root.searching) {
                     list.showSelected();
                 } else {
                     list.positionViewAtBeginning();
@@ -680,14 +640,14 @@ Window {
                 required property int index
                 readonly property bool selected: entry.modelData.id === root.selectedId || entry.modelData.id === root.parentOf(root.selectedId)
                 // The first row of a new sidebar group: a gap above it. Search results are one list, without gaps.
-                readonly property bool searching: root.query.trim() !== ""
+                readonly property bool searching: root.searching
                 readonly property real gap: !entry.searching && entry.index > 0 && root.filtered[entry.index - 1].group !== entry.modelData.group
                     ? Tokens.settingsSidebarGroupGap : 0
                 // Among search results, a sub-pane names its hub (UI audit of 2026-12-09, 5.10: two "Keyboard" rows were one).
                 readonly property string hubTitle: entry.searching && entry.modelData.parent !== undefined ? root.titleOf(entry.modelData.parent) : ""
                 readonly property string spokenTitle: entry.hubTitle !== "" ? qsTr("%1, in %2").arg(entry.modelData.title).arg(entry.hubTitle) : entry.modelData.title
 
-                width: ListView.view.width
+                width: ListView.view.width - 2 * Tokens.controlFocusOutline
                 height: Tokens.settingsSidebarItemHeight + entry.gap
                 Accessible.role: Accessible.ListItem
                 Accessible.name: countBadge.count > 0 ? entry.spokenTitle + ", " + countBadge.spoken : entry.spokenTitle
@@ -798,6 +758,17 @@ Window {
                     }
                 }
             }
+        }
+
+        // Nothing answers the search: said where the results would be (R-8.4).
+        StateMessage {
+            objectName: "searchEmpty"
+            visible: root.searching && root.filtered.length === 0
+            y: search.y + search.height
+            width: parent.width
+            glyph: "search"
+            text: qsTr("No settings for “%1”").arg(root.query.trim())
+            detail: qsTr("Try another word, or fewer letters.")
         }
     }
 
@@ -974,6 +945,7 @@ Window {
             backend: root.backend
             system: sys
             onPasswordRequested: net => wifiPassword.openFor(net)
+            onAccountRequested: net => joinNetwork.openFor(net)
             onForgetRequested: net => forgetNetwork.openFor(net)
             onDetailsRequested: (net, device) => networkDetails.openFor(net, device)
         }
@@ -1041,8 +1013,14 @@ Window {
         onJoin: (net, psk) => (root.pageItem as WifiPage)?.join(net, psk)
     }
 
+    JoinNetworkSheet {
+        id: joinNetwork
+        onJoin: (net, spec) => (root.pageItem as WifiPage)?.joinOther(net, spec)
+    }
+
     NetworkDetailsSheet {
         id: networkDetails
+        onDisconnectRequested: (root.pageItem as WifiPage)?.disconnect()
         onForgetRequested: net => forgetNetwork.openFor(net)
         onShareRequested: net => shareNetwork.openFor(net)
         // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10); never
@@ -1182,7 +1160,9 @@ Window {
 
     Component {
         id: accessibilityKeyboardPage
-        AccessibilityKeyboardPage {}
+        AccessibilityKeyboardPage {
+            onOpen: id => root.select(id)
+        }
     }
 
     Component {
@@ -1198,6 +1178,8 @@ Window {
         id: windowsPage
         WindowsPage {
             store: cfg
+            system: sys
+            onLogOutRequested: logOutSheet.open()
         }
     }
 
@@ -1505,6 +1487,8 @@ Window {
 
     InputSourcesSheet {
         id: inputSources
+        system: sys
+        backend: root.backend
         onChanged: list => (root.pageItem as KeyboardPage)?.setSources(list)
         onAddRequested: (layouts, used) => layoutPicker.openWith(layouts, used)
     }
@@ -1544,8 +1528,8 @@ Window {
     // that menu ends it (grassfield-session-end: every application may keep its window to save its work).
     Sheet {
         id: logOutSheet
-        title: qsTr("Are you sure you want to quit all applications and log out now?")
-        message: qsTr("Open applications will be closed.")
+        title: qsTr("Are you sure you want to quit all apps and log out now?")
+        message: qsTr("Open apps will be closed.")
         confirmText: qsTr("Log Out")
         onAccepted: updateState.endSession("logout")
     }
@@ -1553,7 +1537,7 @@ Window {
     Sheet {
         id: restartSheet
         title: qsTr("Are you sure you want to restart your computer now?")
-        message: qsTr("Open applications will be closed.")
+        message: qsTr("Open apps will be closed.")
         confirmText: qsTr("Restart")
         onAccepted: updateState.endSession("restart")
     }
@@ -1564,8 +1548,8 @@ Window {
         id: finishSheet
         property string action: "restart"
         title: finishSheet.action === "restart" ? qsTr("Restart your computer to finish updating") : qsTr("Log out to finish updating Grassfield")
-        message: finishSheet.action === "restart" ? qsTr("The updates are installed. Open applications will be closed when the computer restarts.")
-            : qsTr("The new version of Grassfield starts when you log in again. Open applications will be closed.")
+        message: finishSheet.action === "restart" ? qsTr("The updates are installed. Open apps will be closed when the computer restarts.")
+            : qsTr("The new version of Grassfield starts when you log in again. Open apps will be closed.")
         cancelText: finishSheet.action === "restart" ? qsTr("Restart Later") : qsTr("Log Out Later")
         confirmText: finishSheet.action === "restart" ? qsTr("Restart") : qsTr("Log Out")
         onAccepted: updateState.endSession(finishSheet.action)
@@ -1644,6 +1628,7 @@ Window {
             backend: root.backend
             system: sys
             store: cfg
+            onLogOutRequested: logOutSheet.open()
         }
     }
 
@@ -1729,7 +1714,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

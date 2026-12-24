@@ -84,6 +84,25 @@ TestCase {
         return null;
     }
 
+    // A changed language needs a new session: the page offers it at once (usage audit of 2026-12-24).
+    function test_logOutIsOffered() {
+        const store = createTemporaryObject(storeComponent, testCase);
+        const page = createTemporaryObject(pageComponent, testCase, {store: store});
+        const row = find(page.contentItem, i => i.objectName === "languageLogOut");
+        verify(row, "the row");
+        verify(!row.visible, "not before a change");
+        page.changed = "fr";
+        verify(row.visible);
+        const spy = createTemporaryObject(spyComponent, testCase, {target: page, signalName: "logOutRequested"});
+        find(row, i => i.text === "Log Out…" && i.clicked !== undefined).clicked();
+        compare(spy.count, 1);
+    }
+
+    Component {
+        id: spyComponent
+        SignalSpy {}
+    }
+
     function test_selectTextInImages() {
         const store = createTemporaryObject(storeComponent, testCase);
         const page = createTemporaryObject(pageComponent, testCase, {store: store});

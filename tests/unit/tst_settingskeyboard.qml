@@ -67,6 +67,12 @@ TestCase {
         verify(names.slice(0, 2).every(n => n.startsWith("English (US")));
         compare(Keyboard.sourceName({layout: "fr", variant: "bepo"}, l.names), "French (BEPO)");
         compare(Keyboard.sourceName({layout: "xx", variant: ""}, l.names), "xx");
+        // In the person's language, the English name kept for the search; a name without a translation stays as it is.
+        const fr = Keyboard.parseLayouts("! layout\n  fr              French\n  us              English (US)\n! variant\n  bepo            fr: French (BEPO)\n",
+            {"French": "Français", "French (BEPO)": "Français (BÉPO)"});
+        compare(Keyboard.sourceName({layout: "fr", variant: ""}, fr.names), "Français");
+        compare(fr.all.find(x => x.variant === "bepo"), {layout: "fr", variant: "bepo", name: "Français (BÉPO)", english: "French (BEPO)"});
+        compare(Keyboard.sourceName({layout: "us", variant: ""}, fr.names), "English (US)");
     }
 
     Component {
@@ -206,6 +212,53 @@ TestCase {
         sheet.remove();
         compare(sheet.sources, [{layout: "fr", variant: "bepo"}, {layout: "ru", variant: ""}]);
         compare(changedSpy.signalArguments[changedSpy.count - 1][0], sheet.sources);
+    }
+
+    // The login screen types with the system's layouts: said while they differ, and changed by the button, never by itself.
+    Component {
+        id: loginBackend
+        QtObject {
+            property string vconsole: "KEYMAP=us\nXKBLAYOUT=us\n"
+            property var ops: []
+            signal finished(string tag, bool ok, string output)
+            signal failed(string tag, string reason)
+            function readText(path: string): var {
+                return {ok: path === "/etc/vconsole.conf", exists: true, text: path === "/etc/vconsole.conf" ? vconsole : ""};
+            }
+            function act(what: string, op: var, tag: string): bool {
+                ops.push(op);
+                return true;
+            }
+            function busy(tag: string): bool {
+                return false;
+            }
+        }
+    }
+
+    function test_inputSourcesAtLogin() {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputSourcesSheet.qml"));
+        const backend = createTemporaryObject(loginBackend, testCase);
+        const sheet = createTemporaryObject(comp, testCase, {width: 700, height: 900, backend: backend, system: backend});
+        const names = {names: {us: "English (US)", fr: "French"}, all: []};
+        sheet.openWith([{layout: "us", variant: ""}], names);
+        const button = findChild(sheet, "useAtLogin");
+        verify(!button.visible, "the same layouts: nothing to do");
+        sheet.add({layout: "fr", variant: "bepo"});
+        verify(button.visible);
+        compare(backend.ops, [], "a person's own layouts never change the login screen by themselves");
+        button.clicked();
+        compare(backend.ops, [{op: "keyboard.login", layout: "us,fr", variant: ",bepo"}]);
+        backend.failed("keyboard.login", "not allowed: the system refused the request");
+        verify(sheet.errorText.indexOf("not allowed") > 0);
+        verify(button.visible);
+        backend.vconsole = 'KEYMAP=us\nXKBLAYOUT="us,fr"\nXKBVARIANT=",bepo"\n';
+        backend.finished("keyboard.login", true, "");
+        compare(sheet.errorText, "");
+        verify(!button.visible);
+        compare(Keyboard.loginKeyboard([]), null);
+        compare(Keyboard.loginKeyboard([{layout: "us; rm", variant: ""}]), null);
+        verify(!Keyboard.sameSources([{layout: "us", variant: ""}], [{layout: "us", variant: "intl"}]));
+        verify(Keyboard.sameSources([{layout: "us"}], [{layout: "us", variant: ""}]));
     }
 
     function test_inputSourcesDrag() {

@@ -224,6 +224,13 @@ TestCase {
         compare(Store.resultText({kind: "remove", outcome: "notFinished"}), "The uninstallation did not finish.");
         compare(Store.resultText({kind: "install", outcome: "cancelled"}), "", "a cancelled request says nothing");
         compare(Store.resultText({kind: "install", outcome: "unfinished"}), "Finish the system update first.");
+        // An update that ran before an install (ADR-0080 s3).
+        compare(Store.operationText({kind: "install", path: "update", state: "updating"}), "Updating the system first…");
+        verify(Store.resultText({kind: "install", outcome: "updateTerminal"}).indexOf("Omarchy’s terminal") > 0);
+        verify(Store.resultText({kind: "install", outcome: "updateFailed"}).indexOf("did not finish") > 0);
+        verify(Store.needsUpdate({outcome: "updateFailed"}) && !Store.canTryAgain({outcome: "updateFailed"}));
+        compare(Store.updateActionText({outcome: "updateTerminal"}), "Open Updates");
+        compare(Store.updateActionText({outcome: "outdated"}), "Update Now…");
         verify(Store.canTryAgain({outcome: "interrupted"}));
         verify(!Store.canTryAgain({outcome: "refused"}));
         compare(Store.uninstallReasonText("omarchy"), "Part of Omarchy");

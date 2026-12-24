@@ -21,11 +21,13 @@ those, transitively (the security reviews of 2026-11-08: 1792474908 sourced an e
 script through `as_root env ... bash`). A package path it cannot resolve (a variable in it, the package root, a larger
 folder), a source it cannot resolve, a pipe into a shell, `exec`, a shell after a prefix word (env, timeout, as_root, sudo),
 or an omarchy-* name built at run time excludes the migration (`review`). The helper's OWN scans (cut out of
-packaging/pacman/grassfield-update-helper, run as written there) and the wider review patterns below are applied to every
-file of the closure: `exclude ... person` when one needs a person, or when the migration relies on its working folder (the
+packaging/pacman/grassfield-update-helper, run as written there) and the wider review patterns below are applied to the code of
+every file of the closure (its lines that are not only a comment, GU_CODE_ONLY; the closure itself follows the names in comments
+too, so it can only be wider than what runs): `exclude ... person` when one needs a person, or when the migration relies on its working folder (the
 unit works from /: a relative path, $PWD, `cd -`); `exclude ... home-code` when one reaches code the person can change;
 `exclude ... review` when one reaches a review pattern (other interpreters and package builders, login, interactive or -c
-shells, eval, input read from or code run out of a home path, the XDG folders, /home/); else `allow`, with the closure's
+shells, eval, input read from or code run out of a home path, the XDG folders, /home/); `exclude ... person` too for one a
+reviewer holds back (HELD); else `allow`, with the closure's
 files and the sha256 of the package files' "<file> <sha256>" lines, sorted, which the helper hashes again.
 A regeneration replaces only the lines of the releases it read.
 --check without a tree: every drift lock has its `release` line, each release has exactly its count of lines, every line
@@ -57,7 +59,7 @@ ALLOW = re.compile(r"allow ([0-9a-f]{64}) ([0-9]{1,20}\.sh) (" + VERSION + r")((
 EXCLUDE = re.compile(r"exclude ([0-9a-f]{64}) ([0-9]{1,20}\.sh) (" + VERSION + r") (person|home-code|review|unreadable)")
 RELEASE = re.compile(r"release (" + VERSION + r") newest-migration ([0-9]{1,20}) migrations ([0-9]{1,6})")
 # Generation-time review patterns (the reviewer's list of what a word scan misses, rc7 security review of R7-SEC-01): matched as
-# the helper matches its words, the Omarchy commands that reach them included, comments counted.
+# the helper matches its words, the Omarchy commands that reach them included.
 REVIEW_WORDS = ("zsh|fish|dash|ksh|eval|makepkg|yay|paru|node|nodejs|bun|bunx|deno|ruby|gem|perl|pip[0-9.]*|pipx|uv|uvx|"
                 "cargo|rustup|lua|luajit|php|tclsh|xargs|crontab|systemd-run")
 REVIEW_EXTRA = ("(bash|sh|zsh)[[:space:]]+-[A-Za-z]*[lic]|<[[:space:]]*[\"']?(~|\\$HOME|\\$\\{HOME)|"
@@ -77,8 +79,15 @@ OMARCHY_WORD = re.compile(r"""(\$\{?OMARCHY_PATH\}?|\$\{?OMARCHY_INSTALL\}?|/usr
 # (env, timeout, as_root, sudo ... bash), an omarchy-* command named at run time.
 PIPE_SHELL = re.compile(r"\|\s*(?:\S*/)?(bash|sh|zsh|dash|ksh)(?![A-Za-z0-9_.-])")
 EXEC_WORD = re.compile(r"(?<![A-Za-z0-9_.-])exec(?![A-Za-z0-9_.-])")
+# `exec` with redirections alone (`exec 9>"$lock"`, `exec {fd}<>"$path"`) opens files in the same shell: it runs nothing.
+EXEC_REDIRECT = re.compile(r"""(?<![A-Za-z0-9_.-])exec(?:\s+(?:\{\w+\}|\d+)?(?:>>|<>|>&|<&|>|<)\s*(?:"[^"]*"|'[^']*'|[^\s;|&"'<>()]+))+\s*(?=$|;|\|\||&&|\))""")
 SHELL_WORD = re.compile(r"(?<![A-Za-z0-9_.-])(bash|sh|zsh|dash|ksh)(?![A-Za-z0-9_.-])")
 DYNAMIC_COMMAND = re.compile(r"(?<![A-Za-z0-9_.-])omarchy-[a-z0-9-]*[$`]")
+# Read and held back by a person, whatever the scan says: a migration that touches how the person proves who they are is run where
+# they can watch it. The migrations that reach one of these are excluded with it. {name: why}
+HELD = {
+    "1787494718.sh": "rewrites /etc/fido2/fido2, the security key that opens sudo and polkit, and may ask for a recovery",
+}
 HEADER = """\
 # Omarchy migrations that Software Update may run with root without a person (ADR-0033 s5, owner decision SU-M2; rc7 audit
 # R7-SEC-01 and its security reviews). Installed as /usr/share/grassfield/update/omarchy-migrations.allow (root's alone):
@@ -122,9 +131,11 @@ def locks():
 def scan_code():
     """The helper's scan, cut out of it: its word lists, reach() and the pattern lines, as written there."""
     src = open(HELPER, encoding="utf-8").read().split("\n")
-    out = [l for l in src if re.match(r"GU_(PERSON_WORDS|PERSON_EXTRA|ROOT_WORDS|USER_WORDS|USER_EXTRA)=", l)]
-    start = next(i for i, l in enumerate(src) if l.startswith("  reach() {"))
-    end = next(i for i in range(start, len(src)) if src[i] == "  }")
+    out = [l for l in src if re.match(r"GU_(PERSON_WORDS|PERSON_EXTRA|ROOT_WORDS|USER_WORDS|USER_EXTRA|CODE_ONLY)=", l)]
+    # code_only(), the copies it makes, and reach(), which reads them.
+    start = next(i for i, l in enumerate(src) if l.startswith("  code_only() {"))
+    reach = next(i for i, l in enumerate(src) if l.startswith("  reach() {"))
+    end = next(i for i in range(reach, len(src)) if src[i] == "  }")
     out += src[start:end + 1]
     start = next(i for i, l in enumerate(src) if l.startswith("  person_words=$(reach "))
     end = next(i for i in range(start, len(src)) if src[i].startswith("  user_pattern="))
@@ -136,7 +147,9 @@ def scan_code():
 
 RUNNER = r"""set -uo pipefail
 scan=$1
-shift
+work=$2
+mig_dir=$3
+shift 3
 bin_dirs=("$@")
 finish() { echo "finish $*" >&2; exit 1; }
 . "$scan"
@@ -152,7 +165,11 @@ def patterns(tree, scratch):
         f.write(scan_code())
     with open(os.path.join(scratch, "run.sh"), "w") as f:
         f.write(RUNNER)
-    run = subprocess.run(["bash", os.path.join(scratch, "run.sh"), os.path.join(scratch, "scan.sh")] + bins,
+    work = os.path.join(scratch, "work")
+    shutil.rmtree(work, ignore_errors=True)
+    os.makedirs(work)
+    mig = os.path.join(tree, "usr/share/omarchy/migrations")
+    run = subprocess.run(["bash", os.path.join(scratch, "run.sh"), os.path.join(scratch, "scan.sh"), work, mig] + bins,
                          capture_output=True, text=True, timeout=600,
                          env={"PATH": "/usr/bin:/bin", "LC_ALL": "C", "REVIEW_WORDS": REVIEW_WORDS, "REVIEW_EXTRA": REVIEW_EXTRA})
     lines = run.stdout.split("\n")
@@ -161,9 +178,26 @@ def patterns(tree, scratch):
     return lines[:3]
 
 
+def code_tree(tree, files, scratch):
+    """A folder with the code of `files` (relative to the tree): the helper's GU_CODE_ONLY, which leaves out the lines that are only
+    a comment, run as written there."""
+    dest = os.path.join(scratch, "code")
+    shutil.rmtree(dest, ignore_errors=True)
+    for f in files:
+        os.makedirs(os.path.dirname(os.path.join(dest, f)), exist_ok=True)
+        open(os.path.join(dest, f), "w").close()
+    line = next(l for l in open(HELPER, encoding="utf-8").read().split("\n") if l.startswith("GU_CODE_ONLY="))
+    for i in range(0, len(files), 200):
+        run = subprocess.run(["bash", "-c", line + '\nout=$1; shift; exec awk -v out="$out" "$GU_CODE_ONLY" "$@"', "_", dest] + files[i:i + 200],
+                             cwd=tree, capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        if run.returncode != 0 or run.stderr.strip():
+            fail("cannot read the code of %s: %s" % (tree, run.stderr.strip()[-200:]))
+    return dest
+
+
 def matching(pattern, files, tree):
     """The files (relative to the tree) whose text matches the ERE `pattern`, as grep reads it (the helper's matcher); a file
-    grep cannot read counts as matching (fails closed)."""
+    grep cannot read counts as matching (fails closed). `tree` is code_tree()'s: a line that is only a comment does not count."""
     hit = set()
     for i in range(0, len(files), 200):
         chunk = files[i:i + 200]
@@ -256,7 +290,7 @@ class Tree:
                         bad.append(m.group(1) + " " + value)
                 if PIPE_SHELL.search(line):
                     bad.append("a pipe into a shell")
-                if EXEC_WORD.search(line):
+                if EXEC_WORD.search(EXEC_REDIRECT.sub("", line.rstrip("\n"))):
                     bad.append("exec")
                 if DYNAMIC_COMMAND.search(line):
                     bad.append("an omarchy-* command named at run time")
@@ -304,16 +338,18 @@ def generate(tree, scratch):
         closures[n] = t.closure(rel) if os.path.isfile(path) and not os.path.islink(path) else None
     files = sorted({f for c in closures.values() if c for f in c[0] if not f.startswith("etc/")})
     scripts = [f for f in files if not f.startswith(("usr/bin/", "usr/share/omarchy/bin/"))]
-    hits = {"person": matching(person, files, tree), "cwd": matching(CWD, scripts, tree),
-            "home-code": matching(home, files, tree), "review": matching(review, files, tree)}
+    code = code_tree(tree, files, scratch)
+    hits = {"person": matching(person, files, code), "cwd": matching(CWD, scripts, code),
+            "home-code": matching(home, files, code), "review": matching(review, files, code)}
     rows = {}
+    held = {"usr/share/omarchy/migrations/" + n for n in HELD}
     for n in names:
         rel = "usr/share/omarchy/migrations/" + n
         if closures[n] is None:
             rows[n] = ("exclude", "0" * 64, "unreadable", ())
             continue
         cfiles, bad = closures[n]
-        if any(f in hits["person"] or f in hits["cwd"] for f in cfiles):
+        if any(f in held or f in hits["person"] or f in hits["cwd"] for f in cfiles):
             reason = "person"
         elif any(f in hits["home-code"] for f in cfiles):
             reason = "home-code"

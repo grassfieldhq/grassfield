@@ -210,6 +210,46 @@ TestCase {
         compare(t.win.page.query, "g");
     }
 
+    // A search that finds nothing says which it is (usage audit T5): the list still coming, not on this computer (offline, or
+    // its download failed, with Try Again), or nothing that matches. The catalog alone is not the list.
+    function test_searchStates() {
+        const t = make();
+        const page = () => t.win.page;
+        const said = () => find(page(), i => i.objectName === "searchEmpty");
+        t.backend.appData = {origin: "none", problem: ""};
+        t.backend.refreshing = true;
+        t.win.openPage("search:zz");
+        tryCompare(page(), "searching", false);
+        tryVerify(() => said().visible);
+        compare(said().text, "Loading apps…");
+        verify(said().busy);
+        verify(said().detail.indexOf("“zz”") >= 0);
+        compare(said().actionText, "");
+        t.backend.refreshing = false;
+        t.backend.online = false;
+        compare(said().text, "This computer is offline");
+        compare(said().actionText, "Try Again");
+        const asked = t.backend.calls.filter(c => c === "refresh").length;
+        said().actionTriggered();
+        compare(t.backend.calls.filter(c => c === "refresh").length, asked + 1);
+        t.backend.online = true;
+        t.backend.appData = {origin: "none", problem: "download"};
+        compare(said().text, "The list of apps could not be downloaded");
+        verify(said().detail.indexOf("couldn’t be downloaded") >= 0);
+        compare(said().actionText, "Try Again");
+        t.backend.appData = {origin: "fetched", problem: ""};
+        compare(said().text, "No Results for “zz”");
+        compare(said().actionText, "");
+        verify(!said().busy);
+        // Discover does not say that the Store is not available while its first lists are on their way.
+        t.backend.appData = {origin: "none", problem: ""};
+        t.backend.refreshing = true;
+        t.win.openPage("section:discover");
+        verify(page().loading);
+        t.backend.refreshing = false;
+        verify(!page().loading);
+    }
+
     // The AUR (SR7), while it is on: Return asks it for the query; its results come in their own section with their votes
     // and the out-of-date flag; an answer for another query is dropped; nothing of it while the AUR is off.
     function test_aurSearchAfterReturn() {

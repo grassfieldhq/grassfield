@@ -55,7 +55,7 @@ A new key of grassfield.json (contract version 1, additive; schema, generated `S
    first output.
 A bad stored list reads as no choice (the entries that are fine are kept; nothing is rewritten).
 
-### D-4 Settings > Displays: "Use as"
+### D-4 Settings > Displays: "Use as" (mirroring, not offered here, came with ADR-0081)
 With more than one display, each display's group has a "Use as" pop-up: "Main display" or "Extended display". The main
 display offers only "Main display" (it stays main until another display is made main, as in macOS); choosing "Main display"
 on another display makes it main. Arrange… draws the main display's tile with the solid menu bar. Mirroring is not offered

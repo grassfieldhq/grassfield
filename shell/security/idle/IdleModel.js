@@ -138,7 +138,7 @@ function displaysOff(lockedIdle, inactiveOff, locked, holding) {
 }
 
 // ---- Automatic sleep (macOS 27 Energy and Battery > Options: the computer sleeps once the displays are off for
-// inactivity, unless "Prevent automatic sleeping when the display is off" is on). The idle lock, the display-off lock and
+// inactivity: sleepPrevented says when it does not). The idle lock, the display-off lock and
 // the lock screen's display power-off above never read it (timings, idleArmed, inactiveOffArmed, requireAfterDisplayOffMs,
 // displaysOff take no part of it). The one lock it can cause is autoSleepAction's "lock": a lock requested before a sleep
 // on a session that is not locked yet, which only ever adds a lock (never removes, delays or skips one). The computer is
@@ -152,13 +152,27 @@ var AUTO_SLEEP_SECONDS = 60;
 // the time asleep does not count.
 var AUTO_SLEEP_RETRY_MS = 300000;
 
-// Automatic sleep is prevented unless energy.preventSleep is exactly false, on battery and on the power adapter alike
-// (integrator decision 2026-11-04: Grassfield and Omarchy never suspended a computer by itself, the owner runs long builds
-// and agents on battery too, and asked for a way to PREVENT sleep; macOS has no switch for battery). The value arrives read
-// through the contract (a boolean, default true); anything else keeps the computer awake: a value that cannot be read gives
-// back the behaviour from before the setting, never a sleep.
-function sleepPrevented(preventSleep) {
+// Whether automatic sleep is prevented, by the power source (owner decision Q-E of 2026-12-24, which replaces the integrator's
+// of 2026-11-04 that one switch rules both):
+//  - on the power adapter, or without a battery, unless energy.preventSleep is exactly false (default true: never by itself);
+//  - on battery, unless energy.batterySleepMinutes is a whole number of minutes from 1 to 240 (default 15; 0 = never).
+// The values arrive read through the contract; anything else keeps the computer awake, and so does a power source that is not
+// exactly "on battery" with the default switch: a value that cannot be read never puts the computer to sleep.
+function sleepPrevented(preventSleep, batteryMinutes, onBattery) {
+    if (onBattery === true)
+        return !(typeof batteryMinutes === "number" && Math.floor(batteryMinutes) === batteryMinutes && batteryMinutes >= 1 && batteryMinutes <= MAX_MINUTES);
     return preventSleep !== false;
+}
+
+// The seconds the displays stay off without input before the sleep. On the power adapter a minute. On battery what is left
+// of energy.batterySleepMinutes, counted from the last input: the displays went off `offSeconds` after it (0: they go off
+// another way, with the lock; the whole time then counts from there, never less than asked), never under the minute. A session
+// this module had to lock first (`lockedFirst`) has already waited: a minute after the displays are off again.
+function autoSleepDelay(batteryMinutes, offSeconds, onBattery, lockedFirst) {
+    if (onBattery !== true || lockedFirst === true || typeof batteryMinutes !== "number" || !isFinite(batteryMinutes))
+        return AUTO_SLEEP_SECONDS;
+    var before = typeof offSeconds === "number" && isFinite(offSeconds) && offSeconds > 0 ? offSeconds : 0;
+    return Math.max(AUTO_SLEEP_SECONDS, Math.round(batteryMinutes * 60 - before));
 }
 
 // The retry Timer runs: the monitor is armed (displays off for lack of input, not prevented, no ScreenSaver cookie) and a

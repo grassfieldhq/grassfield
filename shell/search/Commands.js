@@ -1,5 +1,5 @@
 .pragma library
-.import "Ranking.js" as Ranking
+.import Grassfield.Ui as Ui
 
 // The command catalogue of Search (ADR-0067 D-2, docs/specs/command-palette.md N2). Pure: no QML, no service. Providers
 // (Search.qml for the system commands; later windows, settings, scripts, links, snippets, menus) hand over entries whose
@@ -11,13 +11,14 @@
 // - keywords: words in the shell's language; keywordsEn: English words kept besides them (optional).
 // - actions: the entry's own Actions (Tab), after Run: [{id, title, shortcut?, destructive?, enabled?, run(args, origin)}], ids as above;
 //   Actions.js (palette P3) drops a malformed one and puts the destructive ones last.
+// - cuts: true when running it switches off or cuts what its name says (Wi-Fi, Bluetooth...): never the row Return runs for a query
+//   that only names the thing (Search.qml compute).
 // - available: a boolean or a function returning one (default: available); an unavailable entry is never offered or run.
 // - run(args, origin): the action; origin is "row", "quickkey", "hotkey", "ipc" or "refresh".
 
 const ID_RE = /^[a-z][a-z0-9.-]{0,63}$/;
 const KINDS = ["system", "window", "setting", "script", "link", "text", "menu"];
 const MIN_SCORE = 50;
-const KEYWORD_WEIGHT = 0.8;
 
 function validId(id) {
     return typeof id === "string" && ID_RE.test(id);
@@ -85,49 +86,29 @@ function find(registry, id) {
     return typeof id === "string" && Object.prototype.hasOwnProperty.call(registry.byId, id) ? registry.byId[id] : null;
 }
 
-// Title, then keywords at 80 %; below 50 nothing (the former commandScore). q is the normalized query.
-function score(entry, rawQuery) {
-    const q = fold(rawQuery);
-    let s = Ranking.textScore(fold(entry.title), q);
-    for (const w of (entry.keywords || []).concat(entry.keywordsEn || []))
-        s = Math.max(s, Ranking.textScore(fold(w), q) * KEYWORD_WEIGHT);
-    return s >= MIN_SCORE ? s : 0;
+// Title, then keywords at 80 %; below 50 nothing. The words are read as every search of a setting reads them (Grassfield.Ui
+// SearchIndex: accents, hyphens and spaces do not count, the words in any order, never the middle of a word). `typos`: one slip is
+// forgiven, under every real match.
+function score(entry, query, typos) {
+    return Ui.SearchIndex.score({title: entry.title, keywords: (entry.keywords || []).concat(entry.keywordsEn || [])}, query, typos === true);
 }
 
-// The form commands are compared in: Ranking.norm, then every no-break space a space, every other punctuation mark a space too
-// ("move window left" finds "Move Window: Left"; French "Déplacer la fenêtre : %1" uses a no-break space), runs of spaces one.
-// Each title and keyword is folded once, not at every keystroke (a bounded cache like Ranking's).
-const MAX_FOLDED = 4000;
-let folded = new Map();
-function fold(s) {
-    if (typeof s !== "string")
-        return "";
-    const hit = folded.get(s);
-    if (hit !== undefined)
-        return hit;
-    // Punctuation only: ASCII, the Latin-1 marks (not the letters ª µ º nor ² ³ ¼ ½ ¾), general punctuation, CJK marks.
-    const f = Ranking.norm(s).replace(/[   ]/g, " ")
-        .replace(/[!-\/:-@\[-`{-~¡-©«-±´¶·¸»¿‐-‧‰-⁞、-〃]+/g, " ")
-        .replace(/\s+/g, " ").trim();
-    if (folded.size >= MAX_FOLDED)
-        folded = new Map();
-    folded.set(s, f);
-    return f;
-}
-
-// Available entries matching the query, best first (stable for equal scores): [{cmd, score}].
+// Available entries matching the query, best first (stable for equal scores): [{cmd, score, typo}]. A typo is forgiven only when no
+// command matches as typed.
 function match(registry, query) {
-    const q = Ranking.norm(query);
-    const hits = [];
-    for (const e of registry.entries) {
-        if (!isAvailable(e))
-            continue;
-        const s = score(e, q);
-        if (s > 0)
-            hits.push({cmd: e, score: s});
+    for (const typos of [false, true]) {
+        const hits = [];
+        registry.entries.forEach((e, i) => {
+            if (!isAvailable(e))
+                return;
+            const s = score(e, query, typos);
+            if (s > 0)
+                hits.push({cmd: e, score: s, typo: typos, at: i});
+        });
+        if (hits.length > 0)
+            return hits.sort((a, b) => b.score - a.score || a.at - b.at);
     }
-    hits.sort((a, b) => b.score - a.score);
-    return hits;
+    return [];
 }
 
 // The system provider: the five commands Search always had, in their old order. `t` holds the translated words (Search.qml

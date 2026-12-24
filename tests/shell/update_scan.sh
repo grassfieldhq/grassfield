@@ -28,11 +28,13 @@ check() { if "$@"; then echo "PASS: update scan: $desc"; else echo "FAIL: update
 python3 -I - "$helper" >"$tmp/scan.sh" <<'PY'
 import re, sys
 src = open(sys.argv[1]).read().split("\n")
-out = [l for l in src if re.match(r"GU_(PERSON_WORDS|PERSON_EXTRA|ROOT_WORDS|USER_WORDS|USER_EXTRA)=", l)]
+out = [l for l in src if re.match(r"GU_(PERSON_WORDS|PERSON_EXTRA|ROOT_WORDS|USER_WORDS|USER_EXTRA|CODE_ONLY)=", l)]
 # The list functions first (the loop calls them).
 out += src[next(i for i, l in enumerate(src) if l.startswith("declare -A gu_allowed=()")):src.index("migrations=$GU_DIR/$op.migrations")]
-start = next(i for i, l in enumerate(src) if l.startswith("  reach() {"))
-end = next(i for i in range(start, len(src)) if src[i] == "  }")
+# code_only(), the copies it makes, and reach(), which reads them.
+start = next(i for i, l in enumerate(src) if l.startswith("  code_only() {"))
+reach = next(i for i, l in enumerate(src) if l.startswith("  reach() {"))
+end = next(i for i in range(reach, len(src)) if src[i] == "  }")
 out += src[start:end + 1]
 start = next(i for i, l in enumerate(src) if l.startswith("  person_words=$(reach "))
 end = next(i for i in range(start, len(src)) if src[i] == "  done")
@@ -47,6 +49,8 @@ scan=$1 mig_dir=$2
 shift 2
 bin_dirs=("$@")
 finish() { echo "finish $*"; exit 1; }
+work=$(mktemp -d) # the run's folder: the code the scans read is copied there
+trap 'rm -rf "$work"' EXIT
 # The list's place, whether it is root's alone (a test cannot make root's files), the tree its closures are hashed in and
 # the Omarchy version being installed: from the caller.
 GU_ALLOW=${TEST_ALLOW:-/nonexistent}
@@ -91,6 +95,23 @@ mig 800 'mise use -g node@lts'
 mig 900 'echo hi # github digit legit .gitignore pythonic omarchy-hook-install sh-compatible node'
 mig 910 'source /usr/share/omarchy/install/helpers.sh'
 mig 950 'gum confirm x'
+# Lines that are only a comment do not count (usage audit of 2026-12-24, T4); what looks like one and is not does: a line after a
+# backslash, a comment behind code, the interpreter of a command.
+cmd omarchy-note '# never asks through gum, unlike sudo
+echo note'
+cmd omarchy-snake 'print(1)'
+sed -i '1s/.*/#!\/usr\/bin\/env python3/' "$f/bin/omarchy-snake"
+mig 1100 '# gum confirm is what the old one did, with sudo and python
+  # indented: pkexec
+omarchy-note'
+mig 1110 'echo a \\
+#; gum confirm x'
+mig 1120 'echo b # then gum'
+mig 1130 'omarchy-snake'
+# exec with redirections alone runs nothing (1140); with a command behind them it does (1150).
+mig 1140 'exec 9>"/run/x.lock"
+flock 9'
+mig 1150 'exec 9>&- omarchy-plain'
 mig 960 'omarchy-plain'
 printf 'echo helper\n' >"$f/install/helpers.sh"
 mig 970 'source "$OMARCHY_PATH/install/helpers.sh"'
@@ -110,24 +131,26 @@ omarchy-cmd-$app'
 mig 1070 'source /etc/passwd'
 out=$(bash "$tmp/run.sh" "$tmp/scan.sh" "$f/migrations" "$f/bin")
 echo "$out" | sed 's/^/    /'
+desc="a line that is only a comment does not count, in a migration (1100) or in the command it calls; a line after a backslash (1110), a comment behind code (1120) and a command's #! line (1130) do"
+check bash -c '! grep -qw 1100.sh <<<"$(grep -v ^unlisted <<<"$1")" && grep -q "^needs .*1110.sh 1120.sh" <<<"$1" && grep -q "^usercode .*1130.sh" <<<"$1"' _ "$out"
 desc="the person and root classes stay as they were (gum needs a person; sudo, directly or through a command, needs root)"
-check grep -qx "needs 950.sh" <<<"$out"
+check grep -qx "needs 1110.sh 1120.sh 950.sh" <<<"$out"
 check grep -qx "rooted 100.sh 200.sh" <<<"$out"
 desc="code the person can change: omarchy-hook (directly or through a command), python (python3.13, a path), a home script sourced or run, git, npm, npx, mise"
-check grep -qx "usercode 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh" <<<"$out"
+check grep -qx "usercode 1130.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh" <<<"$out"
 
 # The list (the guarantee), made by the generator from this tree.
 list=$tmp/allow
 python3 -I "$root/scripts/dev/omarchy-migrations-allow.py" --tree "$tmp/root" --release 9.9.9-1 --list "$list" >/dev/null
 allowed_set=$(awk '$1 == "allow" { print $3 }' "$list" | tr '\n' ' ')
 desc="the generator: a migration that sources an excluded one (980 sources 400, python) is excluded; one that sources an allowed install script (970, 910) is allowed with that script in its closure"
-check bash -c '[[ $1 == "100.sh 910.sh 960.sh 970.sh 1055.sh 1070.sh " ]] && grep -qx "exclude [0-9a-f]\{64\} 980.sh 9.9.9-1 home-code" "$2" && grep -q "^allow [0-9a-f]\{64\} 970.sh 9.9.9-1 usr/share/omarchy/install/helpers.sh usr/share/omarchy/migrations/970.sh$" "$2" && grep -q "^allow [0-9a-f]\{64\} 960.sh 9.9.9-1 usr/share/omarchy/bin/omarchy-plain usr/share/omarchy/migrations/960.sh$" "$2"' _ "$allowed_set" "$list"
+check bash -c '[[ $1 == "100.sh 910.sh 960.sh 970.sh 1055.sh 1070.sh 1100.sh 1140.sh " ]] && grep -qx "exclude [0-9a-f]\{64\} 980.sh 9.9.9-1 home-code" "$2" && grep -q "^allow [0-9a-f]\{64\} 970.sh 9.9.9-1 usr/share/omarchy/install/helpers.sh usr/share/omarchy/migrations/970.sh$" "$2" && grep -q "^allow [0-9a-f]\{64\} 960.sh 9.9.9-1 usr/share/omarchy/bin/omarchy-plain usr/share/omarchy/migrations/960.sh$" "$2"' _ "$allowed_set" "$list"
 desc="the generator (third review): env ... bash, exec, timeout ... sh, a pipe into bash and a dynamic omarchy-* name are excluded; a package script run directly joins the closure (1055 allowed with it, 1050 excluded for the python it runs); a sourced /etc file is listed in the closure"
-check bash -c 'for n in 1010 1020 1030 1040 1060; do grep -qx "exclude [0-9a-f]\{64\} $n.sh 9.9.9-1 review" "$1" || exit 1; done
+check bash -c 'for n in 1010 1020 1030 1040 1060 1150; do grep -qx "exclude [0-9a-f]\{64\} $n.sh 9.9.9-1 review" "$1" || exit 1; done
   grep -qx "exclude [0-9a-f]\{64\} 1050.sh 9.9.9-1 home-code" "$1" &&
   grep -qx "allow [0-9a-f]\{64\} 1055.sh 9.9.9-1 usr/share/omarchy/install/x.sh usr/share/omarchy/migrations/1055.sh" "$1" &&
   grep -qx "allow [0-9a-f]\{64\} 1070.sh 9.9.9-1 etc/passwd usr/share/omarchy/migrations/1070.sh" "$1"' _ "$list"
-others="1010.sh 1020.sh 1030.sh 1040.sh 1050.sh 1060.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh 900.sh 950.sh 980.sh"
+others="1010.sh 1020.sh 1030.sh 1040.sh 1050.sh 1060.sh 1110.sh 1120.sh 1130.sh 1150.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh 900.sh 950.sh 980.sh"
 unlisted_of() { TEST_ROOT=$tmp/root bash "$tmp/run.sh" "$tmp/scan.sh" "$f/migrations" "$f/bin" | sed -n "s/^$1 //p"; }
 desc="the helper: the listed migrations pass for their release; every other one is unlisted, an exclude line too"
 check test "$(TEST_ALLOW=$list unlisted_of allow_ok):$(TEST_ALLOW=$list unlisted_of unlisted)" == "1:$others"
@@ -176,7 +199,7 @@ s = open(sys.argv[1]).read()
 a = s.index('    if ! in_unit; then\n      why="no systemd unit for this run"\n')
 b = s.index('    elif ((${#usercode[@]})); then\n      why="${usercode[*]} would run code the person can change')
 c = s.index('    elif ! migrate_unit "$GU_SUDO_DIR/sudo" -n /usr/bin/true; then')
-d = s.index('    if [[ -n $why ]]; then\n      for name in "${rooted[@]}"; do outcome+=("needs migration ${name%.sh}"); done\n      finish 7 ')
+d = s.index('    if [[ -n $why ]]; then\n      for name in "${rooted[@]}"; do outcome+=("needs $kind ${name%.sh}"); done\n      finish 7 ')
 sys.exit(0 if a < b < c < d else 1)
 PY
 desc="an unreadable list, then an unlisted migration, keep the run out of the unit before the scan's reasons and the trial sudo"
@@ -185,7 +208,7 @@ import sys
 s = open(sys.argv[1]).read()
 a = s.index('    if ! in_unit; then\n      why="no systemd unit for this run"\n')
 b = s.index('    elif ((!allow_ok)); then\n      why="Grassfield\'s list of reviewed Omarchy migrations')
-c = s.index('    elif ((${#unlisted[@]})); then\n      why="${unlisted[*]} not in Grassfield\'s list of reviewed Omarchy migrations')
+c = s.index('    elif ((${#unlisted[@]})); then\n      [[ -n ${gu_versions["${omarchy_version:-unknown}"]-} ]] || kind=unreviewed\n      why="${unlisted[*]} not in Grassfield\'s list of reviewed Omarchy migrations')
 d = s.index('    elif ((${#usercode[@]})); then')
 e = s.index('    elif ! migrate_unit "$GU_SUDO_DIR/sudo" -n /usr/bin/true; then')
 loop = s.index('    allowed "$scan_root" "$name" "$omarchy_version" || unlisted+=("$name")\n  done')

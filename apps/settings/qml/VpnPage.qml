@@ -5,7 +5,8 @@ import "System.js" as System
 
 // VPN (docs/audits/settings-parity-2026-10-26.md § Network and VPN): the VPN and WireGuard profiles of
 // NetworkManager, each with its state and a switch (`vpn.connect` through SystemService, so never in a dev session), or one
-// group saying there are none. Creating or importing a configuration is not built. A VPN that needs a secret it does not store
+// group saying there are none and how to add one. The page always says something: what it is reading, what it found, or that the
+// network service does not answer. Creating or importing a configuration here is not built. A VPN that needs a secret it does not store
 // fails with NetworkManager's reason (Grassfield is no secret agent, ADR-0030).
 SettingsPage {
     id: root
@@ -106,11 +107,13 @@ SettingsPage {
     }
 
     SettingsGroup {
-        visible: root.answered && vpnModel.count === 0
-        footnote: !root.available ? qsTr("VPN is not available: the network service does not answer.") : ""
+        objectName: "vpnEmpty"
+        visible: vpnModel.count === 0
+        footnote: root.answered && !root.available ? qsTr("VPN is not available: the network service does not answer.")
+            : root.answered ? qsTr("To add one, open Terminal and type: nmcli connection import type wireguard file followed by the path of the configuration file (or type openvpn, with NetworkManager’s OpenVPN plugin). It appears here at once.") : ""
 
         EmptyListRow {
-            text: qsTr("No VPN configurations")
+            text: root.answered ? qsTr("No VPN configurations") : qsTr("Looking for VPN configurations…")
         }
     }
 

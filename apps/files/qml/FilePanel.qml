@@ -833,7 +833,7 @@ Window {
                 id: sidebar
                 z: 1 // above the content
                 visible: !panel.choosingApp
-                width: panel.choosingApp ? 0 : Tokens.filesSidebarWidth
+                width: panel.choosingApp ? 0 : sidebar.fittedWidth
                 height: parent.height
                 app: panel.app
                 tab: tab

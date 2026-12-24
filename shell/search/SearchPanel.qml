@@ -565,7 +565,7 @@ Variants {
                 glyph: win.clipView ? "clipboard" : "search"
                 placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
                 accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search apps, files, calculations and commands")
                 focus: true
                 focusRing: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.

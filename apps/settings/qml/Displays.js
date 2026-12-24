@@ -230,9 +230,49 @@ function lineFor(m, change, monitors) {
     return ["v1", key, mode, Math.round(x) + "x" + Math.round(y), scaleText(scale), String(transform)].join("\t");
 }
 
-// What a line names its display by ("desc:<description>" or "output:<connector>"; "" when it is not a line).
+// ---- A display turned off, or one that shows what another one shows (ADR-0081) ----
+// Lines of the same files, "#use <TAB> off <TAB> <key>" and "#use <TAB> mirror <TAB> <key> <TAB> <source key>": comments for
+// displays.lua, applied by packaging/bin/grassfield-display-use. The built-in panel is named by its connector, which never changes
+// and tells what it is once the panel is off and no longer described.
+function useKeyOf(m, monitors) {
+    const c = isBuiltIn(m) ? connectorOf(m) : "";
+    return c !== "" ? "output:" + c : keyOf(m, monitors);
+}
+
+// The line that turns `m` off (`source` null) or makes it show what `source` shows; "" when one cannot be named.
+function useLine(m, source, monitors) {
+    const key = useKeyOf(m, monitors), from = source ? useKeyOf(source, monitors) : "";
+    if (key === "" || (source && (from === "" || from === key)))
+        return "";
+    return source ? ["#use", "mirror", key, from].join("\t") : ["#use", "off", key].join("\t");
+}
+
+// The #use lines of `lines`: [{line, key, source}], `source` "" for a display that is off.
+function unusedOf(lines) {
+    const out = [];
+    for (const l of Array.isArray(lines) ? lines : []) {
+        const f = String(l).split("\t");
+        if (f[0] === "#use" && f.length >= 3)
+            out.push({line: l, key: f[2], source: f[1] === "mirror" ? f[3] : ""});
+    }
+    return out;
+}
+
+// What a key says of its display, for a row about one that no state describes: the built-in panel ("" here: the page has the
+// words), a description, or a connector.
+function labelOfKey(key) {
+    const k = String(key);
+    if (k.indexOf("output:") === 0)
+        return isBuiltIn({name: k.slice(7)}) ? "" : k.slice(7);
+    return k.indexOf("desc:") === 0 ? k.slice(5) : k;
+}
+
+// What a line names its display by ("desc:<description>" or "output:<connector>"; "" when it is not a line; a #use line's key has
+// "#" before it: a display may have a line of each kind).
 function keyOfLine(line) {
     const f = String(line).split("\t");
+    if (f[0] === "#use")
+        return f.length >= 3 ? "#" + f[2] : "";
     return f.length === 6 && (f[1].indexOf("desc:") === 0 || f[1].indexOf("output:") === 0) ? f[1] : "";
 }
 

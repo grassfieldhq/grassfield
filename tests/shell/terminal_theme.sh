@@ -93,6 +93,10 @@ echo "hyprctl45-rc=$?" >>"$LOG"
 # As Omarchy 4.5's omarchy-theme-set-herdr-machines starts (setsid, detached): it leaves at once when OMARCHY_THEME_SYNC_FROM
 # is non-empty, else it would reach ssh.
 if [[ -n ${OMARCHY_THEME_SYNC_FROM:-} ]]; then echo "herdr-sync=skipped" >>"$LOG"; else echo "herdr-sync=ssh" >>"$LOG"; fi
+# Omarchy 4.6's omarchy-theme-set colours the boot splash and the login screen, and redraws the apps' icons.
+omarchy-theme-set-splash >/dev/null 2>&1
+omarchy-theme-set-icons >/dev/null 2>&1
+echo "splash=$(command -v omarchy-theme-set-splash) icons=$(command -v omarchy-theme-set-icons)" >>"$LOG"
 # A run that never ends: a background child that ignores SIGTERM, and the script ignoring it too.
 if [[ -n ${SLOW:-} ]]; then
   sh -c 'trap "" TERM; echo $$ >"$CHILD"; while :; do sleep 1; done' &
@@ -110,6 +114,9 @@ cat >"$tmp/omarchy/bin/omarchy-theme-current" <<'SH'
 #!/bin/sh
 cat "$STATE" 2>/dev/null || echo Unknown
 SH
+for name in splash icons; do
+  printf '#!/bin/sh\necho "Omarchy theme-set-%s" >>"$LOG"\n' "$name" >"$tmp/omarchy/bin/omarchy-theme-set-$name"
+done
 cat >"$tmp/omarchy/bin/omarchy-shell" <<'SH'
 #!/bin/sh
 echo "omarchy-shell $*" >>"$LOG"
@@ -247,6 +254,9 @@ expect "PATH: the run's stand-ins, the omarchy-shims, Omarchy's bin, then the re
   "$stubs:$tmp/shims:$tmp/omarchy/bin:$tmp/sysbin:$tmp/fake"
 expect "pkexec resolves to the run's stand-in" "$(field pkexec)" "$stubs/pkexec"
 expect "hyprctl resolves to the run's stand-in" "$(field hyprctl)" "$stubs/hyprctl"
+expect "Omarchy 4.6's splash and icon steps resolve to the run's stand-ins" "$(field splash)" \
+  "$stubs/omarchy-theme-set-splash icons=$stubs/omarchy-theme-set-icons"
+grep -q '^Omarchy theme-set-' "$tmp/log" && fail "a theme step of the whole computer ran" || pass "  so the boot splash, the login screen and the apps' icons stay as they were"
 expect "  'pkexec x' fails as if pkexec were absent" "$(field pkexec-rc)" "127"
 expect "  'hyprctl reload' fails" "$(field hyprctl-rc)" "1"
 expect "  and so does Omarchy 4.5's 'hyprctl --instance 0 reload'" "$(field hyprctl45-rc)" "1"
@@ -268,7 +278,7 @@ echo "== stubs"
 rm -f "$tmp/state"
 put "$stubs/sudo" "#!/bin/sh"
 run dark
-expect "the folder is made afresh: a file left there is gone" "$(ls "$stubs" | tr '\n' ' ')" "hyprctl pkexec "
+expect "the folder is made afresh: a file left there is gone" "$(ls "$stubs" | tr '\n' ' ')" "hyprctl omarchy-theme-set-icons omarchy-theme-set-splash pkexec "
 rm -rf "$stubs"
 mkdir -p "$tmp/elsewhere"
 ln -s "$tmp/elsewhere" "$stubs"
