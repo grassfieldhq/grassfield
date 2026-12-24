@@ -17,8 +17,8 @@
 #   3. writes <op-id>.started (its pid and start time: the Store knows it still runs);
 #   4. checks again: no db.lck, pacman -Qu answers (exit 0 or 1) and lists nothing but "[ignored]" (S12), the recipe is
 #      Omarchy's and pinned (with omarchy-pkg-missing for omarchy-pkg-aur-add and omarchy-pkg-add, which call it), and every file the
-#      catalog pins (<op-id>.pins, the signed catalog's pins the Store wrote there) is unchanged in the installed
-#      Omarchy; for the AUR (step 3b2), its plan again: Omarchy's package lists read, pacman's HoldPkg and what Grassfield's packages
+#      recipe reaches (<op-id>.pins: the pins the Store wrote there, of a release Grassfield read or of the signed catalog,
+#      ADR-0080) is unchanged in the installed Omarchy; for the AUR (step 3b2), its plan again: Omarchy's package lists read, pacman's HoldPkg and what Grassfield's packages
 #      list as optional dependencies (pacman -Qq, -Qi: kio-extras, cmake; ADR-0046 D3; unreadable: exit 7), and no name the
 #      deny list (the helper's, ADR-0037 b.1, ADR-0046) names; an install only of names pacman does not resolve from the repositories (a package,
 #      a provider, a group: yay would take the repository's), a removal only of packages installed explicitly from
@@ -159,7 +159,7 @@ while IFS= read -r line; do
   have=$(sha256sum -- "$omarchy/$rel" 2>/dev/null 9>&-) || have=missing
   stop
   [[ ${have%% *} == "$want" ]] ||
-    finish 5 "$checked against another version of Omarchy ($rel differs): nothing was run. The Store offers it again once its catalog has checked your Omarchy."
+    finish 5 "$checked against another version of Omarchy ($rel differs): nothing was run. The Store offers it again once Grassfield has checked your Omarchy."
   count=$((count + 1))
 done <"$pins"
 ((count > 0 && ${#needed[@]} == 0)) || finish 5 "The Store's pins do not name $recipe (or what it calls): nothing was run."

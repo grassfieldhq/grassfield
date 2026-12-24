@@ -148,6 +148,28 @@ Window {
         opSheet.show(Object.assign({}, app, root.backend.app(app.id)), "install");
     }
 
+    // An install the system's age stopped (Store.needsUpdate): asked again, its sheet offering "Update, Then Install"; Software
+    // Update when that is what ran already, or when the Store cannot run it.
+    function updateFor(id: string, result: var): void {
+        root.backend.dismiss(id);
+        const app = root.backend.app(id);
+        if (result && result.kind === "install" && (result.outcome === "outdated" || result.outcome === "unfinished")
+                && root.backend.canUpdateFirst === true && app.id !== undefined)
+            root.requestGet(app);
+        else
+            root.backend.openSoftwareUpdate();
+    }
+
+    // The system's update an install asked for is done (ADR-0080 s3): what yay builds is asked again, with its new plan.
+    Connections {
+        target: root.backend
+        function onConfirmAfterUpdate(id: string): void {
+            const app = root.backend.app(id);
+            if (app.id !== undefined && !opSheet.visible)
+                root.requestGet(app);
+        }
+    }
+
     function requestUninstall(app: var): void {
         opSheet.show(Object.assign({}, app, root.backend.app(app.id)), "remove");
     }
@@ -292,6 +314,12 @@ Window {
         interval: Tokens.storeNoticeLifetime
         onTriggered: root.transientNotice = ""
     }
+    // Whether there is a list of apps to show and to search, and why not: the catalog's few apps are not Arch's list, so a search
+    // that finds nothing says "not found" only once that list is here. "" (it is), loading, offline, unavailable.
+    readonly property string listState: root.backend.appData.origin !== "none" ? ""
+        : root.backend.loading || root.backend.refreshing ? "loading"
+        : root.backend.online ? "unavailable" : "offline"
+
     // How an operation ended, while it says something (the latest one first), and a lock pacman left (SR19, SR20).
     readonly property var resultIds: Object.keys(root.backend.results || {}).filter(id => Store.resultText(root.backend.results[id]) !== "")
 
@@ -548,7 +576,9 @@ Window {
         // loading note (UI audit 2026-11-05, LOW: the line flashed at every quick start).
         Item {
             id: loadingNote
+            // Nothing read yet, or an empty page of the Store while the first lists are still being fetched.
             readonly property bool waiting: root.backend.loading && root.sections.length === 0
+                || pageLoader.page === "section" && root.listState === "loading" && !root.backend.catalog.inUse
             property bool delayed: false
 
             anchors.fill: parent
@@ -593,7 +623,7 @@ Window {
                 if (root.transientNotice !== "")
                     return [];
                 if (result && Store.needsUpdate(result))
-                    return [{id: "update", text: qsTr("Update Now…")}, {id: "close", text: qsTr("Close")}];
+                    return [{id: "update", text: Store.updateActionText(result)}, {id: "close", text: qsTr("Close")}];
                 if (result)
                     return (Store.canTryAgain(result) ? [{id: "again", text: qsTr("Try Again")}] : [])
                         .concat([{id: "details", text: qsTr("Details…")}, {id: "close", text: qsTr("Close")}]);
@@ -616,8 +646,7 @@ Window {
                 } else if (id === "details") {
                     root.showDetails(app);
                 } else if (id === "update") {
-                    root.backend.dismiss(app); // its page offers Get again once the system is up to date
-                    root.backend.openSoftwareUpdate();
+                    root.updateFor(app, r);
                 } else if (id === "close") {
                     root.backend.dismiss(app);
                 } else if (id === "lock") {
@@ -658,7 +687,7 @@ Window {
             z: 1
             y: toolbar.height - height
             width: parent.width
-            visible: root.backend.loading || pageLoading.searchRuns
+            visible: root.backend.loading || root.backend.refreshing || pageLoading.searchRuns
             indeterminate: true
             accessibleName: qsTr("Loading")
         }
@@ -743,7 +772,7 @@ Window {
         id: sectionPage
         SectionPage {
             section: root.sections.find(s => s.id === pageLoader.entry.id) || root.sections[0] || ({id: "discover", builtIn: true, blocks: []})
-            loading: root.backend.loading
+            loading: root.backend.loading || root.listState === "loading"
             catalog: root.backend.catalog
             appData: root.backend.appData
             online: root.backend.online
@@ -783,10 +812,7 @@ Window {
             onBuildScriptRequested: app => root.showBuildScript(app)
             onUninstallRequested: app => root.requestUninstall(app)
             onDetailsRequested: id => root.showDetails(id)
-            onSoftwareUpdateRequested: id => {
-                root.backend.dismiss(id);
-                root.backend.openSoftwareUpdate();
-            }
+            onSoftwareUpdateRequested: id => root.updateFor(id, root.backend.results[id])
             onTryAgainRequested: (app, kind) => {
                 root.backend.dismiss(app.id);
                 if (kind === "remove")
@@ -803,7 +829,10 @@ Window {
             query: pageLoader.entry.query || ""
             searching: true
             aurOn: root.backend.sources.aur === true
+            listState: root.listState
+            problem: Store.unavailableReason(root.backend.catalog, root.backend.appData, root.backend.online)
             onOpened: id => root.openApp(id)
+            onRetry: root.backend.refresh()
         }
     }
 

@@ -1,7 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// The search results (spec SR6): local, while typing, best first; "No Results for “…”" when there are none. While the AUR is
+// The search results (spec SR6): local, while typing, best first. With none, the page says which it is: the list of apps is
+// still coming, it is not on this computer (offline, or a download that failed), or nothing matches. While the AUR is
 // on (SR7), Return also asks the AUR: its results come in their own section, "From the AUR (not reviewed)", with their votes
 // and the out-of-date flag; until then a line says Return searches it.
 ScrollPage {
@@ -11,12 +12,16 @@ ScrollPage {
     property var results: []
     // Its query asked of the backend's worker, not answered yet (Main.qml requestSearch): "No Results" waits for the answer.
     property bool searching: false
+    // Whether there is a list to search (Main.qml): "" (there is), loading, offline, unavailable; and what went wrong.
+    property string listState: ""
+    property string problem: ""
     property bool aurOn: false
     // "" (not asked for this query), asking, done, or why there is none: offline, short, tooMany, unavailable.
     property string aurState: ""
     property var aurResults: []
 
     signal opened(string id)
+    signal retry
 
     readonly property bool anyResult: root.results.length > 0 || root.aurResults.length > 0
     title: root.anyResult ? qsTr("Results for “%1”").arg(root.query) : ""
@@ -58,7 +63,7 @@ ScrollPage {
     }
 
     // No result: the shared StateMessage with the Store's scene, a cairn on empty hills (owner decision Q-55; UI audit of
-    // 2026-12-12, K8). Announced, as it was, so a search typed blind hears that nothing matched.
+    // 2026-12-12, K8). Announced, as it was, so a search typed blind hears that nothing matched, or why nothing could.
     StateMessage {
         id: empty
         objectName: "searchEmpty"
@@ -66,9 +71,19 @@ ScrollPage {
         width: root.contentWidth
         height: implicitHeight
         padding: Tokens.storeEmptyTop
-        scene: "search"
-        alert: true
-        text: qsTr("No Results for “%1”").arg(root.query)
+        scene: root.listState === "loading" ? "" : "search"
+        busy: root.listState === "loading"
+        alert: root.listState !== "loading"
+        text: root.listState === "loading" ? qsTr("Loading apps…")
+            : root.listState === "offline" ? qsTr("This computer is offline")
+            : root.listState === "unavailable" ? qsTr("The list of apps could not be downloaded")
+            : qsTr("No Results for “%1”").arg(root.query)
+        detail: root.listState === "loading" ? qsTr("The results for “%1” show here once the list of apps is on this computer.").arg(root.query)
+              : root.listState === "offline" ? qsTr("The list of apps isn’t on this computer yet. Connect to the internet, then try again.")
+              : root.listState === "unavailable" ? root.problem
+              : qsTr("Check the spelling, or try a word that says what the app does.")
+        actionText: root.listState === "offline" || root.listState === "unavailable" ? qsTr("Try Again") : ""
+        onActionTriggered: root.retry()
     }
 
     // The AUR's section (SR7): only while its source is on.

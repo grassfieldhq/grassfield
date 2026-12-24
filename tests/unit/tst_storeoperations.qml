@@ -644,6 +644,42 @@ TestCase {
         compare(t.backend.calls.filter(c => c === "openSoftwareUpdate").length, before + 1);
     }
 
+    // "Update, Then Install" (ADR-0080 s3): one button for both, when the Store can run Software Update's update; what it
+    // does is said first; while it runs the app's button shows it; a run that did not finish leads to Software Update.
+    function test_updateThenInstall() {
+        const t = make({startPage: "app:org.example.Paint"});
+        const s = sheet(t);
+        t.backend.canUpdateFirst = true;
+        for (const refusal of ["outdated", "unfinished"]) {
+            t.win.requestGet(t.backend.find("org.example.Paint"));
+            t.backend.planReady("org.example.Paint", "install", {refusal: refusal, unfinished: [], packages: []});
+            compare(s.confirmText, "Update, Then Install");
+            verify(s.message.indexOf("then installs") > 0, s.message);
+            verify(s.message.indexOf("password") > 0, "both requests are announced");
+            verify(s.showCancel);
+            s.confirm();
+        }
+        compare(t.backend.updatedFor, ["org.example.Paint", "org.example.Paint"]);
+        verify(t.backend.calls.indexOf("openSoftwareUpdate") < 0);
+        verify(t.backend.calls.indexOf("install:org.example.Paint") < 0, "the backend installs once the update is done");
+        // A removal never updates: Software Update, as before.
+        t.win.requestUninstall(t.backend.find("org.example.Photo"));
+        t.backend.planReady("org.example.Photo", "remove", {refusal: "unfinished", unfinished: [], packages: []});
+        compare(s.confirmText, "Update Now…");
+        s.cancel();
+        // An app an earlier install left "outdated": Update Now… asks again with this sheet.
+        t.backend.results = {"org.example.Paint": {kind: "install", name: "Paint", outcome: "outdated", present: 0, total: 1, details: ""}};
+        t.win.updateFor("org.example.Paint", t.backend.results["org.example.Paint"]);
+        verify(s.visible);
+        s.cancel();
+        t.win.updateFor("org.example.Paint", {kind: "install", outcome: "updateTerminal"});
+        verify(t.backend.calls.indexOf("openSoftwareUpdate") >= 0);
+        // The AUR's package is confirmed again, its warning with it.
+        t.backend.confirmAfterUpdate("org.example.Paint");
+        verify(s.visible);
+        s.cancel();
+    }
+
     // The product page says how its last operation ended, with Try Again and Details…; the line at the bottom is for the
     // other pages (not twice on the app's own).
     function test_resultOnTheProductPage() {

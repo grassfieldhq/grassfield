@@ -37,6 +37,7 @@ add_library(grassfield-store-backend STATIC
     src/storeenv.h
     src/storemodel.cpp src/storemodel.h
     src/storeview.cpp src/storeview.h
+    src/systemupdate.cpp src/systemupdate.h
     ../ongoing.h)
 target_include_directories(grassfield-store-backend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/..
     ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n)
@@ -60,6 +61,8 @@ install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/grassfield-st
 install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/org.grassfield.store.policy DESTINATION share/polkit-1/actions)
 # The script an Omarchy setup runs through in Omarchy's terminal, as the user (ADR-0037 b.2).
 install(PROGRAMS ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/grassfield-store-run DESTINATION lib/grassfield)
+# What Grassfield read of the Omarchy releases it supports for those setups (ADR-0080): written by scripts/dev/omarchy-setup-pins.py.
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/store/omarchy-setups.json DESTINATION share/grassfield/store)
 
 # Unit tests (gtest), also run by scripts/dev/test.sh through build-direct.sh --tests.
 find_package(GTest)
@@ -84,7 +87,8 @@ if(GTest_FOUND)
         ../../tests/unit/store/tst_storebackend.cpp
         ../../tests/unit/store/tst_storeinstance.cpp src/storeinstance.h
         ../../tests/unit/store/tst_storemodel.cpp
-        ../../tests/unit/store/tst_storeview.cpp)
+        ../../tests/unit/store/tst_storeview.cpp
+        ../../tests/unit/store/tst_systemupdate.cpp)
     # Qt6::Quick: the screenshot provider's cancel (tst_screenshotprovider.cpp).
     target_link_libraries(store-unit-tests PRIVATE grassfield-store-backend Qt6::DBus Qt6::Quick GTest::gtest GTest::gtest_main)
     target_compile_definitions(store-unit-tests PRIVATE STORE_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/fixtures/store")

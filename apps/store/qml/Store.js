@@ -130,6 +130,8 @@ function operationText(op) {
         return op.blocked ? qsTr("Waiting for another installation or an update to finish") : qsTr("Waiting");
     case "authorizing":
         return qsTr("Waiting for permission…");
+    case "updating":
+        return qsTr("Updating the system first…");
     case "opening":
         return qsTr("Opening Terminal…");
     case "checking":
@@ -183,6 +185,11 @@ function resultText(result) {
         // The databases are older than the mirror (a plan refused before anything downloaded, or a file the mirror no
         // longer had): the system is updated first (the integrator's note on PR #36).
         return qsTr("Your system needs to be updated before you can install apps.");
+    case "updateTerminal":
+        // "Update, Then Install" (ADR-0080 s3), and an update that asks something: Software Update says what, and opens the terminal.
+        return qsTr("The system’s update runs in Omarchy’s terminal this time. Finish it in Settings > General > Updates, then get the app again.");
+    case "updateFailed":
+        return qsTr("The system’s update did not finish, so the app was not installed. Settings > General > Updates says what happened.");
     case "refused":
         // The AUR's plan checked again in the terminal (a repository has the package now, or it is protected or needed).
         return removing ? qsTr("This app can’t be uninstalled from the Store.")
@@ -202,7 +209,12 @@ function resultText(result) {
 // A result that Software Update answers (the last system update did not finish, or the system is older than the mirror):
 // "Update Now…" opens it, and nothing of pacman's output is shown.
 function needsUpdate(result) {
-    return !!result && (result.outcome === "outdated" || result.outcome === "unfinished");
+    return !!result && ["outdated", "unfinished", "updateTerminal", "updateFailed"].indexOf(result.outcome) >= 0;
+}
+
+// Its button's words: the update already ran for the last two, so Software Update is opened to read what it says.
+function updateActionText(result) {
+    return result.outcome === "updateTerminal" || result.outcome === "updateFailed" ? qsTr("Open Updates") : qsTr("Update Now…");
 }
 
 // A result the user can try again (the same plan; --needed completes a partial install).

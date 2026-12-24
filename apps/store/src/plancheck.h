@@ -82,8 +82,9 @@ struct PlanTools {
     // The HTTP statuses of HEAD requests for a plan's files, in order (fetch.h headStatuses: all at once, one deadline);
     // unset: the mirror is not asked.
     std::function<QList<int>(const QList<QUrl> &)> heads;
-    // "" unless the system's sync databases are older than the mirror's (databasesBehind): then what Software Update said,
-    // and every install is refused as Outdated before anything downloads.
+    // "" unless the system's sync databases are older than the mirror's (databasesBehind): then what Software Update said.
+    // An install goes on only when the mirror says that it still has every file of its plan (`heads`); else Outdated,
+    // before anything downloads (ADR-0080 s2).
     QString behind;
 };
 
@@ -93,8 +94,9 @@ struct PlanTools {
 // answer counts, whatever its state (up-to-date, available or not-set-up, the three that list the system's updates; after a
 // failed check, the one the shell keeps as `previous`), when it lists other updates or an Omarchy release (Grassfield's own
 // release is not the mirror's) and came after pacman last synced the databases (`lastSync`: an answer from before a sync
-// says nothing of the databases now). The mirror then no longer has the old files (the owner's rc1-7: 404s mid-download),
-// so an install would fail: the system is updated first, never its databases alone (a partial upgrade, S4). "" when not
+// says nothing of the databases now). The mirror then no longer has some of the old files (the owner's rc1-7: 404s
+// mid-download): it is asked for each file of a plan, and when one is gone the system is updated first, never its databases
+// alone (a partial upgrade, S4). "" when not
 // behind or not known; else a line for the log.
 QString databasesBehind(const QByteArray &softwareUpdate, const QDateTime &lastSync);
 // When pacman last completed a sync of the databases: the newest status-change time (ctime) of its sync databases
@@ -114,12 +116,39 @@ bool downloadGone(const QString &log);
 struct SetupCheck {
     QString root;   // ${OMARCHY_PATH:-/usr/share/omarchy}
     QString recipe; // omarchy-install-… or omarchy-remove-…
-    QList<std::pair<QString, QString>> pins; // (path in Omarchy's folder, SHA-256)
+    QList<std::pair<QString, QString>> pins; // (path in Omarchy's folder, SHA-256): the recipe's (recipePins)
 };
 
 // The first pinned file that is missing or differs from its pin in Omarchy's folder `root` (its path, in pin order), ""
 // when every one matches; "(no pins)" for an empty list (nothing says the files are the ones read).
 QString omarchyDifference(const QString &root, const QList<std::pair<QString, QString>> &pins);
+
+// What Grassfield read of a supported Omarchy release for the commands the Store runs (ADR-0080): the files each command
+// reaches, and every such file's SHA-256. /usr/share/grassfield/store/omarchy-setups.json, written by
+// scripts/dev/omarchy-setup-pins.py. "" of what is not in the rules is dropped (a broken file: no release).
+struct OmarchyRelease {
+    QString omarchy; // the package's version, 4.6.3-1
+    QHash<QString, QStringList> commands;
+    QHash<QString, QString> files;
+};
+QList<OmarchyRelease> parseOmarchyReleases(const QByteArray &json);
+
+// The pins one command runs under: those of the first source whose files for it all match the installed Omarchy at `root`,
+// a release of `releases` (newest first), else the catalog's, narrowed to what the command reaches (the files a verified
+// script names, transitively: usedPins). `differs`: "" when they match; else the first file that does not ("" pins then).
+// `known`: some source names the command and what it calls first (requiredPins).
+struct RecipePins {
+    QList<std::pair<QString, QString>> pins;
+    QString differs;
+    bool known = false;
+};
+RecipePins recipePins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &catalog,
+                      const QList<OmarchyRelease> &releases);
+// Of `pins`, the ones `recipe` reaches in the installed Omarchy at `root`: its own file; then, for each pinned script that
+// matches its pin, the pinned files its lines name (an `omarchy-*` command, a path of Omarchy's folder, every pinned file
+// under a folder it names, a helper sourced from its own folder). A line that is only a comment names nothing, and a script
+// that does not match is kept, and not read: what differs is found by omarchyDifference.
+QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &recipe, const QList<std::pair<QString, QString>> &pins);
 
 // The files of Omarchy's folder the catalog must pin for a recipe, one of the AUR's two commands or Get Flatpak's
 // omarchy-pkg-add: its own, and for omarchy-pkg-aur-add and omarchy-pkg-add the omarchy-pkg-missing they call first

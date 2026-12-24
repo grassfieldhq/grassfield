@@ -237,7 +237,7 @@ ScrollPage {
 
                     LinkText {
                         visible: Store.needsUpdate(root.result)
-                        text: qsTr("Update Now…")
+                        text: root.result ? Store.updateActionText(root.result) : ""
                         onActivated: root.softwareUpdateRequested(root.app.id)
                     }
 

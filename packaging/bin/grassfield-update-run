@@ -1,7 +1,8 @@
 #!/bin/bash -p
 # grassfield-update-run: Software Update's Update Now, without a terminal (ADR-0033 "Step 3", owner decision SU-M1;
 # docs/specs/updates.md U24-U30). OPUS SECURITY REVIEW REQUIRED (it starts the root helper). It runs as the user, never as
-# root, and owns the run, so that closing Settings stops nothing. Started only by Settings, detached, with no argument:
+# root, and owns the run, so that closing Settings stops nothing. Started only by Settings, and by Grassfield Store before an
+# install that needs the system updated (ADR-0080 s3), detached, with no argument:
 #   /usr/lib/grassfield/grassfield-update-run
 # It:
 #   1. takes Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, the file omarchy-update-lock locks) on a
@@ -66,7 +67,7 @@ AUTH_SECONDS=300
 READ_SECONDS=60
 
 ((EUID != 0)) || { echo "grassfield-update-run: runs as the user, never as root" >&2; exit 2; }
-(($# == 0)) || { echo "grassfield-update-run: started by Settings only, with no argument" >&2; exit 2; }
+(($# == 0)) || { echo "grassfield-update-run: started by Settings or Grassfield Store, with no argument" >&2; exit 2; }
 runtime=${XDG_RUNTIME_DIR:-}
 [[ $runtime == "/run/user/$EUID" && -d $runtime && ! -L $runtime && -O $runtime ]] ||
   { echo "grassfield-update-run: no runtime folder of this user" >&2; exit 2; }

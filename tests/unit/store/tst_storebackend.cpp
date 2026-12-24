@@ -160,6 +160,21 @@ struct Answers {
     }
 };
 
+// What a load makes of these pins for the AUR's commands and Get Flatpak's, every file matching (Snapshot::recipes).
+void pinRecipes(Snapshot &snap, const QList<std::pair<QString, QString>> &pins)
+{
+    for (const QString &command : {kAurAdd, kAurDrop, kFlatpakAdd}) {
+        RecipePins r;
+        const QStringList required = requiredPins(command);
+        for (const auto &pin : pins) {
+            if (required.contains(pin.first))
+                r.pins.append(pin);
+        }
+        r.known = r.pins.size() == required.size();
+        snap.recipes.insert(command, r);
+    }
+}
+
 QStringList ids(const QVariantList &list)
 {
     QStringList out;
@@ -523,21 +538,27 @@ TEST(StoreBackend, SystemOlderThanTheMirror)
         }
         return plans.size() > before ? plans.last() : QVariantMap();
     };
-    // Software Update found updates after the last sync: Software Update first.
+    // Software Update found updates after the last sync, and the mirror no longer has Paint's files: the system first.
     QVariantMap plan = planOf("org.example.Paint");
     EXPECT_EQ(plan.value(QStringLiteral("refusal")), QStringLiteral("outdated"));
-    EXPECT_TRUE(plan.value(QStringLiteral("detail")).toString().startsWith(QStringLiteral("Software Update (not-set-up), ")))
+    EXPECT_TRUE(plan.value(QStringLiteral("detail")).toString().endsWith(QStringLiteral("paint-1-1-x86_64.pkg.tar.zst: HTTP 404")))
         << plan.value(QStringLiteral("detail")).toString().toStdString();
     EXPECT_FALSE(backend.install(QStringLiteral("org.example.Paint"))) << "no plan was accepted";
 
+    // The mirror still has every file of the plan: the ordinary updates that wait do not stop the install (ADR-0080 s2).
+    for (const char *file : {"served/paint-1-1-x86_64.pkg.tar.zst", "served/libpaint-2-1-x86_64.pkg.tar.zst"})
+        storetest::writeFile(s.path(QLatin1String(file)), "package");
+    EXPECT_EQ(planOf("org.example.Paint").value(QStringLiteral("refusal")), QString());
+    for (const char *file : {"served/paint-1-1-x86_64.pkg.tar.zst", "served/libpaint-2-1-x86_64.pkg.tar.zst"})
+        QFile::remove(s.path(QLatin1String(file)));
+
     // A sync after the check that wrote nothing (offline, or the mirror unchanged): pacman.log has its line, the database is
-    // as it was (S27). Still Software Update first (the integrator's merge note on PR #54).
+    // as it was (S27).
     const QByteArray at = written.addSecs(120).toOffsetFromUtc(3600).toString(QStringLiteral("yyyy-MM-dd'T'HH:mm:ss'+0100'")).toUtf8();
     storetest::writeFile(s.path(QStringLiteral("fixture/pacman.log")),
                          "[" + at + "] [PACMAN] Running 'pacman -Syu'\n[" + at + "] [PACMAN] synchronizing package lists\n");
     plan = planOf("org.example.Paint");
     EXPECT_EQ(plan.value(QStringLiteral("refusal")), QStringLiteral("outdated"));
-    EXPECT_TRUE(plan.value(QStringLiteral("detail")).toString().startsWith(QStringLiteral("Software Update (not-set-up), ")));
 
     // Software Update checked before pacman last wrote a database: its answer no longer counts. Paint's dependency is gone
     // from the mirror (its package is there): refused, before anything downloads.
@@ -552,6 +573,95 @@ TEST(StoreBackend, SystemOlderThanTheMirror)
     plan = planOf("org.example.Paint");
     EXPECT_EQ(plan.value(QStringLiteral("refusal")), QString());
     EXPECT_EQ(plan.value(QStringLiteral("packages")).toList().size(), 2);
+}
+
+// "Update, Then Install" (ADR-0080 s3): the runner started with no argument, its state shown as an operation of the app, then
+// a new plan and the install; a run that ends another way says so, and nothing is installed; an AUR app asks again.
+TEST(StoreBackend, UpdateThenInstall)
+{
+    Scratch s;
+    s.env->set("GRASSFIELD_STORE_OFFLINE", QStringLiteral("0"));
+    s.env->set("GRASSFIELD_STORE_PKEXEC", storetest::script(s.path(QStringLiteral("fixture/bin/pkexec")), "echo \"$*\" >>\"$(dirname \"$0\")/pkexec-calls\"; exit 126"));
+    const QString base = s.path(QStringLiteral("fixture/bin/pacman-base"));
+    QFile::rename(s.path(QStringLiteral("fixture/bin/pacman")), base);
+    const QByteArray mirror = QUrl::fromLocalFile(s.path(QStringLiteral("served"))).toString().toUtf8();
+    storetest::script(s.path(QStringLiteral("fixture/bin/pacman")),
+                      "case \"$1\" in\n"
+                      "  -Qu) exit 1 ;;\n"
+                      "  -Qq) printf '%s\\n' gimp sketch cafe ;;\n"
+                      "  -S) printf '%s\\n' 'paint 1-1 extra 1000 " + mirror + "/paint-1-1-x86_64.pkg.tar.zst' ;;\n"
+                      "  *) exec '" + base.toUtf8() + "' \"$@\" ;;\n"
+                      "esac");
+    // The runner: it refuses any argument, writes its state as grassfield-update-run does, waits for a word, and ends.
+    QDir().mkpath(s.path(QStringLiteral("fixture/run")));
+    storetest::script(s.path(QStringLiteral("fixture/bin/grassfield-update-run")),
+                      "[ $# = 0 ] || exit 2\n"
+                      "root=$(cd \"$(dirname \"$0\")/..\" && pwd); out=$root/run/software-update-run.json\n"
+                      "start=$(cut -d' ' -f22 /proc/$$/stat); op=$(tr -d - </proc/sys/kernel/random/uuid)\n"
+                      "say() { printf '{\"version\":1,\"op\":\"%s\",\"pid\":%s,\"startTime\":\"%s\",\"phase\":\"%s\",\"result\":\"%s\"}' \"$op\" $$ \"$start\" \"$1\" \"$2\" >\"$out.tmp\"; mv \"$out.tmp\" \"$out\"; }\n"
+                      "echo run >>\"$root/runs\"; say installing ''\n"
+                      "while [ ! -f \"$root/end\" ]; do sleep 0.05; done\n"
+                      "result=$(cat \"$root/end\"); rm \"$root/end\"\n"
+                      "[ \"$result\" = killed ] && exit 1\n"
+                      "[ \"$result\" = done ] && echo package >\"$root/../served/paint-1-1-x86_64.pkg.tar.zst\"\n"
+                      "say done \"$result\"");
+    const auto wait = [](const std::function<bool()> &ok) {
+        QEventLoop loop;
+        for (int i = 0; i < 750 && !ok(); ++i) {
+            QTimer::singleShot(20, &loop, &QEventLoop::quit);
+            loop.exec();
+        }
+        return ok();
+    };
+    StoreBackend backend;
+    const QString paint = QStringLiteral("org.example.Paint");
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    EXPECT_TRUE(backend.canUpdateFirst());
+    EXPECT_FALSE(backend.updateThenInstall(QStringLiteral("org.gimp.GIMP"))) << "installed already";
+    EXPECT_FALSE(backend.updateThenInstall(QStringLiteral("no.such.App")));
+    const auto shown = [&backend] { return backend.operations().value(0).toMap(); };
+    const auto outcome = [&backend, &paint] { return backend.results().value(paint).toMap().value(QStringLiteral("outcome")).toString(); };
+    // It ends in Omarchy's terminal, fails, or dies without a word: said on the app, nothing planned or installed.
+    for (const auto &[end, says] : {std::pair{"terminal", "updateTerminal"}, std::pair{"failed", "updateFailed"}, std::pair{"busy", "busy"},
+                                    std::pair{"killed", "updateFailed"}}) {
+        ASSERT_TRUE(backend.updateThenInstall(paint)) << end;
+        EXPECT_FALSE(backend.updateThenInstall(paint)) << "one at a time";
+        EXPECT_EQ(shown().value(QStringLiteral("app")).toString(), paint);
+        ASSERT_TRUE(wait([&] { return shown().value(QStringLiteral("state")) == QLatin1String("updating"); })) << end;
+        storetest::writeFile(s.path(QStringLiteral("fixture/end")), end);
+        ASSERT_TRUE(wait([&] { return backend.operations().isEmpty(); })) << end;
+        EXPECT_EQ(outcome().toStdString(), says) << end;
+        ASSERT_TRUE(settle(backend));
+    }
+    backend.dismiss(paint);
+    EXPECT_EQ(outcome(), QString());
+    // The person closed the password request: nothing to say.
+    ASSERT_TRUE(backend.updateThenInstall(paint));
+    storetest::writeFile(s.path(QStringLiteral("fixture/end")), "cancelled");
+    ASSERT_TRUE(wait([&] { return backend.operations().isEmpty(); }));
+    EXPECT_EQ(outcome(), QString());
+    ASSERT_TRUE(settle(backend));
+    EXPECT_FALSE(QFile::exists(s.path(QStringLiteral("fixture/bin/pkexec-calls")))) << "no install was asked for so far";
+    // Done, but the plan is refused again: said, not installed.
+    ASSERT_TRUE(backend.updateThenInstall(paint));
+    storetest::writeFile(s.path(QStringLiteral("fixture/end")), "up-to-date");
+    ASSERT_TRUE(wait([&] { return backend.operations().isEmpty(); }));
+    EXPECT_EQ(outcome(), QStringLiteral("outdated"));
+    // Done: planned again, then installed through the Store's own helper and its own password request.
+    ASSERT_TRUE(backend.updateThenInstall(paint));
+    EXPECT_EQ(outcome(), QString()) << "the earlier line goes";
+    storetest::writeFile(s.path(QStringLiteral("fixture/end")), "done");
+    ASSERT_TRUE(wait([&] { return QFile::exists(s.path(QStringLiteral("fixture/bin/pkexec-calls"))); }));
+    QFile calls(s.path(QStringLiteral("fixture/bin/pkexec-calls")));
+    ASSERT_TRUE(calls.open(QIODevice::ReadOnly));
+    const QByteArray call = calls.readAll();
+    EXPECT_TRUE(call.contains("grassfield-store-helper install ")) << call.toStdString();
+    EXPECT_TRUE(call.trimmed().endsWith(" paint")) << call.toStdString();
+    QFile runs(s.path(QStringLiteral("fixture/runs")));
+    ASSERT_TRUE(runs.open(QIODevice::ReadOnly));
+    EXPECT_EQ(runs.readAll().count('\n'), 7);
+    ASSERT_TRUE(settle(backend));
 }
 
 // French: the catalog's words come in French where the built-in categories have them.
@@ -799,9 +909,9 @@ esac)");
     // Installed from outside the repositories but only as another package's dependency (pacman -Qqm, not -Qqe): no
     // Uninstall… (a dependency), whatever else.
     EXPECT_EQ(backend.actions(QStringLiteral("aur:example-tool-git")).value(QStringLiteral("uninstall")), QStringLiteral("dependency"));
-    // With Omarchy's terminal (the fake program) but no catalog to pin the AUR's commands: refused as unchecked, nothing run.
+    // With Omarchy's terminal (the fake program) but nothing to pin the AUR's commands: refused as unchecked, nothing run.
     s.env->set("GRASSFIELD_STORE_INSTALLER", QStringLiteral("/bin/true"));
-    EXPECT_EQ(backend.actions(QStringLiteral("aur:example-app-bin")).value(QStringLiteral("uninstall")), QStringLiteral("omarchyChanged"));
+    EXPECT_EQ(backend.actions(QStringLiteral("aur:example-app-bin")).value(QStringLiteral("uninstall")), QStringLiteral("aurUnchecked"));
 
     // The switch turned off while the Store runs: its pages go (an id it remembers is no app any more).
     int changes = 0;
@@ -843,6 +953,7 @@ TEST(StoreBackend, AurBlocksAgainstACatalog)
         Catalog catalog;
         catalog.omarchy = OmarchyPins{QStringLiteral("v4.0.4"), QString(40, QLatin1Char('0')), pins};
         snap->catalog = catalog;
+        pinRecipes(*snap, pins);
         snap->deny.omarchy = lists;
         snap->explicitPackages = {QStringLiteral("example-kept")};
         snap->foreign = {QStringLiteral("example-kept")};
@@ -898,6 +1009,7 @@ TEST(StoreBackend, GetFlatpak)
         if (withPins)
             catalog.omarchy = OmarchyPins{QStringLiteral("v4.0.4"), QString(40, QLatin1Char('0')), pins};
         snap->catalog = catalog;
+        pinRecipes(*snap, withPins ? pins : QList<std::pair<QString, QString>>());
         return std::shared_ptr<const Snapshot>(std::move(snap));
     };
     const auto block = [](const StoreBackend &b) { return b.sources().value(QStringLiteral("getFlatpak")).toString(); };
@@ -909,7 +1021,7 @@ TEST(StoreBackend, GetFlatpak)
     int sourcesChanged = 0;
     QObject::connect(&backend, &StoreBackend::sourcesChanged, &backend, [&sourcesChanged] { ++sourcesChanged; });
     backend.apply(snapshot({add, missing}, false));
-    EXPECT_EQ(block(backend), QStringLiteral("omarchyChanged")) << "a catalog without Omarchy's pins";
+    EXPECT_EQ(block(backend), QStringLiteral("flatpakUnchecked")) << "a catalog without Omarchy's pins";
     EXPECT_EQ(sourcesChanged, 1) << "a snapshot applied says so to the settings";
     backend.apply(snapshot({add}));
     EXPECT_EQ(block(backend), QStringLiteral("flatpakUnchecked")) << "omarchy-pkg-missing not pinned";
@@ -976,6 +1088,7 @@ TEST(StoreBackend, GetFlatpakInstalls)
     Catalog catalog;
     catalog.omarchy = OmarchyPins{QStringLiteral("v4.0.4"), QString(40, QLatin1Char('0')), pins};
     snap->catalog = catalog;
+    pinRecipes(*snap, pins);
     snap->appstream.origin = AppStreamData::Origin::Installed; // online, nothing to fetch: no load replaces this snapshot
     SnapshotBackend backend;
     backend.apply(std::shared_ptr<const Snapshot>(std::move(snap)));
@@ -1110,7 +1223,13 @@ TEST(StoreBackend, RealSignedCatalog)
     ASSERT_TRUE(settle(backend));
     ASSERT_FALSE(backend.app(aurGame).isEmpty());
     EXPECT_EQ(backend.actions(aurGame).value(QStringLiteral("get")).toString(), QStringLiteral("aurUnchecked"));
+    // A pinned file that neither recipe names changes: Steam's are as they were (ADR-0080 s1). Its own changes: refused.
     storetest::script(s.path(QStringLiteral("fixture/omarchy/install/helpers/steam.sh")), "# changed by an Omarchy update");
+    backend.refresh();
+    ASSERT_TRUE(settle(backend));
+    const QString still = backend.actions(steam).value(QStringLiteral("get")).toString();
+    EXPECT_TRUE(still.isEmpty() || still == QLatin1String("offline")) << qPrintable(still);
+    storetest::script(s.path(QStringLiteral("fixture/omarchy/bin/omarchy-install-gaming-steam")), "# changed by an Omarchy update");
     backend.refresh();
     ASSERT_TRUE(settle(backend));
     EXPECT_EQ(backend.actions(steam).value(QStringLiteral("get")).toString(), QStringLiteral("omarchyChanged"));

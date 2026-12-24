@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
@@ -231,13 +232,22 @@ TEST(PlanCheck, SystemOlderThanTheMirror)
     EXPECT_FALSE(downloadGone(QStringLiteral("note: error: failed retrieving file 'x' from m : The requested URL returned error: 404"))) << "pacman's line only";
 
     Fixture f;
-    // Software Update says the system is behind: refused before pacman plans or the mirror is asked.
+    // Software Update says the system is behind (ADR-0080 s2): an install goes on when the mirror still has every file of
+    // its plan, and only then; a file gone, or no answer, and with nothing to ask the mirror with, the system comes first.
     f.tools.behind = behind;
     InstallPlan p = checkInstall({QStringLiteral("xterm")}, f.tools, true, false);
+    EXPECT_EQ(p.refusal, Refusal::None);
+    EXPECT_EQ(f.heads.size(), p.packages.size()) << "every file asked for";
+    f.headStatus = 0;
+    EXPECT_EQ(checkInstall({QStringLiteral("xterm")}, f.tools, true, false).refusal, Refusal::Outdated);
+    f.headStatus = 200;
+    const auto heads = f.tools.heads;
+    f.tools.heads = nullptr;
+    p = checkInstall({QStringLiteral("xterm")}, f.tools, true, false);
     EXPECT_EQ(p.refusal, Refusal::Outdated);
     EXPECT_EQ(p.detail, behind);
     EXPECT_TRUE(p.packages.isEmpty());
-    EXPECT_TRUE(f.heads.isEmpty());
+    f.tools.heads = heads;
     // The last update unfinished still says so first (its own words, the same Software Update).
     storetest::writeFile(f.dir.filePath(QStringLiteral("qu")), "linux 6.17-1 -> 6.18-1\n");
     EXPECT_EQ(checkInstall({QStringLiteral("xterm")}, f.tools, true, false).refusal, Refusal::Unfinished);
@@ -423,6 +433,95 @@ esac)SH";
 // An AUR package's plan (step 3b2): the AUR's command and pins as a setup's, then a repository's name refused, an unknown
 // one refused, and what yay would build (the AUR's, read in rounds) and what pacman adds (the repositories', checked as any
 // install).
+// Which files a command is checked against (ADR-0080 s1): the ones it reaches and no other, in the first source that fits.
+TEST(PlanCheck, RecipePins)
+{
+    QTemporaryDir dir;
+    const QString root = dir.path();
+    for (const char *sub : {"/bin", "/install/helpers", "/default/look/deep", "/shell"})
+        QDir().mkpath(root + QLatin1String(sub));
+    storetest::script(root + QStringLiteral("/bin/omarchy-install-browser"),
+                      "# omarchy-only-in-a-comment\nsource \"$OMARCHY_PATH/install/helpers/policy.sh\"\nomarchy-pkg-add \"$1\"\ncp -r \"$OMARCHY_PATH/default/look\" /tmp");
+    storetest::script(root + QStringLiteral("/bin/omarchy-pkg-add"), "omarchy-pkg-missing \"$@\"");
+    storetest::script(root + QStringLiteral("/bin/omarchy-pkg-missing"), "PATH=$OMARCHY_PATH/bin:$PATH; exit 0");
+    storetest::script(root + QStringLiteral("/bin/omarchy-only-in-a-comment"), "exit 0");
+    storetest::script(root + QStringLiteral("/bin/omarchy-restart-shell"), "exit 0");
+    storetest::writeFile(root + QStringLiteral("/install/helpers/policy.sh"), "source \"$(dirname \"$0\")/as-root.sh\"\n");
+    storetest::writeFile(root + QStringLiteral("/install/helpers/as-root.sh"), "true\n");
+    storetest::writeFile(root + QStringLiteral("/default/look/deep/a.json"), "\"omarchy-restart-shell\"\n"); // data names nothing
+    storetest::writeFile(root + QStringLiteral("/shell/shell.qml"), "Item {}\n");
+    const auto sha = [&root](const QString &path) {
+        QFile file(root + QLatin1Char('/') + path);
+        return file.open(QIODevice::ReadOnly) ? QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex()) : QString();
+    };
+    const QStringList reached{QStringLiteral("bin/omarchy-install-browser"), QStringLiteral("bin/omarchy-pkg-add"), QStringLiteral("bin/omarchy-pkg-missing"),
+                              QStringLiteral("default/look/deep/a.json"), QStringLiteral("install/helpers/as-root.sh"), QStringLiteral("install/helpers/policy.sh")};
+    QList<std::pair<QString, QString>> catalog;
+    for (const QString &path : QStringList{QStringLiteral("bin/omarchy-only-in-a-comment"), QStringLiteral("bin/omarchy-restart-shell"), QStringLiteral("shell/shell.qml")} + reached)
+        catalog.append({path, sha(path)});
+    const auto paths = [](const QList<std::pair<QString, QString>> &pins) {
+        QStringList out;
+        for (const auto &pin : pins)
+            out.append(pin.first);
+        out.sort();
+        return out;
+    };
+    const QString browser = QStringLiteral("omarchy-install-browser");
+    EXPECT_EQ(paths(usedPins(root, browser, catalog)), reached);
+    RecipePins r = recipePins(root, browser, catalog, {});
+    EXPECT_TRUE(r.known);
+    EXPECT_EQ(r.differs, QString());
+    EXPECT_EQ(paths(r.pins), reached);
+    // An Omarchy that changed files this setup never reads: still offered. One it reads: named, and no pins to run under.
+    storetest::writeFile(root + QStringLiteral("/shell/shell.qml"), "Item { id: other }\n");
+    storetest::script(root + QStringLiteral("/bin/omarchy-restart-shell"), "exit 1");
+    EXPECT_EQ(recipePins(root, browser, catalog, {}).differs, QString());
+    storetest::writeFile(root + QStringLiteral("/install/helpers/as-root.sh"), "sudo true\n");
+    r = recipePins(root, browser, catalog, {});
+    EXPECT_TRUE(r.known);
+    EXPECT_EQ(r.differs, QStringLiteral("install/helpers/as-root.sh"));
+    EXPECT_TRUE(r.pins.isEmpty());
+    // Grassfield's own list knows the release that has it: offered, whatever the catalog was checked against.
+    QJsonObject files, commands;
+    for (const QString &path : reached)
+        files.insert(path, sha(path));
+    commands.insert(browser, QJsonArray::fromStringList(reached));
+    commands.insert(QStringLiteral("omarchy-pkg-add"), QJsonArray{QStringLiteral("bin/omarchy-pkg-add"), QStringLiteral("bin/omarchy-pkg-missing")});
+    const auto list = [](const QJsonObject &files, const QJsonObject &commands) {
+        return QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
+                                         {QStringLiteral("releases"), QJsonArray{QJsonObject{{QStringLiteral("omarchy"), QStringLiteral("4.6.3-1")},
+                                                                                            {QStringLiteral("commands"), commands},
+                                                                                            {QStringLiteral("files"), files}}}}})
+            .toJson();
+    };
+    const QList<OmarchyRelease> releases = parseOmarchyReleases(list(files, commands));
+    ASSERT_EQ(releases.size(), 1);
+    r = recipePins(root, browser, catalog, releases);
+    EXPECT_EQ(r.differs, QString());
+    EXPECT_EQ(paths(r.pins), reached);
+    EXPECT_FALSE(recipePins(root, QStringLiteral("omarchy-pkg-drop"), catalog, releases).known) << "nothing names it";
+    // A broken list is none: a path out of Omarchy's folder, a digest that is not one, a command that does not list itself.
+    QJsonObject bad = files;
+    bad.insert(QStringLiteral("../etc/passwd"), QString(64, QLatin1Char('a')));
+    EXPECT_TRUE(parseOmarchyReleases(list(bad, commands)).isEmpty());
+    bad = files;
+    bad.insert(reached.first(), QStringLiteral("no"));
+    EXPECT_TRUE(parseOmarchyReleases(list(bad, commands)).isEmpty());
+    EXPECT_TRUE(parseOmarchyReleases(list(files, QJsonObject{{browser, QJsonArray{QStringLiteral("bin/omarchy-pkg-add")}}})).isEmpty());
+    EXPECT_TRUE(parseOmarchyReleases("{}").isEmpty());
+
+    // The file the package installs: read whole, the AUR's commands and Get Flatpak's in every release, newest first.
+    QFile shipped(QStringLiteral(STORE_FIXTURES "/../../../packaging/store/omarchy-setups.json"));
+    ASSERT_TRUE(shipped.open(QIODevice::ReadOnly));
+    const QList<OmarchyRelease> known = parseOmarchyReleases(shipped.readAll());
+    ASSERT_GE(known.size(), 3);
+    EXPECT_EQ(known.first().omarchy, QStringLiteral("4.6.3-1"));
+    for (const OmarchyRelease &release : known) {
+        for (const char *command : {"omarchy-pkg-aur-add", "omarchy-pkg-drop", "omarchy-pkg-add", "omarchy-install-gaming-steam", "omarchy-remove-browser"})
+            EXPECT_TRUE(release.commands.contains(QLatin1String(command))) << release.omarchy.toStdString() << " " << command;
+    }
+}
+
 TEST(PlanCheck, AurPlans)
 {
     Fixture f;
@@ -478,13 +577,12 @@ TEST(PlanCheck, AurPlans)
     EXPECT_EQ(p.detail, QStringLiteral("https://mirror.example/extra/gtk3.pkg.tar.zst: HTTP 404"));
     f.headStatus = 200;
 
-    // The system older than the mirror (Software Update's answer): refused as any install, the AUR not asked.
+    // The system older than the mirror (Software Update's answer): as any install, the mirror's files decide.
     f.tools.behind = QStringLiteral("Software Update: 37 other updates");
-    asked.clear();
-    p = checkAurInstall(QStringLiteral("example-app-bin"), setup, info, deny, f.tools, true, false);
-    EXPECT_EQ(p.refusal, Refusal::Outdated);
-    EXPECT_EQ(p.detail, QStringLiteral("Software Update: 37 other updates"));
-    EXPECT_TRUE(asked.isEmpty());
+    EXPECT_EQ(checkAurInstall(QStringLiteral("example-app-bin"), setup, info, deny, f.tools, true, false).refusal, Refusal::None);
+    f.headStatus = 404;
+    EXPECT_EQ(checkAurInstall(QStringLiteral("example-app-bin"), setup, info, deny, f.tools, true, false).refusal, Refusal::Outdated);
+    f.headStatus = 200;
     f.tools.behind.clear();
 
     // A repository has it, or a package that provides it (yay installs what pacman resolves): from there; pacman that does

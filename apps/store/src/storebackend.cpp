@@ -46,6 +46,7 @@ constexpr int kStaleHours = 6;       // SR26: the catalog is fetched again when 
 constexpr int kOldDays = 30;         // SR29: a catalog older than this is used with a note
 constexpr qint64 kSignatureMax = 64 * 1024;
 constexpr int kFetchMs = 15000;      // ADR-0037 c
+constexpr int kIconsMs = 20000;      // the catalog's icons, all of them, in one load
 constexpr int kHeadsMs = 20000;      // a plan's HEADs, all of them (ADR-0037 e.4)
 constexpr qint64 kAppStreamPackageMax = 64 * 1024 * 1024;
 constexpr int kAppStreamDownloadMs = 120000;
@@ -357,9 +358,11 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
         snap->catalog = std::move(result.catalog);
 
     // The catalog's icons for apps without metadata, fetched once each (the cache keeps only those matching their hash).
+    // Within one limit for all of them: a slow host leaves the rest for the next load, and never keeps the apps waiting.
     if (snap->catalog && reachable && (in.fetchCatalog || in.fetchAppData)) {
+        const QDeadlineTimer limit(kIconsMs);
         for (const CatalogApp &a : snap->catalog->apps) {
-            if (cancel)
+            if (cancel || limit.hasExpired())
                 break;
             if (!a.icon || !store.iconPath(*a.icon).isEmpty())
                 continue;
@@ -459,8 +462,22 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
         const QFileInfo remove(omarchy + QStringLiteral("/bin/") + a.entry->source.remove);
         return !install.isFile() || !install.isExecutable() || !remove.isFile() || !remove.isExecutable();
     });
-    if (snap->catalog && snap->catalog->omarchy)
-        snap->omarchyDiffers = omarchyDifference(omarchy, snap->catalog->omarchy->files);
+    {
+        QStringList commands{kAurAdd, kAurDrop, kFlatpakAdd};
+        for (const StoreApp &a : std::as_const(snap->apps)) {
+            if (a.source == CatalogSource::Kind::OmarchySetup && a.entry)
+                commands += QStringList{a.entry->source.install, a.entry->source.remove};
+        }
+        commands.removeDuplicates();
+        const QList<OmarchyRelease> releases = parseOmarchyReleases(readSmall(env::omarchySetups(), 1024 * 1024));
+        const auto pins = snap->catalog && snap->catalog->omarchy ? snap->catalog->omarchy->files : QList<std::pair<QString, QString>>();
+        for (const QString &command : std::as_const(commands)) {
+            const RecipePins r = recipePins(omarchy, command, pins, releases);
+            if (!r.differs.isEmpty())
+                qInfo("grassfield-store: %s: %s is not the file that was checked", qPrintable(command), qPrintable(r.differs));
+            snap->recipes.insert(command, r);
+        }
+    }
     QSet<QString> webUrls;
     for (const view::WebAppEntry &w : snap->webApps)
         webUrls.insert(w.url);
@@ -578,6 +595,14 @@ StoreBackend::StoreBackend(QObject *parent)
         ops.flatpak.clear(); // a dev session runs no real flatpak operation (SR30)
     ops.flatpakEnv = flatpakEnvironment();
     m_operations = std::make_unique<Operations>(ops);
+    SystemUpdate::Config update;
+    if (const QString runner = env::updateRunner(); !runner.isEmpty())
+        update.runner = QStringList{runner};
+    update.stateFile = env::updateRunFile();
+    m_systemUpdate = std::make_unique<SystemUpdate>(update);
+    connect(m_systemUpdate.get(), &SystemUpdate::phaseChanged, this, &StoreBackend::operationsChanged);
+    connect(m_systemUpdate.get(), &SystemUpdate::finished, this, &StoreBackend::systemUpdated);
+    connect(this, &StoreBackend::planReady, this, &StoreBackend::planAfterUpdate);
     // Every new snapshot moves the buttons' revision too; revisionChanged alone is a change of the buttons' state only.
     connect(this, &StoreBackend::dataChanged, this, &StoreBackend::revisionChanged);
     connect(m_operations.get(), &Operations::changed, this, &StoreBackend::operationsChanged);
@@ -824,6 +849,8 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
     emit dataChanged();
     emit sourcesChanged(); // Flathub added, flatpak installed: what the settings say comes from the system read again
     emit updatesChanged(); // the apps the updates name, Flathub on or off
+    if (m_afterUpdate && m_afterUpdate->planning)
+        plan(m_afterUpdate->app, QStringLiteral("install"));
     // The Flatpaks' updates, when the Store opens and once Flathub is on (SR24); then on Check Now and after an operation.
     if (m_flathub && !m_flatpakCheckedAt.isValid() && !m_loadOnly)
         checkFlatpakUpdates();
@@ -839,8 +866,11 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
         const bool catalog = m_snapshot->catalogConfigured && catalogStale();
         const bool appData = m_snapshot->appstream.origin != AppStreamData::Origin::Installed;
         const bool flathub = m_flathub && m_snapshot->flathubAdded && flathubStale();
-        if ((catalog || appData || flathub) && m_online)
-            run(Job{catalog, false, appData, flathub});
+        // The catalog first, a small file, so Discover has its apps at once; Arch's app data and Flathub's after it.
+        if (catalog && m_online)
+            run(Job{catalog, false, false, false});
+        if ((appData || flathub) && m_online)
+            run(Job{false, false, appData, flathub});
     }
 }
 
@@ -1639,7 +1669,105 @@ QString StoreBackend::screenshotSource(const QString &url) const
 
 QVariantList StoreBackend::operations() const
 {
-    return m_operations->list();
+    QVariantList out = m_operations->list();
+    if (m_afterUpdate) {
+        // The system's update an install waits for: its state as an operation's, so the button's ring and the queue show it as
+        // they show an install.
+        const QString phase = m_systemUpdate->phase();
+        const bool asking = phase == QLatin1String("starting") || phase == QLatin1String("authorizing");
+        out.prepend(QVariantMap{{QStringLiteral("id"), QStringLiteral("update")},
+                                {QStringLiteral("app"), m_afterUpdate->app},
+                                {QStringLiteral("name"), m_afterUpdate->name},
+                                {QStringLiteral("kind"), QStringLiteral("install")},
+                                {QStringLiteral("path"), QStringLiteral("update")},
+                                {QStringLiteral("state"), asking ? QStringLiteral("authorizing") : QStringLiteral("updating")},
+                                {QStringLiteral("blocked"), false},
+                                {QStringLiteral("done"), 0},
+                                {QStringLiteral("total"), 0},
+                                {QStringLiteral("stoppable"), false}});
+    }
+    return out;
+}
+
+bool StoreBackend::updateThenInstall(const QString &id)
+{
+    const bool getFlatpak = id == kGetFlatpakApp;
+    const StoreApp *a = storeApp(id);
+    if ((!a && !getFlatpak) || (a && a->installed) || m_afterUpdate || m_operations->running() || m_operations->queued(id) || !m_online
+        || !m_systemUpdate->start())
+        return false;
+    m_updateResults.remove(id);
+    m_operations->dismiss(id);
+    m_afterUpdate = AfterUpdate{id, getFlatpak ? QStringLiteral("Flatpak") : a->name.pick(m_language), a && a->source == CatalogSource::Kind::Aur, false};
+    emit operationsChanged();
+    return true;
+}
+
+void StoreBackend::systemUpdated(const QString &result)
+{
+    if (!m_afterUpdate)
+        return;
+    if (result == QLatin1String("done") || result == QLatin1String("up-to-date")) {
+        m_afterUpdate->planning = true; // apply() plans once the system has been read again
+        emit operationsChanged();
+        run(Job{});
+        return;
+    }
+    const AfterUpdate waiting = *m_afterUpdate;
+    m_afterUpdate.reset();
+    if (result != QLatin1String("cancelled")) {
+        const QString outcome = result == QLatin1String("busy")       ? QStringLiteral("busy")
+                              : result == QLatin1String("terminal")   ? QStringLiteral("updateTerminal")
+                                                                      : QStringLiteral("updateFailed");
+        m_updateResults.insert(waiting.app, QVariantMap{{QStringLiteral("kind"), QStringLiteral("install")},
+                                                        {QStringLiteral("name"), waiting.name},
+                                                        {QStringLiteral("outcome"), outcome},
+                                                        {QStringLiteral("present"), 0},
+                                                        {QStringLiteral("total"), 0},
+                                                        {QStringLiteral("details"), QString()},
+                                                        {QStringLiteral("source"), QString()}});
+    }
+    run(Job{}); // whatever it changed
+    emit operationsChanged();
+    quitIfWaiting();
+}
+
+void StoreBackend::planAfterUpdate(const QString &id, const QString &kind, const QVariantMap &plan)
+{
+    if (!m_afterUpdate || !m_afterUpdate->planning || id != m_afterUpdate->app || kind != QLatin1String("install"))
+        return;
+    const AfterUpdate waiting = *m_afterUpdate;
+    m_afterUpdate.reset();
+    const QString refusal = plan.value(QStringLiteral("refusal")).toString();
+    if (refusal.isEmpty() && waiting.aur) {
+        emit confirmAfterUpdate(id); // what yay builds is confirmed with its warning, each time
+    } else if (!refusal.isEmpty() || !install(id)) {
+        const bool again = refusal == QLatin1String("outdated") || refusal == QLatin1String("unfinished");
+        m_updateResults.insert(id, QVariantMap{{QStringLiteral("kind"), QStringLiteral("install")},
+                                               {QStringLiteral("name"), waiting.name},
+                                               {QStringLiteral("outcome"), again || refusal == QLatin1String("busy") ? refusal : QStringLiteral("failed")},
+                                               {QStringLiteral("present"), 0},
+                                               {QStringLiteral("total"), 0},
+                                               {QStringLiteral("details"), plan.value(QStringLiteral("detail"))},
+                                               {QStringLiteral("source"), QString()}});
+    }
+    emit operationsChanged();
+    quitIfWaiting();
+}
+
+// A Store without a window that waited for the update and has nothing to install after it leaves (quitWhenIdle).
+void StoreBackend::quitIfWaiting()
+{
+    if (!m_quitWhenIdle || m_operations->running() || !m_operations->items().isEmpty())
+        return;
+    bool shown = false;
+    if (guiApp()) {
+        for (QWindow *w : QGuiApplication::topLevelWindows())
+            shown = shown || w->isVisible();
+    }
+    m_quitWhenIdle = false;
+    if (!shown)
+        QCoreApplication::quit();
 }
 
 QVariantMap StoreBackend::results() const
@@ -1659,6 +1787,8 @@ QVariantMap StoreBackend::results() const
                                                                     : it->record.path == QLatin1String("flatpak")              ? QStringLiteral("flatpak")
                                                                                                                                 : QString()}});
     }
+    for (auto it = m_updateResults.cbegin(); it != m_updateResults.cend(); ++it)
+        out.insert(it.key(), *it);
     return out;
 }
 
@@ -1829,7 +1959,7 @@ QString StoreBackend::getBlock(const StoreApp &a) const
             return QStringLiteral("icon"); // its icon is not cached yet (fetched with the catalog)
         break;
     case CatalogSource::Kind::OmarchySetup:
-        if (const QString block = terminalBlock(); !block.isEmpty())
+        if (const QString block = pinnedBlock(a.entry ? a.entry->source.install : QString(), QStringLiteral("omarchyChanged")); !block.isEmpty())
             return block;
         break;
     case CatalogSource::Kind::Aur:
@@ -1892,14 +2022,12 @@ QString StoreBackend::terminalBlock() const
         return QStringLiteral("missing");
     if (env::runDir().isEmpty())
         return QStringLiteral("missing");
-    if (!m_snapshot || !m_snapshot->catalog || !m_snapshot->catalog->omarchy || !m_snapshot->omarchyDiffers.isEmpty())
-        return QStringLiteral("omarchyChanged");
-    return {};
+    return m_snapshot ? QString() : QStringLiteral("omarchyChanged");
 }
 
 QString StoreBackend::aurBlock(const QString &command) const
 {
-    // The catalog does not vouch for the AUR's command: grassfield-packages pins it.
+    // Nothing vouches for the AUR's command: Grassfield's own list and grassfield-packages' catalog pin it.
     return pinnedBlock(command, QStringLiteral("aurUnchecked"));
 }
 
@@ -1907,12 +2035,10 @@ QString StoreBackend::pinnedBlock(const QString &command, const QString &uncheck
 {
     if (const QString block = terminalBlock(); !block.isEmpty())
         return block;
-    const auto &pins = m_snapshot->catalog->omarchy->files;
-    for (const QString &path : requiredPins(command)) {
-        if (std::none_of(pins.cbegin(), pins.cend(), [&path](const auto &pin) { return pin.first == path; }))
-            return unchecked;
-    }
-    return {};
+    const RecipePins pins = m_snapshot->recipes.value(command);
+    if (!pins.known)
+        return unchecked;
+    return pins.differs.isEmpty() ? QString() : QStringLiteral("omarchyChanged");
 }
 
 QString StoreBackend::getFlatpakBlock() const
@@ -1927,8 +2053,8 @@ SetupCheck StoreBackend::aurCheck(const QString &command) const
     SetupCheck check;
     check.root = env::omarchyRoot();
     check.recipe = command;
-    if (m_snapshot && m_snapshot->catalog && m_snapshot->catalog->omarchy)
-        check.pins = m_snapshot->catalog->omarchy->files;
+    if (m_snapshot)
+        check.pins = m_snapshot->recipes.value(check.recipe).pins;
     return check;
 }
 
@@ -2095,8 +2221,8 @@ SetupCheck StoreBackend::setupCheck(const StoreApp &a, bool install) const
     check.root = env::omarchyRoot();
     if (a.entry)
         check.recipe = install ? a.entry->source.install : a.entry->source.remove;
-    if (m_snapshot && m_snapshot->catalog && m_snapshot->catalog->omarchy)
-        check.pins = m_snapshot->catalog->omarchy->files;
+    if (m_snapshot)
+        check.pins = m_snapshot->recipes.value(check.recipe).pins;
     return check;
 }
 
@@ -2127,7 +2253,7 @@ QString StoreBackend::uninstallBlock(const StoreApp &a) const
         }
         if (!m_snapshot->deny.omarchyRead())
             return QStringLiteral("listsMissing");
-        return terminalBlock();
+        return pinnedBlock(a.entry ? a.entry->source.remove : QString(), QStringLiteral("omarchyChanged"));
     }
     if (a.source == CatalogSource::Kind::Aur && m_snapshot) {
         // Installed explicitly from outside the repositories (no application entry needed: the user installed it from the
@@ -2759,6 +2885,8 @@ void StoreBackend::requestFlatpakInfo(const QString &id)
 
 void StoreBackend::dismiss(const QString &id)
 {
+    if (m_updateResults.remove(id) > 0)
+        emit operationsChanged();
     m_operations->dismiss(id);
 }
 
@@ -2825,7 +2953,7 @@ void StoreBackend::reopened()
 
 void StoreBackend::quitWhenIdle()
 {
-    if (!m_operations->running()) {
+    if (!m_operations->running() && !m_afterUpdate) {
         QCoreApplication::quit();
         return;
     }

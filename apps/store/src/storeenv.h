@@ -213,6 +213,27 @@ inline QString omarchyRoot()
     return inFixture(QStringLiteral("/omarchy"), root.isEmpty() ? QStringLiteral("/usr/share/omarchy") : root);
 }
 
+// What Grassfield read of the Omarchy releases it supports, for the commands the Store runs (ADR-0080 s1), or the fixture's.
+inline QString omarchySetups()
+{
+    return inFixture(QStringLiteral("/omarchy-setups.json"), QStringLiteral("/usr/share/grassfield/store/omarchy-setups.json"));
+}
+
+// Software Update's runner and the state it writes (ADR-0080 s3), or the fixture's; "" in a dev session without a fixture,
+// and when it is not there: the Store then sends to Software Update instead.
+inline QString updateRunner()
+{
+    if (apps::runmode::dev() && fixture().isEmpty())
+        return {};
+    const QString path = inFixture(QStringLiteral("/bin/grassfield-update-run"), QStringLiteral("/usr/lib/grassfield/grassfield-update-run"));
+    return QFileInfo(path).isExecutable() ? path : QString();
+}
+
+inline QString updateRunFile()
+{
+    return inFixture(QStringLiteral("/run/software-update-run.json"), qEnvironmentVariable("XDG_RUNTIME_DIR") + QStringLiteral("/grassfield/software-update-run.json"));
+}
+
 // grassfield-store-run (b.2), started in Omarchy's terminal, and the folder of its files: $XDG_RUNTIME_DIR/grassfield/store
 // ("" without XDG_RUNTIME_DIR: no setup runs), or the fixture's run/store.
 inline const QString runPath = QStringLiteral("/usr/lib/grassfield/grassfield-store-run");

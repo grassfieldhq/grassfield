@@ -18,6 +18,7 @@
 #include "plancheck.h"
 #include "removal.h"
 #include "storemodel.h"
+#include "systemupdate.h"
 #include "storeview.h"
 
 #include <QDateTime>
@@ -70,9 +71,9 @@ struct Snapshot {
     QSet<QString> flatpaks;
     bool flathubAdded = false;
     QString flathubProblem;
-    // The catalog's first pinned Omarchy file that differs in the installed Omarchy ("" when they all match, ADR-0037 g):
-    // no setup runs then (b.2).
-    QString omarchyDiffers;
+    // For each Omarchy command the Store may run (the AUR's two, Get Flatpak's, each setup's two recipes): the pins it runs
+    // under and the file that differs in the installed Omarchy, only what that command reaches (ADR-0080 s1).
+    QHash<QString, RecipePins> recipes;
     QList<StoreApp> apps;
     QHash<QString, int> index; // app id -> apps
     QHash<QString, QString> tints; // app id -> hero tint (#rrggbb)
@@ -131,6 +132,8 @@ class StoreBackend : public QObject
     Q_PROPERTY(QVariantMap results READ results NOTIFY operationsChanged)
     // pacman stopped mid-way and left its lock (db.lck there, no pacman running): SR20's explanation, then Arch's recovery.
     Q_PROPERTY(bool staleLock READ staleLock NOTIFY operationsChanged)
+    // The Store can run the system's update itself before an install (updateThenInstall): Software Update's runner is there.
+    Q_PROPERTY(bool canUpdateFirst READ canUpdateFirst CONSTANT)
     // Updates (SR24, SR25; step 4): see updates() below.
     Q_PROPERTY(QVariantMap updates READ updates NOTIFY updatesChanged)
 
@@ -267,6 +270,11 @@ public:
     // "Open Software Update" of a refused plan (SR15): Settings at General, where Software Update lives (ADR-0033); false
     // when it did not start (in a dev session only through the fake program).
     Q_INVOKABLE bool openSoftwareUpdate();
+    // "Update, Then Install" (ADR-0080 s3): Software Update's runner, then a new plan of this app, then its install; an AUR
+    // app asks again with its new plan (confirmAfterUpdate). One at a time, and never while an operation runs. The run shows
+    // in `operations` (path "update"), a run that did not finish in `results`.
+    Q_INVOKABLE bool updateThenInstall(const QString &id);
+    bool canUpdateFirst() const { return m_systemUpdate && m_systemUpdate->available(); }
 
     // The first load; the window calls it once its first frame is up.
     void start();
@@ -301,6 +309,7 @@ signals:
     void packageInfo(const QString &name, const QVariantMap &facts); // "package" is a reserved word in QML
     void planReady(const QString &app, const QString &kind, const QVariantMap &plan);
     void operationsChanged();
+    void confirmAfterUpdate(const QString &app);
     void aurResults(const QString &term, const QVariantList &apps, const QString &problem);
     void aurInfo(const QString &id);
     void buildScript(const QString &id, const QString &text, bool ok);
@@ -350,7 +359,8 @@ private:
     SetupCheck aurCheck(const QString &command) const;
     // An AUR operation's path (b.2): terminalBlock(), then aurUnchecked when the catalog's pins do not name the command.
     QString aurBlock(const QString &command) const;
-    // terminalBlock(), then `unchecked` when the catalog's pins do not name `command` (and what it calls).
+    // terminalBlock(), then `unchecked` when neither Grassfield's list nor the catalog's pins name `command` (and what it
+    // calls), and omarchyChanged when a file it reaches is another one in the installed Omarchy.
     QString pinnedBlock(const QString &command, const QString &unchecked) const;
     // Why "Get Flatpak…" cannot run now, or "" (SD24): installed (flatpak is there), the terminal's blocks, flatpakUnchecked
     // (the catalog does not pin omarchy-pkg-add).
@@ -437,6 +447,18 @@ private:
     std::unique_ptr<Operations> m_operations;
     apps::OngoingPublisher *m_ongoing = nullptr; // ADR-0052: the running operation in the menu bar
     void publishOngoing();
+    // "Update, Then Install": the app waiting, and how a run that did not finish ended (app id -> a result, as `results`).
+    std::unique_ptr<SystemUpdate> m_systemUpdate;
+    struct AfterUpdate {
+        QString app, name;
+        bool aur = false;
+        bool planning = false; // the update is done: the system is read again, then the app's plan
+    };
+    std::optional<AfterUpdate> m_afterUpdate;
+    QHash<QString, QVariantMap> m_updateResults;
+    void systemUpdated(const QString &result);
+    void planAfterUpdate(const QString &id, const QString &kind, const QVariantMap &plan);
+    void quitIfWaiting();
     QHash<QString, InstallPlan> m_installPlans; // app id -> the plan its sheet showed
     QHash<QString, RemovePlan> m_removePlans;
     QHash<QString, AurPackage> m_aurPackages; // name -> what the AUR answered this run

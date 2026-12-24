@@ -14,7 +14,7 @@ import "Store.js" as Store
 // download), installed in the user's own folder without a password, and for a removal that its data stays and the runtimes
 // no other app needs go with it (SD27); for "Install Flatpak…" (SD24, from the settings), what Flatpak is, that Omarchy
 // installs it in its terminal, which asks for the password, and when Flathub's apps reach the launcher, then pacman's plan.
-// A plan that cannot run says why instead, and offers Software Update when the system must be updated first; Esc
+// A plan that cannot run says why instead, and offers to update the system, then install, when it must be updated first; Esc
 // or Cancel close it and nothing runs. A Flatpak's update (step 4) asks only when it lets an app reach more than before, or
 // when that could not be read (SD25 for an update): otherwise it starts at once, with nothing to ask. Update All
 // never asks: what asks for more waits for its own Update (ADR-0049), whose sheet says what changes, grant by grant.
@@ -37,8 +37,12 @@ Sheet {
     readonly property bool flatpak: root.app.kind === "flatpak"
     readonly property bool getFlatpak: root.app.kind === "getFlatpak"
     readonly property var setupInfo: root.app.setup || ({})
+    readonly property string updateNote: root.aur ? qsTr("You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.")
+                                                  : qsTr("You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.")
     readonly property string refusal: root.plan ? (root.plan.refusal || "") : ""
     readonly property bool updateFirst: root.refusal === "unfinished" || root.refusal === "outdated"
+    // The Store updates the system itself, then installs (ADR-0080 s3): an install only, with Software Update's runner there.
+    readonly property bool updateThen: root.updateFirst && !root.removing && !root.updating && root.backend.canUpdateFirst === true
     // The AUR's packages yay builds (marked so), then what pacman adds from the repositories.
     readonly property var packages: root.plan ? (root.plan.built || []).map(p => ({name: p.name, version: p.version, size: qsTr("AUR")}))
                                                 .concat(root.plan.packages || []) : []
@@ -198,8 +202,14 @@ Sheet {
             }
             return root.removing ? qsTr("These packages will be removed. Your files and settings stay.") : qsTr("These packages will be installed:");
         case "unfinished":
+            if (root.updateThen)
+                return qsTr("Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.").arg(root.appName)
+                    + "\n\n" + root.updateNote;
             return qsTr("The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings > General > Updates, then try again.");
         case "outdated":
+            if (root.updateThen)
+                return qsTr("The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.").arg(root.appName)
+                    + "\n\n" + root.updateNote;
             return qsTr("Your system needs to be updated before you can install apps. Update it in Settings > General > Updates, then get the app again.");
         case "busy":
             return qsTr("Try again when it has finished.");
@@ -228,7 +238,7 @@ Sheet {
             return qsTr("Update");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete") : root.removing ? qsTr("Uninstall") : root.aur ? qsTr("Install from the AUR") : qsTr("Install");
-        return root.updateFirst ? qsTr("Update Now…") : qsTr("OK");
+        return root.updateThen ? qsTr("Update, Then Install") : root.updateFirst ? qsTr("Update Now…") : qsTr("OK");
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
@@ -246,7 +256,8 @@ Sheet {
             else
                 root.backend.install(root.app.id);
         } else if (root.updateFirst) {
-            root.backend.openSoftwareUpdate();
+            if (!root.updateThen || !root.backend.updateThenInstall(root.app.id))
+                root.backend.openSoftwareUpdate();
         }
     }
 
