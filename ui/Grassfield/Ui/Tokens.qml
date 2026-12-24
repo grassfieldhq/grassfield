@@ -2599,6 +2599,8 @@ QtObject {
     readonly property int filesTagGlyphSize: controlToolIconSize
     // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail and the stop button; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressWindowWidth: 404
+    // Files' progress window while it asks a question or shows an error with no browser window left (ADR-0035 Q18, amended on 2026-12-24): the least height, px, that holds a conflict sheet whole (two title lines, three of text, Apply to All, two rows of buttons, panel.sheetPadding 20 and spacing.lg 16 around); on the 4 px grid; a longer text scrolls inside the sheet [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § File operations]
+    readonly property int filesProgressAskingHeight: 320
     // Files' copy and move progress window: an operation's row below the titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressRowHeight: 56
     // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]

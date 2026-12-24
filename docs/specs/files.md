@@ -710,7 +710,24 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   carries job progress and notices (a search stopped early) until the progress window exists (FP-68, PR 5): from PR 2
   to PR 5 it shows itself while a job runs or a notice is up, whatever the setting, so nothing is hidden; FP-68 then
   takes the progress. Combined PR 3–5: the copy window takes KIO's jobs; the status bar still shows itself for a notice and
-  while Compress or Expand runs (bsdtar's jobs are no KIO jobs).
+  while Compress or Expand runs (bsdtar's jobs are no KIO jobs). Since 2026-12-24 these have their row, and their Stop, in
+  the progress window too, and the status bar shows itself only until that window lists them.
+- **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
+  deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
+  once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come
+  as its sheets (`promptWindow`), an error that no browser window is left to show is a sheet there, one at a time, the
+  window growing to `files.progressAskingHeight` to hold them; it closes when the work has ended and nothing waits for an
+  answer, and Files quits with it, as after its last window. Closing it with a question up gives that question its safe
+  answer (Esc's); the work goes on and shows the window again when it has something to say. Files stays running until an
+  archive's child is reaped and its staging item removed (`QEventLoopLocker` in `ArchiveJob` and its reaper, as KIO's jobs
+  hold one). With no work running (`--info`) a question still gets its safe answer at once. `tests/unit/tst_filesbrowser.qml`,
+  `tests/unit/files/tst_fileops.cpp`.
+- **F-24 Opening several items, a refused name** (audit of 2026-12-24, U13): items whose default application is the same
+  start it once with all of them, in order (ten pictures are one Viewer with ten files); a folder, an item on a server and a
+  type with no application still open one by one; every item is decided by `LaunchGuard` first, as before. A new name that
+  is refused (not allowed, taken, the job failed) is not lost: the banner says why and the field opens again on what was
+  typed, the cursor at its end (`FilesApp::renameRefused`, `BrowserTab.renameRefused`). `tests/unit/files/tst_fileslaunch.cpp`,
+  `tests/unit/tst_filesrename.qml`, `tests/unit/tst_filesbrowser.qml`.
 - **F-13 Show Original and reload** (combined PR 3–5): ⌘R is the Finder's Show Original when one alias is selected; with
   anything else it reloads the folder, as before, and F5 always reloads (the PC habit).
 - **F-14 Search scope** (combined PR 3–5): typing in a browser window's field searches This Computer (the Finder's

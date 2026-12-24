@@ -82,8 +82,9 @@ QtObject {
     }
 
     // The window that shows KIO's question on screen (KioSheets.qml): the one the user last worked in when it was asked. It
-    // stays there until it is answered, and moves to another window if that one closes. With no browser window (--info)
-    // the question is answered "stop", which gives every kind its safe answer (src/kioprompts.cpp).
+    // stays there until it is answered, and moves to another window if that one closes. With no browser window left, the
+    // progress window of the work still running shows it; with no work either (--info) the question is answered "stop",
+    // which gives every kind its safe answer (src/kioprompts.cpp).
     property var promptWindow: null
     property int promptId: -1
     property Connections promptPlacement: Connections {
@@ -99,12 +100,13 @@ QtObject {
         if (id < 0) {
             root.promptId = -1;
             root.promptWindow = null;
+            Qt.callLater(root.endProgress);
             return;
         }
         if (id === root.promptId && root.promptWindow)
             return;
         root.promptId = id;
-        root.promptWindow = root.lastActiveWindow ?? (root.windows.length > 0 ? root.windows[root.windows.length - 1] : null);
+        root.promptWindow = root.lastActiveWindow ?? (root.windows.length > 0 ? root.windows[root.windows.length - 1] : root.working ? root.showProgress() : null);
         if (!root.promptWindow)
             root.app.prompts.reply(id, {
                 button: "stop"
@@ -229,7 +231,10 @@ QtObject {
                 root.app.applicationChooser.answer(Number(id), 1, {});
         }
         if (root.lastActiveWindow === win)
-            root.lastActiveWindow = null;
+            root.lastActiveWindow = root.windows.length > 0 ? root.windows[root.windows.length - 1] : null;
+        // The last window closes and work goes on: its progress shows at once, so Files, its questions and its errors stay.
+        if (root.windows.length === 0 && root.working)
+            root.showProgress();
         if (root.promptWindow === win) {
             root.promptWindow = null;
             root.placePrompt();
@@ -341,29 +346,67 @@ QtObject {
         InfoWindow {}
     }
 
-    // The copy window (FP-68): shown once a copy, move or deletion has run for Tokens.filesProgressShowDelay (a quick
-    // one shows none), hidden when none is left; the status bar keeps its line meanwhile.
+    // The progress window (FP-68): shown once a copy, move, deletion or archive has run for Tokens.filesProgressShowDelay (a
+    // quick one shows none), hidden when none is left; the status bar keeps its line meanwhile. When the last browser window
+    // closes while work goes on, it takes over: it shows at once, KIO's questions (promptWindow) and the errors that no window
+    // is left to show (failures) come as its sheets, and it closes when the work has ended and nothing is left to answer; Files
+    // then quits, as after its last window.
     property var progressWindow: null
     readonly property bool jobsRunning: root.app.jobs.length > 0
+    // FilesApp publishes the rows a moment after a job starts; its activity line is there at once.
+    readonly property bool working: root.jobsRunning || root.app.activity !== ""
     onJobsRunningChanged: {
         if (root.jobsRunning) {
             root.progressDelay.restart();
         } else {
             root.progressDelay.stop();
-            if (root.progressWindow)
-                root.progressWindow.hide();
+            root.endProgress();
         }
     }
+    onWorkingChanged: root.endProgress()
     property Timer progressDelay: Timer {
         interval: Tokens.filesProgressShowDelay
         onTriggered: {
-            if (!root.jobsRunning)
-                return;
-            if (!root.progressWindow)
-                root.progressWindow = root.progressComponent.createObject(root, {app: root.app});
-            if (root.progressWindow)
-                root.progressWindow.show();
+            if (root.jobsRunning)
+                root.showProgress();
         }
+    }
+    // Errors that came with no browser window left, oldest first; the progress window shows the first one (failureSeen).
+    property var failures: []
+    property Connections lateFailures: Connections {
+        target: root.app
+        function onOperationFailed(message: string): void {
+            if (root.windows.length > 0 || root.infoOnly)
+                return;
+            root.failures = root.failures.concat([message]);
+            root.showProgress();
+        }
+    }
+
+    function showProgress(): var {
+        if (!root.progressWindow)
+            root.progressWindow = root.progressComponent.createObject(root, {app: root.app, manager: root});
+        if (root.progressWindow)
+            root.progressWindow.show();
+        else
+            console.warn("grassfield-files: cannot create the progress window:", root.progressComponent.errorString());
+        return root.progressWindow;
+    }
+
+    function failureSeen(): void {
+        root.failures = root.failures.slice(1);
+        Qt.callLater(root.endProgress);
+    }
+
+    // Nothing runs and nothing waits for an answer: the progress window goes. With no browser window left it is closed, not
+    // hidden, so that Files quits with it.
+    function endProgress(): void {
+        if (!root.progressWindow || !root.progressWindow.visible || root.working || root.failures.length > 0 || root.promptWindow === root.progressWindow)
+            return;
+        if (root.windows.length > 0 || root.infoOnly)
+            root.progressWindow.hide();
+        else
+            root.progressWindow.close();
     }
     property Component progressComponent: Component {
         ProgressWindow {}

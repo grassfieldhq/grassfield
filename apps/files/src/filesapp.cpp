@@ -2519,6 +2519,13 @@ void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject
     m_activity = activity;
     m_activityPercent = -1;
     emit activityChanged();
+    // A row of the progress window and an ongoing activity like a copy's, each with Stop (cancelJob).
+    JobProgress progress;
+    progress.id = m_nextJobId++;
+    progress.activity = activity;
+    progress.archive = true;
+    m_progress.insert(job, progress);
+    m_progressTimer.start();
     QPointer<QObject> target = folder;
     connect(job, &ArchiveJob::finished, this, [this, job, target](bool ok, const QString &error, const QString &result) {
         // A downloaded archive whose marks could not be copied onto every file: nothing was kept, and a sheet says why.
@@ -2531,8 +2538,10 @@ void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject
                 f->expect(QUrl::fromLocalFile(result), false);
         }
         m_archiveJobs.removeAll(job);
+        m_progress.remove(job);
         job->deleteLater();
         archiveActivityEnded();
+        publishJobs();
     });
     job->start();
 }
@@ -2575,15 +2584,6 @@ void FilesApp::expand(const QUrl &archive, QObject *folder)
     }
     auto *job = ArchiveJob::expand(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), archive.toLocalFile(), this);
     startArchiveJob(job, tr("Expanding “%1”…").arg(FileLogic::displayName(job->subject())), folder);
-}
-
-void FilesApp::cancelArchives()
-{
-    const auto jobs = m_archiveJobs;
-    for (const QPointer<ArchiveJob> &job : jobs) {
-        if (job)
-            job->cancel();
-    }
 }
 
 namespace
@@ -2856,7 +2856,7 @@ void FilesApp::publishJobs()
         QString title = FileLogic::copyTitle(p.verb, p.item, p.count, p.destination);
         if (title.isEmpty())
             title = p.activity;
-        const QString detail = FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent);
+        const QString detail = p.archive ? QString() : FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent);
         const int percent = FileLogic::copyPercent(p.processed, p.total, p.percent);
         list.append(QVariantMap{{QStringLiteral("id"), int(p.id)}, {QStringLiteral("title"), title}, {QStringLiteral("detail"), detail}, {QStringLiteral("percent"), percent}});
         // The same row as an ongoing activity (ADR-0052): the bar sweeps while the job tells no amount.
@@ -2880,8 +2880,14 @@ void FilesApp::cancelJob(int id)
 {
     for (auto it = m_progress.cbegin(); it != m_progress.cend(); ++it) {
         if (int(it->id) == id) {
+            // An archive's: bsdtar is killed and reaped, and what it had written goes (ArchiveJob::cancel, no error shown).
+            if (auto *archive = qobject_cast<ArchiveJob *>(it.key())) {
+                archive->cancel();
+                return;
+            }
             // A stopped job reports ERR_USER_CANCELED, which track() never shows as an error.
-            it.key()->kill(KJob::EmitResult);
+            if (auto *job = qobject_cast<KJob *>(it.key()))
+                job->kill(KJob::EmitResult);
             return;
         }
     }

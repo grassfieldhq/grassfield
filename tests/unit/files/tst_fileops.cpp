@@ -28,6 +28,7 @@
 #include <gtest/gtest.h>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -625,6 +626,50 @@ TEST_F(FileOps, APastedCopyShowsItsAmountsInTheCopyWindow)
     // Let the job end before the scratch folder goes.
     waitFor([&] { return app.jobs().isEmpty() && present(d("dst/big/f7999")); }, 60000);
     EXPECT_TRUE(told.messages.isEmpty());
+}
+
+// Compress has a row of the progress window like a copy, and its Stop (cancelJob) ends it: no error, no half-made archive, no
+// hidden staging file and no bsdtar left (audit of 2026-12-24, T7: nothing called the archives' cancel).
+TEST_F(FileOps, StoppingACompressLeavesNothing)
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("bsdtar")).isEmpty())
+        GTEST_SKIP() << "bsdtar is not installed";
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    app.setProgressDelayForTests(1);
+    // Bytes that do not compress away at once: the job is still running when it is stopped.
+    QByteArray block(8 * 1024 * 1024, Qt::Uninitialized);
+    quint32 seed = 1;
+    for (char &c : block)
+        c = char((seed = seed * 1664525u + 1013904223u) >> 24);
+    for (int i = 0; i < 24; ++i)
+        write(d("src/big/f") + QString::number(i), block);
+    app.compress({url(d("src/big"))}, nullptr);
+    ASSERT_TRUE(waitFor([&] { return !app.jobs().isEmpty(); }));
+    const QVariantMap row = app.jobs().constFirst().toMap();
+    EXPECT_TRUE(row.value(QStringLiteral("title")).toString().contains(QStringLiteral("big.zip"))) << row.value(QStringLiteral("title")).toString().toStdString();
+    EXPECT_EQ(row.value(QStringLiteral("percent")).toInt(), -1) << "bsdtar tells no amounts: the bar sweeps";
+    EXPECT_TRUE(row.value(QStringLiteral("detail")).toString().isEmpty());
+    app.cancelJob(row.value(QStringLiteral("id")).toInt());
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_TRUE(app.activity().isEmpty());
+    const auto left = [&] { return QDir(d("src")).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot); };
+    EXPECT_TRUE(waitFor([&] { return left() == QStringList{QStringLiteral("big")}; })) << left().join(QLatin1Char(' ')).toStdString();
+    EXPECT_TRUE(told.messages.isEmpty()) << "a stop is no error";
+    // Killed and reaped: no bsdtar is left among this process's children, running or a zombie.
+    const auto archiving = [] {
+        QFile children(QStringLiteral("/proc/self/task/%1/children").arg(::gettid()));
+        if (!children.open(QIODevice::ReadOnly))
+            return false; // a kernel that does not list them
+        for (const QByteArray &pid : children.readAll().simplified().split(' ')) {
+            QFile comm(QStringLiteral("/proc/%1/comm").arg(QString::fromLatin1(pid)));
+            if (comm.open(QIODevice::ReadOnly) && comm.readAll().trimmed() == "bsdtar")
+                return true;
+        }
+        return false;
+    };
+    EXPECT_TRUE(waitFor([&] { return !archiving(); }));
+    EXPECT_TRUE(waitFor([&] { return left() == QStringList{QStringLiteral("big")}; })) << left().join(QLatin1Char(' ')).toStdString();
 }
 
 // A drop that is no move: on the folder the item is in (the release over the source's own column), or of a folder on itself or
