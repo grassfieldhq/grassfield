@@ -6,6 +6,45 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
+
+- **Changed keys** (ADR-0078). Super with a letter is the command of the app in front, for every letter: Super+S saves, Super+N, T, F, P,
+  O and R do what the app's own menu says. Super+Q quits the app. Ctrl+← and Ctrl+→ move by word again and Ctrl+1 to 9 go to the apps:
+  desktops are on **Super+Alt+← and →** and **Super+Ctrl+1 to 9** (Settings › Keyboard › Change Desktop with Ctrl gives the former keys
+  back). Alt+Tab goes by last use; tiling is on Super+Ctrl+G, the Feed on Super+Ctrl+H.
+- **Super+/** opens the list of every shortcut, with a search; it is in the Grassfield menu too.
+- A text file opens in a graphical editor by default; the terminal editor stays in Open With.
+- Reduce Transparency is fully opaque.
+- On battery, a laptop sleeps after 15 minutes without input; never on mains.
+
+Nothing you do is lost:
+
+- The Feed: a card names its app and a click opens it, even a card of the past; a bell before the clock says something came and went
+  unseen; Undo (Ctrl+Z) brings back what Clear All took away; the same alert repeated is one banner.
+- The desktop: Ctrl+Z, or the first row of its menu, takes back a rename, a Move to Trash, a new folder, a copy, a link or an archive.
+- Files: when a name is taken, Keep Both is the default; the progress window outlives the last window, with its questions and its
+  errors; an archive can be stopped; several pictures open in one Viewer; a refused name stays in the field; F5 reloads.
+- Memos: a deleted memo's text goes to the Trash. Activity says what Stop loses, and opens on the apps.
+- Named desktops keep their name with nothing on them, and at the next login. A hidden window comes back to its own desktop.
+- When the session cannot be locked, a notice says so and repairs it in one click (it was silent).
+
+Finding and going:
+
+- Search and Settings share one vocabulary: accents, hyphens and one wrong letter no longer matter, synonyms work, and an action that
+  turns something off is never the first answer. An open app comes forward instead of opening twice.
+- A window opened from the desktop has the keyboard at once.
+- Networks: a captive portal opens its sign-in page; hidden and 802.1X networks have their form; disconnecting is a button.
+- Displays can be turned off or show what another one shows.
+- The Store checks only what a setup runs, offers Update Then Install, and says why a search is empty. Updates support Omarchy 4.6.3.
+
+What you see:
+
+- Soft window shadows with no flat band; the default hills without a crease; the Dock's horizon line always readable; no band on the lock
+  screen; the Overview keeps every title bar's background and covers a full-screen window.
+- Every text has its context menu; a menu taller than its window scrolls; every Quick Settings toggle has its name; the menu bar's Desktop
+  menu does something.
+- Settings' segmented choices keep their selection; sidebars fit the names, at every text size; the focus ring is whole.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.
