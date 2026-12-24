@@ -615,7 +615,11 @@ title bar double-click action; Tiling (the seven tiling switches, the extension'
      up to half an hour, then Log Out… when it is for the next login; Install the Tools… in Omarchy's terminal when the compiler is
      missing; Rebuild the compositor extension after Hyprland updates). **Default Apps** (`DefaultAppsPage.qml`, section id `default-apps`,
 fr « Apps par défaut », a sub-pane of General with the apps symbol): Default web browser, Default email reader, Default terminal,
-then Open Documents With (Other… opens Main's application picker). Every setting and key is kept; Settings' search finds the new
+then Open Documents With (Other… opens Main's application picker). Text
+opens in a graphical editor in the Grassfield session until the person chooses otherwise (owner decision Q-A, usage audit U9):
+`packaging/xdg-config/mimeapps.list`, read through the session's `XDG_CONFIG_DIRS` below every list of `~/.config`, names Omarchy's
+Plain, then GNOME Text Editor; Neovim stays in Open With. An Omarchy installed before 4.6 has Neovim written in the person's own
+`~/.config/mimeapps.list` by its update (migration 1794341736), which then wins like any choice: Text here changes it. Every setting and key is kept; Settings' search finds the new
 panes by their words (the tiling words now find Windows). Desktop & Dock's symbol is the desktop with its horizon line
 (`desktop`). Tests: `tst_settingsdesktop.qml` (`test_dockRows`, `test_windowRows`, `test_windowsRows`,
 `test_searchWordsFindTiling`, the default apps cases on `DefaultAppsPage`). The shell's Search reads
