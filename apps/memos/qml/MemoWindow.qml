@@ -288,9 +288,10 @@ Window {
         onActivated: memo.manager.requestQuit()
         onActivatedAmbiguously: memo.manager.requestQuit()
     }
-    // Print… on Super+P (Q-32): Super reaches the app as Qt's Meta (the compositor binds no Super+P).
+    // Print… on Super+P (Q-32): the Grassfield session sends Super+P as Ctrl+P (ADR-0078); elsewhere Super reaches the app as
+    // Qt's Meta.
     Shortcut {
-        sequence: "Meta+P"
+        sequences: ["Ctrl+P", "Meta+P"]
         enabled: memo.canPrint
         onActivated: memo.printMemo()
         onActivatedAmbiguously: memo.printMemo()

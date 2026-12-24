@@ -200,8 +200,9 @@ single instance.
       any other code is labelled "QR Code" (numbered when there are several) and never shown, since it may be a Wi-Fi
       password or a one-time-password secret: "Copy" puts it on the clipboard with the password-manager hint
       (`x-kde-passwordManagerHint`, as Omarchy's `wl-copy --sensitive`), so the clipboard history (ADR-0034) skips it.
-14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (written
-    `Meta+P` for Qt: Super reaches the app as Qt's Meta, and the compositor binds no Super+P) print the file shown: a picture,
+14. P14 Print (owner decision Q-32, ADR-0072; `docs/specs/system-dialogs.md` section 7, PR6). File > Print… and Super+P (shown
+    as Super+P; the window answers Ctrl+P, as which the Grassfield session sends it, ADR-0078, and `Meta+P`, Super as Qt's Meta
+    elsewhere) print the file shown: a picture,
     a PDF or a text (not a sound, a video, a file it cannot show, nor during a slideshow). `PreviewApp.printFile` makes it a PDF
     (`apps/printdocument.h`): a PDF goes as it is (its file opened read-only); a picture is decoded on a worker thread with
     the viewer's caps, EXIF orientation applied, at most 4096 px per side, and laid on one page (landscape when wider than

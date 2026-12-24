@@ -312,6 +312,8 @@ TestCase {
         t.win.editor.forceActiveFocus();
         keyClick(Qt.Key_P, Qt.MetaModifier);
         compare(t.backend.printed.length, 1, "Super+P");
+        keyClick(Qt.Key_P, Qt.ControlModifier);
+        compare(t.backend.printed.length, 2, "Super+P as the Grassfield session sends it: Ctrl+P (ADR-0078)");
         compare(t.backend.printed[0].title, "Groceries", "titled by its first line");
         const empty = makeMemo();
         verify(!empty.win.canPrint, "an empty memo");
