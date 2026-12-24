@@ -56,7 +56,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   group. A click elsewhere on the card still runs its default action.
 - **Where a card comes from, and the way back** (audit of 2026-12-24, U5; banners and cards alike): the first line ends with the
   sender's application and the time ("Files · 5m ago", the name at most `notification.senderShare` of the line; nothing when the
-  title is that name, nor for a script's `notify-send`). The application is found by the desktop entry the sender named
+  title is that name or needs the room, nor for a script's `notify-send`). The application is found by the desktop entry the sender named
   (`desktop-entry`, a plain file name, kept with the entry in `notifications.json`), else by its exact name
   (`Notifications.senderEntry`); it also gives its icon to a notification that brought none. A click on a card whose sender let it
   go (dismissed, or read back after a restart) opens that application, its last used window or a new one (`openSender`), and clears

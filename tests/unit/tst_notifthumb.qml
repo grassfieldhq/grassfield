@@ -125,6 +125,11 @@ TestCase {
         compare(stamp.text, " \u00b7 now");
         content.sender = "A very long application name that would push the title off its own line";
         tryVerify(() => from.width === Math.floor(from.parent.width * Tokens.notificationSenderShare));
+        content.sender = "Files";
+        content.summary = "A title that needs the whole line to be read, word for word";
+        compare(from.width, 0, "the title goes first");
+        compare(stamp.text, "now");
+        content.summary = "Photo";
         content.sender = "Photo";
         compare(from.width, 0, "the title says it already");
         compare(stamp.text, "now");

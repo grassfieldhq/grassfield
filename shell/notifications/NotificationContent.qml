@@ -117,16 +117,18 @@ Item {
                 font.weight: Tokens.typographySmallWeight
             }
 
-            // The sender's application, before the time and in its ink: never more than 40 % of the line, the title keeps the rest.
+            // The sender's application, before the time and in its ink: never more than notification.senderShare of the line, and only
+            // where the title keeps its whole text (the icon and the accessible description name the application all the same).
             ElidedText {
                 id: from
                 objectName: "senderName"
-                readonly property bool shown: text !== ""
+                readonly property real wanted: Math.min(Math.ceil(fromMetrics.advanceWidth), Math.floor(parent.width * Tokens.notificationSenderShare))
+                readonly property bool shown: text !== "" && Math.ceil(titleMetrics.advanceWidth) + from.wanted <= parent.width - dotMetrics.advanceWidth - Tokens.spacingSm - root.trailingReserve
                 visible: from.shown
                 anchors.right: stamp.left
                 anchors.baseline: title.baseline
                 // Its natural width measured apart: the text's own implicit width stayed 0 in a banner made before it showed.
-                width: from.shown ? Math.min(Math.ceil(fromMetrics.advanceWidth), Math.floor(parent.width * Tokens.notificationSenderShare)) : 0
+                width: from.shown ? from.wanted : 0
                 text: root.sender !== "" && root.sender !== title.text ? root.sender : ""
                 textFormat: Text.PlainText
                 color: Appearance.colors.textSecondary
@@ -139,6 +141,19 @@ Item {
                 id: fromMetrics
                 font: from.font
                 text: from.text
+            }
+
+            TextMetrics {
+                id: titleMetrics
+                font: title.font
+                text: title.text
+            }
+
+            // The time as it reads after the name.
+            TextMetrics {
+                id: dotMetrics
+                font: stamp.font
+                text: " · " + root.timeText
             }
 
             ElidedText {
