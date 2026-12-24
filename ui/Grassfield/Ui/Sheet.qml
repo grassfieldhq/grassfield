@@ -26,15 +26,13 @@ Item {
     property bool showCancel: true
     // The cancel button's text (Displays' countdown sheet says "Revert").
     property string cancelText: qsTr("Cancel")
-    // Buttons at the leading edge of the button row, [{id, text}]: a click emits extra(id) and leaves the sheet open (the
+    // Buttons at the leading edge of the button row, [{id, text, destructive}] (destructive, optional: drawn as a choice that
+    // loses something, never the default): a click emits extra(id) and leaves the sheet open (the
     // host closes it, or changes it: "Show Certificate"). Where the row is too narrow they take a row of their own above.
     property var extraButtons: []
     // Return cancels and the cancel button is the default one: for a choice the user should not take by habit (connect
     // to a server whose identity can't be verified; build and install an AUR package).
-    property bool returnCancels: root.destructive && !root.destructiveDefault
-    // The one written exception to "a destructive button is never the default" (docs/specs/system-dialogs.md section 3: the
-    // copy and move conflict sheet of Files, owner decision Q18): Return then confirms the destructive choice.
-    property bool destructiveDefault: false
+    property bool returnCancels: root.destructive
     // While shown, the keyboard stays in the sheet: whatever takes it elsewhere in the window (a view that focuses itself a
     // moment later) gives it back. For a sheet with no pop-up of its own (Files' KIO questions).
     property bool keepsKeyboard: false
@@ -356,6 +354,7 @@ Item {
                                 required property var modelData
                                 sheet: true
                                 text: modelData.text
+                                destructive: modelData.destructive === true
                                 // A click leaves the keyboard where it was: Return stays the default button's.
                                 focusPolicy: Qt.TabFocus
                                 onClicked: root.extra(modelData.id)
@@ -389,8 +388,7 @@ Item {
                             text: root.confirmText
                             focusPolicy: Qt.TabFocus
                             // Return's button is the visible default, never a destructive one (docs/specs/system-dialogs.md
-                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default, unless it is the
-                            // written exception (destructiveDefault), drawn as the red default.
+                            // section 3; design-system 12.10): a destructive sheet makes Cancel the default.
                             primary: !root.returnCancels
                             destructive: root.destructive
                             enabled: root.confirmEnabled

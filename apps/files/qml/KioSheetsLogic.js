@@ -3,10 +3,10 @@
 // What a sheet says and offers for one of KIO's questions in Files (ADR-0035 D-12 a; docs/specs/system-dialogs.md
 // section 9): `request` is FilesApp.prompts.current ({id, kind, ...}, src/kioprompts.cpp). Returns the sheet's texts and
 // buttons, each button with the id the reply carries ({button: id}, KioPromptLogic maps it to KIO's answer):
-// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text}],
+// {title, message, confirmText, confirmId, destructive, showCancel, cancelText, cancelId, returnCancels, extras: [{id, text, destructive}],
 // applyToAll}. Pure: tests/unit/tst_fileskiosheets.qml.
 
-// "An older item named “X” already exists" (Finder): the destination older or newer than the item moved or copied.
+// "An older item named “X” already exists": the destination older or newer than the item moved or copied.
 function age(request) {
     const src = request.srcModified ? new Date(request.srcModified).getTime() : NaN;
     const dest = request.destModified ? new Date(request.destModified).getTime() : NaN;
@@ -31,33 +31,37 @@ function conflict(request) {
     else
         title = qsTr("An item named “%1” already exists in this location.").arg(name);
 
-    let message = "";
-    if (!request.replace)
-        message = qsTr("Do you want to keep both items?");
-    else if (merge)
+    let message;
+    if (merge && request.replace)
         message = request.mode === "move" ? qsTr("Do you want to merge it with the one you’re moving? Items with the same name are asked about one by one.") : qsTr("Do you want to merge it with the one you’re copying? Items with the same name are asked about one by one.");
-    else if (request.mode === "move")
-        message = older === "older" ? qsTr("Do you want to replace it with the newer one you’re moving?") : older === "newer" ? qsTr("Do you want to replace it with the older one you’re moving?") : qsTr("Do you want to replace it with the one you’re moving?");
-    else if (request.mode === "copy")
-        message = older === "older" ? qsTr("Do you want to replace it with the newer one you’re copying?") : older === "newer" ? qsTr("Do you want to replace it with the older one you’re copying?") : qsTr("Do you want to replace it with the one you’re copying?");
+    else if (!request.replace)
+        message = qsTr("Do you want to keep both items?");
+    else if (request.keepBoth)
+        message = request.mode === "move" ? qsTr("Do you want to keep both, or replace it with the one you’re moving? A replaced item can’t be recovered.") : qsTr("Do you want to keep both, or replace it with the one you’re copying? A replaced item can’t be recovered.");
     else
-        message = qsTr("Do you want to replace it?");
+        message = request.mode === "move" ? qsTr("Do you want to replace it with the one you’re moving? A replaced item can’t be recovered.") : qsTr("Do you want to replace it with the one you’re copying? A replaced item can’t be recovered.");
 
-    // The default button: Replace (Merge), else Keep Both, else Skip; the others at the leading edge (Finder: Keep Both).
+    // The default button never loses anything (common rule 3; ADR-0035 Q18 as amended on 2026-12-24): Merge for a folder onto a
+    // folder (the items inside are asked about one by one, by this rule), else Keep Both, else Skip. Replace stays one click away,
+    // drawn as the destructive choice; where it is the only way on (one item, no other name possible), Return stops.
     const extras = [];
     let confirmText;
     let confirmId;
-    if (request.replace) {
-        confirmText = merge ? qsTr("Merge") : qsTr("Replace");
+    let onlyReplace = false;
+    if (merge && request.replace) {
+        confirmText = qsTr("Merge");
         confirmId = "replace";
         if (request.keepBoth)
             extras.push({id: "keepBoth", text: qsTr("Keep Both")});
-    } else if (request.keepBoth) {
-        confirmText = qsTr("Keep Both");
-        confirmId = "keepBoth";
+    } else if (request.replace && !request.keepBoth && !request.skip) {
+        confirmText = qsTr("Replace");
+        confirmId = "replace";
+        onlyReplace = true;
     } else {
-        confirmText = qsTr("Skip");
-        confirmId = "skip";
+        confirmText = request.keepBoth ? qsTr("Keep Both") : qsTr("Skip");
+        confirmId = request.keepBoth ? "keepBoth" : "skip";
+        if (request.replace)
+            extras.push({id: "replace", text: qsTr("Replace"), destructive: true});
     }
     if (request.skip && confirmId !== "skip")
         extras.push({id: "skip", text: qsTr("Skip")});
@@ -66,11 +70,11 @@ function conflict(request) {
         message: message,
         confirmText: confirmText,
         confirmId: confirmId,
-        destructive: false,
+        destructive: onlyReplace,
         showCancel: true,
         cancelText: qsTr("Stop"),
         cancelId: "stop",
-        returnCancels: false,
+        returnCancels: onlyReplace,
         extras: extras,
         applyToAll: request.applyToAll === true
     };
@@ -80,7 +84,7 @@ function conflict(request) {
 function resumable(request) {
     const extras = [];
     if (request.replace)
-        extras.push({id: "replace", text: qsTr("Start Over")});
+        extras.push({id: "replace", text: qsTr("Start Over"), destructive: true});
     return {
         title: qsTr("Part of “%1” is already in this location.").arg(request.name),
         message: qsTr("An earlier copy of it stopped before the end. Do you want to resume it where it stopped?"),

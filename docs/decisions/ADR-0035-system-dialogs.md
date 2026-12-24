@@ -3445,7 +3445,7 @@ review.
 | Q16 | Rename Quit to "Force Quit" in the app menu of a hung app | no, macOS model / yes | « Non, modèle macOS (Recommandé) » | no |
 | Q17 | Which daemon holds the Secret Service in the Grassfield session (D-12) | Q17-a gnome-keyring started with the session / Q17-b KWallet's takeover off for the session / Q17-c as is | « Bloquer KWallet » | Q17-b (not the recommended option) |
 | Q17 (when) | When to deliver Q17's answer | with step 2 / in step 9 | « Avec l'étape 2 (Recommandé) » | with step 2 |
-| Q18 | Return (the default button) in the copy/move conflict sheet, "An item named “X” already exists" (step 4a; integrator review of c0dd590, point 3) | Replace, as the Finder / Stop, as KIO's dialog / Keep Both | relayed by the integrator on grassfieldhq/grassfield#33, 2026-10-28: "Replace … like Finder" | Replace: a written exception to common rule 3 (a destructive button is never the default) for the copy/move conflict sheet only (with Merge for a folder and Resume for a copy that stopped part way); a worker's warnings and the deletions keep Return = Cancel (4a-17) |
+| Q18 | Return (the default button) in the copy/move conflict sheet, "An item named “X” already exists" (step 4a; integrator review of c0dd590, point 3) | Replace, as the Finder / Stop, as KIO's dialog / Keep Both | relayed by the integrator on grassfieldhq/grassfield#33, 2026-10-28: "Replace … like Finder" | Replace: a written exception to common rule 3 (a destructive button is never the default) for the copy/move conflict sheet only (with Merge for a folder and Resume for a copy that stopped part way) (amended on 2026-12-24: Keep Both, see the last section); a worker's warnings and the deletions keep Return = Cancel (4a-17) |
 
 ## macOS reference
 One system draws every system question: open and save panels and the print sheet are AppKit's, shown as sheets of the app's
@@ -3677,3 +3677,17 @@ like an administrator's) rests on what the sheets say and show, which this keeps
 gnome-keyring under a plain "Asked by …" line on the secret sheet); the Vault's plain line stays one no app gets (an app's line
 quotes its name: "Asked by the app “<name>”.", security review of wave 7), and an unidentified program's path and a Bluetooth device's address stay on the sheet. Security review (R12):
 the list in the pull request that carries this amendment.
+
+## Amendment 2026-12-24: the conflict sheet keeps both by default (Q18, 4a-13, 4a-17)
+
+**Change.** Q18 made Replace the default of Files' copy and move conflict sheet, "like Finder". ADR-0068 abolished that reason,
+and the audit of 2026-12-24 (T7) counted the case among the gestures that lose work: KIO's overwrite can't be undone, and Return
+answers a sheet by habit. The owner accepted the audit's recommendations the same day.
+
+**Decision.** Common rule 3 holds without an exception. The default is Keep Both; where KIO allows no other name, Skip; where only
+Replace and Stop are possible, Return stops. Replace is one click away, at the leading edge, drawn as a destructive choice, and
+the sheet says "A replaced item can't be recovered." Merge stays the default for a folder onto a folder, because it replaces
+nothing by itself (the items inside are asked about one by one, by this rule), and Resume for a copy that stopped part way.
+`Sheet.destructiveDefault`, made for Q18, is removed; an entry of `Sheet.extraButtons` may say `destructive: true`.
+
+**Consequences.** One more click to replace an item. The answers to KIO are unchanged (KD2).
