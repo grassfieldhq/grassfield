@@ -28,6 +28,7 @@ Layers (first layer that provides an icon NAME wins; a name is a file name witho
           regular SVG of the output is checked against icons-apple-signatures.txt (see --signatures).
        b. folders: every non-symbolic name in Pebble's places directories is served by Pebble at all its sizes and
           removed from MacTahoe at every size; MacTahoe links to a removed folder drawing are redirected to Pebble's.
+          So are the folder names of PB_FOLDER_SAME, which Pebble draws under another name: they become links to it.
        c. store: every name whose link chain resolves to Pebble's scalable/apps/softwarecenter.svg, and every name
           whose chain resolves to MacTahoe's App Store drawing (src/apps/scalable/softwarecenter.svg, or a file the
           list marks with kind `appstore`) is served by Pebble's bag; MacTahoe's entries for them are removed.
@@ -77,6 +78,9 @@ MT_REMOVED = ["places/scalable/user-trash-dark.svg", "places/scalable/user-trash
 MT_STORE_ANCHOR = "apps/scalable/softwarecenter.svg"
 PB_STORE_ANCHOR = "scalable/apps/softwarecenter.svg"
 PB_PLACES = ("16x16/places", "scalable/places")
+# Folders Pebble draws under another name than the one the user's folders ask for: KDE's and xdg-user-dirs' .directory files
+# name folder-public, folder-image and folder-images. Served by MacTahoe they stood out among Pebble's (audit of 2026-12-24).
+PB_FOLDER_SAME = {"folder-public": "folder-publicshare", "folder-image": "folder-pictures", "folder-images": "folder-pictures"}
 KINDS = ("apple-logo", "finder-face", "doubt", "appstore")
 
 
@@ -416,6 +420,15 @@ def compose(a):
         die("MacTahoe store anchor missing: src/" + MT_STORE_ANCHOR)
     mt_store = {name_of(r) for r in mt.e if mt.resolve(r) in mt_anchor_present}
     folders = {name_of(r) for r in pb.e if r.startswith(PB_PLACES) and not name_of(r).endswith("-symbolic")}
+    for alias, target in sorted(PB_FOLDER_SAME.items()):
+        if alias in folders | dropped_pb | dropped_mt:
+            continue
+        drawings = [r for r in pb.e if r.startswith(PB_PLACES) and name_of(r) == target and pb.resolve(r) is not None]
+        for r in drawings:
+            d, ext = posixpath.dirname(r), posixpath.splitext(r)[1]
+            pb.e["%s/%s%s" % (d, alias, ext)] = ("l", posixpath.basename(r))
+        if drawings:
+            folders.add(alias)
     mt_snap, pb_snap = mt.snapshot(), pb.snapshot()
     mt.drop_names(own_names | folders | pb_bag | mt_store)
     mt_pruned = mt.prune_dangling(mt_snap)

@@ -426,7 +426,9 @@ Apple sound.
 
 - **App icons** (owner decision of 2026-12-01: the squircle tile is kept): a rounded-square tile, one light from the top,
   two layers of Mist over a ground colour from section 2, a glyph drawn on Grassfield's grid. No glass refraction, no
-  Apple artwork or symbol. The system apps first (`branding/icons/apps/`).
+  Apple artwork or symbol. The system apps first (`branding/icons/apps/`). **One optical size** (audit of 2026-12-24): the tile
+  spans 112 of the 128 grid, as the icon pack's, so no icon of the Dock looks larger or smaller than its neighbour (ADR-0040,
+  amendment of that date); two apps of the default Dock never share a ground colour and a silhouette.
 - **Symbols**: a 24-unit grid, 1.75 stroke at 24 px (two weights: 1.75 regular, 2.25 bold), round caps and joins, optical
   sizes 16 / 20 / 24 and no other (owner decision Q-49: menus and small buttons 16, toolbars, sidebars and rows 20; the 14,
   15, 18 and 22 of the UI audit of 2026-12-12, T1, are retired). One drawing per symbol, reused everywhere (menu bar status,

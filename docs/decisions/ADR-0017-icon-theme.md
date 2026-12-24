@@ -542,3 +542,11 @@ the locked dconf key, devenv.sh) is unchanged.
   legal-review list before any public release, together with Pebble's missing licence file. A pin change needs a new
   sweep of the changed files. The system plate (ADR-0014) must not draw a second plate around icons that already have
   the rounded-square shape: checked visually when the pack lands.
+
+## Amendment 2026-12-24 (audit of that date): one family of folders, two file managers
+- `folder-public` (the name KDE's `.directory` file gives the Public folder), `folder-image` and `folder-images` came from MacTahoe
+  among Pebble's folders. `icons-compose.py` serves them with Pebble's `folder-publicshare` and `folder-pictures`
+  (`PB_FOLDER_SAME`), at every size. Other MacTahoe-only folder names (games, network, scripts) keep their drawing.
+- `org.gnome.Nautilus` resolved to the pack's `file-manager`, the drawing Grassfield Files wears. Layer 0 (ours) now holds a
+  drawing of its own for it.
+- Checks: `tests/shell/icons_compose.sh` (fixture), `tests/shell/icons_real_pins.sh` (the pinned packs).

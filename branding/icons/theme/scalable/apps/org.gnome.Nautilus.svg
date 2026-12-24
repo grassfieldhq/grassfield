@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="4.571 4.571 118.857 118.857">
+  <!-- GNOME Files in a Grassfield session: a chest of two drawers on a slate tile, so it is not taken for Grassfield Files (a
+       folder). The grammar of the own app icons (ADR-0040): one tile, a light from the top, one drawing. Original drawing,
+       nothing derived from GNOME's icon or from any theme. CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6D8494"/>
+      <stop offset="1" stop-color="#3E5A73"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E3E9ED"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#tile)"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <rect x="32" y="35" width="64" height="27" rx="6" fill="url(#front)"/>
+  <rect x="32" y="67" width="64" height="27" rx="6" fill="url(#front)"/>
+  <path d="M55 48.5H73M55 80.5H73" fill="none" stroke="#3E5A73" stroke-width="6" stroke-linecap="round"/>
+</svg>

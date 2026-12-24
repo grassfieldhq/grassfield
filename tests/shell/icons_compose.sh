@@ -94,6 +94,9 @@ Type=Scalable
 S = mt + "/src/"
 for d in ("16", "24", "scalable"):
     put(S, "places/%s/folder.svg" % d, R)
+for d in ("16", "24", "scalable"):
+    put(S, "places/%s/folder-public.svg" % d, R)   # the name KDE's Public folder asks for: Pebble draws it as folder-publicshare
+put(S, "places/scalable/folder-images.svg", R)     # Pebble's fixture has no folder-pictures: MacTahoe keeps the name
 put(S, "places/16/user-home.svg", R); put(S, "places/scalable/user-home.svg", R)
 put(S, "places/symbolic/folder-symbolic.svg", R)
 for d in ("16", "scalable"):
@@ -174,6 +177,8 @@ put(P, "16x16/places/folder.png", G)
 put(P, "scalable/places/folder.svg", G)
 put(P, "scalable/places/folder-git.svg", G)
 put(P, "scalable/places/user-home.svg", G)
+put(P, "scalable/places/folder-publicshare.svg", G)
+put(P, "16x16/places/folder-publicshare.png", G)
 put(P, "symbolic/places/folder-symbolic.svg", G)
 put(P, "scalable/apps/softwarecenter.svg", G)
 link(P, "scalable/apps/appstore.svg", "softwarecenter.svg")
@@ -261,6 +266,8 @@ desc="layer order: our device glyph is used only where no other layer has the na
 check bash -ec '[ -f "$1/scalable/devices/dev-only.svg" ] && [ ! -e "$1/scalable/devices/dev-shared.svg" ] && [ -f "$1/extra/scalable/devices/dev-shared.svg" ]' _ "$out"
 desc="Pebble folders: every size of folder and user-home is gone from MacTahoe, present in Pebble"
 check bash -ec 'cd "$1"; for n in folder user-home; do ls base/places/*/$n.* 2>/dev/null && exit 1; done; [ -f extra/16x16/places/folder.png ] && [ -f extra/scalable/places/folder.svg ] && [ -f extra/scalable/places/folder-git.svg ] && [ -f extra/scalable/places/user-home.svg ]; exit 0' _ "$out"
+desc="a folder Pebble draws under another name (folder-public is its folder-publicshare) is Pebble's at every size, by a relative link; a name whose twin Pebble lacks stays MacTahoe's"
+check bash -ec 'cd "$1"; ls base/places/*/folder-public.* 2>/dev/null && exit 1; [ "$(readlink extra/scalable/places/folder-public.svg)" = folder-publicshare.svg ] && [ "$(readlink extra/16x16/places/folder-public.png)" = folder-publicshare.png ] && [ -f extra/scalable/places/folder-public.svg ] && [ -f base/places/scalable/folder-images.svg ]' _ "$out"
 desc="symbolic folder glyphs stay MacTahoe's"
 check bash -ec '[ -f "$1/base/places/symbolic/folder-symbolic.svg" ] && [ ! -e "$1/extra/symbolic/places/folder-symbolic.svg" ]' _ "$out"
 desc="a MacTahoe alias of a folder drawing (inode-directory) is re-pointed to Pebble's folder: same size directory when Pebble has one (16: png), else its scalable drawing (24, scalable); relative links"
