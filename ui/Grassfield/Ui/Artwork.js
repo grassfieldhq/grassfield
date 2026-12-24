@@ -221,11 +221,26 @@ function hillCurve(hill, w, h) {
     const l = hillLine(hill);
     let d = "M0 " + num(h * l.ys[0]);
     for (let i = 0; i < HILL_X.length - 1; i++) {
-        const third = (HILL_X[i + 1] - HILL_X[i]) / 3;
-        d += "C" + num(w * (HILL_X[i] + third)) + " " + num(h * (l.ys[i] + l.slopes[i] * third)) + " " + num(w * (HILL_X[i + 1] - third)) + " "
-            + num(h * (l.ys[i + 1] - l.slopes[i + 1] * third)) + " " + num(w * HILL_X[i + 1]) + " " + num(h * l.ys[i + 1]);
+        // Qt's curve renderer draws a cubic with an inflection as a straight line when its two bends cancel out: the far hill had a
+        // flat side between two corners. In pieces, each bends one way or is as good as straight (the same curve, exactly).
+        const step = (HILL_X[i + 1] - HILL_X[i]) / HILL_PIECES;
+        for (let k = 0; k < HILL_PIECES; k++) {
+            const x0 = HILL_X[i] + k * step, x1 = x0 + step;
+            d += "C" + num(w * (x0 + step / 3)) + " " + num(h * (hillAt(l, x0) + hillSlopeAt(l, i, x0) * step / 3)) + " " + num(w * (x1 - step / 3)) + " "
+                + num(h * (hillAt(l, x1) - hillSlopeAt(l, i, x1) * step / 3)) + " " + num(w * x1) + " " + num(h * hillAt(l, x1));
+        }
     }
     return d;
+}
+
+const HILL_PIECES = 8;
+
+// The slope of a hill's line at the fraction x of the width, on the span that starts at knot i.
+function hillSlopeAt(line, i, x) {
+    const span = HILL_X[i + 1] - HILL_X[i];
+    const t = (x - HILL_X[i]) / span, u = 1 - t;
+    const a = line.ys[i], d = line.ys[i + 1], b = a + line.slopes[i] * span / 3, c = d - line.slopes[i + 1] * span / 3;
+    return 3 * (u * u * (b - a) + 2 * u * t * (c - b) + t * t * (d - c)) / span;
 }
 
 // Hill `i` of the artwork (0 the far one), closed along the bottom of the picture.

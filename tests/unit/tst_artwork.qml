@@ -111,6 +111,28 @@ TestCase {
         compare(Artwork.hillPath(9, 320, 200), "");
     }
 
+    // Qt's curve renderer draws a cubic whose two bends cancel out as its chord (seen on screen: a flat hillside between two corners). A
+    // piece of a hill that bends both ways must be as good as straight already: its controls within a pixel of its chord on a 4K picture.
+    function test_noPieceOfAHillIsFlattened() {
+        for (let i = 0; i < Artwork.HILLS.length; i++) {
+            const numbers = Artwork.hillPath(i, 3840, 2160).split("L")[0].slice(1).split(/[C ]/).map(Number);
+            let p = [numbers[0], numbers[1]];
+            let pieces = 0;
+            for (let at = 2; at < numbers.length; at += 6) {
+                const [x1, y1, x2, y2, x3, y3] = numbers.slice(at, at + 6);
+                const first = (x1 - p[0]) * (y2 - y1) - (y1 - p[1]) * (x2 - x1);
+                const second = (x2 - x1) * (y3 - y2) - (y2 - y1) * (x3 - x2);
+                const chord = Math.hypot(x3 - p[0], y3 - p[1]);
+                const off = (x, y) => Math.abs((x3 - p[0]) * (y - p[1]) - (y3 - p[1]) * (x - p[0])) / chord;
+                if (first * second < 0)
+                    verify(Math.max(off(x1, y1), off(x2, y2)) < 1, "hill " + i + ", piece " + pieces + ": " + off(x1, y1) + " " + off(x2, y2));
+                p = [x3, y3];
+                pieces++;
+            }
+            verify(pieces >= 40, "in pieces: " + pieces);
+        }
+    }
+
     // D1: the grid known from the geometry holds every pixel the artwork draws, and the Dock's line has one ink of 3:1 on it, at every
     // phase and in both sets.
     function test_theGridFromTheGeometryHoldsThePixels() {
