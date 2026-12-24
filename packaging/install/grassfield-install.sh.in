@@ -19,7 +19,10 @@ umask 022
 readonly GF_BASE='@GRASSFIELD_REPO_BASE@'
 readonly GF_FPR='@GRASSFIELD_SIGNING_FINGERPRINT@'
 readonly GF_KEYSERVER=hkps://keys.openpgp.org
-readonly GF_MIN_OMARCHY=4.0.6
+# The oldest Omarchy Grassfield runs on: its login screen needs greetd, which Omarchy brings from 4.6 on (ADR-0071). From
+# GF_MIN_OMARCHY_UPDATE on, an older one is not refused outright: Omarchy's own update, offered below, brings it to 4.6.
+readonly GF_MIN_OMARCHY=4.6.0
+readonly GF_MIN_OMARCHY_UPDATE=4.0.6
 readonly GF_MIN_OMARCHY_DEV=4.0.0.r7608
 readonly GF_MIN_FREE_MIB=4096
 readonly GF_PKGS=(grassfield-desktop grassfield-compositor grassfield-store)
@@ -415,11 +418,14 @@ preflight_install() {
         "version de développement Omarchy $omarchy_dev ; la version de développement minimale testée est $GF_MIN_OMARCHY_DEV"
     fi
   elif [[ -z $v ]]; then
-    bad 'Omarchy is not installed' 'Omarchy n’est pas installé' 'install Omarchy 4.0.6 or newer first' 'installez d’abord Omarchy 4.0.6 ou plus récent'
-  elif (($(vercmp "$v" "$GF_MIN_OMARCHY") < 0)); then
+    bad 'Omarchy is not installed' 'Omarchy n’est pas installé' 'install Omarchy 4.6 or newer first' 'installez d’abord Omarchy 4.6 ou plus récent'
+  elif (($(vercmp "$v" "$GF_MIN_OMARCHY_UPDATE") < 0)); then
     bad "Omarchy $v is older than $GF_MIN_OMARCHY" "Omarchy $v est plus ancien que $GF_MIN_OMARCHY" \
       "update Omarchy to $GF_MIN_OMARCHY or newer with its own update, then run this again" \
-      "mettez Omarchy à jour (4.0.6 ou plus récent) avec sa mise à jour, puis relancez"
+      "mettez Omarchy à jour (version $GF_MIN_OMARCHY ou plus récente) avec sa propre mise à jour, puis relancez ce script"
+  elif (($(vercmp "$v" "$GF_MIN_OMARCHY") < 0)); then
+    note "Omarchy $v: Grassfield needs $GF_MIN_OMARCHY or newer, which Omarchy's own update brings" \
+      "Omarchy $v : Grassfield a besoin de la version $GF_MIN_OMARCHY ou plus récente, qu’apporte la mise à jour d’Omarchy"
   else ok "Omarchy $v" "Omarchy $v"; fi
 
   # [omarchy] before [extra]: otherwise extra's quickshell 0.3.2-1 (its session lock fails open) wins.
@@ -432,11 +438,11 @@ preflight_install() {
   done <<<"$repo_list"
   if ((first_o < 0)); then
     bad 'no [omarchy] repository in /etc/pacman.conf' 'pas de dépôt [omarchy] dans /etc/pacman.conf' \
-      'restore Omarchy repositories (Omarchy 4.0.6 ships its own pacman.conf)' 'restaurez les dépôts Omarchy (Omarchy 4.0.6 fournit son pacman.conf)'
+      'restore Omarchy repositories (Omarchy ships its own pacman.conf)' 'restaurez les dépôts Omarchy (Omarchy fournit son propre pacman.conf)'
   elif ((first_e >= 0 && first_o > first_e)); then
     bad '[omarchy] comes after [extra] in /etc/pacman.conf' '[omarchy] est après [extra] dans /etc/pacman.conf' \
-      'copy /etc/pacman.conf to /etc/pacman.conf.bak, then with sudo move the whole [omarchy] block (its header and every line up to the next section) to just after [options]; Omarchy 4.0.6 stable already has this order. This script never reorders it.' \
-      'copiez /etc/pacman.conf vers /etc/pacman.conf.bak puis, avec sudo, déplacez tout le bloc [omarchy] (son en-tête et ses lignes jusqu’à la section suivante) juste après [options] ; Omarchy 4.0.6 stable a déjà cet ordre. Ce script ne réordonne jamais.'
+      'copy /etc/pacman.conf to /etc/pacman.conf.bak, then with sudo move the whole [omarchy] block (its header and every line up to the next section) to just after [options]; a stock Omarchy already has this order. This script never reorders it.' \
+      'copiez /etc/pacman.conf vers /etc/pacman.conf.bak puis, avec sudo, déplacez tout le bloc [omarchy] (son en-tête et ses lignes jusqu’à la section suivante) juste après [options] ; Omarchy a déjà cet ordre d’origine. Ce script ne réordonne jamais les dépôts.'
   else ok '[omarchy] comes before [extra]' '[omarchy] est avant [extra]'; fi
 
   v=$(pacman_version quickshell)
@@ -444,9 +450,9 @@ preflight_install() {
   repo_of_qs=$(LC_ALL=C pacman -Si quickshell 2>/dev/null | awk -F': *' '/^Repository/ && !d { print $2; d = 1 }' || true)
   if [[ $v =~ ^0\.3\.2-[0-9]+$ ]]; then
     bad "quickshell $v (Arch's extra build) is installed: its session lock fails open and Grassfield refuses it" \
-      "quickshell $v (build d’extra) est installé : son verrou de session échoue ouvert et Grassfield le refuse" \
+      "quickshell $v (la version du dépôt extra) est installé : en cas d’erreur, son écran verrouillé peut laisser la session ouverte, et Grassfield le refuse" \
       'fix the repository order above, then let Omarchy update quickshell from [omarchy] (0.3.2.r7 or newer)' \
-      'corrigez l’ordre des dépôts ci-dessus puis laissez Omarchy mettre quickshell à jour depuis [omarchy] (0.3.2.r7 ou plus)'
+      'corrigez l’ordre des dépôts ci-dessus puis laissez Omarchy mettre quickshell à jour depuis [omarchy] (0.3.2.r7 ou plus récent)'
   elif [[ -n $repo_of_qs && $repo_of_qs != omarchy ]]; then
     bad "quickshell would come from [$repo_of_qs], not [omarchy]" "quickshell viendrait de [$repo_of_qs], pas de [omarchy]" \
       'fix the repository order above, then update the system' 'corrigez l’ordre des dépôts ci-dessus puis mettez le système à jour'
@@ -469,7 +475,7 @@ preflight_install() {
   else bad "less than $GF_MIN_FREE_MIB MiB free (cache $free MiB, /usr $tmpfree MiB)" \
     "moins de $GF_MIN_FREE_MIB MiB libres (cache $free MiB, /usr $tmpfree MiB)" \
     'free space (for example: paccache -rk1, or clear old snapshots) and run this again' \
-    'libérez de la place (par exemple : paccache -rk1, ou anciens snapshots) et relancez'; fi
+    'libérez de la place (par exemple : paccache -rk1, ou d’anciens instantanés), puis relancez'; fi
 
   if curl --proto '=https' --tlsv1.2 -fsI --max-time 20 "$GF_BASE/$CHANNEL/$arch/grassfield.db" >/dev/null 2>&1 &&
     curl --proto '=https' --tlsv1.2 -fsI --max-time 20 "$GF_BASE/grassfield-signing-key.asc" >/dev/null 2>&1; then
@@ -500,7 +506,7 @@ preflight_install() {
   foreign=$(pacman -Qm 2>/dev/null || true)
   if grep -q '^grassfield-' <<<"$foreign"; then
     note 'a Grassfield build from source is installed: the repository version replaces it when it differs' \
-      'un build Grassfield depuis les sources est installé : la version du dépôt le remplace si elle diffère'
+      'une version de Grassfield compilée depuis les sources est installée : celle du dépôt la remplace si elle diffère'
   fi
   note "hyprland $(pacman_version hyprland), qt6-base $(pacman_version qt6-base): the exact dependency check runs after the sync" \
     "hyprland $(pacman_version hyprland), qt6-base $(pacman_version qt6-base) : la vérification exacte des dépendances se fait après la synchronisation"
@@ -550,7 +556,7 @@ recheck_login_manager() {
   ((LOGIN_RECHECK)) || return 0
   if ((DRY)); then
     note 'a real run reads the login manager again after the Omarchy update, and stops there unless it is greetd' \
-      "un vrai lancement relit le gestionnaire de connexion après la mise à jour d’Omarchy, et s’arrête là s’il n’est pas greetd"
+      "une vraie exécution relit le gestionnaire de connexion après la mise à jour d’Omarchy, et s’arrête là s’il n’est pas greetd"
     return 0
   fi
   LOGIN_DM=$(login_manager)
@@ -582,10 +588,10 @@ offer_updates() {
   local still
   printf '\n'
   say "$PENDING_N update(s) are waiting on this system. Grassfield installs on an up-to-date system, so Omarchy's own update has to run first." \
-    "$PENDING_N mise(s) à jour attendent sur ce système. Grassfield s’installe sur un système à jour : la mise à jour d’Omarchy doit d’abord passer."
+    "$PENDING_N mise(s) à jour en attente sur ce système. Grassfield s’installe sur un système à jour : la mise à jour d’Omarchy doit d’abord passer."
   if ((DRY)); then
     note 'a real run asks "Install them now?" (--yes answers yes) and runs omarchy-update -y before anything else' \
-      'un vrai lancement demande "Les installer maintenant ?" (--yes répond oui) et lance omarchy-update -y avant tout'
+      'une vraie exécution demande "Les installer maintenant ?" (--yes répond oui) et lance omarchy-update -y avant tout'
     return 0
   fi
   if ! ((YES)) && ! have_tty; then
@@ -633,14 +639,14 @@ plan_install() {
   say " 4. install (root) pacman -Sy, then pacman -S --needed $(pkg_list) (signatures required; any failure here puts steps 2-3 back exactly)" \
     " 4. installation (root) pacman -Sy puis pacman -S --needed $(pkg_list) (signatures obligatoires ; tout échec ici remet exactement les étapes 2-3)"
   say " 5. hand over     grassfield-channel-set $CHANNEL (its own polkit prompt: the helper then owns the file and links Omarchy's hook)" \
-    " 5. passage de relais grassfield-channel-set $CHANNEL (sa propre invite polkit : l’assistant possède ensuite le fichier et lie le hook d’Omarchy)"
+    " 5. passage de relais grassfield-channel-set $CHANNEL (il demande lui-même le mot de passe d’un administrateur ; il gère ensuite ce fichier et se relie à la mise à jour d’Omarchy)"
   say " 6. session       grassfield-login set $SESSION (next login starts $SESSION; nothing runs now)" \
     " 6. session        grassfield-login set $SESSION (la prochaine ouverture de session démarre $SESSION ; rien ne tourne maintenant)"
   say "    login screen  greetd shows Grassfield's login screen from the next restart, and its autologin (if Omarchy set one) starts grassfield-login: grassfield-desktop's $GF_GREETD_DROPIN derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start, which is never edited (nothing to do in step 7)" \
       "    écran de connexion  greetd affiche l’écran de connexion de Grassfield dès le prochain redémarrage, et sa connexion automatique (si Omarchy en a une) démarre grassfield-login : $GF_GREETD_DROPIN de grassfield-desktop dérive la configuration de greetd de /etc/greetd/config.toml d’Omarchy a chaque démarrage, sans jamais le modifier (rien à faire à l’étape 7)"
   if ((THEMES)); then
     say " 7. themes (root) boot screen: plymouth-set-default-theme grassfield, then Omarchy's own boot-image rebuild (limine-mkinitcpio, else mkinitcpio -P); the previous boot theme is remembered. /boot (the ESP) is NOT in the snapshot and no image is copied or restored: if the rebuild fails the previous theme is set back and the rebuild is run again; recovery is Omarchy's rebuild or Limine's menu" \
-      " 7. thèmes (root) écran de démarrage : plymouth-set-default-theme grassfield puis la reconstruction de l’image de démarrage d’Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l’ancien thème est mémorisé. /boot (l’ESP) n’est PAS dans le snapshot et aucune image n’est copiee ni restauree : si la reconstruction échoue l’ancien thème est remis et la reconstruction relancee ; la reprise passe par la reconstruction d’Omarchy ou le menu de Limine"
+      " 7. thèmes (root) écran de démarrage : plymouth-set-default-theme grassfield puis la reconstruction de l’image de démarrage d’Omarchy (limine-mkinitcpio, sinon mkinitcpio -P) ; l’ancien thème est mémorisé. /boot (l’ESP) n’est PAS dans l’instantané et aucune image n’est copiee ni restauree : si la reconstruction échoue l’ancien thème est remis et la reconstruction relancee ; la reprise passe par la reconstruction d’Omarchy ou le menu de Limine"
   fi
   say "Log: $LOG" "Journal : $LOG"
   say 'Undo: run this script again with --uninstall.' 'Annuler : relancez ce script avec --uninstall.'
@@ -651,7 +657,7 @@ plan_uninstall() {
   say '== Plan: back to stock Omarchy ==' '== Plan : retour à Omarchy d’origine =='
   say ' 1. snapshot            omarchy-snapshot create' ' 1. snapshot            omarchy-snapshot create'
   say ' 2. Turn Off           grassfield-channel-set off (removes [grassfield], its file, the Grassfield keys, Omarchy hook link)' \
-    ' 2. Désactiver          grassfield-channel-set off (retire [grassfield], son fichier, les clés Grassfield, le lien du hook Omarchy)'
+    ' 2. Désactiver          grassfield-channel-set off (retire [grassfield], son fichier, les clés Grassfield, le lien avec la mise à jour d’Omarchy)'
   say ' 3. session            grassfield-login set omarchy, then your choice file is deleted' \
     ' 3. session             grassfield-login set omarchy, puis votre fichier de choix est supprimé'
   say " 4. themes (root)      if the boot theme is Grassfield's: back to the remembered one (else omarchy) and Omarchy's boot-image rebuild$([[ -e $GF_SDDM_DROPIN ]] && printf '; %s (the SDDM theme drop-in of an earlier version) removed' "$GF_SDDM_DROPIN")" \
@@ -686,16 +692,16 @@ confirm_plan() {
 step() { printf '\n--> %s\n' "$(t "$1" "$2")"; }
 
 do_snapshot() {
-  ((SNAPSHOT)) || { note 'snapshot skipped (--no-snapshot)' 'snapshot ignoré (--no-snapshot)'; return 0; }
-  command -v omarchy-snapshot >/dev/null || { note 'no omarchy-snapshot: no snapshot' 'pas d’omarchy-snapshot : pas de snapshot'; return 0; }
+  ((SNAPSHOT)) || { note 'snapshot skipped (--no-snapshot)' 'instantané ignoré (--no-snapshot)'; return 0; }
+  command -v omarchy-snapshot >/dev/null || { note 'no omarchy-snapshot: no snapshot' 'pas d’omarchy-snapshot : pas d’instantané'; return 0; }
   step 'Snapshot (Omarchy)' 'Snapshot (Omarchy)'
   local rc=0
   omarchy-snapshot create || rc=$?
   case $rc in
-    0) ok 'snapshot created' 'snapshot créé' ;;
-    127) note 'snapper is not installed: going on without a snapshot (as Omarchy does)' 'snapper n’est pas installé : on continue sans snapshot (comme Omarchy)' ;;
+    0) ok 'snapshot created' 'instantané créé' ;;
+    127) note 'snapper is not installed: going on without a snapshot (as Omarchy does)' 'snapper n’est pas installé : on continue sans instantané (comme Omarchy)' ;;
     *) die 'the snapshot failed (see above). Fix snapper, or use --no-snapshot if you accept going on without one.' \
-      'le snapshot a échoué (voir plus haut). Corrigez snapper, ou utilisez --no-snapshot si vous acceptez de continuer sans.' ;;
+      'l’instantané a échoué (voir plus haut). Corrigez snapper, ou utilisez --no-snapshot si vous acceptez de continuer sans.' ;;
   esac
 }
 
@@ -797,7 +803,7 @@ do_install() {
   pending=$(pacman -Qu 2>/dev/null | grep -v '^grassfield-' || true)
   if [[ -n $pending ]]; then
     die 'after the sync, other updates are pending (the repositories changed since the check): installing now would be a partial upgrade. Everything was put back. The package lists were synced, so run the Omarchy update BEFORE any pacman -S, then run this script again.' \
-      'après la synchronisation, d’autres mises à jour sont en attente (les dépôts ont changé depuis la vérification) : installer maintenant serait une mise à jour partielle. Tout a été remis. Les listes de paquets ont été synchronisées : lance la mise à jour d’Omarchy AVANT tout pacman -S, puis relancez ce script.'
+      'après la synchronisation, d’autres mises à jour sont en attente (les dépôts ont changé depuis la vérification) : installer maintenant serait une mise à jour partielle. Tout a été remis. Les listes de paquets ont été synchronisées : lancez la mise à jour d’Omarchy AVANT tout pacman -S, puis relancez ce script.'
   fi
   # The exact check: pacman resolves dependencies and conflicts (Hyprland, Qt, quickshell...) without installing anything.
   pacman -S --needed --print "${pkgs[@]}" >/dev/null ||
@@ -888,7 +894,7 @@ boot_stop() { # <2|4>: the rebuild failed twice, or failed and the previous them
     state_en='the boot image rebuild failed twice' state_fr='la reconstruction de l’image de démarrage a échoué deux fois'
   fi
   die "$state_en (see above): some boot entries may be rebuilt and others not. $after_en The computer may start the previous entry, or you can pick a snapshot entry in $(boot_menu_name) at start. $theme_en To retry once the error above is fixed: $(boot_retry_command)" \
-    "$state_fr (voir plus haut) : certaines entrées de démarrage peuvent être reconstruites et d’autres non. $after_fr L’ordinateur peut démarrer l’entrée précédente, ou vous pouvez choisir une entrée de snapshot dans $(boot_menu_name) au démarrage. $theme_fr Pour réessayer une fois l’erreur ci-dessus corrigee : $(boot_retry_command)"
+    "$state_fr (voir plus haut) : certaines entrées de démarrage peuvent être reconstruites et d’autres non. $after_fr L’ordinateur peut démarrer l’entrée précédente, ou vous pouvez choisir un instantané dans $(boot_menu_name) au démarrage. $theme_fr Pour réessayer une fois l’erreur ci-dessus corrigee : $(boot_retry_command)"
 }
 
 boot_setter_failed() { # <theme>: plymouth-set-default-theme refused; nothing changed
@@ -918,7 +924,7 @@ do_themes() {
   switch_boot_theme grassfield "${cur:-omarchy}" || src=$?
   case $src in
     0) ok "boot theme active (previous: ${cur:-none}); if the disk-password screen ever shows no field, press Esc for the text prompt" \
-      "thème de démarrage actif (précédent : ${cur:-aucun}) ; si l’écran du mot de passe de disque n’affiche aucun champ, appuyez sur Échap pour l’invite texte" ;;
+      "thème de démarrage actif (précédent : ${cur:-aucun}) ; si l’écran du mot de passe du disque n’affiche aucun champ, appuyez sur Échap pour l’invite texte" ;;
     1) THEMES_FAILED=1
       note 'the boot theme was NOT changed: the rebuild failed, the previous theme was set back and a second rebuild was clean' \
         'le thème de démarrage n’a PAS été changé : la reconstruction a échoué, l’ancien thème a été remis et une seconde reconstruction est propre' ;;
@@ -942,10 +948,10 @@ end_install() {
   fi
   if ((THEMES && !THEMES_FAILED)); then
     say '  The first start shows the new boot screen: type the disk password as usual (Esc shows the text prompt).' \
-      '  Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe de disque comme d’habitude (Échap affiche l’invite texte).'
+      '  Le premier démarrage affiche le nouvel écran de démarrage : saisissez le mot de passe du disque comme d’habitude (Échap affiche l’invite texte).'
   fi
-  say '  Update later from Settings > Updates (or Omarchy updates, which now include Grassfield).' \
-    '  Mettez à jour plus tard depuis Réglages > Mises à jour (ou la mise à jour d’Omarchy, qui inclut maintenant Grassfield).'
+  say '  Update later from Settings > General > Updates (or Omarchy updates, which now include Grassfield).' \
+    '  Mettez à jour plus tard depuis Réglages > Général > Mises à jour (ou la mise à jour d’Omarchy, qui inclut maintenant Grassfield).'
   say '  Undo everything: run this script again with --uninstall.' '  Tout annuler : relancez ce script avec --uninstall.'
   say "  Log: $LOG" "  Journal : $LOG"
   if ((THEMES_FAILED)); then

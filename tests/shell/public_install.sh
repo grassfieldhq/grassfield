@@ -313,7 +313,7 @@ stub systemctl <<'EOF'
 echo "systemctl $*" >>"$GF_STUB/calls"
 EOF
 
-# A stock machine: Omarchy 4.0.6, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme, and Omarchy's greetd login
+# A stock machine: Omarchy 4.6.3, [omarchy] first, quickshell from [omarchy], Omarchy's boot theme, and Omarchy's greetd login
 # (display-manager.service is greetd's, with Omarchy's configuration: autologin): the only login Grassfield runs on (Q-30).
 fresh() {
   rm -rf "${S:?}" "${R:?}" "${W:?}/home"
@@ -335,7 +335,7 @@ Include = /etc/pacman.d/mirrorlist
 Include = /etc/pacman.d/mirrorlist
 EOF
   printf 'ID=arch\nNAME="Arch Linux"\n' >"$R/etc/os-release"
-  echo 4.0.6-1 >"$S/omarchy"
+  echo 4.6.3-1 >"$S/omarchy"
   echo 0.3.2.r7-1 >"$S/quickshell"
   echo omarchy >"$S/qs_repo"
   echo omarchy >"$S/plymouth"
@@ -414,7 +414,7 @@ preflight_case() { # <name> <expected text> (state already arranged)
 }
 fresh; echo 0 >"$S/uid"; preflight_case 'root' 'running as root'
 [[ ! -e $W/home/.local ]] && pass 'root: no log was opened' || fail 'root: the log folder was created'
-fresh; echo 4.0.5-1 >"$S/omarchy"; preflight_case 'old Omarchy' 'older than 4.0.6'
+fresh; echo 4.0.5-1 >"$S/omarchy"; preflight_case 'old Omarchy' 'older than 4.6.0'
 fresh; rm "$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build at the tested floor passes preflight' "$rc" 0
 has 'Omarchy dev build is identified by package name' 'Omarchy development build 4.0.0.r7608.g14abc07-1' "$W/out"
@@ -427,10 +427,14 @@ has 'French: old Omarchy dev build gives a fix' 'version de développement 4.0.0
 # Real pacman answers `pacman -Q omarchy` through omarchy-dev's provides: the dev build must still be judged by its own floor.
 fresh; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy"; echo 4.0.0.r7608.g14abc07-1 >"$S/omarchy-dev"; run '' --dry-run
 expect 'Omarchy dev build answered for omarchy too: judged by the dev floor' "$rc" 0
-hasnt 'Omarchy dev build answered for omarchy too: not refused by the release floor' 'older than 4.0.6' "$W/out"
+hasnt 'Omarchy dev build answered for omarchy too: not refused by the release floor' 'older than 4.6.0' "$W/out"
 fresh; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy"; echo 4.0.0.r7500.g1234567-1 >"$S/omarchy-dev"; preflight_case 'Omarchy dev build below its floor, answered for omarchy too' 'older than the oldest one Grassfield was tested on (4.0.0.r7608)'
-hasnt 'Omarchy dev build below its floor, answered for omarchy too: not refused by the release floor' 'older than 4.0.6' "$W/out"
+hasnt 'Omarchy dev build below its floor, answered for omarchy too: not refused by the release floor' 'older than 4.6.0' "$W/out"
 fresh; rm "$S/omarchy"; preflight_case 'no Omarchy' 'Omarchy is not installed'
+fresh; echo 4.5.0-3 >"$S/omarchy"; run '' --dry-run
+has 'Omarchy 4.5: told that 4.6 is needed and what brings it' "Omarchy 4.5.0-3: Grassfield needs 4.6.0 or newer, which Omarchy's own update brings" "$W/out"
+fresh; echo 4.5.0-3 >"$S/omarchy"; TLANG=fr_FR.UTF-8 run '' --dry-run
+has 'Omarchy 4.5, in French' 'Grassfield a besoin de la version 4.6.0 ou plus récente' "$W/out"
 fresh
 cat >"$R/etc/pacman.conf" <<'EOF'
 [options]
@@ -505,7 +509,7 @@ cp "$R/etc/pacman.conf" "$W/pacman.conf.orig"
 preflight_case 'a [grassfield] section with its own SigLevel' 'holds more than its Include'
 # Several problems are all reported at once.
 fresh; echo 4.0.5-1 >"$S/omarchy"; touch "$S/netdown"; run '' --yes
-has 'two problems: the first is reported' 'older than 4.0.6' "$W/out"
+has 'two problems: the first is reported' 'older than 4.6.0' "$W/out"
 has 'two problems: the second is reported' 'cannot reach' "$W/out"
 has 'the count of problems is said' '2 problem(s)' "$W/out"
 
@@ -562,7 +566,7 @@ fresh; greetd_root; printf '[terminal]\nvt = 1\n[default_session]\ncommand = "tu
 expect 'greetd, a configuration Omarchy did not write: not a blocker (dry-run exits 0)' "$rc" 0
 has 'greetd, a configuration Omarchy did not write: said, with Omarchy'"'"'s own command' 'with a configuration Omarchy did not write' "$W/out"
 # SDDM, nothing waiting: refused before anything (the machine keeps its login screen); the fix is Omarchy's own way to greetd.
-fresh; sddm_root; preflight_case 'SDDM, Omarchy before 4.6' 'login manager: sddm, not greetd'
+fresh; sddm_root; echo 4.5.0-3 >"$S/omarchy"; preflight_case 'SDDM, Omarchy before 4.6' 'login manager: sddm, not greetd'
 has 'SDDM, Omarchy before 4.6: the fix is Omarchy'"'"'s update to 4.6' 'update Omarchy to 4.6 or newer with its own update' "$W/out"
 hasnt 'SDDM: no root command, no SDDM file written' 'sddm.conf.d' "$S/calls"
 fresh; sddm_root; echo 4.6.0-1 >"$S/omarchy"; preflight_case 'SDDM, Omarchy 4.6' 'login manager: sddm, not greetd'
