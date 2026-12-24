@@ -106,6 +106,17 @@ TestCase {
         compare(String(DesktopRow.ringColor(Qt.color("#f0f0f0"), Qt.color("#ffffff"), Qt.color("#101010"), 3.5)), String(Qt.color("#101010")));
     }
 
+    // A window's ring lies on the dimmed wallpaper (audit of 2026-12-24: dark on dark over the night hills).
+    function test_windowRing() {
+        const light = Tokens.colorBrand.surface, deep = Tokens.colorBrand.forest, min = Tokens.controlFocusRingMinContrast;
+        const ring = (line, span) => String(DesktopRow.windowRing(Qt.color(line), span, Tokens.overviewBackdropOpacity, Qt.color(light), Qt.color(deep), min));
+        const night = {lumMin: 0.002, lumMax: 0.03}, day = {lumMin: 0.1, lumMax: 0.75};
+        compare(ring(Tokens.colorLight.accentLine, night), String(Qt.color(light)), "the light appearance's line does not show on a night picture");
+        compare(ring(Tokens.colorDark.accentLine, night), String(Qt.color(Tokens.colorDark.accentLine)), "the dark appearance's does");
+        verify([String(Qt.color(light)), String(Qt.color(deep)), String(Qt.color(Tokens.colorLight.accentLine))].indexOf(ring(Tokens.colorLight.accentLine, day)) >= 0);
+        verify(ring(Tokens.colorLight.accentLine, null) !== "", "an unknown wallpaper still has a ring");
+    }
+
     // R-8.3: the arrows in the row: Down from a miniature to its name, then out; Up back; Left and Right keep the row.
     function test_theKeyboardRow() {
         compare(DesktopRow.step("thumb", "down", true), {row: "name", leave: false});

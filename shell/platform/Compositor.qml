@@ -17,7 +17,6 @@ import "SpaceGeometry.js" as SpaceGeometry
 import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
-import "../lib/DesktopNames.js" as DesktopNames
 
 // Compositor state and actions for the shell (master-prompt 5.2: the only place, together
 // with Capabilities, that talks to the compositor). Event-driven; never polls hyprctl.
@@ -192,7 +191,14 @@ Singleton {
             return;
         }
         const top = hyprlandToplevel(toplevel);
-        if (top && top.workspace && (top.workspace.name === hiddenWorkspace || top.workspace.name === minimizedWorkspace) && root.focusedWorkspace)
+        const parkedOn = top && top.workspace ? top.workspace.name : "";
+        if (parkedOn === hiddenWorkspace) {
+            // Back to the desktop it was hidden from, then to the front there: both on the same channel, in this order.
+            dispatchRequest(moveRequest(top.address, root.homeOf(top.address)));
+            dispatchRequest(Minimized.focusWindowRequest(top.address));
+            return;
+        }
+        if (parkedOn === minimizedWorkspace && root.focusedWorkspace)
             dispatchRequest(moveRequest(top.address, String(root.focusedWorkspace.id)));
         toplevel.activate();
     }
@@ -260,11 +266,24 @@ Singleton {
         return true;
     }
 
-    // Hide (the app menu's Hide): park the window on a special workspace nobody toggles.
+    // Hide (the app menu's Hide): park the window on a special workspace nobody toggles. The desktop it leaves is remembered: it
+    // comes back there (audit of 2026-12-24, U7: Show All piled every window up on the desktop in front).
     function hide(toplevel: var): void {
         const top = hyprlandToplevel(toplevel);
-        if (top)
-            dispatchRequest(moveRequest(top.address, hiddenWorkspace));
+        if (!top)
+            return;
+        const from = spaceOf(toplevel);
+        if (from > 0)
+            root.hiddenFrom.set(Minimized.normalizeAddress(top.address), from);
+        dispatchRequest(moveRequest(top.address, hiddenWorkspace));
+    }
+
+    // The desktop each hidden window was hidden from (address -> workspace id), forgotten when the window closes. In memory: after a
+    // restart of the shell a hidden window comes back to the desktop in front.
+    property var hiddenFrom: new Map()
+
+    function homeOf(address: string): string {
+        return Minimized.homeWorkspace(root.hiddenFrom, address, root.focusedWorkspace ? root.focusedWorkspace.id : 0);
     }
 
     // ---- Minimize (ADR-0002, master-prompt 5.6) ----
@@ -576,6 +595,21 @@ Singleton {
         if (root.groundKnown)
             groundDebounce.restart();
     }
+    // The desktops the person named (their workspace ids; Desktops.qml): Hyprland keeps them while they are empty, so a name never
+    // goes with the last window (cahier des charges § 6.4: named and persistent; audit of 2026-12-24, U6). Pushed at start, when a
+    // name comes or goes, and after a reload, which drops the rules.
+    property var keptDesktops: []
+    readonly property string keptDesktopsCall: Minimized.keptDesktopsCall(keptDesktops)
+    property bool keptRejected: false
+    onKeptDesktopsCallChanged: pushKeptDesktops()
+
+    function pushKeptDesktops(): void {
+        const path = Hyprland.requestSocketPath || "";
+        if (root.keptRejected || root.keptDesktopsCall === "" || path === "")
+            return;
+        requestSocket.createObject(root, {"path": path, "line": "dispatch " + root.keptDesktopsCall, "what": "desktops"});
+    }
+
     function pushGround(): void {
         const call = Minimized.groundCall(root.ground);
         const path = Hyprland.requestSocketPath || "";
@@ -599,7 +633,7 @@ Singleton {
         Socket {
             id: sock
             property string line: ""
-            // What the request sets ("blur", "edge", "shadow", "ground"), and the ground it sent: a refusal stops the pushes of that one only.
+            // What the request sets ("blur", "edge", "shadow", "ground", "desktops"), and the ground it sent: a refusal stops the pushes of that one only.
             property string what: "blur"
             property string value: ""
             property string reply: ""
@@ -625,6 +659,9 @@ Singleton {
                     } else if (sock.what === "ground" && !root.groundRejected) {
                         root.groundRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the ground request (" + sock.reply.trim() + "); the background stays as configured until the next change");
+                    } else if (sock.what === "desktops" && !root.keptRejected) {
+                        root.keptRejected = true;
+                        console.info("grassfield-shell: Hyprland rejected the named desktops request (" + sock.reply.trim() + "); an empty named desktop goes, its name comes back with it");
                     } else if (sock.what === "blur" && !root.blurRejected) {
                         root.blurRejected = true;
                         console.info("grassfield-shell: Hyprland rejected the blur request (" + sock.reply.trim() + "); the blur stays as configured until the next change");
@@ -696,6 +733,7 @@ Singleton {
             root.pushGround();
             root.pushEdge();
             root.pushShadow();
+            root.pushKeptDesktops();
         }
     }
 
@@ -1222,11 +1260,9 @@ Singleton {
         return out;
     }
 
-    // "Show All": brings every hidden window back to the focused workspace.
+    // "Show All": brings every hidden window back to the desktop it was hidden from (homeOf).
     function showAll(): void {
-        if (!root.focusedWorkspace)
-            return;
-        hiddenWindows(0).forEach(w => dispatchRequest(moveRequest(Minimized.normalizeAddress(w.address), String(root.focusedWorkspace.id))));
+        hiddenWindows(0).forEach(w => dispatchRequest(moveRequest(Minimized.normalizeAddress(w.address), root.homeOf(w.address))));
     }
 
     // ---- Show Desktop (Super+F3, GF-106) ----
@@ -1498,11 +1534,6 @@ Singleton {
     // windows only carry geometry after a refresh). Overview sets it while open.
     property bool refreshOnEvents: false
 
-    // A desktop (a workspace of id > 0) was made or removed by Hyprland (`createworkspacev2`, `destroyworkspacev2`): the named
-    // desktops follow (services/Desktops.qml drops the name of that id; ADR-0070).
-    signal desktopAdded(int id)
-    signal desktopRemoved(int id)
-
     Timer {
         id: refreshTimer
         interval: 60
@@ -1569,17 +1600,9 @@ Singleton {
             else if (event.name === "closewindow") {
                 const closed = Minimized.normalizeAddress(event.data);
                 root.lastWorkspace.delete(closed);
+                root.hiddenFrom.delete(closed);
                 if (closed !== "")
                     root.windowClosed(closed);
-            }
-            if (event.name === "createworkspacev2" || event.name === "destroyworkspacev2") {
-                const desktop = DesktopNames.eventId(event.data);
-                if (desktop > 0) {
-                    if (event.name === "createworkspacev2")
-                        root.desktopAdded(desktop);
-                    else
-                        root.desktopRemoved(desktop);
-                }
             }
             switch (event.name) {
             case "openwindow":
@@ -1783,7 +1806,8 @@ Singleton {
         const all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         for (let i = 0; i < all.length; i++)
             max = Math.max(max, all[i].id);
-        return max + 1;
+        // Never the place of a named desktop, there or not: a new desktop has no name yet.
+        return Math.max(max, ...root.keptDesktops) + 1;
     }
 
     function focusSpace(id: int): void {

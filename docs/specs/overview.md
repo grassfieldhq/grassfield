@@ -61,6 +61,18 @@ reason for any value.
   compositor (the nested scenarios, v2 with the plugin, the events' order on a real session, the frames of the staggered open,
   P3 on it), captures of the new row.
 
+**Named desktops stay (audit of 2026-12-24, U6; ADR-0070, amended).** A desktop the person named stays in the row with nothing on it,
+and comes back at the next login: Hyprland keeps it (a persistent workspace rule per name). A round x on its miniature's corner
+(under the pointer, or with the keyboard on it) or Delete removes an empty one that is not in front; renaming it to nothing does the
+same. "+" never takes the place of a named desktop.
+
+**A window's ring** lies on the dimmed wallpaper, not on the Mist: the horizon line's colour where it holds 3.5:1 there, else the
+better of the Dock line's two grounds (`DesktopRow.windowRing`; on the night hills the light appearance's ring was dark on dark).
+
+**Over a full-screen window (audit of 2026-12-24, D6).** The plugin leaves a full-screen desktop to the thumbnails; the surface then
+draws the output's wallpaper, dimmed, under them and takes the menu bar's strip too: the real windows stood sharp behind the
+thumbnails before. The same backdrop serves a session without the plugin.
+
 **Components (UI audit of 2026-12-12, K2, K5).** A desktop's name is renamed in the shared `TextField` (one fill, `control.fieldHeight`, the focus ring outside). In the minimized strip the keyboard's thumbnail wears the selection ring and the neutral selection, the pointer's the hover ink alone (at once, a fade out in motion.fast).
 
 ## macOS reference behavior (described in words; history, not a reason)

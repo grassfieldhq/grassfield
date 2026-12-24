@@ -8,8 +8,9 @@ import "../lib/DesktopNames.js" as DesktopNames
 // Named desktops (cahier des charges § 6.4, R-4.2.5, R-4.8.5 « Bureaux nommés » / "Named desktops"; ADR-0070): what a desktop is
 // called on every surface (the Overview, the menu bar, the Window menu, the layout menu, the Dock's menu), its renaming, and its
 // name's life. A desktop is a Hyprland workspace of id > 0, given as {id, number, split, appIds} (Compositor.desktopsOn,
-// spacesOn). Its name lives in grassfield.json (`desktops.names`, Settings.desktopNames) and follows its id; it goes when
-// Hyprland removes the desktop or makes a new one of that id (the platform's desktopRemoved and desktopAdded).
+// spacesOn). Its name lives in grassfield.json (`desktops.names`, Settings.desktopNames) and follows its id; it stays until the person
+// takes it away (rename, remove), whether the desktop has windows or not: Hyprland keeps a named desktop while it is empty
+// (Compositor.keptDesktops), from one session to the next.
 Singleton {
     id: root
 
@@ -56,9 +57,17 @@ Singleton {
             Settings.setDesktopNames(next);
     }
 
-    // Drops the name of desktop `id` (it went, or a new desktop took its id).
-    function forget(id: int): void {
-        const next = DesktopNames.forgotten(root.names, id);
+    // Whether the Overview offers to remove a desktop: a named one with nothing on it, not the one in front (any other empty desktop goes
+    // by itself).
+    function removable(desktop: var): bool {
+        return root.named(desktop) && desktop.active !== true && (desktop.windows || []).length === 0;
+    }
+
+    // Removes an empty named desktop: without its name nothing keeps it.
+    function remove(desktop: var): void {
+        if (!root.removable(desktop))
+            return;
+        const next = DesktopNames.forgotten(root.names, desktop.id);
         if (next !== root.names)
             Settings.setDesktopNames(next);
     }
@@ -69,15 +78,9 @@ Singleton {
         return root.labelOf(Compositor.shownDesktopOn(screenName, revision));
     }
 
-    Connections {
+    Binding {
         target: Compositor
-
-        function onDesktopRemoved(id: int): void {
-            root.forget(id);
-        }
-
-        function onDesktopAdded(id: int): void {
-            root.forget(id);
-        }
+        property: "keptDesktops"
+        value: Object.keys(root.names).map(Number)
     }
 }

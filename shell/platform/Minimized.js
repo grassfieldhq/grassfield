@@ -312,6 +312,26 @@ function groundCall(hex) {
     return "function() hl.config({ misc = { background_color = \"rgba(" + hex.substring(1).toLowerCase() + "ff)\" } }) end";
 }
 
+// The workspace a hidden window comes back to, as text: the one it was hidden from (`from`, address -> id), else the one in front
+// (`focused`, an id); "" when there is neither (moveRequest refuses it).
+function homeWorkspace(from, address, focused) {
+    const id = from ? from.get(normalizeAddress(address)) : 0;
+    return id > 0 ? String(id) : focused > 0 ? String(focused) : "";
+}
+
+// The named desktops kept while empty (`ids`, workspace ids), as one Lua call for the request socket: one persistent workspace rule
+// each, held in a global of the config's Lua state so that a name that goes takes its rule with it. "" when an entry is not a
+// workspace id.
+function keptDesktopsCall(ids) {
+    if (!Array.isArray(ids) || !ids.every(id => Number.isInteger(id) && id > 0 && id <= 2147483647))
+        return "";
+    const wanted = ids.slice().sort((a, b) => a - b).map(id => "[" + id + "] = true").join(", ");
+    return "function() local kept = _G.grassfield_kept_desktops or {}; local want = { " + wanted + " }; "
+        + "for id, rule in pairs(kept) do if not want[id] then rule:set_enabled(false); kept[id] = nil end end; "
+        + "for id in pairs(want) do if not kept[id] then kept[id] = hl.workspace_rule({ workspace = tostring(id), persistent = true }) end end; "
+        + "_G.grassfield_kept_desktops = kept end";
+}
+
 // The window edge of an appearance (ADR-0039 step 6, C-4): Hyprland's border colours, the active and an inactive window's,
 // as one Lua call for the request socket. colour "#rrggbb", alphas from 0 to 1; "" when one is not.
 function edgeCall(colour, active, inactive) {

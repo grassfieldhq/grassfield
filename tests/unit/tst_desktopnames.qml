@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../shell/lib/DesktopNames.js" as DesktopNames
+import "../../shell/platform/Minimized.js" as Minimized
 
 // Named desktops (cahier des charges § 6.4, R-4.8.5; ADR-0070): shell/lib/DesktopNames.js, the rules every surface shares,
 // and the sources that must name a desktop through them.
@@ -133,23 +134,24 @@ TestCase {
         verify(!DesktopNames.renamable(null));
     }
 
-    // Hyprland's createworkspacev2 / destroyworkspacev2 data: "ID,NAME"; only a desktop's id counts.
-    function test_eventId() {
-        compare(DesktopNames.eventId("3,3"), 3);
-        compare(DesktopNames.eventId("12,Mail"), 12);
-        compare(DesktopNames.eventId("-98,special:minimized"), 0);
-        compare(DesktopNames.eventId("-1337,name:x"), 0);
-        compare(DesktopNames.eventId(""), 0);
-        compare(DesktopNames.eventId(undefined), 0);
-        compare(DesktopNames.eventId("x,1"), 0);
+    // Audit of 2026-12-24, U6: a named desktop stays with nothing on it. Hyprland keeps it (one persistent workspace rule a name, as one
+    // Lua call), and a name that goes takes its rule with it.
+    function test_namedDesktopsAreKept() {
+        const call = Minimized.keptDesktopsCall([5, 3]);
+        verify(call.indexOf("local want = { [3] = true, [5] = true }") > 0, call);
+        verify(call.indexOf("hl.workspace_rule({ workspace = tostring(id), persistent = true })") > 0 && call.indexOf("rule:set_enabled(false)") > 0);
+        verify(call.indexOf("\n") < 0, "one line");
+        verify(Minimized.keptDesktopsCall([]).indexOf("local want = {  }") > 0, "no name left: the rules go");
+        for (const odd of [["3"], [0], [-98], [1.5], [2147483648], ["1] = true }; os.execute('x') --"], null, "3"])
+            compare(Minimized.keptDesktopsCall(odd), "", String(odd));
     }
 
-    // Every surface names a desktop through the Desktops service, and its name goes with the desktop.
+    // Every surface names a desktop through the Desktops service, and its name stays with the desktop.
     function test_theSurfacesUseTheNames() {
         const desktops = source("../../shell/services/Desktops.qml");
-        verify(desktops.indexOf("function onDesktopRemoved") >= 0 && desktops.indexOf("function onDesktopAdded") >= 0, "the name goes with its desktop");
+        verify(desktops.indexOf('property: "keptDesktops"') >= 0 && desktops.indexOf("Object.keys(root.names).map(Number)") >= 0, "Hyprland keeps the named desktops");
         const compositor = source("../../shell/platform/Compositor.qml");
-        verify(compositor.indexOf("root.desktopAdded(desktop)") >= 0 && compositor.indexOf("root.desktopRemoved(desktop)") >= 0);
+        verify(compositor.indexOf("onKeptDesktopsCallChanged: pushKeptDesktops()") >= 0 && compositor.indexOf("            root.pushKeptDesktops();") >= 0, "pushed on a change and after a reload");
         verify(source("../../shell/overview/OverviewWindow.qml").indexOf("Desktops.labelOf(desk)") >= 0, "the Overview");
         verify(source("../../shell/menubar/MenuBar.qml").indexOf("Desktops.shownLabelOn(") >= 0, "the menu bar");
         verify(source("../../shell/menubar/AppMenus.qml").indexOf("label: Desktops.labelOf(s)") >= 0, "Move to Desktop");

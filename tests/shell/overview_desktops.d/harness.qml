@@ -195,13 +195,18 @@ ShellRoot {
                 root.check("empty: the default back (" + root.labelOf(3) + ")", root.labelOf(3) === "Desktop 2" && Settings.desktopNames["3"] === undefined);
                 root.win.startRenameId(3);
                 root.win.commitRename("Projets");
-                // The platform reports the desktop removed: its name goes.
-                Compositor.desktopRemoved(3);
-                root.check("a removed desktop's name goes", Settings.desktopNames["3"] === undefined && root.labelOf(3) === "Desktop 2");
+                // A named desktop is one Hyprland is asked to keep, empty or not (audit of 2026-12-24, U6).
+                root.check("Hyprland keeps the named desktop", Compositor.keptDesktops.indexOf(3) >= 0 && Compositor.nextSpaceId() > 3);
+                // Removed by the person, empty and not in front: its name goes. Not the one in front, nor one with windows.
+                const mail = root.win.desktopById(3);
+                Desktops.remove(Object.assign({}, mail, {active: true, windows: []}));
+                Desktops.remove(Object.assign({}, mail, {active: false, windows: [{}]}));
+                root.check("a desktop in use is not removed", Settings.desktopNames["3"] === "Projets");
+                Desktops.remove(Object.assign({}, mail, {active: false, windows: []}));
+                root.check("a removed desktop's name goes", Settings.desktopNames["3"] === undefined && root.labelOf(3) === "Desktop 2" && Compositor.keptDesktops.indexOf(3) < 0);
                 root.win.startRenameId(5);
                 root.win.commitRename("Notes");
-                Compositor.desktopAdded(5);
-                root.check("a new desktop of that id starts unnamed", Settings.desktopNames["5"] === undefined);
+                root.check("the name stays", Settings.desktopNames["5"] === "Notes");
                 // A Split View desktop is not renamable.
                 TestWins.spaces = TestWins.spaces.concat([root.desk(9, 0, false, true)]);
                 root.step = 4;

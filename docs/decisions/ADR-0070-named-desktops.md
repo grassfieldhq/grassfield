@@ -49,12 +49,20 @@ the Overview (rename in place), the menu bar (the current desktop's name), the m
    Overview, the menu bar, the Window menu, the layout menu and the Dock's menu. The light list of a display's desktops
    (`Compositor.desktopsOn`, no window records) serves the menu bar and the menus; the Overview keeps `Compositor.spacesOn`.
 
+**Amendment (2026-12-24, audit U6; replaces decision 3).** The cahier asks for persistent desktops (§ 6.4), and the name went with the
+last window. A name now lasts until the person takes it away: by renaming the desktop to nothing, or by removing it in the Overview
+(an empty named desktop has a round x and answers Delete). Meanwhile Hyprland keeps the desktop while it is empty and makes it again
+at the next login: the shell sends one `hl.workspace_rule({workspace, persistent = true})` per name as a single Lua call
+(`Minimized.keptDesktopsCall`, `Compositor.keptDesktops`), held in a global of the configuration's Lua state so that a name that goes
+takes its rule with it (`set_enabled(false)`), again after a reload. No monitor is given: a desktop stays on its display. "+" never
+takes the id of a named desktop. Where Hyprland refuses the call the names still last, and an empty named desktop comes back when its
+id does. The signals `desktopAdded` and `desktopRemoved` are gone.
+
 ## Consequences
 - `config/schema/grassfield.schema.json` gains the `desktops` section (`desktops.names`) and `dock.currentDesktopOnly` (R-4.2.5:
   the Dock's lines count the windows of the current desktop only); `SettingsStore` gains the `desktops` revision section.
 - The names are personal data in the user's own file, like the Dock's lists; nothing leaves the machine.
-- A desktop's name does not come back after the desktop went: a person who empties "Mail" and leaves it loses the name with the
-  desktop (Hyprland removes an empty desktop that is not shown). Keeping empty named desktops is the open question below.
+- (Until the amendment of 2026-12-24.) A desktop's name did not come back after the desktop went.
 - Tests: `tests/unit/tst_desktopnames.qml` (the rules), `tests/shell/overview_desktops.sh` (the real Overview offscreen: rename
   in place, default back, the name stop of the keyboard), the settings suites (`desktops.names`, `dock.currentDesktopOnly`).
 
@@ -68,6 +76,6 @@ the Overview (rename in place), the menu bar (the current desktop's name), the m
 ## Not verified, open questions
 - Everything that needs a compositor: the events' order on a real session (a workspace created by "+", by a key, by the plugin's
   Split View), the names after a shell restart in a nested session. Not run (no nested session in the integrator's container).
-- **Empty named desktops kept by Hyprland**: Hyprland 0.56.2 has persistent workspaces (`workspace_rule` with `persistent`,
+- (Answered by the amendment of 2026-12-24.) **Empty named desktops kept by Hyprland**: Hyprland 0.56.2 has persistent workspaces (`workspace_rule` with `persistent`,
   `CWorkspace::setPersistent`); a named desktop could be kept while empty and come back at each login with its name. It needs a
   way to remove a desktop in the Overview and runtime rules the shell can add and remove: a follow-up, not part of lot 5.

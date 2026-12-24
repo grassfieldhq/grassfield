@@ -655,6 +655,17 @@ TestCase {
     }
 
     // GF-064: Reduce Motion also stops the compositor's screen zoom from gliding.
+    // Audit of 2026-12-24, U7: a hidden window comes back to the desktop it was hidden from, not to the one in front.
+    function test_aHiddenWindowGoesHome() {
+        const from = new Map([[Minimized.normalizeAddress("0xabc123"), 4]]);
+        compare(Minimized.homeWorkspace(from, "0xABC123", 1), "4");
+        compare(Minimized.homeWorkspace(from, "abc123", 1), "4", "Quickshell gives the address without its 0x");
+        compare(Minimized.homeWorkspace(from, "0xdef456", 1), "1", "hidden before the shell started");
+        compare(Minimized.homeWorkspace(null, "0xdef456", 2), "2");
+        compare(Minimized.homeWorkspace(from, "0xdef456", 0), "");
+        compare(Minimized.moveRequest("0xdef456", ""), "", "no desktop: no request");
+    }
+
     function test_reduceMotionStopsTheZoomAnimation() {
         verify(Minimized.motionCall(true).indexOf("leaf = \"zoomFactor\", enabled = false") >= 0);
         verify(Minimized.motionCall(false).indexOf("leaf = \"zoomFactor\", enabled = true") >= 0);

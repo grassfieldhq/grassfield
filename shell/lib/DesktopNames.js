@@ -6,8 +6,7 @@
 // {id, name} in id order (fromStored, toStored; not an object keyed by the id, whose numeric keys would make the whole file one
 // the settings refuse to rewrite, JsonSafety.js). In memory they are a map from the id (decimal text) to the name. A desktop
 // without a name of its own reads "Desktop N" by its position on its display; a Split View desktop is named after its apps and is
-// not renamable. A name follows its desktop (its id), not a position, and goes with it (Desktops.qml drops it when Hyprland
-// removes the desktop or makes a new one of that id).
+// not renamable. A name follows its desktop (its id), not a position, and stays until the person takes it away (Desktops.qml).
 
 // The most names kept (the lowest ids): a bound on the file, far above the desktops a person keeps.
 const MAX_NAMES = 64;
@@ -102,7 +101,7 @@ function renamed(names, id, text, defaultLabel, max) {
     return sanitized(out, max);
 }
 
-// `names` without desktop `id`'s name (the desktop went, or a new one of that id was made). The same object when it had none,
+// `names` without desktop `id`'s name (the person removed the desktop). The same object when it had none,
 // so a caller writes only a real change.
 function forgotten(names, id) {
     const key = String(id);
@@ -127,11 +126,4 @@ function label(desktop, names, numbered, pairLabel) {
 // Whether a desktop can be renamed: a desktop of id > 0 that is not a Split View desktop (those are named after their apps).
 function renamable(desktop) {
     return !!desktop && desktop.split !== true && isDesktopKey(String(desktop.id));
-}
-
-// The id in a Hyprland workspace event's data ("ID,NAME" of createworkspacev2 and destroyworkspacev2), 0 for anything that is
-// not a desktop (a special workspace has a negative id, a named one an id below -1337).
-function eventId(data) {
-    const head = String(data === undefined || data === null ? "" : data).split(",")[0].trim();
-    return isDesktopKey(head) ? Number(head) : 0;
 }

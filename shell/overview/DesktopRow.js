@@ -17,6 +17,23 @@ function ringColor(line, tint, text, min) {
     return contrast(line, tint) >= min ? line : text;
 }
 
+// The ring of a window lies on the dimmed wallpaper, not on the Mist (audit of 2026-12-24: on the night hills the ring of a light
+// appearance was dark on dark). `span` is the wallpaper's luminance range there ({lumMin, lumMax}, null when unknown: any), `dim` the
+// opacity of the black over it. The horizon line's colour (`line`) where it holds `min` against both ends, else the better of the two
+// grounds the Dock's line takes (`light`, `deep`).
+function windowRing(line, span, dim, light, deep, min) {
+    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    const kept = Math.pow(1 - dim, 2.2);
+    const lo = (span ? span.lumMin : 0) * kept, hi = (span ? span.lumMax : 1) * kept;
+    const worst = c => {
+        const l = 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+        return l > hi ? (l + 0.05) / (hi + 0.05) : l < lo ? (lo + 0.05) / (l + 0.05) : 1;
+    };
+    if (worst(line) >= min)
+        return line;
+    return worst(light) >= worst(deep) ? light : deep;
+}
+
 // One arrow key in the row (R-8.3). The keyboard is on a desktop's miniature (`row` "thumb": Return goes to that desktop) or on its
 // name under it ("name": Return renames it). `canName` says whether the desktop under the keyboard has a name to edit (not "+" nor
 // a Split View desktop). Returns {row, leave}: Down goes from the miniature to its name, then out of the row to the windows
