@@ -12,7 +12,7 @@ TestCase {
     name: "SearchLexicon"
 
     readonly property var files: ["shell/search/Search.qml", "shell/search/SearchPanel.qml", "shell/search/BuiltinCommands.qml",
-        "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "shell/apps/AppsWindow.qml",
+        "shell/search/Scripts.qml", "shell/search/CommandStore.qml", "ui/Grassfield/Ui/SearchIndex.js", "shell/apps/AppsWindow.qml",
         "shell/apps/AppsController.qml", "shell/apps/AppsCell.qml", "shell/apps/AppsChip.qml"]
 
     // Apple's words the lexicon replaces in a title or a label (R-4.8.5; docs/design-system.md section 13), and Spotlight's own
@@ -63,7 +63,8 @@ TestCase {
     }
 
     function test_theLexiconsWords() {
-        const search = strings(source("shell/search/Search.qml"));
+        // Search's own words, and the pages' names and words, which Settings shares (Grassfield.Ui SearchIndex).
+        const search = strings(source("shell/search/Search.qml")).concat(strings(source("ui/Grassfield/Ui/SearchIndex.js")));
         for (const word of ["Best Result", "Recents", "Calm", "Updates"])
             verify(search.indexOf(word) >= 0, "Search says " + word);
         const builtin = strings(source("shell/search/BuiltinCommands.qml"));
@@ -71,7 +72,7 @@ TestCase {
             verify(builtin.indexOf(word) >= 0, "the toggles say " + word);
         // The former names stay keywords (lower case), so a habit still finds the rows.
         for (const word of ["focus", "software update", "do not disturb"])
-            verify(search.indexOf(word) >= 0, "Search still finds " + word);
+            verify(search.some(s => s.indexOf(word) >= 0), "Search still finds " + word);
         verify(builtin.indexOf("do not disturb") >= 0);
     }
 
@@ -119,7 +120,7 @@ TestCase {
     function test_noMacOSJustificationInTheComments() {
         // R-4.8.4: comments cite a rule or an ADR, never "as macOS does".
         const all = ["Search.qml", "SearchPanel.qml", "BuiltinCommands.qml", "BuiltinCommands.js", "KeyedRows.js", "Filters.js",
-            "ClipboardView.js", "Numbers.js", "Ranking.js", "SettingsPages.js", "Units.js", "Actions.js"];
+            "ClipboardView.js", "Numbers.js", "Ranking.js", "Units.js", "Actions.js"];
         for (const f of all)
             verify(!/macOS|Spotlight|Apple|Tahoe|Raycast's/.test(source("shell/search/" + f)), f);
     }

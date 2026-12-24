@@ -225,6 +225,19 @@ function rank(apps, query, usage, limit, now) {
     return limit > 0 ? out.slice(0, limit) : out;
 }
 
+// Apps whose name has a word typed with one slip ("fierfox"), [{app, score}] by name, under every real match: asked for only when
+// nothing answers as typed. `index` is Grassfield.Ui's SearchIndex, whose rule it is.
+function rankTypos(apps, query, index, limit) {
+    const out = [];
+    for (const app of apps) {
+        const s = index.score({title: app.name || "", keywords: []}, query, true);
+        if (s > 0)
+            out.push({app: app, score: s});
+    }
+    out.sort((a, b) => b.score - a.score || (a.app.name || "").localeCompare(b.app.name || ""));
+    return limit > 0 ? out.slice(0, limit) : out;
+}
+
 function newUsage() {
     return Object.create(null);
 }

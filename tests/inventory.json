@@ -261,6 +261,8 @@
  {"path": "tests/unit/tst_sectionheader.qml", "layer": "headless"},
  {"path": "tests/unit/tst_popover.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchbuiltin.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_searchindex.qml", "layer": "headless"},
+ {"path": "tests/shell/search_answers/shell.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchcommands.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchfilters.qml", "layer": "headless"},
  {"path": "tests/unit/tst_searchlocalmodel.qml", "layer": "headless"},

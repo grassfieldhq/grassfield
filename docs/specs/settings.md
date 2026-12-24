@@ -21,7 +21,7 @@ The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/des
   both at the rows' inset and wrapping; its first baseline 13 below the pane's content top (`settings.captionFirstBaseline`)
   or 43 below the previous group (`settings.captionGap`), the group at its foot (the header's own gap, `spacing.sm`).
   Wallpaper's sections take the same header.
-- Typing in the search field filters the sidebar. Up/Down in the sidebar switch the pane; typed letters select the first pane whose name begins with them (type to select, `TypeAhead.key`, `control.typeAheadResetMs`; the finish plan of 2026-12-12, J5), as do Login Items' and a privacy category's lists (Open at Login, the apps of a category).
+- Typing in the search field filters the sidebar, best match first, with the list, the words and the matcher the shell's Search uses (`SearchIndex.pages`, `matchPages`; `docs/specs/search.md`, "How a query is read"): accents, hyphens, word order and one slip do not count. When nothing answers, the sidebar says so (`StateMessage`: "No settings for “…”", "Try another word, or fewer letters."). The sidebar is as wide as its longest name asks, from `settings.sidebarWidth` to `sidebar.maxWidth` (`SidebarPanel.fittedWidth`; the window opens wider by the same amount), so the French names and Text Size 1.3 are not cut; its rows stand `control.focusOutline` inside the list, which clips, so the focus ring is whole. Up/Down in the sidebar switch the pane; typed letters select the first pane whose name begins with them (type to select, `TypeAhead.key`, `control.typeAheadResetMs`; the finish plan of 2026-12-12, J5), as do Login Items' and a privacy category's lists (Open at Login, the apps of a category).
 - Sidebar groups and hubs (PR #6, `docs/audits/settings-parity-2026-10-26.md`): the sections follow the macOS 27 order in
   groups with a 13-pt gap between them (Wi-Fi, Bluetooth | General, Accessibility, Appearance, Desktop & Dock, Windows, Displays, Menu
   Bar, Wallpaper | Notifications, Sound | Lock Screen | Keyboard, Mouse, Trackpad; Battery only on a laptop, Energy in its place on
@@ -615,6 +615,5 @@ fr « Apps par défaut », a sub-pane of General with the apps symbol): Default 
 then Open Documents With (Other… opens Main's application picker). Every setting and key is kept; Settings' search finds the new
 panes by their words (the tiling words now find Windows). Desktop & Dock's symbol is the desktop with its horizon line
 (`desktop`). Tests: `tst_settingsdesktop.qml` (`test_dockRows`, `test_windowRows`, `test_windowsRows`,
-`test_searchWordsFindTiling`, the default apps cases on `DefaultAppsPage`). The shell's Search follows (`shell/search/Search.qml`,
-`SettingsPages.js`): the tiling words find Windows (the Overview symbol), Desktop & Dock keeps the Dock's words with the desktop
-symbol, and Default Apps is a page of its own (the apps symbol).
+`test_searchWordsFindTiling`, the default apps cases on `DefaultAppsPage`). The shell's Search reads
+the same list (`ui/Grassfield/Ui/SearchIndex.js`).

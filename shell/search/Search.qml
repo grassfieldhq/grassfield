@@ -17,7 +17,6 @@ import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
 import "Ranking.js" as Ranking
 import "Scripts.js" as ScriptsJs
-import "SettingsPages.js" as SettingsPages
 import "Units.js" as Units
 import "../apps/Model.js" as Model // layering-exception: GF-087
 
@@ -124,38 +123,15 @@ Scope {
     // a failed lock stays locked.
     readonly property bool lockAvailable: true
 
-    // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1); ids are the Settings sections.
-    readonly property var settingsPageList: [
-        {id: "wifi", title: qsTr("Wi-Fi"), keywords: [qsTr("wireless"), qsTr("network"), qsTr("internet")]},
-        {id: "bluetooth", title: qsTr("Bluetooth"), keywords: [qsTr("devices"), qsTr("headphones"), qsTr("pair")]},
-        {id: "sound", title: qsTr("Sound"), keywords: [qsTr("volume"), qsTr("output"), qsTr("input"), qsTr("microphone"), qsTr("mute"), qsTr("alert sound"), qsTr("sound effects")]},
-        {id: "displays", title: qsTr("Displays"), keywords: [qsTr("monitor"), qsTr("screen"), qsTr("resolution"), qsTr("scale")]},
-        {id: "appearance", title: qsTr("Appearance"), keywords: [qsTr("dark"), qsTr("light"), qsTr("auto"), qsTr("theme"), qsTr("accent"), qsTr("transparency"), qsTr("icons")]},
-        {id: "wallpaper", title: qsTr("Wallpaper"), keywords: [qsTr("background"), qsTr("picture"), qsTr("shuffle")]},
-        {id: "accessibility", title: qsTr("Accessibility"), keywords: [qsTr("pointer"), qsTr("cursor"), qsTr("contrast"), qsTr("reduce motion"), qsTr("text size")]},
-        {id: "desktop", title: qsTr("Desktop & Dock"), keywords: [qsTr("dock"), qsTr("dock form"), qsTr("horizon line"), qsTr("mist shelf"), qsTr("screen corners")]},
-        // Split from Desktop & Dock (UI audit of 2026-12-09, 5.10): the windows' settings, tiling and Plateaus.
-        {id: "windows", title: qsTr("Windows"), keywords: [qsTr("tile"), qsTr("tiling"), qsTr("layouts"), qsTr("plateaus"), qsTr("window groups"), qsTr("window controls"), qsTr("minimize animation")]},
-        {id: "menubar", title: qsTr("Menu Bar"), keywords: [qsTr("clock"), qsTr("menu bar background"), qsTr("status items"), qsTr("hide menu bar"), qsTr("battery percentage")]},
-        {id: "search", title: qsTr("Search"), keywords: [qsTr("search results"), qsTr("search history")]},
-        {id: "notifications", title: qsTr("Notifications"), keywords: [qsTr("calm"), qsTr("do not disturb"), qsTr("previews"), qsTr("banners")]},
-        // The lexicon's name (R-4.8.5: Concentration -> Calme / Calm); the former names stay keywords, so a habit still finds it.
-        {id: "calm", title: qsTr("Calm"), keywords: [qsTr("focus"), qsTr("quiet"), qsTr("do not disturb"), qsTr("silence"), qsTr("schedule")]},
-        {id: "lock", title: qsTr("Lock Screen", "Settings page"), keywords: [qsTr("idle"), qsTr("password")]},
-        {id: "privacy", title: qsTr("Privacy & Security"), keywords: [qsTr("permissions"), qsTr("location"), qsTr("camera"), qsTr("screen sharing"), qsTr("disk encryption"), qsTr("disk password")]},
-        {id: "fingerprint", title: qsTr("Fingerprint & Key"), keywords: [qsTr("fingerprint"), qsTr("security key"), qsTr("unlock"), qsTr("sign in")]},
-        // Q-59, ADR-0077: the accounts of this computer.
-        {id: "users", title: qsTr("Users"), keywords: [qsTr("accounts"), qsTr("add account"), qsTr("administrator"), qsTr("change password"), qsTr("account picture")]},
-        {id: "sharing", title: qsTr("Sharing"), keywords: [qsTr("remote login"), qsTr("ssh")]},
-        {id: "default-apps", title: qsTr("Default Apps"), keywords: [qsTr("default apps"), qsTr("web browser"), qsTr("email"), qsTr("terminal"), qsTr("open with")]},
-        {id: "mouse", title: qsTr("Mouse"), keywords: [qsTr("pointer"), qsTr("tracking speed"), qsTr("scrolling")]},
-        {id: "trackpad", title: qsTr("Trackpad"), keywords: [qsTr("touchpad"), qsTr("tracking speed"), qsTr("tap to click"), qsTr("gestures")]},
-        {id: "printers", title: qsTr("Printers"), keywords: [qsTr("printer"), qsTr("paper size"), qsTr("print")]},
-        {id: "keyboard", title: qsTr("Keyboard"), keywords: [qsTr("shortcuts"), qsTr("keys"), qsTr("dictation")]},
-        {id: "about", title: qsTr("About"), keywords: [qsTr("version"), qsTr("system"), qsTr("hardware")]},
-        // The lexicon's name (R-4.8.5: Mises à jour / Updates); the former name stays a keyword.
-        {id: "software-update", title: qsTr("Updates"), keywords: [qsTr("software update"), qsTr("update"), qsTr("upgrade"), qsTr("new version"), qsTr("beta")]}
-    ].map(p => Object.assign({icon: SettingsPages.PAGES.find(d => d.id === p.id).icon}, p))
+    // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
+    // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
+    // devices are not known here: both pages are offered, and Settings opens the one it has.
+    readonly property var settingsPageList: SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true})
+
+    function settingsHub(page: var): string {
+        const hub = page.parent !== undefined ? settingsPageList.find(p => p.id === page.parent) : undefined;
+        return hub ? hub.title : "";
+    }
 
     // Latency log (P4): timestamps taken at the IPC call and at the keystroke.
     property real openStartMs: 0
@@ -329,9 +305,14 @@ Scope {
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
-        // X2: the user's script commands (nothing runs before the approval gate, X7).
+        // X2: the user's script commands, listed once they can run (scriptRunner).
         scripts.entries
     ])
+
+    // The approval gate and the runner of script commands (X7, X3; docs/specs/command-palette.md) are not connected yet. A row that
+    // can only answer "this can't run" is worse than none (usage audit of 2026-12-24): until they are, no script is listed and no
+    // folder is scanned.
+    property bool scriptRunner: false
 
     // The Start Screen Saver command: shell.qml connects it to the Saver (Search does not know it).
     signal startScreenSaver
@@ -344,25 +325,31 @@ Scope {
 
     Scripts {
         id: scripts
-        showScripts: Settings.searchShowScripts
+        showScripts: Settings.searchShowScripts && root.scriptRunner
         folderSettings: Settings.searchScriptFolders
         open: root.open
         screenName: root.screenName
-        // The approval gate and the runner (X7, X3) are not connected yet: the request is refused with a message, never silently.
+        // No gate took the request: it is refused with a message, never silently.
         onRunRequested: root.scriptFailed(-1)
     }
 
     function mkApp(r: var): var {
+        // An open app comes forward (activate); its second action opens another window (Ctrl+Return, or Tab and New Window).
+        const entry = r.app.entry;
+        const actions = Apps.windowsOf(entry).length > 0 ? [{id: "new-window", title: qsTr("New Window"), shortcut: actionWords.keyCtrlReturn, run: () => Apps.newWindow(entry)}] : [];
         return {kind: "app", key: "app:" + r.app.id, title: r.app.name, subtitle: r.app.genericName !== "" ? r.app.genericName : qsTr("Application"),
-            iconSource: "", appIcon: r.app.icon, entry: r.app.entry, appId: r.app.id};
+            iconSource: "", appIcon: r.app.icon, entry: entry, appId: r.app.id, actions: actions};
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, actions: c.actions, cuts: c.cuts === true};
     }
 
     function mkSetting(h: var): var {
-        return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: qsTr("Settings"), glyph: h.page.icon, page: h.page.id};
+        // A sub-pane names its hub (Keyboard is a page, and one of Accessibility's).
+        const hub = settingsHub(h.page);
+        return {kind: "setting", key: "setting:" + h.page.id, title: h.page.title, subtitle: hub !== "" ? qsTr("Settings › %1").arg(hub) : qsTr("Settings"),
+            glyph: h.page.icon, page: h.page.id};
     }
 
     function mkPath(kind: string, path: string): var {
@@ -383,7 +370,16 @@ Scope {
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
-        let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
+        let pages = showSettings && q !== "" ? SearchIndex.matchPages(settingsPageList, q) : [];
+        // A forgiven typo answers only when nothing answers as typed: never next to a real match of another kind.
+        const real = apps.length > 0 && apps[0].score >= Commands.MIN_SCORE || cmds.some(c => !c.typo) || pages.some(p => !p.typo);
+        if (real) {
+            cmds = cmds.filter(c => !c.typo);
+            pages = pages.filter(p => !p.typo);
+        } else if (showApps && q !== "") {
+            const seenApps = new Set(apps.map(a => a.app.id));
+            apps = apps.concat(Ranking.rankTypos(appRecords, q, SearchIndex, 8).filter(a => !seenApps.has(a.app.id)));
+        }
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
         const commandTitles = new Set(cmds.map(c => Ranking.norm(c.cmd.title)));
@@ -408,16 +404,22 @@ Scope {
         if (lq !== "")
             recents = recents.filter(r => docs.every(d => d.path !== r.path));
 
+        // "wifi" names a thing, "turn wifi off" asks for an action (SearchIndex.asksForAction). A command that cuts what is named
+        // (BuiltinCommands: `cuts`) is the best result only when it is asked for, and Return never runs it otherwise: the page
+        // of that thing comes first, the command stays in its group.
+        const asked = SearchIndex.asksForAction(q);
+        if (!asked)
+            cmds = cmds.filter(c => !c.cmd.cuts).concat(cmds.filter(c => c.cmd.cuts));
         // Best Result: best app or command, else a document. Never when an inline answer exists.
         let top = null;
         if (q !== "" && !calc && !unit) {
             const appScore = apps.length > 0 ? apps[0].score : 0;
-            const cmdScore = cmds.length > 0 ? cmds[0].score : 0;
+            const cmdScore = cmds.length > 0 && (asked || !cmds[0].cmd.cuts) ? cmds[0].score : 0;
             const pageScore = pages.length > 0 ? pages[0].score : 0;
             if (appScore > 0 && appScore >= cmdScore && appScore >= pageScore) {
                 top = mkApp(apps[0]);
                 apps = apps.slice(1);
-            } else if (cmdScore > 0 && cmdScore >= pageScore) {
+            } else if (cmdScore > 0 && (asked || cmdScore >= pageScore)) {
                 top = mkCommand(cmds[0].cmd);
                 cmds = cmds.slice(1);
             } else if (pageScore > 0) {
@@ -474,7 +476,8 @@ Scope {
         }
         groups = g;
         setResults(flat, rowList);
-        selected = flat.length === 0 ? -1 : (sel >= 0 ? sel : 0);
+        // The first row Return may run: none when all that is left would cut something nobody asked to cut.
+        selected = sel >= 0 ? sel : flat.findIndex(it => asked || it.cuts !== true);
         if (keyStartMs > 0)
             console.info("grassfield-shell: search keystroke->results", Date.now() - keyStartMs, "ms,", flat.length, "results");
     }
@@ -563,8 +566,16 @@ Scope {
         switch (item.kind) {
         case "app":
             bumpUsage(item.appId);
+            if (reveal) {
+                // Ctrl+Return: another window of an open app (its first one when it is not open).
+                hide();
+                Apps.newWindow(item.entry);
+                return;
+            }
+            // An open app comes forward on its own Desktop, any other starts (Apps.open; before hide(), whose close gives the keyboard
+            // back to the window behind unless another one was chosen).
+            Apps.open(item.entry, "grassfield-search");
             hide();
-            Apps.launch(item.entry);
             return;
         case "calc":
             hide();
@@ -583,7 +594,7 @@ Scope {
             return;
         case "setting":
             hide();
-            if (SettingsPages.known(item.page))
+            if (SearchIndex.known(item.page))
                 SettingsApp.openSection(item.page);
             return;
         case "file":
@@ -671,7 +682,8 @@ Scope {
     function move(delta: int): void {
         if (items.length === 0)
             return;
-        selected = (selected + delta + items.length) % items.length;
+        // Nothing selected yet: Down takes the first row, Up the last one.
+        selected = selected < 0 ? (delta > 0 ? 0 : items.length - 1) : (selected + delta + items.length) % items.length;
     }
 
     // Page Down / Page Up, Ctrl+Down / Ctrl+Up: first item of the next / previous group (wrapping).
@@ -741,7 +753,11 @@ Scope {
         closeActions();
         if (!a || a.enabled === false || !item)
             return;
-        if (id.startsWith("x:")) {
+        if (id.startsWith("x:") && item.kind === "app") {
+            bumpUsage(item.appId);
+            hide();
+            a.run();
+        } else if (id.startsWith("x:")) {
             // An entry's own action goes through the registry's gate (availability), like Run.
             hide();
             Commands.runAction(commandRegistry, item.command, id.slice(2), "row");

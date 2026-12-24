@@ -109,3 +109,4 @@ Swatch 1.0 Swatch.qml
 IconDecodePrewarm 1.0 IconDecodePrewarm.qml
 TypeAhead 1.0 TypeAhead.js
 MistPhase 1.0 MistPhase.js
+SearchIndex 1.0 SearchIndex.js

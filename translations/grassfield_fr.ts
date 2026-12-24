@@ -10560,6 +10560,10 @@
         <translation>Barre des menus</translation>
     </message>
     <message>
+        <source>menu bar clock date time seconds 24-hour hide status items battery percentage sound calm focus now playing background transparent</source>
+        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage son calme concentration en cours de lecture arrière-plan transparent</translation>
+    </message>
+    <message>
         <source>search results history calculator conversions documents commands clipboard copy paste</source>
         <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller</translation>
     </message>
@@ -10622,10 +10626,6 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
-    </message>
-    <message>
-        <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
-        <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
     </message>
     <message>
         <source>the feed calm do not disturb previews banners</source>
@@ -10826,6 +10826,14 @@
     <message>
         <source>%1, in %2</source>
         <translation>%1, dans %2</translation>
+    </message>
+    <message>
+        <source>No settings for “%1”</source>
+        <translation>Aucun réglage pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Try another word, or fewer letters.</source>
+        <translation>Essayez un autre mot, ou moins de lettres.</translation>
     </message>
     <message>
         <source>Delete the fingerprint “%1”?</source>
@@ -14465,30 +14473,6 @@
         <translation>Verrouiller l’écran</translation>
     </message>
     <message>
-        <source>Mouse</source>
-        <translation>Souris</translation>
-    </message>
-    <message>
-        <source>quiet</source>
-        <translation>silence</translation>
-    </message>
-    <message>
-        <source>Trackpad</source>
-        <translation>Trackpad</translation>
-    </message>
-    <message>
-        <source>gestures</source>
-        <translation>gestes</translation>
-    </message>
-    <message>
-        <source>Updates</source>
-        <translation>Mises à jour</translation>
-    </message>
-    <message>
-        <source>software update</source>
-        <translation>mise à jour de logiciels</translation>
-    </message>
-    <message>
         <source>lock</source>
         <translation>verrouiller</translation>
     </message>
@@ -14565,491 +14549,6 @@
         <translation>Documents</translation>
     </message>
     <message>
-        <source>Wi-Fi</source>
-        <translation>Wi-Fi</translation>
-    </message>
-    <message>
-        <source>wireless</source>
-        <translation>sans fil</translation>
-    </message>
-    <message>
-        <source>network</source>
-        <translation>réseau</translation>
-    </message>
-    <message>
-        <source>internet</source>
-        <translation>internet</translation>
-    </message>
-    <message>
-        <source>Bluetooth</source>
-        <translation>Bluetooth</translation>
-    </message>
-    <message>
-        <source>devices</source>
-        <translation>appareils</translation>
-    </message>
-    <message>
-        <source>headphones</source>
-        <translation>casque</translation>
-    </message>
-    <message>
-        <source>pair</source>
-        <translation>associer</translation>
-    </message>
-    <message>
-        <source>Sound</source>
-        <translation>Son</translation>
-    </message>
-    <message>
-        <source>volume</source>
-        <translation>volume</translation>
-    </message>
-    <message>
-        <source>output</source>
-        <translation>sortie</translation>
-    </message>
-    <message>
-        <source>input</source>
-        <translation>entrée</translation>
-    </message>
-    <message>
-        <source>microphone</source>
-        <translation>microphone</translation>
-    </message>
-    <message>
-        <source>mute</source>
-        <translation>muet</translation>
-    </message>
-    <message>
-        <source>alert sound</source>
-        <translation>son d’alerte</translation>
-    </message>
-    <message>
-        <source>sound effects</source>
-        <translation>effets sonores</translation>
-    </message>
-    <message>
-        <source>Displays</source>
-        <translation>Moniteurs</translation>
-    </message>
-    <message>
-        <source>monitor</source>
-        <translation>moniteur</translation>
-    </message>
-    <message>
-        <source>screen</source>
-        <translation>écran</translation>
-    </message>
-    <message>
-        <source>resolution</source>
-        <translation>résolution</translation>
-    </message>
-    <message>
-        <source>scale</source>
-        <translation>échelle</translation>
-    </message>
-    <message>
-        <source>Appearance</source>
-        <translation>Apparence</translation>
-    </message>
-    <message>
-        <source>dark</source>
-        <translation>sombre</translation>
-    </message>
-    <message>
-        <source>light</source>
-        <translation>clair</translation>
-    </message>
-    <message>
-        <source>auto</source>
-        <translation>automatique</translation>
-    </message>
-    <message>
-        <source>theme</source>
-        <translation>thème</translation>
-    </message>
-    <message>
-        <source>accent</source>
-        <translation>accent</translation>
-    </message>
-    <message>
-        <source>transparency</source>
-        <translation>transparence</translation>
-    </message>
-    <message>
-        <source>icons</source>
-        <translation>icônes</translation>
-    </message>
-    <message>
-        <source>Wallpaper</source>
-        <translation>Fond d’écran</translation>
-    </message>
-    <message>
-        <source>background</source>
-        <translation>arrière-plan</translation>
-    </message>
-    <message>
-        <source>picture</source>
-        <translation>image</translation>
-    </message>
-    <message>
-        <source>shuffle</source>
-        <translation>aléatoire</translation>
-    </message>
-    <message>
-        <source>Accessibility</source>
-        <translation>Accessibilité</translation>
-    </message>
-    <message>
-        <source>pointer</source>
-        <translation>pointeur</translation>
-    </message>
-    <message>
-        <source>cursor</source>
-        <translation>curseur</translation>
-    </message>
-    <message>
-        <source>contrast</source>
-        <translation>contraste</translation>
-    </message>
-    <message>
-        <source>reduce motion</source>
-        <translation>réduire les animations</translation>
-    </message>
-    <message>
-        <source>text size</source>
-        <translation>taille du texte</translation>
-    </message>
-    <message>
-        <source>Desktop &amp; Dock</source>
-        <translation>Bureau et Dock</translation>
-    </message>
-    <message>
-        <source>dock</source>
-        <translation>dock</translation>
-    </message>
-    <message>
-        <source>screen corners</source>
-        <translation>coins de l’écran</translation>
-    </message>
-    <message>
-        <source>tile</source>
-        <translation>mosaïque</translation>
-    </message>
-    <message>
-        <source>tiling</source>
-        <translation>disposer</translation>
-    </message>
-    <message>
-        <source>layouts</source>
-        <translation>dispositions</translation>
-    </message>
-    <message>
-        <source>dock form</source>
-        <translation>forme du dock</translation>
-    </message>
-    <message>
-        <source>horizon line</source>
-        <translation>ligne d’horizon</translation>
-    </message>
-    <message>
-        <source>mist shelf</source>
-        <translation>étagère en brume</translation>
-    </message>
-    <message>
-        <source>plateaus</source>
-        <translation>plateaux</translation>
-    </message>
-    <message>
-        <source>window groups</source>
-        <translation>groupes de fenêtres</translation>
-    </message>
-    <message>
-        <source>Windows</source>
-        <translation>Fenêtres</translation>
-    </message>
-    <message>
-        <source>window controls</source>
-        <translation>commandes des fenêtres</translation>
-    </message>
-    <message>
-        <source>minimize animation</source>
-        <translation>animation de réduction</translation>
-    </message>
-    <message>
-        <source>Menu Bar</source>
-        <translation>Barre des menus</translation>
-    </message>
-    <message>
-        <source>clock</source>
-        <translation>horloge</translation>
-    </message>
-    <message>
-        <source>menu bar background</source>
-        <translation>arrière-plan de la barre des menus</translation>
-    </message>
-    <message>
-        <source>status items</source>
-        <translation>éléments d’état</translation>
-    </message>
-    <message>
-        <source>hide menu bar</source>
-        <translation>masquer la barre des menus</translation>
-    </message>
-    <message>
-        <source>battery percentage</source>
-        <translation>pourcentage de la batterie</translation>
-    </message>
-    <message>
-        <source>Search</source>
-        <translation>Recherche</translation>
-    </message>
-    <message>
-        <source>search results</source>
-        <translation>résultats de recherche</translation>
-    </message>
-    <message>
-        <source>search history</source>
-        <translation>historique de recherche</translation>
-    </message>
-    <message>
-        <source>Notifications</source>
-        <translation>Notifications</translation>
-    </message>
-    <message>
-        <source>do not disturb</source>
-        <translation>ne pas déranger</translation>
-    </message>
-    <message>
-        <source>previews</source>
-        <translation>aperçus</translation>
-    </message>
-    <message>
-        <source>banners</source>
-        <translation>bannières</translation>
-    </message>
-    <message>
-        <source>calm</source>
-        <translation>calme</translation>
-    </message>
-    <message>
-        <source>silence</source>
-        <translation>silence</translation>
-    </message>
-    <message>
-        <source>Calm</source>
-        <translation>Calme</translation>
-    </message>
-    <message>
-        <source>focus</source>
-        <translation>concentration</translation>
-    </message>
-    <message>
-        <source>schedule</source>
-        <translation>horaire</translation>
-    </message>
-    <message>
-        <source>idle</source>
-        <translation>inactivité</translation>
-    </message>
-    <message>
-        <source>password</source>
-        <translation>mot de passe</translation>
-    </message>
-    <message>
-        <source>Lock Screen</source>
-        <comment>Settings page</comment>
-        <translation>Écran verrouillé</translation>
-    </message>
-    <message>
-        <source>Privacy &amp; Security</source>
-        <translation>Confidentialité et sécurité</translation>
-    </message>
-    <message>
-        <source>permissions</source>
-        <translation>autorisations</translation>
-    </message>
-    <message>
-        <source>location</source>
-        <translation>localisation</translation>
-    </message>
-    <message>
-        <source>camera</source>
-        <translation>appareil photo</translation>
-    </message>
-    <message>
-        <source>screen sharing</source>
-        <translation>partage d’écran</translation>
-    </message>
-    <message>
-        <source>disk encryption</source>
-        <translation>chiffrement du disque</translation>
-    </message>
-    <message>
-        <source>disk password</source>
-        <translation>mot de passe du disque</translation>
-    </message>
-    <message>
-        <source>Fingerprint &amp; Key</source>
-        <translation>Empreinte et clé</translation>
-    </message>
-    <message>
-        <source>fingerprint</source>
-        <translation>empreinte digitale</translation>
-    </message>
-    <message>
-        <source>security key</source>
-        <translation>clé de sécurité</translation>
-    </message>
-    <message>
-        <source>unlock</source>
-        <translation>déverrouiller</translation>
-    </message>
-    <message>
-        <source>sign in</source>
-        <translation>connexion</translation>
-    </message>
-    <message>
-        <source>Users</source>
-        <translation>Utilisateurs</translation>
-    </message>
-    <message>
-        <source>accounts</source>
-        <translation>comptes</translation>
-    </message>
-    <message>
-        <source>add account</source>
-        <translation>ajouter un compte</translation>
-    </message>
-    <message>
-        <source>administrator</source>
-        <translation>administrateur</translation>
-    </message>
-    <message>
-        <source>change password</source>
-        <translation>modifier le mot de passe</translation>
-    </message>
-    <message>
-        <source>account picture</source>
-        <translation>photo du compte</translation>
-    </message>
-    <message>
-        <source>Sharing</source>
-        <translation>Partage</translation>
-    </message>
-    <message>
-        <source>remote login</source>
-        <translation>connexion à distance</translation>
-    </message>
-    <message>
-        <source>ssh</source>
-        <translation>ssh</translation>
-    </message>
-    <message>
-        <source>Default Apps</source>
-        <translation>Apps par défaut</translation>
-    </message>
-    <message>
-        <source>default apps</source>
-        <translation>apps par défaut</translation>
-    </message>
-    <message>
-        <source>web browser</source>
-        <translation>navigateur web</translation>
-    </message>
-    <message>
-        <source>email</source>
-        <translation>e-mail</translation>
-    </message>
-    <message>
-        <source>terminal</source>
-        <translation>terminal</translation>
-    </message>
-    <message>
-        <source>open with</source>
-        <translation>ouvrir avec</translation>
-    </message>
-    <message>
-        <source>tracking speed</source>
-        <translation>vitesse de déplacement</translation>
-    </message>
-    <message>
-        <source>scrolling</source>
-        <translation>défilement</translation>
-    </message>
-    <message>
-        <source>tap to click</source>
-        <translation>toucher pour cliquer</translation>
-    </message>
-    <message>
-        <source>touchpad</source>
-        <translation>pavé tactile</translation>
-    </message>
-    <message>
-        <source>Printers</source>
-        <translation>Imprimantes</translation>
-    </message>
-    <message>
-        <source>printer</source>
-        <translation>imprimante</translation>
-    </message>
-    <message>
-        <source>paper size</source>
-        <translation>format de papier</translation>
-    </message>
-    <message>
-        <source>print</source>
-        <translation>imprimer</translation>
-    </message>
-    <message>
-        <source>Keyboard</source>
-        <translation>Clavier</translation>
-    </message>
-    <message>
-        <source>shortcuts</source>
-        <translation>raccourcis</translation>
-    </message>
-    <message>
-        <source>keys</source>
-        <translation>touches</translation>
-    </message>
-    <message>
-        <source>dictation</source>
-        <translation>dictée</translation>
-    </message>
-    <message>
-        <source>About</source>
-        <translation>À propos</translation>
-    </message>
-    <message>
-        <source>version</source>
-        <translation>version</translation>
-    </message>
-    <message>
-        <source>system</source>
-        <translation>système</translation>
-    </message>
-    <message>
-        <source>hardware</source>
-        <translation>matériel</translation>
-    </message>
-    <message>
-        <source>update</source>
-        <translation>mise à jour</translation>
-    </message>
-    <message>
-        <source>upgrade</source>
-        <translation>mettre à niveau</translation>
-    </message>
-    <message>
-        <source>new version</source>
-        <translation>nouvelle version</translation>
-    </message>
-    <message>
-        <source>beta</source>
-        <translation>bêta</translation>
-    </message>
-    <message>
         <source>Are you sure you want to restart your computer now?</source>
         <translation>Voulez-vous vraiment redémarrer votre ordinateur maintenant&#xa0;?</translation>
     </message>
@@ -15060,6 +14559,14 @@
     <message>
         <source>Are you sure you want to quit all applications and log out %1?</source>
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
+    </message>
+    <message>
+        <source>New Window</source>
+        <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Settings › %1</source>
+        <translation>Réglages › %1</translation>
     </message>
     <message>
         <source>%1 (Return copies the result)</source>

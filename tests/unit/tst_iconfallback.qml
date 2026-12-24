@@ -101,6 +101,6 @@ TestCase {
         const qs = read("../../shell/overlay/QuickSettings.qml");
         verify(/iconName: "appearance"/.test(qs), "Quick Settings' Appearance tile");
         verify(!/Appearance\.dark \? "moon"/.test(qs), "not the moon of Quiet");
-        verify(/icon: "appearance"/.test(read("../../apps/settings/qml/Main.qml")), "Settings' Appearance row");
+        verify(/icon: "appearance"/.test(read("../../ui/Grassfield/Ui/SearchIndex.js")), "Settings' Appearance row");
     }
 }

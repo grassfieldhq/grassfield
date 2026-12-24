@@ -15,7 +15,14 @@ Singleton {
     // Emitted when grassfield-settings cannot be found (the caller shows a notice).
     signal missing
 
-    function open(): void {
+    // Settings…: its window comes forward as it is when it is open (on its Desktop, minimized or not: Apps.showWindow, once
+    // `surface`, the menu's layer, has gone), else it starts.
+    function open(surface: string): void {
+        const shown = Compositor.taggedToplevel("org.grassfield.Settings", "settings");
+        if (shown) {
+            Apps.showWindow(shown, surface);
+            return;
+        }
         Apps.whenScopeKnown(() => root.openNow([]));
     }
 

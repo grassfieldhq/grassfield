@@ -30,6 +30,7 @@ function _entry(spec, refuses) {
         kind: spec.kind,
         provider: "builtin",
         available: spec.available !== false,
+        cuts: spec.cuts === true,
         run: guarded(refuses, spec.run)
     };
 }
@@ -43,7 +44,7 @@ function _entry(spec, refuses) {
 function systemCommands(t, st, act, refuses) {
     const sys = (id, title, words, wordsEn, glyph, run, available, subtitle) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
-            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available}, refuses);
+            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, cuts: id === "sys.volume.mute" && !st.muted}, refuses);
     return [
         sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "dark mode", "light mode", "theme"], "paintbrush",
             () => act.appearance(!st.dark), true, st.dark ? t.appearanceDark : t.appearanceLight),
@@ -107,17 +108,23 @@ function windowCommands(t, ctx, act, refuses) {
     return out;
 }
 
+// The verbs a toggle answers to besides its title's ("couper le wifi", "disable bluetooth"), in both languages: the ones of what it
+// would do now.
+const OFF_VERBS = ["turn off", "switch off", "disable", "stop", "cut", "disconnect", "couper", "coupe", "désactiver", "désactive", "éteindre", "éteins", "arrêter", "arrête", "déconnecter"];
+const ON_VERBS = ["turn on", "switch on", "enable", "activer", "active", "allumer", "allume", "rallumer", "remettre", "rétablir"];
+
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
 // Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
 // {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
 // calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
-// (no Bluetooth toggle without an adapter).
+// (no Bluetooth toggle without an adapter). A toggle that is on `cuts` (its run turns the thing off), as Airplane Mode does when it
+// is off.
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle) =>
         _entry({id: id, title: on ? titleOn : titleOff, subtitle: subtitle !== undefined ? subtitle : (on ? t.stateOn : t.stateOff), words: words,
-            wordsEn: wordsEn, glyph: glyph, kind: KIND_SETTING, run: run, available: available}, refuses);
+            wordsEn: wordsEn.concat(on ? OFF_VERBS : ON_VERBS), glyph: glyph, kind: KIND_SETTING, run: run, available: available, cuts: id === "set.airplane" ? !on : on}, refuses);
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.
     const calmWords = (t.calmName ? [t.calmName] : []).concat(t.calmWords || []);

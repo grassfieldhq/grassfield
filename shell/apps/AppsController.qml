@@ -256,8 +256,10 @@ Scope {
     function launch(rec: var): void {
         if (!rec)
             return;
+        // An app that is open comes forward instead of starting again (Apps.open). Asked before the panel goes: its closing gives
+        // the keyboard back to the window behind it unless another one was chosen.
+        Apps.open(rec.entry, "grassfield-apps");
         hide();
-        Apps.launch(rec.entry);
     }
 
     // ---- deleting apps (ADR-0046: the delete mode, its Remove buttons and the Store's alert) ---------

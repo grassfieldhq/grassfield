@@ -223,4 +223,22 @@ TestCase {
         compare(AppLaunch.autostartFile("/d/autostart", "x".repeat(300)), "");
         compare(AppLaunch.autostartFile("", "x"), "");
     }
+
+    // An app that is open: the most recent shown window, else the most recent minimized one, none to start it (usage audit of
+    // 2026-12-24, T7; Apps.open).
+    function test_windowToShow() {
+        compare(AppLaunch.windowToShow([]), -1);
+        compare(AppLaunch.windowToShow(undefined), -1);
+        compare(AppLaunch.windowToShow([{minimized: false, stamp: 1}, {minimized: false, stamp: 5}, {minimized: false, stamp: 3}]), 1);
+        compare(AppLaunch.windowToShow([{minimized: true, stamp: 9}, {minimized: false, stamp: 2}]), 1, "a shown window before a minimized one");
+        compare(AppLaunch.windowToShow([{minimized: true, stamp: 2}, {minimized: true, stamp: 7}]), 1);
+    }
+
+    function test_newWindowAction() {
+        compare(AppLaunch.newWindowAction([{id: "private"}, {id: "new-window"}]).id, "new-window");
+        compare(AppLaunch.newWindowAction([{id: "NewWindow"}]).id, "NewWindow");
+        compare(AppLaunch.newWindowAction([{id: "new-private-window"}]), null);
+        compare(AppLaunch.newWindowAction([]), null);
+        compare(AppLaunch.newWindowAction(undefined), null);
+    }
 }

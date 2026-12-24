@@ -36,7 +36,7 @@ PopupMenu {
     onActivated: (item, byPointer) => {
         switch (item.id) {
         case "recentApp":
-            Apps.launch(Apps.lookup(item.appId));
+            Apps.open(Apps.lookup(item.appId), "grassfield-overlay");
             Popups.close();
             break;
         case "recentDocument":
@@ -53,7 +53,7 @@ PopupMenu {
             Popups.close();
             break;
         case "settings":
-            SettingsApp.open();
+            SettingsApp.open("grassfield-overlay");
             Popups.close();
             break;
         case "forcequit":
