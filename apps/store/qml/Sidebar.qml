@@ -23,7 +23,8 @@ FocusScope {
     signal queryEdited(string text)
     signal queryAccepted
 
-    width: Tokens.storeSidebarWidth
+    // As wide as its longest name asks (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut.
+    width: panel.fittedWidth
 
     function step(direction: int): void {
         let index = root.items.findIndex(i => i.key === root.selectedKey);
@@ -34,7 +35,11 @@ FocusScope {
 
     // Edge to edge in Mist, a step under the page (cahier des charges § 6.3, docs/design-system.md section 12.9: SidebarPanel).
     SidebarPanel {
+        id: panel
         anchors.fill: parent
+        baseWidth: Tokens.storeSidebarWidth
+        labels: root.items.map(i => i.title)
+        labelRoom: Tokens.storeSidebarLabelX + Tokens.spacingSm + Tokens.storeSidebarInset
     }
 
     UnifiedToolbar {
@@ -88,14 +93,19 @@ FocusScope {
 
     ListView {
         id: list
-        x: Tokens.storeSidebarInset
-        y: Tokens.storeSidebarListTop
-        width: parent.width - 2 * Tokens.storeSidebarInset
+        // Room for the focus ring outside the rows, on every side (the list clips).
+        x: Tokens.storeSidebarInset - Tokens.controlFocusOutline
+        y: Tokens.storeSidebarListTop - Tokens.controlFocusOutline
+        width: parent.width - 2 * list.x
         height: parent.height - y - Tokens.spacingSm
+        topMargin: Tokens.controlFocusOutline
+        bottomMargin: Tokens.controlFocusOutline
+        leftMargin: Tokens.controlFocusOutline
+        rightMargin: Tokens.controlFocusOutline
         model: root.items
         spacing: 0
         clip: true
-        interactive: contentHeight > height
+        interactive: contentHeight + topMargin + bottomMargin > height
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
         activeFocusOnTab: true
@@ -133,7 +143,7 @@ FocusScope {
             // The number of apps with an update, on the Updates row (SR25: the Store's only count; no Dock badge, ST8).
             readonly property int count: row.modelData.count || 0
 
-            width: ListView.view.width
+            width: ListView.view.width - 2 * Tokens.controlFocusOutline
             height: Tokens.storeSidebarRowHeight
             Accessible.role: Accessible.ListItem
             Accessible.name: row.count > 0 ? qsTr("%1, %2").arg(row.modelData.title).arg(row.count) : row.modelData.title

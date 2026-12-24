@@ -245,8 +245,11 @@ TestCase {
         compare(panel.height, sidebar.height);
         compare(panel.width, sidebar.width);
         compare(panel.radius, 0, "the window's corners clip it");
-        verify(list.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
-        verify(list.x >= inset, "the window's inset from the left edge");
+        // The list keeps the focus ring's room in its own margins (it clips): the rows, not the list, stand on the inset.
+        verify(list.y + list.topMargin >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
+        verify(list.x + list.leftMargin >= inset + Tokens.filesSidebarInset, "the window's inset from the left edge");
+        compare(list.leftMargin, Tokens.controlFocusOutline);
+        compare(list.rightMargin, Tokens.controlFocusOutline);
         verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
     }
 

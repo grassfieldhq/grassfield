@@ -243,15 +243,51 @@ FocusScope {
     SidebarPanel {
         id: panel
         anchors.fill: parent
+        baseWidth: Tokens.filesSidebarWidth
+        labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.filesSidebarInset + Tokens.filesSidebarIconSize + 2 * Tokens.spacingSm + Tokens.spacingXs
+    }
+
+    // The width the places' own names ask for (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut. The
+    // names the person gave (their folders, tags, searches) and those of disks do not move the window's layout: they are elided.
+    readonly property real fittedWidth: panel.fittedWidth
+
+    component PlaceName: QtObject {
+        required property string name
+        required property string kind
+        required property bool ejectable
+        readonly property bool own: kind !== "pinned" && kind !== "tag" && kind !== "savedSearch" && !ejectable
+    }
+
+    Instantiator {
+        id: placeNames
+        model: root.places
+        delegate: PlaceName {}
+        onObjectAdded: Qt.callLater(placeNames.collect)
+        onObjectRemoved: Qt.callLater(placeNames.collect)
+
+        function collect(): void {
+            const names = [];
+            for (let i = 0; i < placeNames.count; i++) {
+                const place = placeNames.objectAt(i) as PlaceName;
+                if (place && place.own)
+                    names.push(DisplayName.text(place.name));
+            }
+            panel.labels = names;
+        }
     }
 
     ListView {
         id: list
         anchors.fill: parent
-        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset
-        anchors.rightMargin: Tokens.filesSidebarInset
+        anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - Tokens.controlFocusOutline
+        // Room for the focus ring outside the rows, on every side (the list clips): the rows stand where they did.
+        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - Tokens.controlFocusOutline
+        anchors.rightMargin: Tokens.filesSidebarInset - Tokens.controlFocusOutline
         anchors.bottomMargin: Tokens.windowSidebarPanelInset
+        topMargin: Tokens.controlFocusOutline
+        bottomMargin: Tokens.controlFocusOutline
+        leftMargin: Tokens.controlFocusOutline
+        rightMargin: Tokens.controlFocusOutline
         model: root.places
         clip: true
         focus: true
@@ -297,7 +333,7 @@ FocusScope {
         section.delegate: Item {
             id: header
             required property string section
-            width: ListView.view.width
+            width: ListView.view.width - 2 * Tokens.controlFocusOutline
             // Recents has no heading.
             height: header.section === "recents" ? 0 : Tokens.filesSidebarHeaderHeight
             visible: header.section !== "recents"
@@ -347,7 +383,7 @@ FocusScope {
             readonly property real lineY: root.insertGap >= 0 ? root.gapY(root.insertGap) : -1
             visible: lineY >= 0
             x: Tokens.spacingXs
-            width: list.width - 2 * Tokens.spacingXs
+            width: list.width - 2 * Tokens.controlFocusOutline - 2 * Tokens.spacingXs
             height: Tokens.filesDropBorder
             radius: height / 2
             y: lineY - height / 2
@@ -410,7 +446,7 @@ FocusScope {
             }
         }
 
-        width: ListView.view.width
+        width: ListView.view.width - 2 * Tokens.controlFocusOutline
         height: Tokens.filesSidebarItemHeight
         opacity: entry.unavailable ? Tokens.materialDisabledOpacity : 1
         Accessible.role: Accessible.ListItem

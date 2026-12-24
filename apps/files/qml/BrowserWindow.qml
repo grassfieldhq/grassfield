@@ -784,7 +784,7 @@ Window {
         visible: browserWin.app.sidebarShown
         // Above the content (the capsule's toolbar below is above both).
         z: 1
-        width: visible ? Tokens.filesSidebarWidth : 0
+        width: visible ? sidebar.fittedWidth : 0
         height: parent.height
         app: browserWin.app
         tab: browserWin.tab
