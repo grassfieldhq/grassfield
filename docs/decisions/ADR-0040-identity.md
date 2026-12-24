@@ -480,6 +480,14 @@ and IQ-B3 here changes the palette only, not which controls read it.
   `grassfield-icons`, which would make every desktop update download the 60 MiB pack for a cosmetic case). NOT VERIFIED:
   the icons in the Dock, the Apps panel and the Store in a session, in the Dark, Clear and Tinted modes (nested);
   `makepkg`.
+- **Amendment 2026-12-24 (audit of that date, the Dock's icons): one optical size.** The own tile was 104 of 128 beside the
+  pack's 112 (the terminal, Settings, the folders), so the Dock's Apps tile, the Store, Activity Monitor, Memos and Screenshot
+  looked smaller than their neighbours, and Sanaga (120) larger. The eight drawings of `branding/icons/apps/` keep their
+  coordinates and their 104 tile; their `viewBox` is cropped to `4.571 4.571 118.857 118.857`, which draws that tile at 112 (radius
+  25.2, the same 0.225). A new own icon uses that `viewBox`. Sanaga and Notes follow the grammar at the same size in their
+  own repositories, each with a ground of its own (the blue of a lake and a white river; red earth and a notebook), no
+  longer two green tiles. GNOME Files, which the pack gives the same folder as Grassfield Files, wears a chest of drawers of ours
+  (`branding/icons/theme/scalable/apps/org.gnome.Nautilus.svg`, layer 0 of the composed theme).
 - **Boot and login (IQ-L1, owner: C, an SDDM theme and a Plymouth theme).** Grassfield's look from power-on: a
   login theme in the lock screen's layout for SDDM's own greeter, and a boot theme with the mark for the disk password.
   The integrator's conditions (2026-10-29):
