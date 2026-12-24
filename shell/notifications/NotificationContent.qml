@@ -110,7 +110,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: root.trailingReserve
                 anchors.baseline: title.baseline
-                text: from.visible ? " · " + root.timeText : root.timeText
+                text: from.shown ? " · " + root.timeText : root.timeText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -121,16 +121,24 @@ Item {
             ElidedText {
                 id: from
                 objectName: "senderName"
-                visible: text !== ""
+                readonly property bool shown: text !== ""
+                visible: from.shown
                 anchors.right: stamp.left
                 anchors.baseline: title.baseline
-                width: visible ? Math.min(implicitWidth, Math.floor(parent.width * Tokens.notificationSenderShare)) : 0
+                // Its natural width measured apart: the text's own implicit width stayed 0 in a banner made before it showed.
+                width: from.shown ? Math.min(Math.ceil(fromMetrics.advanceWidth), Math.floor(parent.width * Tokens.notificationSenderShare)) : 0
                 text: root.sender !== "" && root.sender !== title.text ? root.sender : ""
                 textFormat: Text.PlainText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
                 font.weight: Tokens.typographySmallWeight
+            }
+
+            TextMetrics {
+                id: fromMetrics
+                font: from.font
+                text: from.text
             }
 
             ElidedText {

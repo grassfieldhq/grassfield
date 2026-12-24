@@ -110,4 +110,23 @@ TestCase {
         content.imageSource = Qt.resolvedUrl("missing/none.png");
         tryVerify(() => !content.hasThumbnail, 3000, "an unreadable picture: no thumbnail");
     }
+
+    // The sender's name before the time (audit of 2026-12-24, U5), also in a card made before it shows, as every banner is: seen on
+    // screen as a lone dot before the time.
+    function test_theSendersNameIsDrawn() {
+        board.visible = false;
+        content.imageSource = "";
+        content.timeText = "now";
+        content.sender = "Grassfield";
+        board.visible = true;
+        const from = find(content, c => c.objectName === "senderName");
+        tryVerify(() => from.width > 40, 1000, "drawn: " + from.width);
+        const stamp = find(content, c => c.text !== undefined && String(c.text).endsWith("now"));
+        compare(stamp.text, " \u00b7 now");
+        content.sender = "A very long application name that would push the title off its own line";
+        tryVerify(() => from.width === Math.floor(from.parent.width * Tokens.notificationSenderShare));
+        content.sender = "Photo";
+        compare(from.width, 0, "the title says it already");
+        compare(stamp.text, "now");
+    }
 }
