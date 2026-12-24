@@ -582,6 +582,10 @@ bool isAllowedAction(const QStringList &argv)
     if (argv.size() != 2)
         return false;
     const QString &link = argv.at(1);
+    // A network's sign-in page (a captive portal answers any plain http address with it): this one address, the one Arch's
+    // NetworkManager asks for its own check, and the shell's (shell/services/Connectivity.qml signInPage).
+    if (link == QLatin1String("http://ping.archlinux.org/nm-check.txt"))
+        return true;
     if (link.startsWith(QLatin1Char('-')))
         return false;
     for (const QChar c : link) {

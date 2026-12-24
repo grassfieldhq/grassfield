@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMap>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 
 #include <algorithm>
@@ -365,6 +366,119 @@ TEST(SystemBusWifi, ASecuredNetworkIsJoinedWithItsPassphraseAndKeptOnlyOnceUp)
     ASSERT_NE(sae, w.bus.calls.cend());
     EXPECT_EQ(qvariant_cast<QDBusObjectPath>(sae->args[2]).path(), QStringLiteral("/ap/1"));
     EXPECT_EQ(qvariant_cast<ConnectionSettings>(sae->args[0])["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("sae"));
+}
+
+// A network that hides its name, and one that asks for an account (802.1X; usage audit U8): the settings NetworkManager gets,
+// how the server is checked before the password goes, and what is refused before the bus.
+TEST(SystemBusWifi, AHiddenOrAnAccountNetworkIsJoinedWithItsForm)
+{
+    const auto joined = [](NmFixture &f) {
+        f.bus.handler = [&f](const Call &c) {
+            if (c.member == QLatin1String("Get") && c.path == QLatin1String("/active/1") && c.args.value(1).toString() == QLatin1String("State"))
+                return ok({variant(u32(2))});
+            return f.answer(c);
+        };
+    };
+    const auto added = [](NmFixture &f) { return lastOf(f.bus, QStringLiteral("AddAndActivateConnection")); };
+    const auto path = [](const Call &c) { return qvariant_cast<QDBusObjectPath>(c.args.value(2)).path(); };
+    // Hidden, with a password: marked hidden, no access point named (NetworkManager asks for it by name).
+    QVariantMap hidden{{"op", "wifi.joinOther"}, {"hex", "53656372657473"}, {"hidden", true}, {"security", "personal"}, {"psk", "correct horse"}};
+    NmFixture f;
+    joined(f);
+    EXPECT_EQ(runAction(f.bus, hidden), QString());
+    ConnectionSettings s = qvariant_cast<ConnectionSettings>(added(f).args[0]);
+    EXPECT_EQ(s["802-11-wireless"]["ssid"].toByteArray(), QByteArray("Secrets"));
+    EXPECT_TRUE(s["802-11-wireless"]["hidden"].toBool());
+    EXPECT_EQ(s["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("wpa-psk"));
+    EXPECT_EQ(s["802-11-wireless-security"]["psk"].toString(), QStringLiteral("correct horse"));
+    EXPECT_FALSE(s.contains(QStringLiteral("802-1x")));
+    EXPECT_EQ(path(added(f)), QStringLiteral("/"));
+    // Hidden and open.
+    NmFixture o;
+    joined(o);
+    EXPECT_EQ(runAction(o.bus, {{"op", "wifi.joinOther"}, {"hex", "53656372657473"}, {"hidden", true}, {"security", "none"}}), QString());
+    EXPECT_FALSE(qvariant_cast<ConnectionSettings>(added(o).args[0]).contains(QStringLiteral("802-11-wireless-security")));
+
+    // An account, the server checked by its name against this computer's certificates.
+    const QVariantMap account{{"op", "wifi.joinOther"}, {"hex", "486F6D65"}, {"hidden", false}, {"security", "enterprise"}, {"method", "peap-mschapv2"},
+                              {"identity", "ada@example.org"}, {"anonymous", "anonymous@example.org"}, {"password", "s3cret"}, {"check", "system"},
+                              {"domain", "radius.example.org"}, {"certificate", ""}};
+    NmFixture e;
+    e.apProps[QStringLiteral("/ap/2")][QStringLiteral("RsnFlags")] = u32(0x288); // the weaker "Home" is the one with accounts
+    joined(e);
+    EXPECT_EQ(runAction(e.bus, account), QString());
+    s = qvariant_cast<ConnectionSettings>(added(e).args[0]);
+    EXPECT_FALSE(s["802-11-wireless"].contains(QStringLiteral("hidden")));
+    EXPECT_EQ(s["802-11-wireless-security"]["key-mgmt"].toString(), QStringLiteral("wpa-eap"));
+    EXPECT_EQ(s["802-1x"]["eap"].toStringList(), QStringList{QStringLiteral("peap")});
+    EXPECT_EQ(s["802-1x"]["phase2-auth"].toString(), QStringLiteral("mschapv2"));
+    EXPECT_EQ(s["802-1x"]["identity"].toString(), QStringLiteral("ada@example.org"));
+    EXPECT_EQ(s["802-1x"]["anonymous-identity"].toString(), QStringLiteral("anonymous@example.org"));
+    EXPECT_EQ(s["802-1x"]["password"].toString(), QStringLiteral("s3cret"));
+    EXPECT_TRUE(s["802-1x"]["system-ca-certs"].toBool());
+    EXPECT_EQ(s["802-1x"]["domain-suffix-match"].toString(), QStringLiteral("radius.example.org"));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("ca-cert")));
+    EXPECT_EQ(path(added(e)), QStringLiteral("/ap/2"));
+    // A certificate file, in NetworkManager's "path" form; one that is not there joins nothing.
+    QTemporaryDir dir;
+    const QString pem = dir.filePath(QStringLiteral("ca é.pem"));
+    QFile file(pem);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.close();
+    QVariantMap withFile = account;
+    withFile[QStringLiteral("check")] = QStringLiteral("file");
+    withFile[QStringLiteral("domain")] = QString();
+    withFile[QStringLiteral("method")] = QStringLiteral("ttls-pap");
+    withFile[QStringLiteral("anonymous")] = QString();
+    withFile[QStringLiteral("certificate")] = pem;
+    EXPECT_EQ(runAction(e.bus, withFile), QString());
+    s = qvariant_cast<ConnectionSettings>(added(e).args[0]);
+    EXPECT_EQ(s["802-1x"]["ca-cert"].toByteArray(), QByteArray("file://") + pem.toUtf8() + '\0');
+    EXPECT_EQ(s["802-1x"]["eap"].toStringList(), QStringList{QStringLiteral("ttls")});
+    EXPECT_EQ(s["802-1x"]["phase2-auth"].toString(), QStringLiteral("pap"));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("system-ca-certs")));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("domain-suffix-match")));
+    EXPECT_FALSE(s["802-1x"].contains(QStringLiteral("anonymous-identity")));
+    withFile[QStringLiteral("certificate")] = dir.filePath(QStringLiteral("gone.pem"));
+    EXPECT_EQ(runAction(e.bus, withFile), QStringLiteral("the certificate file cannot be read"));
+    // The network clicked uses another security, or is gone.
+    NmFixture p;
+    EXPECT_EQ(runAction(p.bus, account), QStringLiteral("that network uses another kind of security"));
+    QVariantMap gone = account;
+    gone[QStringLiteral("hex")] = QStringLiteral("4E6F7065");
+    EXPECT_EQ(runAction(p.bus, gone), QStringLiteral("that network is no longer in range"));
+
+    EXPECT_TRUE(privilegedAction(hidden));
+    EXPECT_TRUE(followsActivation(hidden));
+    // Never without a check of the server that the person did not choose, never a field that is not of its security.
+    const auto with = [](QVariantMap op, const char *key, const QVariant &value) {
+        op[QLatin1String(key)] = value;
+        return op;
+    };
+    QVariantMap unchecked = with(with(account, "check", "none"), "domain", "");
+    EXPECT_TRUE(validAction(unchecked));
+    for (const QVariantMap &bad : {with(account, "domain", ""), with(account, "check", "maybe"), with(account, "check", "none"), with(account, "check", "file"),
+                                   with(account, "domain", "radius..example"), with(account, "domain", "a b"), with(account, "method", "tls"),
+                                   with(account, "identity", ""), with(account, "identity", "a\nb"), with(account, "password", ""), with(account, "extra", 1),
+                                   with(account, "certificate", "/etc/passwd"), with(hidden, "psk", "short"), with(hidden, "hidden", "yes"),
+                                   with(hidden, "hex", ""), with(hidden, "security", "wep"), with(hidden, "identity", "x")})
+        EXPECT_FALSE(validAction(bad)) << qPrintable(QJsonDocument(QJsonObject::fromVariantMap(bad)).toJson(QJsonDocument::Compact));
+}
+
+// The network answers with its sign-in page (a captive portal): the state says so; without an answer, or with the internet, not.
+TEST(SystemBusWifi, TheStateSaysASignInIsNeeded)
+{
+    for (const uint connectivity : {0u, 1u, 2u, 3u, 4u}) {
+        NmFixture f;
+        f.bus.handler = [&f, connectivity](const Call &c) {
+            if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("Connectivity"))
+                return ok({variant(u32(connectivity))});
+            return f.answer(c);
+        };
+        EXPECT_EQ(wifiState(f.bus).json.value(QStringLiteral("signIn")).toBool(), connectivity == 2) << connectivity;
+    }
+    NmFixture silent;
+    EXPECT_FALSE(wifiState(silent.bus).json.value(QStringLiteral("signIn")).toBool());
 }
 
 TEST(SystemBusWifi, AFailedJoinDeletesItsNewProfileAndSaysSo)

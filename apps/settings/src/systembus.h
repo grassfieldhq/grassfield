@@ -86,7 +86,8 @@ QString writtenReason(const QString &reason, QString *detail);
 // State for the pages, as JSON the QML parses (qml/System.js):
 //   wifiState: {"radio": bool, "device": {"name", "connected"} | null,
 //               "aps": [{"hex" (SSID bytes, upper-case hex), "strength" 0-100, "flags", "wpa", "rsn", "active"}],
-//               "profiles": [{"uuid", "hex"}]}      (saved Wi-Fi profiles with their SSID)
+//               "profiles": [{"uuid", "hex"}],      (saved Wi-Fi profiles with their SSID)
+//               "signIn": bool}                     (the network answers with its sign-in page: a captive portal)
 //   bluetoothState: {"present": bool, "powered": bool, "discovering": bool, "discoverable": bool, "alias" (the adapter's name),
 //                    "devices": [{"mac", "name", "connected", "icon" (BlueZ's Icon), "battery" (percent, -1 unknown)}] (paired),
 //                    "nearby": [{"mac", "name", "icon", "rssi"}] (not paired, in range: an RSSI, and a name to show)}
@@ -181,6 +182,12 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   wifi.connectOpen {hex}         an open network: a new profile, kept only once the connection is up (awaitActivation);
 //   wifi.connectSecure {hex, psk}  a WPA/WPA3 personal network with its passphrase (8 to 63 printable ASCII characters or 64
 //                                  hex digits): a new profile, kept only once the connection is up (awaitJoin);
+//   wifi.joinOther {hex, hidden, security, ...}  a network that hides its name, or one that asks for an account (802.1X): a new
+//                                  profile, kept only once the connection is up. security "none"; "personal" with {psk};
+//                                  "enterprise" with {method (peap-mschapv2, ttls-pap, ttls-mschapv2), identity, anonymous, password,
+//                                  check, domain, certificate}, check being how the server is known before the password goes: "system"
+//                                  (this computer's certificates and the server's name `domain`), "file" (`certificate`, a path; the
+//                                  name too when given) or "none". Nothing else may ride along;
 //   bt.power {on}, bt.connect {mac, connect},
 //   bt.discover {on}            Adapter1 StartDiscovery / StopDiscovery (already running or stopped is fine)
 //   bt.pair {mac}               Device1 Pair (no agent: Just Works; it may wait for the device, kPrivilegedMs), Trusted, Connect

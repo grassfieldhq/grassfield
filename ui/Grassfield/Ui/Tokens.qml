@@ -1044,6 +1044,8 @@ QtObject {
     readonly property int quicksettingsBluetoothConnectTimeoutMs: 20000
     // ms after Airplane Mode is switched on, or at start, before a persisted on that no radio backs is erased: the rfkill and NetworkManager state settle in this time (behaviour pinned by tests/unit/tst_airplane.qml) [ref: docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsAirplaneSettleMs: 3000
+    // a network's captive portal is said (Sign-in needed, one notice) once NetworkManager's check has answered Portal for this time: some networks give that answer for a moment while they come up (ms) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
+    readonly property int quicksettingsSignInSettleMs: 2000
     // a burst of rfkill events re-reads the radio list once after this quiet time, ms (Wi-Fi and Bluetooth tiles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsRfkillDebounce: 150
     // a level's track in the light appearance (Quick Settings' levels are cards, docs/design-system.md section 12.12): the shadow colour at this opacity, so the white fill holds 3:1 against it over the lightest module (A2 for glyphs and rings; tests/visual/test_contrast_tokens.py WindowSurfacePairs); the dark appearance uses quicksettings.sliderTrackOpacityDark [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]

@@ -335,6 +335,41 @@ bool isPassphrase(const QVariant &v)
     return ascii.match(s).hasMatch() || raw.match(s).hasMatch();
 }
 
+// One line of text of `min` to `max` characters without a control character (an account name, a password for one).
+bool isLine(const QVariant &v, int min, int max)
+{
+    if (v.metaType() != QMetaType::fromType<QString>())
+        return false;
+    const QString s = v.toString();
+    return s.size() >= min && s.size() <= max && std::none_of(s.cbegin(), s.cend(), [](QChar c) { return c.category() == QChar::Other_Control; });
+}
+
+// wifi.joinOther (systembus.h): what each kind of security takes, nothing else.
+bool validJoinOther(const QVariantMap &op)
+{
+    static const QRegularExpression domain(QRegularExpression::anchoredPattern(QStringLiteral("([A-Za-z0-9-]{1,63}\\.)*[A-Za-z0-9-]{1,63}")));
+    const auto text = [&op](const char *key) { return op.value(QLatin1String(key)); };
+    if (!isSsidHex(text("hex").toString()) || text("hidden").metaType() != QMetaType::fromType<bool>())
+        return false;
+    const QString security = text("security").toString();
+    if (security == QLatin1String("none"))
+        return op.size() == 4;
+    if (security == QLatin1String("personal"))
+        return op.size() == 5 && isPassphrase(text("psk"));
+    if (security != QLatin1String("enterprise") || op.size() != 11)
+        return false;
+    const QString method = text("method").toString();
+    const QString check = text("check").toString();
+    const QString server = text("domain").toString();
+    const QString file = text("certificate").toString();
+    return (method == QLatin1String("peap-mschapv2") || method == QLatin1String("ttls-pap") || method == QLatin1String("ttls-mschapv2"))
+        && isLine(text("identity"), 1, 253) && isLine(text("anonymous"), 0, 253) && isLine(text("password"), 1, 256)
+        && text("domain").metaType() == QMetaType::fromType<QString>() && server.size() <= 253 && (server.isEmpty() || domain.match(server).hasMatch())
+        && text("certificate").metaType() == QMetaType::fromType<QString>()
+        && ((check == QLatin1String("system") && file.isEmpty() && !server.isEmpty()) || (check == QLatin1String("file") && file.startsWith(QLatin1Char('/')) && isLine(file, 2, 1024))
+            || (check == QLatin1String("none") && file.isEmpty() && server.isEmpty()));
+}
+
 bool isBool(const QVariant &v)
 {
     return v.metaType() == QMetaType::fromType<bool>();
@@ -664,6 +699,9 @@ StateResult wifiState(BusCaller &bus)
         out.insert(QStringLiteral("device"), QJsonValue::Null);
     }
     out.insert(QStringLiteral("aps"), aps);
+    // NetworkManager's check got a page of the network's instead of its answer (a captive portal): NM_CONNECTIVITY_PORTAL.
+    const Result connectivity = property(bus, kNmService, kNmPath, kNmIface, QStringLiteral("Connectivity"));
+    out.insert(QStringLiteral("signIn"), connectivity.ok && connectivity.value.toUInt() == 2);
     QJsonArray profiles;
     for (const Profile &p : wifiProfiles(bus))
         profiles.append(QJsonObject{{QStringLiteral("uuid"), p.uuid}, {QStringLiteral("hex"), upperHex(p.ssid)}});
@@ -1345,7 +1383,8 @@ bool privilegedAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("wifi.forget")
-        || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("bt.pair")
+        || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("wifi.joinOther")
+        || name == QLatin1String("bt.pair")
         || name == QLatin1String("power.chargeLimit") || name.startsWith(QLatin1String("printer.")) || name == QLatin1String("ssh.enable")
         || name == QLatin1String("disk.passphrase") || name.startsWith(QLatin1String("fprint.")) || isAccountAction(op);
 }
@@ -1373,6 +1412,8 @@ bool validAction(const QVariantMap &op)
         return true;
     if (name == QLatin1String("wifi.connectSecure"))
         return isSsidHex(op.value(QStringLiteral("hex")).toString()) && isPassphrase(op.value(QStringLiteral("psk")));
+    if (name == QLatin1String("wifi.joinOther"))
+        return validJoinOther(op);
     if (name == QLatin1String("wifi.forget"))
         return isUuid(op.value(QStringLiteral("uuid")).toString());
     if (name == QLatin1String("vpn.connect"))
@@ -1426,6 +1467,7 @@ QString cupsPk(BusCaller &bus, const QString &member, const QVariantList &args)
 
 constexpr uint kKeyMgmtPsk = 0x100;
 constexpr uint kKeyMgmtSae = 0x400;
+constexpr uint kKeyMgmtEap = 0x200;
 constexpr int kJoinPollMs = 250;
 
 // Whether a call's error says the object is gone (NetworkManager removes an active connection once it went down).
@@ -1572,7 +1614,7 @@ bool followsActivation(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     return name == QLatin1String("wifi.connectKnown") || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure")
-        || (name == QLatin1String("vpn.connect") && op.value(QStringLiteral("on")).toBool());
+        || name == QLatin1String("wifi.joinOther") || (name == QLatin1String("vpn.connect") && op.value(QStringLiteral("on")).toBool());
 }
 
 namespace {
@@ -1611,6 +1653,77 @@ QString joinWithPassphrase(BusCaller &bus, const QString &devicePath, const QByt
         return QString();
     // A wrong password: NetworkManager asks the session's secret agent for another one (device in need-auth) and the join waits
     // for the user's answer.
+    return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(1)).path(), devicePath, cast<QDBusObjectPath>(r.args.value(0)).path(), false}, kActMs,
+                           kJoinPollMs);
+}
+// wifi.joinOther: a network whose name the person typed (one that hides it, so no scan shows it) or one that asks for an
+// account (802.1X, "enterprise"). A new profile of the whole system, kept only once the connection is up, as the other joins. A
+// hidden network is marked so: NetworkManager then asks for it by name, and joins it again by itself.
+// An account goes in an encrypted tunnel (PEAP or TTLS) to the server whose certificate is checked first: against the
+// certificates of this computer and the server's name, or against the certificate file the network's administrator gave. Without
+// a check anyone who sets up a network of that name gets the password: only when the person chose it, told so (JoinNetworkSheet).
+QString joinOther(BusCaller &bus, const QString &devicePath, const QVariantMap &op)
+{
+    const QByteArray ssid = QByteArray::fromHex(op.value(QStringLiteral("hex")).toString().toLatin1());
+    const bool hidden = op.value(QStringLiteral("hidden")).toBool();
+    const QString security = op.value(QStringLiteral("security")).toString();
+    QString apPath = QStringLiteral("/"); // NetworkManager finds the access point itself
+    if (!hidden) {
+        bool seen = false;
+        int best = -1;
+        for (const AccessPoint &ap : accessPoints(bus, devicePath)) {
+            if (ap.ssid != ssid)
+                continue;
+            seen = true;
+            const bool takes = security == QLatin1String("enterprise") ? ((ap.wpa | ap.rsn) & kKeyMgmtEap) != 0
+                : security == QLatin1String("personal")                ? ((ap.wpa | ap.rsn) & (kKeyMgmtPsk | kKeyMgmtSae)) != 0
+                                                                       : !needsCredentials(ap);
+            if (takes && ap.strength > best) {
+                best = ap.strength;
+                apPath = ap.path;
+            }
+        }
+        if (best < 0)
+            return seen ? QCoreApplication::translate("SystemBus", "that network uses another kind of security")
+                        : QCoreApplication::translate("SystemBus", "that network is no longer in range");
+    }
+    ConnectionSettings settings;
+    settings.insert(QStringLiteral("connection"), QVariantMap{{QStringLiteral("id"), QString::fromUtf8(ssid)}, {QStringLiteral("type"), QStringLiteral("802-11-wireless")}});
+    QVariantMap wireless{{QStringLiteral("ssid"), ssid}, {QStringLiteral("mode"), QStringLiteral("infrastructure")}};
+    if (hidden)
+        wireless.insert(QStringLiteral("hidden"), true);
+    settings.insert(QStringLiteral("802-11-wireless"), wireless);
+    if (security == QLatin1String("personal")) {
+        settings.insert(QStringLiteral("802-11-wireless-security"),
+                        QVariantMap{{QStringLiteral("key-mgmt"), QStringLiteral("wpa-psk")}, {QStringLiteral("psk"), op.value(QStringLiteral("psk"))}}); // i18n-ignore: NetworkManager key-mgmt values
+    } else if (security == QLatin1String("enterprise")) {
+        settings.insert(QStringLiteral("802-11-wireless-security"), QVariantMap{{QStringLiteral("key-mgmt"), QStringLiteral("wpa-eap")}}); // i18n-ignore: a NetworkManager key-mgmt value
+        const QString method = op.value(QStringLiteral("method")).toString();
+        QVariantMap account{{QStringLiteral("eap"), QStringList{method.section(QLatin1Char('-'), 0, 0)}},
+                            {QStringLiteral("phase2-auth"), method.section(QLatin1Char('-'), 1)},
+                            {QStringLiteral("identity"), op.value(QStringLiteral("identity"))},
+                            {QStringLiteral("password"), op.value(QStringLiteral("password"))}};
+        if (const QString outer = op.value(QStringLiteral("anonymous")).toString(); !outer.isEmpty())
+            account.insert(QStringLiteral("anonymous-identity"), outer);
+        const QString check = op.value(QStringLiteral("check")).toString();
+        if (check == QLatin1String("system"))
+            account.insert(QStringLiteral("system-ca-certs"), true);
+        if (check == QLatin1String("file")) {
+            const QFileInfo file(op.value(QStringLiteral("certificate")).toString());
+            if (!file.isFile() || !file.isReadable())
+                return QCoreApplication::translate("SystemBus", "the certificate file cannot be read");
+            account.insert(QStringLiteral("ca-cert"), QByteArray("file://") + QFile::encodeName(file.absoluteFilePath()) + '\0'); // NetworkManager's "path" form
+        }
+        if (const QString server = op.value(QStringLiteral("domain")).toString(); !server.isEmpty())
+            account.insert(QStringLiteral("domain-suffix-match"), server);
+        settings.insert(QStringLiteral("802-1x"), account);
+    }
+    const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("AddAndActivateConnection"),
+                                {QVariant::fromValue(settings), QVariant::fromValue(QDBusObjectPath(devicePath)), QVariant::fromValue(QDBusObjectPath(apPath))}, kPrivilegedMs);
+    if (!r.ok)
+        return fail(r.error);
+    if (r.args.size() < 2)
+        return QString();
     return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(1)).path(), devicePath, cast<QDBusObjectPath>(r.args.value(0)).path(), false}, kActMs,
                            kJoinPollMs);
 }
@@ -1851,6 +1964,8 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         if (name == QLatin1String("wifi.connectSecure"))
             return joinWithPassphrase(bus, dev.path, QByteArray::fromHex(op.value(QStringLiteral("hex")).toString().toLatin1()),
                                       op.value(QStringLiteral("psk")).toString());
+        if (name == QLatin1String("wifi.joinOther"))
+            return joinOther(bus, dev.path, op);
         // wifi.connectOpen: only an access point that needs no password (wifi.connectSecure joins the others).
         // The page asks for the row it shows, a network without a password: an access point with the same SSID that is secured is
         // another row. So the choice is made on the security of the access point: the strongest one that needs no password (open

@@ -132,6 +132,9 @@ Window {
         diskPassword.clearFields();
         if (shareNetwork.shown)
             shareNetwork.close();
+        if (joinNetwork.shown)
+            joinNetwork.cancel();
+        joinNetwork.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
             addAccount.cancel();
@@ -942,6 +945,7 @@ Window {
             backend: root.backend
             system: sys
             onPasswordRequested: net => wifiPassword.openFor(net)
+            onAccountRequested: net => joinNetwork.openFor(net)
             onForgetRequested: net => forgetNetwork.openFor(net)
             onDetailsRequested: (net, device) => networkDetails.openFor(net, device)
         }
@@ -1009,8 +1013,14 @@ Window {
         onJoin: (net, psk) => (root.pageItem as WifiPage)?.join(net, psk)
     }
 
+    JoinNetworkSheet {
+        id: joinNetwork
+        onJoin: (net, spec) => (root.pageItem as WifiPage)?.joinOther(net, spec)
+    }
+
     NetworkDetailsSheet {
         id: networkDetails
+        onDisconnectRequested: (root.pageItem as WifiPage)?.disconnect()
         onForgetRequested: net => forgetNetwork.openFor(net)
         onShareRequested: net => shareNetwork.openFor(net)
         // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10); never
@@ -1697,7 +1707,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

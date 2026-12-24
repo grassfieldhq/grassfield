@@ -4,8 +4,8 @@ import Grassfield.Ui
 import "System.js" as System
 
 // Bluetooth (docs/audits/settings-parity-2026-10-26.md § Bluetooth): a header group (the switch, then
-// the computer's Bluetooth name), My Devices (the paired devices: a click connects or disconnects, (i) opens the device's sheet
-// with Forget This Device…) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
+// the computer's Bluetooth name), My Devices (the paired devices: a click connects one, and opens the sheet of one that is
+// connected, where Disconnect is a button, U11; (i) opens it too, with Forget This Device…) and Nearby Devices (found while the pane is open: Connect pairs, trusts and connects; Settings
 // registers no pairing agent, so a device that needs a PIN says so). BlueZ over D-Bus: one read-only state (`bt.state`), every
 // action through SystemService, so never in a dev session (and no discovery there).
 SettingsPage {
@@ -206,7 +206,7 @@ SettingsPage {
                 title: row.name
                 status: root.statusOf(row.dev)
                 symbol: System.btGlyph(row.model.icon)
-                onActivated: root.connectDevice(row.dev)
+                onActivated: row.connected ? root.infoRequested(row.dev) : root.connectDevice(row.dev)
                 onInfoRequested: root.infoRequested(row.dev)
             }
         }

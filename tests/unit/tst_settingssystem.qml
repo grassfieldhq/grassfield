@@ -158,6 +158,105 @@ TestCase {
 
     // ---- Wi-Fi ----
 
+    // JoinNetworkSheet's form as the Backend's request: complete or none.
+    function test_wifiJoinOther() {
+        const open = {ssid: "Lab", hidden: true, security: "none"};
+        compare(System.wifiJoinOther(open), {op: "wifi.joinOther", hex: "4C6162", hidden: true, security: "none"});
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: "-Lab"})).hex, "2D4C6162", "no command line sees the name");
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: ""})), null);
+        compare(System.wifiJoinOther(Object.assign({}, open, {ssid: "é".repeat(17)})), null, "33 bytes and more is no SSID");
+        const personal = {ssid: "Lab", hidden: true, security: "personal", psk: "correct horse"};
+        compare(System.wifiJoinOther(personal).psk, "correct horse");
+        compare(System.wifiJoinOther(Object.assign({}, personal, {psk: "short"})), null);
+        const account = {ssid: "Campus", hidden: false, security: "enterprise", psk: "", method: "peap-mschapv2", identity: "ada", anonymous: "",
+            password: "s3cret", check: "system", domain: "radius.example.org", certificate: "/ignored.pem"};
+        compare(System.wifiJoinOther(account), {op: "wifi.joinOther", hex: "43616D707573", hidden: false, security: "enterprise", method: "peap-mschapv2",
+            identity: "ada", anonymous: "", password: "s3cret", check: "system", domain: "radius.example.org", certificate: ""});
+        compare(System.wifiJoinOther(Object.assign({}, account, {domain: ""})), null, "a check by name needs the name");
+        compare(System.wifiJoinOther(Object.assign({}, account, {check: "none"})).domain, "", "no name is claimed to be checked");
+        compare(System.wifiJoinOther(Object.assign({}, account, {check: "file", domain: ""})).certificate, "/ignored.pem");
+        for (const bad of [{identity: ""}, {password: ""}, {method: "tls"}, {check: "file", certificate: ""}, {domain: "a b"}, {check: ""}])
+            compare(System.wifiJoinOther(Object.assign({}, account, bad)), null, JSON.stringify(bad));
+        compare(System.localPath("file:///home/ada/ca%20%C3%A9.pem"), "/home/ada/ca é.pem");
+        compare(System.localPath("https://example.org/x"), "");
+    }
+
+    // A click on the network in use opens its details, and an account's network its form; a captive portal says so (U8, U11).
+    function test_wifiClicksAndSignIn() {
+        const t = makeService(false);
+        const page = openPage("WifiPage.qml", t);
+        const asked = [];
+        page.accountRequested.connect(net => asked.push(net === null ? "other" : net.label));
+        const state = JSON.parse(wifiJson([ap("486F6D65", 50, 1, 0, 0x188, true), ap("43616D707573", 40, 1, 0, 0x200)]));
+        t.backend.finished("wifi.state", true, JSON.stringify(state));
+        const before = t.backend.busActions.length;
+        page.activate(page.networks.find(n => n.label === "Home"));
+        compare(t.backend.busActions.length, before, "nothing is cut or joined");
+        verify(page.detailsNet !== null, "its details are read");
+        page.activate(page.networks.find(n => n.label === "Campus"));
+        page.accountRequested(null);
+        compare(asked, ["Campus", "other"]);
+        compare(page.notice, "");
+        const spec = System.wifiJoinOther({ssid: "Lab", hidden: true, security: "none"});
+        page.joinOther({key: "", label: "Lab"}, spec);
+        compare(t.backend.busActions[t.backend.busActions.length - 1].op, spec);
+        const row = findChild(page, null, i => i.signIn !== undefined && i.status !== undefined);
+        verify(!row.signIn);
+        state.signIn = true;
+        t.backend.finished("wifi.state", true, JSON.stringify(state));
+        verify(row.signIn);
+        verify(row.status.indexOf("Sign-in needed") === 0);
+    }
+
+    // JoinNetworkSheet: Join waits for what the network needs; the password leaves the form with the request.
+    function test_joinNetworkSheet() {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/JoinNetworkSheet.qml"));
+        compare(comp.status, Component.Ready, comp.errorString());
+        const sheet = createTemporaryObject(comp, testCase, {width: 600, height: 900});
+        const joined = [];
+        sheet.join.connect((net, spec) => joined.push({net: net, spec: spec}));
+        sheet.openFor(null);
+        verify(sheet.form !== null);
+        const field = name => findChild(sheet, null, i => i.objectName === name);
+        verify(!sheet.confirmEnabled);
+        verify(field("joinName").visible && !field("joinAccount").visible);
+        field("joinName").text = "Lab";
+        field("joinPassword").text = "short";
+        verify(!sheet.confirmEnabled);
+        field("joinPassword").text = "correct horse";
+        verify(sheet.confirmEnabled);
+        sheet.confirm();
+        compare(joined.length, 1);
+        compare(joined[0].spec, {op: "wifi.joinOther", hex: "4C6162", hidden: true, security: "personal", psk: "correct horse"});
+        compare(joined[0].net.label, "Lab");
+        compare(field("joinPassword").text, "", "the password stays nowhere in the window");
+        // A network clicked: its name and its security are known; the server's name is asked for.
+        const campus = {key: "43616D707573|802.1X", hex: "43616D707573", ssid: "Campus", label: "Campus"};
+        sheet.openFor(campus);
+        compare(sheet.title, "Sign in to “Campus”");
+        verify(!field("joinName").visible && field("joinAccount").visible && field("joinServer").visible);
+        field("joinAccount").text = "ada";
+        field("joinPassword").text = "s3cret";
+        verify(!sheet.confirmEnabled, "nothing goes to a server that is not checked");
+        field("joinServer").text = "radius.example.org";
+        verify(sheet.confirmEnabled);
+        sheet.check = "none";
+        verify(!field("joinServer").visible);
+        compare(sheet.request.domain, "");
+        sheet.check = "file";
+        verify(!sheet.confirmEnabled, "no file chosen yet");
+        sheet.certificate = "/home/ada/ca.pem";
+        verify(sheet.confirmEnabled);
+        verify(!field("joinMethod").visible);
+        field("joinMore").activated();
+        verify(field("joinMethod").visible && field("joinOuter").visible);
+        sheet.cancel();
+        compare(field("joinPassword").text, "");
+        sheet.openFor(null);
+        compare(field("joinAccount").text, "", "nothing of the network before");
+        compare(sheet.check, "system");
+    }
+
     // The `wifi.state` JSON the Backend answers with (src/systembus.cpp wifiState): SSID bytes as hex, NetworkManager's flags.
     function ap(hex, strength, flags, wpa, rsn, active) {
         return {hex: hex, strength: strength, flags: flags, wpa: wpa, rsn: rsn, active: active === true};
@@ -551,9 +650,12 @@ TestCase {
         const before = t.backend.busActions.length;
         page.join(page.networks.find(n => n.ssid === "Home"), "short");
         compare(t.backend.busActions.length, before);
-        // 802.1X (a sign-in) and WEP: no sheet, a line that says why.
+        // 802.1X: its own form (JoinNetworkSheet), never the password's. WEP: no sheet, a line that says why.
+        const accounts = [];
+        page.accountRequested.connect(n => accounts.push(n.label));
         page.activate(page.networks.find(n => n.ssid === "Corp"));
-        verify(page.notice.indexOf("802.1X") >= 0, page.notice);
+        compare(accounts, ["Corp"]);
+        compare(page.notice, "");
         page.activate(page.networks.find(n => n.ssid === "Old"));
         verify(page.notice.indexOf("WEP") >= 0, page.notice);
         compare(asked, ["Home"]);

@@ -731,6 +731,10 @@ TEST(ActionGuard, XdgOpenOnlyOpensOneCleanHttpsLink)
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://commons.wikimedia.org/wiki/File:Example.jpg")}));
     EXPECT_TRUE(isAllowedAction({open, QStringLiteral("https://creativecommons.org/licenses/by-sa/4.0/")}));
     // Local files and entries run whatever handler claims them; other schemes, credentials, options, extra words: no.
+    // A network's sign-in page: this one plain http address (a captive portal cannot answer an https one), nothing near it.
+    EXPECT_TRUE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/nm-check.txt?x")}));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("xdg-open"), QStringLiteral("http://ping.archlinux.org/")}));
     for (const char *no : {"file:///etc/passwd", "/home/u/app.desktop", "app.desktop", "http://example.org/", "ftp://example.org/",
                            "javascript:alert(1)", "https://", "https://user:pw@example.org/", "--help", "-",
                            "https://example.org/a b", "https://example.org/\na", "https://exa\u202emple.org/", ""})

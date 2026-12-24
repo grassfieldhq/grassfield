@@ -153,7 +153,7 @@ function wifiSecurity(flags, wpa, rsn) {
 }
 
 // The `wifi.state` JSON of the Backend (src/systembus.h wifiState): {radio, device: {name, connected} | null, networks,
-// profiles: {SSID hex: UUID of the first saved profile with that SSID}}; null when the text is not that. `networks` are the
+// profiles: {SSID hex: UUID of the first saved profile with that SSID}, signIn (a captive portal)}; null when the text is not that. `networks` are the
 // visible networks, one per SSID and security (the strongest access point; the connected one wins), connected first, then by
 // signal, as flat objects with the stable id `key` (SSID bytes + security): {key, hex, ssid, label, strength (0-100),
 // security, secured, enterprise, active, valid (the name can be passed on as it is)}. Hidden networks (empty SSID) are skipped.
@@ -202,7 +202,7 @@ function parseWifiState(text) {
         }
     }
     const device = j.device !== null && typeof j.device === "object" && typeof j.device.name === "string" ? {name: j.device.name, connected: j.device.connected === true} : null;
-    return {radio: j.radio, device: device, networks: networks, known: known};
+    return {radio: j.radio, device: device, networks: networks, known: known, signIn: j.signIn === true};
 }
 
 // Signal glyph of the shell's icon set for a 0-100 strength.
@@ -212,7 +212,7 @@ function wifiGlyph(signal) {
 
 // What a click on a network does; `known` maps the SSID hex of each saved profile to its UUID.
 // "current" (already connected), "known" (saved profile with that SSID), "open" (no password), "password" (WPA/WPA3
-// personal: the page asks for the passphrase), "account" (802.1X only: a sign-in Settings does not set up) or "unsupported"
+// personal: the page asks for the passphrase), "account" (802.1X only: JoinNetworkSheet) or "unsupported"
 // (WEP).
 function wifiClickKind(net, known) {
     if (net.active)
@@ -490,6 +490,53 @@ function wifiConnectSecure(ssid, psk) {
         return null;
     const hex = textToHex(ssid);
     return hex.length <= 64 ? {op: "wifi.connectSecure", hex: hex, psk: psk} : null;
+}
+
+// The path of a file:// URL a file chooser gives, "" for anything else.
+function localPath(url) {
+    const s = String(url);
+    if (s.indexOf("file://") !== 0)
+        return "";
+    try {
+        return decodeURIComponent(s.substring(7));
+    } catch (e) {
+        return "";
+    }
+}
+
+// A network whose name was typed (hidden), or one that asks for an account (802.1X): JoinNetworkSheet's form as the request the
+// Backend takes (src/systembus.cpp validJoinOther), null while something is missing or wrong. A name may start with "-" here: no
+// command line ever sees it.
+function wifiJoinOther(form) {
+    const name = String(form.ssid || "");
+    if (name === "" || /[\u0000-\u001f\u007f\uFFFD]/.test(name))
+        return null;
+    const hex = textToHex(name);
+    if (hex.length > 64)
+        return null;
+    const spec = {op: "wifi.joinOther", hex: hex, hidden: form.hidden === true, security: form.security};
+    const line = (v, min, max) => typeof v === "string" && v.length >= min && v.length <= max && !/[\u0000-\u001f\u007f-\u009f]/.test(v);
+    switch (form.security) {
+    case "none":
+        return spec;
+    case "personal":
+        return validPassphrase(form.psk) ? Object.assign(spec, {psk: form.psk}) : null;
+    case "enterprise":
+        break;
+    default:
+        return null;
+    }
+    const domain = form.check === "none" ? "" : String(form.domain || "");
+    const certificate = form.check === "file" ? String(form.certificate || "") : "";
+    if (!line(form.identity, 1, 253) || !line(form.password, 1, 256) || !line(form.anonymous || "", 0, 253))
+        return null;
+    if (domain !== "" && (domain.length > 253 || !/^([A-Za-z0-9-]{1,63}\.)*[A-Za-z0-9-]{1,63}$/.test(domain)))
+        return null;
+    if ((form.check === "system" && domain === "") || (form.check === "file" && certificate[0] !== "/") || ["system", "file", "none"].indexOf(form.check) < 0
+        || ["peap-mschapv2", "ttls-pap", "ttls-mschapv2"].indexOf(form.method) < 0)
+        return null;
+    return Object.assign(spec, {method: form.method, identity: form.identity, anonymous: form.anonymous || "", password: form.password,
+        check: form.check, domain: domain, certificate: certificate});
 }
 
 // Forget This Network: the saved profile with that UUID.

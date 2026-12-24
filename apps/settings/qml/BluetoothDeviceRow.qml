@@ -3,7 +3,7 @@ import Grassfield.Ui
 
 // One device of the Bluetooth pane, on Settings' one row (SettingsRow): its symbol (System.btGlyph), its name and, for a paired
 // device, a status line ("Connected – Battery 80 %") and an (i) button; a nearby device has a Connect button instead. A paired
-// row itself connects or disconnects (a click, Space or Return: activated).
+// row itself connects the device, or shows a connected one's details (a click, Space or Return: activated).
 SettingsRow {
     id: root
 

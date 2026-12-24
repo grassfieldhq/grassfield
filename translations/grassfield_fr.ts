@@ -3267,6 +3267,10 @@
         <translation>non connecté</translation>
     </message>
     <message>
+        <source>Battery %1</source>
+        <translation>Batterie&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Bluetooth Settings…</source>
         <translation>Réglages Bluetooth…</translation>
     </message>
@@ -4875,7 +4879,42 @@
     </message>
 </context>
 <context>
+    <name>ConnectedDetails</name>
+    <message>
+        <source>Details of %1</source>
+        <translation>Détails de %1</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
+        <source>Disconnect %1</source>
+        <translation>Se déconnecter de %1</translation>
+    </message>
+</context>
+<context>
     <name>Connectivity</name>
+    <message>
+        <source>“%1” needs you to sign in</source>
+        <translation>«&#xa0;%1&#xa0;» demande une connexion</translation>
+    </message>
+    <message>
+        <source>This network needs you to sign in</source>
+        <translation>Ce réseau demande une connexion</translation>
+    </message>
+    <message>
+        <source>You have no internet until then. Click to open the network’s page.</source>
+        <translation>Vous n’avez pas internet d’ici là. Cliquez pour ouvrir la page du réseau.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Sign-in needed</source>
+        <translation>Connexion à faire</translation>
+    </message>
     <message>
         <source>Wired connection</source>
         <translation>Connexion filaire</translation>
@@ -4931,6 +4970,10 @@
     <message>
         <source>Signal %1 %</source>
         <translation>Signal %1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Sign In…</source>
+        <translation>Se connecter…</translation>
     </message>
     <message>
         <source>Details…</source>
@@ -9521,6 +9564,141 @@
     </message>
 </context>
 <context>
+    <name>JoinNetworkSheet</name>
+    <message>
+        <source>Sign in to “%1”</source>
+        <translation>Se connecter à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Join another network</source>
+        <translation>Rejoindre un autre réseau</translation>
+    </message>
+    <message>
+        <source>This network asks for an account. Its administrator gives you the name, the password and how to check the server.</source>
+        <translation>Ce réseau demande un compte. Son administrateur vous donne le nom, le mot de passe et la façon de vérifier le serveur.</translation>
+    </message>
+    <message>
+        <source>For a network that does not show its name. Type it exactly, capitals included.</source>
+        <translation>Pour un réseau qui n’affiche pas son nom. Tapez-le exactement, majuscules comprises.</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>Network name</source>
+        <translation>Nom du réseau</translation>
+    </message>
+    <message>
+        <source>Security</source>
+        <translation>Sécurité</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucune</translation>
+    </message>
+    <message>
+        <source>Password (WPA2 or WPA3)</source>
+        <translation>Mot de passe (WPA2 ou WPA3)</translation>
+    </message>
+    <message>
+        <source>Account (802.1X)</source>
+        <translation>Compte (802.1X)</translation>
+    </message>
+    <message>
+        <source>Account name</source>
+        <translation>Nom du compte</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Show password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>A Wi-Fi password has 8 to 63 characters (letters, digits and symbols), or 64 hexadecimal digits.</source>
+        <translation>Un mot de passe Wi-Fi a de 8 à 63 caractères (lettres, chiffres et symboles), ou 64 chiffres hexadécimaux.</translation>
+    </message>
+    <message>
+        <source>Check the server with</source>
+        <translation>Vérifier le serveur avec</translation>
+    </message>
+    <message>
+        <source>Its name</source>
+        <translation>Son nom</translation>
+    </message>
+    <message>
+        <source>A certificate file</source>
+        <translation>Un fichier de certificat</translation>
+    </message>
+    <message>
+        <source>Nothing (not safe)</source>
+        <translation>Rien (pas sûr)</translation>
+    </message>
+    <message>
+        <source>Choose File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>No file chosen</source>
+        <translation>Aucun fichier choisi</translation>
+    </message>
+    <message>
+        <source>Server name, for example radius.example.org</source>
+        <translation>Nom du serveur, par exemple radius.example.org</translation>
+    </message>
+    <message>
+        <source>Server name (optional)</source>
+        <translation>Nom du serveur (facultatif)</translation>
+    </message>
+    <message>
+        <source>Server name</source>
+        <translation>Nom du serveur</translation>
+    </message>
+    <message>
+        <source>Anyone nearby can make a network with this name and receive your password. Use it only if the administrator says there is no other way.</source>
+        <translation>N’importe qui à proximité peut créer un réseau de ce nom et recevoir votre mot de passe. À n’utiliser que si l’administrateur dit qu’il n’y a pas d’autre moyen.</translation>
+    </message>
+    <message>
+        <source>The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is: this computer reads it each time it joins.</source>
+        <translation>Le certificat que donne l’administrateur, un fichier .pem, .crt ou .cer. Laissez-le où il est&#xa0;: cet ordinateur le lit à chaque connexion.</translation>
+    </message>
+    <message>
+        <source>Your password is sent only to a server of this name that this computer’s certificates vouch for.</source>
+        <translation>Votre mot de passe n’est envoyé qu’à un serveur de ce nom, garanti par les certificats de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>More options</source>
+        <translation>Plus d’options</translation>
+    </message>
+    <message>
+        <source>Sign-in method</source>
+        <translation>Méthode de connexion</translation>
+    </message>
+    <message>
+        <source>Name shown before the sign-in (optional)</source>
+        <translation>Nom montré avant la connexion (facultatif)</translation>
+    </message>
+    <message>
+        <source>Name shown before the sign-in</source>
+        <translation>Nom montré avant la connexion</translation>
+    </message>
+    <message>
+        <source>A network that signs in with a certificate of your own (EAP-TLS) is not set up here: install nm-connection-editor from the Store, then add the network in it. It shows here once it is saved.</source>
+        <translation>Un réseau où l’on se connecte avec un certificat personnel (EAP-TLS) ne se configure pas ici&#xa0;: installez nm-connection-editor depuis le Store, puis ajoutez-y le réseau. Il apparaît ici une fois enregistré.</translation>
+    </message>
+    <message>
+        <source>Choose the certificate</source>
+        <translation>Choisir le certificat</translation>
+    </message>
+    <message>
+        <source>Certificates (*.pem *.crt *.cer *.der)</source>
+        <translation>Certificats (*.pem *.crt *.cer *.der)</translation>
+    </message>
+</context>
+<context>
     <name>KeyboardPage</name>
     <message>
         <source>Keyboard</source>
@@ -11056,10 +11234,6 @@
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route et a laissé son verrou&#xa0;: rien ne s’installe tant qu’il est là.</translation>
     </message>
     <message>
-        <source>Update Now…</source>
-        <translation>Mettre à jour maintenant…</translation>
-    </message>
-    <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
@@ -11759,6 +11933,10 @@
         <translation>Aucune adresse&#xa0;: non connecté</translation>
     </message>
     <message>
+        <source>Disconnect</source>
+        <translation>Se déconnecter</translation>
+    </message>
+    <message>
         <source>Forget This Network…</source>
         <translation>Oublier ce réseau…</translation>
     </message>
@@ -11784,6 +11962,10 @@
     <message>
         <source>The network is not available</source>
         <translation>Le réseau n’est pas disponible</translation>
+    </message>
+    <message>
+        <source>Open the Sign-In Page…</source>
+        <translation>Ouvrir la page de connexion…</translation>
     </message>
     <message>
         <source>Wi-Fi Settings…</source>
@@ -12316,6 +12498,14 @@
         <translation>Le Store n’a pas pu lire ce que cela changerait.</translation>
     </message>
     <message>
+        <source>You are asked for your password for the update. The Store then shows what the AUR builds, for you to confirm.</source>
+        <translation>Votre mot de passe est demandé pour la mise à jour. Le Store montre ensuite ce que l’AUR compile, pour que vous confirmiez.</translation>
+    </message>
+    <message>
+        <source>You are asked for your password for the update, then for the app. You can go on using this computer meanwhile.</source>
+        <translation>Votre mot de passe est demandé pour la mise à jour, puis pour l’app. Vous pouvez continuer à utiliser cet ordinateur pendant ce temps.</translation>
+    </message>
+    <message>
         <source>The Flatpak apps can’t be updated now</source>
         <translation>Impossible de mettre à jour les apps Flatpak maintenant</translation>
     </message>
@@ -12388,8 +12578,16 @@
         <translation>Attention&#xa0;:</translation>
     </message>
     <message>
+        <source>Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.</source>
+        <translation>Des paquets sont plus récents dans les dépôts que sur cet ordinateur, et en installer un seul pourrait casser les autres. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis installe «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
         <source>The last system update did not finish: some packages are newer in the repositories than on this computer. Finish the update in Settings &gt; General &gt; Updates, then try again.</source>
         <translation>La dernière mise à jour du système n’est pas terminée&#xa0;: des paquets sont plus récents dans les dépôts que sur cet ordinateur. Terminez la mise à jour dans Réglages &gt; Général &gt; Mises à jour, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The version of “%1” your system knows is no longer in the repositories. Grassfield updates your system first, as Settings does, then installs it.</source>
+        <translation>La version de «&#xa0;%1&#xa0;» que votre système connaît n’est plus dans les dépôts. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis l’installe.</translation>
     </message>
     <message>
         <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
@@ -12430,6 +12628,10 @@
     <message>
         <source>Update Now…</source>
         <translation>Mettre à jour maintenant…</translation>
+    </message>
+    <message>
+        <source>Update, Then Install</source>
+        <translation>Mettre à jour, puis installer</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -13613,10 +13815,6 @@
         <translation>Réessayer</translation>
     </message>
     <message>
-        <source>Update Now…</source>
-        <translation>Mettre à jour maintenant…</translation>
-    </message>
-    <message>
         <source>Details…</source>
         <translation>Détails…</translation>
     </message>
@@ -13884,6 +14082,10 @@
     <message>
         <source>Off</source>
         <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Sign-in needed</source>
+        <translation>Connexion à faire</translation>
     </message>
     <message>
         <source>Not connected</source>
@@ -14803,8 +15005,36 @@
         <translation>L&apos;AUR n&apos;a rien pour «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
+        <source>Loading apps…</source>
+        <translation>Chargement des apps…</translation>
+    </message>
+    <message>
+        <source>This computer is offline</source>
+        <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
+        <source>The list of apps could not be downloaded</source>
+        <translation>La liste des apps n’a pas pu être téléchargée</translation>
+    </message>
+    <message>
         <source>No Results for “%1”</source>
         <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The results for “%1” show here once the list of apps is on this computer.</source>
+        <translation>Les résultats pour «&#xa0;%1&#xa0;» s’affichent ici dès que la liste des apps est sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The list of apps isn’t on this computer yet. Connect to the internet, then try again.</source>
+        <translation>La liste des apps n’est pas encore sur cet ordinateur. Connectez-vous à internet, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Check the spelling, or try a word that says what the app does.</source>
+        <translation>Vérifiez l’orthographe, ou essayez un mot qui dit ce que fait l’app.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
     </message>
     <message>
         <source>From the AUR (not reviewed)</source>
@@ -17452,12 +17682,20 @@
         </translation>
     </message>
     <message>
+        <source>Updating the system first…</source>
+        <translation>Mise à jour du système d’abord…</translation>
+    </message>
+    <message>
         <source>This app can’t be uninstalled from the Store.</source>
         <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
     </message>
     <message>
         <source>This package isn’t an app: the Store installs only apps.</source>
         <translation>Ce paquet n’est pas une app&#xa0;: le Store n’installe que des apps.</translation>
+    </message>
+    <message>
+        <source>Update Now…</source>
+        <translation>Mettre à jour maintenant…</translation>
     </message>
     <message>
         <source>Omarchy’s package lists can’t be read, so the Store uninstalls nothing</source>
@@ -17624,6 +17862,18 @@
     <message>
         <source>A folder its path climbs out of (“..”), which could be anywhere</source>
         <translation>Un dossier dont le chemin remonte («&#xa0;..&#xa0;»), qui peut se trouver n’importe où</translation>
+    </message>
+    <message>
+        <source>The system’s update runs in Omarchy’s terminal this time. Finish it in Settings &gt; General &gt; Updates, then get the app again.</source>
+        <translation>Cette fois, la mise à jour du système se fait dans le terminal d’Omarchy. Terminez-la dans Réglages &gt; Général &gt; Mises à jour, puis installez à nouveau l’app.</translation>
+    </message>
+    <message>
+        <source>The system’s update did not finish, so the app was not installed. Settings &gt; General &gt; Updates says what happened.</source>
+        <translation>La mise à jour du système ne s’est pas terminée, donc l’app n’a pas été installée. Réglages &gt; Général &gt; Mises à jour dit ce qui s’est passé.</translation>
+    </message>
+    <message>
+        <source>Open Updates</source>
+        <translation>Ouvrir Mises à jour</translation>
     </message>
     <message>
         <source>Removable drives</source>
@@ -18324,6 +18574,14 @@
     <message>
         <source>that network does not take a password</source>
         <translation>Ce réseau ne prend pas de mot de passe</translation>
+    </message>
+    <message>
+        <source>that network uses another kind of security</source>
+        <translation>ce réseau utilise une autre sorte de sécurité</translation>
+    </message>
+    <message>
+        <source>the certificate file cannot be read</source>
+        <translation>le fichier de certificat ne peut pas être lu</translation>
     </message>
     <message>
         <source>Omarchy&apos;s SSH setup has not run</source>
@@ -19921,6 +20179,30 @@
 <context>
     <name>WifiList</name>
     <message>
+        <source>Strong signal</source>
+        <translation>Signal fort</translation>
+    </message>
+    <message>
+        <source>Fair signal</source>
+        <translation>Signal moyen</translation>
+    </message>
+    <message>
+        <source>Weak signal</source>
+        <translation>Signal faible</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Secured</source>
+        <translation>Sécurisé</translation>
+    </message>
+    <message>
+        <source>Not secured</source>
+        <translation>Non sécurisé</translation>
+    </message>
+    <message>
         <source>The network needs a password.</source>
         <translation>Le réseau demande un mot de passe.</translation>
     </message>
@@ -19965,6 +20247,10 @@
         <translation>Connexion</translation>
     </message>
     <message>
+        <source>Sign-in needed</source>
+        <translation>Connexion à faire</translation>
+    </message>
+    <message>
         <source>secured</source>
         <translation>sécurisé</translation>
     </message>
@@ -19975,6 +20261,14 @@
     <message>
         <source>connected</source>
         <translation>connecté</translation>
+    </message>
+    <message>
+        <source>This network wants you to sign in before it gives you the internet.</source>
+        <translation>Ce réseau vous demande de vous connecter avant de donner accès à internet.</translation>
+    </message>
+    <message>
+        <source>Open the Sign-In Page…</source>
+        <translation>Ouvrir la page de connexion…</translation>
     </message>
     <message>
         <source>Password for %1</source>
@@ -20008,12 +20302,12 @@
         <translation>«&#xa0;%1&#xa0;» ne peut pas être rejoint d’ici&#xa0;: son nom n’est pas du texte simple.</translation>
     </message>
     <message>
-        <source>“%1” needs a sign-in (802.1X), which Grassfield does not set up yet.</source>
-        <translation>«&#xa0;%1&#xa0;» demande une identification (802.1X), que Grassfield ne configure pas encore.</translation>
-    </message>
-    <message>
         <source>“%1” uses WEP, which is not secure: Grassfield does not join it.</source>
         <translation>«&#xa0;%1&#xa0;» utilise le WEP, qui n’est pas sûr&#xa0;: Grassfield ne le rejoint pas.</translation>
+    </message>
+    <message>
+        <source>Open a link</source>
+        <translation>Ouvrir un lien</translation>
     </message>
     <message>
         <source>Details…</source>
@@ -20036,6 +20330,10 @@
         <translation>Connecté</translation>
     </message>
     <message>
+        <source>Asks for an account</source>
+        <translation>Demande un compte</translation>
+    </message>
+    <message>
         <source>Wi-Fi is not available: the network service does not answer.</source>
         <translation>Le Wi-Fi n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
@@ -20044,8 +20342,20 @@
         <translation>Aucun matériel Wi-Fi n’a été trouvé.</translation>
     </message>
     <message>
+        <source>Join Another Network…</source>
+        <translation>Rejoindre un autre réseau…</translation>
+    </message>
+    <message>
+        <source>For a network that does not show its name</source>
+        <translation>Pour un réseau qui n’affiche pas son nom</translation>
+    </message>
+    <message>
         <source>Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.</source>
         <translation>Connectez cet ordinateur à Internet sans câble. Activez le Wi-Fi, puis choisissez un réseau à rejoindre.</translation>
+    </message>
+    <message>
+        <source>Sign-in needed: no internet until you sign in</source>
+        <translation>Connexion à faire&#xa0;: pas d’internet d’ici là</translation>
     </message>
     <message>
         <source>Known Network</source>
@@ -20070,10 +20380,6 @@
     <message>
         <source>Known network</source>
         <translation>Réseau connu</translation>
-    </message>
-    <message>
-        <source>Needs a sign-in</source>
-        <translation>Demande une identification</translation>
     </message>
     <message>
         <source>WEP, not joined</source>

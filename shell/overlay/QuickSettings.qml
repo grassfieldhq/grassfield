@@ -334,6 +334,7 @@ FocusScope {
                         iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
                         title: qsTr("Wi-Fi")
                         subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
+                            : Connectivity.wifiConnected && Connectivity.signInNeeded ? qsTr("Sign-in needed")
                             : Connectivity.wifiConnected ? Connectivity.wifiConnected.name : qsTr("Not connected")
                         toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
                         // Without the network service or a Wi-Fi adapter the tile is hidden, never shown dead: Settings › Wi-Fi

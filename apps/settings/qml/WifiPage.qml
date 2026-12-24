@@ -7,8 +7,10 @@ import "System.js" as System
 // current network with Details…), Known Network (the saved networks in range, the current one checked) and Other Networks
 // (with a spinner while it scans). NetworkManager over D-Bus: read as one JSON state (`wifi.state`; `net.state` once, when
 // Details… is asked for), acted on only through SystemService, so never in a dev session. A click joins a network: a known one with its
-// profile, an open one at once, a secured one after its password (WifiPasswordSheet, through Main.qml); the (…) menu has
-// Connect or Disconnect, Details… and Forget This Network…. A failed action shows its reason under the lists (ErrorNote); a
+// profile, an open one at once, a secured one after its password (WifiPasswordSheet, through Main.qml), one that asks for an account
+// (802.1X) after its form, as a network that hides its name (Join Another Network…: JoinNetworkSheet); on the network in use it opens
+// its details, whose Disconnect is a button (U11). The (…) menu has Connect or Disconnect, Details… and Forget This Network….
+// A network with a sign-in page of its own (a captive portal) says so, with a button that opens the page (U8). A failed action shows its reason under the lists (ErrorNote); a
 // NetworkManager that does not answer shows the footnote.
 SettingsPage {
     id: root
@@ -20,6 +22,8 @@ SettingsPage {
     signal passwordRequested(var net)
     signal forgetRequested(var net)
     signal detailsRequested(var net, var device)
+    // A network that asks for an account (`net`), or one that hides its name (null).
+    signal accountRequested(var net)
 
     title: qsTr("Wi-Fi")
     headingDetail: qsTr("Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.")
@@ -44,7 +48,9 @@ SettingsPage {
     property string pending: ""
     // A scan was asked for a moment ago (the spinner beside Other Networks).
     property bool scanning: false
-    // Why a click did nothing (an 802.1X or WEP network).
+    // The network answers with its sign-in page (a captive portal): no internet until the person signed in there.
+    property bool signIn: false
+    // Why a click did nothing (a WEP network, a name that is not text).
     property string notice: ""
 
     readonly property var current: root.networks.find(n => n.active) ?? null
@@ -70,6 +76,7 @@ SettingsPage {
         root.radio = state ? state.radio : null;
         root.device = state ? state.device : null;
         root.known = state ? state.known : {};
+        root.signIn = state ? state.signIn : false;
         root.setNetworks(state ? state.networks : []);
         root.answered = true;
     }
@@ -110,10 +117,13 @@ SettingsPage {
             root.pending = running;
     }
 
-    // A click on a row: join it (the current network stays as it is).
+    // A click on a row: join it; the network in use shows its details, and stays joined.
     function activate(net: var): void {
         root.notice = "";
         switch (System.wifiClickKind(net, root.known)) {
+        case "current":
+            root.showDetails(net);
+            break;
         case "known":
             root.startJoin(net, System.wifiConnectKnown(root.known[net.hex]));
             break;
@@ -127,7 +137,10 @@ SettingsPage {
                 root.notice = qsTr("“%1” cannot be joined from here: its name is not plain text.").arg(net.label);
             break;
         case "account":
-            root.notice = qsTr("“%1” needs a sign-in (802.1X), which Grassfield does not set up yet.").arg(net.label);
+            if (net.valid)
+                root.accountRequested(net);
+            else
+                root.notice = qsTr("“%1” cannot be joined from here: its name is not plain text.").arg(net.label);
             break;
         case "unsupported":
             root.notice = qsTr("“%1” uses WEP, which is not secure: Grassfield does not join it.").arg(net.label);
@@ -138,6 +151,16 @@ SettingsPage {
     // WifiPasswordSheet's answer.
     function join(net: var, psk: string): void {
         root.startJoin(net, System.wifiConnectSecure(net.ssid, psk));
+    }
+
+    // JoinNetworkSheet's answer: a network that hides its name, or one with an account.
+    function joinOther(net: var, spec: var): void {
+        root.startJoin(net, spec);
+    }
+
+    // The network's sign-in page: any plain http address leads there (the shell opens the same, Connectivity.signInPage).
+    function openSignIn(): void {
+        root.backend.act(qsTr("Open a link"), ["xdg-open", "http://ping.archlinux.org/nm-check.txt"], "wifi.signIn");
     }
 
     function disconnect(): void {
@@ -157,7 +180,7 @@ SettingsPage {
             items.push({id: "details", text: qsTr("Details…")});
         } else {
             const kind = System.wifiClickKind(net, root.known);
-            items.push({id: "connect", text: qsTr("Connect"), enabled: kind === "known" || kind === "open" || kind === "password"});
+            items.push({id: "connect", text: qsTr("Connect"), enabled: kind === "known" || kind === "open" || kind === "password" || kind === "account"});
         }
         if (root.known[net.hex] !== undefined) {
             items.push({separator: true});
@@ -187,7 +210,7 @@ SettingsPage {
         case "known":
             return qsTr("Known network");
         case "account":
-            return qsTr("Needs a sign-in");
+            return qsTr("Asks for an account");
         case "unsupported":
             return qsTr("WEP, not joined");
         }
@@ -296,7 +319,9 @@ SettingsPage {
         CurrentNetworkRow {
             visible: root.listsShown && root.current !== null
             name: root.current ? root.current.label : ""
-            status: qsTr("Connected")
+            status: root.signIn ? qsTr("Sign-in needed: no internet until you sign in") : qsTr("Connected")
+            signIn: root.signIn
+            onSignInRequested: root.openSignIn()
             secured: root.current ? root.current.secured : false
             strength: root.current ? root.current.strength : 0
             onDetailsRequested: root.showDetails(root.current)
@@ -376,6 +401,14 @@ SettingsPage {
         EmptyListRow {
             visible: otherModel.count === 0
             text: root.scanning ? qsTr("Looking for networks…") : qsTr("No other networks found")
+        }
+
+        SettingsRow {
+            objectName: "joinAnother"
+            title: qsTr("Join Another Network…")
+            subtitle: qsTr("For a network that does not show its name")
+            activatable: true
+            onClicked: root.accountRequested(null)
         }
     }
 
