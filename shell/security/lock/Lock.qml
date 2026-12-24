@@ -571,8 +571,11 @@ Singleton {
         }
     }
 
+    // Read now, not as it was when the session began: reload() alone gives the former text until the read ends (blockLoading holds for
+    // the first read only), so a file removed since still locked a screen no password could open (audit of 2026-12-24, T6).
     function pamServiceInstalled(): bool {
         passwordFile.reload();
+        passwordFile.waitForJob();
         return passwordFile.text().length > 0;
     }
 
