@@ -144,6 +144,25 @@ TestCase {
         compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }
 
+    // Accessibility > Keyboard leads to what helps typing; what the compositor cannot do is one line, not a switch.
+    function test_keyboardPageLeadsSomewhere() {
+        const page = createTemporaryObject(keyboardComponent, testCase);
+        const opened = [];
+        page.open.connect(id => opened.push(id));
+        for (const t of ["Key repeat and delay", "Zoom from the keyboard"])
+            find(page.contentItem, i => i.title === t && i.navigation === true).clicked();
+        compare(opened, ["keyboard", "accessibility-zoom"]);
+        verify(find(page.contentItem, i => i.title === "Sticky Keys and Slow Keys" && i.navigation === false));
+    }
+
+    Component {
+        id: keyboardComponent
+        SettingsQml.AccessibilityKeyboardPage {
+            width: 508
+            height: 900
+        }
+    }
+
     function test_zoom() {
         const t = make(zoomComponent);
         named(t.page.contentItem, "Zoom").toggled(true);

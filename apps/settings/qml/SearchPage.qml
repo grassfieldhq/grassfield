@@ -65,7 +65,7 @@ SettingsPage {
 
         ResultRow {
             key: "search.showApps"
-            title: qsTr("Applications")
+            title: qsTr("Apps")
             symbol: "apps"
         }
 

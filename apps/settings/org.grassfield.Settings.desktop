@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Grassfield Settings
-Name[fr]=Réglages Grassfield
+Name=Settings
+Name[fr]=Réglages
 Comment=Configure the Grassfield desktop
 Comment[fr]=Configurer le bureau Grassfield
 Exec=grassfield-settings

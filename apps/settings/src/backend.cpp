@@ -37,6 +37,7 @@
 #include <QTimer>
 
 #include "busjobs.h"
+#include "mocatalog.h"
 #include "accounts.h"
 #include "qtbuscaller.h"
 #include "systemguard.h"
@@ -880,6 +881,27 @@ int Backend::zoneOffsetAt(const QString &zone, double ms) const
     if (zone.isEmpty() || !tz.isValid() || !std::isfinite(ms))
         return 0;
     return tz.offsetFromUtc(QDateTime::fromMSecsSinceEpoch(qint64(ms)));
+}
+
+QVariantMap Backend::layoutNames() const
+{
+    // The app's language ("fr_FR", then "fr"); English is the source, so it has nothing to translate.
+    const QString name = QLocale().name();
+    if (name == QLatin1String("C") || name.startsWith(QLatin1String("en")))
+        return {};
+    // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
+    for (const QString &lang : {name, name.section(QLatin1Char('_'), 0, 0)}) {
+        for (const QLatin1String domain : {QLatin1String("xkeyboard-config-2"), QLatin1String("xkeyboard-config")}) {
+            QFile f(QStringLiteral("/usr/share/locale/%1/LC_MESSAGES/%2.mo").arg(lang, domain));
+            constexpr qint64 kMaxCatalog = 4 * 1024 * 1024;
+            if (f.size() > kMaxCatalog || !f.open(QIODevice::ReadOnly))
+                continue;
+            const QVariantMap found = grassfield::settings::readMoCatalog(f.read(kMaxCatalog));
+            if (!found.isEmpty())
+                return found;
+        }
+    }
+    return {};
 }
 
 QVariantList Backend::regionLocales() const

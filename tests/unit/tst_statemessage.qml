@@ -208,7 +208,7 @@ TestCase {
             {tag: "Files empty folder", path: "apps/files/qml/FolderState.qml", says: "This folder is empty.", scene: "folder"},
             {tag: "Settings layouts", path: "apps/settings/qml/LayoutPickerSheet.qml", says: "No layouts"},
             {tag: "Settings printers", path: "apps/settings/qml/AddPrinterSheet.qml", says: "Looking for printers…"},
-            {tag: "Settings applications", path: "apps/settings/qml/AppPickerSheet.qml", says: "No applications"},
+            {tag: "Settings applications", path: "apps/settings/qml/AppPickerSheet.qml", says: "No apps"},
             {tag: "Settings pictures", path: "apps/settings/qml/WallpaperPage.qml", says: "No pictures were found in the Pictures folder."},
             {tag: "Share picker", path: "shell/overlay/SharePickerPanel.qml", says: "No window can be shared."},
             {tag: "The Feed", path: "shell/notifications/NotificationList.qml", says: "No notifications", scene: "feed"},

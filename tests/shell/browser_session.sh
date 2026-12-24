@@ -32,6 +32,8 @@ check bash -c 'sed -n "/^package_grassfield-desktop()/,/^}/p" "$1/arch/PKGBUILD"
 desc="Google Chrome's session entry is installed under the session-only XDG directory, names the stand-in, and hides itself without Chrome"
 check bash -c 'f=$1/xdg/applications/google-chrome.desktop; grep -qF "usr/share/grassfield/xdg/applications/google-chrome.desktop" "$1/arch/PKGBUILD" \
   && [[ $(grep -c "^Exec=/usr/lib/grassfield/session-bin/google-chrome-stable" "$f") == 3 ]] && grep -q "^TryExec=/usr/bin/google-chrome-stable$" "$f" && ! grep -q "^Exec=/usr/bin/" "$f"' _ "$pk"
+desc="the other file managers are named apart from Files in the session, and hide themselves when they are not installed"
+check bash -c 'grep -qF "\"\$root/packaging/xdg/applications/folio.desktop\"" "$1/arch/PKGBUILD" || exit 1; for f in org.gnome.Nautilus folio; do e=$1/xdg/applications/$f.desktop; grep -qE "^Name=Files \((GNOME|Folio)\)$" "$e" && grep -qE "^Name\[fr\]=Fichiers \((GNOME|Folio)\)$" "$e" && grep -q "^TryExec=/usr/bin/" "$e" && grep -q "^MimeType=inode/directory;" "$e" || exit 1; done' _ "$pk"
 desc="that directory comes first in XDG_DATA_DIRS and the stand-ins first in PATH in the Grassfield session's environment"
 check bash -c 'grep -qF "/usr/share/grassfield/xdg:\${XDG_DATA_DIRS" "$1/uwsm/env-grassfield" && grep -qF "/usr/lib/grassfield/session-bin:\$PATH" "$1/uwsm/env-grassfield"' _ "$pk"
 desc="nothing the package installs changes the Omarchy session's browser launch: no chromium-flags.conf, no wrapper outside session-bin"

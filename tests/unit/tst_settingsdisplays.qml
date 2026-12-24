@@ -31,6 +31,11 @@ TestCase {
             property var calls: []
             property var actions: []
             property string trialError: ""
+            // The commands on PATH (none unless a test says so).
+            property var commands: []
+            function hasCommand(name: string): bool {
+                return commands.indexOf(name) >= 0;
+            }
             signal finished(string tag, bool ok, string output)
             signal failed(string tag, string reason)
             signal fileChanged(string path)
@@ -153,6 +158,27 @@ TestCase {
     SignalSpy {
         id: endSpy
         signalName: "trialEnded"
+    }
+
+    // Night Light in Settings (usage audit of 2026-12-24): the shell's helper asked and told, no row without it.
+    function test_page_nightLight() {
+        const t = makePage(false, [panelIpc]);
+        const group = find(t.page.contentItem, i => i.objectName === "nightLight");
+        verify(group && !group.visible, "no helper, no row");
+        t.backend.commands = ["grassfield-nightshift", "hyprsunset"];
+        t.page.readNightLight();
+        compare(t.backend.queries[t.backend.queries.length - 1].argv, ["grassfield-nightshift", "status"]);
+        t.backend.finished("nightlight.state", true, "off\n");
+        verify(group.visible);
+        const toggle = find(group, i => i.accessibleName === "Night Light" && i.checked !== undefined);
+        verify(!toggle.checked);
+        toggle.toggled(true);
+        compare(t.backend.actions[t.backend.actions.length - 1], ["grassfield-nightshift", "on"]);
+        t.backend.finished("nightlight.act", true, "");
+        t.backend.finished("nightlight.state", true, "on");
+        verify(toggle.checked);
+        t.backend.finished("nightlight.state", true, "nonsense");
+        verify(!group.visible);
     }
 
     function test_page_aChoiceIsATrialThenKept() {

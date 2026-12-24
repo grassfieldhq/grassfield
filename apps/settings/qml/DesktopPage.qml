@@ -112,9 +112,9 @@ SettingsPage {
         caption: qsTr("Behaviour")
 
         SettingsRow {
-            title: qsTr("Minimize windows into application icon")
+            title: qsTr("Minimize windows into app icon")
             Toggle {
-                accessibleName: qsTr("Minimize windows into application icon")
+                accessibleName: qsTr("Minimize windows into app icon")
                 checked: root.store.value("dock.minimizeIntoApp")
                 onToggled: c => root.store.set("dock.minimizeIntoApp", c)
             }
@@ -143,18 +143,18 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: qsTr("Animate opening applications")
+            title: qsTr("Animate opening apps")
             Toggle {
-                accessibleName: qsTr("Animate opening applications")
+                accessibleName: qsTr("Animate opening apps")
                 checked: root.store.value("dock.animateOpening")
                 onToggled: c => root.store.set("dock.animateOpening", c)
             }
         }
 
         SettingsRow {
-            title: qsTr("Show indicators for open applications")
+            title: qsTr("Show indicators for open apps")
             Toggle {
-                accessibleName: qsTr("Show indicators for open applications")
+                accessibleName: qsTr("Show indicators for open apps")
                 checked: root.store.value("dock.showIndicators")
                 onToggled: c => root.store.set("dock.showIndicators", c)
             }

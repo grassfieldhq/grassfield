@@ -32,7 +32,7 @@ fi
 pkgrel=${GRASSFIELD_PKGREL:-1}
 pkgdesc="Grassfield Desktop: a polished desktop session for Omarchy (built for Omarchy, based on Arch Linux)"
 arch=(x86_64)
-url="https://grassfield.invalid"
+url="https://github.com/grassfieldhq/grassfield"
 # Grassfield's own code is MIT (ADR-0005, accepted by the owner 2026-10-18; root LICENSE, installed by every package).
 # Each package function sets its own license= array (own art CC-BY-SA-4.0, generated appmenu code LGPL-2.1-or-later,
 # the icon pack GPL-3.0-only, ...): THIRD_PARTY.md has the table, scripts/dev/check-licenses.sh checks it.
@@ -316,7 +316,7 @@ package_grassfield-desktop() {
   # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).
   license=(MIT CC-BY-SA-4.0 Unicode-3.0 BSD-3-Clause OFL-1.1 LicenseRef-Grassfield-logo-all-rights-reserved)
   optdepends=(
-    'grassfield-compositor: titlebars with traffic lights, minimize, global menu protocol'
+    'grassfield-compositor: Grassfield titlebars and window controls, minimize, global menu protocol'
     'brightnessctl: display brightness OSD and Quick Settings slider'
     'localsearch: file results in Search'
     'plocate: file names in Search when localsearch has no index (ADR-0027)'
@@ -427,12 +427,15 @@ package_grassfield-desktop() {
   # only (config/hypr/session.lua).
   install -d "$pkgdir/usr/lib/grassfield/session-bin"
   find "$root/packaging/session-bin" -maxdepth 1 -type f -exec install -m755 -t "$pkgdir/usr/lib/grassfield/session-bin/" {} +
-  # Browsers' traffic lights (owner reports on 1.0.0-rc6 and rc7; packaging/session-bin/chromium has the reasons): a stand-in
+  # Browsers' window controls (owner reports on 1.0.0-rc6 and rc7; packaging/session-bin/chromium has the reasons): a stand-in
   # for `chromium` and `google-chrome-stable` that comes first in PATH in the Grassfield session only, with a desktop entry
   # for Google Chrome that names it. Nothing is installed in /etc (R7-OMA-01: the Omarchy session keeps its browsers as shipped).
   ln -s chromium "$pkgdir/usr/lib/grassfield/session-bin/google-chrome-stable"
   install -Dm644 "$root/packaging/xdg/applications/google-chrome.desktop" \
     "$pkgdir/usr/share/grassfield/xdg/applications/google-chrome.desktop"
+  # The other file managers' entries, named apart from Grassfield's Files in this session.
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg/applications/" "$root/packaging/xdg/applications/org.gnome.Nautilus.desktop" \
+    "$root/packaging/xdg/applications/folio.desktop"
   # ADR-0071 (R12: root at boot, the login screen): Grassfield's login screen on greetd (Omarchy 4.6 and later), its only login
   # path since SDDM was dropped (owner decision Q-30, ADR-0071 A-13). The drop-in makes greetd start through
   # grassfield-greetd-start, which derives greetd's configuration from Omarchy's /etc/greetd/config.toml at each start (never

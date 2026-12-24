@@ -243,6 +243,9 @@ public:
     // Language & Region: the regions of the UI language, as [{name: "fr_CH", territory: "Suisse"}] sorted by the territory's
     // name (Qt's locale data: what region.formats can hold for this language).
     Q_INVOKABLE QVariantList regionLocales() const;
+    // Keyboard > Input Sources: xkeyboard-config's own translations of the layouts' names into the app's language, {English: translated}
+    // ({} in English, or without its catalogue for that language).
+    Q_INVOKABLE QVariantMap layoutNames() const;
     // Login Items (XDG autostart): the .desktop file names of a folder; the user's folder ($XDG_CONFIG_HOME/autostart) and the
     // system's ($XDG_CONFIG_DIRS/autostart). Writes go only to the user's folder, one plain <name>.desktop at a time, and in a dev
     // session only when that folder lies under the worktree's .dev (writeAutostart, removeAutostart: "" or a reason).

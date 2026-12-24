@@ -1,0 +1,20 @@
+[Desktop Entry]
+# Grassfield session's entry for Folio, Omarchy's file manager since 4.6 (/usr/share/grassfield/xdg is first in XDG_DATA_DIRS in that session only, see
+# packaging/uwsm/env-grassfield): same id as its own, so it stands for it there, with a name that tells it from Grassfield's Files:
+# both read "Files" (usage audit of 2026-12-24, D11). TryExec hides it when it is not installed. Everything else is its own entry's.
+Name=Files (Folio)
+Name[fr]=Fichiers (Folio)
+GenericName=File Manager
+GenericName[fr]=Gestionnaire de fichiers
+Comment=Browse, preview and open your files
+Comment[fr]=Parcourir, prévisualiser et ouvrir vos fichiers
+Keywords=folder;file manager;explorer;browse;folio;
+Keywords[fr]=dossier;gestionnaire de fichiers;explorateur;parcourir;folio;
+Exec=/usr/bin/folio %U
+TryExec=/usr/bin/folio
+Icon=folio
+Terminal=false
+Type=Application
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupWMClass=folio

@@ -63,6 +63,12 @@ TestCase {
         verify(names.slice(0, 2).every(n => n.startsWith("English (US")));
         compare(Keyboard.sourceName({layout: "fr", variant: "bepo"}, l.names), "French (BEPO)");
         compare(Keyboard.sourceName({layout: "xx", variant: ""}, l.names), "xx");
+        // In the person's language, the English name kept for the search; a name without a translation stays as it is.
+        const fr = Keyboard.parseLayouts("! layout\n  fr              French\n  us              English (US)\n! variant\n  bepo            fr: French (BEPO)\n",
+            {"French": "Français", "French (BEPO)": "Français (BÉPO)"});
+        compare(Keyboard.sourceName({layout: "fr", variant: ""}, fr.names), "Français");
+        compare(fr.all.find(x => x.variant === "bepo"), {layout: "fr", variant: "bepo", name: "Français (BÉPO)", english: "French (BEPO)"});
+        compare(Keyboard.sourceName({layout: "us", variant: ""}, fr.names), "English (US)");
     }
 
     Component {

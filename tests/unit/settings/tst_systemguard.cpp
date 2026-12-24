@@ -702,6 +702,13 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // Displays > Night Light: the shell's own helper, on or off, and its one question.
+    const QString night = QStringLiteral("grassfield-nightshift");
+    EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("on")}));
+    EXPECT_TRUE(isAllowedAction({night, QStringLiteral("off")}));
+    for (const QStringList &no : {QStringList{night}, QStringList{night, QStringLiteral("toggle")}, QStringList{night, QStringLiteral("on"), QStringLiteral("x")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
     // Windows > Repair: one exact command, followed until it ends, longer than the tool's own limits; its question is read-only.
     const QString rebuild = QStringLiteral("/usr/lib/grassfield/grassfield-compositor-rebuild");
     EXPECT_TRUE(isAllowedAction({rebuild, QStringLiteral("--session")}));

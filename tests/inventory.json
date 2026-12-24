@@ -393,6 +393,7 @@
  {"path": "tests/unit/portal/tst_print.cpp", "layer": "logic"},
  {"path": "tests/unit/settings/tst_systembus.cpp", "layer": "logic"},
  {"path": "tests/unit/settings/tst_accounts.cpp", "layer": "logic"},
+ {"path": "tests/unit/settings/tst_mocatalog.cpp", "layer": "logic"},
  {"path": "tests/unit/settings/tst_ownpassword.cpp", "layer": "logic"},
  {"path": "tests/unit/settings/tst_busjobs.cpp", "layer": "logic"},
  {"path": "tests/unit/settings/tst_backend.cpp", "layer": "logic"},

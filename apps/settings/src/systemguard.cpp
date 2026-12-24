@@ -164,6 +164,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Windows > Compositor Extension: whether a build matches the installed Hyprland (it reads stamps and versions, and runs nothing).
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-compositor-rebuild"))
         return args == QStringList{QStringLiteral("--status")};
+    // Displays > Night Light: hyprsunset's temperature, read (packaging/bin/grassfield-nightshift, the shell's own helper).
+    if (program == QLatin1String("grassfield-nightshift"))
+        return args == QStringList{QStringLiteral("status")};
     // omarchy-language is not a query: a dev session never runs a script nobody here has read (ADR-0019), and the owner's
     // Omarchy 4.0.4 does not ship it. Language & Region reads it only in a real session, and only when it is installed.
     // Nor is `timeout -k 2 12 omarchy-brightness-display-ddc <connector>` (Displays: an external display's level, ADR-0045 OC-4). It
@@ -392,7 +395,7 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
-        || program == QLatin1String("pw-play");
+        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -557,6 +560,9 @@ bool isAllowedAction(const QStringList &argv)
         return false;
     if (argv.first() == QLatin1String("pw-play"))
         return isSoundPreview(argv);
+    // Displays > Night Light: on or off, what Quick Settings' tile runs.
+    if (argv.first() == QLatin1String("grassfield-nightshift"))
+        return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
     // Omarchy's own per-user language switch (it generates the locale through Omarchy's sudoers grant or pkexec): one code.
     if (argv.first() == QLatin1String("omarchy-language"))
         return argv.size() == 2 && isLanguageCode(argv.at(1));

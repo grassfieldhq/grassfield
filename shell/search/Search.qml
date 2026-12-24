@@ -112,7 +112,7 @@ Scope {
     // The panel's field shows `query` again (the view changed it).
     signal queryReset
     readonly property var chipLabels: ({
-            "apps": qsTr("Applications"),
+            "apps": qsTr("Apps"),
             "commands": qsTr("Commands"),
             "settings": qsTr("Settings"),
             "documents": qsTr("Documents")
@@ -301,7 +301,7 @@ Scope {
             // Restart, Shut Down and Log Out: no message, the dialog shows its countdown (ADR-0040 ID-21).
             restart: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to restart your computer now?"), "", qsTranslate("Search", "Restart"), "restart", {}, true, screenName),
             shutdown: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to shut down your computer now?"), "", qsTranslate("Search", "Shut Down"), "shutdown", {}, true, screenName),
-            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all applications and log out %1?").arg(SystemInfo.user), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
+            logout: () => Popups.confirm(qsTranslate("Search", "Are you sure you want to quit all apps and log out %1?").arg(SystemInfo.user), "", qsTranslate("Search", "Log Out"), "logout", {}, true, screenName)
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
@@ -337,7 +337,7 @@ Scope {
         // An open app comes forward (activate); its second action opens another window (Ctrl+Return, or Tab and New Window).
         const entry = r.app.entry;
         const actions = Apps.windowsOf(entry).length > 0 ? [{id: "new-window", title: qsTr("New Window"), shortcut: actionWords.keyCtrlReturn, run: () => Apps.newWindow(entry)}] : [];
-        return {kind: "app", key: "app:" + r.app.id, title: r.app.name, subtitle: r.app.genericName !== "" ? r.app.genericName : qsTr("Application"),
+        return {kind: "app", key: "app:" + r.app.id, title: r.app.name, subtitle: r.app.genericName !== "" ? r.app.genericName : qsTr("App"),
             iconSource: "", appIcon: r.app.icon, entry: entry, appId: r.app.id, actions: actions};
     }
 
@@ -443,7 +443,7 @@ Scope {
             // The best answer of every kind, first (its own word, not a borrowed one: cahier des charges section 6.6, R-4.8.5).
             g.push({id: "top", title: qsTr("Best Result"), items: [top]});
         if (apps.length > 0)
-            g.push({id: "apps", title: qsTr("Applications"), items: apps.map(r => mkApp(r))});
+            g.push({id: "apps", title: qsTr("Apps"), items: apps.map(r => mkApp(r))});
         if (cmds.length > 0)
             g.push({id: "commands", title: qsTr("Commands"), items: cmds.map(c => mkCommand(c.cmd))});
         if (pages.length > 0)

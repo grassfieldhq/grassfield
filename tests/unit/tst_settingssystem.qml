@@ -869,6 +869,10 @@ TestCase {
         const t = makeService(false);
         const page = openPage("VpnPage.qml", t);
         compare(t.backend.busQueries[0], {what: "net.state", tag: "vpn.state"});
+        // Never an empty page: before the answer it says that it is looking.
+        const empty = findChild(page, "", i => i.objectName === "vpnEmpty");
+        verify(empty.visible);
+        verify(findChild(empty, "", i => i.text === "Looking for VPN configurations…"));
         t.backend.finished("vpn.state", true, netJson([], [{uuid: uuidA, name: "Office", kind: "vpn", state: "disconnected"}]));
         verify(page.available);
         // The kind and the state in one translatable sentence.
@@ -884,6 +888,12 @@ TestCase {
         t.backend.finished("vpn.state", false, "");
         verify(!page.available);
         verify(page.answered);
+        compare(empty.footnote, "VPN is not available: the network service does not answer.");
+        // None yet: how to add one.
+        t.backend.finished("vpn.state", true, netJson([], []));
+        verify(empty.visible);
+        verify(findChild(empty, "", i => i.text === "No VPN configurations"));
+        verify(empty.footnote.indexOf("nmcli connection import") > 0);
     }
 
     function test_netStateParser() {

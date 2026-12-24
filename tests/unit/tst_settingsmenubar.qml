@@ -152,7 +152,7 @@ TestCase {
         compare(last(t.store), {"menubar.autoHide": "never"});
         named(t.page.contentItem, "Show menu bar background").toggled(true);
         compare(last(t.store), {"menubar.showBackground": true});
-        const recent = named(t.page.contentItem, "Recent documents and applications");
+        const recent = named(t.page.contentItem, "Recent documents and apps");
         compare(recent.model.map(m => m.id), ["0", "5", "10", "15", "20", "30", "50"]);
         recent.picked("20");
         compare(last(t.store), {"menubar.recentItems": 20});
@@ -237,7 +237,7 @@ TestCase {
 
     function test_trayItems() {
         const t = make();
-        named(t.page.contentItem, "Show status items of applications in the menu bar").toggled(false);
+        named(t.page.contentItem, "Show status items of apps in the menu bar").toggled(false);
         compare(last(t.store), {"menubar.showTrayItems": false});
     }
 }

@@ -34,7 +34,7 @@ if [[ ${1:-} == "--tests" ]]; then
     "$root/tests/unit/settings/tst_systemguard.cpp" "$root/tests/unit/settings/tst_systembus.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/busjobs.cpp" "$root/tests/unit/settings/tst_busjobs.cpp" \
     "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$root/tests/unit/settings/tst_accounts.cpp" "$root/tests/unit/settings/tst_ownpassword.cpp" \
     "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" "$root/tests/unit/settings/tst_backend.cpp" \
-    "$out/moc_settingsinstance.cpp" "$root/tests/unit/settings/tst_settingsinstance.cpp" "$root/tests/unit/settings/tst_iconlookup.cpp" \
+    "$out/moc_settingsinstance.cpp" "$root/tests/unit/settings/tst_settingsinstance.cpp" "$root/tests/unit/settings/tst_iconlookup.cpp" "$root/tests/unit/settings/tst_mocatalog.cpp" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6DBus) -lcrypt -lutil -lcrypto -lgtest -lgtest_main -pthread -o "$out/settings-unit-tests$suffix"
   echo "built $out/settings-unit-tests$suffix"
   exit 0

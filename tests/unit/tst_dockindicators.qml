@@ -76,7 +76,7 @@ TestCase {
         compare(Indicators.opacity("minimized", pale), Tokens.dockMinimizedOpacity);
         compare(Indicators.opacity("launching", pale), Tokens.dockLaunchingOpacity);
         compare(Indicators.opacity("none", pale), 0);
-        // Pulsing only while launching, and never with Reduce Motion or with "Animate opening applications" off.
+        // Pulsing only while launching, and never with Reduce Motion or with "Animate opening apps" off.
         verify(Indicators.pulses("launching", false, true));
         verify(!Indicators.pulses("launching", true, true));
         verify(!Indicators.pulses("launching", false, false));

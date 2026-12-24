@@ -23,7 +23,7 @@
     <name>AboutPage</name>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>%1 × %2</source>
@@ -473,24 +473,36 @@
         <translation>Clavier</translation>
     </message>
     <message>
-        <source>Hardware</source>
-        <translation>Matériel</translation>
+        <source>Typing</source>
+        <translation>Saisie</translation>
     </message>
     <message>
-        <source>Sticky Keys and Slow Keys need support from the compositor, which Hyprland does not have yet.</source>
-        <translation>Les touches rémanentes et les touches lentes demandent une prise en charge par le compositeur, que Hyprland n’a pas encore.</translation>
+        <source>Key repeat and delay</source>
+        <translation>Répétition des touches et délai</translation>
     </message>
     <message>
-        <source>Sticky Keys</source>
-        <translation>Touches rémanentes</translation>
+        <source>Slow the repeat down, turn it off, or wait longer before it starts.</source>
+        <translation>Ralentissez la répétition, désactivez-la ou allongez l’attente avant qu’elle commence.</translation>
     </message>
     <message>
-        <source>Not available</source>
-        <translation>Indisponible</translation>
+        <source>Zoom from the keyboard</source>
+        <translation>Zoom au clavier</translation>
     </message>
     <message>
-        <source>Slow Keys</source>
-        <translation>Touches lentes</translation>
+        <source>Make the picture larger without the pointer.</source>
+        <translation>Agrandissez l’image sans le pointeur.</translation>
+    </message>
+    <message>
+        <source>Not available yet</source>
+        <translation>Pas encore disponible</translation>
+    </message>
+    <message>
+        <source>Sticky Keys and Slow Keys</source>
+        <translation>Touches rémanentes et touches lentes</translation>
+    </message>
+    <message>
+        <source>They need support from the compositor, which Hyprland does not have yet.</source>
+        <translation>Elles demandent une prise en charge par le compositeur, que Hyprland n’a pas encore.</translation>
     </message>
 </context>
 <context>
@@ -1840,8 +1852,8 @@
         <translation>Ajouter un élément de connexion</translation>
     </message>
     <message>
-        <source>Choose an application to open when you log in.</source>
-        <translation>Choisissez une application à ouvrir lors de la connexion.</translation>
+        <source>Choose an app to open when you log in.</source>
+        <translation>Choisissez une app à ouvrir lors de la connexion.</translation>
     </message>
     <message>
         <source>Add</source>
@@ -1852,16 +1864,16 @@
         <translation>Rechercher</translation>
     </message>
     <message>
-        <source>Choose an application.</source>
-        <translation>Choisissez une application.</translation>
+        <source>Choose an app.</source>
+        <translation>Choisissez une app.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
-        <source>No applications</source>
-        <translation>Aucune application</translation>
+        <source>No apps</source>
+        <translation>Aucune app</translation>
     </message>
 </context>
 <context>
@@ -2120,7 +2132,7 @@
     <name>AppsGrid</name>
     <message>
         <source>Applications</source>
-        <translation>Applications</translation>
+        <translation>Apps</translation>
     </message>
 </context>
 <context>
@@ -2975,7 +2987,7 @@
     </message>
     <message>
         <source>Grassfield Settings</source>
-        <translation>Réglages Grassfield</translation>
+        <translation>Réglages</translation>
     </message>
     <message>
         <source>Music</source>
@@ -5274,20 +5286,8 @@
         <translation>Droite</translation>
     </message>
     <message>
-        <source>Minimize windows into application icon</source>
-        <translation>Réduire les fenêtres dans l’icône de l’application</translation>
-    </message>
-    <message>
         <source>Click an open app’s icon to minimize its windows</source>
         <translation>Cliquer sur l’icône d’une app ouverte réduit ses fenêtres</translation>
-    </message>
-    <message>
-        <source>Animate opening applications</source>
-        <translation>Animer l’ouverture des applications</translation>
-    </message>
-    <message>
-        <source>Show indicators for open applications</source>
-        <translation>Afficher les indicateurs des applications ouvertes</translation>
     </message>
     <message>
         <source>Show only the windows of the current desktop</source>
@@ -5332,6 +5332,18 @@
     <message>
         <source>Behaviour</source>
         <translation>Comportement</translation>
+    </message>
+    <message>
+        <source>Minimize windows into app icon</source>
+        <translation>Réduire les fenêtres dans l’icône de l’app</translation>
+    </message>
+    <message>
+        <source>Animate opening apps</source>
+        <translation>Animer l’ouverture des apps</translation>
+    </message>
+    <message>
+        <source>Show indicators for open apps</source>
+        <translation>Afficher les indicateurs des apps ouvertes</translation>
     </message>
     <message>
         <source>Choose a folder for the Dock</source>
@@ -5564,7 +5576,7 @@
     <name>DisplaysPage</name>
     <message>
         <source>Displays</source>
-        <translation>Moniteurs</translation>
+        <translation>Écrans</translation>
     </message>
     <message>
         <source>Mirror of %1</source>
@@ -5665,6 +5677,14 @@
     <message>
         <source>270°</source>
         <translation>270°</translation>
+    </message>
+    <message>
+        <source>Night Light</source>
+        <translation>Éclairage nocturne</translation>
+    </message>
+    <message>
+        <source>Warmer colours, easier on the eyes in the evening.</source>
+        <translation>Des couleurs plus chaudes, plus reposantes pour les yeux le soir.</translation>
     </message>
     <message>
         <source>Arrange…</source>
@@ -6236,7 +6256,7 @@
     </message>
     <message>
         <source>Night Light could not be changed</source>
-        <translation>La lumière nocturne n’a pas pu être modifiée</translation>
+        <translation>L’éclairage nocturne n’a pas pu être modifié</translation>
     </message>
     <message>
         <source>The screen’s colours stay as they were. Try again in a moment.</source>
@@ -8006,7 +8026,7 @@
     </message>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -10309,6 +10329,14 @@
         <translation>%1 — %2</translation>
     </message>
     <message>
+        <source>The new language needs a new session</source>
+        <translation>La nouvelle langue demande une nouvelle session</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
+    </message>
+    <message>
         <source>%1 at %2</source>
         <translation>%1 à %2</translation>
     </message>
@@ -10723,7 +10751,7 @@
     </message>
     <message>
         <source>Displays</source>
-        <translation>Moniteurs</translation>
+        <translation>Écrans</translation>
     </message>
     <message>
         <source>Appearance</source>
@@ -10907,7 +10935,7 @@
     </message>
     <message>
         <source>About</source>
-        <translation>Informations</translation>
+        <translation>À propos</translation>
     </message>
     <message>
         <source>software update upgrade new version release notes beta omarchy packages automatic</source>
@@ -11042,8 +11070,8 @@
         <translation>La modification n’a pas pu être enregistrée&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>Grassfield Settings</source>
-        <translation>Réglages Grassfield</translation>
+        <source>Settings</source>
+        <translation>Réglages</translation>
     </message>
     <message>
         <source>Search settings</source>
@@ -11118,12 +11146,20 @@
         <translation>Rendre standard</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out now?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session maintenant&#xa0;?</translation>
+        <source>Are you sure you want to quit all apps and log out now?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session maintenant&#xa0;?</translation>
     </message>
     <message>
-        <source>Open applications will be closed.</source>
-        <translation>Les applications ouvertes seront fermées.</translation>
+        <source>Open apps will be closed.</source>
+        <translation>Les apps ouvertes seront fermées.</translation>
+    </message>
+    <message>
+        <source>The updates are installed. Open apps will be closed when the computer restarts.</source>
+        <translation>Les mises à jour sont installées. Les apps ouvertes seront fermées au redémarrage de l’ordinateur.</translation>
+    </message>
+    <message>
+        <source>The new version of Grassfield starts when you log in again. Open apps will be closed.</source>
+        <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les apps ouvertes seront fermées.</translation>
     </message>
     <message>
         <source>Log Out</source>
@@ -11144,14 +11180,6 @@
     <message>
         <source>Log out to finish updating Grassfield</source>
         <translation>Fermez la session pour terminer la mise à jour de Grassfield</translation>
-    </message>
-    <message>
-        <source>The updates are installed. Open applications will be closed when the computer restarts.</source>
-        <translation>Les mises à jour sont installées. Les applications ouvertes seront fermées au redémarrage de l’ordinateur.</translation>
-    </message>
-    <message>
-        <source>The new version of Grassfield starts when you log in again. Open applications will be closed.</source>
-        <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les applications ouvertes seront fermées.</translation>
     </message>
     <message>
         <source>Restart Later</source>
@@ -11702,6 +11730,18 @@
         <translation>Jamais</translation>
     </message>
     <message>
+        <source>Choosing which app may show an item is not available: this switch covers all of them.</source>
+        <translation>Choisir app par app n’est pas possible&#xa0;: cet interrupteur les couvre toutes.</translation>
+    </message>
+    <message>
+        <source>Items from apps</source>
+        <translation>Éléments des apps</translation>
+    </message>
+    <message>
+        <source>Show status items of apps in the menu bar</source>
+        <translation>Afficher les éléments d’état des apps dans la barre des menus</translation>
+    </message>
+    <message>
         <source>The wallpaper is too busy under the menu bar for its text to be read, so a background is shown.</source>
         <translation>Le fond d’écran est trop chargé sous la barre des menus pour que son texte reste lisible&#xa0;: un arrière-plan est donc affiché.</translation>
     </message>
@@ -11712,10 +11752,6 @@
     <message>
         <source>Battery Options…</source>
         <translation>Options de la batterie…</translation>
-    </message>
-    <message>
-        <source>Recent documents and applications</source>
-        <translation>Documents et apps récents</translation>
     </message>
     <message>
         <source>None</source>
@@ -11754,6 +11790,10 @@
         <translation>Recherche</translation>
     </message>
     <message>
+        <source>Recent documents and apps</source>
+        <translation>Documents et apps récents</translation>
+    </message>
+    <message>
         <source>Desktop Name</source>
         <translation>Nom du bureau</translation>
     </message>
@@ -11768,18 +11808,6 @@
     <message>
         <source>Allow in the Menu Bar</source>
         <translation>Autoriser dans la barre des menus</translation>
-    </message>
-    <message>
-        <source>Choosing which application may show an item is not available: this switch covers all of them.</source>
-        <translation>Choisir application par application n’est pas disponible&#xa0;: cet interrupteur les couvre toutes.</translation>
-    </message>
-    <message>
-        <source>Items from applications</source>
-        <translation>Éléments des applications</translation>
-    </message>
-    <message>
-        <source>Show status items of applications in the menu bar</source>
-        <translation>Afficher les éléments d’état des applications dans la barre des menus</translation>
     </message>
     <message>
         <source>Menu Bar settings for</source>
@@ -12276,8 +12304,8 @@
         <translation>1 jour</translation>
     </message>
     <message>
-        <source>Application Notifications</source>
-        <translation>Notifications des applications</translation>
+        <source>App Notifications</source>
+        <translation>Notifications des apps</translation>
     </message>
     <message>
         <source>Apps appear here after they send a notification.</source>
@@ -14797,10 +14825,6 @@
         <translation>fermer la session</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>System command</source>
         <translation>Commande système</translation>
     </message>
@@ -14811,10 +14835,6 @@
     <message>
         <source>Conversion</source>
         <translation>Conversion</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
     </message>
     <message>
         <source>Commands</source>
@@ -14837,12 +14857,20 @@
         <translation>Voulez-vous vraiment éteindre votre ordinateur maintenant&#xa0;?</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out %1?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit all apps and log out %1?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
         <source>New Window</source>
         <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
     </message>
     <message>
         <source>Settings › %1</source>
@@ -14983,8 +15011,8 @@
         <translation>Permet à ces résultats d’apparaître dans Recherche.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Calculator</source>
@@ -15210,12 +15238,12 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
-        <source>Type to search applications, files, calculations and commands</source>
-        <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
-    </message>
-    <message>
         <source>Type to search the clipboard history</source>
         <translation>Saisissez pour rechercher dans l’historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>Type to search apps, files, calculations and commands</source>
+        <translation>Saisissez pour rechercher des apps, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
         <source>More</source>
@@ -19538,8 +19566,16 @@
         <translation>Le VPN n’est pas disponible&#xa0;: le service réseau ne répond pas.</translation>
     </message>
     <message>
+        <source>To add one, open Terminal and type: nmcli connection import type wireguard file followed by the path of the configuration file (or type openvpn, with NetworkManager’s OpenVPN plugin). It appears here at once.</source>
+        <translation>Pour en ajouter une, ouvrez le Terminal et saisissez&#xa0;: nmcli connection import type wireguard file, suivi du chemin du fichier de configuration (ou type openvpn, avec le module OpenVPN de NetworkManager). Elle apparaît ici aussitôt.</translation>
+    </message>
+    <message>
         <source>No VPN configurations</source>
         <translation>Aucune configuration VPN</translation>
+    </message>
+    <message>
+        <source>Looking for VPN configurations…</source>
+        <translation>Recherche des configurations VPN…</translation>
     </message>
 </context>
 <context>
@@ -21659,7 +21695,7 @@
     </message>
     <message>
         <source>These displays are connected together for the first time. Open Displays Settings to arrange them and choose the main display.</source>
-        <translation>Ces écrans sont connectés ensemble pour la première fois. Ouvrez les réglages Moniteurs pour les disposer et choisir l’écran principal.</translation>
+        <translation>Ces écrans sont connectés ensemble pour la première fois. Ouvrez Réglages › Écrans pour les disposer et choisir l’écran principal.</translation>
     </message>
     <message>
         <source>Some settings could not be applied</source>
@@ -21667,7 +21703,7 @@
     </message>
     <message>
         <source>Grassfield Settings is not installed</source>
-        <translation>Réglages Grassfield n’est pas installé</translation>
+        <translation>Réglages n’est pas installé</translation>
     </message>
     <message>
         <source>Install the grassfield-desktop package to open Settings.</source>

@@ -106,7 +106,7 @@ Window {
         return reason.trim().replace(/[.\s]+$/, "");
     }
 
-    title: qsTr("Grassfield Settings")
+    title: qsTr("Settings")
     width: Tokens.settingsWindowWidth
     height: Tokens.settingsWindowHeight
     minimumWidth: Tokens.settingsWindowMinWidth
@@ -1160,7 +1160,9 @@ Window {
 
     Component {
         id: accessibilityKeyboardPage
-        AccessibilityKeyboardPage {}
+        AccessibilityKeyboardPage {
+            onOpen: id => root.select(id)
+        }
     }
 
     Component {
@@ -1526,8 +1528,8 @@ Window {
     // that menu ends it (grassfield-session-end: every application may keep its window to save its work).
     Sheet {
         id: logOutSheet
-        title: qsTr("Are you sure you want to quit all applications and log out now?")
-        message: qsTr("Open applications will be closed.")
+        title: qsTr("Are you sure you want to quit all apps and log out now?")
+        message: qsTr("Open apps will be closed.")
         confirmText: qsTr("Log Out")
         onAccepted: updateState.endSession("logout")
     }
@@ -1535,7 +1537,7 @@ Window {
     Sheet {
         id: restartSheet
         title: qsTr("Are you sure you want to restart your computer now?")
-        message: qsTr("Open applications will be closed.")
+        message: qsTr("Open apps will be closed.")
         confirmText: qsTr("Restart")
         onAccepted: updateState.endSession("restart")
     }
@@ -1546,8 +1548,8 @@ Window {
         id: finishSheet
         property string action: "restart"
         title: finishSheet.action === "restart" ? qsTr("Restart your computer to finish updating") : qsTr("Log out to finish updating Grassfield")
-        message: finishSheet.action === "restart" ? qsTr("The updates are installed. Open applications will be closed when the computer restarts.")
-            : qsTr("The new version of Grassfield starts when you log in again. Open applications will be closed.")
+        message: finishSheet.action === "restart" ? qsTr("The updates are installed. Open apps will be closed when the computer restarts.")
+            : qsTr("The new version of Grassfield starts when you log in again. Open apps will be closed.")
         cancelText: finishSheet.action === "restart" ? qsTr("Restart Later") : qsTr("Log Out Later")
         confirmText: finishSheet.action === "restart" ? qsTr("Restart") : qsTr("Log Out")
         onAccepted: updateState.endSession(finishSheet.action)
@@ -1626,6 +1628,7 @@ Window {
             backend: root.backend
             system: sys
             store: cfg
+            onLogOutRequested: logOutSheet.open()
         }
     }
 

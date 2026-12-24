@@ -81,7 +81,7 @@ TestCase {
 
     function test_resultSwitches_data() {
         return [
-            {tag: "apps", name: "Applications", key: "search.showApps"},
+            {tag: "apps", name: "Apps", key: "search.showApps"},
             {tag: "calculator", name: "Calculator", key: "search.showCalculator"},
             {tag: "conversions", name: "Conversions", key: "search.showConversions"},
             {tag: "documents", name: "Documents", key: "search.showDocuments"},
@@ -107,7 +107,7 @@ TestCase {
     // separator to the next, each with its monochrome symbol; the group's caption says what the switches are for.
     function test_rowPitch() {
         const t = make();
-        const a = named(t.page.contentItem, "Show Applications in Search");
+        const a = named(t.page.contentItem, "Show Apps in Search");
         const b = named(t.page.contentItem, "Show Calculator in Search");
         const ya = a.mapToItem(t.page.contentItem, 0, 0).y;
         const yb = b.mapToItem(t.page.contentItem, 0, 0).y;

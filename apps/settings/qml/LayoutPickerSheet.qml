@@ -12,7 +12,7 @@ Sheet {
     property int chosen: -1
     readonly property string filter: root.fieldText.trim().toLowerCase()
     readonly property var matches: root.layouts.all.filter(l => !root.used.some(u => u.layout === l.layout && u.variant === l.variant)
-        && (root.filter === "" || l.name.toLowerCase().indexOf(root.filter) >= 0 || l.layout === root.filter))
+        && (root.filter === "" || l.name.toLowerCase().indexOf(root.filter) >= 0 || (l.english ?? "").toLowerCase().indexOf(root.filter) >= 0 || l.layout === root.filter))
 
     signal picked(var source)
 

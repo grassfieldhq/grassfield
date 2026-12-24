@@ -341,6 +341,28 @@ SettingsPage {
         if (root.backend.displaysStateFile !== "")
             root.backend.watch(root.backend.displaysStateFile);
         root.refresh();
+        root.readNightLight();
+    }
+
+    // "on" or "off", "" while the helper or hyprsunset is not there (no row then).
+    property string nightLight: ""
+
+    function readNightLight(): void {
+        if (typeof root.backend.hasCommand === "function" && root.backend.hasCommand("grassfield-nightshift") && root.backend.hasCommand("hyprsunset"))
+            root.system.query(["grassfield-nightshift", "status"], "nightlight.state");
+    }
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            const state = output.trim();
+            if (tag === "nightlight.state")
+                root.nightLight = ok && (state === "on" || state === "off") ? state : "";
+            else if (tag === "nightlight.act")
+                root.readNightLight();
+        }
     }
 
     DisplayHeader {
@@ -471,6 +493,30 @@ SettingsPage {
                 onPicked: id => root.tryChange({transform: parseInt(id, 10)})
             }
         }
+    }
+
+    // Night Light, Quick Settings' switch (packaging/bin/grassfield-nightshift, hyprsunset behind it): only when both are installed.
+    SettingsGroup {
+        objectName: "nightLight"
+        visible: root.nightLight !== ""
+
+        SettingsRow {
+            title: qsTr("Night Light")
+            subtitle: qsTr("Warmer colours, easier on the eyes in the evening.")
+            symbol: "lightbulb"
+
+            Toggle {
+                accessibleName: qsTr("Night Light")
+                enabled: !root.system.busy("nightlight.act")
+                checked: root.nightLight === "on"
+                onToggled: c => root.system.act("night light", ["grassfield-nightshift", c ? "on" : "off"], "nightlight.act")
+            }
+        }
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "nightlight.act"
     }
 
     // The push buttons under the groups, right-aligned (Advanced…).
