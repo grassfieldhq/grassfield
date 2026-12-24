@@ -233,20 +233,46 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(!alert.visible);
         compare(t.manager.deleted, []);
-        // The capsule's close asks again; Delete, destructive, deletes.
+        // The capsule's close asks again; Delete, the default, sends the text to the Trash first (ADR-0051 D-5, amended on
+        // 2026-12-24).
         find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
         verify(alert.visible);
+        compare(find(alert, "memoDeleteDetail").text, "Its text goes to the Trash.");
         const del = find(t.win.contentItem, "memoConfirmDelete");
-        verify(del.destructive && !del.primary, "Delete loses the text: destructive, never the default");
-        // Return cancels (system-dialogs.md section 3): the memo stays.
+        verify(del.primary && !del.destructive, "nothing is lost: Delete is the default");
+        compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
+        mouseClick(del);
+        compare(t.backend.trashed, [{title: "milk", text: "milk"}]);
+        compare(t.manager.deleted, ["a"]);
+        // Return takes the default.
+        const other = makeMemo({initialHtml: "<p>eggs</p>"});
+        keyClick(Qt.Key_W, Qt.ControlModifier);
+        keyClick(Qt.Key_Return);
+        compare(other.manager.deleted, ["a"]);
+        compare(other.backend.trashed.length, 1);
+    }
+
+    // The text could not go to the Trash: the memo stays, the alert says that Delete now loses it, and Return cancels.
+    function test_aMemoStaysWhenTheTrashRefusesIt() {
+        const t = makeMemo({initialHtml: "<p>milk</p>"});
+        t.backend.trashResult = false;
+        const alert = find(t.win.contentItem, "memoDeleteAlert");
+        const del = find(t.win.contentItem, "memoConfirmDelete");
+        t.win.requestClose();
+        mouseClick(del);
+        compare(t.manager.deleted, [], "kept");
+        verify(alert.visible && t.win.trashFailed);
+        verify(find(alert, "memoDeleteDetail").text.indexOf("can’t be recovered") >= 0);
+        verify(del.destructive && !del.primary, "it loses the text now: never the default");
         keyClick(Qt.Key_Return);
         verify(!alert.visible);
         compare(t.manager.deleted, []);
-        find(t.win.contentItem, "memoTitlebar").controls.closeWindow();
-        verify(alert.visible);
-        compare(del.width, find(t.win.contentItem, "memoCancelDelete").width, "the alert's buttons share its width");
+        t.win.requestClose();
+        verify(!t.win.trashFailed, "asked afresh");
         mouseClick(del);
-        compare(t.manager.deleted, ["a"]);
+        mouseClick(del);
+        compare(t.manager.deleted, ["a"], "deleted for good, once told so");
+        compare(t.backend.trashed, []);
     }
 
     function test_aCompositorCloseKeepsTheMemo() {
@@ -435,6 +461,30 @@ TestCase {
         verify(!state.visible && !m.win.first, "for good");
         const other = makeMemo({});
         verify(!find(other.win.contentItem, "firstMemoState").visible, "any other memo shows none");
+    }
+
+    // The welcome is whole in the memo's own window whatever the language and the text size (audit of 2026-12-24: the French
+    // text was cut at the bottom): the picture gives its place to the words when both do not fit.
+    function test_theFirstMemosWordsAreWhole_data() {
+        return [
+            {tag: "English", text: "Your first memo", detail: "Type here. Memos keeps what you write.", scale: 1, scene: true},
+            {tag: "French", text: "Votre premier mémo", detail: "Écrivez ici. Mémos garde ce que vous écrivez.", scale: 1, scene: true},
+            {tag: "French, larger", text: "Votre premier mémo", detail: "Écrivez ici. Mémos garde ce que vous écrivez.", scale: 1.3, scene: false},
+            {tag: "long", text: "Ihre erste Notiz auf diesem Computer", detail: "Schreiben Sie hier. Memos bewahrt alles auf, was Sie schreiben, bis Sie es löschen.", scale: 1.3, scene: false}
+        ];
+    }
+    function test_theFirstMemosWordsAreWhole(data) {
+        const m = makeMemo({first: true});
+        m.backend.textScale = data.scale;
+        const state = find(m.win.contentItem, "firstMemoState");
+        state.text = data.text;
+        state.detail = data.detail;
+        verify(waitForPolish(m.win, 2000));
+        const detail = find(state, "stateDetail");
+        const bottom = detail.mapToItem(state, 0, detail.height).y;
+        verify(bottom <= state.height, data.tag + ": " + bottom + " in " + state.height);
+        compare(find(state, "stateScene").visible, data.scene);
+        m.backend.textScale = 1;
     }
 
     function test_mainReopensWhatTheCompositorClosed() {

@@ -17,7 +17,8 @@ add_library(grassfield-memos-core STATIC
     src/hyprframes.cpp src/hyprframes.h
     src/memoformatter.cpp src/memoformatter.h
     src/memosapp.cpp src/memosapp.h
-    src/memostore.cpp src/memostore.h)
+    src/memostore.cpp src/memostore.h
+    src/memotrash.cpp src/memotrash.h)
 target_include_directories(grassfield-memos-core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # Qt DBus: File > Print… sends the memo to the session's Print portal (apps/printdocument.h, owner decision Q-32).
 target_link_libraries(grassfield-memos-core PUBLIC Qt6::Core Qt6::Gui Qt6::Quick Qt6::DBus)
@@ -46,6 +47,7 @@ if(GTest_FOUND)
         ../../tests/unit/memos/tst_hyprframes.cpp
         ../../tests/unit/memos/tst_memosapp.cpp
         ../../tests/unit/memos/tst_memostore.cpp
+        ../../tests/unit/memos/tst_memotrash.cpp
         ../../tests/unit/memos/tst_printdocument.cpp
         ../../tests/unit/memos/tst_main.cpp)
     target_link_libraries(memos-unit-tests PRIVATE grassfield-memos-core GTest::gtest)

@@ -61,6 +61,9 @@ public:
     // Any of html, color, width, height, collapsed, translucent; saved after the debounce.
     Q_INVOKABLE void update(const QString &id, const QVariantMap &changes);
     Q_INVOKABLE void remove(const QString &id);
+    // The memo's text goes to the user's Trash as a text file named after its first line (`title`), put back in Documents
+    // (memotrash.h; ADR-0051 D-5 as amended on 2026-12-24). False when it could not be written: the memo must not go then.
+    Q_INVOKABLE bool moveToTrash(const QString &title, const QString &text);
     // The memo window's xdg-toplevel tag now (memo:<id>[@x,y], hyprframes.h), from the frames read last.
     Q_INVOKABLE QString tagFor(const QString &id) const;
     // Reads the window frames from Hyprland on the worker thread; framesRead() follows once they are applied (always, also
@@ -116,6 +119,8 @@ public:
     void injectWriteFault(bool fault);
     // Tests only: MemoStore::setBeforeCommitHook, run on the worker at each write.
     void setWriteHook(std::function<bool()> hook);
+    // Tests only: another Trash than the user's (memotrash.h trashDir()).
+    void setTrashDir(const QString &dir) { m_trashDir = dir; }
     // The sentence saveError() shows for a failure (tests).
     static QString failureText(WriteFailure failure);
 
@@ -157,6 +162,7 @@ private:
     MemoFormatter m_formatter;
     QList<Memo> m_memos;
     QString m_refusal;
+    QString m_trashDir; // "": trashDir()
     bool m_opened = false;
     // Every change counts one; the count the last passed write held. Dirty while they differ.
     quint64 m_changeGen = 0;

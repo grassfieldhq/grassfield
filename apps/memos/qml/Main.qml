@@ -172,7 +172,8 @@ QtObject {
         }
     }
 
-    // Close box, Ctrl+W, File > Close (after the alert for a memo with text): the memo is deleted.
+    // Close box, Ctrl+W, File > Close (after the alert for a memo with text, whose text is then in the Trash): the memo is
+    // deleted.
     function deleteMemo(w: var): void {
         root.backend.remove(w.memoId);
         root.forget(w);

@@ -3,6 +3,7 @@
 #include "autoappearance.h"
 #include "controlsside.h"
 #include "density.h"
+#include "memotrash.h"
 #include "printdocument.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
@@ -16,6 +17,7 @@
 #include <QJsonObject>
 #include <QMetaObject>
 #include <QQuickTextDocument>
+#include <QStandardPaths>
 #include <QTime>
 #include <QWindow>
 
@@ -207,6 +209,18 @@ void MemosApp::remove(const QString &id)
         return;
     m_memos.removeAt(i);
     scheduleSave();
+}
+
+bool MemosApp::moveToTrash(const QString &title, const QString &text)
+{
+    QString folder = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (folder.isEmpty() || !QFileInfo(folder).isDir())
+        folder = QDir::homePath();
+    const bool ok = putInTrash(m_trashDir.isEmpty() ? trashDir() : m_trashDir, folder, trashFileName(title, tr("Memo")), text.toUtf8(),
+                               QDateTime::currentDateTime());
+    if (!ok)
+        qWarning("grassfield-memos: a deleted memo could not be written to the Trash; it is kept"); // never its text (ADR-0051)
+    return ok;
 }
 
 QString MemosApp::tagFor(const QString &id) const
