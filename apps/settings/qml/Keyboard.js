@@ -100,6 +100,20 @@ function sessionSources(vconsole) {
     return layouts.filter(validLayout).map((l, i) => ({layout: l, variant: validVariant(variants[i] || "") ? (variants[i] || "") : ""}));
 }
 
+// Whether two lists of sources are the same ones in the same order.
+function sameSources(a, b) {
+    const key = list => (Array.isArray(list) ? list : []).map(s => s.layout + ":" + (s.variant || "")).join(",");
+    return key(a) === key(b);
+}
+
+// The sources as the login screen's request (src/systembus.h keyboard.login), null when one is not an xkb name.
+function loginKeyboard(sources) {
+    const list = Array.isArray(sources) ? sources : [];
+    if (list.length < 1 || list.length > MAX_LAYOUTS || !list.every(s => validLayout(s.layout) && validVariant(s.variant || "")))
+        return null;
+    return {op: "keyboard.login", layout: list.map(s => s.layout).join(","), variant: list.map(s => s.variant || "").join(",")};
+}
+
 // xkb's base.lst: {names: {"fr": "French", "fr:bepo": "French (BEPO)"}, all: [{layout, variant, name}] sorted by name}.
 function parseLayouts(text) {
     const names = {};

@@ -5567,6 +5567,18 @@
         <translation>Moniteurs</translation>
     </message>
     <message>
+        <source>Mirror of %1</source>
+        <translation>Recopie de %1</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Éteint</translation>
+    </message>
+    <message>
+        <source>Built-in Display</source>
+        <translation>Écran intégré</translation>
+    </message>
+    <message>
         <source>The change could not be tried: %1</source>
         <translation>Le changement n’a pas pu être essayé&#xa0;: %1</translation>
     </message>
@@ -5589,6 +5601,22 @@
     <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
         <translation>Les réglages des écrans ne sont pas disponibles&#xa0;: le shell Grassfield n’a pas décrit les écrans.</translation>
+    </message>
+    <message>
+        <source>Off or mirrored</source>
+        <translation>Éteints ou en recopie</translation>
+    </message>
+    <message>
+        <source>A display that is off comes on by itself when no other one is lit.</source>
+        <translation>Un écran éteint se rallume tout seul quand aucun autre n’est allumé.</translation>
+    </message>
+    <message>
+        <source>Use as a Display</source>
+        <translation>Utiliser comme écran</translation>
+    </message>
+    <message>
+        <source>Use %1 as a display</source>
+        <translation>Utiliser %1 comme écran</translation>
     </message>
     <message>
         <source>Brightness</source>
@@ -9497,12 +9525,32 @@
         <translation>OK</translation>
     </message>
     <message>
+        <source>The login screen was not changed: %1.</source>
+        <translation>L’écran de connexion n’a pas été modifié&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>The login screen was not changed.</source>
+        <translation>L’écran de connexion n’a pas été modifié.</translation>
+    </message>
+    <message>
         <source>Add an input source</source>
         <translation>Ajouter une méthode de saisie</translation>
     </message>
     <message>
         <source>Remove the selected input source</source>
         <translation>Supprimer la méthode de saisie sélectionnée</translation>
+    </message>
+    <message>
+        <source>Login screen</source>
+        <translation>Écran de connexion</translation>
+    </message>
+    <message>
+        <source>Uses these input sources</source>
+        <translation>Utilise ces méthodes de saisie</translation>
+    </message>
+    <message>
+        <source>Use These There Too…</source>
+        <translation>Les y utiliser aussi…</translation>
     </message>
 </context>
 <context>
@@ -13059,12 +13107,42 @@
         <translation>Terminé</translation>
     </message>
     <message>
-        <source>Applies on battery and on power adapter. The display turns off and the session locks as set in Lock Screen.</source>
-        <translation>S’applique sur batterie et sur adaptateur secteur. L’écran s’éteint et la session se verrouille selon les réglages d’Écran verrouillé.</translation>
+        <source>After 1 hour</source>
+        <translation>Après 1 heure</translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n hours</source>
+        <translation>
+            <numerusform>Après %n heure</numerusform>
+            <numerusform>Après %n heures</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Prevent automatic sleeping when the display is off</source>
-        <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
+        <source>After 1 minute</source>
+        <translation>Après 1 minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>After %n minutes</source>
+        <translation>
+            <numerusform>Après %n minute</numerusform>
+            <numerusform>Après %n minutes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The display turns off and the session locks as set in Lock Screen. A video that plays, or an app that asks the system to stay awake, keeps the computer from sleeping.</source>
+        <translation>L’écran s’éteint et la session se verrouille selon les réglages de l’écran verrouillé. Une vidéo en cours, ou une app qui demande au système de rester éveillé, empêche la mise en veille.</translation>
+    </message>
+    <message>
+        <source>Sleep on battery</source>
+        <translation>Veille sur batterie</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Prevent automatic sleeping on power adapter when the display is off</source>
+        <translation>Empêcher la mise en veille automatique sur secteur quand l’écran est éteint</translation>
     </message>
     <message>
         <source>Slow down apps you can’t see while on battery</source>
@@ -20557,6 +20635,78 @@
     <message>
         <source>Compositor Extension</source>
         <translation>Extension du compositeur</translation>
+    </message>
+    <message>
+        <source>Hyprland %1</source>
+        <translation>Hyprland %1</translation>
+    </message>
+    <message>
+        <source>this version of Hyprland</source>
+        <translation>cette version d’Hyprland</translation>
+    </message>
+    <message>
+        <source>Repairing the extension…</source>
+        <translation>Réparation de l’extension…</translation>
+    </message>
+    <message>
+        <source>The extension is repaired and in use</source>
+        <translation>L’extension est réparée et en service</translation>
+    </message>
+    <message>
+        <source>The extension is repaired: log out to use it</source>
+        <translation>L’extension est réparée&#xa0;: fermez la session pour l’utiliser</translation>
+    </message>
+    <message>
+        <source>The extension works with %1</source>
+        <translation>L’extension fonctionne avec %1</translation>
+    </message>
+    <message>
+        <source>The extension is from an older version of Grassfield</source>
+        <translation>L’extension vient d’une version plus ancienne de Grassfield</translation>
+    </message>
+    <message>
+        <source>The extension is not installed</source>
+        <translation>L’extension n’est pas installée</translation>
+    </message>
+    <message>
+        <source>The extension is not built for %1</source>
+        <translation>L’extension n’est pas compilée pour %1</translation>
+    </message>
+    <message>
+        <source>It is built in the background. This can take a few minutes; you can go on working.</source>
+        <translation>Elle est compilée en arrière-plan. Cela peut prendre quelques minutes&#xa0;; vous pouvez continuer à travailler.</translation>
+    </message>
+    <message>
+        <source>The tools that build it are missing. Install them, then repair it.</source>
+        <translation>Les outils qui la compilent manquent. Installez-les, puis réparez l’extension.</translation>
+    </message>
+    <message>
+        <source>The repair did not work. Restart your computer, then try again.</source>
+        <translation>La réparation n’a pas fonctionné. Redémarrez votre ordinateur, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>Install the grassfield-compositor package to get window titlebars, minimize and global menus.</source>
+        <translation>Installez le paquet grassfield-compositor pour avoir les barres de titre, la réduction des fenêtres et les menus globaux.</translation>
+    </message>
+    <message>
+        <source>Window titlebars, minimize and global menus are off until it is repaired.</source>
+        <translation>Les barres de titre, la réduction des fenêtres et les menus globaux sont désactivés tant qu’elle n’est pas réparée.</translation>
+    </message>
+    <message>
+        <source>Install the Tools…</source>
+        <translation>Installer les outils…</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Réparer</translation>
+    </message>
+    <message>
+        <source>Repair the compositor extension</source>
+        <translation>Réparer l’extension du compositeur</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
     </message>
     <message>
         <source>Rebuild the compositor extension after Hyprland updates</source>

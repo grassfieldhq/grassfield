@@ -1176,6 +1176,8 @@ Window {
         id: windowsPage
         WindowsPage {
             store: cfg
+            system: sys
+            onLogOutRequested: logOutSheet.open()
         }
     }
 
@@ -1483,6 +1485,8 @@ Window {
 
     InputSourcesSheet {
         id: inputSources
+        system: sys
+        backend: root.backend
         onChanged: list => (root.pageItem as KeyboardPage)?.setSources(list)
         onAddRequested: (layouts, used) => layoutPicker.openWith(layouts, used)
     }

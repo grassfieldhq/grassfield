@@ -21,13 +21,14 @@
 # Usage: grassfield-compositor-rebuild [--check | --status | --vetted [ABI] | --session | --print-abi [VERSION_H]]
 #   (none)            build now when no build matches the installed Hyprland, then log out and back in
 #   --check           which build matches the installed Hyprland, for a person: exit 0 when one does, 1 when none does
-#   --status          the same for the shell, key=value lines: state=match|mismatch|unknown, version=, abi=, reason=
+#   --status          the same for the shell and Settings, key=value lines: state=match|mismatch|unknown, version=, abi=, reason=,
+#                     and with a mismatch tools=missing when the compiler or another build tool is not installed
 #   --vetted [ABI] [--loaded]
 #                     for the session loader: the path of the user's build for ABI (default: the installed Hyprland's)
 #                     when every check passes (exit 0), else nothing on stdout and the reason on stderr (exit 1).
 #                     --loaded: the build a running session loaded at its first parse (a config reload keeps it until
 #                     the next login): every check but the source version, which a package update may have moved on
-#   --session         for the shell (opt-in setting): build when no build matches, then load the result into the running
+#   --session         for the shell (opt-in setting) and Settings > Windows' Repair: build when no build matches, then load the result into the running
 #                     Hyprland when its ABI is the running one; key=value lines: result=loaded|built|failed, reason=
 #   --print-abi [F]   the ABI string of a Hyprland version.h (default: the installed one)
 # Refuses to build as root (--check, --status, --vetted and --print-abi only read). Environment, for tests only:
@@ -327,6 +328,8 @@ case $mode in
     if path=$(matching_build "$installed"); then printf 'state=match\nversion=%s\nabi=%s\npath=%s\n' "$version" "$installed" "$path"; exit 0; fi
     printf 'state=mismatch\nversion=%s\nabi=%s\n' "$version" "$installed"
     stale_user_build "$installed" && printf 'reason=stale-build\n'
+    # Settings > Windows offers to install them before its Repair.
+    [[ -z $(missing_tools) ]] || printf 'tools=missing\n'
     exit 0
     ;;
   check)
