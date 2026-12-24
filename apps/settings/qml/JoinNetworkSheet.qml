@@ -271,7 +271,7 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 accessibleName: qsTr("Sign-in method")
                 // Protocol names, the same in every language.
-                model: [{id: "peap-mschapv2", text: "PEAP, MSCHAPv2"}, {id: "ttls-pap", text: "TTLS, PAP"}, {id: "ttls-mschapv2", text: "TTLS, MSCHAPv2"}]
+                model: [{id: "peap-mschapv2", text: "PEAP, MSCHAPv2"}, {id: "ttls-pap", text: "TTLS, PAP"}, {id: "ttls-mschapv2", text: "TTLS, MSCHAPv2"}] // i18n-ignore: protocol names
                 value: root.method
                 onPicked: id => root.method = id
             }

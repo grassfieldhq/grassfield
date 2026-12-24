@@ -891,7 +891,7 @@ QVariantMap Backend::layoutNames() const
         return {};
     // xkeyboard-config 2.45 and later name the catalogue after the major version, and keep the plain name beside it.
     for (const QString &lang : {name, name.section(QLatin1Char('_'), 0, 0)}) {
-        for (const QLatin1String domain : {QLatin1String("xkeyboard-config-2"), QLatin1String("xkeyboard-config")}) {
+        for (const QLatin1String domain : {QLatin1String("xkeyboard-config-2"), QLatin1String("xkeyboard-config")}) { // i18n-ignore: catalogue names
             QFile f(QStringLiteral("/usr/share/locale/%1/LC_MESSAGES/%2.mo").arg(lang, domain));
             constexpr qint64 kMaxCatalog = 4 * 1024 * 1024;
             if (f.size() > kMaxCatalog || !f.open(QIODevice::ReadOnly))

@@ -348,24 +348,24 @@ bool isLine(const QVariant &v, int min, int max)
 bool validJoinOther(const QVariantMap &op)
 {
     static const QRegularExpression domain(QRegularExpression::anchoredPattern(QStringLiteral("([A-Za-z0-9-]{1,63}\\.)*[A-Za-z0-9-]{1,63}")));
-    const auto text = [&op](const char *key) { return op.value(QLatin1String(key)); };
-    if (!isSsidHex(text("hex").toString()) || text("hidden").metaType() != QMetaType::fromType<bool>())
+    const auto field = [&op](const char *key) { return op.value(QLatin1String(key)); };
+    if (!isSsidHex(field("hex").toString()) || field("hidden").metaType() != QMetaType::fromType<bool>())
         return false;
-    const QString security = text("security").toString();
+    const QString security = field("security").toString();
     if (security == QLatin1String("none"))
         return op.size() == 4;
     if (security == QLatin1String("personal"))
-        return op.size() == 5 && isPassphrase(text("psk"));
+        return op.size() == 5 && isPassphrase(field("psk"));
     if (security != QLatin1String("enterprise") || op.size() != 11)
         return false;
-    const QString method = text("method").toString();
-    const QString check = text("check").toString();
-    const QString server = text("domain").toString();
-    const QString file = text("certificate").toString();
+    const QString method = field("method").toString();
+    const QString check = field("check").toString();
+    const QString server = field("domain").toString();
+    const QString file = field("certificate").toString();
     return (method == QLatin1String("peap-mschapv2") || method == QLatin1String("ttls-pap") || method == QLatin1String("ttls-mschapv2"))
-        && isLine(text("identity"), 1, 253) && isLine(text("anonymous"), 0, 253) && isLine(text("password"), 1, 256)
-        && text("domain").metaType() == QMetaType::fromType<QString>() && server.size() <= 253 && (server.isEmpty() || domain.match(server).hasMatch())
-        && text("certificate").metaType() == QMetaType::fromType<QString>()
+        && isLine(field("identity"), 1, 253) && isLine(field("anonymous"), 0, 253) && isLine(field("password"), 1, 256)
+        && field("domain").metaType() == QMetaType::fromType<QString>() && server.size() <= 253 && (server.isEmpty() || domain.match(server).hasMatch())
+        && field("certificate").metaType() == QMetaType::fromType<QString>()
         && ((check == QLatin1String("system") && file.isEmpty() && !server.isEmpty()) || (check == QLatin1String("file") && file.startsWith(QLatin1Char('/')) && isLine(file, 2, 1024))
             || (check == QLatin1String("none") && file.isEmpty() && server.isEmpty()));
 }
