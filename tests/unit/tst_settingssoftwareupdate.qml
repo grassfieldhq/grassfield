@@ -1207,7 +1207,9 @@ TestCase {
         const needs = {
             keyring: "Omarchy’s signing key has to be added first, and you confirm it there. Nothing was changed.",
             conflict: "A package conflicts with one already installed, and you choose what to do there. Nothing was changed.",
-            migration: "One of Omarchy’s steps in this update asks questions, or needs your password there. Nothing was changed.",
+            migration: "One of Omarchy’s steps in this update asks you questions. Nothing was changed.",
+            password: "One of Omarchy’s steps in this update needs your password there. Nothing was changed.",
+            unreviewed: "This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them. Nothing was changed.",
             scan: "Omarchy’s update asks them there and installs everything listed here. Nothing was changed.",
             pending: "Omarchy’s update asks them there and installs everything listed here. Nothing was changed."
         };
@@ -1217,7 +1219,7 @@ TestCase {
             const t = make(available(), {files: files});
             const m = note(t.page);
             verify(m, n);
-            compare(m.text, "This update asks questions that need Omarchy’s terminal.");
+            compare(m.text, "This update runs in Omarchy’s terminal.");
             compare(m.detail, needs[n], n);
             verify(noteButton(t.page, "Update in Terminal…"), n);
             verify(button(t.page, "Update Now").enabled, n + ": Update Now can be tried again");

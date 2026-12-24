@@ -17,7 +17,8 @@ If Hyprland or Quickshell changed: rebuild the plugin and run the C2 degradation
 | Mesa | 26.2.2 | 2026-10-17 | `pacman -Q mesa` |
 | Kernel | 7.2.5-3-omarchy | 2026-10-17 | `uname -r` |
 | grassfield-compositor built for | Hyprland 0.56.2 (ABI efb50993…_aq_0.15_hu_0.14_hg_0.5_hc_0.1_hlg_0.6), via `compositor/build-direct.sh` | 2026-10-17 | plugin log "ABI hash match" in nested |
-| Hyprland 0.57.2 (commit 11cbc6c5, Arch `hyprland 0.57.2-1`; ABI `11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_aq_0.16_hu_0.14_hg_0.6_hc_0.1_hlg_0.6`) | builds, unit tests pass, runtime NOT VERIFIED | 2026-11-19 | `compositor/hypr-sysroot.sh` sysroot (aquamarine 0.16.0, hyprutils 0.14.3, hyprgraphics 0.6.0); see "Hyprland 0.57" below |
+| Hyprland 0.57.2 (commit 11cbc6c5, Arch `hyprland 0.57.2-1`; ABI `11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_aq_0.16_hu_0.14_hg_0.6_hc_0.1_hlg_0.6`) | builds, unit tests pass; runs in a virtual machine (2026-12-24), real hardware NOT VERIFIED | 2026-12-24 | the packages of this tree on Omarchy 4.6.3 in a throw-away virtual machine, software rendering; see "Hyprland 0.57" and "Omarchy 4.6" below |
+| Omarchy | 4.6.3 (package 4.6.3-1, with Hyprland 0.57.2-12.1, Quickshell 0.3.2.r7, Qt 6.12.1, uwsm 0.27.2, greetd 0.10.3) | 2026-12-24 | the same virtual machine; `omarchy-compat.sh`, `upstream-drift.sh` and `omarchy-migrations-allow.py --check --tree /` on its installed tree: all pass |
 
 ## Hyprland 0.57
 
@@ -30,8 +31,12 @@ from archive.archlinux.org, pinned by sha256, into a sysroot with no 0.56 header
 `PKG_CONFIG_SYSROOT_DIR=/tmp/hypr057/sysroot PKG_CONFIG_LIBDIR=/tmp/hypr057/sysroot/usr/lib/pkgconfig:/tmp/hypr057/sysroot/usr/share/pkgconfig cmake -S compositor -B /tmp/hypr057/build -G Ninja -DCMAKE_SYSROOT=/tmp/hypr057/sysroot -DGRASSFIELD_OUTPUT_DIR=/tmp/hypr057/out`.
 
 Verified 2026-11-19 (Arch chroot, gcc 16): the plugin, its stamp and the unit tests build against 0.56.2 and 0.57.2 with no
-error and no warning; the unit suite passes on both builds (634/634); clang-tidy is clean on the 0.56.2 build. No 0.57 session
-has run the plugin. Owner checks in a real 0.57 session (`hyprctl version` 0.57.x, the plugin rebuilt by
+error and no warning; the unit suite passes on both builds (634/634); clang-tidy is clean on the 0.56.2 build. Run
+2026-12-24 (usage audit; a virtual machine with Omarchy 4.6.3 and Hyprland 0.57.2-12.1, no GPU, one display): the session starts,
+the plugin loads, titlebars draw and answer (close, minimize, zoom, drag), windows minimize into the Dock and come back, the
+Overview, the switcher, the lock (wrong and right password) and full screen work at 1366 x 768, scale 1 and 1.25, with no crash of
+Grassfield's. Not seen there: blur and frame pacing on a GPU, several displays, a touchpad, Plateaus, X11 windows' tiles, a
+suspend. Owner checks in a real 0.57 session (`hyprctl version` 0.57.x, the plugin rebuilt by
 `grassfield-compositor-rebuild`):
 - the plugin loads (log "ABI hash match"), `hyprctl grassfield` answers JSON with every feature, `hyprctl grassfield-stages`,
   `grassfield-tiling`, `grassfield-frames` answer, the shell's IPC events arrive (socket2);
@@ -174,6 +179,45 @@ NOT VERIFIED here (no Omarchy 4.5.0 session can run on this machine): the update
 manager (the test starts the frontend with the session's environment and runs the real `grassfield-portal-config`; the unit's
 `ExecStartPre` and Electron or Chromium with the two-item `XDG_CURRENT_DESKTOP`, screen sharing included, are not run here; the
 container test of the helper needs a docker daemon), `owed` skipped at a real login, and `hyprctl`-free theme changes with 4.5.0's `omarchy-theme-set`.
+
+### Omarchy 4.6.3 supported, 4.0.6 stays the minimum of the code (usage audit of 2026-12-24)
+Reviewed from the signed packages 4.5.0-3 and 4.6.3-1 (`omarchy` and `omarchy-settings`, pkgs.omarchy.org/stable), file by file:
+38 of the 62 files of the 4.5.0 lock differ. `docs/upstream/omarchy-4.6.3.lock` pins the 4.6.3 ones. The greeter needs Omarchy 4.6
+(greetd), so the installer asks for 4.6 (`docs/install.md`).
+
+**Ported**
+- `omarchy-migrate`: a migration that exits 75 waits for a package not there yet: it stays pending, holds back the ones after it
+  and is no failure (`GU_MIGRATE_LOOP`).
+- `omarchy-update-available`, `omarchy-done`: until a person's first `omarchy update`, Omarchy's indicator counts every package.
+  An update through Settings marks `first-update` too (`grassfield-update-run`).
+- `omarchy-theme-set`: 4.6 also recolours the boot splash, the login screen and the shutdown picture (`omarchy-theme-set-splash`,
+  root's files through a passwordless sudoers rule) and redraws the apps' icons in the person's icon folder
+  (`omarchy-theme-set-icons`). A change of the terminal's theme from Grassfield does neither (`grassfield-terminal-theme`).
+- `omarchy-restart-shell` and `omarchy-launch-shell` start covers of their own (`restart-cover.qml`, `startup-cover.qml`): the
+  check of `omarchy-compat.sh` counts only what starts the shell.
+- The migrations: `omarchy-migrations.allow` lists 4.6.3 (143 of its 457 migrations may run with root in the pane; each newly
+  allowed one was read). An update from 4.6.2 stays in the pane; one from 4.5 or 4.6.0 goes to Omarchy's terminal, because some of
+  the steps between ask questions there, and the pane says so.
+
+**Read, nothing to port**
+- The lock (`Service.qml`): a password attempt settled once whatever PAM reports (Lock.qml does: "its end is counted once"); the
+  blank after quiet input, the shared wallpaper decode and the published lock state are parts Grassfield has its own of. The idle
+  service: `org.freedesktop.ScreenSaver` inhibitors (the menu bridge serves them, GF-016) and the re-arming of a retimed monitor
+  (`rearming` in Idle.qml). Polkit: a label for the next prompt, the asking agent's mark, encrypted drives in the same card, a
+  Cancel that shows on motion. `omarchy-system-sleep-lock`: a budget on the uptime clock (ADR-0065 has it) and no lock before sleep
+  when Omarchy's passwordless login is on: **rejected**, Grassfield's session locks before sleep whatever that setting says.
+  This reading is not the dedicated security review (R12) those modules need before a release.
+- `omarchy-update` (a sudo that expired is asked again, boot files verified, Apple and legacy-Mac steps), `omarchy-update-keyring`
+  (keys from Omarchy's own web key directory, a repair of a broken trust database): the helper checks the same fingerprint and
+  sends a missing or untrusted key to Omarchy's terminal. `omarchy-snapshot` waits for systemd-boot's entry of the snapshot: the
+  helper calls snapper itself, whose plugin (`20-omarchy-boot`) makes that entry; the wait is **not ported**, NOT VERIFIED on
+  systemd-boot. `omarchy-update-lock`, `-restart`, `-aur-pkgs`, `-analyze-logs`, `-requires-free-space`, `-pkg-prune`,
+  `-refresh-pacman` and the terminal's launcher: texts, arguments and checks of their own.
+- The screen recording (the camera through ffplay under the same app id, a 4K cap, a software encoder on AMD Polaris), the display's
+  brightness, the weather's country, the share menu, the security-key, fingerprint, SSH and hibernation setups (all boot loaders
+  now): the commands Settings starts keep their names and answers.
+- `default/hypr/apps`: the Steam client is tiled and native games open full screen: windows float first here, and full screen is
+  the person's or the game's choice. Battle.net's request for full screen is suppressed there: NOT ported.
 
 ### Corrections for the documents (integrator)
 - ADR-0001, Decision: "If the include fails ... the shell shows one notification" is now true (a critical notification from

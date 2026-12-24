@@ -449,8 +449,8 @@ logsays() { grep -q -- "$2" "$D/$1.log"; }
 
 publish grassfield-desktop-1 qt6-base-6.11.0 omarchy-keyring-1 omarchy-2
 runner dave; op=$(last)
-expect "dave, not an administrator: 700 needs root -> done terminal, needs migration 700, omarchy stays 1 ($(state dave))" \
-  test "$(state dave):$(exitfile "$op"):$(ver omarchy)" == "done terminal -:7|needs migration 700|:1-1"
+expect "dave, not an administrator: 700 needs root -> done terminal, needs password 700, omarchy stays 1 ($(state dave))" \
+  test "$(state dave):$(exitfile "$op"):$(ver omarchy)" == "done terminal -:7|needs password 700|:1-1"
 expect "  its log says why (the step 5 review's BLOCKER)" logsays "$op" "dave is not an administrator (wheel)"
 gpasswd -a dave grassfield-update >/dev/null
 runner carol; op=$(last)
@@ -553,8 +553,8 @@ cp "$RULE" "$W/rule.saved"
 echo '// emptied by the test' >"$RULE"
 sleep 2   # polkitd reloads its rules when a file changes
 runner carol; op=$(last)
-expect "a rule that grants nothing: the trial sudo fails -> done terminal, needs migration 900, omarchy stays 3 ($(state carol))" \
-  test "$(state carol):$(ver omarchy):$(exitfile "$op")" == "done terminal -:3-1:7|needs migration 900|"
+expect "a rule that grants nothing: the trial sudo fails -> done terminal, needs password 900, omarchy stays 3 ($(state carol))" \
+  test "$(state carol):$(ver omarchy):$(exitfile "$op")" == "done terminal -:3-1:7|needs password 900|"
 expect "  its log says the trial failed; 900 did not run" bash -c "grep -q 'the trial sudo through the migrations. unit failed' '$D/$op.log' && test ! -e /root/su-m2-900"
 rm -f "$RULE"
 runner carol; op=$(last)
@@ -570,8 +570,8 @@ say "the helper's own inputs"
 publish grassfield-desktop-1 qt6-base-6.11.0 omarchy-keyring-1 omarchy-6
 op=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 env -i PATH=/usr/bin "$H" run "$op" </dev/null >/dev/null 2>&1; rc=$?
-expect "root itself, without pkexec's user (no person): 950 needs root -> exit 7, needs migration 950, omarchy stays 5" \
-  test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs migration 950|:5-1"
+expect "root itself, without pkexec's user (no person): 950 needs root -> exit 7, needs password 950, omarchy stays 5" \
+  test "$rc:$(exitfile "$op"):$(ver omarchy)" == "7:7|needs password 950|:5-1"
 expect "  its log says why" logsays "$op" "no person to run them as"
 env -i PATH=/usr/bin "$H" unit "$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')" "$uid" - - </dev/null >/dev/null 2>&1; rc=$?
 expect "the unit form outside grassfield-update.service -> usage (2)" test "$rc" == 2
@@ -590,22 +590,22 @@ for m in 950 980; do   # Omarchy's terminal finished them: no migration from bef
 done
 publish grassfield-desktop-1 qt6-base-6.11.0 omarchy-keyring-1 omarchy-8
 runner carol; op=$(last)
-expect "omarchy 8 (990: sudo and omarchy-hook) -> done terminal, needs migration 990, omarchy stays 7 ($(state carol))" \
-  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs migration 990" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
+expect "omarchy 8 (990: sudo and omarchy-hook) -> done terminal, needs password 990, omarchy stays 7 ($(state carol))" \
+  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs password 990" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
 expect "  its log says why, and 990's sudo never ran" \
   bash -c "grep -q '990.sh not in Grassfield.s list of reviewed Omarchy migrations' '$D/$op.log' && test ! -e /root/su-m2-990"
 
 say "a migration not on Grassfield's reviewed list, and a listed one with a changed byte (rc7 audit R7-SEC-01)"
 publish grassfield-desktop-1 qt6-base-6.11.0 omarchy-keyring-1 omarchy-9
 runner carol; op=$(last)
-expect "omarchy 9 (996: sudo, on no list) -> done terminal, needs migration 996, omarchy stays 7 ($(state carol))" \
-  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs migration 996" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
+expect "omarchy 9 (996: sudo, on no list) -> done terminal, needs password 996, omarchy stays 7 ($(state carol))" \
+  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs password 996" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
 expect "  its log says why, and 996's sudo never ran" \
   bash -c "grep -q '996.sh not in Grassfield.s list of reviewed Omarchy migrations' '$D/$op.log' && test ! -e /root/su-m2-996"
 publish grassfield-desktop-1 qt6-base-6.11.0 omarchy-keyring-1 omarchy-10
 runner carol; op=$(last)
-expect "omarchy 10 (997: listed for content one byte away) -> done terminal, needs migration 997, omarchy stays 7 ($(state carol))" \
-  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs migration 997" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
+expect "omarchy 10 (997: listed for content one byte away) -> done terminal, needs password 997, omarchy stays 7 ($(state carol))" \
+  bash -c '[[ $1 == "done terminal -:7-1" ]] && grep -qx "needs password 997" "$2"' _ "$(state carol):$(ver omarchy)" "$D/$op.exit"
 expect "  its log says why, and 997's sudo never ran" \
   bash -c "grep -q '997.sh not in Grassfield.s list of reviewed Omarchy migrations' '$D/$op.log' && test ! -e /root/su-m2-997"
 

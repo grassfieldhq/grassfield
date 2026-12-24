@@ -54,7 +54,8 @@ for c in omarchy-restart-shell omarchy-launch-shell; do
 done
 have "omarchy-update-restart still restarts the shell by the name omarchy-restart-shell (the stand-in is in the update's path)" has_grep omarchy-restart-shell "$omarchy/bin/omarchy-update-restart"
 # A line that only greps for the string (4.5.0's omarchy-debug-idle lists processes) starts nothing: lines with grep, and comments, do not count.
-have "omarchy-launch-shell is still the only command that starts the Omarchy shell (quickshell -n -p)" bash -c 'n=0; for f in "$1"/bin/*; do [[ -f $f ]] && grep -v "^[[:space:]]*#" "$f" 2>/dev/null | grep -v "grep" | grep -q "quickshell -n -p" && n=$((n + 1)); done; [[ $n == 1 ]] && grep -q "quickshell -n -p" "$1/bin/omarchy-launch-shell"' _ "$omarchy"
+# Nor do 4.6's covers (startup-cover.qml, restart-cover.qml), pictures of their own shown while the shell comes: the shell is the folder.
+have "omarchy-launch-shell is still the only command that starts the Omarchy shell (quickshell -n -p \$OMARCHY_PATH/shell)" bash -c 'n=0; for f in "$1"/bin/*; do [[ -f $f ]] && grep -v "^[[:space:]]*#" "$f" 2>/dev/null | grep -v "grep" | grep -qE "quickshell -n -p \"?\\\$\{?OMARCHY_PATH\}?/shell\"?( |$)" && n=$((n + 1)); done; [[ $n == 1 ]] && grep -q "quickshell -n -p" "$1/bin/omarchy-launch-shell"' _ "$omarchy"
 # Screenshots are Grassfield's own since ADR-0035 step 8 (packaging/bin/grassfield-capture): Omarchy's capture commands are no
 # longer used.
 for c in omarchy-hook omarchy-powerprofiles-init omarchy-powerprofiles-set omarchy-migrate omarchy-launch-floating-terminal-with-presentation omarchy-migrate-notify; do

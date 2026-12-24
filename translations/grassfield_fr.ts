@@ -16016,10 +16016,6 @@
         <translation>Un paquet entre en conflit avec un paquet installé&#xa0;; vous choisissez quoi faire dans le terminal.</translation>
     </message>
     <message>
-        <source>One of Omarchy’s steps in this update asks questions, or needs your password there.</source>
-        <translation>Une étape d’Omarchy de cette mise à jour pose des questions ou demande votre mot de passe dans le terminal.</translation>
-    </message>
-    <message>
         <source>Omarchy’s update asks them there and installs everything listed here.</source>
         <translation>La mise à jour d’Omarchy les pose dans le terminal et installe tout ce qui est listé ici.</translation>
     </message>
@@ -16136,6 +16132,10 @@
         <translation>Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
+        <source>This update runs in Omarchy’s terminal.</source>
+        <translation>Cette mise à jour s’exécute dans le terminal d’Omarchy.</translation>
+    </message>
+    <message>
         <source>The updates were not installed.</source>
         <translation>Les mises à jour n’ont pas été installées.</translation>
     </message>
@@ -16162,6 +16162,18 @@
     <message>
         <source>This computer is up to date</source>
         <translation>Cet ordinateur est à jour</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update asks you questions.</source>
+        <translation>Une étape d’Omarchy dans cette mise à jour vous pose des questions.</translation>
+    </message>
+    <message>
+        <source>One of Omarchy’s steps in this update needs your password there.</source>
+        <translation>Une étape d’Omarchy dans cette mise à jour a besoin de votre mot de passe dans ce terminal.</translation>
+    </message>
+    <message>
+        <source>This version of Omarchy is newer than the ones Grassfield has checked, so its steps run where you can follow them.</source>
+        <translation>Cette version d’Omarchy est plus récente que celles que Grassfield a vérifiées&#xa0;: ses étapes s’exécutent là où vous pouvez les suivre.</translation>
     </message>
     <message>
         <source>Updates are available</source>
@@ -16258,10 +16270,6 @@
     <message>
         <source>A compatible Grassfield update is expected soon. You’ll be told when it’s ready.</source>
         <translation>Une mise à jour de Grassfield compatible est attendue prochainement. Vous serez prévenu quand elle sera prête.</translation>
-    </message>
-    <message>
-        <source>This update asks questions that need Omarchy’s terminal.</source>
-        <translation>Cette mise à jour pose des questions qui nécessitent le terminal d’Omarchy.</translation>
     </message>
     <message>
         <source>Nothing was changed. Omarchy’s update in its terminal shows how to finish it.</source>

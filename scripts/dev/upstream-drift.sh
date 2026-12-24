@@ -9,7 +9,7 @@
 #   scripts/dev/upstream-drift.sh --update    after the review: re-pin every reviewed hash (and the package line) to the installed
 #                                             files; a pending line (below) stays pending
 #
-# Which Omarchy versions are accepted (Grassfield supports 4.0.6, the minimum, and 4.5.0): ONE LOCK FILE PER ACCEPTED VERSION,
+# Which Omarchy versions are accepted (Grassfield supports 4.0.6, the minimum, 4.5.0 and 4.6.3): ONE LOCK FILE PER ACCEPTED VERSION,
 # docs/upstream/omarchy.lock (4.0.6) and docs/upstream/omarchy-<version>.lock. The lock for a tree is the one whose
 # "# omarchy-newest-migration N" line names the newest migration of the tree under check (<tree>/migrations/N.sh): this reads
 # the tree itself, so it needs no pacman and works for an installed Omarchy and for a checkout alike. A tree no lock names

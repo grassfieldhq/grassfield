@@ -155,11 +155,17 @@ GU_ROOT_WORDS='sudo'
 # Omarchy's hook runner (bash ~/.config/omarchy/hooks/<name> and <name>.d/*), interpreters and tools that load code or
 # settings from the home folder (Python's user site-packages and .pth files, a repository's or ~/.gitconfig's commands, npm's
 # ~/.npmrc and scripts, mise's config and plugins), and a script of the home folder sourced or run by a shell. Scanned as the
-# person words are (the commands that reach them too, comments count); they matter only when the run would give root: then
+# person words are (the commands that reach them too, GU_CODE_ONLY); they matter only when the run would give root: then
 # any migration of the run that matches keeps the whole run out of the unit (Omarchy's terminal runs them). Bare `node` is
 # not a word (PipeWire's "node" is in Omarchy's audio commands): a migration that runs node through npm or npx is caught.
 GU_USER_WORDS='omarchy-hook|python3?(\.[0-9]+)?|git|npm|npx|mise'
 GU_USER_EXTRA='(^|[^[:alnum:]_.-])(source|\.|bash|sh|zsh)[[:space:]]+["'"'"']?(~|\$HOME|\$\{HOME\}|\$XDG_CONFIG_HOME|\$\{XDG_CONFIG_HOME)'
+# What the scans read of a file: its lines, without those that are only a comment (usage audit of 2026-12-24, T4: "never prompts
+# through gum" in a comment sent a whole update to the terminal). Kept: the first line's #! (it names the interpreter), Omarchy's
+# own requires-sudo header (it says what the command needs), a line after a backslash (it is not the start of one), and a comment
+# behind code on the same line (telling them apart needs a parser: it counts, as before). awk -v out=FOLDER, the files named
+# relative to where it runs: each file's lines go to FOLDER/<name>.
+GU_CODE_ONLY='FNR == 1 { if (f != "") close(f); f = out "/" FILENAME; joined = 0; printf "" >f } { c = !joined && /^[[:space:]]*#/ && !(FNR == 1 && /^#!/) && !/omarchy:requires-sudo=true/; joined = !c && /\\$/; if (!c) print >f }'
 # s5 (SU-M2): the migrations' unit, its primary group (sysusers.d, no member: the kernel lets a process open another's /proc
 # entries, descriptors included, or attach to it, only when all its uids AND gids match), its sudo, the polkit rule that
 # lets that unit alone start root units, and the group of the administrators (Arch's polkit rule, Omarchy's sudoers).
@@ -783,15 +789,19 @@ wait_root_units() {
 }
 # s5: the loop of omarchy-migrate (Omarchy 4.0.6, bin/omarchy-migrate: each pending migration in order, `bash -euo pipefail`,
 # its marker after it; the first failure stops), for the migrations this update adds only, by name: a marker removed meanwhile
-# never brings an older migration into the unit. Run as the person; it reads nothing but its arguments and the person's
-# markers.
+# never brings an older migration into the unit. Omarchy 4.6: exit 75 (EX_TEMPFAIL) is a migration that waits for a package not
+# there yet: it stays pending and holds back the ones after it, and is no failure. Run as the person; it reads nothing but its
+# arguments and the person's markers.
 GU_MIGRATE_LOOP='set -uo pipefail
 state=$HOME/.local/state/omarchy/migrations
 mkdir -p -- "$state" || exit 1
 for name in "$@"; do
   [[ -f $state/$name || ! -f /usr/share/omarchy/migrations/$name ]] && continue
   printf "\nRunning migration (%s)\n" "${name%.sh}"
-  bash -euo pipefail "/usr/share/omarchy/migrations/$name" 3<&- || exit 1
+  status=0
+  bash -euo pipefail "/usr/share/omarchy/migrations/$name" 3<&- || status=$?
+  ((status == 75)) && { printf "Migration %s waits for a package: it stays pending\n" "${name%.sh}"; exit 0; }
+  ((status == 0)) || exit 1
   touch -- "$state/$name" || exit 1
 done'
 
@@ -942,12 +952,25 @@ if [[ -n ${after[omarchy]-} ]]; then
 fi
 migrate_here=0
 if ((${#pending[@]})); then
-  # The commands that reach the words, until the set stops growing: a command whose text matches, and any command that
-  # names one of them. Comments count: the scan is conservative. Two sets: what needs a person (pkexec, su, run0, doas, gum,
+  # The commands that reach the words, until the set stops growing: a command whose code matches, and any command that
+  # names one of them. Lines that are only a comment do not count (GU_CODE_ONLY). Two sets: what needs a person (pkexec, su, run0, doas, gum,
   # /dev/tty, a sudo by its path), and what needs root (sudo, Omarchy's own requires-sudo header).
   # Without one command file to read, the scan would find nothing: it fails closed.
   [[ -n $(find "${bin_dirs[@]}" -maxdepth 1 -type f -name 'omarchy-*' -print -quit 2>/dev/null) ]] ||
     { outcome+=("needs scan"); finish 7 "no Omarchy command file to scan: Omarchy's terminal update runs the migrations"; }
+  # The code of the commands and of the migrations, in the run's folder: what the scans read. Fails closed.
+  code_only() { # folder of the copies, folder read, name pattern
+    mkdir -p -- "$1" || return 1
+    [[ -d $2 ]] || return 0
+    (cd -- "$2" && find . -maxdepth 1 -type f -name "$3" -exec awk -v out="$1" "$GU_CODE_ONLY" {} +)
+  }
+  code=$work/.code
+  code_dirs=()
+  for path in "${bin_dirs[@]}"; do
+    code_dirs+=("$code/bin${#code_dirs[@]}")
+    code_only "${code_dirs[-1]}" "$path" 'omarchy-*' || finish 8 "the scan failed"
+  done
+  code_only "$code/migrations" "$mig_dir" '*.sh' || finish 8 "the scan failed"
   reach() { # words extra -> the words and the names of the commands that reach them, as one alternation
     local words=$1 extra=$2 pattern grew path name
     local -A hit=()
@@ -960,7 +983,7 @@ if ((${#pending[@]})); then
         hit[$name]=1
         words+="|$name"
         grew=1
-      done < <(find "${bin_dirs[@]}" -maxdepth 1 -type f -name 'omarchy-*' -exec grep -lE -- "$pattern" {} + 2>/dev/null)
+      done < <(find "${code_dirs[@]}" -maxdepth 1 -type f -name 'omarchy-*' -exec grep -lE -- "$pattern" {} + 2>/dev/null)
       ((grew)) || break
     done
     printf '%s\n' "$words"
@@ -980,14 +1003,16 @@ if ((${#pending[@]})); then
     seen[$name]=1
     path=$mig_dir/$name
     [[ -e $path || -L $path ]] || continue   # gone from the new package: it never runs
-    # A migration that is not a regular file cannot be read here: it fails closed.
-    if [[ ! -f $path || -L $path ]] || grep -qE -- "$person_pattern" "$path"; then
+    # A migration that is not a regular file cannot be read here: it fails closed (an empty one has no copy, and nothing to read).
+    text=$code/migrations/$name
+    [[ -e $text || -s $path ]] || text=/dev/null
+    if [[ ! -f $path || -L $path || ! -r $text ]] || grep -qE -- "$person_pattern" "$text"; then
       needs+=("$name")
-    elif grep -qE -- "$root_pattern" "$path"; then
+    elif grep -qE -- "$root_pattern" "$text"; then
       rooted+=("$name")
     fi
     # R7-SEC-01: rooted or not, it would run in the unit with the others. A file grep cannot read counts (fails closed).
-    grep -qE -- "$user_pattern" "$path"
+    grep -qE -- "$user_pattern" "$text"
     (($? == 1)) || usercode+=("$name")
     # R7-SEC-01, the guarantee: only a migration of Grassfield's reviewed list may run in the unit, for the Omarchy version
     # being installed, every file of its closure (what it sources, the omarchy-* commands it names) as reviewed.
@@ -1004,7 +1029,9 @@ if ((${#pending[@]})); then
   # group in place; and once the whole channel answered a trial `sudo true` through it (the unit, the polkit rule,
   # systemd). Otherwise Omarchy's terminal, as before: nothing changed yet.
   if ((${#rooted[@]})); then
-    why="" caller_name="" caller_gid=""
+    # `kind`: what the person is told (U46): `password` (root this run cannot give them), or `unreviewed` (an Omarchy release
+    # Grassfield has not reviewed yet: nothing says its steps would ask anything).
+    why="" kind=password caller_name="" caller_gid=""
     if [[ $caller_uid != - ]]; then
       IFS=: read -r caller_name _ _ caller_gid _ < <(getent passwd "$caller_uid" 2>/dev/null 9<&-)
     fi
@@ -1016,6 +1043,7 @@ if ((${#pending[@]})); then
     elif ((!allow_ok)); then
       why="Grassfield's list of reviewed Omarchy migrations is missing, unreadable or not root's alone"
     elif ((${#unlisted[@]})); then
+      [[ -n ${gu_versions["${omarchy_version:-unknown}"]-} ]] || kind=unreviewed
       why="${unlisted[*]} not in Grassfield's list of reviewed Omarchy migrations for omarchy ${omarchy_version:-unknown} (a release not reviewed, or a changed file)"
     elif ((${#usercode[@]})); then
       why="${usercode[*]} would run code the person can change: a hook, an interpreter or a tool that reads the home folder"
@@ -1036,7 +1064,7 @@ if ((${#pending[@]})); then
       why="the trial sudo through the migrations' unit failed"
     fi
     if [[ -n $why ]]; then
-      for name in "${rooted[@]}"; do outcome+=("needs migration ${name%.sh}"); done
+      for name in "${rooted[@]}"; do outcome+=("needs $kind ${name%.sh}"); done
       finish 7 "Omarchy's migrations ${rooted[*]} need root, which this run cannot give them ($why): Omarchy's terminal update runs them"
     fi
     migrate_here=1

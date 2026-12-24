@@ -1691,3 +1691,24 @@ input" gains one yes-or-no question, and s3.5's files gain fixed words:
 Nothing else runs as root, no argument or polkit action is added. The full account is in docs/specs/security.md, "Software
 Update's run in the pane". Tests: tests/integration/update_helper.sh (run bare in a throwaway container),
 tests/unit/tst_softwareupdate.qml, tests/unit/tst_settingssoftwareupdate.qml.
+
+## Amendment to ADR-0033 (Software Update), s3.6 and s5: what the scan reads, and the reason the pane gives (2026-12-24)
+
+Status: proposed (usage audit of 2026-12-24, T4; R12 review required: the helper, the runner and the reviewed list change)
+
+## Decision
+- The word scans of s3.6 and s5 read code: a line that is only a comment does not count (`GU_CODE_ONLY`, one awk program that
+  copies each file without those lines into the run's folder; a file it cannot read ends the run, nothing changed). Kept: the
+  first line's `#!`, Omarchy's `requires-sudo` header, a line after a backslash, a comment behind code on the same line. Before,
+  "never prompts through gum" in a comment sent a whole update to the terminal. The guarantee is unchanged: a migration runs with
+  root only when the reviewed list names it for the release being installed and every file it reaches has the reviewed bytes.
+- The generator applies the same rule and reads `exec` with redirections alone (`exec 9>"$lock"`) as what it is, opening a file.
+  `HELD` names the migrations a reviewer keeps out whatever the scan says, and the ones that reach them (1787494718, the security
+  key's file).
+- The helper's exit file says `needs password <name>` when root cannot be given to this run, `needs unreviewed <name>` when the
+  Omarchy release is not on the list, `needs migration <name>` when a step asks a person; the runner copies the word, the pane has
+  one sentence for each (docs/specs/updates.md U46).
+- A migration that exits 75 stays pending and holds back the ones after it (Omarchy 4.6's `omarchy-migrate`).
+Tests: tests/shell/update_scan.sh, tests/shell/omarchy_migrations_allow.sh, tests/unit/tst_softwareupdate.qml,
+tests/unit/tst_settingssoftwareupdate.qml; tests/integration/update_helper.sh and update_migrate.sh carry the new words (they run
+bare, in a throw-away container and a virtual machine: NOT RUN for this change).

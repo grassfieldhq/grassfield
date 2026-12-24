@@ -1077,6 +1077,8 @@ every fork works with both):
     Unknown-connector display is in use) runs from Omarchy's lid binding and monitor watcher, which the Grassfield session
     does not load: a closed laptop on such a display can still suspend there, locked first (SleepInhibitor); outside the
     security modules.
+- **4.5.0 → 4.6.3 reading (2026-12-24, from the signed packages)**: `docs/compat.md`, "Omarchy 4.6.3 supported". Nothing in
+  shell/security changes; the dedicated security review of that reading is due before a release (R12).
 - Pinned (GF-031 drift check): `docs/upstream/omarchy.lock` holds the sha256 of every upstream file a fork derives from
   (`plugins/lock/Service.qml` → `Lock.qml`, `plugins/services/idle/Service.qml` → `Idle.qml`,
   `plugins/polkit/PolkitAgent.qml` → `AuthAgent.qml`, `bin/omarchy-system-sleep-lock` → `IdleModel.js` budget and the

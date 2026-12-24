@@ -12,7 +12,7 @@
 #      phase began), result, step, restart, snapshot, synced, deferred, reason, need, userStep, startedAt, finishedAt; fixed
 #      tokens and numbers only), which Settings reads. Owner decision Q-40 (docs/specs/updates.md U44-U46): `reason` is the
 #      kind of a failure the helper named (its exit file's `reason <kind>`, one token of a fixed list), `need` what made the
-#      run Omarchy's terminal's (keyring, conflict, migration, scan: the helper's `needs`; pending: this runner's own refusal
+#      run Omarchy's terminal's (keyring, conflict, migration, password, unreviewed, scan: the helper's `needs`; pending: this runner's own refusal
 #      of the migrations already pending), `userStep` which of Omarchy's steps for the user runs while the phase is
 #      configuring (migrate, hook, tools). Settings words each itself; nothing of a program's own text goes into the state.
 #      A cancel Settings asked for ($XDG_RUNTIME_DIR/grassfield/software-update-cancel.<op-id>, which the helper only looks
@@ -226,6 +226,8 @@ done
 if has "needs keyring"; then need=keyring
 elif has "needs conflict"; then need=conflict
 elif has "needs migration"; then need=migration
+elif has "needs password"; then need=password
+elif has "needs unreviewed"; then need=unreviewed
 elif has "needs scan"; then need=scan
 fi
 # The person's Cancel, honoured before anything changed (the helper's exit 8 and `cancelled`).
@@ -274,6 +276,11 @@ if [[ -x $OMARCHY/bin/omarchy-update-mise && -x /usr/bin/mise ]]; then
   user_step=tools
   write_state
   timeout -k 10 900 "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-update-mise" </dev/null 9>&- || echo "grassfield-update-run: mise could not update its tools"
+fi
+# Omarchy 4.6: until a person's first `omarchy update`, its own indicator counts every pending package as an update of Omarchy
+# (omarchy-update-available). This was one: marked as omarchy-update marks it.
+if [[ -x $OMARCHY/bin/omarchy-done ]]; then
+  timeout -k 5 "$READ_SECONDS" "${omarchy_env[@]}" "$OMARCHY/bin/omarchy-done" mark first-update </dev/null 9>&- || echo "grassfield-update-run: omarchy-done failed"
 fi
 # Apps from the AUR (omarchy-update-aur-pkgs): installed explicitly from outside the repositories, Grassfield's own aside.
 while IFS= read -r name; do
