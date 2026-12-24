@@ -370,6 +370,20 @@ bool validJoinOther(const QVariantMap &op)
             || (check == QLatin1String("none") && file.isEmpty() && server.isEmpty()));
 }
 
+// keyboard.login: 1 to 4 xkb layouts and one variant for each ("us,fr", ",bepo"), the rule of Keyboard.js and input.lua.
+bool isLayoutList(const QVariant &layout, const QVariant &variant)
+{
+    if (layout.metaType() != QMetaType::fromType<QString>() || variant.metaType() != QMetaType::fromType<QString>())
+        return false;
+    static const QRegularExpression name(QRegularExpression::anchoredPattern(QStringLiteral("[a-z][a-z0-9_-]{0,15}")));
+    static const QRegularExpression kind(QRegularExpression::anchoredPattern(QStringLiteral("([a-z0-9][a-z0-9_-]{0,31})?")));
+    const QStringList layouts = layout.toString().split(QLatin1Char(','));
+    const QStringList variants = variant.toString().split(QLatin1Char(','));
+    return layouts.size() <= 4 && variants.size() == layouts.size()
+        && std::all_of(layouts.cbegin(), layouts.cend(), [](const QString &l) { return name.match(l).hasMatch(); })
+        && std::all_of(variants.cbegin(), variants.cend(), [](const QString &v) { return kind.match(v).hasMatch(); });
+}
+
 bool isBool(const QVariant &v)
 {
     return v.metaType() == QMetaType::fromType<bool>();
@@ -1382,7 +1396,8 @@ bool sessionAction(const QVariantMap &op)
 bool privilegedAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
-    return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("wifi.forget")
+    return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("keyboard.login")
+        || name == QLatin1String("wifi.forget")
         || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("wifi.joinOther")
         || name == QLatin1String("bt.pair")
         || name == QLatin1String("power.chargeLimit") || name.startsWith(QLatin1String("printer.")) || name == QLatin1String("ssh.enable")
@@ -1400,6 +1415,8 @@ bool validAction(const QVariantMap &op)
         return op.value(QStringLiteral("zone")).metaType() == QMetaType::fromType<QString>() && isZone(op.value(QStringLiteral("zone")).toString());
     if (name == QLatin1String("time.set"))
         return isUsec(op.value(QStringLiteral("usec")), nullptr);
+    if (name == QLatin1String("keyboard.login"))
+        return op.size() == 3 && isLayoutList(op.value(QStringLiteral("layout")), op.value(QStringLiteral("variant")));
     if (name == QLatin1String("user.enable"))
         return isUserUnit(op.value(QStringLiteral("unit")).toString()) && isBool(op.value(QStringLiteral("on")));
     if (name == QLatin1String("wifi.radio") || name == QLatin1String("bt.power"))
@@ -1752,6 +1769,17 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         return privileged(bus, kTimeService, kTimePath, QStringLiteral("SetNTP"), {op.value(QStringLiteral("on")).toBool(), true});
     if (name == QLatin1String("time.zone"))
         return privileged(bus, kTimeService, kTimePath, QStringLiteral("SetTimezone"), {op.value(QStringLiteral("zone")).toString(), true});
+    // The login screen's keyboard: systemd-localed writes the system's layouts (/etc/vconsole.conf, which the login screen reads,
+    // packaging/greetd/greeter), after its own polkit dialog. The model and the options it has stay as they are, and so does the
+    // console's keymap (convert false): the password that opens the disk at startup is typed with that one.
+    if (name == QLatin1String("keyboard.login")) {
+        const Result model = property(bus, kLocaleService, kLocalePath, kLocaleService, QStringLiteral("X11Model"));
+        const Result options = property(bus, kLocaleService, kLocalePath, kLocaleService, QStringLiteral("X11Options"));
+        if (!model.ok || !options.ok)
+            return fail(model.ok ? options.error : model.error);
+        return privileged(bus, kLocaleService, kLocalePath, QStringLiteral("SetX11Keyboard"),
+                          {op.value(QStringLiteral("layout")), model.value.toString(), op.value(QStringLiteral("variant")), options.value.toString(), false, true});
+    }
     // The time the clock is to read now, sent as the step from the clock as it reads now (SetTime relative): timedated adds it
     // to its own clock when it acts, after the polkit dialog, so the time spent typing the password is not lost (an absolute
     // time sent before the dialog left the clock behind by that long). A step of 0 changes nothing, and timedated says so.

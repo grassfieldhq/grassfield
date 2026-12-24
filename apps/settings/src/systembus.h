@@ -208,6 +208,8 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   time.zone {zone}            timedate1 SetTimezone
 //   time.set {usec}             timedate1 SetTime: the time the clock is to read (microseconds since the epoch as a string), sent
 //                               as the step from the clock now (relative), which timedated adds after the polkit dialog
+//   keyboard.login {layout, variant}   locale1 SetX11Keyboard: the system's xkb layouts ("us,fr" and ",bepo"), which the login screen
+//                               types with; its model, its options and the console's keymap kept
 //   user.enable {unit, on}      systemd (session bus) EnableUnitFiles / DisableUnitFiles, then Reload: no privilege
 // and Privacy & Security's, on the session bus, no privilege:
 //   privacy.allow {category, app, on}   the permission store's SetPermission for one application: location ["EXACT","0"] or

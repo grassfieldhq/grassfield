@@ -370,6 +370,33 @@ TEST(SystemBusWifi, ASecuredNetworkIsJoinedWithItsPassphraseAndKeptOnlyOnceUp)
 
 // A network that hides its name, and one that asks for an account (802.1X; usage audit U8): the settings NetworkManager gets,
 // how the server is checked before the password goes, and what is refused before the bus.
+TEST(SystemBusGeneral, TheLoginScreenGetsTheKeyboardAndNothingElseChanges)
+{
+    FakeBus bus;
+    bus.handler = [](const Call &c) {
+        if (c.member == QLatin1String("Get"))
+            return ok({variant(c.args.value(1).toString() == QLatin1String("X11Model") ? QStringLiteral("pc105") : QStringLiteral("compose:caps"))});
+        return ok();
+    };
+    const QVariantMap op{{"op", "keyboard.login"}, {"layout", "us,fr"}, {"variant", ",bepo"}};
+    EXPECT_EQ(runAction(bus, op), QString());
+    const Call c = bus.calls.last();
+    EXPECT_EQ(c.member, QStringLiteral("SetX11Keyboard"));
+    EXPECT_EQ(c.args, (QVariantList{QStringLiteral("us,fr"), QStringLiteral("pc105"), QStringLiteral(",bepo"), QStringLiteral("compose:caps"), false, true}))
+        << "the console's keymap is not converted; the polkit dialog may ask";
+    EXPECT_EQ(c.timeoutMs, 120000);
+    EXPECT_TRUE(privilegedAction(op));
+    // Without the service's answer nothing is written over what is there.
+    FakeBus silent;
+    silent.handler = [](const Call &) { return err(QStringLiteral("org.freedesktop.DBus.Error.ServiceUnknown: gone")); };
+    EXPECT_EQ(runAction(silent, op), QStringLiteral("the service is not running"));
+    EXPECT_EQ(silent.calls.last().member, QStringLiteral("Get"));
+    for (const auto &[layout, variant] : {std::pair{"", ""}, std::pair{"us,", ","}, std::pair{"us", ","}, std::pair{"us,fr", ""}, std::pair{"US", ""},
+                                          std::pair{"us\n", ""}, std::pair{"us", "a b"}, std::pair{"a,b,c,d,e", ",,,,"}, std::pair{"us\" }", ""}})
+        EXPECT_FALSE(validAction({{"op", "keyboard.login"}, {"layout", layout}, {"variant", variant}})) << layout << "|" << variant;
+    EXPECT_FALSE(validAction({{"op", "keyboard.login"}, {"layout", "us"}, {"variant", ""}, {"options", "x"}}));
+}
+
 TEST(SystemBusWifi, AHiddenOrAnAccountNetworkIsJoinedWithItsForm)
 {
     const auto joined = [](NmFixture &f) {

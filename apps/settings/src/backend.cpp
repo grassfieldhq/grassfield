@@ -405,8 +405,8 @@ bool Backend::act(const QString &what, const QStringList &argv, const QString &t
         qWarning().noquote() << "refused an action with an unknown program:" << what;
         return false;
     }
-    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt).
-    const bool latch = grassfield::settings::asksForPassword(argv);
+    // One at a time per tag when it may wait for a password (a page shown again cannot start a second prompt) or takes minutes.
+    const bool latch = grassfield::settings::runsAlone(argv);
     if (latch && !beginAction(tag, what))
         return false;
     start(argv, tag, grassfield::settings::actionTimeoutMs(argv, timeoutMs), latch ? Track::Action : Track::None);
@@ -1217,7 +1217,8 @@ QString Backend::displayLinesProblem(const QStringList &lines) const
     for (const QString &line : lines) {
         if (!grassfield::settings::isDisplayLine(line))
             return QCoreApplication::translate("SystemBus", "a display line is not well formed");
-        const QString desc = line.section(QLatin1Char('\t'), 1, 1);
+        const bool use = line.startsWith(QLatin1Char('#')); // a display has one line of each kind at most
+        const QString desc = use ? QLatin1Char('#') + line.section(QLatin1Char('\t'), 2, 2) : line.section(QLatin1Char('\t'), 1, 1);
         if (seen.contains(desc))
             return QCoreApplication::translate("SystemBus", "a display appears twice");
         seen.insert(desc);

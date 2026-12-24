@@ -375,7 +375,7 @@ TestCase {
         // No built-in panel, no choice: the first display is main, and it is the one shown.
         compare(u.page.mainName, "DP-1");
         compare(u.page.monitor.name, "DP-1");
-        compare(u.page.useAsChoices.map(c => c.id), ["main", "extended"]);
+        compare(u.page.useAsChoices.map(c => c.id), ["main", "extended", "mirror:DP-2", "mirror:HDMI-A-1", "off"]);
         compare(u.page.useAsValue, "main");
         // Extended display on the main one: the next display takes the role.
         u.page.useAs("extended");
@@ -404,6 +404,55 @@ TestCase {
         // One display: no "Use as".
         const one = makePage(false, [monitors[0]]);
         compare(one.page.useAsChoices.length, 0);
+    }
+
+    // Off and a mirror (ADR-0081): lines of their own beside a display's settings, the built-in panel by its connector.
+    function test_useLines() {
+        const m = Displays.parseState(JSON.stringify({v: 1, monitors: [panelIpc, externalIpc]})).monitors;
+        compare(Displays.useLine(m[0], null, m), "#use\toff\toutput:eDP-1");
+        compare(Displays.useLine(m[1], null, m), "#use\toff\tdesc:GF Display 27 0001");
+        compare(Displays.useLine(m[1], m[0], m), "#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1");
+        compare(Displays.useLine(m[0], m[0], m), "", "never a mirror of itself");
+        compare(Displays.useLine(Object.assign({}, m[1], {description: ""}), null, m), "", "no name to keep it under");
+        const kept = ["v1\tdesc:GF Display 27 0001\tpreferred\t0x0\t1\t0", "#use\toff\tdesc:GF Display 27 0001", "#use\toff\toutput:eDP-1"];
+        compare(Displays.mergeLines(kept, ["#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], m),
+                [kept[0], kept[2], "#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], "one #use line of a display, its settings kept");
+        compare(Displays.unusedOf(kept).map(u => u.key + "|" + u.source), ["desc:GF Display 27 0001|", "output:eDP-1|"]);
+        compare(Displays.labelOfKey("output:eDP-1"), "", "the page says Built-in Display");
+        compare(Displays.labelOfKey("output:DP-3"), "DP-3");
+        compare(Displays.labelOfKey("desc:LG TV"), "LG TV");
+    }
+
+    // Use as › Off: a trial, as every change of the picture; kept, the display is listed with a way back, which is a trial too.
+    function test_page_offAndBack() {
+        const t = makePage(false, [panelIpc, externalIpc]);
+        t.page.selected = "DP-1";
+        t.page.useAs("off");
+        const line = "#use\toff\tdesc:GF Display 27 0001";
+        verify(t.page.trialId !== "");
+        compare(t.page.trialLines, [line]);
+        const group = find(t.page, x => x.objectName === "unusedDisplays");
+        verify(group.visible, "shown while it is tried");
+        t.page.useAs("mirror:eDP-1");
+        compare(t.page.trialLines, [line], "one trial at a time");
+        publish(t, {id: t.page.trialId, state: "applied"});
+        verify(t.page.keep());
+        const id = t.page.trialId;
+        t.backend.stateText = JSON.stringify({v: 1, monitors: [panelIpc], backlight: null, trial: {id: id, state: "kept"}});
+        t.page.refresh();
+        t.backend.conf = [line]; // as the Backend writes it once the shell kept the trial
+        t.backend.answerKeep({id: id, state: "kept"});
+        compare(t.page.trialId, "");
+        compare(t.page.unused.map(u => u.line), [line]);
+        compare(t.page.useAsChoices.length, 0, "the last lit display is not offered Off");
+        const row = find(group, x => x.modelData !== undefined && x.title !== undefined);
+        compare(row.title, "GF Display 27 0001");
+        compare(row.subtitle, "Off");
+        find(row, x => x.text === "Use as a Display").clicked();
+        compare(t.page.trialLines, []);
+        verify(!group.visible);
+        t.page.revert();
+        compare(t.page.unused.length, 1, "taken back: still off");
     }
 
     // Arrange: drag the menu bar to another display to make it the main display. The sheet hands the choice back on

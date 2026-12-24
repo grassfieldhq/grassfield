@@ -484,6 +484,12 @@ TEST(DisplayFiles, LinesAreCheckedFieldByField)
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("auto"), QStringLiteral("0")),
                                line(QStringLiteral("desc:A"), QStringLiteral("1920x1080@60"), QStringLiteral("0x0"), QStringLiteral("1"), QStringLiteral("8"))})
         EXPECT_FALSE(isDisplayLine(bad)) << qPrintable(bad);
+    // A display turned off or made a mirror (ADR-0081).
+    for (const char *use : {"#use\toff\tdesc:Dell U2720Q 7XX", "#use\toff\toutput:eDP-1", "#use\tmirror\tdesc:LG TV\toutput:eDP-1"})
+        EXPECT_TRUE(isDisplayLine(QString::fromLatin1(use))) << use;
+    for (const char *use : {"#use", "#use\toff", "#use\toff\t", "#use\toff\tdesc:", "#use\toff\tdesc:A\tdesc:B", "#use\ton\tdesc:A", "#use\tmirror\tdesc:A",
+                            "#use\tmirror\tdesc:A\tdesc:A", "#use\toff\toutput:DP-1\"", "# use\toff\tdesc:A", "#use\toff\tdesc:A\n"})
+        EXPECT_FALSE(isDisplayLine(QString::fromLatin1(use))) << use;
     EXPECT_TRUE(isDisplayTrialId(QStringLiteral("a1B2")));
     for (const char *bad : {"", "a-b", "a b", "x\n", "123456789012345678901234567890123"})
         EXPECT_FALSE(isDisplayTrialId(QString::fromLatin1(bad))) << bad;
@@ -696,6 +702,21 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // Windows > Repair: one exact command, followed until it ends, longer than the tool's own limits; its question is read-only.
+    const QString rebuild = QStringLiteral("/usr/lib/grassfield/grassfield-compositor-rebuild");
+    EXPECT_TRUE(isAllowedAction({rebuild, QStringLiteral("--session")}));
+    for (const QStringList &no : {QStringList{rebuild}, QStringList{rebuild, QStringLiteral("--vetted")}, QStringList{rebuild, QStringLiteral("--session"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-compositor-rebuild"), QStringLiteral("--session")}})
+        EXPECT_FALSE(isAllowedAction(no));
+    EXPECT_TRUE(isReadOnlyQuery({rebuild, QStringLiteral("--status")}));
+    EXPECT_FALSE(isReadOnlyQuery({rebuild, QStringLiteral("--session")}));
+    EXPECT_TRUE(runsAlone({rebuild, QStringLiteral("--session")}));
+    EXPECT_FALSE(runsAlone({report}));
+    EXPECT_GT(actionTimeoutMs({rebuild, QStringLiteral("--session")}, 15000), 2 * 900 * 1000);
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    EXPECT_TRUE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols; id")}));
     EXPECT_EQ(actionTimeoutMs({report}, 120000), 120000);
     EXPECT_EQ(actionTimeoutMs({QStringLiteral("wpctl"), QStringLiteral("set-mute"), QStringLiteral("1"), QStringLiteral("0")}, 15000), 15000);
     EXPECT_FALSE(asksForPassword({report}));
