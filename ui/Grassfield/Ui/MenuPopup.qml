@@ -32,6 +32,8 @@ T.Popup {
     width: menu.width
     height: menu.height
     padding: 0
+    // Inside the window whatever it was opened at.
+    margins: Tokens.spacingSm
     closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     background: Item {}
 
@@ -62,6 +64,8 @@ T.Popup {
         PopupMenu {
             id: menu
             accessibleName: root.accessibleName
+            // The window: submenus stay in it, and a menu taller than it scrolls.
+            bounds: root.parent ? T.Overlay.overlay : null
             onActivated: item => {
                 root.close();
                 root.chosen(item.id);

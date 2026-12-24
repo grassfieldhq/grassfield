@@ -564,7 +564,10 @@ never black, never a pill, never shaped round anything: the habit of glancing at
 ### 12.6 Menus and context menus
 Mist menu class, radius 12, rows 24 px, highlight radius 7 in `accent` with `accentText`, shortcuts right-aligned (⌘
 symbols on a Mac keyboard, text on a PC). Fewer icons: only where the icon is the content (open with, share). The menu bar's menus
-(the Grassfield menu, the app's menus, the status menus) sprout from their title (section 8, Q-54).
+(the Grassfield menu, the app's menus, the status menus) sprout from their title (section 8, Q-54). A menu taller than its room (a
+small window, a long menu under the bar) keeps to it and scrolls between two strips with a chevron (`menu.scrollStrip`): the wheel,
+the pointer resting on a strip (`menu.scrollStepMs` a row), the keyboard, which keeps its row in view. Nothing in a menu is ever out
+of reach.
 
 ### 12.7 Buttons and controls
 Height 24, radius 6. Primary: `accent` fill, `accentText`. Secondary: `text` at 8 % fill. Destructive: `destructive`.

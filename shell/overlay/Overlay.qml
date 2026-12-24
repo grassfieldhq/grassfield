@@ -619,8 +619,11 @@ Variants {
             onLoaded: {
                 // A menu's submenus open inside the screen: to the left of the menu when there is no room on the right.
                 const menu = item as PopupMenu;
-                if (menu)
+                if (menu) {
                     menu.bounds = win.contentItem;
+                    // A long menu (an application's, a window list) scrolls under the menu bar instead of covering it.
+                    menu.maximumHeight = Qt.binding(() => win.height - Tokens.menubarHeight - 2 * holder.margin);
+                }
                 (item as Item).forceActiveFocus();
             }
         }

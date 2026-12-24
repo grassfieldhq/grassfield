@@ -711,6 +711,10 @@ QtObject {
     readonly property int menuSubmenuOverlap: 4
     // a submenu stays open this long for a pointer that crosses another row of its menu on its way toward it and stops there, ms: the pointer's path inside the triangle from where it was to the submenu's near edge keeps the submenu (the finish plan of 2026-12-12, J5, submenu aim); long enough for the diagonal across a row at an unhurried pace, short enough that resting on a row opens its own submenu without a felt wait; a delay, not a motion [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 12.6 Menus and context menus]
     readonly property int menuSubmenuAimMs: 300
+    // the strip at each end of a menu taller than its room, px, holding the chevron that says more rows are there (audit of 2026-12-24, D7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/testing/ui-audit-2026-12-24.md]
+    readonly property int menuScrollStrip: spacingLg
+    // ms between two rows while the pointer rests on a scrolling menu's strip: about eleven rows a second, slow enough to read them pass and stop on one (audit of 2026-12-24, D7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/testing/ui-audit-2026-12-24.md]
+    readonly property int menuScrollStepMs: 90
     // a colour swatch of a swatch row (Files' tags in a menu), px: the symbol grid's smallest optical size (16, docs/design-system.md section 10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int menuSwatchSize: 16
     // the gap between two swatches, px: on the spacing scale (spacing.sm, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.6 Menus and context menus; docs/specs/ui.md § Controls on QtQuick.Templates]

@@ -831,4 +831,73 @@ TestCase {
         compare(m.currentIndex, 0);
         compare(m.submenuItem.currentIndex, 3);
     }
+
+    // Audit of 2026-12-24, D7: a menu taller than its room was cut, its last rows out of reach.
+    Component {
+        id: longComponent
+
+        Item {
+            id: room
+            property alias menu: longMenu
+            width: 400
+            height: 200
+
+            PopupMenu {
+                id: longMenu
+                bounds: room
+                y: Tokens.spacingSm
+                model: Array.from({length: 20}, (_, i) => ({id: "r" + i, text: "Row " + i, submenu: i === 18 ? [{id: "s", text: "Sub"}, {id: "t", text: "Sub two"}] : undefined}))
+            }
+        }
+    }
+
+    function test_aMenuTallerThanItsRoomScrolls() {
+        const room = createTemporaryObject(longComponent, testCase);
+        const menu = room.menu;
+        menu.measure();
+        menu.forceActiveFocus();
+        verify(menu.scrolls);
+        verify(menu.y + menu.height <= room.height - Tokens.spacingSm + 1, "inside its room: " + menu.height);
+        const up = findChild(menu, "menuScrollUp"), down = findChild(menu, "menuScrollDown");
+        verify(up.visible && down.visible && !up.usable && down.usable, "the end is still to come");
+        // The keyboard keeps its row in view, to the last and back to the first.
+        keyClick(Qt.Key_End);
+        compare(menu.currentIndex, 19);
+        compare(menu.scrollY, menu.scrollMax);
+        verify(up.usable && !down.usable);
+        const spyIndex = menu.rowAt(room.mapToItem(null, 40, menu.y + menu.height - Tokens.menuPadding - menu.stripHeight - 4).x, room.mapToItem(null, 40, menu.y + menu.height - Tokens.menuPadding - menu.stripHeight - 4).y);
+        compare(spyIndex, 19, "the last row is under the pointer there");
+        const under = room.mapToItem(null, 40, menu.y + menu.height - Tokens.menuPadding - 4);
+        compare(menu.rowAt(under.x, under.y), -1, "the strip is no row");
+        // A submenu opens beside its row where the row is now, and closes when the rows move.
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Right);
+        tryVerify(() => menu.submenuItem !== null);
+        const box = menu.submenuItem.mapToItem(room, 0, 0);
+        verify(box.y >= Tokens.spacingSm && box.y + menu.submenuItem.height <= room.height, "the submenu is inside too: " + box.y);
+        menu.scrollBy(-Tokens.menuItemHeight);
+        compare(menu.openIndex, -1);
+        menu.forceActiveFocus();
+        keyClick(Qt.Key_Home);
+        compare(menu.currentIndex, 0);
+        compare(menu.scrollY, 0);
+        // The wheel, and the pointer resting on a strip.
+        mouseWheel(menu, 40, menu.height / 2, 0, -240);
+        verify(menu.scrollY > 0, "the wheel");
+        menu.scrollY = 0;
+        const d = down.mapToItem(testCase, down.width / 2, down.height / 2);
+        mouseMove(testCase, d.x, d.y);
+        tryVerify(() => menu.scrollY >= 2 * Tokens.menuItemHeight, 2000, "the strip moves the rows");
+        mouseMove(testCase, 399, 399);
+    }
+
+    function test_aMenuThatFitsDoesNotScroll() {
+        const menu = createTemporaryObject(menuComponent, testCase);
+        menu.measure();
+        verify(!menu.scrolls && menu.stripHeight === 0);
+        const height = menu.height;
+        menu.maximumHeight = height;
+        compare(menu.height, height);
+        verify(!menu.scrolls);
+    }
 }

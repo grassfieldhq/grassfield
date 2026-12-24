@@ -64,6 +64,36 @@ FocusScope {
 
     readonly property Item surface: material
 
+    // ---- A menu taller than its room (audit of 2026-12-24, D7: the end of a file's menu was cut by a small window, out of reach) ----
+    // The most the menu may be tall: its bounds less a margin at each end; a host with no bounds gives its own. Past it the rows
+    // scroll between two strips with a chevron: under the wheel, a pointer resting on a strip, and the keyboard, which always keeps its
+    // row in view.
+    property real maximumHeight: root.bounds ? root.bounds.height - 2 * Tokens.spacingSm : Infinity
+    readonly property real contentHeight: column.implicitHeight + 2 * root.padding
+    readonly property bool scrolls: root.contentHeight > root.maximumHeight
+    readonly property real stripHeight: root.scrolls ? PixelGrid.snap(Tokens.menuScrollStrip, root.pixelRatio) : 0
+    readonly property real scrollMax: root.scrolls ? Math.max(0, column.implicitHeight - viewport.height) : 0
+    property real scrollY: 0
+    onScrollMaxChanged: root.scrollY = Math.min(root.scrollY, root.scrollMax)
+
+    // Moves the rows by `by` px (down: positive); an open submenu closes, its row moves away from it.
+    function scrollBy(by: real): void {
+        const to = Math.max(0, Math.min(root.scrollMax, root.scrollY + by));
+        if (to === root.scrollY)
+            return;
+        root.scrollY = to;
+        root.endAim();
+        if (root.openIndex >= 0)
+            root.openIndex = -1;
+    }
+
+    // Brings row `index` whole into view.
+    function reveal(index: int): void {
+        const row = root.scrolls ? rows.itemAt(index) : null;
+        if (row)
+            root.scrollY = Math.max(0, Math.min(root.scrollMax, Math.max(row.y + row.height - viewport.height, Math.min(root.scrollY, row.y))));
+    }
+
     // The least width (a pop-up button's list covers its button: ComboBox sets it).
     property real minimumWidth: Tokens.menuMinWidth
     // Widest row; a Column sizes by width, not implicitWidth, so rows report through measure().
@@ -76,7 +106,7 @@ FocusScope {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real padding: PixelGrid.snap(Tokens.menuPadding, root.pixelRatio)
     width: PixelGrid.snapUp(Math.max(root.minimumWidth, Math.min(Tokens.menuMaxWidth, rowsWidth + 2 * root.padding)), root.pixelRatio)
-    height: PixelGrid.snapUp(column.implicitHeight + 2 * root.padding, root.pixelRatio)
+    height: PixelGrid.snapUp(Math.min(root.contentHeight, Math.max(0, root.maximumHeight)), root.pixelRatio)
     activeFocusOnTab: true
     Accessible.role: Accessible.PopupMenu
     Accessible.name: root.accessibleName
@@ -164,6 +194,8 @@ FocusScope {
     // Index of the selectable row of this menu under the point, -1 for none (a separator, a disabled row, outside).
     function rowAt(x: real, y: real): int {
         const p = root.mapFromItem(null, x, y);
+        if (p.y < viewport.y || p.y >= viewport.y + viewport.height)
+            return -1;
         for (let i = 0; i < rows.count; i++) {
             const row = rows.itemAt(i);
             if (!row || !MenuNav.selectable(root.displayModel[i]))
@@ -290,6 +322,7 @@ FocusScope {
         if (t.taken && t.index >= 0) {
             root.endAim();
             root.currentIndex = t.index;
+            root.reveal(t.index);
         }
         return t.taken;
     }
@@ -360,6 +393,7 @@ FocusScope {
         event.accepted = true;
         const result = MenuNav.handleKey(root.displayModel, root.currentIndex, name, root.isSubmenu);
         root.currentIndex = result.index;
+        root.reveal(result.index);
         switch (result.action) {
         case "activate":
             if (MenuNav.hasSwatches(root.displayModel[root.currentIndex]))
@@ -408,97 +442,162 @@ FocusScope {
     // used to fall through to the host's click-outside area (the overlay's), which closed the menu.
     MouseArea {
         anchors.fill: parent
+        onWheel: wheel => root.scrollBy(-(wheel.pixelDelta.y !== 0 ? wheel.pixelDelta.y : wheel.angleDelta.y / 120 * Tokens.menuItemHeight))
     }
 
-    Column {
-        id: column
-        x: root.padding
+    ScrollStrip {
+        objectName: "menuScrollUp"
         y: root.padding
+        rotation: 180
+        usable: root.scrollY > 0
+        onStepped: root.scrollBy(-Tokens.menuItemHeight)
+    }
+
+    ScrollStrip {
+        objectName: "menuScrollDown"
+        y: root.height - root.padding - height
+        usable: root.scrollY < root.scrollMax
+        onStepped: root.scrollBy(Tokens.menuItemHeight)
+    }
+
+    Item {
+        id: viewport
+        x: root.padding
+        y: root.padding + root.stripHeight
         width: root.width - 2 * root.padding
+        height: root.height - 2 * (root.padding + root.stripHeight)
+        clip: root.scrolls
 
-        Repeater {
-            id: rows
-            model: root.displayModel
-            onItemAdded: root.measure()
+        Column {
+            id: column
+            y: -root.scrollY
+            width: viewport.width
 
-            delegate: Item {
-                id: row
+            Repeater {
+                id: rows
+                model: root.displayModel
+                onItemAdded: root.measure()
 
-                required property var modelData
-                required property int index
+                delegate: Item {
+                    id: row
 
-                width: column.width
-                implicitWidth: loader.item ? (loader.item as Item).implicitWidth : 1
-                onImplicitWidthChanged: root.measure()
-                height: loader.item ? (loader.item as Item).implicitHeight : 0
+                    required property var modelData
+                    required property int index
 
-                Loader {
-                    id: loader
-                    width: row.width
-                    sourceComponent: row.modelData.separator ? separatorComponent : row.modelData.header ? headerComponent : MenuNav.hasSwatches(row.modelData) ? swatchComponent : itemComponent
-                }
+                    width: column.width
+                    implicitWidth: loader.item ? (loader.item as Item).implicitWidth : 1
+                    onImplicitWidthChanged: root.measure()
+                    height: loader.item ? (loader.item as Item).implicitHeight : 0
 
-                Component {
-                    id: separatorComponent
-                    MenuSeparator {}
-                }
-
-                // A section title, aligned with the labels of the rows below it.
-                Component {
-                    id: headerComponent
-                    MenuHeader {
-                        text: row.modelData.text !== undefined ? row.modelData.text : ""
-                        checkColumn: root.checkColumns[row.index] === true
+                    Loader {
+                        id: loader
+                        width: row.width
+                        sourceComponent: row.modelData.separator ? separatorComponent : row.modelData.header ? headerComponent : MenuNav.hasSwatches(row.modelData) ? swatchComponent : itemComponent
                     }
-                }
 
-                Component {
-                    id: swatchComponent
-                    SwatchRow {
-                        model: row.modelData.swatches
-                        enabled: row.modelData.enabled !== false
-                        caption: row.modelData.caption !== undefined ? row.modelData.caption : ""
-                        accessibleName: row.modelData.accessibleName !== undefined ? row.modelData.accessibleName : ""
-                        currentIndex: root.currentIndex === row.index ? root.swatchIndex : -1
-                        onHoveredSwatch: swatch => {
-                            if (root.openIndex !== -1)
-                                root.openIndex = -1;
-                            root.currentIndex = row.index;
-                            root.swatchIndex = swatch;
+                    Component {
+                        id: separatorComponent
+                        MenuSeparator {}
+                    }
+
+                    // A section title, aligned with the labels of the rows below it.
+                    Component {
+                        id: headerComponent
+                        MenuHeader {
+                            text: row.modelData.text !== undefined ? row.modelData.text : ""
+                            checkColumn: root.checkColumns[row.index] === true
                         }
-                        onChosen: swatch => root.activateSwatch(row.index, swatch, true)
                     }
-                }
 
-                Component {
-                    id: itemComponent
-                    MenuItem {
-                        id: menuItem
-                        text: row.modelData.text !== undefined ? row.modelData.text : ""
-                        name: row.modelData.name !== undefined ? row.modelData.name : ""
-                        shortcut: row.modelData.shortcut !== undefined ? row.modelData.shortcut : ""
-                        detail: row.modelData.detail !== undefined ? row.modelData.detail : ""
-                        iconName: row.modelData.iconName !== undefined ? row.modelData.iconName : ""
-                        glyph: row.modelData.glyph !== undefined ? row.modelData.glyph : null
-                        checked: row.modelData.checked === true
-                        destructive: row.modelData.destructive === true
-                        enabled: row.modelData.enabled !== false
-                        hasSubmenu: MenuNav.hasSubmenu(row.modelData)
-                        checkColumn: root.checkColumns[row.index] === true
-                        highlighted: root.currentIndex === row.index
-                        onHovered: root.hoverRow(row.index, root.mapFromItem(menuItem, menuItem.pointer.x, menuItem.pointer.y))
-                        onClicked: root.activateIndex(row.index)
+                    Component {
+                        id: swatchComponent
+                        SwatchRow {
+                            model: row.modelData.swatches
+                            enabled: row.modelData.enabled !== false
+                            caption: row.modelData.caption !== undefined ? row.modelData.caption : ""
+                            accessibleName: row.modelData.accessibleName !== undefined ? row.modelData.accessibleName : ""
+                            currentIndex: root.currentIndex === row.index ? root.swatchIndex : -1
+                            onHoveredSwatch: swatch => {
+                                if (root.openIndex !== -1)
+                                    root.openIndex = -1;
+                                root.currentIndex = row.index;
+                                root.swatchIndex = swatch;
+                            }
+                            onChosen: swatch => root.activateSwatch(row.index, swatch, true)
+                        }
+                    }
+
+                    Component {
+                        id: itemComponent
+                        MenuItem {
+                            id: menuItem
+                            text: row.modelData.text !== undefined ? row.modelData.text : ""
+                            name: row.modelData.name !== undefined ? row.modelData.name : ""
+                            shortcut: row.modelData.shortcut !== undefined ? row.modelData.shortcut : ""
+                            detail: row.modelData.detail !== undefined ? row.modelData.detail : ""
+                            iconName: row.modelData.iconName !== undefined ? row.modelData.iconName : ""
+                            glyph: row.modelData.glyph !== undefined ? row.modelData.glyph : null
+                            checked: row.modelData.checked === true
+                            destructive: row.modelData.destructive === true
+                            enabled: row.modelData.enabled !== false
+                            hasSubmenu: MenuNav.hasSubmenu(row.modelData)
+                            checkColumn: root.checkColumns[row.index] === true
+                            highlighted: root.currentIndex === row.index
+                            onHovered: root.hoverRow(row.index, root.mapFromItem(menuItem, menuItem.pointer.x, menuItem.pointer.y))
+                            onClicked: root.activateIndex(row.index)
+                        }
                     }
                 }
             }
         }
     }
 
+    // A strip at an end of a menu that scrolls: its chevron points where more rows are, and the rows move one at a time while the
+    // pointer rests on it or a press holds it. At that end already, it is empty.
+    component ScrollStrip: Item {
+        id: strip
+
+        property bool usable: false
+
+        signal stepped
+
+        x: root.padding
+        width: root.width - 2 * root.padding
+        height: root.stripHeight
+        visible: root.scrolls
+        Accessible.ignored: true
+
+        Icon {
+            anchors.centerIn: parent
+            visible: strip.usable
+            size: Tokens.menuIconSize
+            name: "chevron-down"
+            color: Appearance.colors.textSecondary
+        }
+
+        HoverHandler {
+            id: stripHover
+        }
+
+        TapHandler {
+            onTapped: strip.stepped()
+        }
+
+        Timer {
+            running: strip.visible && strip.usable && stripHover.hovered
+            repeat: true
+            interval: Tokens.menuScrollStepMs
+            onTriggered: strip.stepped()
+        }
+    }
+
     // Submenu position: right of the menu, top aligned with its row; flipped and shifted to stay inside `bounds`.
+    // Both read the menu's own place: mapToItem alone never re-runs when the menu moves.
     function submenuX(width: real): real {
         const right = root.width - Tokens.menuSubmenuOverlap;
         if (!root.bounds)
             return right;
+        void root.x;
         const origin = root.mapToItem(root.bounds, 0, 0);
         return MenuPlace.submenuX(origin.x, root.width, width, Tokens.menuSubmenuOverlap, root.bounds.width, Tokens.spacingSm);
     }
@@ -506,6 +605,7 @@ FocusScope {
     function submenuY(rowY: real, height: real): real {
         if (!root.bounds)
             return rowY;
+        void root.y;
         const origin = root.mapToItem(root.bounds, 0, 0);
         return MenuPlace.submenuY(origin.y, rowY, height, root.bounds.height, Tokens.spacingSm);
     }
@@ -515,10 +615,12 @@ FocusScope {
         id: submenuLoader
         readonly property real rowY: {
             const r = rows.itemAt(root.openIndex);
-            return r ? r.y : 0;
+            return r ? r.y - root.scrollY + root.stripHeight : 0;
         }
         x: root.submenuX(submenuLoader.item ? (submenuLoader.item as Item).width : 0)
         y: root.submenuY(submenuLoader.rowY, submenuLoader.item ? (submenuLoader.item as Item).height : 0)
+        // Its rows laid out before its first frame: its place depends on its size (it opened over the window's edge for a moment).
+        onLoaded: (submenuLoader.item as PopupMenu).measure()
     }
 
     Binding {
