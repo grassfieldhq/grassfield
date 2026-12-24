@@ -58,27 +58,30 @@ function galleryRect(w, h, t, dock) {
     };
 }
 
-// Where Tab goes around the Feed's head (ADR-0039 step 7; docs/design-system.md 12.11): its stops come before the cards, Calm's
-// switch (`calmReady`) then Clear All (`clearReady`: shown while there are notifications, and enabled). `at`: "panel"
-// (nothing focused yet), "close" (the footer's close disc), "calm", "clear", "cardsStart" (leaving the first card's region
-// backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "calm", "clear", "firstCard" (the top card; with
-// none, Qt's chain, or the edit button after the head), "close", "edit", or "" for Qt's own focus chain.
-function headStep(at, forward, calmReady, clearReady) {
-    const first = calmReady ? "calm" : (clearReady ? "clear" : "firstCard");
-    const last = clearReady ? "clear" : (calmReady ? "calm" : "close");
+// Where Tab goes around the Feed's head (ADR-0039 step 7; docs/design-system.md 12.11): its stops come before the cards, from left to
+// right: Undo (`undoReady`: after a clear), Calm's switch (`calmReady`), then Clear All (`clearReady`: shown while there are
+// notifications, and enabled). `at`: "panel" (nothing focused yet), "close" (the footer's close disc), "undo", "calm", "clear",
+// "cardsStart" (leaving the first card's region backwards) or "cardsEnd" (leaving the last card's region forwards). Answers "undo",
+// "calm", "clear", "firstCard" (the top card; with none, Qt's chain, or the edit button after the head), "close", "edit", or "" for
+// Qt's own focus chain.
+function headStep(at, forward, calmReady, clearReady, undoReady) {
+    const ready = {undo: undoReady === true, calm: calmReady === true, clear: clearReady === true};
+    const order = ["undo", "calm", "clear"];
+    const stops = order.filter(s => ready[s]);
     switch (at) {
     case "panel":
-        return forward ? first : "close";
+        return forward ? (stops[0] || "firstCard") : "close";
     case "close":
-        return forward ? first : "";
-    case "calm":
-        return forward ? (clearReady ? "clear" : "firstCard") : "close";
-    case "clear":
-        return forward ? "firstCard" : (calmReady ? "calm" : "close");
+        return forward ? (stops[0] || "firstCard") : "";
     case "cardsStart":
-        return forward ? "" : last;
+        return forward ? "" : (stops[stops.length - 1] || "close");
     case "cardsEnd":
         return forward ? "edit" : "";
     }
-    return "";
+    const place = order.indexOf(at);
+    if (place < 0)
+        return "";
+    if (forward)
+        return order.slice(place + 1).find(s => ready[s]) || "firstCard";
+    return order.slice(0, place).reverse().find(s => ready[s]) || "close";
 }

@@ -462,6 +462,13 @@ Variants {
                     onActivated: list.tabStep(false)
                 }
 
+                // Ctrl+Z takes the last clear back, as the head's Undo.
+                Shortcut {
+                    sequences: [StandardKey.Undo]
+                    enabled: win.open && Notifications.canUndoClear && !panelItem.galleryOpen && panelItem.menuEntry === null && panelItem.editEntry === null
+                    onActivated: Notifications.undoClear()
+                }
+
                 opacity: hostItem.panelMotion.opacity
 
                 // The head (docs/design-system.md 12.11, FeedHead.qml): one Mist plate across the column, always there while the
@@ -472,10 +479,12 @@ Variants {
                     width: parent.width
                     calm: Notifications.calm
                     clearShown: list.count > 0
+                    undoShown: Notifications.canUndoClear
                     // Over the head at rest, not where the sliding column was when the plate was made.
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y, panelItem.width, head.height)
                     onCalmToggled: on => Notifications.setCalm(on)
                     onClearAllRequested: Notifications.clearAll()
+                    onUndoRequested: Notifications.undoClear()
                     Component.onCompleted: hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)
                 }
 
@@ -490,6 +499,7 @@ Variants {
                     closeTarget: closeDisk
                     headTarget: head.calmSwitch
                     clearTarget: head.clearAllButton
+                    undoTarget: head.undoButton
                     // As tall as its content (the area below the last card is outside the list, so a click there closes);
                     // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg

@@ -28,6 +28,9 @@ ListView {
     // order is the list's and the footer's alone.
     property Item headTarget: null
     property Item clearTarget: null
+    // Undo, shown for a while after a clear (Notifications.canUndoClear), before Calm.
+    property Item undoTarget: null
+    readonly property bool undoReady: list.undoTarget !== null && list.undoTarget.visible && list.undoTarget.enabled
     readonly property bool headReady: list.headTarget !== null && list.headTarget.visible && list.headTarget.enabled
     readonly property bool clearReady: list.clearTarget !== null && list.clearTarget.visible && list.clearTarget.enabled
     // Room the footer needs below the list (its height and the gap above it).
@@ -597,10 +600,10 @@ ListView {
             return;
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
-        // The head's stops (Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
+        // The head's stops (Undo, Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
+        const stepTo = to => to === "undo" ? list.undoTarget : to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "close" ? list.closeTarget
                                                                                      : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
-        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady);
+        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady, list.undoReady);
         const r = list.regionOf(f);
         if (r >= 0) {
             const nx = f.nextItemInFocusChain(forward);
@@ -616,8 +619,8 @@ ListView {
             dest = stepTo(head("panel"));
         } else if (f === list.closeTarget && forward) {
             dest = stepTo(head("close"));
-        } else if (f === list.headTarget || f === list.clearTarget) {
-            dest = stepTo(head(f === list.headTarget ? "calm" : "clear"));
+        } else if (f === list.undoTarget || f === list.headTarget || f === list.clearTarget) {
+            dest = stepTo(head(f === list.undoTarget ? "undo" : f === list.headTarget ? "calm" : "clear"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {
@@ -797,12 +800,13 @@ ListView {
             activeFocusOnTab: true
             Accessible.role: Accessible.ListItem
             Accessible.name: Notifications.summaryFor(item.summary, item.appName) !== "" ? Notifications.summaryFor(item.summary, item.appName) : Notifications.groupLabel(item.appName)
-            Accessible.description: item.appName
+            Accessible.description: Notifications.senderName(item.key, item.appName)
             Accessible.focusable: true
             Accessible.onPressAction: row.open()
 
             function open(): void {
-                if (!live)
+                // A card of the past (its sender let it go, or the shell restarted): nothing is left to invoke, it leads to its app.
+                if (!live && !Notifications.openSender(item.key))
                     return;
                 Notifications.activateDefault(item.key);
                 Notifications.closeCenter();
@@ -845,7 +849,7 @@ ListView {
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton
-                enabled: row.live && !closeHover.hovered && !item.removing
+                enabled: !closeHover.hovered && !item.removing
                 onTapped: row.open()
             }
 
@@ -1095,7 +1099,8 @@ ListView {
                             // The image as the app's preview setting allows it: the icon tile's stand-in or the
                             // trailing thumbnail (U27).
                             readonly property string shownImage: Notifications.imageFor(item.image, item.appName)
-                            iconSource: Notifications.appIconSource(shownImage, Notifications.appIconFor(item.appIcon, item.appName))
+                            iconSource: Notifications.appIconSource(shownImage, Notifications.appIconFor(item.appIcon, item.appName)) || Notifications.senderIcon(item.key)
+                            sender: Notifications.senderName(item.key, item.appName)
                             imageSource: Notifications.thumbnailSource(shownImage)
                             onActionTriggered: actionId => {
                                 if (item.actable(rowContent))

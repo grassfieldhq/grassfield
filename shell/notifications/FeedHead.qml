@@ -7,11 +7,12 @@ import Grassfield.Ui
 //  * the Feed's name, "The Feed" (fr « Le Fil »), in Fraunces, the small heading (R-5.3.2: the Feed's own title);
 //  * Calm's switch: Calm (R-4.8.5; Q-42: the one mode, the former Quiet merged into it): banners are held back but critical
 //    ones and those of its allowed apps, the Feed keeps collecting. Its glyph, its name written beside it and the switch;
-//  * Clear All, a round x, while there are notifications (`clearShown`).
+//  * Clear All, a round x, while there are notifications (`clearShown`);
+//  * Undo, a word on a capsule beside the name, for a while after a clear (`undoShown`): one wrong click never loses the thread.
 // Its text sits on its own Mist, so it holds A2 over any wallpaper at every Mist level: no ink is read from the backdrop.
 // The host (Feed.qml) binds `calm` and `clearShown`, answers `calmToggled` and `clearAllRequested`, registers `plate` as a
 // blur surface and gives `backdropRect` (the head at rest). Keyboard: the switch, then Clear All, are the Feed's first Tab stops
-// (NotificationList.headTarget and clearTarget, CenterLogic.headStep).
+// (NotificationList.undoTarget, headTarget and clearTarget, CenterLogic.headStep).
 Item {
     id: root
 
@@ -19,14 +20,18 @@ Item {
     property bool calm: false
     // There is something to clear: Clear All shows.
     property bool clearShown: false
+    // What was cleared can still come back: Undo shows.
+    property bool undoShown: false
     // The area of the output the plate's Mist is judged over (the head at rest, not where the sliding column is).
     property alias backdropRect: headPlate.backdropRect
     readonly property alias plate: headPlate
     readonly property alias calmSwitch: calmToggle
     readonly property alias clearAllButton: clearAll
+    readonly property alias undoButton: undo
 
     signal calmToggled(bool on)
     signal clearAllRequested
+    signal undoRequested
 
     implicitHeight: Math.max(Tokens.notificationHeadHeight, headTitle.implicitHeight + 2 * Tokens.spacingSm)
     height: implicitHeight
@@ -48,8 +53,24 @@ Item {
         role: "small"
         x: Tokens.spacingMd
         anchors.verticalCenter: parent.verticalCenter
-        width: headControls.x - x - Tokens.spacingSm
+        width: (undo.visible ? undo.x : headControls.x) - x - Tokens.spacingSm
         text: qsTr("The Feed")
+    }
+
+    Button {
+        id: undo
+        objectName: "undoButton"
+        visible: root.undoShown
+        x: headControls.x - width - Tokens.spacingSm
+        anchors.verticalCenter: parent.verticalCenter
+        text: qsTr("Undo")
+        onClicked: {
+            const held = undo.activeFocus;
+            root.undoRequested();
+            // The keyboard follows what it did: back on Clear All.
+            if (held && clearAll.visible)
+                clearAll.forceActiveFocus(Qt.TabFocusReason);
+        }
     }
 
     Row {
@@ -112,7 +133,12 @@ Item {
                 dimsWithWindow: false
                 iconName: "close-glyph"
                 accessibleName: qsTr("Clear All")
-                onClicked: root.clearAllRequested()
+                onClicked: {
+                    const held = clearAll.activeFocus;
+                    root.clearAllRequested();
+                    if (held && undo.visible)
+                        undo.forceActiveFocus(Qt.TabFocusReason);
+                }
             }
         }
     }

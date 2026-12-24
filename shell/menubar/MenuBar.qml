@@ -675,6 +675,10 @@ Scope {
             // The button's own padding, not its implicit width minus the text's: that read the text, which follows clockDateShown
             // (a binding loop).
             readonly property real clockPadding: 2 * clockButton.padding
+            // The bell before the clock (the control that opens the Feed): notifications came and went unseen since the Feed was
+            // last open (audit of 2026-12-24, U5: nothing on screen said so).
+            readonly property bool showMissed: Notifications.missedCount > 0
+            readonly property real missedWidth: showMissed ? Tokens.menubarIconSize + Tokens.spacingXs : 0
             // "When Space Allows": the date stays while the whole status area fits with it.
             readonly property bool clockDateShown: {
                 const mode = Settings.menubarClockDate;
@@ -708,7 +712,7 @@ Scope {
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
-                list.push({key: "core", width: ccButton.implicitWidth + clockPadding + clockWidth, optional: false});
+                list.push({key: "core", width: ccButton.implicitWidth + clockPadding + missedWidth + clockWidth, optional: false});
                 return list;
             }
             // Width of the status items that never give way (system items, Quick Settings, clock without its date: the
@@ -2067,7 +2071,7 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             leftPadding: Tokens.menubarStatusItemPadding
-                            accessibleName: qsTr("Date and time: %1. Open the Feed").arg(win.clockString(win.clockDateShown, false))
+                            accessibleName: (win.showMissed ? qsTr("Date and time: %1. Notifications you have not seen. Open the Feed") : qsTr("Date and time: %1. Open the Feed")).arg(win.clockString(win.clockDateShown, false))
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
                             onActivated: Notifications.toggleCenter(win.screen.name)
 
@@ -2076,6 +2080,21 @@ Scope {
                             // invisible instead of becoming spaces, so they keep their advance. The time is drawn
                             // character by character as plain text (no rich text); clockText's font is the metrics' too.
                             Row {
+                                Item {
+                                    objectName: "menubar-missed"
+                                    visible: win.showMissed
+                                    width: win.missedWidth
+                                    height: clockText.implicitHeight
+
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: Tokens.menubarIconSize
+                                        heavy: true
+                                        color: win.barText
+                                        name: "bell"
+                                    }
+                                }
+
                                 Text {
                                     id: clockText
                                     textFormat: Text.PlainText

@@ -18,7 +18,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 ## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
 - **Banners** keep their behaviour: they come in from the right edge at the top right under the menu bar, their top where the
   Feed's column starts (`notification.centerInset` below the bar), `notification.bannerWidth` wide, Mist of the notification
-  class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, body up to 4 lines (Body's line
+  class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, the sender's name before the time (below), body up to 4 lines (Body's line
   height, `typography.bodyLineHeight`; a longer body ends in an ellipsis and shows whole in the shared tooltip, `ElidedText`: UI
   audit of 2026-12-12, T7 and T11), relative
   time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
@@ -54,6 +54,21 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   pointing down (R-8.4: how many cards wait is said, never drawn as a pile of cards behind; no card is drawn behind the front
   one). The line is the group's Show All (accessible name "Show All (n)", a Tab stop, Space or Return, a click): it opens the
   group. A click elsewhere on the card still runs its default action.
+- **Where a card comes from, and the way back** (audit of 2026-12-24, U5; banners and cards alike): the first line ends with the
+  sender's application and the time ("Files · 5m ago", the name at most `notification.senderShare` of the line; nothing when the
+  title is that name, nor for a script's `notify-send`). The application is found by the desktop entry the sender named
+  (`desktop-entry`, a plain file name, kept with the entry in `notifications.json`), else by its exact name
+  (`Notifications.senderEntry`); it also gives its icon to a notification that brought none. A click on a card whose sender let it
+  go (dismissed, or read back after a restart) opens that application, its last used window or a new one (`openSender`), and clears
+  the card; it did nothing before.
+- **What came and went unseen**: a bell stands before the clock (the control that opens the Feed) while a banner left by itself, or
+  never showed (Calm, alert style None), since the Feed was last open; the clock's accessible name says it. Opening the Feed, or
+  clearing the card, takes it away (`Notifications.missed`, in memory only).
+- **Undo**: after a Clear All (the head's or a group's) the head shows Undo beside its name for `notification.undoMs` (10 s, or
+  until the Feed closes); it, or `Ctrl+Z`, brings the cards back as cards of the past. The keyboard follows: from Clear All to
+  Undo and back.
+- **A repeated alert**: the same sender with the same words while its first banner still stands (one that stays) replaces that
+  banner; each keeps its card in the Feed (`Notifications.dropRepeated`).
 - **An opened group**: every card; the first carries the group's header: the app's name (Inter 13/600), its Counter (R-4.8.5:
   Pastille → Compteur; a capsule of the fill with the count, accessible name "n notifications"), and, while the pointer is over
   the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
@@ -62,7 +77,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file; the empty Feed shows its
   Highlands scene, a low sun over quiet hills, above the sentence, owner decision Q-55); the column only animates it: the
   cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
-  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Calm, then Clear All, then each card,
+  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Undo (while it shows), Calm, then Clear All, then each card,
   then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
   on the x clears; Delete or Backspace on a focused card clears it and focuses the next card (the card that now holds its slot;
   when the group has no card left to reveal, the group's new last card, else the next group's first card, else the previous
@@ -80,7 +95,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   `tests/shell/quick_feed` (the real head: its name in Fraunces, Calm's switch asking the host, Clear All only with something to
   clear), `tests/shell/notif_center_list` scene 37 (a group not opened: its newest card and "2 more", no header; opened: the
   header, Show Less, the focus following), `tests/unit/tst_notifcenter.qml` (the head's Tab stops), `tst_glassclasses.qml`,
-  `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`.
+  `tst_motionroles.qml`, `tests/shell/reduce_motion_wiring.sh`, `tests/shell/focus_ring_wiring.sh`, `tests/shell/notif_sender` (the
+  sender, what was not seen, undo, a repeated alert).
 
 ## Purpose and non-goals
 Single `org.freedesktop.Notifications` server for the session (Quickshell `Quickshell.Services.Notifications`),

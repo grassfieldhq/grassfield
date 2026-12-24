@@ -59,6 +59,8 @@ TestCase {
         verify(head.indexOf("calm: Notifications.calm") > 0 && head.indexOf("onCalmToggled: on => Notifications.setCalm(on)") > 0, "Calm is calm.on");
         verify(head.indexOf("clearShown: list.count > 0") > 0 && head.indexOf("onClearAllRequested: Notifications.clearAll()") > 0);
         verify(head.indexOf("hostItem.addSurface(head.plate, false, Tokens.radiusBanner, null)") > 0, "its plate is blurred");
+        verify(head.indexOf("undoShown: Notifications.canUndoClear") > 0 && head.indexOf("onUndoRequested: Notifications.undoClear()") > 0 && feed.indexOf("undoTarget: head.undoButton") > 0,
+               "Undo after a clear (audit of 2026-12-24, U5)");
         verify(feed.indexOf("headTarget: head.calmSwitch") > 0 && feed.indexOf("clearTarget: head.clearAllButton") > 0, "the head's Tab stops");
         verify(feed.indexOf("Accessible.name: qsTr(\"The Feed\")") > 0, "the window's accessible name");
         // No more title on the wallpaper in an ink read from it, nor a plate that comes and goes.

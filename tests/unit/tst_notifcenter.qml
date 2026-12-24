@@ -162,6 +162,20 @@ TestCase {
         compare(CenterLogic.headStep("close", false, true, true), "", "Shift+Tab from the close disc: Qt's own chain");
     }
 
+    // Audit of 2026-12-24, U5: Undo, on the left of Calm, for a while after a clear.
+    function test_undoComesFirst() {
+        for (const clear of [true, false]) {
+            compare(CenterLogic.headStep("panel", true, true, clear, true), "undo");
+            compare(CenterLogic.headStep("close", true, true, clear, true), "undo");
+            compare(CenterLogic.headStep("undo", true, true, clear, true), "calm");
+            compare(CenterLogic.headStep("undo", false, true, clear, true), "close");
+            compare(CenterLogic.headStep("calm", false, true, clear, true), "undo");
+        }
+        compare(CenterLogic.headStep("undo", true, false, false, true), "firstCard");
+        compare(CenterLogic.headStep("cardsStart", false, false, false, true), "undo");
+        compare(CenterLogic.headStep("calm", false, true, true, undefined), "close", "no Undo: not a stop");
+    }
+
     // No notification to clear: Clear All is hidden and the order skips it; Calm stays.
     function test_withNothingToClearCalmLeadsToTheCards() {
         compare(CenterLogic.headStep("calm", true, true, false), "firstCard");

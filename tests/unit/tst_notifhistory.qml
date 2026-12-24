@@ -19,6 +19,17 @@ TestCase {
         compare(History.prune(list, now).map(e => e.key).join(","), "new,edge");
     }
 
+    // Audit of 2026-12-24, U5: a card of the past leads back to its app, so the sender's desktop entry is kept: a plain file name,
+    // never a path.
+    function test_theSendersDesktopEntryIsKept() {
+        const kept = History.parse(History.serialize([entry("a", "Mail", now, {desktop: "org.gnome.Geary.desktop"})], now), now);
+        compare(kept[0].desktop, "org.gnome.Geary");
+        for (const odd of ["/usr/share/x", "../x", "a/b", "", " x", ".hidden", "a b", "x".repeat(300), 5, null, undefined])
+            compare(History.desktopId(odd), "", String(odd));
+        compare(History.parse(History.serialize([entry("a", "Mail", now)], now), now)[0].desktop, "", "an earlier file");
+        verify(History.namesAnApp("Mail") && !History.namesAnApp("notify-send") && !History.namesAnApp("") && !History.namesAnApp(undefined));
+    }
+
     // GF-113: retention, nothing at rest, no bodies for apps whose previews are Never.
     function test_serializeRetentionAndBodies() {
         const list = [entry("a", "Signal", now - 1000, {body: "secret"}), entry("b", "Mail", now - 2 * day, {body: "hello"})];

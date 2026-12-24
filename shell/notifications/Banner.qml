@@ -111,7 +111,8 @@ Item {
             live: root.nid >= 0
             body: Notifications.bodyFor(root.bodyHtml, root.appName)
             timeText: Notifications.timeFor(root.time)
-            iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName))
+            iconSource: Notifications.appIconSource(root.shownImage, Notifications.appIconFor(root.appIcon, root.appName)) || Notifications.senderIcon(root.key)
+            sender: Notifications.senderName(root.key, root.appName)
             imageSource: Notifications.thumbnailSource(root.shownImage)
             onActionTriggered: actionId => Notifications.invokeAction(root.key, actionId)
         }

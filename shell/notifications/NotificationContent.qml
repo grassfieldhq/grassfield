@@ -18,6 +18,8 @@ Item {
     property int maxBodyLines: Tokens.notificationBannerBodyLines
     property string body: ""
     property string timeText: ""
+    // The application it comes from, before the time ("" when the title is that name, or the sender names no application).
+    property string sender: ""
     // The app's icon (the tile at the leading edge, always: UI audit 2026-11-05 U27) and the picture the app attached,
     // shown as a rounded thumbnail at the trailing edge; "" for none.
     property string iconSource: ""
@@ -108,7 +110,23 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: root.trailingReserve
                 anchors.baseline: title.baseline
-                text: root.timeText
+                text: from.visible ? " · " + root.timeText : root.timeText
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+                font.weight: Tokens.typographySmallWeight
+            }
+
+            // The sender's application, before the time and in its ink: never more than 40 % of the line, the title keeps the rest.
+            ElidedText {
+                id: from
+                objectName: "senderName"
+                visible: text !== ""
+                anchors.right: stamp.left
+                anchors.baseline: title.baseline
+                width: visible ? Math.min(implicitWidth, Math.floor(parent.width * Tokens.notificationSenderShare)) : 0
+                text: root.sender !== "" && root.sender !== title.text ? root.sender : ""
+                textFormat: Text.PlainText
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -117,7 +135,7 @@ Item {
 
             ElidedText {
                 id: title
-                width: parent.width - stamp.implicitWidth - Tokens.spacingSm - root.trailingReserve
+                width: parent.width - stamp.implicitWidth - from.width - Tokens.spacingSm - root.trailingReserve
                 text: root.summary !== "" ? root.summary : root.appName
                 textFormat: Text.PlainText
                 color: root.urgency === 2 ? Appearance.colors.danger : Appearance.colors.text

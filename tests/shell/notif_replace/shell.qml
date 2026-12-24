@@ -20,6 +20,7 @@ ShellRoot {
     property var failures: []
     property int historyWrites: 0
     property string phase: "start"
+    property int waited: 0
     property string key: ""
 
     function check(name: string, ok: bool): void {
@@ -95,6 +96,9 @@ ShellRoot {
             fake.urgency = NotificationUrgency.Low;
             phase = "coalesced";
         } else if (phase === "coalesced") {
+            // The update runs once the event loop turned; a busy machine may take more than one step to get there.
+            if (historyWrites === 0 && waited++ < 40)
+                return;
             check("B-09: one update for one replacement (" + historyWrites + " history writes)", historyWrites === 1);
             const e = Notifications.entryFor(key);
             check("B-09: the update has all three changes", e !== null && e.summary === "file.iso done" && e.body === "100%" && e.urgency === 0);

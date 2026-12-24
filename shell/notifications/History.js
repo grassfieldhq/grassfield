@@ -5,8 +5,8 @@
 
 // Notification history model (pure, unit-tested): ADR-0004 limits, persistence format, grouping.
 //
-// Entry: {key, nid, appName, appIcon, summary, body, time (ms), urgency (0 low, 1 normal, 2 critical),
-//         transient, resident, actions: [{id, text}], restored}
+// Entry: {key, nid, appName, appIcon, desktop (the sender's desktop entry id, "" unknown), summary, body, time (ms), urgency (0 low,
+//         1 normal, 2 critical), transient, resident, actions: [{id, text}], restored}
 // nid is the id of the live notification (-1 when restored from disk: not actionable).
 
 const MAX_ENTRIES = 200;
@@ -53,6 +53,7 @@ function serialize(entries, now, opts) {
         key: e.key,
         appName: e.appName,
         appIcon: e.appIcon,
+        desktop: desktopId(e.desktop),
         summary: textKept(e.appName) ? e.summary : "",
         body: textKept(e.appName) ? e.body : "",
         time: e.time,
@@ -108,6 +109,7 @@ function parse(text, now, maxAgeMs) {
             nid: -1,
             appName: str(raw.appName),
             appIcon: keptAppIcon(str(raw.appIcon)),
+            desktop: desktopId(raw.desktop),
             summary: str(raw.summary),
             body: str(raw.body),
             time: raw.time,
@@ -119,6 +121,20 @@ function parse(text, now, maxAgeMs) {
         });
     }
     return prune(entries, now, maxAgeMs);
+}
+
+// A desktop entry id as a sender names it (the hint desktop-entry), without its suffix: a plain file name, never a path; ""
+// for anything else. It only ever looks an installed application up.
+function desktopId(value) {
+    const id = str(value).replace(/\.desktop$/i, "");
+    return id.length <= 255 && /^[A-Za-z0-9_][A-Za-z0-9._+-]*$/.test(id) ? id : "";
+}
+
+// Senders that name no application: a script's command. Their name says nothing to the person, so no card shows it.
+const NAMELESS_SENDERS = ["notify-send", "libnotify"];
+
+function namesAnApp(appName) {
+    return str(appName) !== "" && NAMELESS_SENDERS.indexOf(str(appName).toLowerCase()) < 0;
 }
 
 // Group key: the app name ("" for senders without one; the UI shows a translated label).

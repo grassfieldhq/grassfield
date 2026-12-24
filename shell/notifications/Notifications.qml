@@ -261,6 +261,105 @@ Singleton {
         return null;
     }
 
+    // ---- the sender (audit of 2026-12-24, U5: a card said neither which app it came from nor led back to it) ----
+
+    // The installed application an entry comes from, or null: by the desktop entry it named, else by its name when an application
+    // has exactly that name.
+    function senderEntry(key: string): var {
+        const e = entryFor(key);
+        if (!e)
+            return null;
+        if (e.desktop) {
+            const named = Apps.lookup(e.desktop);
+            if (named)
+                return named;
+        }
+        if (!History.namesAnApp(e.appName))
+            return null;
+        const found = Apps.lookup(e.appName);
+        return found && (Apps.displayName(found).toLowerCase() === e.appName.toLowerCase() || String(found.name).toLowerCase() === e.appName.toLowerCase()) ? found : null;
+    }
+
+    // The sender's name as the person knows it: the application's own, else the name it gave; "" for a script's notify-send.
+    function senderName(key: string, appName: string): string {
+        const entry = senderEntry(key);
+        return entry ? Apps.displayName(entry) : History.namesAnApp(appName) ? appName : "";
+    }
+
+    // The sender's application icon, for a notification that brought none ("" for none: the bell).
+    function senderIcon(key: string): string {
+        const entry = senderEntry(key);
+        const name = entry ? History.safeIconName(String(entry.icon)) : "";
+        return name !== "" ? ThemeIcons.source(name) : "";
+    }
+
+    // Brings the sender of a card forward: its last used window, else the application is started. False when no application is known.
+    // The way back from a card whose sender let its notification go (nothing is left to invoke there).
+    function openSender(key: string): bool {
+        const entry = senderEntry(key);
+        if (!entry)
+            return false;
+        const windows = Compositor.toplevelsFor(entry.id);
+        FocusReturn.skip();
+        if (windows.length > 0)
+            Compositor.activate(Compositor.mostRecent(windows));
+        else
+            Apps.launch(entry);
+        return true;
+    }
+
+    // ---- what the person has not seen ----
+    // The entries whose banner left by itself, or never showed (Calm, alert style None), since the Feed was last open: the menu bar
+    // shows a bell while there are some (MenuBar.qml), and opening the Feed clears it. In memory only.
+    property var missed: ({})
+    readonly property int missedCount: Object.keys(missed).length
+
+    function miss(key: string): void {
+        if (centerOpen || missed[key] === true || entryFor(key) === null)
+            return;
+        missed = Object.assign({}, missed, {[key]: true});
+    }
+
+    function pruneMissed(): void {
+        const kept = {};
+        for (const e of history) {
+            if (missed[e.key] === true)
+                kept[e.key] = true;
+        }
+        if (Object.keys(kept).length !== missedCount)
+            missed = kept;
+    }
+
+    // ---- undo of a clear ----
+    // The entries the last Clear All took away (all of them, or an app's), kept until the Feed closes, another clear or
+    // notification.undoMs: the head offers Undo meanwhile. They come back as cards of the past (nothing to invoke: their senders were
+    // told), which still lead to their app.
+    property var cleared: []
+    readonly property bool canUndoClear: cleared.length > 0
+
+    function rememberCleared(entries: var): void {
+        cleared = entries.map(e => Object.assign({}, e, {nid: -1}));
+        clearedTimer.restart();
+    }
+
+    function undoClear(): void {
+        const back = cleared;
+        cleared = [];
+        clearedTimer.stop();
+        if (back.length === 0)
+            return;
+        const there = {};
+        history.forEach(e => there[e.key] = true);
+        setHistory(History.prune(history.concat(back.filter(e => !there[e.key])), Date.now(), keepMs));
+        rebuildCenter();
+    }
+
+    Timer {
+        id: clearedTimer
+        interval: Tokens.notificationUndoMs
+        onTriggered: root.cleared = []
+    }
+
     function isLive(key: string): bool {
         const e = entryFor(key);
         return e !== null && e.nid >= 0;
@@ -270,6 +369,18 @@ Singleton {
     // non-actionable entry plus a banner. Normal urgency, so Calm holds it (unless "Grassfield" is one of its allowed apps).
     // Returns its key (for clear()).
     function postInternal(summary: string, body: string): string {
+        return root.addInternal(summary, body, 1);
+    }
+
+    // One that concerns the session's safety (the lock that could not close): urgent, it shows during Calm and stays until it is
+    // dismissed or clicked.
+    function postInternalUrgent(summary: string, body: string, activate: var): string {
+        const key = root.addInternal(summary, body, 2);
+        internalActions[key] = activate;
+        return key;
+    }
+
+    function addInternal(summary: string, body: string, urgency: int): string {
         counter++;
         const key = Date.now() + "-" + counter;
         const entry = {
@@ -277,12 +388,13 @@ Singleton {
             nid: -1,
             appName: "Grassfield",
             appIcon: "",
+            desktop: "",
             image: "",
             summary: summary,
             body: body,
             bodyHtml: Sanitizer.sanitize(body),
             time: Date.now(),
-            urgency: 1,
+            urgency: urgency,
             transient: true,
             resident: false,
             actions: [],
@@ -290,7 +402,7 @@ Singleton {
         };
         addEntry(entry);
         if (!CalmMode.holdsBanner(calm, recordingCalm, entry.urgency, entry.appName, Settings.calmAllowedApps))
-            showBanner(entry, Tokens.notificationBannerTimeout);
+            showBanner(entry, urgency === 2 ? 0 : Tokens.notificationBannerTimeout);
         return key;
     }
 
@@ -337,10 +449,12 @@ Singleton {
         centerScreen = screen !== "" ? screen : Compositor.activeScreenName;
         Popups.close();
         centerOpen = true;
+        missed = ({});
     }
 
     function closeCenter(): void {
         centerOpen = false;
+        cleared = [];
         freshKeys = ({});
         if (Object.keys(expandedApps).length > 0) {
             expandedApps = Object.create(null);
@@ -582,6 +696,7 @@ Singleton {
     function clearKeys(keys: var): void {
         const doomed = {};
         keys.forEach(k => doomed[k] = true);
+        rememberCleared(history.filter(e => doomed[e.key]));
         const gone = history.filter(e => doomed[e.key]).map(e => e.key);
         gone.forEach(k => expireBanner(k));
         setHistory(history.filter(e => !doomed[e.key]));
@@ -597,6 +712,7 @@ Singleton {
 
     function clearAll(): void {
         const gone = history.map(e => e.key);
+        rememberCleared(history);
         while (bannerStore.count > 0)
             expireBanner(bannerStore.get(0).key);
         setHistory([]);
@@ -870,6 +986,7 @@ Singleton {
     function setHistory(list: var): void {
         history = list;
         count = list.length;
+        pruneMissed();
         saveTimer.restart();
         if (list.length === 0)
             clearCenter();
@@ -886,10 +1003,30 @@ Singleton {
             bannerKeys.splice(old, 1);
         }
         dropTimer(entry.key);
+        if (timeoutMs === 0)
+            dropRepeated(entry);
         bannerStore.insert(0, Object.assign(rowOf(entry), {timeout: timeoutMs}));
         bannerKeys.unshift(entry.key);
         trimBannerQueue();
         syncBannerTimers();
+    }
+
+    // The same alert again (same sender, same words) while the first still stands: one banner that stays, the newest, instead of a
+    // pile of identical ones to close one by one (audit of 2026-12-24, U5). Every one keeps its card in the Feed.
+    function dropRepeated(entry: var): void {
+        for (let i = bannerStore.count - 1; i >= 0; i--) {
+            const row = bannerStore.get(i);
+            if (row.timeout === 0 && row.key !== entry.key && row.appName === entry.appName && row.summary === entry.summary && row.bodyHtml === entry.bodyHtml)
+                removeBannerAt(i);
+        }
+    }
+
+    function removeBannerAt(at: int): void {
+        const key = bannerKeys[at];
+        bannerStore.remove(at);
+        bannerKeys.splice(at, 1);
+        delete heldKeys[key];
+        dropTimer(key);
     }
 
     // At most bannerQueueMax banners wait (a flood of notifications: each one cost the banner stack a pass over every queued
@@ -905,11 +1042,8 @@ Singleton {
                     break;
                 }
             }
-            const key = bannerKeys[at];
-            bannerStore.remove(at);
-            bannerKeys.splice(at, 1);
-            delete heldKeys[key];
-            dropTimer(key);
+            miss(bannerKeys[at]);
+            removeBannerAt(at);
         }
     }
 
@@ -1246,6 +1380,7 @@ Singleton {
             nid: n.id,
             appName: appName,
             appIcon: sameIcon ? old.appIcon : checkedAppIcon(n.appIcon, appName),
+            desktop: History.desktopId(n.desktopEntry),
             image: sameImage ? old.image : keptImage(n.image, appName),
             summary: History.bounded(n.summary, History.MAX_LINE),
             body: History.bounded(n.body, History.MAX_BODY),
@@ -1280,7 +1415,9 @@ Singleton {
             addEntry(entry);
         else
             replaceEntry(key, entry, timeout);
-        if (timeout !== null) {
+        if (timeout === null && isNew) {
+            miss(key);
+        } else if (timeout !== null) {
             showBanner(entry, timeout);
             // The notification sound (Q-38): History.bannerSound, then Sounds (its switch, the volume, Calm). An allowed app's
             // banner (Q-42's exceptions) brings its sound through Calm; a critical one shows through Calm silently, as before.
@@ -1494,7 +1631,10 @@ Singleton {
 
             running: !held
             repeat: false
-            onTriggered: root.expireBanner(key)
+            onTriggered: {
+                root.miss(key);
+                root.expireBanner(key);
+            }
         }
     }
 

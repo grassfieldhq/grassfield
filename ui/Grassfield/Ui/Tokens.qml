@@ -1126,6 +1126,10 @@ QtObject {
     readonly property int notificationCenterCloseDisk: controlToolButtonCompactSize
     // docs/design-system.md 12.11 (cahier des charges 6.7: the stacks are redrawn): a group of Le Fil that is not opened shows its newest card only, with the line "N more" that opens it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationCenterGroupCollapsed: 1
+    // how long Undo stays in the head of Le Fil after a clear, ms: twice a banner's stay (bannerTimeout), time to see the empty column and act; it goes earlier when the Feed closes (audit of 2026-12-24, U5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/testing/ui-audit-2026-12-24.md]
+    readonly property int notificationUndoMs: 10000
+    // the largest share of a card's first line the sender's name takes, before the time, so the title keeps more than half (audit of 2026-12-24, U5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/testing/ui-audit-2026-12-24.md]
+    readonly property real notificationSenderShare: 0.4
     // docs/design-system.md 12.11 (cahier des charges 6.7, R-8.4): the line "N more" on the newest card of a group that is not opened, a capsule of the fill across the card that opens the group; a hit target of density.minHit [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int notificationMoreHeight: 24
     // pixels of rows kept alive beyond the Feed's viewport, so keyboard navigation reaches the next cards without a gap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
@@ -1322,7 +1326,7 @@ QtObject {
     readonly property real lockDimOpacity: opacityO60
     // ADR-0040 section 4 (IQ-W4 A, sharp backdrop, banded scrim): the shadow-colour scrim between the date and clock band and the account band, where no text lies; the text bands stay at lock.dimOpacity (gate A2 per band, tests/visual/test_contrast_tokens.py)
     readonly property real lockScrimClearOpacity: opacityO25
-    // ADR-0040 section 4 (IQ-W4 A): px of the ramp from lock.dimOpacity to lock.scrimClearOpacity, on the clear side of each text band (outside every text line at every text scale)
+    // ADR-0040 section 4 (IQ-W4 A): the least height of a ramp from the near plane (lock.mistBandAlpha) to the far one, px; the far plane is drawn only with room for two, and the ramps then take the whole clear part between the text bands (audit of 2026-12-24, D9) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/security.md]
     readonly property int lockScrimFeather: 48
     // the lock and login faces (docs/design-system.md section 12.16; the same Grassfield.Ui parts on both): the wrong-password cue (ShakeCue): the field shakes sideways this far, px, four legs (docs/design-system.md section 8: lock.shakeDistance 12); under Reduce Motion it dims instead (lock.failureFadeOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/security.md § The lock screen's look]
     readonly property int lockShakeDistance: 12
