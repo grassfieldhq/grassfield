@@ -95,18 +95,21 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `radius.sheet`). The bar's top corners, the tiling preview and the rim (FR57) take that same int (core
   `windowCornerPx`): the bar rounded 32.5 px up to 33 before, a corner a device pixel rounder than the window's edge.
   The window shadow (lot 4 of ADR-0068; R-4.5.2, R-4.1.8; `docs/design-system.md` section 7, tokens `window.shadow*`) is
-  the active window's 0 24 60 at 28 %: `decoration.shadow` range 60 (`window.shadowActiveBlur`), offset 0 24
-  (`window.shadowActiveOffsetY`), black at alpha 71/255 (`window.shadowActiveOpacity`), render_power 4 (Hyprland's
-  falloff `(1 - d / range)^power` then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that
-  opacity: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
+  the active window's 0 24 60 at 28 %: `decoration.shadow` range 36, offset 0 24 (`window.shadowActiveOffsetY`), black at
+  alpha 71/255 (`window.shadowActiveOpacity`), render_power 2 (without the plugin, Hyprland's falloff `(1 - d / range)^power`
+  then holds as much shadow outside the window as a Gaussian of sigma = blur / 2 at that opacity, `window.shadowActiveBlur`
+  60: range / (power + 1) against blur / (2 sqrt(2 pi)) = 0.1995 blur); an inactive window gets the reduced one,
   `color_inactive` at 41/255 (`window.shadowInactiveOpacity`). Before lot 4 it was a fit to measured captures (range 68,
   render_power 4, black 0.25, offset 0 16). Hyprland 0.56.2 and 0.57.2 hold one range and one offset for every window
   (their only shadow window rule is `no_shadow`), so with the plugin loaded the plugin draws the window shadow (ADR-0076;
   UI audit of 2026-12-12, O2): a decoration on Hyprland's BOTTOM layer (`CGrassfieldShadow`, one per window next to its
-  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, range `window.shadowActiveBlur` 60
+  titlebar and rim) draws the renderer's own `drawShadow` at the key window's elevation, blur `window.shadowActiveBlur` 60
   and drop `window.shadowActiveOffsetY` 24, or at the reduced one of a window that is not key, `window.shadowInactiveBlur` 28
-  and `window.shadowInactiveOffsetY` 10; the box is Hyprland's drop shadow's (the frame with the titlebar grown by the range,
-  moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
+  and `window.shadowInactiveOffsetY` 10. The edge is soft (audit of 2026-12-24, D3): Hyprland's falloff is whole inside the
+  box and starts at its edge, which with the drop drew a flat 24 px band under every window; the plugin insets the box by
+  16/60 of the blur, runs the falloff over 84/60 of it and draws it at 75 % of the opacity, which at render_power 2 follows the
+  section's Gaussian within 5 % of that opacity, still in one draw. The box is laid out as Hyprland's drop shadow's (the frame
+  with the titlebar grown by the falloff's reach, moved by the drop, scaled and rounded as `CBox::round`), the corner Hyprland's (rounding plus border, its diagonal taken
   back under a power of 2), the opacity and colour Hyprland's `color` and `color_inactive` as the shell pushes them. A change
   of key window is a crossfade of `motion.reducedMax` (100 ms), its own Reduce Motion form. Hyprland's own drop shadow is
   turned off on each window with `no_shadow` at the set-prop priority, which no rule re-evaluation resets; a window's own
@@ -1926,6 +1929,10 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
   asks, or SUPER+drag) the window passes under the menu bar and is moved down at the release (about 23 px for Chromium's
   strip); macOS holds the title bar below the menu bar for the whole drag. Hyprland 0.56.2 offers no hook during its drag.
   Keyboard moves and resizes are not held.
+- A transformed window (the overview, a Stages thumbnail, minimize, sprout) draws its bar's background without a clip box, on under
+  the surface as far as its corners need: Hyprland 0.57 draws such a window into a canvas of its own and leaves a rect's clip box
+  where it was, so the bar lost its background there (audit of 2026-12-24, D5). A window whose surface is translucent shows that
+  overlap under its top corners.
 - One title bar per window (P9): the protocol tells "a bar of its own" only for a GTK header bar or any GTK client-side frame
   (KDE client request: Firefox's own frame) and a client that bound a decoration manager without asking for anything and
   draws its own frame (Qt's frameless window with its shadow margins: Telegram). A client that asks xdg client_side and

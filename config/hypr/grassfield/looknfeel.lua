@@ -45,12 +45,13 @@ hl.config({
     dim_inactive = false,
 
     -- The window shadow, on Grassfield's elevation scale (cahier des charges R-4.5.2 and R-4.1.8; docs/design-system.md
-    -- section 7, tokens window.shadow*): the active window's 0 24 60 at 28 %, black (color.light.shadow). range is the blur
-    -- (window.shadowActiveBlur), offset its y (window.shadowActiveOffsetY), color's alpha its opacity
-    -- (window.shadowActiveOpacity: 71 / 255). Hyprland 0.56.2 draws alpha x (1 - d / range)^render_power outside the window
-    -- box moved by the offset, alpha inside it (tests/compositor/edge_measure.py model). render_power 4 puts as much shadow
-    -- outside the window as the section's blur does, a Gaussian of sigma = blur / 2 at the same opacity: range / (power + 1)
-    -- against blur / (2 sqrt(2 pi)) = 0.1995 blur, so power + 1 = 2 sqrt(2 pi) = 5.01.
+    -- section 7, tokens window.shadow*): the active window's 0 24 60 at 28 %, black (color.light.shadow). offset is its y
+    -- (window.shadowActiveOffsetY), color's alpha its opacity (window.shadowActiveOpacity: 71 / 255). Hyprland 0.56.2 draws
+    -- alpha x (1 - d / range)^render_power outside the window box moved by the offset, alpha inside it
+    -- (tests/compositor/edge_measure.py model). render_power 2 is the falloff the compositor plugin draws its soft shadow with
+    -- (compositor/src/core/WindowShadow.hpp); range is for the session without the plugin: it puts as much shadow outside the window
+    -- as the section's blur of 60 (window.shadowActiveBlur) does, a Gaussian of sigma = blur / 2 at the same opacity:
+    -- range / (power + 1) = blur / (2 sqrt(2 pi)) = 0.1995 blur, so 36.
     -- An inactive window has the reduced shadow: color_inactive's alpha is window.shadowInactiveOpacity (41 / 255).
     -- Hyprland 0.56.2 holds one range and one offset for every window (no window rule sets them; its only shadow rule is
     -- no_shadow), so with the compositor plugin loaded the plugin draws the shadow itself, section 7's 0 10 28 on a window that
@@ -61,8 +62,8 @@ hl.config({
     -- values to the tokens.
     shadow = {
       enabled = true,
-      range = 60,
-      render_power = 4,
+      range = 36,
+      render_power = 2,
       sharp = false,
       color = "rgba(00000047)",
       color_inactive = "rgba(00000029)",

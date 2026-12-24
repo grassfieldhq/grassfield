@@ -43,27 +43,53 @@ TEST(WindowShadow, TheKeyWindowCastsTheLargeShadowAndAnotherWindowTheReducedOne)
 }
 
 TEST(WindowShadow, TheShadowIsLaidOutAsHyprlandLaysOutItsDropShadow) {
-    // A frame at 100, 200 of 800 x 600 at scale 1: grown by the range on every side, moved down by the drop.
+    // A frame at 100, 200 of 800 x 600 at scale 1: grown by the falloff's reach outside it (68 of the 84 it runs over, for a blur of
+    // 60) on every side, moved down by the drop.
     const Box  frame{.x = 100, .y = 200, .w = 800, .h = 600};
     const auto key = shadow::draw(frame, shadow::elevation(true), 23.1, 1.F);
     ASSERT_TRUE(key.valid);
-    EXPECT_DOUBLE_EQ(key.box.x, 40);
-    EXPECT_DOUBLE_EQ(key.box.y, 164);
-    EXPECT_DOUBLE_EQ(key.box.w, 920);
-    EXPECT_DOUBLE_EQ(key.box.h, 720);
-    EXPECT_EQ(key.rangePx, 60);
+    EXPECT_DOUBLE_EQ(key.box.x, 32);
+    EXPECT_DOUBLE_EQ(key.box.y, 156);
+    EXPECT_DOUBLE_EQ(key.box.w, 936);
+    EXPECT_DOUBLE_EQ(key.box.h, 736);
+    EXPECT_EQ(key.rangePx, 84);
     EXPECT_EQ(key.roundPx, 23);
     const auto other = shadow::draw(frame, shadow::elevation(false), 23.1, 1.F);
     ASSERT_TRUE(other.valid);
-    EXPECT_DOUBLE_EQ(other.box.x, 72);
-    EXPECT_DOUBLE_EQ(other.box.y, 182);
-    EXPECT_DOUBLE_EQ(other.box.w, 856);
-    EXPECT_DOUBLE_EQ(other.box.h, 656);
-    EXPECT_EQ(other.rangePx, 28);
-    // At 1.25 the range and the corner are the logical values times the scale, truncated as Hyprland passes them to an int.
+    EXPECT_DOUBLE_EQ(other.box.x, 68);
+    EXPECT_DOUBLE_EQ(other.box.y, 178);
+    EXPECT_DOUBLE_EQ(other.box.w, 864);
+    EXPECT_DOUBLE_EQ(other.box.h, 664);
+    EXPECT_EQ(other.rangePx, 39);
+    // At 1.25 the falloff is the logical value times the scale on the nearest pixel, the corner truncated as Hyprland passes it.
     const auto scaled = shadow::draw(frame, shadow::elevation(false), 23.1, 1.25F);
-    EXPECT_EQ(scaled.rangePx, 35);
+    EXPECT_EQ(scaled.rangePx, 49);
     EXPECT_EQ(scaled.roundPx, 28);
+}
+
+// Audit of 2026-12-24, D3: a flat grey band under every window, then a steep fall.
+TEST(WindowShadow, TheEdgeIsSoftAsABlurredShadowAndHasNoFlatBandUnderTheWindow) {
+    for (const bool active : {true, false}) {
+        const auto   e     = shadow::elevation(active);
+        const double sigma = e.blur / 2.0;
+        // From the window's bottom edge (offsetY inside the shadow's box) to where the shadow ends.
+        double before = 1.0;
+        for (double d = -e.offsetY; d <= e.blur * 1.2; d += 0.5) {
+            const double drawn = shadow::profile(d, e.blur);
+            EXPECT_NEAR(drawn, 0.5 * std::erfc(d / (sigma * std::sqrt(2.0))), 0.05) << "at " << d << (active ? " key" : " other");
+            EXPECT_LE(drawn, before);
+            before = drawn;
+        }
+        // It already fades right under the window: the band loses a third of its darkness over the drop.
+        EXPECT_LT(shadow::profile(0, e.blur), 0.75 * shadow::profile(-e.offsetY, e.blur));
+        EXPECT_DOUBLE_EQ(shadow::profile(2 * e.blur, e.blur), 0);
+    }
+}
+
+TEST(WindowShadow, ASmallWindowKeepsAFalloffThatFits) {
+    const auto d = shadow::draw(Box{.x = 0, .y = 0, .w = 20, .h = 10}, shadow::elevation(true), 5, 1.F);
+    ASSERT_TRUE(d.valid);
+    EXPECT_LE(d.rangePx * 2, d.box.h);
 }
 
 TEST(WindowShadow, TheReducedShadowReachesLessFarThanTheKeyWindowsOnEverySide) {
@@ -138,10 +164,10 @@ TEST(WindowShadow, AChangeDuringACrossfadeStartsFromTheWeightsOnScreen) {
 
 TEST(WindowShadow, TheDecorationReportsAndDamagesWhereEitherShadowReaches) {
     const auto e = shadow::extents();
-    EXPECT_DOUBLE_EQ(e.left, 62);
-    EXPECT_DOUBLE_EQ(e.right, 62);
-    EXPECT_DOUBLE_EQ(e.top, 38);
-    EXPECT_DOUBLE_EQ(e.bottom, 86);
+    EXPECT_DOUBLE_EQ(e.left, 70);
+    EXPECT_DOUBLE_EQ(e.right, 70);
+    EXPECT_DOUBLE_EQ(e.top, 46);
+    EXPECT_DOUBLE_EQ(e.bottom, 94);
     const Box frame{.x = 300, .y = 150, .w = 640, .h = 480};
     const Box damage = shadow::damageBox(frame);
     for (const bool active : {true, false}) {

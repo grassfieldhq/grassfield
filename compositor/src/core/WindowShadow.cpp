@@ -16,6 +16,20 @@ namespace gf::shadow {
         return Elevation{.blur = static_cast<double>(tokens::kWindowShadowInactiveBlur), .offsetY = static_cast<double>(tokens::kWindowShadowInactiveOffsetY)};
     }
 
+    double profile(double d, double blur) {
+        if (!(blur > 0.0))
+            return d <= 0.0 ? kShare : 0.0;
+        const double t = std::clamp((d + (kInset * blur)) / (kRange * blur), 0.0, 1.0);
+        return kShare * std::pow(1.0 - t, kPower);
+    }
+
+    namespace {
+        // How far the falloff reaches outside the shadow's box.
+        double reach(const Elevation& elevation) {
+            return (kRange - kInset) * elevation.blur;
+        }
+    } // namespace
+
     Fade Fade::at(double weight) {
         const double w = std::clamp(weight, 0.0, 1.0);
         return Fade{.from = w, .to = w, .startMs = 0};
@@ -55,13 +69,14 @@ namespace gf::shadow {
         if (!(scale > 0.F) || !std::isfinite(frame.x) || !std::isfinite(frame.y) || !std::isfinite(frame.w) || !std::isfinite(frame.h))
             return d;
         const double s = static_cast<double>(scale);
-        Box          full{.x = frame.x - elevation.blur, .y = frame.y - elevation.blur + elevation.offsetY, .w = frame.w + (2.0 * elevation.blur),
-                          .h = frame.h + (2.0 * elevation.blur)};
+        const double out = reach(elevation);
+        const Box    full{.x = frame.x - out, .y = frame.y - out + elevation.offsetY, .w = frame.w + (2.0 * out), .h = frame.h + (2.0 * out)};
         // Hyprland returns before drawing a shadow whose logical box is under one pixel.
         if (full.w < 1.0 || full.h < 1.0)
             return d;
         d.box     = gf::rim::snap(full, s);
-        d.rangePx = static_cast<int>(elevation.blur * s);
+        // The falloff starts inside the frame. A window narrower than twice the inset keeps a falloff that meets in its middle.
+        d.rangePx = static_cast<int>(std::min<double>(std::round(kRange * elevation.blur * s), std::floor(std::min(d.box.w, d.box.h) / 2.0)));
         d.roundPx = static_cast<int>(std::max(0.0, corner) * s);
         d.valid   = d.box.w >= 1.0 && d.box.h >= 1.0;
         return d;
@@ -71,10 +86,12 @@ namespace gf::shadow {
         const Elevation a = elevation(true);
         const Elevation i = elevation(false);
         constexpr double kSlack = 2.0; // Hyprland's drop shadow reports 2 px more on every side
-        return Extents{.left   = std::max(a.blur, i.blur) + kSlack,
-                       .top    = std::max(a.blur - a.offsetY, i.blur - i.offsetY) + kSlack,
-                       .right  = std::max(a.blur, i.blur) + kSlack,
-                       .bottom = std::max(a.blur + a.offsetY, i.blur + i.offsetY) + kSlack};
+        const double     ar     = reach(a);
+        const double     ir     = reach(i);
+        return Extents{.left   = std::max(ar, ir) + kSlack,
+                       .top    = std::max(ar - a.offsetY, ir - i.offsetY) + kSlack,
+                       .right  = std::max(ar, ir) + kSlack,
+                       .bottom = std::max(ar + a.offsetY, ir + i.offsetY) + kSlack};
     }
 
     Box damageBox(const Box& frame) {

@@ -73,3 +73,19 @@ resets the window-rule priority only.
 - **`color_inactive` transparent, the plugin drawing the reduced shadow**: without the plugin no inactive window would have a
   shadow (gate C2 broken), and the shell would need to know whether the plugin is loaded. Rejected.
 - **A per-window range from Hyprland**: none exists in 0.56.2 or 0.57.2.
+
+## Amendment 2026-12-24 (audit of 24 December, D3): a soft edge
+
+On light hills the shadow read as a grey rectangle: Hyprland's falloff is whole inside the shadow's box, so the 24 px of drop
+under a window were flat, then the fourth power fell steeply. A blurred box shadow (section 7's "0 24 60") is half as dark at
+the box's edge and fades on both sides of it.
+
+- The plugin still draws one `drawShadow` per elevation. It passes a box inset by 16/60 of the blur, a falloff over 84/60 of the
+  blur and 75 % of the opacity (`core/WindowShadow.hpp` `kInset`, `kRange`, `kShare`), with `render_power` 2: the profile follows
+  the Gaussian of sigma = blur / 2 within 5 % of the shadow's opacity everywhere the window does not cover it, and decreases from
+  the window's edge on (`WindowShadowTest`). The numbers are the best fit of one draw; two draws would reach 1.3 % at twice the fill.
+- `decoration.shadow.render_power` goes from 4 to 2 and `range` from 60 to 36: the session without the plugin keeps the amount of
+  shadow it had.
+- The decoration reaches 68/60 of the blur beyond the frame (it reached the blur): its extents and damage follow.
+- P3 is not measured here (no GPU in the audit's virtual machine): the number of draws is unchanged, the shaded ring is 8 px
+  wider.

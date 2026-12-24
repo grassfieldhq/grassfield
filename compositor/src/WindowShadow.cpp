@@ -203,7 +203,7 @@ void CGrassfieldShadow::drawGf(PHLMONITOR monitor, float alpha) {
                                                                                   .roundingPower = power,
                                                                                   .range         = d.rangePx,
                                                                                   .colour        = *colour,
-                                                                                  .alpha         = static_cast<float>(alpha * share),
+                                                                                  .alpha         = static_cast<float>(alpha * share * shadow::kShare),
                                                                                   .presentation  = drawPresentation()}));
         }
         // The crossfade's next frame.

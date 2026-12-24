@@ -21,7 +21,7 @@
 #     distance on the left, right, top and bottom, active and inactive (the inactive colour's alpha)
 #   2 the configured shadow is section 7's (tokens window.shadow*: range = window.shadowActiveBlur, offset y =
 #     window.shadowActiveOffsetY, the colours' alpha window.shadowActiveOpacity and window.shadowInactiveOpacity,
-#     render_power 4), so 1 holds the render to section 7's values; the largest difference to section 7's box shadow (a
+#     render_power 2, the plugin's), so 1 holds the render to section 7's values; the largest difference to section 7's box shadow (a
 #     Gaussian of sigma = blur / 2, edge_measure.py) is logged per side, not judged: Hyprland's falloff is its own
 #   3 the contact edge, the border's one device pixel: its darkening over the shadow next to it (1 - (1 - contact) /
 #     (1 - next)) within 0.03 of the tokens window.edge{Active,Inactive}Opacity{Light,Dark} (black), on every side
@@ -106,6 +106,8 @@ done
 lw=$(awk -v w="$mon_w" -v s="$scale" 'BEGIN { printf "%d", w / s }')
 lh=$(awk -v h="$mon_h" -v s="$scale" 'BEGIN { printf "%d", h / s }')
 
+token() { jq -r --arg g "${2:-window}" --arg k "$1" '.[$g][$k].value' "$root/ui/tokens/tokens.json"; }
+
 # The configured shadow (looknfeel.lua): range, render_power, offset y, the active and inactive colour's alpha; the corners.
 lnf=$root/config/hypr/grassfield/looknfeel.lua
 shadow_block=$(sed -n '/^    shadow = {/,/^    },/p' "$lnf")
@@ -124,6 +126,11 @@ rounding_power=$(sed -n 's/^    rounding_power = \([0-9.]*\),.*/\1/p' "$lnf" | h
 plugin=0
 timeout 5 "$root/scripts/nestctl" -j plugin list 2>/dev/null \
   | jq -e '[.[]? | select(.name == "grassfield-compositor")] | length > 0' >/dev/null 2>&1 && plugin=1
+# With the plugin the shadow is drawn at each elevation's blur and drop, with its soft edge (ADR-0076, amended 2026-12-24).
+s_model=hyprland s_in=$s_range s_off_in=$s_off
+if ((plugin)); then
+  s_model=plugin s_range=$(token shadowActiveBlur) s_in=$(token shadowInactiveBlur) s_off_in=$(token shadowInactiveOffsetY)
+fi
 say "window_edge: $out ${mon_w}x${mon_h} scale $scale (${lw}x${lh} pt); shadow range $s_range power $s_power alpha $s_alpha (inactive $s_alpha_in) offset $s_off; rounding $rounding power $rounding_power; plugin $( ((plugin)) && echo loaded || echo 'NOT loaded: no rim, no titlebar expected')"
 
 pids=()
@@ -414,9 +421,9 @@ for win in settings foot evince; do
 done
 
 python3 -I "$root/tests/compositor/edge_measure.py" report "$run/report-active.txt" "$run/profile-active.svg" \
-  "$s_range" "$s_power" "$s_alpha" "$s_off" "$run"/settings-{light,dark}-{E6E6E6,808080}-active.json 2>>"$log"
+  "$s_model" "$s_range" "$s_power" "$s_alpha" "$s_off" "$run"/settings-{light,dark}-{E6E6E6,808080}-active.json 2>>"$log"
 python3 -I "$root/tests/compositor/edge_measure.py" report "$run/report-inactive.txt" "$run/profile-inactive.svg" \
-  "$s_range" "$s_power" "$s_alpha_in" "$s_off" "$run"/settings-{light,dark}-{E6E6E6,808080}-inactive.json 2>>"$log"
+  "$s_model" "$s_in" "$s_power" "$s_alpha_in" "$s_off_in" "$run"/settings-{light,dark}-{E6E6E6,808080}-inactive.json 2>>"$log"
 for f in profile-active profile-inactive; do rsvg-convert "$run/$f.svg" -o "$run/$f.png" 2>>"$log"; done
 declare -A r=()
 while IFS='=' read -r k v; do r[${k#settings-}]=${v%% *}; done < <(cat "$run/report-active.txt" "$run/report-inactive.txt")
@@ -430,12 +437,12 @@ for state in active inactive; do
   done
 done
 
-token() { jq -r --arg g "${2:-window}" --arg k "$1" '.[$g][$k].value' "$root/ui/tokens/tokens.json"; }
 # 2 the configured shadow is section 7's (1 holds the render to it)
 token_alpha() { awk -v o="$(token "$1")" 'BEGIN { printf "%.4f", int(o * 255 + 0.5) / 255 }'; }
-[[ $s_range == "$(token shadowActiveBlur)" && $s_off == "$(token shadowActiveOffsetY)" && $s_power == 4 &&
+# (Without the plugin the range is the one that holds as much shadow as the blur, looknfeel.lua: 36.)
+[[ $s_range == "$( ((plugin)) && token shadowActiveBlur || echo 36)" && $s_off == "$(token shadowActiveOffsetY)" && $s_power == 2 &&
   $s_alpha == "$(token_alpha shadowActiveOpacity)" && $s_alpha_in == "$(token_alpha shadowInactiveOpacity)" ]]
-check "2 the shadow is section 7's: range, offset, power 4, the active and the inactive opacity" $? \
+check "2 the shadow is section 7's: range, offset, power 2, the active and the inactive opacity" $? \
   "range $s_range, offset $s_off, power $s_power, alpha $s_alpha, inactive $s_alpha_in"
 for side in left right top bottom; do
   say "  for the record, settings, light wallpaper, active, $side: largest difference to section 7's box shadow ${r[light-E6E6E6-active.$side.section7_max_dev]:-?}"

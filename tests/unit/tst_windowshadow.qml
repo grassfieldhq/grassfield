@@ -39,7 +39,6 @@ TestCase {
     function test_theShadowIsTheActiveWindowsOfSection7() {
         const b = shadowBlock();
         verify(/^\s*enabled = true,/m.test(b), "the shadow is drawn");
-        compare(number(b, "range"), Tokens.windowShadowActiveBlur, "range = window.shadowActiveBlur");
         const offset = /^\s*offset = \{ *(-?[0-9.]+), *(-?[0-9.]+) *\},/m.exec(b);
         verify(offset !== null, "shadow.offset");
         compare(Number(offset[1]), 0, "no sideways offset");
@@ -48,11 +47,13 @@ TestCase {
         verify(/^\s*sharp = false,/m.test(b), "a soft falloff");
     }
 
-    // Hyprland draws alpha x (1 - d / range)^power outside the window, range / (power + 1) of shadow in all; with range =
-    // blur, the power that holds as much as the section's blur (a Gaussian of sigma = blur / 2 at the same opacity, blur /
-    // (2 sqrt(2 pi))) is 2 sqrt(2 pi) - 1, rounded.
+    // Hyprland draws alpha x (1 - d / range)^power outside the window, range / (power + 1) of shadow in all: at the plugin's power
+    // (compositor/src/core/WindowShadow.hpp kPower), the range that holds as much as the section's blur (a Gaussian of sigma =
+    // blur / 2 at the same opacity, blur / (2 sqrt(2 pi))).
     function test_theFalloffHoldsAsMuchShadowAsTheBlur() {
-        compare(number(shadowBlock(), "render_power"), Math.round(2 * Math.sqrt(2 * Math.PI) - 1));
+        const power = Number(/kPower = ([0-9.]+);/.exec(source("compositor/src/core/WindowShadow.hpp"))[1]);
+        compare(number(shadowBlock(), "render_power"), power, "the plugin draws with decoration.shadow.render_power");
+        compare(number(shadowBlock(), "range"), Math.round((power + 1) * Tokens.windowShadowActiveBlur / (2 * Math.sqrt(2 * Math.PI))));
     }
 
     function test_theColoursCarryTheTwoOpacities() {

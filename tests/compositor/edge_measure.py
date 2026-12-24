@@ -8,10 +8,11 @@
       flat background ("alpha": 1 - pixel / background, the mean of the three channels).
   edge_measure.py background <capture.ppm> <x> <y> <#rrggbb>
       Exit 0 when the device pixel x, y is that colour within 3 levels per channel (the wallpaper's crossfade is done).
-  edge_measure.py report <out.txt> <out.svg> <range> <power> <alpha> <offset> <profile.json>...
+  edge_measure.py report <out.txt> <out.svg> <plugin|hyprland> <range> <power> <alpha> <offset> <profile.json>...
       Compares each profile with Hyprland 0.56.2's shadow model at the given values (shadow.glsl: alpha * (1 - d / range)
-      ^ power outside the window box moved down by the offset, alpha inside it) and, for the record, with the box shadow of
-      docs/design-system.md section 7 at the same values (below). Writes key=value lines (out.txt) and a plot (out.svg).
+      ^ power outside the window box moved down by the offset, alpha inside it; "plugin": <range> is the elevation's blur and
+      the box, the falloff and the share are the plugin's soft edge, compositor/src/core/WindowShadow.hpp) and, for the record,
+      with the box shadow of docs/design-system.md section 7 (below). Writes key=value lines (out.txt) and a plot (out.svg).
   edge_measure.py corners <capture.ppm> <scale> <x> <y> <w> <h> <rounding> <power>
       The inner rim on the four corner arcs (the plugin's dark rim, ADR-0024 note 2026-11-03). x y w h: the window's frame
       (logical; with the plugin's titlebar on a third-party window), placed on device pixels as Hyprland places it
@@ -28,9 +29,9 @@
       titlebar's hairline and the client's top row.
 
 Section 7's box shadow (cahier des charges R-4.5.2; docs/design-system.md section 7, "0 24 60 at 28 %": offset, blur,
-opacity): the window's box moved down by the offset and blurred by a Gaussian of sigma = blur / 2, at that opacity. Hyprland
-draws its own falloff, not a Gaussian (config/hypr/grassfield/looknfeel.lua: range = blur, and render_power 4 holds as much
-shadow outside the window), so this reference is plotted and reported, never judged.
+opacity): the window's box moved down by the offset and blurred by a Gaussian of sigma = blur / 2, at that opacity. The plugin
+follows it within 5 % of the opacity; Hyprland alone draws its own falloff (config/hypr/grassfield/looknfeel.lua: as much shadow
+outside the window), so this reference is plotted and reported, never judged.
 """
 import json
 import math
@@ -49,12 +50,18 @@ def section7(side, d, blur, alpha, offset):
     return alpha * 0.5 * math.erfc(d / (blur / 2 * math.sqrt(2)))
 
 
-def model(side, d, rng, power, alpha, offset):
-    """Hyprland's shadow darkening at d pt outside the window's edge (the straight part of a side)."""
+def soft(blur, alpha):
+    """The plugin's soft edge (compositor/src/core/WindowShadow.hpp kInset, kRange, kShare): inset, range and opacity."""
+    return blur * 16 / 60, blur * 84 / 60, alpha * 0.75
+
+
+def model(side, d, rng, power, alpha, offset, inset=0.0):
+    """The shadow's darkening at d pt outside the window's edge (the straight part of a side)."""
     if side == "bottom":
         d -= offset
     elif side == "top":
         d += offset
+    d += inset
     if d <= 0:
         return alpha
     if d >= rng:
@@ -192,9 +199,13 @@ def background(args):
 
 def report(args):
     out_txt, out_svg = args[0], args[1]
-    rng, power, alpha, offset = (float(v) for v in args[2:6])
+    blur, power, opacity, offset = (float(v) for v in args[3:7])
+    inset, rng, alpha = soft(blur, opacity) if args[2] == "plugin" else (0.0, blur, opacity)
+    if args[2] != "plugin":
+        blur = 60.0  # section 7's, for the record
+    params = (rng, power, alpha, offset, inset)
     lines, curves = [], []
-    for path in args[6:]:
+    for path in args[7:]:
         with open(path) as f:
             prof = json.load(f)
         tag = path.rsplit("/", 1)[-1].removesuffix(".json")
@@ -204,22 +215,22 @@ def report(args):
             pts = [((k + 0.5) / scale, v) for k, v in enumerate(a) if v is not None]
             # past the contact pixel: the shadow alone (ours: from the second device pixel, 0.8 pt at 1.25)
             shadow = [(d, v) for d, v in pts[1:] if d <= 60]
-            dm = max(abs(v - model(side, d, rng, power, alpha, offset)) for d, v in shadow)
-            ds7 = max(abs(v - section7(side, d, rng, alpha, offset)) for d, v in shadow)
+            dm = max(abs(v - model(side, d, *params)) for d, v in shadow)
+            ds7 = max(abs(v - section7(side, d, blur, opacity, offset)) for d, v in shadow)
             lines.append(f"{tag}.{side}.contact={pts[0][1]:.3f}")
             lines.append(f"{tag}.{side}.model_max_dev={dm:.3f}")
             lines.append(f"{tag}.{side}.section7_max_dev={ds7:.3f}")
             for want in (1, 2, 4, 8, 10, 12, 16, 20, 24, 32, 40, 48):
                 d, v = min(shadow, key=lambda t: abs(t[0] - want))
-                lines.append(f"{tag}.{side}.at{want}pt={v:.3f} model={model(side, d, rng, power, alpha, offset):.3f} "
-                             f"section7={section7(side, d, rng, alpha, offset):.3f}")
+                lines.append(f"{tag}.{side}.at{want}pt={v:.3f} model={model(side, d, *params):.3f} "
+                             f"section7={section7(side, d, blur, opacity, offset):.3f}")
             curves.append((tag + " " + side, side, pts))
     with open(out_txt, "w") as f:
         f.write("\n".join(lines) + "\n")
-    write_svg(out_svg, curves, (rng, power, alpha, offset))
+    write_svg(out_svg, curves, params, (blur, opacity, offset))
 
 
-def write_svg(path, curves, params):
+def write_svg(path, curves, params, reference):
     """One panel per side: measured curves, the model at the given values and section 7's box shadow at the same values."""
     W, H, M = 420, 300, 40
     panels = [("side", ("left", "right")), ("top", ("top",)), ("bottom", ("bottom",))]
@@ -242,8 +253,7 @@ def write_svg(path, curves, params):
         for d in (0, 8, 16, 24, 32, 40, 48, 56):
             gx, _ = xy(x0, d, 0)
             svg.append(f'<text x="{gx - 6}" y="{H - M + 14}">{d}</text>')
-        rng, _, alpha, offset = params
-        ref = " ".join("%.1f,%.1f" % xy(x0, d / 4, section7(title, d / 4, rng, alpha, offset)) for d in range(0, 241))
+        ref = " ".join("%.1f,%.1f" % xy(x0, d / 4, section7(title, d / 4, *reference)) for d in range(0, 241))
         svg.append(f'<polyline points="{ref}" fill="none" stroke="black" stroke-width="2.5"/>')
         mod = " ".join("%.1f,%.1f" % xy(x0, d / 4, model(title if title != "side" else "left", d / 4, *params))
                        for d in range(1, 241))

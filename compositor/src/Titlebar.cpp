@@ -1106,10 +1106,19 @@ void CGrassfieldTitlebar::drawBar(const PHLMONITOR& monitor, const PHLWINDOW& w,
     const int  roundPx    = tb::windowCornerPx(static_cast<float>(rounding), scale);
 
     // Background with rounded top corners: a rounded rect taller than the bar, clipped to the bar.
-    CBox bgBox   = bar;
-    bgBox.h     += 2.0 * rounding;
-    CBox clipBox = bar;
-    addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
+    CBox bgBox = bar;
+    if (gf::compat::hasTransformers(w)) {
+        // A transformed window (the overview, a Stages thumbnail, minimize, sprout): Hyprland 0.57 draws it into a canvas of its
+        // own and does not move a rect's clip box there, so the clip fell outside the canvas and the bar had no background: the
+        // wallpaper showed behind the title (audit of 2026-12-24, D5). No clip then: the rect goes on under the surface, only as far
+        // as its bottom corners need.
+        bgBox.h = std::max(bar.h + rounding, 2.0 * rounding);
+        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power);
+    } else {
+        bgBox.h     += 2.0 * rounding;
+        CBox clipBox = bar;
+        addRect(bgBox.scale(scale).round(), bgColor, roundPx, power, clipBox.scale(scale).round());
+    }
 
     // The hairline under the bar, the apps' toolbar rule: the bar is the window's own colour (ADR-0039 Q8, step 21). One thickness
     // wherever the window is (gf::rim::bottomLine: whole device pixels on the bar's snapped bottom edge; P7).
