@@ -49,6 +49,9 @@ TestCase {
             // fingerprint enrolment's stop (counted).
             property var commands: []
             property int stops: 0
+            function screens(): var {
+                return [];
+            }
             function hasCommand(name: string): bool {
                 return commands.indexOf(name) >= 0;
             }
