@@ -512,7 +512,9 @@ Each requirement says what is built. The payloads and the token values are fixed
   `tiler::layoutsRequest`. No zone under `tiling.minZoneSpan` (12: a tenth, so that eight columns stay possible). Every window tiled
   in a layout that changed is placed again, not only those whose zone moved: the zones of a layout share their edges. The shell
   reads `windows.layouts` with `shell/lib/WindowLayouts.js` (the same rules; a bad entry reads as absent) and sends the set after
-  each `capabilities` event and each change (`Compositor.pushLayouts`). The zones of these layouts a window does not fit are in the
+  each `capabilities` event and each change (`Compositor.pushLayouts`), only from a settings file that was read and says something
+  (`Settings.validRead`, not `emptyFile`): the empty set of the time before, or of a missing or malformed file, would free every window
+  tiled in one. The zones of these layouts a window does not fit are in the
   state reply only, never in the `tile-hover` event (bounded): the shell reads the reply when a surface shows them.
 - **TL37** The Layout Editor (8b). A full-screen surface of the shell on the display it edits, opened from the layout menu, Settings ›
   Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
@@ -550,8 +552,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   zones (`Titlebar.cpp` `drawZones`): the preview's plates with their numbers, the target one plate in the drop ring; zones the window
   does not fit take no ring and the release only moves it. A window holding several zones is recorded with all of them
   (`Placement::zones`), so a margins change, a changed layout and the suggestions count them; it shares no edge (TL30: its sides
-  belong to no single zone). It joins the group of the windows already tiled in that layout there, unless one of them holds
-  one of its zones: that one then stays under it, apart (TL29). No suggestion follows: the zones were all in view. While Shift is
+  belong to no single zone). It joins the group of the windows already tiled in that layout there (not one in an inactive stage),
+  unless one of them holds one of its zones: that one then stays under it, apart (TL29). No suggestion follows: the zones were all in view. While Shift is
   held the edges, the menu bar's fill and the Layout Strip wait.
 - **TL40** The Layout Strip (8c, was TL31). A dragged window resting near the top of the screen for `tiling.previewDelay` brings down, under
   the menu bar, a strip of Mist with the layouts in miniature; each zone is a target, the desktop shows the preview of the one under
@@ -559,7 +561,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   (TL17, TL21). The strip goes when the pointer leaves it, on Esc, on the lock, and at the end of the drag. A switch in Settings, on.
   As built (8c): the plugin decides when it comes and what is under the pointer (core `CStripDwell`, `stripZoneAt`), the shell
   draws it (`shell/layouts/LayoutStripHost.qml`, layer `grassfield-layout-strip`, no input and no keyboard) and tells the plugin where its
-  miniatures are (`layout_strip`); before that answer it has no zone. "Near the top" is `tiling.stripBand` under the menu bar, away from the
+  miniatures are (`layout_strip`); before that answer it has no zone. The shell awaits the suggestions of the dragged window while the
+  strip is open, since after a quick release the notice of the placement comes before the strip's last event. "Near the top" is `tiling.stripBand` under the menu bar, away from the
   edges' and corners' own places, which keep winning. The strip shows as many layouts as the display holds in one row, the
   person's first, the active one always among them; a zone the window does not fit is greyed and takes nothing. Never for a
   window that cannot be tiled, over a special workspace, nor with Alt or Shift held. Esc sends it back up and the drag goes on; it comes
@@ -578,8 +581,10 @@ Each requirement says what is built. The payloads and the token values are fixed
   Desktops too: the plugin remembers what left (core `Display`, `displayIdentity`: the rule of `DisplayRole.js`), finds it again by
   identity (`returnsAs`; never between two displays of one identity) and moves its Desktops back (`giveBack`), showing the one it
   showed. Nothing is placed on an output just connected before its menu bar is up (or 3 s without a shell): its work area is not
-  known before. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
-  plugged again, another connector, the lock in between.
+  known before. Its output is the one its Desktop is on, never the one under the window (the raw offset can leave a window on a
+  neighbour). When the only display goes away, a Desktop has none: its tiles wait as they are, and its other windows are gathered
+  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
+  plugged again, another connector, the only display unplugged, the lock in between.
 - **Tests.** `TilingTest.cpp` (validation, 8 zones at every scale of TL3, spans, records on a changed or removed layout, a display that
   returns), `ParserFuzzTest.cpp` (the `layouts` verb), a unit suite for the editor's split and merge, `tests/compositor/tiling.sh` (drag
   with Shift, the strip, unplug and replug, unload with the strip shown), `lock_surfaces.sh`, the soak. The shared edge's gate (ADR-0036

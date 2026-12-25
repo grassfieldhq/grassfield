@@ -81,9 +81,10 @@ TEST_F(DragLayouts, NearABoundaryBothZonesWhenTheyMakeARectangle) {
 
     // In a pinwheel no neighbour makes a rectangle: always one zone.
     const auto& pinwheel = layout("user-2");
-    for (double x = kWork.x; x < kWork.x + kWork.w; x += 7) {
-        for (double y = kWork.y; y < kWork.y + kWork.h; y += 7) {
-            const auto set = zonesAt(x, y, pinwheel, kWork);
+    for (int dx = 0; dx < static_cast<int>(kWork.w); dx += 7) {
+        for (int dy = 0; dy < static_cast<int>(kWork.h); dy += 7) {
+            const double x = kWork.x + dx, y = kWork.y + dy;
+            const auto   set = zonesAt(x, y, pinwheel, kWork);
             EXPECT_EQ(std::popcount(set), 1) << x << ", " << y;
         }
     }
@@ -94,9 +95,10 @@ TEST_F(DragLayouts, EveryPointOfEveryLayoutGivesARectangle) {
     std::vector<Layout> all(catalogue().begin(), catalogue().end());
     all.insert(all.end(), userLayouts().begin(), userLayouts().end());
     for (const auto& l : all) {
-        for (double x = kWork.x - 20; x < kWork.x + kWork.w + 20; x += 11) {
-            for (double y = kWork.y - 20; y < kWork.y + kWork.h + 20; y += 11) {
-                const auto set = zonesAt(x, y, l, kWork);
+        for (int dx = -20; dx < static_cast<int>(kWork.w) + 20; dx += 11) {
+            for (int dy = -20; dy < static_cast<int>(kWork.h) + 20; dy += 11) {
+                const double x = kWork.x + dx, y = kWork.y + dy;
+                const auto   set = zonesAt(x, y, l, kWork);
                 ASSERT_TRUE(zoneUnion(l, set).has_value()) << l.id << " " << x << ", " << y;
                 ASSERT_NE(set & zonesAt(x, y, l, kWork, 0), 0) << l.id;
             }
@@ -144,6 +146,8 @@ TEST_F(DragLayouts, ADroppedWindowJoinsTheLayoutItCompletes) {
     EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "eDP-1", 1, 9).has_value()) << "another output";
     EXPECT_FALSE(layoutMate(book.records(), placementOf("thirds", 0b001), "DP-1", 1, 9).has_value()) << "another layout";
     EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "DP-1", 1, 1).has_value()) << "itself";
+    const std::vector<uint64_t> away{1};
+    EXPECT_FALSE(layoutMate(book.records(), placementOf("user-1", 0b001), "DP-1", 1, 9, away).has_value()) << "in an inactive stage";
     // A member of its group holds the zone: the instance is full there, though the member asked first does not hold it.
     const auto group = book.joinGroup(1);
     book.placed(2, box, box, 0, placementOf("user-1", 0b001), "DP-1", 1, group);
@@ -228,13 +232,15 @@ TEST_F(DragLayouts, TheStripsBoxesAreReadStrictly) {
     EXPECT_EQ(strip->output, "DP-1");
     ASSERT_EQ(strip->layouts.size(), 2U);
 
-    EXPECT_EQ(stripZoneAt(*strip, 413, 49)->layout, "user-1");
-    EXPECT_EQ(stripZoneAt(*strip, 413, 49)->zone, 0);
-    EXPECT_EQ(stripZoneAt(*strip, 500, 60)->zone, 1);
-    EXPECT_EQ(stripZoneAt(*strip, 500, 119)->zone, 2);
-    EXPECT_EQ(stripZoneAt(*strip, 500, 84)->zones, 0) << "never two zones in a miniature";
-    EXPECT_EQ(stripZoneAt(*strip, 521, 119)->layout, "quarters");
-    EXPECT_EQ(stripZoneAt(*strip, 521, 119)->zone, 2);
+    const auto at = [&strip](double x, double y) { return stripZoneAt(*strip, x, y).value_or(Placement{}); }; // none: no layout, zone -1
+    EXPECT_EQ(at(413, 49).layout, "user-1");
+    EXPECT_EQ(at(413, 49).zone, 0);
+    EXPECT_EQ(at(500, 60).zone, 1);
+    EXPECT_EQ(at(500, 119).zone, 2);
+    EXPECT_EQ(at(500, 84).layout, "user-1");
+    EXPECT_EQ(at(500, 84).zones, 0) << "never two zones in a miniature";
+    EXPECT_EQ(at(521, 119).layout, "quarters");
+    EXPECT_EQ(at(521, 119).zone, 2);
     EXPECT_FALSE(stripZoneAt(*strip, 512, 60).has_value()) << "between two";
     EXPECT_FALSE(stripZoneAt(*strip, 450, 40).has_value()) << "the strip's edge";
     EXPECT_FALSE(stripZoneAt(*strip, 450, 120).has_value()) << "the first pixel under a miniature";

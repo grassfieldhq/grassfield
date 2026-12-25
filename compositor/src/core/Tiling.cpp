@@ -1560,11 +1560,12 @@ namespace gf::tiling {
         return held;
     }
 
-    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except) {
+    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except,
+                                       std::span<const uint64_t> ignored) {
         const uint8_t wanted = zoneSet(where);
         for (const auto& r : records) {
             if (r.id == except || (r.state != TileState::Tiled && r.state != TileState::Resizing) || r.where.layout != where.layout || r.where.layout.empty() || r.output != output ||
-                r.workspace != workspace)
+                r.workspace != workspace || std::ranges::find(ignored, r.id) != ignored.end())
                 continue;
             const auto held = zonesHeld(records, r);
             if (std::ranges::none_of(held, [wanted](int zone) { return (wanted & (1U << static_cast<unsigned>(zone))) != 0; }))

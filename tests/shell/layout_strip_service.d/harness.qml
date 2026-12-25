@@ -10,10 +10,12 @@ import qs.services
 // The Layout Strip as the shell runs it (docs/specs/tiling.md TL40): shell/layouts staged by tests/shell/layout_strip_service.sh with a
 // PanelWindow stand-in, offscreen, a dev session with scratch state. The plugin's events are given by the test
 // (Compositor.layoutStrip). Steps:
+//   0  the person's layouts reach the plugin once a settings file was read, not before nor without one (it would free their windows)
 //   a  the active layout of each display, as the plugin takes it for a move with Shift
 //   b  locked: none comes; for an unknown display: none either
 //   c  open: built under the menu bar, in the middle, the person's layout first, its boxes published once
-//   d  a zone under the pointer lights; the boxes stay where they are
+//   d  a zone under the pointer lights; the boxes stay where they are; the suggestions of a drop are already awaited (after a quick
+//      release the notice of the placement comes before the strip's last event)
 //   e  closed: it fades, then goes, and the suggestions of the drop are asked for
 //   f  the lock takes it away at once
 // Prints "layout-strip-service: PASS" or FAIL and the first failure.
@@ -46,6 +48,15 @@ ShellRoot {
     }
 
     property string published: ""
+    readonly property var features: ["window-tiling", "tiling-arrange", "tiling-layouts", "tiling-custom-layouts", "tiling-drag-layouts"]
+
+    // A plugin that answers before the settings are read, as after a restart of the shell.
+    Component.onCompleted: {
+        const early = !Settings.loaded;
+        Capabilities.features = root.features;
+        Capabilities.pluginPresent = true;
+        root.check(early && Compositor.canCustomLayouts && Compositor.layoutsSent === "", "0: nothing sent before the settings are read (" + early + ", '" + Compositor.layoutsSent + "')");
+    }
 
     Timer {
         id: tick
@@ -59,8 +70,7 @@ ShellRoot {
                     tick.restart();
                     return;
                 }
-                Capabilities.features = ["window-tiling", "tiling-arrange", "tiling-layouts", "tiling-custom-layouts", "tiling-drag-layouts"];
-                Capabilities.pluginPresent = true;
+                root.check(!Settings.validRead && Compositor.layoutsSent === "", "0: nor without a settings file (" + Compositor.layoutsSent + ")");
                 root.check(Layouts.activeSet === '{"outputs":[{"name":"OFF-1","layout":"left-right"}]}', "a: the display's first layout is active (" + Layouts.activeSet + ")");
                 Settings.setWindowLayouts([{id: "user-1", name: "Work", zones: [[0, 0, 40, 120], [40, 0, 80, 120]]}]);
                 break;
@@ -75,6 +85,7 @@ ShellRoot {
                 break;
             case 2:
                 root.check(host.open && win !== null && win.progress === 1, "c: it came down");
+                root.check(Compositor.layoutsSent === Compositor.ownLayouts && Compositor.layoutsSent.includes("user-1"), "0: sent once it says something (" + Compositor.layoutsSent + ")");
                 if (win === null) {
                     root.finish();
                     return;
@@ -90,6 +101,8 @@ ShellRoot {
                 Compositor.layoutStrip(Object.assign({}, root.over, {fit: {zones: ["4,0,8,12"], places: []}}));
                 root.check(JSON.stringify(win.strip.shown[0].disabledZones) === "[1]", "d: a zone the window does not fit is greyed");
                 root.check(win.published === root.published, "d: the boxes did not move");
+                root.check(Compositor.suggestionAsked !== null && Compositor.suggestionAsked.address === "abc123", "d: a drop's suggestions are awaited before the strip closes");
+                Compositor.suggestionAsked = null;
                 Compositor.layoutStrip({open: false});
                 root.check(!host.open && host.built, "e: it fades before it goes");
                 root.check(Compositor.suggestionAsked !== null && Compositor.suggestionAsked.address === "abc123", "e: the drop's suggestions are awaited");

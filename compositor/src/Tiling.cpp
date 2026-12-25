@@ -644,6 +644,13 @@ namespace gf::tiler {
                 const auto w  = windowById(r.id);
                 const bool ok = placeable(w);
                 PHLMONITOR m  = ok && margins ? monitorByName(r.output) : nullptr;
+                if (ok && why == ERelayout::OutputGone) {
+                    // Its Desktop's output, not the one under the window: Hyprland moves windows by the raw offset between the two
+                    // outputs, so a window can lie on a neighbour of the output its Desktop is on.
+                    m = w->m_workspace->m_monitor.lock();
+                    if (!m || !m->m_enabled)
+                        continue; // no display left: still marked, placed once its Desktop has one again (TL41)
+                }
                 if (!m && ok)
                     m = monitorOf(w);
                 if (!m) {
@@ -1653,11 +1660,11 @@ namespace gf::tiler {
                 const auto   frame = tiling::frameOf(toRect(target->position()), band);
                 if (!tiling::strayFrame(frame, outputs))
                     continue;
-                auto m = ws->m_monitor.lock();
-                if ((!m || !m->m_enabled) && Desktop::focusState())
-                    m = Desktop::focusState()->monitor();
-                if (!m || !m->m_enabled)
+                const auto m = ws->m_monitor.lock();
+                if (!m || !m->m_enabled) {
+                    st().gatherPending = true; // no display left: looked at again once its Desktop has one (TL41)
                     continue;
+                }
                 const auto surface = toCBox(tiling::surfaceOf(tiling::gatheredFrame(frame, toRect(m->logicalBoxMinusReserved())), band));
                 g_layoutManager->setTargetGeom(surface, target);
                 logRequest(Log::INFO, "window {:x} was off every output after an output went away: gathered on {} at {:.0f},{:.0f}", idOf(w), m->m_name, surface.x,
@@ -1754,7 +1761,8 @@ namespace gf::tiler {
         }
 
         // The Desktops still written as those of `r.from` follow their display onto `r.to`, which shows the one it showed. A Desktop
-        // that has its display again, by the person's hand or Hyprland's, stays there.
+        // that has its display again, by the person's hand or Hyprland's, stays there; one Hyprland already moved onto `r.to` (the
+        // only display left and came back: a Desktop without one goes to the first that comes) only counts for what it shows.
         void giveBack(const SReturn& r) {
             const auto m = monitorByName(r.to);
             if (!m || !m->m_enabled || !State::workspaceState())
@@ -1763,7 +1771,7 @@ namespace gf::tiler {
             size_t     count = 0;
             bool       show  = false;
             for (const auto& ws : State::workspaceState()->workspacesCopy()) {
-                if (!ws || gf::compat::isSpecial(ws) || ws->m_monitor.lock() == m || gf::compat::lastMonitorOf(ws) != r.from)
+                if (!ws || gf::compat::isSpecial(ws) || gf::compat::lastMonitorOf(ws) != r.from)
                     continue;
                 if (!gf::compat::giveBackWorkspace(ws, m))
                     return;
@@ -2375,7 +2383,7 @@ namespace gf::tiler {
         if (!place)
             return std::nullopt;
         if (*place == tiling::Place::Center)
-            return Snap{.where = {.place = *place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
+            return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::centerFrame(toRect(w->layoutTarget()->position()), limits.band, area)), .monitor = m};
         auto& near = st().neighbourScratch;
         if (isHalf(*place))
             neighbourFramesInto(idOf(w), m->m_name, desk, near);
@@ -2387,7 +2395,7 @@ namespace gf::tiler {
         const std::array<tiling::Zone, 1>        zones{tiling::zoneOf(*place).value_or(tiling::Zone{})};
         const std::array<tiling::Rect, 1>        frames{start};
         const std::array<tiling::Constraints, 1> bounds{limits};
-        return Snap{.where = {.place = *place, .layout = {}}, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m};
+        return Snap{.where = {.place = place, .layout = {}}, .frame = toCBox(tiling::fitFrames(zones, frames, bounds, area).front()), .monitor = m};
     }
 
     std::optional<Snap> dragMotion(const PHLWINDOW& w, const Vector2D& pointer) {
@@ -2535,7 +2543,7 @@ namespace gf::tiler {
         g_layoutManager->setTargetGeom(surface, target);
         followOutput(w);
         const int64_t workspace = w->m_workspace ? gf::compat::workspaceId(w->m_workspace) : 0;
-        const auto    mate      = tiling::layoutMate(s.book.records(), snap.where, m->m_name, workspace, idOf(w));
+        const auto    mate      = tiling::layoutMate(s.book.records(), snap.where, m->m_name, workspace, idOf(w), stripWindows());
         const auto    group     = mate ? s.book.joinGroup(*mate) : 0;
         s.book.placed(idOf(w), toRect(current), toRect(surface), band, snap.where, m->m_name, workspace, group);
         settleSplit(workspace);

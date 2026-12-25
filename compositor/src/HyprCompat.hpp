@@ -647,7 +647,8 @@ namespace gf::compat {
             return {};
     }
 
-    // Moves `ws` with its windows onto `monitor`, as Hyprland does for a returning output, and forgets the name it waited for. False
+    // Moves `ws` with its windows onto `monitor` (nothing moves when it is there), as Hyprland does for a returning output, and forgets
+    // the name it waited for. False
     // on a Hyprland whose controller has another form: the workspace stays where it is.
     template <typename P>
     bool giveBackWorkspace(const P& ws, const PHLMONITOR& monitor) {

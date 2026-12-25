@@ -688,8 +688,9 @@ namespace gf::tiling {
     std::vector<int> zonesHeld(std::span<const TileRecord> records, const TileRecord& asker);
     // The window whose group one released in the zones `where` of a layout joins (TL39, TL40; TL29): the first one tiled in that
     // layout on that output and Desktop whose instance holds none of those zones; nullopt when there is none. `except`: the
-    // window itself.
-    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except);
+    // window itself; `ignored`: windows that hold no zone now (those of the inactive stages).
+    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except,
+                                       std::span<const uint64_t> ignored = {});
     // The zones of `layout` that are not in `held`, in zone order.
     std::vector<int> emptyZones(const Layout& layout, std::span<const int> held);
 
