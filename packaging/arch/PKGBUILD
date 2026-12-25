@@ -53,8 +53,8 @@ license=(MIT)
 # the shell was built for (BUILD-DEPS, below), which Software Update's compatibility check reads (ADR-0033 s3.4).
 # desktop-file-utils: update-desktop-database, for the session's own entries (xdg/applications).
 makedepends=(cmake ninja pkgconf hyprland hyprwayland-scanner gtest lua extra-cmake-modules qt6-declarative qt6-tools
-             hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
-             quickshell gcr-4 libsecret desktop-file-utils)
+             desktop-file-utils hyprcursor librsvg python dconf git wayland kio solid kcoreaddons kservice qt6-webengine qt6-multimedia
+             quickshell gcr-4 libsecret)
 options=(!debug)
 # grassfield-icons (ADR-0017, owner decision 2026-10-23): ONE theme composed from two third-party themes by
 # packaging/arch/icons-compose.py (layers: our own icons, MacTahoe, Pebble, our device glyphs; Pebble folders and store
@@ -386,6 +386,9 @@ package_grassfield-desktop() {
   install -m644 "$root"/branding/icons/symbolic/*.svg "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons/"
   # The Qt Quick Controls style "Grassfield" (module Grassfield, next to Grassfield.Ui): selected by Grassfield's own apps only.
   install -m644 "$root/ui/Grassfield/qmldir" "$root"/ui/Grassfield/*.qml "$pkgdir/usr/lib/qt6/qml/Grassfield/"
+  # Both trees compiled beside their sources (ADR-0056 amendment 3): the first login after an update, and the login screen at every
+  # boot, load them instead of compiling some 350 files. Last: nothing changes a source after this.
+  "$root/packaging/arch/compile-qml.sh" "$pkgdir/usr/share/grassfield/shell" "$pkgdir/usr/lib/qt6/qml/Grassfield" || return 1
 
   # Grassfield.I18n -> /usr/lib/qt6/qml/Grassfield/I18n; grassfield_<lang>.qm -> /usr/share/grassfield/translations.
   DESTDIR="$pkgdir" cmake --install "$srcdir/i18n-build"
@@ -491,7 +494,7 @@ package_grassfield-desktop() {
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch shell-watchdog login-language; do
+  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch login-language shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.

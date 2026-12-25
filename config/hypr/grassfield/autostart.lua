@@ -8,45 +8,38 @@ hl.on("hyprland.start", function()
   vars = vars .. " XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_THEME HYPRCURSOR_SIZE"
   local import_env = "if command -v uwsm >/dev/null; then uwsm finalize " .. vars .. "; else dbus-update-activation-environment --systemd " .. vars .. "; fi"
 
-  -- Both units have ConditionEnvironment=GRASSFIELD_SESSION=1, which reads the environment that the import hands to
-  -- systemd: they start only after that import has finished (a separate exec_cmd would race it and be skipped).
-  -- One command, one import, then the units in order.
+  -- Then everything at once: one import, one `systemctl start --no-block` for every unit of the session. They used to start one after
+  -- the other, each `systemctl` waiting for the one before, and the shell, which draws the menu bar and the Dock, came last but one:
+  -- the person looked at an empty screen meanwhile (usage audit of 24 December, A11-04; the times are in docs/testing/gates.md, P5).
+  -- systemd keeps the few orders that matter, written in the units (After=). Every unit has
+  -- ConditionEnvironment=GRASSFIELD_SESSION=1 (packaging/uwsm/env-grassfield gives it to the user manager before the compositor), and
+  -- one that is missing or fails keeps no other from starting: the shell comes up in any case (the bar then shows T0).
   --
-  -- Global menus (ADR-0008): the menu bridge starts before the shell and before any application. It stays in
-  -- standby (no com.canonical.AppMenu.Registrar) until the shell reports the plugin's appmenu feature, so apps
-  -- started without the plugin keep their in-window menus. Apps check for the registrar once, at their start.
-  --
-  -- The password-prompt bridge (ADR-0035 D-9) is started next, without waiting for it (--no-block): it owns gcr's system
-  -- prompter name only once the shell has connected to its socket, and until then (or without a shell) the stock prompter
-  -- answers as before.
-  --
-  -- The Secret Service handover (ADR-0035 D-12) comes before the shell: `systemctl --user start` returns once a ksecretd left
-  -- over from an earlier session has let go of org.freedesktop.secrets (at most 10 s), so no app the user opens from the
-  -- Dock can reach KWallet there; the rest of the handover goes on in the background.
-  --
-  -- The Settings portal backend (ADR-0035 D-8) is started next, without waiting for it (--no-block): the shell never waits
-  -- on it, and an app that reads the portal before it is up starts it by D-Bus activation and gets its values.
-  --
-  -- The security process (ADR-0041 step 1, S2: grassfield-security.service, a second Quickshell process beside the UI
-  -- that hosts the lock, idle and the sleep inhibitor; the polkit agent moves into it at S3) is started just before the
-  -- shell, without waiting for it (--no-block): the shell never waits on it, and reads the session as locked until the
-  -- security process has published its first state.
-  --
-  -- grassfield-shell runs as a systemd user service so it restarts on crash (gate R1). It starts even when the
-  -- import, the bridge, the prompter, the handover, the portal backend or the security process failed (";"): the bar then
-  -- shows T0.
-  --
-  -- Session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and
-  -- low-battery notifications, the pending-migrations notice, removable media (udiskie). Each unit has the same
-  -- ConditionEnvironment and skips itself where it does not apply (no battery, no udiskie).
-  -- grassfield-pacman-watch.path (ADR-0041 step 2b, U31) watches pacman's local database and asks the shell for a check
-  -- once a transaction's burst settled: a package installed from a terminal is seen without waiting for the next
-  -- scheduled check. grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A) starts one long-lived probe that reads
-  -- the beats the shell and the security process write, and restarts either one that stopped beating (ADR-0041, amendment
-  -- of 2026-11-30). grassfield-login-language (its .path, and the service once at each login) tells AccountsService the language
-  -- this person chose, which the login screen reads: it runs before anyone has logged in, as another user.
-  local services = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
-  hl.exec_cmd("{ " .. import_env .. "; } && systemctl --user start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service; systemctl --user start " .. services)
+  -- - The shell (menu bar, Dock, desktop) and the security process beside it (ADR-0041 step 1, S2: the lock, idle, the sleep inhibitor,
+  --   the polkit agent). The shell reads the session as locked until the security process has published its first state. Both are
+  --   systemd user services, so they restart on a crash (gate R1).
+  -- - The menu bridge (ADR-0008), which the shell's unit comes after: it is in standby (no com.canonical.AppMenu.Registrar) until the
+  --   shell reports the plugin's appmenu feature, so apps started without the plugin keep their in-window menus.
+  -- - The password-prompt bridge (ADR-0035 D-9): it owns gcr's system prompter name only once the shell has connected to its socket,
+  --   and until then (or without a shell) the stock prompter answers as before.
+  -- - The Secret Service handover (ADR-0035 D-12), before all of them when a ksecretd left over from an earlier session still runs:
+  --   `systemctl --user start` then returns once it has let go of org.freedesktop.secrets (at most 10 s), so no app the person opens
+  --   from the Dock can reach KWallet there. Without one there is nothing to wait for, and it does its work beside the others.
+  -- - The Settings portal backend (ADR-0035 D-8): an app that reads the portal before it is up starts it by D-Bus activation.
+  -- - Session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
+  --   notifications, the pending-migrations notice, removable media (udiskie). Each skips itself where it does not apply (no battery).
+  -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31) watches pacman's local database and asks the shell for a check once a
+  --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check.
+  -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A) starts one long-lived probe that reads the beats the shell and the
+  --   security process write, and restarts either one that stopped beating (ADR-0041, amendment of 2026-11-30).
+  -- - grassfield-login-language (its .path, and the service once at each login) tells AccountsService the language this person chose,
+  --   which the login screen reads: it runs before anyone has logged in, as another user.
+  local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
+    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-crash-watch.service grassfield-battery-watch.service"
+    .. " grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer"
+    .. " grassfield-login-language.path grassfield-login-language.service"
+  hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
+    .. "systemctl --user start --no-block " .. units)
 
   -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
   -- pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry

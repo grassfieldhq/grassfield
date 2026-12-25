@@ -194,8 +194,36 @@ done
 # The Secret Service handover (ADR-0035 D-12): its first phase (a leftover ksecretd lets go of org.freedesktop.secrets) ends
 # before the shell starts, so no app opened from the Dock reaches KWallet there; the shell never waits more than 10 s for it.
 u=$pk/systemd/grassfield-secrets-handover.service
-desc="grassfield-prompter.service, grassfield-secrets-handover.service, grassfield-portal-settings.service and grassfield-security.service (the prompter, the portal backend and the security process not waited for): started before the shell in the same chain, after the menu bridge"
-check bash -c 'grep -qF "start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service;" "$1"' _ "$auto"
+# The command itself, run with stand-ins for uwsm, systemctl and pgrep (A11-04: nothing waits for anything it does not need).
+if command -v lua >/dev/null; then
+  mkdir -p "$tmp/auto"
+  for c in uwsm systemctl; do printf '#!/bin/sh\necho "%s $*" >>"$AUTO_LOG"\n[ "$1" != finalize ] || exit "${FINALIZE_RC:-0}"\n' "$c" >"$tmp/auto/$c"; done
+  printf '#!/bin/sh\n[ -n "$KSECRETD" ]\n' >"$tmp/auto/pgrep"
+  chmod +x "$tmp/auto"/*
+  lua - "$auto" >"$tmp/auto/command" <<'LUA'
+local n = 0
+hl = { on = function(_, f) f() end, exec_cmd = function(c) n = n + 1; if n == 1 then io.write(c) end end }
+dofile(arg[1])
+LUA
+  run_auto() { : >"$tmp/auto/log"; AUTO_LOG=$tmp/auto/log PATH="$tmp/auto:$PATH" sh -c "$(cat "$tmp/auto/command")" >/dev/null 2>&1; }
+  desc="autostart: the environment first, then every unit of the session in one systemctl that waits for none"
+  run_auto
+  check bash -c '[[ $(wc -l <"$1") == 2 && $(sed -n 1p "$1") == "uwsm finalize WAYLAND_DISPLAY "* && $(sed -n 2p "$1") == "systemctl --user start --no-block grassfield-shell.service grassfield-security.service "* ]]' _ "$tmp/auto/log"
+  desc="autostart: a ksecretd left over from an earlier session lets go of the secrets before anything else starts"
+  KSECRETD=1 run_auto; export -n KSECRETD
+  check bash -c '[[ $(sed -n 2p "$1") == "systemctl --user start grassfield-secrets-handover.service" && $(sed -n 3p "$1") == *"--no-block grassfield-shell.service"* ]]' _ "$tmp/auto/log"
+  desc="autostart: the shell and the security process start even when the environment's import failed"
+  FINALIZE_RC=1 run_auto
+  check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
+  desc="autostart: every unit it names is installed"
+  missing=""
+  for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done
+  check test -z "$missing"
+  unset KSECRETD FINALIZE_RC
+fi
+desc="grassfield-shell.service comes after the menu bridge (applications look for it once, as they start)"
+check grep -qx "After=grassfield-menu-bridge.service" "$pk/systemd/grassfield-shell.service"
+u=$pk/systemd/grassfield-secrets-handover.service
 desc="grassfield-secrets-handover.service: started by the session, skips itself outside it, NoNewPrivileges, seccomp, no CapabilityBoundingSet= (no user namespace), installed by the PKGBUILD"
 check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && ! grep -q "^CapabilityBoundingSet=" "$1" && grep -q "for unit in .*secrets-handover" "$2"' _ "$u" "$pk/arch/PKGBUILD"
 desc="grassfield-secrets-handover.service: no core file, no swap, no Qt D-Bus message dump (secret values pass through it)"
@@ -249,7 +277,7 @@ u=$pk/systemd/grassfield-shell-watchdog.service
 desc="grassfield-shell-watchdog.timer: starts its service 30 s after its own start and 30 s after the service last stopped (never every 30 s while it runs), accurate to a second, session-only, part of the session target, started by autostart and installed by the PKGBUILD"
 check bash -c 'grep -qx "OnActiveSec=30s" "$1" && grep -qx "OnUnitInactiveSec=30s" "$1" && ! grep -q "^OnUnitActiveSec=" "$1" && grep -qx "AccuracySec=1s" "$1" && grep -qx "Unit=grassfield-shell-watchdog.service" "$1" &&
   grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Requisite=graphical-session.target" "$1" &&
-  grep -qE "^  local services = \".* grassfield-shell-watchdog.timer\"$" "$2/config/hypr/grassfield/autostart.lua" &&
+  grep -qE "^    \.\. \".* grassfield-shell-watchdog.timer\"$" "$2/config/hypr/grassfield/autostart.lua" &&
   grep -qF "packaging/systemd/grassfield-shell-watchdog.timer\" \"\$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer\"" "$2/packaging/arch/PKGBUILD"' _ "$t" "$root"
 desc="grassfield-shell-watchdog.service: one long-lived probe (Type=simple), restarted after 10 s whatever ends it, a loop of it ended by a start limit (the timer tries again), session-only, hardened, Quickshell's option variables and the probe's test variables cleared, installed by the PKGBUILD"
 check bash -c 'grep -qx "Type=simple" "$1" && grep -qx "ExecStart=/usr/lib/grassfield/grassfield-shell-watchdog" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" &&
