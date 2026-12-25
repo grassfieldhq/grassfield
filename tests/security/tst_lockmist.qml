@@ -176,7 +176,7 @@ TestCase {
         verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
         const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.LongFormat\), root\.hours\)\)\n/.test(clock));
+        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
         // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).
@@ -186,7 +186,7 @@ TestCase {
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
-        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
+        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.LongFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
         // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
         verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
