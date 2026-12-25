@@ -985,6 +985,19 @@ ShellRoot {
                 early.opened();
         }
     }
+    // A keyboard launch key (packaging/bin/grassfield-launch-key): an app that is open comes forward, any other is started, as from
+    // Apps, Search and the Dock (Apps.open, ADR-0082 T7). `id`: an installed desktop entry's; "unknown" for anything else, and the
+    // key's own program then starts it.
+    IpcHandler {
+        target: "launcher"
+
+        function open(id: string): string {
+            const name = id.replace(/\.desktop$/, "");
+            const entry = Apps.lookup(name);
+            return entry && entry.id === name ? Apps.open(entry, "") : "unknown";
+        }
+    }
+
     // The IPC targets of the three surfaces answer from the start: until a surface is built, these take its place (same names and
     // gates as the surface's own handler, which takes over the moment its item exists).
     IpcHandler {

@@ -224,6 +224,7 @@ does not check its gate.
 | picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
+| launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (ADR-0082 T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
 | apps | toggle, open, close | action | XF86LaunchA, screen corner, 4-finger pinch |
 | apps | status | dev | returns the typed query |
 | apps | edit, removable, ask | dev | test hooks of deleting apps (ADR-0046): `edit` starts the delete mode, `removable <json>` gives the Store's answer instead of asking it, `ask <id>` is a Remove button's click: for a removable app it hands the app to the Store (`grassfield-store --page=uninstall:<entry>`, which opens the Store's own alert; the launcher shows none); refused outside a dev session; none removes anything (only Delete in the Store's alert does) |
@@ -1203,7 +1204,9 @@ screen): NOT VERIFIED.
   `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =
   <panel>, disabled = true })`, idempotent), `system.lua` keeps the panel named by the marker off at each parse (a
   configuration reload no longer lights it) and runs `reconcile` after each reload, the monitor events settle 1.5 s before
-  a decision (a display gone for a moment during a resume no longer ends clamshell mode), and the panel comes back with
+  a decision (a display gone for a moment during a resume no longer ends clamshell mode). The lid's state is ACPI's button
+  (`/proc/acpi/button/lid`); a laptop without one (Apple Silicon, Snapdragon) goes by the switch's newest event, and by logind's
+  `LidClosed` for a reconcile. The panel comes back with
   `disabled = false` on its rule plus Settings > Displays' rules again, never a configuration reload. `Lock.lockOnLid()` locks at
   once, whether or not logind suspends (`HandleLidSwitchExternalPower=ignore`, a docked lid, a failed suspend), except
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
@@ -1885,11 +1888,14 @@ exactly when grassfield-desktop is removed.
   (`grassfield-session`), for the greeter's logins and greetd's autologin alike. `grassfield-login` takes the account's home
   when `HOME` is unset; its Omarchy session on 4.6 is Omarchy's `default/splash/login-session`, then 4.6's
   `default/wayland-sessions/omarchy.desktop`, then 4.5's and the stock session files. SS-11 is unchanged.
-- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon start times) act only in a
+- **Checks.** `grassfield-login-check`'s test hooks (`GRASSFIELD_LOGIN_ROOT`, the daemon's command line) act only in a
   development process that is not root; the package's scriptlet (root) always checks the real system. It follows
   `display-manager.service`: on greetd it reports the drop-in (missing or
   masked), a later drop-in that sets ExecStart, the greeter's files, whether the configuration can be taken over, this
-  boot's fallback, and a greetd older than the drop-in (restart once).
+  boot's fallback, and a greetd that was not started on Grassfield's configuration (restart once; asked of the running process,
+  never of a file's date, which every update changes). `login-session` starts `grassfield-login start`; typed by a person without
+  an argument (on a terminal, or inside a session) `grassfield-login` only says the choice and its usage, and a start uwsm refuses
+  because a session runs counts for no quick exit (SS-11).
 - **Way out when the login screen draws but cannot be used** (no fallback: greetd sees nothing wrong): Ctrl+Alt+F2 for a
   text console (systemd's on-demand getty; greetd holds only vt 1), log in, then as root a link
   `/etc/systemd/system/greetd.service.d/zz-grassfield.conf -> /dev/null` (or remove grassfield-desktop) and restart: greetd
