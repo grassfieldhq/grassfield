@@ -7095,10 +7095,6 @@
         <translation>Le Store ne peut pas désinstaller cette application.</translation>
     </message>
     <message>
-        <source>%1 items were not opened.</source>
-        <translation>%1 éléments n’ont pas été ouverts.</translation>
-    </message>
-    <message>
         <source>“%1” can’t be opened because it isn’t made for this computer.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut pas être ouvert, car il n’est pas conçu pour cet ordinateur.</translation>
     </message>
@@ -7125,6 +7121,13 @@
     <message>
         <source>It changed while you were deciding. Open it again to decide on it as it is now.</source>
         <translation>Il a été modifié pendant que vous décidiez. Ouvrez-le à nouveau pour décider de sa version actuelle.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items were not opened.</source>
+        <translation>
+            <numerusform>%n élément n’a pas été ouvert.</numerusform>
+            <numerusform>%n éléments n’ont pas été ouverts.</numerusform>
+        </translation>
     </message>
     <message>
         <source>“%1” can’t be opened while Files is still expanding or compressing it.</source>
@@ -7347,6 +7350,13 @@
         <source>Tags are available for files on this computer only.</source>
         <translation>Les tags ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
     </message>
+    <message numerus="yes">
+        <source>The tags of %n items couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>Impossible de modifier les tags de&#xa0;%n élément&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>Impossible de modifier les tags de&#xa0;%n éléments&#xa0;:&#xa0;%1</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Nothing is selected.</source>
         <translation>Rien n’est sélectionné.</translation>
@@ -7371,9 +7381,12 @@
         <source>The look of “%1” couldn’t be changed: %2</source>
         <translation>L’apparence de «&#xa0;%1&#xa0;» n’a pas pu être modifiée&#xa0;: %2</translation>
     </message>
-    <message>
-        <source>The look of %1 folders couldn’t be changed: %2</source>
-        <translation>L’apparence de %1 dossiers n’a pas pu être modifiée&#xa0;: %2</translation>
+    <message numerus="yes">
+        <source>The look of %n folders couldn’t be changed: %1</source>
+        <translation>
+            <numerusform>L’apparence de&#xa0;%n dossier n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>L’apparence de&#xa0;%n dossiers n’a pas pu être modifiée&#xa0;:&#xa0;%1</numerusform>
+        </translation>
     </message>
     <message>
         <source>Kind</source>
@@ -7626,10 +7639,6 @@
     <message>
         <source>The tags of “%1” couldn’t be changed: %2</source>
         <translation>Impossible de modifier les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
-    </message>
-    <message>
-        <source>The tags of %1 items couldn’t be changed: %2</source>
-        <translation>Impossible de modifier les tags de %1 éléments&#xa0;: %2</translation>
     </message>
 </context>
 <context>
@@ -12463,9 +12472,12 @@
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
-    <message>
-        <source>%1 notifications</source>
-        <translation>%1 notifications</translation>
+    <message numerus="yes">
+        <source>%n notifications</source>
+        <translation>
+            <numerusform>%n notification</numerusform>
+            <numerusform>%n notifications</numerusform>
+        </translation>
     </message>
     <message>
         <source>Show Less</source>
@@ -16417,7 +16429,7 @@
     </message>
     <message>
         <source>Super with a letter is the command of the app in front: Super+S saves, Super+F finds.</source>
-        <translation>Super suivi d’une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
+        <translation>Super avec une lettre commande l’app au premier plan&#xa0;: Super+S enregistre, Super+F recherche.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -17720,14 +17732,6 @@
         <translation>Installation…</translation>
     </message>
     <message>
-        <source>The uninstallation was interrupted: %1 of %2 packages were removed.</source>
-        <translation>La désinstallation a été interrompue&#xa0;: %1 paquets sur %2 ont été supprimés.</translation>
-    </message>
-    <message>
-        <source>The installation was interrupted: %1 of %2 packages were installed.</source>
-        <translation>L’installation a été interrompue&#xa0;: %1 paquets sur %2 ont été installés.</translation>
-    </message>
-    <message>
         <source>The uninstallation did not finish.</source>
         <translation>La désinstallation ne s’est pas terminée.</translation>
     </message>
@@ -18079,6 +18083,28 @@
         <translation>Mise à jour du système d’abord…</translation>
     </message>
     <message>
+        <source>The uninstallation was interrupted: 1 of %1 packages was removed.</source>
+        <translation>La désinstallation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été supprimé.</translation>
+    </message>
+    <message>
+        <source>The installation was interrupted: 1 of %1 packages was installed.</source>
+        <translation>L’installation a été interrompue&#xa0;: 1 paquet sur&#xa0;%1 a été installé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The uninstallation was interrupted: %n of %1 packages were removed.</source>
+        <translation>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été supprimé.</numerusform>
+            <numerusform>La désinstallation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été supprimés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The installation was interrupted: %n of %1 packages were installed.</source>
+        <translation>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquet sur&#xa0;%1 a été installé.</numerusform>
+            <numerusform>L’installation a été interrompue&#xa0;:&#xa0;%n paquets sur&#xa0;%1 ont été installés.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>This app can’t be uninstalled from the Store.</source>
         <translation>Cette app ne peut pas être désinstallée depuis le Store.</translation>
     </message>
@@ -18213,6 +18239,28 @@
     <message>
         <source>All files on this computer</source>
         <translation>Tous les fichiers de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>1 more permission</source>
+        <translation>1 autre autorisation</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more permissions</source>
+        <translation>
+            <numerusform>%n autre autorisation</numerusform>
+            <numerusform>%n autres autorisations</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 more change</source>
+        <translation>1 autre changement</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more changes</source>
+        <translation>
+            <numerusform>%n autre changement</numerusform>
+            <numerusform>%n autres changements</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%n more</source>
@@ -18397,10 +18445,6 @@
         <translation>Le dossier de mémoire partagée de vos autres programmes (/dev/shm)</translation>
     </message>
     <message>
-        <source>%1 more permissions</source>
-        <translation>%1 autres autorisations</translation>
-    </message>
-    <message>
         <source>A permission the Store can’t describe: %1</source>
         <translation>Une permission que le Store ne sait pas décrire&#xa0;: %1</translation>
     </message>
@@ -18447,10 +18491,6 @@
     <message>
         <source>read and write, created if missing</source>
         <translation>lecture et écriture, créé s’il manque</translation>
-    </message>
-    <message>
-        <source>%1 more changes</source>
-        <translation>%1 autres changements</translation>
     </message>
     <message>
         <source>%1: %2 (was: %3)</source>
@@ -19788,8 +19828,15 @@
         <translation>Rechercher dans le document</translation>
     </message>
     <message>
-        <source>%1 found</source>
-        <translation>%1 trouvés</translation>
+        <source>1 found</source>
+        <translation>1 trouvé</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n found</source>
+        <translation>
+            <numerusform>%n trouvé</numerusform>
+            <numerusform>%n trouvés</numerusform>
+        </translation>
     </message>
     <message>
         <source>Name</source>
@@ -20556,6 +20603,10 @@
     <message>
         <source>New in this version</source>
         <translation>Nouveautés de cette version</translation>
+    </message>
+    <message>
+        <source>Show All</source>
+        <translation>Tout afficher</translation>
     </message>
     <message>
         <source>Continue</source>

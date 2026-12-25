@@ -486,6 +486,11 @@ if want logic; then
   python3 -I tests/ci/greeter_ui.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/greeter_ui.py "$rc" PASS
+  # The release notes read at a glance in What's New (docs/specs/updates.md U40): the rule on planted notes, then every new release's.
+  rc=0
+  python3 -I tests/ci/release_notes.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/release_notes.py "$rc" PASS
   # Token source pointers (GF-095): the lint on samples, then every token of tokens.json.
   rc=0
   python3 -I tests/ci/token_sources.py || rc=1
