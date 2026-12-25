@@ -1987,8 +1987,8 @@
         <translation>Dense</translation>
     </message>
     <message>
-        <source>Terminal and Developer Apps</source>
-        <translation>Terminal et apps de développement</translation>
+        <source>Other Terminals and Developer Apps</source>
+        <translation>Autres terminaux et apps de développement</translation>
     </message>
     <message>
         <source>The Omarchy session uses the same theme and its wallpaper.</source>
@@ -2768,6 +2768,10 @@
     <message>
         <source>Terminal</source>
         <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Show or hide the drop-down terminal</source>
+        <translation>Afficher ou masquer le terminal déroulant</translation>
     </message>
     <message>
         <source>Close window</source>
@@ -4799,6 +4803,213 @@
     <message>
         <source>Loading…</source>
         <translation>Chargement…</translation>
+    </message>
+</context>
+<context>
+    <name>Commands</name>
+    <message>
+        <source>New Window</source>
+        <translation>Nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>New Tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Split Right</source>
+        <translation>Diviser à droite</translation>
+    </message>
+    <message>
+        <source>Split Down</source>
+        <translation>Diviser vers le bas</translation>
+    </message>
+    <message>
+        <source>Close Pane</source>
+        <translation>Fermer le volet</translation>
+    </message>
+    <message>
+        <source>Quit Terminal</source>
+        <translation>Quitter Terminal</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy with Colours</source>
+        <translation>Copier avec les couleurs</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Select All</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
+        <source>Select Command Output</source>
+        <translation>Sélectionner le résultat de la commande</translation>
+    </message>
+    <message>
+        <source>Find…</source>
+        <translation>Rechercher…</translation>
+    </message>
+    <message>
+        <source>Find Next</source>
+        <translation>Rechercher le suivant</translation>
+    </message>
+    <message>
+        <source>Find Previous</source>
+        <translation>Rechercher le précédent</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Effacer</translation>
+    </message>
+    <message>
+        <source>Previous Prompt</source>
+        <translation>Invite précédente</translation>
+    </message>
+    <message>
+        <source>Next Prompt</source>
+        <translation>Invite suivante</translation>
+    </message>
+    <message>
+        <source>Scroll One Page Up</source>
+        <translation>Défiler d’une page vers le haut</translation>
+    </message>
+    <message>
+        <source>Scroll One Page Down</source>
+        <translation>Défiler d’une page vers le bas</translation>
+    </message>
+    <message>
+        <source>Scroll to the Top</source>
+        <translation>Défiler jusqu’en haut</translation>
+    </message>
+    <message>
+        <source>Scroll to the Bottom</source>
+        <translation>Défiler jusqu’en bas</translation>
+    </message>
+    <message>
+        <source>Bigger</source>
+        <translation>Plus grand</translation>
+    </message>
+    <message>
+        <source>Smaller</source>
+        <translation>Plus petit</translation>
+    </message>
+    <message>
+        <source>Actual Size</source>
+        <translation>Taille réelle</translation>
+    </message>
+    <message>
+        <source>Command Palette…</source>
+        <translation>Palette de commandes…</translation>
+    </message>
+    <message>
+        <source>Go to the Pane on the Left</source>
+        <translation>Aller au volet de gauche</translation>
+    </message>
+    <message>
+        <source>Go to the Pane on the Right</source>
+        <translation>Aller au volet de droite</translation>
+    </message>
+    <message>
+        <source>Go to the Pane Above</source>
+        <translation>Aller au volet du dessus</translation>
+    </message>
+    <message>
+        <source>Go to the Pane Below</source>
+        <translation>Aller au volet du dessous</translation>
+    </message>
+    <message>
+        <source>Zoom Pane</source>
+        <translation>Agrandir le volet</translation>
+    </message>
+    <message>
+        <source>Make Panes Equal</source>
+        <translation>Égaliser les volets</translation>
+    </message>
+    <message>
+        <source>Move the Divider Left</source>
+        <translation>Déplacer la séparation vers la gauche</translation>
+    </message>
+    <message>
+        <source>Move the Divider Right</source>
+        <translation>Déplacer la séparation vers la droite</translation>
+    </message>
+    <message>
+        <source>Move the Divider Up</source>
+        <translation>Déplacer la séparation vers le haut</translation>
+    </message>
+    <message>
+        <source>Move the Divider Down</source>
+        <translation>Déplacer la séparation vers le bas</translation>
+    </message>
+    <message>
+        <source>Previous Tab</source>
+        <translation>Onglet précédent</translation>
+    </message>
+    <message>
+        <source>Next Tab</source>
+        <translation>Onglet suivant</translation>
+    </message>
+    <message>
+        <source>Go to Tab 1</source>
+        <translation>Aller à l’onglet 1</translation>
+    </message>
+    <message>
+        <source>Go to Tab 2</source>
+        <translation>Aller à l’onglet 2</translation>
+    </message>
+    <message>
+        <source>Go to Tab 3</source>
+        <translation>Aller à l’onglet 3</translation>
+    </message>
+    <message>
+        <source>Go to Tab 4</source>
+        <translation>Aller à l’onglet 4</translation>
+    </message>
+    <message>
+        <source>Go to Tab 5</source>
+        <translation>Aller à l’onglet 5</translation>
+    </message>
+    <message>
+        <source>Go to Tab 6</source>
+        <translation>Aller à l’onglet 6</translation>
+    </message>
+    <message>
+        <source>Go to Tab 7</source>
+        <translation>Aller à l’onglet 7</translation>
+    </message>
+    <message>
+        <source>Go to Tab 8</source>
+        <translation>Aller à l’onglet 8</translation>
+    </message>
+    <message>
+        <source>Go to the Last Tab</source>
+        <translation>Aller au dernier onglet</translation>
+    </message>
+    <message>
+        <source>Move Tab Left</source>
+        <translation>Déplacer l’onglet vers la gauche</translation>
+    </message>
+    <message>
+        <source>Move Tab Right</source>
+        <translation>Déplacer l’onglet vers la droite</translation>
+    </message>
+    <message>
+        <source>Rename Tab…</source>
+        <translation>Renommer l’onglet…</translation>
+    </message>
+    <message>
+        <source>Print…</source>
+        <translation>Imprimer…</translation>
+    </message>
+    <message>
+        <source>Settings…</source>
+        <translation>Réglages…</translation>
     </message>
 </context>
 <context>
@@ -7376,6 +7587,13 @@
     </message>
 </context>
 <context>
+    <name>FindField</name>
+    <message>
+        <source>Find</source>
+        <translation>Rechercher</translation>
+    </message>
+</context>
+<context>
     <name>Fingerprint</name>
     <message>
         <source>Right index finger</source>
@@ -8772,6 +8990,10 @@
         <source>Flip Vertical</source>
         <translation>Retourner verticalement</translation>
     </message>
+    <message>
+        <source>Panes</source>
+        <translation>Volets</translation>
+    </message>
 </context>
 <context>
     <name>GoToFolderPanel</name>
@@ -10116,6 +10338,61 @@
     </message>
 </context>
 <context>
+    <name>Launch</name>
+    <message>
+        <source>There is no command after “%1”.</source>
+        <translation>Il n’y a pas de commande après «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” needs a value.</source>
+        <translation>«&#xa0;%1&#xa0;» demande une valeur.</translation>
+    </message>
+    <message>
+        <source>“%1” is not an application id.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas un identifiant d’application.</translation>
+    </message>
+    <message>
+        <source>“%1” is not an option of Terminal.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas une option de Terminal.</translation>
+    </message>
+    <message>
+        <source>Usage: %1 [options] [-e command [argument…]]</source>
+        <translation>Utilisation&#xa0;: %1 [options] [-e commande [argument…]]</translation>
+    </message>
+    <message>
+        <source>Open in this folder.</source>
+        <translation>Ouvrir dans ce dossier.</translation>
+    </message>
+    <message>
+        <source>The window’s application id.</source>
+        <translation>L’identifiant d’application de la fenêtre.</translation>
+    </message>
+    <message>
+        <source>The window’s title.</source>
+        <translation>Le titre de la fenêtre.</translation>
+    </message>
+    <message>
+        <source>Keep the window when the command ends.</source>
+        <translation>Garder la fenêtre quand la commande se termine.</translation>
+    </message>
+    <message>
+        <source>Show or hide the drop-down terminal.</source>
+        <translation>Afficher ou masquer le terminal déroulant.</translation>
+    </message>
+    <message>
+        <source>Run this command instead of the shell; everything after -e belongs to it.</source>
+        <translation>Lancer cette commande au lieu du shell&#xa0;; tout ce qui suit -e lui appartient.</translation>
+    </message>
+    <message>
+        <source>Show this help.</source>
+        <translation>Afficher cette aide.</translation>
+    </message>
+    <message>
+        <source>Show the version.</source>
+        <translation>Afficher la version.</translation>
+    </message>
+</context>
+<context>
     <name>LayoutPickerSheet</name>
     <message>
         <source>Add an Input Source</source>
@@ -11214,6 +11491,10 @@
     <message>
         <source>Act on the selected processes</source>
         <translation>Agir sur les processus sélectionnés</translation>
+    </message>
+    <message>
+        <source>Quit Terminal?</source>
+        <translation>Quitter Terminal&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -12531,6 +12812,21 @@
     </message>
 </context>
 <context>
+    <name>Pane</name>
+    <message>
+        <source>%1 Press a key to close.</source>
+        <translation>%1 Appuyez sur une touche pour fermer.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Run Again</source>
+        <translation>Relancer</translation>
+    </message>
+</context>
+<context>
     <name>PasswordField</name>
     <message>
         <source>Enter Password</source>
@@ -12547,6 +12843,20 @@
     <message>
         <source>Unlock</source>
         <translation>Déverrouiller</translation>
+    </message>
+</context>
+<context>
+    <name>PastePreview</name>
+    <message>
+        <source>… and 1 more character</source>
+        <translation>… et 1 caractère de plus</translation>
+    </message>
+    <message numerus="yes">
+        <source>… and %n more characters</source>
+        <translation>
+            <numerusform>… et %n caractère de plus</numerusform>
+            <numerusform>… et %n caractères de plus</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -12631,6 +12941,13 @@
     <message>
         <source>What “%1” can reach beyond its own window and files, as Flatpak grants it.</source>
         <translation>Ce à quoi «&#xa0;%1&#xa0;» peut accéder au-delà de sa fenêtre et de ses fichiers, tel que Flatpak l’y autorise.</translation>
+    </message>
+</context>
+<context>
+    <name>Picker</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -16107,6 +16424,321 @@
         <source>This setting could not be saved (%1).</source>
         <translation>Ce réglage n&apos;a pas pu être enregistré (%1).</translation>
     </message>
+    <message>
+        <source>Terminal Settings</source>
+        <translation>Réglages de Terminal</translation>
+    </message>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Type the name of a theme</source>
+        <translation>Saisissez le nom d’un thème</translation>
+    </message>
+    <message>
+        <source>No such theme</source>
+        <translation>Aucun thème de ce nom</translation>
+    </message>
+    <message>
+        <source>%1 (missing)</source>
+        <translation>%1 (introuvable)</translation>
+    </message>
+    <message>
+        <source>This setting couldn’t be saved.</source>
+        <translation>Ce réglage n’a pas pu être enregistré.</translation>
+    </message>
+    <message>
+        <source>These settings belong to a newer version of Terminal. They are left as they are.</source>
+        <translation>Ces réglages viennent d’une version plus récente de Terminal. Ils sont laissés tels quels.</translation>
+    </message>
+    <message>
+        <source>The settings file can’t be read. It is left as it is.</source>
+        <translation>Le fichier des réglages est illisible. Il est laissé tel quel.</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Police</translation>
+    </message>
+    <message>
+        <source>Grassfield’s</source>
+        <translation>Celle de Grassfield</translation>
+    </message>
+    <message>
+        <source>Font: %1</source>
+        <translation>Police&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Type the name of a font</source>
+        <translation>Saisissez le nom d’une police</translation>
+    </message>
+    <message>
+        <source>No such font</source>
+        <translation>Aucune police de ce nom</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Size of the text</source>
+        <translation>Taille du texte</translation>
+    </message>
+    <message>
+        <source>Height of a line</source>
+        <translation>Hauteur d’une ligne</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Ligatures</source>
+        <translation>Ligatures</translation>
+    </message>
+    <message>
+        <source>Signs such as -&gt; and != are drawn as one, when the font has them.</source>
+        <translation>Des signes comme -&gt; et =&gt; sont dessinés d’un seul tenant, quand la police les a.</translation>
+    </message>
+    <message>
+        <source>Colours</source>
+        <translation>Couleurs</translation>
+    </message>
+    <message>
+        <source>In the light appearance</source>
+        <translation>En apparence claire</translation>
+    </message>
+    <message>
+        <source>Theme in the light appearance: %1</source>
+        <translation>Thème en apparence claire&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>In the dark appearance</source>
+        <translation>En apparence sombre</translation>
+    </message>
+    <message>
+        <source>Theme in the dark appearance: %1</source>
+        <translation>Thème en apparence sombre&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Cursor</source>
+        <translation>Curseur</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Forme</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Bloc</translation>
+    </message>
+    <message>
+        <source>Bar</source>
+        <translation>Barre</translation>
+    </message>
+    <message>
+        <source>Underline</source>
+        <translation>Souligné</translation>
+    </message>
+    <message>
+        <source>Shape of the cursor</source>
+        <translation>Forme du curseur</translation>
+    </message>
+    <message>
+        <source>Blinking</source>
+        <translation>Clignotement</translation>
+    </message>
+    <message>
+        <source>It rests ten seconds after the last key, and never blinks under Reduce Motion.</source>
+        <translation>Il s’arrête dix secondes après la dernière touche, et ne clignote jamais avec Réduire les animations.</translation>
+    </message>
+    <message>
+        <source>History</source>
+        <translation>Historique</translation>
+    </message>
+    <message>
+        <source>Lines kept in a pane</source>
+        <translation>Lignes gardées dans un volet</translation>
+    </message>
+    <message>
+        <source>Bring back the text too</source>
+        <translation>Rétablir aussi le texte</translation>
+    </message>
+    <message>
+        <source>When windows come back in a new session, so does their text. It is then kept in a file of your home folder.</source>
+        <translation>Quand les fenêtres reviennent à une nouvelle session, leur texte revient aussi. Il est alors gardé dans un fichier de votre dossier personnel.</translation>
+    </message>
+    <message>
+        <source>Behaviour</source>
+        <translation>Comportement</translation>
+    </message>
+    <message>
+        <source>Say when a long command ends</source>
+        <translation>Prévenir quand une longue commande se termine</translation>
+    </message>
+    <message>
+        <source>A notification, for a command of more than ten seconds in a pane you are not looking at.</source>
+        <translation>Une notification, pour une commande de plus de dix secondes dans un volet que vous ne regardez pas.</translation>
+    </message>
+    <message>
+        <source>Ask before closing a program that runs</source>
+        <translation>Demander avant de fermer un programme en cours</translation>
+    </message>
+    <message>
+        <source>Bell sound</source>
+        <translation>Son de la cloche</translation>
+    </message>
+    <message>
+        <source>A tab that rings always shows it, with or without the sound.</source>
+        <translation>Un onglet qui sonne le montre toujours, avec ou sans le son.</translation>
+    </message>
+    <message>
+        <source>Programs may ask to read the clipboard</source>
+        <translation>Les programmes peuvent demander à lire le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Terminal asks you each time. While this is off, they get no answer.</source>
+        <translation>Terminal vous le demande à chaque fois. Sans ce réglage, ils n’obtiennent aucune réponse.</translation>
+    </message>
+    <message>
+        <source>Drop-down terminal</source>
+        <translation>Terminal déroulant</translation>
+    </message>
+    <message>
+        <source>Height</source>
+        <translation>Hauteur</translation>
+    </message>
+    <message>
+        <source>Part of the screen, the next time it is opened.</source>
+        <translation>Part de l’écran, à sa prochaine ouverture.</translation>
+    </message>
+    <message>
+        <source>Height of the drop-down terminal</source>
+        <translation>Hauteur du terminal déroulant</translation>
+    </message>
+    <message>
+        <source>Hide when another window is used</source>
+        <translation>Masquer quand une autre fenêtre est utilisée</translation>
+    </message>
+    <message>
+        <source>Shader</source>
+        <translation>Shader</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Shaders need the graphics card, and Terminal draws without it here.</source>
+        <translation>Les shaders ont besoin de la carte graphique, et Terminal dessine sans elle ici.</translation>
+    </message>
+    <message>
+        <source>A file that changes how the panes are drawn, in the form of shadertoy.com.</source>
+        <translation>Un fichier qui change le dessin des volets, au format de shadertoy.com.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove the shader</source>
+        <translation>Retirer le shader</translation>
+    </message>
+    <message>
+        <source>Choose…</source>
+        <translation>Choisir…</translation>
+    </message>
+    <message>
+        <source>Choose a shader…</source>
+        <translation>Choisir un shader…</translation>
+    </message>
+    <message>
+        <source>Keys</source>
+        <translation>Touches</translation>
+    </message>
+    <message>
+        <source>Keys of the commands</source>
+        <translation>Touches des commandes</translation>
+    </message>
+    <message>
+        <source>Every command can have other keys, or none.</source>
+        <translation>Chaque commande peut avoir d’autres touches, ou aucune.</translation>
+    </message>
+    <message>
+        <source>1 command has other keys.</source>
+        <translation>1 commande a d’autres touches.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n commands have other keys.</source>
+        <translation>
+            <numerusform>%n commande a d’autres touches.</numerusform>
+            <numerusform>%n commandes ont d’autres touches.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Restore All</source>
+        <translation>Tout rétablir</translation>
+    </message>
+    <message>
+        <source>Give every command its first keys back</source>
+        <translation>Rendre à chaque commande ses touches d’origine</translation>
+    </message>
+    <message>
+        <source>Change…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Change the keys of a command…</source>
+        <translation>Modifier les touches d’une commande…</translation>
+    </message>
+    <message>
+        <source>Type a command</source>
+        <translation>Saisissez une commande</translation>
+    </message>
+    <message>
+        <source>No such command</source>
+        <translation>Aucune commande de ce nom</translation>
+    </message>
+    <message>
+        <source>Choose a shader</source>
+        <translation>Choisir un shader</translation>
+    </message>
+    <message>
+        <source>Shaders (%1)</source>
+        <translation>Shaders (%1)</translation>
+    </message>
+    <message>
+        <source>All files (%1)</source>
+        <translation>Tous les fichiers (%1)</translation>
+    </message>
+    <message>
+        <source>Keys of “%1”</source>
+        <translation>Touches de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>%1 is for “%2”. Press it again to use it here instead.</source>
+        <translation>%1 sert à «&#xa0;%2&#xa0;». Appuyez de nouveau dessus pour l’utiliser ici à la place.</translation>
+    </message>
+    <message>
+        <source>Now %1.</source>
+        <translation>Actuellement&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Press the new keys, with Ctrl, Alt or Super.</source>
+        <translation>Appuyez sur les nouvelles touches, avec Ctrl, Alt ou Super.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>No Keys</source>
+        <translation>Aucune touche</translation>
+    </message>
 </context>
 <context>
     <name>ShareNetworkSheet</name>
@@ -18938,6 +19570,33 @@
     </message>
 </context>
 <context>
+    <name>TabStrip</name>
+    <message>
+        <source>Tabs</source>
+        <translation>Onglets</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>%1, bell</source>
+        <translation>%1, cloche</translation>
+    </message>
+    <message>
+        <source>9+</source>
+        <translation>9+</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Fermer l’onglet</translation>
+    </message>
+    <message>
+        <source>New Tab</source>
+        <translation>Nouvel onglet</translation>
+    </message>
+</context>
+<context>
     <name>Tags</name>
     <message>
         <source>Red</source>
@@ -19065,6 +19724,159 @@
     <message>
         <source>Open Terminal</source>
         <translation>Ouvrir le Terminal</translation>
+    </message>
+</context>
+<context>
+    <name>TerminalTab</name>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Error</source>
+        <translation>Erreur</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>En pause</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Divider</source>
+        <translation>Séparation</translation>
+    </message>
+</context>
+<context>
+    <name>TerminalWindow</name>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Close this window?</source>
+        <translation>Fermer cette fenêtre&#xa0;?</translation>
+    </message>
+    <message>
+        <source>“%1” is still running. It will be stopped.</source>
+        <translation>«&#xa0;%1&#xa0;» est encore en cours. Son exécution sera arrêtée.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n programs are still running and will be stopped: %1.</source>
+        <translation>
+            <numerusform>%n programme est encore en cours et sera arrêté&#xa0;: %1.</numerusform>
+            <numerusform>%n programmes sont encore en cours et seront arrêtés&#xa0;: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Stop and Close</source>
+        <translation>Arrêter et fermer</translation>
+    </message>
+    <message>
+        <source>Close this tab?</source>
+        <translation>Fermer cet onglet&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Name of the Tab</source>
+        <translation>Nom de l’onglet</translation>
+    </message>
+    <message>
+        <source>Leave it empty to show the title of the program.</source>
+        <translation>Laissez vide pour afficher le titre du programme.</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Paste this text?</source>
+        <translation>Coller ce texte&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It can run as soon as it is pasted.</source>
+        <translation>Il peut s’exécuter dès qu’il est collé.</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Coller</translation>
+    </message>
+    <message>
+        <source>Let “%1” read the clipboard?</source>
+        <translation>Laisser «&#xa0;%1&#xa0;» lire le presse-papiers&#xa0;?</translation>
+    </message>
+    <message>
+        <source>What you copied last will be sent to this program, this once.</source>
+        <translation>Ce que vous avez copié en dernier sera envoyé à ce programme, pour cette fois.</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Autoriser</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>Adresse copiée</translation>
+    </message>
+    <message>
+        <source>The link couldn’t be opened</source>
+        <translation>Le lien n’a pas pu être ouvert</translation>
+    </message>
+    <message>
+        <source>Close this pane?</source>
+        <translation>Fermer ce volet&#xa0;?</translation>
+    </message>
+    <message>
+        <source>There is no text to print</source>
+        <translation>Il n’y a pas de texte à imprimer</translation>
+    </message>
+    <message>
+        <source>Open Link</source>
+        <translation>Ouvrir le lien</translation>
+    </message>
+    <message>
+        <source>Copy Link</source>
+        <translation>Copier le lien</translation>
+    </message>
+    <message>
+        <source>Move Tab to New Window</source>
+        <translation>Placer l’onglet dans une nouvelle fenêtre</translation>
+    </message>
+    <message>
+        <source>Close Other Tabs</source>
+        <translation>Fermer les autres onglets</translation>
+    </message>
+    <message>
+        <source>Close Tab</source>
+        <translation>Fermer l’onglet</translation>
+    </message>
+    <message>
+        <source>Close the other tabs?</source>
+        <translation>Fermer les autres onglets&#xa0;?</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation>Introuvable</translation>
+    </message>
+    <message>
+        <source>Command Palette</source>
+        <translation>Palette de commandes</translation>
+    </message>
+    <message>
+        <source>Type a command</source>
+        <translation>Saisissez une commande</translation>
+    </message>
+    <message>
+        <source>No such command</source>
+        <translation>Aucune commande de ce nom</translation>
     </message>
 </context>
 <context>
@@ -21725,6 +22537,189 @@
     <message>
         <source>Window titlebars and minimize are unavailable (compositor extension not loaded).</source>
         <translation>Les barres de titre et la réduction des fenêtres sont indisponibles (extension du compositeur non chargée).</translation>
+    </message>
+</context>
+<context>
+    <name>terminal::Announcer</name>
+    <message>
+        <source>%1 s</source>
+        <translation>%1&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 min %2 s</source>
+        <translation>%1&#xa0;min %2&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>Ended with an error (%1) after %2.</source>
+        <translation>Terminée avec une erreur (%1) après %2.</translation>
+    </message>
+    <message>
+        <source>Finished in %1.</source>
+        <translation>Terminée en %1.</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+</context>
+<context>
+    <name>terminal::Keys</name>
+    <message>
+        <source>Ctrl</source>
+        <translation>Ctrl</translation>
+    </message>
+    <message>
+        <source>Alt</source>
+        <translation>Alt</translation>
+    </message>
+    <message>
+        <source>Shift</source>
+        <translation>Maj</translation>
+    </message>
+    <message>
+        <source>Super</source>
+        <translation>Super</translation>
+    </message>
+    <message>
+        <source>PageUp</source>
+        <translation>Page préc.</translation>
+    </message>
+    <message>
+        <source>PageDown</source>
+        <translation>Page suiv.</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Début</translation>
+    </message>
+    <message>
+        <source>End</source>
+        <translation>Fin</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Up</source>
+        <translation>Haut</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Entrée</translation>
+    </message>
+    <message>
+        <source>Tab</source>
+        <translation>Tab</translation>
+    </message>
+    <message>
+        <source>Esc</source>
+        <translation>Échap</translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Espace</translation>
+    </message>
+    <message>
+        <source>Backspace</source>
+        <translation>Retour arrière</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Insert</source>
+        <translation>Inser</translation>
+    </message>
+</context>
+<context>
+    <name>terminal::Session</name>
+    <message>
+        <source>“%1” wasn’t found.</source>
+        <translation>«&#xa0;%1&#xa0;» est introuvable.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be opened: it isn’t a program, or you don’t have permission to run it.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être ouvert&#xa0;: ce n’est pas un programme, ou vous n’avez pas le droit de le lancer.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t start. There may not be enough memory or processes left.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu démarrer. Il ne reste peut-être pas assez de mémoire ou de processus.</translation>
+    </message>
+    <message>
+        <source>“%1” was forced to quit.</source>
+        <translation>«&#xa0;%1&#xa0;» a été arrêté de force.</translation>
+    </message>
+    <message>
+        <source>“%1” quit unexpectedly.</source>
+        <translation>«&#xa0;%1&#xa0;» s’est arrêté de façon inattendue.</translation>
+    </message>
+    <message>
+        <source>“%1” ended with an error (%2).</source>
+        <translation>«&#xa0;%1&#xa0;» s’est terminé avec une erreur (%2).</translation>
+    </message>
+    <message>
+        <source>“%1” has ended.</source>
+        <translation>«&#xa0;%1&#xa0;» est terminé.</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+</context>
+<context>
+    <name>terminal::ShaderFile</name>
+    <message>
+        <source>Line %1: %2</source>
+        <translation>Ligne %1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>The file can’t be opened.</source>
+        <translation>Le fichier ne peut pas être ouvert.</translation>
+    </message>
+    <message>
+        <source>The file is not a shader Terminal can use: it has no “mainImage”.</source>
+        <translation>Ce fichier n’est pas un shader que Terminal peut utiliser&#xa0;: il n’a pas de «&#xa0;mainImage&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Shaders need the package “qt6-shadertools”, which is not installed.</source>
+        <translation>Les shaders ont besoin du paquet «&#xa0;qt6-shadertools&#xa0;», qui n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>The shader couldn’t be prepared: its files can’t be written.</source>
+        <translation>Le shader n’a pas pu être préparé&#xa0;: ses fichiers ne peuvent pas être écrits.</translation>
+    </message>
+    <message>
+        <source>The shader can’t be used.</source>
+        <translation>Le shader ne peut pas être utilisé.</translation>
+    </message>
+</context>
+<context>
+    <name>terminal::TerminalApp</name>
+    <message>
+        <source>Text from an earlier session</source>
+        <translation>Texte d’une session précédente</translation>
+    </message>
+    <message>
+        <source>The text couldn’t be printed.</source>
+        <translation>Le texte n’a pas pu être imprimé.</translation>
     </message>
 </context>
 </TS>

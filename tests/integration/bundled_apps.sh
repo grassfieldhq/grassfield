@@ -2,7 +2,7 @@
 # The bundled apps (ADR-0055), data only, nothing started:
 #   A  grassfield-desktop depends on grassfield-sanaga and grassfield-notes (the packages' names, ADR-0033 b.6)
 #   B  the Dock's default pins are one list in the schema, the generated defaults, the Dock model and the store:
-#      sanaga, grassfield-notes, foot, org.grassfield.Settings; the earlier default still reads as it
+#      sanaga, grassfield-notes, org.grassfield.Terminal, org.grassfield.Settings; the earlier defaults still read as it
 #   C  the contract desktop entries (sanaga.desktop: text/html, xhtml, http, https; grassfield-notes.desktop: text/markdown,
 #      text/x-markdown) name their binary and never a launcher that resolves the default browser again (omarchy-launch-browser,
 #      xdg-open, omarchy-browser: the fork storm of 2026-10-30)
@@ -27,7 +27,7 @@ done
 [[ $words == *" hyprland="* || $words == *" hyprland>"* || $words == *" hyprland<"* ]] && bad "A hyprland is constrained" || ok "A hyprland is never constrained"
 
 # B
-want='sanaga,grassfield-notes,foot,org.grassfield.Settings'
+want='sanaga,grassfield-notes,org.grassfield.Terminal,org.grassfield.Settings'
 schema=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(",".join(d["properties"]["dock"]["properties"]["pinned"]["default"]))' "$root/config/schema/grassfield.schema.json")
 defaults=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1]))["dock"]["pinned"]))' "$root/config/defaults/grassfield.json")
 model=$(sed -n 's/^const DEFAULT_PINNED = \[\(.*\)\];/\1/p' "$root/shell/dock/DockModel.js" | tr -d '" ')

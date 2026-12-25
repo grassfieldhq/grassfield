@@ -89,8 +89,11 @@ check "negative control: an id outside the list does not match the rule" $?
 cc_inner=${cc_class#^}; cc_inner=${cc_inner%\$}
 tp_inner=${tp_class#^(}; tp_inner=${tp_inner%)\$}
 csd_inner=${csd_class#^(}; csd_inner=${csd_inner%)\$}
-grep -qF "name = \"gf-no-maximize-event\", match = { class = \"negative:^($cc_inner|$csd_inner|$tp_inner|$ff_inner)\$\" }, suppress_event = \"maximize\"" "$rules"
-check "S2: every other class keeps the maximize suppression (negation of the lists, the Chromium mark's and Firefox)" $?
+grep -qF "name = \"gf-no-maximize-event\", match = { class = \"negative:^($cc_inner|$csd_inner|$tp_inner|$ff_inner)\$\", xdg_tag = \"negative:^terminal(-settings)?\$\" }, suppress_event = \"maximize\"" "$rules"
+check "S2: every other class keeps the maximize suppression (negation of the lists, the Chromium mark's and Firefox), but the Terminal's own tag" $?
+# ADR-0078: a Terminal started with an application id of its launcher's choice is known by its tag alone.
+grep -qF "name = \"gf-client-chrome-terminal\", match = { xdg_tag = \"^terminal(-settings)?\$\" }, tag = \"+$tag\"" "$rules"
+check "a window tagged terminal or terminal-settings draws its own chrome whatever its class (ADR-0078)" $?
 grep -qF "name = \"gf-no-maximize-event-untagged\", match = { class = \"negative:^($csd_inner|$tp_inner|$ff_inner)\$\", xdg_tag = \"negative:.+\" }, suppress_event = \"maximize\"" "$rules"
 check "S2: a window without an xdg tag, not in the third-party list or the Chromium mark's and not Firefox keeps the maximize suppression" $?
 if grep -v "^ *--" "$rules" | grep 'suppress_event = "maximize"' | grep -v 'gf-no-maximize-event' | grep -q .; then

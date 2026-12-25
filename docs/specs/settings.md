@@ -150,8 +150,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      full/balanced/reduced, how live the window previews of the Overview and the Dock and moving wallpapers are; fr « Aperçus en
      direct »; Glass effects before lot 6, then Mist effects, renamed by the UI audit of 2026-12-09, 5.10: it is not the Mist) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
-     0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Terminal and Developer Apps (ADR-0045 OC-11; fr « Terminal et apps de
-     développement »), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
+     0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Other Terminals and Developer Apps (ADR-0045 OC-11; fr « Autres terminaux et
+     apps de développement »; Terminal and Developer Apps before ADR-0078: Grassfield's own Terminal follows the appearance by itself and its colours
+     are in its own settings, docs/specs/terminal.md), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
      (`terminal.matchAppearance`, off by default; fr « Suivre l’apparence »), Light Theme and Dark Theme (`terminal.lightTheme`,
      default "Catppuccin Latte", and `terminal.darkTheme`, default "Tokyo Night"; fr « Thème clair », « Thème sombre »: Omarchy's
      themes as the read-only `omarchy-theme-list` names them, dimmed while the switch is off; a stored theme no longer listed is
@@ -461,7 +462,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
 ## Known limitations
 - Displays is read-only (no write path); Wi-Fi joins WPA/WPA3 personal networks but not 802.1X ones, and Bluetooth pairs only devices that accept Just Works (no PIN or confirmation code). The system panes were verified against recorded tool output and shims, not by acting on real hardware.
 - Appearance offers Light and Dark only: `auto` is accepted by the schema but the shell treats it as dark.
-- Terminal and Developer Apps (ADR-0045 OC-11): Omarchy's theme is one for both sessions, so the Omarchy session follows the
+- Other Terminals and Developer Apps (ADR-0045 OC-11): Omarchy's theme is one for both sessions, so the Omarchy session follows the
   Grassfield appearance too (its wallpaper included); the footnote says so. Omarchy's theme change is slow (seconds: it
   regenerates its theme files and thumbnails, and may install a VS Code extension from the network), so the terminals follow
   a moment after the appearance. Chromium's colour follows only with Omarchy's passwordless sudoers rule (`%wheel`, which

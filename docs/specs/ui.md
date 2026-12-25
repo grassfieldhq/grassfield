@@ -30,7 +30,7 @@ Design system shared by the shell and (later) native apps: tokens, the Highland 
 | `density` | `"comfort"` \| `"compact"` \| `"dense"` (anything else reads as `"comfort"`) | `"comfort"` | Appearance.density, in every process that draws Grassfield.Ui (Density, below; cahier des charges R-5.4), except the security process: `shell/security/host/SecurityHost.qml` is pinned by its hash (R12), so the lock and the prompts keep `"comfort"` (and the default transparency) until a host change passes the security review (lot 6 left the host unchanged) |
 | `accessibility.reduceTransparency` | bool | false | Appearance |
 | `accessibility.reduceMotion` | bool | false | Appearance |
-| `dock.pinned` | string[] (desktop entry ids) | `["sanaga","grassfield-notes","foot","org.grassfield.Settings"]` (the old default lists read as this one, ADR-0055) | Dock |
+| `dock.pinned` | string[] (desktop entry ids) | `["sanaga","grassfield-notes","org.grassfield.Terminal","org.grassfield.Settings"]` (the old default lists read as this one, ADR-0055, ADR-0078) | Dock |
 | `dock.form` | `"horizon"` \| `"shelf"` (anything else reads as the default) | `"horizon"` (the token `dock.form`) | Dock (applied live, one form for every display), Settings ("Dock form": "Horizon line" \| "Mist shelf"); cahier des charges R-4.2.6 |
 | `dock.magnification`, `dock.magnificationEnabled` | retired (cahier des charges R-4.2.1: no magnification, not even as an option) | none | nothing: no setting, no default; named in the schema (`x-grassfield.retired`) only so that a file written before still validates, which keeps them, unread, and loads every other key |
 | `menubar.showBackground` | bool | false | Menu bar (transparent unless true) |

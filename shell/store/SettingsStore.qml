@@ -385,8 +385,9 @@ Scope {
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
-    // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
-    // fixed first tile now and Nautilus is no default any more (same rule as DockModel.migratePinned). Any other list, a
+    // A default list of an earlier release (a file written by it holds it) reads as the current default: Files is the fixed
+    // first tile now, Nautilus is no default any more, and Grassfield's Terminal takes foot's place (ADR-0078; same rule as
+    // DockModel.migratePinned). Any other list, a
     // user's own, is returned as it is. Nothing is written back. The Dock owns this key and its recent list and stack options.
     // The object views below keep their identity while their value is the same (stable()): a change of dock.size does not tell
     // the Dock's pinned, recent and folder readers (each rebuilds every Dock) of a change.
@@ -395,7 +396,8 @@ Scope {
         const list = stringList(stored === undefined ? SettingsContract.ALL_DEFAULTS["dock.pinned"] : stored);
         const old = list.join("\n");
         return stable("dockPinned", old === "foot\nchromium\norg.gnome.Nautilus" || old === "chromium\nfoot\norg.grassfield.Settings"
-            ? ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"] : list);
+            || old === "sanaga\ngrassfield-notes\nfoot\norg.grassfield.Settings"
+            ? ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"] : list);
     }
     readonly property var dockRecent: stable("dockRecent", stringList(rawValue("dock.recent")))
     readonly property var dockFolders: stable("dockFolders", read("dock.folders"))

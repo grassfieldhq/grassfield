@@ -1,0 +1,3 @@
+# The terminal of the Grassfield session (ADR-0078). xdg-terminal-exec reads this file only when XDG_CURRENT_DESKTOP names Grassfield,
+# after the choices in ~/.config and /etc/xdg, and before Omarchy's own list.
+org.grassfield.Terminal.desktop

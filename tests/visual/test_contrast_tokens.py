@@ -1131,6 +1131,21 @@ class ContrastTokens(unittest.TestCase):
             # The strip is a darker step of its paper, not another colour.
             self.assertLess(lum(strip), lum(paper), name)
 
+    def test_terminal_colours_read_on_their_ground(self):
+        # The sixteen colours a program chooses by name (docs/specs/terminal.md TM11): text on the window's ground, bare and under the
+        # shade of a pane without the keyboard. The ones made to be a ground are exempt: the two whites in the light appearance, black
+        # in the dark one.
+        grounds = {"light": (7, 15), "dark": (0,)}
+        for ap in APPEARANCES:
+            ground, shade = (self.tok.color("colors", ap, name) for name in ("windowBackground", "fill"))
+            veil = self.tok.path("terminal.veilOpacity")
+            for i, value in enumerate(self.tok.path("terminal.%sAnsi" % ap)):
+                if i in grounds[ap]:
+                    continue
+                colour = hex_rgb(value)
+                self.assertGreaterEqual(wcag(colour, ground), 4.5, "%s colour %d" % (ap, i))
+                self.assertGreaterEqual(wcag(over(shade, veil, colour), over(shade, veil, ground)), 4.5, "%s colour %d, shaded" % (ap, i))
+
     @staticmethod
     def d1a_scan():
         from importlib.machinery import SourceFileLoader

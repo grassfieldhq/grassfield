@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[fr]=Terminal
+GenericName=Command Line
+GenericName[fr]=Ligne de commande
+Comment=Type commands and run programs in text
+Comment[fr]=Taper des commandes et lancer des programmes en mode texte
+Keywords=shell;prompt;command;commandline;console;
+Keywords[fr]=shell;invite;commande;console;
+Exec=grassfield-terminal
+Icon=org.grassfield.Terminal
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupWMClass=org.grassfield.Terminal
+Actions=drop-down;
+X-TerminalArgExec=-e
+X-TerminalArgAppId=--app-id=
+X-TerminalArgTitle=--title=
+X-TerminalArgDir=--working-directory=
+X-TerminalArgHold=--hold
+
+[Desktop Action drop-down]
+Name=Drop-down Terminal
+Name[fr]=Terminal déroulant
+Exec=grassfield-terminal --drop-down

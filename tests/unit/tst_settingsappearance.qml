@@ -420,7 +420,7 @@ TestCase {
     }
 
     function terminalGroup(page) {
-        return find(page, i => i.caption === "Terminal and Developer Apps");
+        return find(page, i => i.caption === "Other Terminals and Developer Apps");
     }
 
     function test_terminalThemesParse() {

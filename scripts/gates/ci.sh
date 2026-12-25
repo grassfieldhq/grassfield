@@ -67,7 +67,7 @@ PINS=(
 # plugins some suites load, kio-extras (Files' thumbnails and network places), shellcheck, and a headless weston for the P3
 # probe's live test (with wayland-protocols for the probe's build). The pinned Quickshell's depends come from the repositories
 # (cpptrace, jemalloc, ...), as the Hyprland stack's do (installed at their current versions first, then replaced by the pins).
-# The suites' own needs: node (the desktop clipboard probe), foot (the terminal entries and theme), and an Omarchy machine's
+# The suites' own needs: node (the desktop clipboard probe), foot (Omarchy's terminal: its entries and theme), and an Omarchy machine's
 # fonts for the session fontconfig test (Noto with its emoji and CJK fonts, Liberation and the URW fonts of the metric aliases,
 # JetBrains Mono Nerd Font, Omarchy's monospace).
 EXTRA=(base-devel git just gitleaks jq python python-gobject python-yaml dbus ttf-dejavu inter-font xorg-server-xvfb qt6-imageformats

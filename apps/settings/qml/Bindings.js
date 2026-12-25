@@ -35,6 +35,7 @@ const NAMES = {
 // tests/unit/tst_settingsstore.qml checks that every literal description of the real file is listed here.
 const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Terminal"),
+    QT_TRANSLATE_NOOP("Bindings", "Show or hide the drop-down terminal"),
     QT_TRANSLATE_NOOP("Bindings", "Close window"),
     QT_TRANSLATE_NOOP("Bindings", "Toggle floating/tiling"),
     QT_TRANSLATE_NOOP("Bindings", "Full screen"),

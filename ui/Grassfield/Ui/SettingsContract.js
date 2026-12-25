@@ -192,7 +192,7 @@ const ALL_DEFAULTS = {
     "accessibility.zoom": false,
     "accessibility.zoomLevel": 2,
     "accessibility.visualAlert": false,
-    "dock.pinned": ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"],
+    "dock.pinned": ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"],
     "dock.size": 48,
     "dock.position": "bottom",
     "dock.form": "horizon",

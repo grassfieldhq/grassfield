@@ -136,11 +136,11 @@ public:
         auto *native = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>();
         if (!native)
             return false;
-        const QByteArray tag = role.toUtf8();
         const QPointer<QWindow> guard(window);
         // The toplevel exists already (Qt created it with the platform window) or is created right after: tag it as soon as
         // it does, which is before the first commit that maps the window.
-        const auto tagNow = [native, tag]() {
+        const auto tagNow = [native, guard]() {
+            const QByteArray tag = roleOf(guard).toUtf8();
             if (auto *toplevel = native->surfaceRole<::xdg_toplevel>()) {
                 if (detail::sendTag(toplevel, tag))
                     qInfo("grassfield: window tagged '%s' (xdg-toplevel-tag)", tag.constData());
@@ -150,7 +150,7 @@ public:
             }
             return false;
         };
-        // A toplevel Qt creates again (the window hidden and shown) is a new object and gets its tag again.
+        // A toplevel Qt creates again (the window hidden and shown) is a new object and gets its tag again, as it is by then.
         tagNow();
         connect(native, &QNativeInterface::Private::QWaylandWindow::surfaceRoleCreated, window, tagNow);
         return false;

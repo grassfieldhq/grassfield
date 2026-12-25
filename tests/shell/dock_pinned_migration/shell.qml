@@ -6,8 +6,8 @@ import Quickshell.Io
 import qs.store
 
 // The Dock's default pins and their migration (ADR-0055 D-7), through the real SettingsStore reading real files: no stored list,
-// and the two default lists of the earlier releases (["foot","chromium","org.gnome.Nautilus"], then
-// ["chromium","foot","org.grassfield.Settings"]), read as the current default (Sanaga, Notes, Terminal, Settings); a list that is a
+// and the default lists of the earlier releases (["foot","chromium","org.gnome.Nautilus"],
+// ["chromium","foot","org.grassfield.Settings"], then ["sanaga","grassfield-notes","foot","org.grassfield.Settings"], ADR-0078), read as the current default (Sanaga, Notes, Terminal, Settings); a list that is a
 // variation of one of them, a list the user made, and an emptied list are the user's and stay as they are. Nothing is written back.
 // The file is rewritten under ONE live store, step by step. Offscreen (scripts/dev/test.sh: `qs -p tests/shell/dock_pinned_migration`).
 // Prints "dock-pinned-migration: PASS" or the failing step.
@@ -15,7 +15,7 @@ ShellRoot {
     id: root
 
     readonly property string base: (Quickshell.env("GRASSFIELD_TEST_TMP") || "/tmp") + "/gf-pinned-" + Date.now() + "-" + Math.floor(Math.random() * 1e6)
-    readonly property var current: ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"]
+    readonly property var current: ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"]
 
     // text of the file, then the dock.pinned the store must read
     readonly property var steps: [
@@ -27,7 +27,9 @@ ShellRoot {
         {text: '{"version":1,"dock":{"pinned":["foot","chromium"]}}', want: ["foot", "chromium"]},
         {text: '{"version":1,"dock":{"pinned":["org.grassfield.Settings","foot","chromium"]}}', want: ["org.grassfield.Settings", "foot", "chromium"]},
         {text: '{"version":1,"dock":{"pinned":[]}}', want: []},
-        {text: '{"version":1,"dock":{"pinned":["sanaga","grassfield-notes","foot","org.grassfield.Settings"]}}', want: root.current}
+        {text: '{"version":1,"dock":{"pinned":["sanaga","grassfield-notes","foot","org.grassfield.Settings"]}}', want: root.current},
+        {text: '{"version":1,"dock":{"pinned":["sanaga","foot","org.grassfield.Settings"]}}', want: ["sanaga", "foot", "org.grassfield.Settings"]},
+        {text: '{"version":1,"dock":{"pinned":["sanaga","grassfield-notes","foot","org.grassfield.Settings","kate"]}}', want: ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings", "kate"]}
     ]
 
     property int step: -1

@@ -250,6 +250,11 @@ end
 -- G5). A dev session, or no uwsm-app, keeps the plain command (nothing in the owner's user manager).
 local terminal = (not dev_session and command_present("uwsm-app")) and "uwsm-app -- xdg-terminal-exec" or "xdg-terminal-exec"
 bind("SUPER + RETURN", "Terminal", hl.dsp.exec_cmd(terminal))
+-- The drop-down terminal (ADR-0078, docs/specs/terminal.md TM5), always Grassfield's own: the running Terminal shows or hides it, or
+-- one is started for it.
+local drop_down = (not dev_session and command_present("uwsm-app")) and "uwsm-app -- grassfield-terminal --drop-down"
+  or "grassfield-terminal --drop-down"
+bind("SUPER + ALT + RETURN", "Show or hide the drop-down terminal", hl.dsp.exec_cmd(drop_down))
 
 -- Shell surfaces (handled by grassfield-shell IPC targets)
 bind("SUPER + SPACE", "Search", shell("search", "toggle"))
