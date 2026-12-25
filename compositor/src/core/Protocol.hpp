@@ -58,8 +58,8 @@ namespace gf::gfc {
     // Hyprland's own fullscreen dispatcher, or a no-op for a window of fixed size (ADR-0040 step 1b's review)
     inline constexpr std::string_view kLuaWindowSize = "window_size";
     // hl.plugin.grassfield.keyboard_holder(): who holds the keyboard, for forwarding.lua (CIO-08): "window:<class>" (the
-    // window's class, at most kMaxHolderClass bytes), "layer" (a layer surface or one of its popups: a shell panel such as
-    // Search), "none" (nothing, the lock screen, a surface of no window or layer)
+    // window's class, at most kMaxHolderClass bytes), "layer:<namespace>" (a layer surface or one of its popups: a shell
+    // panel such as Search, or the desktop's icons, "layer:grassfield-desktop-icons"), "none" (nothing, the lock screen, a surface of no window or layer)
     inline constexpr std::string_view kLuaKeyboardHolder = "keyboard_holder";
     inline constexpr size_t           kMaxHolderClass    = 128;
     // File probes for the session's Lua configuration, without a fork on Hyprland's main thread (CIO-03, CIO-10;
