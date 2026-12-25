@@ -282,6 +282,8 @@ public:
     // Select `url` (and ask the view to start renaming it) once it appears in the listing. Successive calls
     // before the items appear build one selection.
     Q_INVOKABLE void expect(const QUrl &url, bool rename);
+    // The same for items made together, some of which may be listed by now: they are selected together.
+    void expectAll(const QList<QUrl> &urls);
     // The column view's wish for this listing (the folder its next column shows): `url` selected alone once it is listed,
     // as expect() would, but each call replaces the wish before it instead of adding to it, an empty URL drops it, and any
     // selection made in the listing meanwhile (a click, a key, Select All) drops it too. A wish still waiting for a slow

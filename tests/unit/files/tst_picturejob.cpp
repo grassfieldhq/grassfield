@@ -1,6 +1,7 @@
 // Copies of pictures and PDFs, made beside the originals (apps/files/src/picturejob.h), and their Undo and Redo in Files. The child
 // process is this binary (main, tst_kiodialogs.cpp). Real files in a scratch folder; part of files-kio-tests.
 #include "filesapp.h"
+#include "foldermodel.h"
 #include "picturejob.h"
 
 #include <QCoreApplication>
@@ -13,10 +14,13 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QUrl>
 
 #include <KIO/FileUndoManager>
 #include <KService>
 #include <KSycoca>
+
+#include <algorithm>
 
 #include <gtest/gtest.h>
 
@@ -255,7 +259,15 @@ TEST_F(PictureJobs, TheEditorOpensACopy)
     ASSERT_TRUE(QDir().mkpath(applications));
     QFile entry(entryPath);
     ASSERT_TRUE(entry.open(QIODevice::WriteOnly));
-    entry.write("[Desktop Entry]\nType=Application\nName=Editor\nExec=/bin/sh -c 'printf %%s \"$1\" > \"$1.opened\"' sh %f\n");
+    QTemporaryDir bin;
+    const QString editor = bin.filePath(QStringLiteral("editor"));
+    {
+        QFile script(editor);
+        ASSERT_TRUE(script.open(QIODevice::WriteOnly));
+        script.write("#!/bin/sh\nprintf %s \"$1\" > \"$1.opened\"\n");
+    }
+    ASSERT_EQ(::chmod(QFile::encodeName(editor).constData(), 0755), 0);
+    entry.write("[Desktop Entry]\nType=Application\nName=Editor\nExec=" + QFile::encodeName(editor) + " %f\n");
     entry.close();
     ASSERT_TRUE(installed(true));
     EXPECT_TRUE(app.canAnnotate({url("Kribi.png")}));
@@ -270,4 +282,24 @@ TEST_F(PictureJobs, TheEditorOpensACopy)
     EXPECT_EQ(app.undoText(), QStringLiteral("Undo Annotate a Copy"));
     QFile::remove(entryPath);
     EXPECT_TRUE(installed(false));
+}
+
+// The copies are selected together, also the ones the folder already lists when the last one is made.
+TEST_F(PictureJobs, TheCopiesAreSelected)
+{
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(m_dir.path()));
+    ASSERT_TRUE(waitFor([&] { return model.rowForUrl(url("Limbe.png")) >= 0; }));
+    model.select(model.rowForUrl(url("Limbe.png")), 0);
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 2.png")));
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 3.png")));
+    ASSERT_TRUE(waitFor([&] { return model.rowForUrl(url("Kribi 2.png")) >= 0 && model.rowForUrl(url("Kribi 3.png")) >= 0; }));
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 4.png")));
+    const QList<QUrl> made{url("Kribi 2.png"), url("Kribi 3.png"), url("Kribi 4.png")};
+    model.expectAll(made);
+    EXPECT_TRUE(waitFor([&] {
+        QList<QUrl> selected = model.selectedUrls();
+        std::sort(selected.begin(), selected.end());
+        return selected == made;
+    })) << model.selectedCount();
 }

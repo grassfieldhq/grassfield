@@ -2441,6 +2441,16 @@ void FolderModel::expect(const QUrl &url, bool rename)
     checkExpected();
 }
 
+void FolderModel::expectAll(const QList<QUrl> &urls)
+{
+    dropExpiredExpectations();
+    if (m_expected.isEmpty())
+        m_expectFresh = true;
+    for (const QUrl &url : urls)
+        m_expected.insert(url.adjusted(QUrl::StripTrailingSlash), QDeadlineTimer(kExpectationLifetimeMs));
+    checkExpected();
+}
+
 void FolderModel::expectAlone(const QUrl &url)
 {
     m_expectedAlone = url.isEmpty() ? QUrl() : url.adjusted(QUrl::StripTrailingSlash);

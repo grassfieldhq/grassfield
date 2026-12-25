@@ -897,11 +897,13 @@ void FilesApp::makePictures(const QStringList &pictures, const PictureCopy::Orde
     connect(job, &KJob::result, this, [job, done, target = QPointer<QObject>(folder)] {
         const QList<PictureJob::Made> made = job->made();
         QSet<QString> folders;
+        QList<QUrl> urls;
         for (const PictureJob::Made &one : made) {
             folders.insert(QFileInfo(one.path).absolutePath());
-            if (auto *f = asFolder(target))
-                f->expect(QUrl::fromLocalFile(one.path), false);
+            urls.append(QUrl::fromLocalFile(one.path));
         }
+        if (auto *f = asFolder(target))
+            f->expectAll(urls);
         for (const QString &path : std::as_const(folders))
             org::kde::KDirNotify::emitFilesAdded(QUrl::fromLocalFile(path));
         done(made);
