@@ -1010,6 +1010,7 @@
  {"path": "tests/shell/placement_settle.sh", "layer": "logic"},
  {"path": "tests/unit/tst_shelluifluidity.qml", "layer": "headless"},
  {"path": "tests/shell/dock_forms.sh", "layer": "headless"},
+ {"path": "tests/shell/dock_copy_into.sh", "layer": "headless"},
  {"path": "tests/shell/overview_keyed.sh", "layer": "headless"},
  {"path": "tests/shell/overview_desktops.sh", "layer": "headless"},
  {"path": "tests/shell/menubar_desktop.sh", "layer": "headless"},

@@ -209,7 +209,8 @@ TestCase {
     // (the progress bar and the slider); the Dock's needs the shell (nested pass).
     function test_theSitesDrawTheHorizonLine() {
         const dock = read("shell/dock/Dock.qml");
-        verify(/objectName: "dockProgressLine"/.test(dock) && /HorizonProgress \{\s*objectName: "dockProgressLine"/.test(dock), "the Dock's progress under a tile's icon");
+        const line = read("shell/dock/ProgressLine.qml");
+        verify(/HorizonProgress \{\s*objectName: "dockProgressLine"/.test(line) && (dock.match(/ProgressLine \{/g) || []).length === 2, "the Dock's progress under an app's and a folder's icon");
         verify(/progressText/.test(dock) && /tile\.progressText, attentive/.test(dock), "its percentage in the tile's name");
         verify(/HorizonPager \{\s*id: pager/.test(read("shell/apps/AppsWindow.qml")), "the Apps panel's pages");
         verify(/HorizonProgress \{\s*id: pageLoading/.test(read("apps/store/qml/Main.qml")), "the Store's page loading");
