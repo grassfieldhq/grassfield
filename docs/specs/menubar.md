@@ -206,7 +206,7 @@ The status area's crowding measures the clock from its text with every digit a 0
 - **It only shows.** Choosing a line does nothing: the app's own menus and the keys do. When it opens, the app is told that each of its
   menus is about to show (`AboutToShow`, which some fill their menus on), as for the bar's overflow menu.
 - The lists take 19 rows, fewer where the display is short (1366 × 768 at 1.25 holds 14).
-- Not built: an entry in Search, which its own lot adds ("menubar panel shortcuts").
+- **From Search**: the command Shortcut Sheet (`sys.shortcuts`), which opens the same popup.
 
 Tests: `tests/unit/tst_shortcutsheet.qml` (the rows, the search, the keyboard), `tst_popupkinds.qml`, `tst_overlayblur.qml`,
 `tests/security/lock_surfaces.sh` (refused over the lock), `tests/shell/bindings_inprocess.sh` (the key), `tests/visual/f2c.sh alerts`.

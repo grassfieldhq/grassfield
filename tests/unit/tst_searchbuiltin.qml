@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], shortcuts: "Shortcut Sheet", shortcutsWords: ["keyboard shortcuts"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
@@ -49,7 +49,7 @@ TestCase {
     }
 
     function sysAct() {
-        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+        return {appearance: rec("appearance"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), shortcuts: rec("shortcuts"),
             volume: rec("volume"), media: rec("media")};
     }
 
@@ -96,7 +96,7 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
+        const want = {"sys.saver": "startSaver", "sys.shortcuts": "shortcuts", "sys.appearance": "appearance:false", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop",
             "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "volume:mute", "sys.media.toggle": "media:toggle",
             "sys.media.next": "media:next", "sys.media.previous": "media:previous"};
         for (const id of Object.keys(want)) {

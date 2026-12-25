@@ -9,7 +9,8 @@ ADR-0007 (the plugin contract), ADR-0020 (settings), ADR-0066 (capture), ADR-006
 **Security-sensitive in part (R12).** Stay Awake (section 3.4) keeps the idle lock from engaging, and editable shortcuts
 (section 6) write a file the compositor's configuration reads. Both need the dedicated security review before they ship.
 
-Nothing in this ADR is built. "To read" and "not verified" mark what a spike must settle first.
+Lots 8 to 12 are built on the branch of 2026-12-25; the specs named below say what each one does and what is still to be checked on a
+real compositor. "To read" and "not verified" below are the words of the design, before the code.
 
 ## Context
 

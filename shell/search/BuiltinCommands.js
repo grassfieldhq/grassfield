@@ -37,7 +37,7 @@ function _entry(spec, refuses) {
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
 // Toggle Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, trashEmpty, audioReady, muted,
-// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, volume(direction), media(verb)}.
+// mediaAvailable, playing}; `act`: {appearance(dark), emptyTrash, openTrash, showDesktop, shortcuts, volume(direction), media(verb)}.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
@@ -55,6 +55,9 @@ function systemCommands(t, st, act, refuses) {
             () => act.openTrash(), true),
         sys("sys.desktop", t.showDesktop, t.showDesktopWords, ["show desktop"], "display",
             () => act.showDesktop(), true),
+        // The Shortcut Sheet, as its key opens it (docs/specs/menubar.md).
+        sys("sys.shortcuts", t.shortcuts, t.shortcutsWords, ["shortcut sheet", "keyboard shortcuts", "keys", "hotkeys"], "keyboard",
+            () => act.shortcuts(), true),
         sys("sys.volume.up", t.volumeUp, t.volumeUpWords, ["volume up", "louder"], "volume-3",
             () => act.volume("up"), st.audioReady),
         sys("sys.volume.down", t.volumeDown, t.volumeDownWords, ["volume down", "quieter"], "volume-1",
