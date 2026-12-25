@@ -2271,6 +2271,10 @@ QtObject {
     readonly property int filesStatusBarHeight: 22
     // Files: an icon in the icon view, px: the squircle tile (R-4.9.1) at the desktop icons' size (desktopIcon.size) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesIconSize: 64
+    // Files: the sizes of the icon view, px, from the smallest whose name still reads beside its icon to a picture seen without opening it; the usual one (files.iconSize) is the third. The steps are sizes icon themes draw (192 is a picture's step), each a third to a half larger, so one notch of the wheel shows (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
+    readonly property var filesIconSizes: [32, 48, 64, 96, 128, 192, 256]
+    // Files: the View Options popover, px: the label column of a card (files.infoLabelMaxWidth, "Taille des icônes" in full) beside the list's columns, whose longest name is "Date de dernière ouverture" [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Views and selection]
+    readonly property int filesViewOptionsWidth: 344
     // Files: a cell of the icon view, px: the icon and a two-line name; the same grid as the desktop's (desktopIcon.cellWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]
     readonly property int filesIconCellWidth: 112
     // Files: a cell of the icon view's height, px (square, as the desktop's) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/files.md § Views and selection]

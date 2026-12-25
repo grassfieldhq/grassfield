@@ -818,11 +818,11 @@ QUrl FilesApp::newWindowUrl() const
     return QUrl::fromLocalFile(homePath());
 }
 
-QVariantMap FilesApp::folderView(const QUrl &url) const
+namespace
 {
-    // Another Files process may have written the file since (one stat when nothing changed).
-    m_folderViews.refresh();
-    const FolderViews::Entry e = m_folderViews.entry(FolderViews::keyFor(url));
+// A folder's settings as QML has them: the fields that are set.
+QVariantMap viewMap(const FolderViews::Entry &e)
+{
     QVariantMap out;
     if (!e.mode.isEmpty())
         out.insert(QStringLiteral("mode"), e.mode);
@@ -832,12 +832,14 @@ QVariantMap FilesApp::folderView(const QUrl &url) const
         out.insert(QStringLiteral("sortDescending"), e.descending == 1);
     if (e.groupBy >= 0)
         out.insert(QStringLiteral("groupBy"), e.groupBy);
+    if (e.iconSize >= 0)
+        out.insert(QStringLiteral("iconSize"), e.iconSize);
     if (e.columns)
         out.insert(QStringLiteral("columns"), FolderViews::columnsTo(*e.columns));
     return out;
 }
 
-void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
+FolderViews::Entry viewEntry(const QVariantMap &fields)
 {
     FolderViews::Entry e;
     if (fields.contains(QStringLiteral("mode")))
@@ -848,13 +850,68 @@ void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
         e.descending = fields.value(QStringLiteral("sortDescending")).toBool() ? 1 : 0;
     if (fields.contains(QStringLiteral("groupBy")))
         e.groupBy = fields.value(QStringLiteral("groupBy")).toInt();
+    if (fields.contains(QStringLiteral("iconSize")))
+        e.iconSize = fields.value(QStringLiteral("iconSize")).toInt();
     if (fields.contains(QStringLiteral("columns")))
         e.columns = FolderViews::columnsFrom(fields.value(QStringLiteral("columns")).toList());
+    return e;
+}
+} // namespace
+
+QVariantMap FilesApp::folderView(const QUrl &url) const
+{
+    // Another Files process may have written the file since (one stat when nothing changed).
+    m_folderViews.refresh();
+    return viewMap(m_folderViews.entry(FolderViews::keyFor(url)));
+}
+
+void FilesApp::setFolderView(const QUrl &url, const QVariantMap &fields)
+{
     // Kept now (folderView reads it at once), written a moment later: the JSON and its fsync never land on the frame of the
     // click, and a burst of clicks (View, then Sort By) is one write. The exit flush writes what is still pending.
-    m_folderViews.keep(FolderViews::keyFor(url), e);
+    m_folderViews.keep(FolderViews::keyFor(url), viewEntry(fields));
+    writeFolderViewsSoon();
+    emit folderViewChanged();
+}
+
+void FilesApp::forgetFolderView(const QUrl &url)
+{
+    m_folderViews.forget(FolderViews::keyFor(url));
+    writeFolderViewsSoon();
+    emit folderViewChanged();
+}
+
+void FilesApp::writeFolderViewsSoon()
+{
     if (!m_folderViewsRetry.isActive() || m_folderViewsRetryMs == 0)
         m_folderViewsRetry.start(kFolderViewsWriteDelayMs);
+}
+
+// The last three have no reader but the views: they are kept as one JSON object, as the folders' own are (FolderViews).
+QVariantMap FilesApp::defaultView() const
+{
+    const QByteArray json = m_settings.value(QStringLiteral("view/defaults")).toString().toUtf8();
+    FolderViews::Entry e = FolderViews::parse(QJsonDocument::fromJson(json).object());
+    e.mode.clear();
+    e.sortKey = e.descending = -1;
+    return viewMap(e);
+}
+
+void FilesApp::setDefaultView(const QVariantMap &view)
+{
+    FolderViews::Entry e = FolderViews::merged(FolderViews::Entry(), viewEntry(view));
+    if (!e.mode.isEmpty())
+        m_settings.setValue(QStringLiteral("view/mode"), e.mode);
+    if (e.sortKey >= 0)
+        m_settings.setValue(QStringLiteral("view/sortKey"), e.sortKey);
+    if (e.descending >= 0)
+        m_settings.setValue(QStringLiteral("view/sortDescending"), e.descending == 1);
+    e.mode.clear();
+    e.sortKey = e.descending = -1;
+    QJsonObject json = FolderViews::serialize(QString(), e);
+    json.remove(QStringLiteral("url"));
+    m_settings.setValue(QStringLiteral("view/defaults"), QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Compact)));
+    emit prefsChanged();
 }
 
 void FilesApp::folderViewsWritten(FolderViews::WriteResult result, const QString &error)

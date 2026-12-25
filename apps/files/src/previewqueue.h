@@ -81,6 +81,14 @@ public:
     void clear() { m_order.clear(); }
     int size() const { return m_order.size(); }
     int capacity() const { return m_capacity; }
+    // How many thumbnails of `side` x `side` pixels are kept: about as much memory whatever their size, and enough of the largest
+    // for what a window shows.
+    static int capacityFor(int side) { return int(qBound(qint64(kLeast), kBytes / (qint64(side) * side * 4), qint64(kMost))); }
+    void setCapacity(int capacity) { m_capacity = capacity; }
+
+    static constexpr qint64 kBytes = 32 * 1024 * 1024;
+    static constexpr int kLeast = 128;
+    static constexpr int kMost = 512;
 
 private:
     QList<QUrl> m_order;

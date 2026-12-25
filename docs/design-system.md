@@ -647,7 +647,9 @@ conflict, Q18) sets `destructiveDefault` on the sheet. `Sheet` and the shell's c
 **The popover** is Grassfield.Ui's `Popover` (UI audit of 2026-12-09, T4: the bar's popovers had corners of 12, 18 and 30 and
 two Mist classes): the panel class at the menu's elevation, `radius.popover`, and an optional tail (`popover.tailWidth` ×
 `popover.tailHeight`) on one edge pointing at what opened it, kept clear of the corners, filled with the body's Mist and
-overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Now Playing draws it (no tail: it
+overlapping it by one device pixel. The host's blur region takes `radius` and the tail. Inside an app's window, where nothing is
+blurred behind it, `paper` lays the Mist over the window's paper, so what it covers never shows through (Files' View Options, the
+Viewer's Info). Now Playing draws it (no tail: it
 hangs under the bar), and the In Progress popover with its tail rising to the bar under its item; the sound menu and the
 layout menu are menus of the menu class. Every other floating panel opened from a place or an item draws it too (UI audit of
 2026-12-12, K6): Settings' colour well (its tail on the edge facing the well), the Viewer's Info (its tail at the Info button),

@@ -287,6 +287,39 @@ TestCase {
         compare(Nav.sortFor(null, 1, true, descendingOf), {key: 1, descending: true});
     }
 
+    // What a folder without options of its own shows: the person's default ones once there are some (View Options), else the first ones.
+    function test_optionsForAFolder() {
+        const chosen = {groupBy: 2, iconSize: 128, columns: [{id: "size", width: 80}]};
+        compare(Nav.groupFor({}, false, {}), 0);
+        compare(Nav.groupFor({}, false, chosen), 2);
+        compare(Nav.groupFor({groupBy: 0}, false, chosen), 0, "no groups is a choice of its own");
+        compare(Nav.groupFor({}, true, chosen), 0, "Recents opens without groups");
+        compare(Nav.listColumnsFor({}, false, chosen), chosen.columns);
+        compare(Nav.listColumnsFor({columns: []}, false, chosen), []);
+        compare(Nav.listColumnsFor({}, true, chosen).map(c => c.id), ["opened", "size", "kind"], "Recents has its own");
+        const sizes = [32, 48, 64, 96, 128, 192, 256];
+        compare(Nav.iconSizeFor({}, {}, sizes, 64), 64);
+        compare(Nav.iconSizeFor({}, chosen, sizes, 64), 128);
+        compare(Nav.iconSizeFor({iconSize: 32}, chosen, sizes, 64), 32);
+        compare(Nav.iconSizeFor({iconSize: 100}, chosen, sizes, 64), 96, "a size that is not offered any more: the nearest");
+    }
+
+    function test_nextIconSize() {
+        const sizes = [32, 48, 64, 96, 128, 192, 256];
+        compare(Nav.nextIconSize(sizes, 64, 1), 96);
+        compare(Nav.nextIconSize(sizes, 64, -1), 48);
+        compare(Nav.nextIconSize(sizes, 256, 1), 256);
+        compare(Nav.nextIconSize(sizes, 32, -3), 32);
+        compare(Nav.nextIconSize(sizes, 48, 3), 128);
+    }
+
+    function test_sameColumns() {
+        verify(Nav.sameColumns([{id: "size"}], [{id: "size", width: 0}]));
+        verify(!Nav.sameColumns([{id: "size"}], [{id: "size", width: 80}]));
+        verify(!Nav.sameColumns([{id: "size"}, {id: "kind"}], [{id: "kind"}, {id: "size"}]));
+        verify(!Nav.sameColumns([], [{id: "size"}]));
+    }
+
     // Column view (ColumnView.qml): Cmd-double-click on a folder opens it in a new tab like the other views; a plain
     // double-click on a folder does nothing more than its click (the next column); a file opens either way.
     function test_columnDoubleClick() {

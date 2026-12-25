@@ -3619,6 +3619,14 @@
         <translation>Ctrl+Maj+P</translation>
     </message>
     <message>
+        <source>View Options</source>
+        <translation>Options de présentation</translation>
+    </message>
+    <message>
+        <source>Ctrl+J</source>
+        <translation>Ctrl+J</translation>
+    </message>
+    <message>
         <source>View As</source>
         <translation>Présentation</translation>
     </message>
@@ -8558,6 +8566,26 @@
     <message>
         <source>Default Columns</source>
         <translation>Colonnes par défaut</translation>
+    </message>
+    <message>
+        <source>Larger Icons</source>
+        <translation>Icônes plus grandes</translation>
+    </message>
+    <message>
+        <source>Smaller Icons</source>
+        <translation>Icônes plus petites</translation>
+    </message>
+    <message>
+        <source>Default Icon Size</source>
+        <translation>Taille d’icône par défaut</translation>
+    </message>
+    <message>
+        <source>Hide View Options</source>
+        <translation>Masquer les options de présentation</translation>
+    </message>
+    <message>
+        <source>Show View Options</source>
+        <translation>Afficher les options de présentation</translation>
     </message>
     <message>
         <source>Show Hidden Files</source>
@@ -19841,6 +19869,49 @@
     <message>
         <source>Your password was changed, but the Vault could not be changed: it still opens with your old password.</source>
         <translation>Votre mot de passe a été modifié, mais le Coffre n’a pas pu l’être&#xa0;: il s’ouvre toujours avec votre ancien mot de passe.</translation>
+    </message>
+</context>
+<context>
+    <name>ViewOptions</name>
+    <message>
+        <source>View Options</source>
+        <translation>Options de présentation</translation>
+    </message>
+    <message>
+        <source>Has its own options.</source>
+        <translation>A ses propres options.</translation>
+    </message>
+    <message>
+        <source>Follows the default options.</source>
+        <translation>Suit les options par défaut.</translation>
+    </message>
+    <message>
+        <source>Sort By</source>
+        <translation>Trier par</translation>
+    </message>
+    <message>
+        <source>Descending</source>
+        <translation>Ordre décroissant</translation>
+    </message>
+    <message>
+        <source>Group By</source>
+        <translation>Grouper par</translation>
+    </message>
+    <message>
+        <source>Icon Size</source>
+        <translation>Taille des icônes</translation>
+    </message>
+    <message>
+        <source>Columns</source>
+        <translation>Colonnes</translation>
+    </message>
+    <message>
+        <source>Use as Default</source>
+        <translation>Utiliser par défaut</translation>
+    </message>
+    <message>
+        <source>Follow the Default</source>
+        <translation>Suivre le choix par défaut</translation>
     </message>
 </context>
 <context>

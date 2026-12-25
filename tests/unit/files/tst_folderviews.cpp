@@ -760,3 +760,61 @@ TEST(FolderViews, GroupingAndTheNewSortKeysRoundTrip)
     EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 8}}).sortKey, -1);
     EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 1.5}}).groupBy, -1);
 }
+
+// The icon view's size (files.md F3), kept like the rest; a size no view could have had is damage.
+TEST(FolderViews, IconSizesAreReadAndKept)
+{
+    const auto read = [](double size) { return FolderViews::parse(QJsonObject{{QStringLiteral("iconSize"), size}}).iconSize; };
+    EXPECT_EQ(read(128), 128);
+    EXPECT_EQ(read(FolderViews::kMinIconSize), FolderViews::kMinIconSize);
+    EXPECT_EQ(read(FolderViews::kMaxIconSize), FolderViews::kMaxIconSize);
+    for (const double bad : {0.0, -4.0, 4.0, 96.5, 100000.0})
+        EXPECT_EQ(read(bad), -1) << bad;
+    FolderViews::Entry e = entry(QStringLiteral("icons"), 2, 1);
+    e.iconSize = 96;
+    EXPECT_FALSE(e.isEmpty());
+    EXPECT_EQ(FolderViews::parse(FolderViews::serialize(QStringLiteral("file:///a"), e)), e);
+    EXPECT_EQ(FolderViews::merged(e, entry(QStringLiteral("list"))).iconSize, 96) << "a view chosen later keeps it";
+    FolderViews::Entry wild;
+    wild.iconSize = 9000;
+    EXPECT_EQ(FolderViews::merged(e, wild).iconSize, 96);
+}
+
+// View Options > Follow the Default: nothing of the folder's own stays, in memory at once and in the file at the next write.
+TEST(FolderViews, AForgottenFolderHasNothingOfItsOwn)
+{
+    auto dir = sandbox();
+    if (!dir)
+        GTEST_SKIP() << "GRASSFIELD_TEST_TMP (a directory under .dev/) is not set";
+    const QString file = dir->filePath(QStringLiteral("files-views.json"));
+    const QString a = QStringLiteral("file:///a"), b = QStringLiteral("file:///b");
+    FolderViews views(file);
+    views.load();
+    ASSERT_EQ(views.set(a, entry(QStringLiteral("list"), 2, 1)), kWritten);
+    ASSERT_EQ(views.set(b, entry(QStringLiteral("gallery"))), kWritten);
+    // A click just before, not written yet, goes too.
+    views.keep(a, entry(QString(), 3));
+    views.forget(a);
+    EXPECT_TRUE(views.entry(a).isEmpty());
+    EXPECT_TRUE(views.hasPending());
+    ASSERT_EQ(views.flush(), kWritten);
+    EXPECT_TRUE(views.entry(a).isEmpty());
+    FolderViews again(file);
+    again.load();
+    EXPECT_EQ(again.count(), 1);
+    EXPECT_TRUE(again.entry(a).isEmpty());
+    EXPECT_EQ(again.entry(b), entry(QStringLiteral("gallery")));
+
+    // What is chosen after it starts from nothing.
+    views.forget(b);
+    views.keep(b, entry(QString(), 3));
+    EXPECT_EQ(views.entry(b), entry(QString(), 3));
+    ASSERT_EQ(views.flush(), kWritten);
+    again.refresh();
+    EXPECT_EQ(again.entry(b), entry(QString(), 3)) << "the view it had does not come back";
+    EXPECT_EQ(again.count(), 1);
+    // Forgetting a folder that has nothing is no error.
+    views.forget(QStringLiteral("file:///never"));
+    EXPECT_EQ(views.flush(), kWritten);
+    EXPECT_EQ(views.count(), 1);
+}

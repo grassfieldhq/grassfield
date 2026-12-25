@@ -12,6 +12,8 @@ QtObject {
     required property url url
     required property bool canPreview
     property bool pooled: false
+    // The size thumbnails are made at: another one (the icons made larger) asks again.
+    readonly property int size: root.model && root.model.previewSize !== undefined ? root.model.previewSize : 0
     // Not before the cell is complete: its roles are set one by one as it is made, canPreview possibly before the row (every
     // cell asked row 0's thumbnail as well as its own).
     property bool completed: false
@@ -33,6 +35,7 @@ QtObject {
     }
 
     onCanPreviewChanged: root.ask()
+    onSizeChanged: root.ask()
     Component.onCompleted: {
         root.completed = true;
         root.ask();

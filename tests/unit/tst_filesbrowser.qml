@@ -243,6 +243,22 @@ TestCase {
             const all = Object.assign({}, fakeApp.folderViews);
             all[String(target)] = Object.assign({}, all[String(target)] || {}, view);
             fakeApp.folderViews = all;
+            fakeApp.folderViewChanged();
+        }
+        signal folderViewChanged
+        function forgetFolderView(target: url): void {
+            const all = Object.assign({}, fakeApp.folderViews);
+            delete all[String(target)];
+            fakeApp.folderViews = all;
+            fakeApp.folderViewChanged();
+        }
+        // The default options (View Options > Use as Default).
+        property var defaultView: ({})
+        function setDefaultView(view: var): void {
+            fakeApp.viewMode = view.mode;
+            fakeApp.sortKey = view.sortKey;
+            fakeApp.sortDescending = view.sortDescending;
+            fakeApp.defaultView = {groupBy: view.groupBy, iconSize: view.iconSize, columns: view.columns};
         }
         function pathSegments(target: url): var {
             return [{label: "sandbox", url: target}];
@@ -289,7 +305,7 @@ TestCase {
             return false;
         }
         function defaultDescending(key: int): bool {
-            return false;
+            return key === 2 || key === 3;
         }
         function isDirectChild(parent: url, child: url): bool {
             return false;
@@ -709,6 +725,147 @@ TestCase {
         tab.runAction("defaultColumns", tab.folder);
         compare(tab.listColumns.map(c => c.id), ["modified", "size", "kind"]);
         tab.setViewMode("icons");
+    }
+
+    // The keys of the icons' size (files.md F3), in the icon view only, kept for the folder.
+    function test_iconSizeKeys() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        tab.setViewMode("icons");
+        tryVerify(() => tab.iconsShown && tab.view !== null);
+        const usual = Tokens.filesIconSize;
+        compare(tab.iconSize, usual);
+        test.type(Qt.Key_Plus, Qt.ControlModifier);
+        const larger = tab.iconSize;
+        verify(larger > usual);
+        compare(fakeApp.folderView(tab.url).iconSize, larger);
+        verify(tab.view.cellWidth >= larger);
+        test.type(Qt.Key_Equal, Qt.ControlModifier);
+        verify(tab.iconSize > larger, "the plus sign's key without Shift");
+        test.type(Qt.Key_0, Qt.ControlModifier);
+        compare(tab.iconSize, usual);
+        for (let i = 0; i < 9; i++)
+            test.type(Qt.Key_Minus, Qt.ControlModifier);
+        compare(tab.iconSize, Tokens.filesIconSizes[0]);
+        verify(!tab.canReduceIcons && tab.canEnlargeIcons);
+        tab.setViewMode("list");
+        tryVerify(() => tab.listShown);
+        test.type(Qt.Key_Plus, Qt.ControlModifier);
+        compare(tab.iconSize, Tokens.filesIconSizes[0], "another view has no such size");
+        verify(!tab.canEnlargeIcons);
+        fakeApp.forgetFolderView(tab.url);
+    }
+
+    // View Options (Ctrl+J): what the shown folder has, changed there and kept for it.
+    function test_viewOptions() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        fakeApp.forgetFolderView(tab.url);
+        tab.setViewMode("icons");
+        tryVerify(() => tab.iconsShown && tab.view !== null);
+        fakeApp.forgetFolderView(tab.url);
+        test.type(Qt.Key_J, Qt.ControlModifier);
+        verify(browser.viewOptionsShown);
+        const find = name => test.findIn(browser.contentItem, name);
+        verify(find("optionsSort").activeFocus, "the keyboard starts on the first control");
+        verify(!find("optionsFollow").enabled, "nothing of its own yet");
+        compare(find("optionsSort").value, "0");
+        find("optionsSort").picked("3");
+        compare(fakeApp.folderView(tab.url).sortKey, 3);
+        verify(find("optionsDescending").checked, "Size starts with the largest");
+        verify(find("optionsFollow").enabled);
+        find("optionsGroup").picked("2");
+        compare(tab.groupBy, 2);
+        find("optionsSize").moved(4);
+        compare(tab.iconSize, Tokens.filesIconSizes[4]);
+        verify(!find("optionsColumn-size") || !find("optionsColumn-size").visible, "columns are the list's");
+
+        // It follows the view, chosen while it is open.
+        test.type(Qt.Key_2, Qt.ControlModifier);
+        tryVerify(() => tab.listShown);
+        wait(50);
+        verify(browser.viewOptionsShown);
+        verify(find("optionsSort").activeFocus, "the new view does not take the keyboard");
+        verify(!find("optionsSize").visible);
+        find("optionsColumn-tags").click();
+        verify(tab.hasListColumn("tags"));
+
+        // Use as Default: a folder without its own opens this way. The button has nothing left to do then.
+        const make = find("optionsDefault");
+        verify(make.enabled);
+        make.clicked();
+        compare(fakeApp.viewMode, "list");
+        compare(fakeApp.sortKey, 3);
+        compare(fakeApp.defaultView.groupBy, 2);
+        compare(fakeApp.defaultView.iconSize, Tokens.filesIconSizes[4]);
+        compare(fakeApp.defaultView.columns.map(c => c.id), ["modified", "size", "kind", "tags"]);
+        verify(!make.enabled);
+        tab.navigate("file:///sandbox/other");
+        tryVerify(() => String(tab.url) === "file:///sandbox/other");
+        compare([tab.sortKey, tab.groupBy, tab.iconSize], [3, 2, Tokens.filesIconSizes[4]]);
+        verify(tab.hasListColumn("tags"));
+
+        // Follow the Default drops what this folder had of its own.
+        tab.setGroupBy(0);
+        tab.toggleListColumn("size");
+        verify(find("optionsFollow").enabled);
+        find("optionsFollow").clicked();
+        compare(tab.groupBy, 2);
+        verify(tab.hasListColumn("size"));
+        compare(fakeApp.folderView(tab.url), {});
+        verify(!find("optionsFollow").enabled);
+
+        // Esc closes it and the files have the keyboard again.
+        find("optionsSort").forceActiveFocus();
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        verify(!browser.viewOptionsShown);
+        verify(tab.view.activeFocus);
+        fakeApp.setDefaultView({mode: "icons", sortKey: 0, sortDescending: false, groupBy: 0, iconSize: Tokens.filesIconSize, columns: undefined});
+        fakeApp.defaultView = {};
+        fakeApp.folderViews = {};
+    }
+
+    // A press outside closes it; one on the panel does not reach the files under it.
+    function test_viewOptionsPress() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.toggleViewOptions(Qt.PopupFocusReason);
+        const panel = test.findIn(browser.contentItem, "viewOptionsPopover");
+        // The tail points at the view switcher, wherever the panel had to stand, and follows it.
+        const popover = test.findIn(browser.contentItem, "viewOptionsPopover");
+        const middle = () => test.findIn(browser.contentItem, "viewSwitcher").mapToItem(popover, test.findIn(browser.contentItem, "viewSwitcher").width / 2, 0).x;
+        fuzzyCompare(popover.tailAt, middle(), 1);
+        browser.width += 60;
+        tryVerify(() => Math.abs(popover.tailAt - middle()) <= 1);
+        // A window as short as it can be: the panel stays inside it, and the keyboard brings its last control into view.
+        const height = browser.height;
+        browser.height = browser.minimumHeight;
+        browser.tab.setViewMode("list");
+        tryVerify(() => browser.tab.listShown && popover.height < 400);
+        const seen = item => item.mapToItem(popover, 0, 0).y >= 0 && item.mapToItem(popover, 0, item.height).y <= popover.height;
+        const last = test.findIn(browser.contentItem, "optionsDefault");
+        last.forceActiveFocus(Qt.TabFocusReason);
+        verify(seen(last));
+        test.findIn(browser.contentItem, "optionsSort").forceActiveFocus(Qt.TabFocusReason);
+        verify(seen(test.findIn(browser.contentItem, "optionsSort")));
+        browser.height = height;
+        browser.tab.setViewMode("icons");
+        mouseClick(panel, panel.width / 2, 1);
+        verify(browser.viewOptionsShown);
+        mouseClick(browser.contentItem, browser.width / 2, browser.height - 60);
+        verify(!browser.viewOptionsShown);
+    }
+
+    function findIn(item: Item, name: string): var {
+        if (item.objectName === name)
+            return item;
+        for (const child of item.children) {
+            const found = test.findIn(child, name);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.

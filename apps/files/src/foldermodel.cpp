@@ -68,8 +68,7 @@ constexpr int kGatherMs = 500;
 constexpr int kGatherMaxMs = 2000;
 constexpr int kManyRows = 256;
 constexpr int kPreviewBatchDelayMs = 30;
-// One PreviewJob never holds more than this many items, and at most this many thumbnails are kept
-// (a 128 px thumbnail is ~64 KB: 512 of them stay below ~32 MB).
+// One PreviewJob never holds more than this many items (how many thumbnails are kept: ThumbnailLru::capacityFor).
 constexpr int kPreviewBatchSize = 32;
 // An expected item that has not appeared by then (failed or slow job) no longer steers the selection.
 constexpr int kExpectationLifetimeMs = 10000;
@@ -732,10 +731,16 @@ void FolderModel::setPreviewSize(int size)
     if (size == m_small.size)
         return;
     m_small.size = size;
-    clearPreviews(m_small);
+    m_small.lru.setCapacity(ThumbnailLru::capacityFor(size));
+    // The thumbnails there are stay until the ones of the new size take their place (the cells in view ask for them again,
+    // PreviewRequest): a picture never goes back to its type's icon while its size changes.
+    m_small.timer.stop();
+    if (m_small.job) {
+        m_small.job->kill(KJob::Quietly);
+        m_small.job.clear();
+    }
+    m_small.queue.clear();
     emit previewSizeChanged();
-    if (rowCount() > 0)
-        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {ThumbnailRole});
 }
 
 void FolderModel::setLargePreviewSize(int size)

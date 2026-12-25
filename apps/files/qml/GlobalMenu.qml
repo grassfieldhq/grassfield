@@ -518,6 +518,31 @@ Platform.MenuBar {
                 onTriggered: bar.tab.resetListColumns()
             }
         }
+        // The icon view's size and the shown folder's options (files.md F3).
+        Platform.MenuItem {
+            text: qsTr("Larger Icons")
+            shortcut: "Ctrl++"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.canEnlargeIcons
+            onTriggered: bar.tab.zoomIcons(1)
+        }
+        Platform.MenuItem {
+            text: qsTr("Smaller Icons")
+            shortcut: "Ctrl+-"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.canReduceIcons
+            onTriggered: bar.tab.zoomIcons(-1)
+        }
+        Platform.MenuItem {
+            text: qsTr("Default Icon Size")
+            shortcut: "Ctrl+0"
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.iconsShown
+            onTriggered: bar.tab.resetIconSize()
+        }
+        Platform.MenuItem {
+            text: bar.win.viewOptionsShown ? qsTr("Hide View Options") : qsTr("Show View Options")
+            shortcut: "Ctrl+J"
+            enabled: bar.keysHere && bar.tab !== null
+            onTriggered: bar.win.toggleViewOptions(Qt.PopupFocusReason)
+        }
         MenuCheckItem {
             text: qsTr("Show Hidden Files")
             shortcut: "Ctrl+Shift+."

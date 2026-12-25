@@ -746,6 +746,31 @@ Window {
         onActivated: browserWin.tab.togglePreview()
         onActivatedAmbiguously: activated()
     }
+    // The icon view's size. The plus sign needs Shift on many layouts: the key without it counts too.
+    Shortcut {
+        sequences: ["Ctrl++", "Ctrl+="]
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.zoomIcons(1)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+-"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.zoomIcons(-1)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+0"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.tab.resetIconSize()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Ctrl+J"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.toggleViewOptions(Qt.ShortcutFocusReason)
+        onActivatedAmbiguously: activated()
+    }
 
     // Layout ---------------------------------------------------------------------------------
 
@@ -871,6 +896,7 @@ Window {
 
                 ViewSwitcher {
                     id: viewSwitcher
+                    objectName: "viewSwitcher"
                     anchors.verticalCenter: parent.verticalCenter
                     tab: browserWin.tab
                     compact: browserWin.compactViews
@@ -1480,6 +1506,68 @@ Window {
         prompts: browserWin.app.prompts ?? null
         shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
+    }
+
+    // View Options (ViewOptions.qml), under the view switcher.
+    property bool viewOptionsShown: false
+
+    // `reason`: the keyboard's (its ring shows on the first control) or the menu's.
+    function toggleViewOptions(reason: int): void {
+        if (browserWin.viewOptionsShown) {
+            browserWin.closeViewOptions(true);
+            return;
+        }
+        viewOptionsLoader.look();
+        browserWin.viewOptionsShown = true;
+        (viewOptionsLoader.item as ViewOptions).takeKeys(reason);
+    }
+
+    // `back`: the keyboard goes back to the files (not when a press outside chose another place for it).
+    function closeViewOptions(back: bool): void {
+        if (!browserWin.viewOptionsShown)
+            return;
+        browserWin.viewOptionsShown = false;
+        if (back && browserWin.tab)
+            browserWin.tab.focusView();
+    }
+
+    // A press outside closes it and does what it does anyway. The toolbar stays out of it: the panel follows the view chosen there.
+    MouseArea {
+        z: 2
+        visible: browserWin.viewOptionsShown
+        y: main.y + toolbar.height
+        width: parent.width
+        height: parent.height - y
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse => {
+            browserWin.closeViewOptions(false);
+            mouse.accepted = false;
+        }
+    }
+
+    Loader {
+        id: viewOptionsLoader
+        z: 3
+        active: browserWin.viewOptionsShown
+        // The view switcher in the window, read when the panel opens and, while it is open, once the toolbar has laid itself out again.
+        property rect switcher
+        readonly property list<real> moved: [browserWin.width, main.x, viewSwitcher.width, tools.width]
+        onMovedChanged: if (browserWin.viewOptionsShown)
+            Qt.callLater(viewOptionsLoader.look)
+        function look(): void {
+            viewOptionsLoader.switcher = viewSwitcher.mapToItem(browserWin.contentItem, 0, 0, viewSwitcher.width, viewSwitcher.height);
+        }
+        readonly property real panelWidth: Tokens.filesViewOptionsWidth
+        x: Math.round(Math.max(Tokens.spacingMd, Math.min(browserWin.width - panelWidth - Tokens.spacingMd, switcher.x + switcher.width / 2 - panelWidth / 2)))
+        y: main.y + toolbar.height + Tokens.popoverTailHeight
+        sourceComponent: ViewOptions {
+            tab: browserWin.tab
+            app: browserWin.app
+            room: browserWin.height - viewOptionsLoader.y - Tokens.spacingMd
+            source: ({x: viewOptionsLoader.switcher.x - viewOptionsLoader.x, y: viewOptionsLoader.switcher.y - viewOptionsLoader.y,
+                      w: viewOptionsLoader.switcher.width, h: viewOptionsLoader.switcher.height})
+            onClosed: browserWin.closeViewOptions(true)
+        }
     }
 
     MenuLayer {
