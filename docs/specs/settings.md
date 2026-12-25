@@ -742,8 +742,8 @@ makes of them on QWERTY and AZERTY), `tst_settingskeyboard.qml`, `tst_systemguar
 can write it, as it can `user.lua`, which Hyprland runs. What it can do: change which chord starts one of the actions the session
 already has, by the name of that action, and give Lock screen, Stop an App and Stop the screen recording one chord more. What it
 cannot do: run anything, name a program, an argument, an address or a new action; take away or move the keys of those three; bind a
-key without a modifier (so no letter typed in a password can start something), a chord of the forwarded keys, or one that another
-shortcut has; make a shortcut work under the lock that did not (the options of a binding, `locked` among them, come from the Lua line, never from
+key that types or edits text without Super, Ctrl or Alt (so nothing typed in a password can start something; only F1 to F12 and
+Print may stand alone), a chord of the forwarded keys, or one that another shortcut has; make a shortcut work under the lock that did not (the options of a binding, `locked` among them, come from the Lua line, never from
 the file). It is read without following a link and without blocking (`grassfield.probe.read_file`, else a
 bounded `head`), 16 KiB at most, and matched line by line against one pattern; nothing of it reaches `load`, a shell or a
 dispatcher. Settings observes no keystroke of another window: the recorder is a text field, and the shortcut inhibitor only lets the
