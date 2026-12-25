@@ -72,7 +72,12 @@ if [[ ${GRASSFIELD_MIGRATED:-0} == 1 ]]; then
 fi
 
 # 2. Start Hyprland nested. Its children inherit the nested WAYLAND_DISPLAY/HYPRLAND_INSTANCE_SIGNATURE.
+# HYPRLAND_NO_SD_VARS keeps the nested compositor out of the owner's user manager: on a setup where aquamarine's backend still
+# reports a session (a nest with a DRM session), Hyprland would import the nested environment into systemd --user (portals
+# then open on the nested output), start hyprland-session.target and, on exit, stop graphical-session.target (the owner's
+# session) and unset its variables.
 env -u HYPRLAND_INSTANCE_SIGNATURE -u HYPRLAND_CMD -u DISPLAY \
+  HYPRLAND_NO_SD_VARS=1 \
   GRASSFIELD_CONFIG_DIR="$root/config/hypr" \
   GRASSFIELD_SHELL_DIR="$shell_dir" \
   GRASSFIELD_STATE_HOME="$dev/state" \
