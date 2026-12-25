@@ -337,7 +337,13 @@ expect "16 operations' files kept (newest)" test "$(ls "$D"/*.started | wc -l)" 
 say "A6b and A8 through pkexec: alice's password at every operation (auth_admin, never kept), bob refused"
 cat >"$W/drive.py" <<'PY'
 # Runs one command in a pseudo-terminal as the user; answers each "Password:" prompt; prints the transcript and the count.
-import os, pty, signal, sys, time, select
+import os, pty, signal, sys, termios, time, select
+def echo_off(fd, limit=10):
+    """The prompt is written before the terminal stops echoing, and that change drops what was typed before it: a password sent at once
+    was lost now and then, and the run waited for it until its deadline."""
+    end = time.time() + limit
+    while time.time() < end and termios.tcgetattr(fd)[3] & termios.ECHO:
+        time.sleep(0.05)
 def reap(pid, limit=30):
     """The child's status; past `limit` seconds after EOF its process group is killed (no hang in waitpid)."""
     end = time.time() + limit
@@ -369,6 +375,7 @@ while time.time() < deadline:
     out += chunk
     if out.count(b"Password:") > prompts:
         prompts = out.count(b"Password:")
+        echo_off(fd)
         os.write(fd, password.encode() + b"\n")
 status, late = reap(pid)
 if late:

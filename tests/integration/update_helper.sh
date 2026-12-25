@@ -434,7 +434,7 @@ nokeyring=()
 for p in "${cur[@]}"; do [[ $p == omarchy-keyring-* ]] || nokeyring+=("${p/gu-app-3/gu-app-5}"); done
 publish "${nokeyring[@]}"; run_helper
 expect "an installed omarchy-keyring the repository no longer carries -> exit 8 before the transaction, gu-app stays 3 (fails closed)" test "$rc:$(ver gu-app)" == "8:3-1"
-expect "  its log says the keyrings could not be updated" grep -q 'signing keyrings (archlinux-keyring omarchy-keyring) could not be updated' "$D/$op.log"
+expect "  its log says the keyrings could not be downloaded" grep -q 'signing keyrings (archlinux-keyring omarchy-keyring) could not be downloaded' "$D/$op.log"
 publish "${cur[@]}"; run_helper
 expect "  once the repository carries it again -> exit 0" test "$rc" == 0
 
@@ -460,7 +460,13 @@ cat >"$W/drive.py" <<'PY'
 # Runs one command in a pseudo-terminal as the user; answers each "Password:" prompt; prints the transcript and the count.
 # Bounded: past the deadline the child's process group is killed, so an authentication that never answers fails the case
 # instead of hanging the run (a 2026-11-08 run waited 7 h in os.waitpid after the read loop's deadline).
-import os, pty, signal, sys, time, select
+import os, pty, signal, sys, termios, time, select
+def echo_off(fd, limit=10):
+    """The prompt is written before the terminal stops echoing, and that change drops what was typed before it: a password sent at once
+    was lost now and then, and the run waited for it until its deadline."""
+    end = time.time() + limit
+    while time.time() < end and termios.tcgetattr(fd)[3] & termios.ECHO:
+        time.sleep(0.05)
 def reap(pid, limit=30):
     """The child's status; past `limit` seconds after EOF its process group is killed (no hang in waitpid)."""
     end = time.time() + limit
@@ -495,6 +501,7 @@ while True:
     out += chunk
     if out.count(b"Password:") > prompts:
         prompts = out.count(b"Password:")
+        echo_off(fd)
         os.write(fd, password.encode() + b"\n")
 if timed_out:
     try:
