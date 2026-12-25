@@ -26,6 +26,31 @@ function step(level, direction) {
     return clampLevel(clampLevel(level) + (direction > 0 ? STEP : -STEP));
 }
 
+// How much of the visible part of the screen, on each side of the pointer, what is written or focused may stand from it before the
+// picture follows: past it, it could be out of sight.
+const NEAR = 0.3;
+
+// Whether the picture must move to show `target` ({x, y, w, h}, the output's logical pixels): its middle is further from the last known
+// place of the pointer (`at` {x, y}, or null) than NEAR of what a screen of `size` ({w, h}) shows at `f`.
+function mustFollow(f, at, target, size) {
+    if (!(f > 1) || !target || !size)
+        return false;
+    if (!at)
+        return true;
+    const c = middle(target);
+    return Math.abs(c.x - at.x) > NEAR * size.w / f || Math.abs(c.y - at.y) > NEAR * size.h / f;
+}
+
+// The point the pointer goes to: the middle of a field or a button, the text cursor's place in a wide one.
+function middle(target) {
+    return {x: target.x + target.w / 2, y: target.y + target.h / 2};
+}
+
+// Hyprland's request that puts the pointer at a point of the layout, "" for anything that is not a point.
+function moveRequest(x, y) {
+    return isFinite(x) && isFinite(y) ? "hl.dsp.cursor.move({ x = " + Math.round(x) + ", y = " + Math.round(y) + " })" : "";
+}
+
 // Lua function for Hyprland's eval (Quickshell wraps it as `return hl.dispatch(<request>)`); `pcall` so that a Hyprland
 // without the option does nothing instead of raising. "" for a factor that is not a number in [1, MAX].
 function request(f) {

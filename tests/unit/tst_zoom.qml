@@ -50,4 +50,21 @@ TestCase {
         compare(Zoom.request(NaN), "");
         compare(Zoom.request(undefined), "");
     }
+
+    // A8-19: the picture follows the keyboard: the pointer goes to what is typed or focused when it could be out of sight.
+    function test_thePictureFollowsTheKeyboard() {
+        const size = {w: 1280, h: 720};
+        const field = {x: 530, y: 560, w: 220, h: 32};
+        verify(Zoom.mustFollow(2, {x: 5, y: 5}, field, size), "the pointer at the top left, the password field below");
+        verify(Zoom.mustFollow(2, null, field, size), "a pointer nobody has seen");
+        verify(!Zoom.mustFollow(1, {x: 5, y: 5}, field, size), "no zoom, nothing to follow");
+        verify(!Zoom.mustFollow(2, {x: 640, y: 560}, field, size), "near enough: the pointer is left alone");
+        // A letter further on the line moves nothing; a line that leaves the picture does.
+        verify(!Zoom.mustFollow(2, {x: 400, y: 300}, {x: 409, y: 292, w: 1, h: 17}, size));
+        verify(Zoom.mustFollow(2, {x: 400, y: 300}, {x: 700, y: 292, w: 1, h: 17}, size));
+        verify(Zoom.mustFollow(5, {x: 400, y: 300}, {x: 500, y: 292, w: 1, h: 17}, size), "a stronger zoom shows less");
+        compare(JSON.stringify(Zoom.middle(field)), JSON.stringify({x: 640, y: 576}));
+        compare(Zoom.moveRequest(640.4, 575.6), "hl.dsp.cursor.move({ x = 640, y = 576 })");
+        compare(Zoom.moveRequest(NaN, 3), "");
+    }
 }
