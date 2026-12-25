@@ -298,7 +298,8 @@ Item {
                         textFormat: Text.PlainText
                         width: parent.width
                         visible: text !== ""
-                        text: !root.info ? "" : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
+                        // Several items: what they weigh (R-6.13.8), the status bar being hidden by default.
+                        text: !root.info ? (root.selectedCount > 1 && root.model.selectedSizeText ? root.model.selectedSizeText : "") : root.info.isDir || root.info.size < 0 ? root.info.kind : qsTr("%1 – %2").arg(root.info.kind).arg(root.info.sizeText)
                         wrapMode: Text.Wrap
                         lineHeightMode: Text.FixedHeight
                         lineHeight: Tokens.typographyBodyLineHeight

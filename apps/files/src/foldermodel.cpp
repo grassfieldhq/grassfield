@@ -135,6 +135,8 @@ private:
 namespace
 {
 constexpr int kSelectionBulkThreshold = 64;
+// How long the changes of the items are gathered before the selection is measured again.
+constexpr int kSelectedSizeMs = 250;
 constexpr int kPreviewBatchDelayMs = 30;
 // One PreviewJob never holds more than this many items, and at most this many thumbnails are kept
 // (a 128 px thumbnail is ~64 KB: 512 of them stay below ~32 MB).
@@ -297,6 +299,23 @@ FolderModel::FolderModel(QObject *parent)
     connect(&m_dayTimer, &QTimer::timeout, this, &FolderModel::regroupForNewDay);
     m_refreshTimer.setInterval(kRefreshMs);
     connect(&m_refreshTimer, &QTimer::timeout, this, &FolderModel::refreshRemote);
+    connect(this, &FolderModel::selectionChanged, this, [this] {
+        m_selectedSizeTimer.stop();
+        m_selectedSize.reset();
+        emit selectedSizeChanged();
+    });
+    // An item that grows while it is selected (a download): the total follows. The rows change one by one (KDirModel reports
+    // each item whose type it found), so their changes are gathered. A change of named roles is never one of size.
+    m_selectedSizeTimer.setSingleShot(true);
+    m_selectedSizeTimer.setInterval(kSelectedSizeMs);
+    connect(&m_selectedSizeTimer, &QTimer::timeout, this, [this] {
+        m_selectedSize.reset();
+        emit selectedSizeChanged();
+    });
+    connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
+        if (roles.isEmpty() && !m_selected.isEmpty() && !m_selectedSizeTimer.isActive())
+            m_selectedSizeTimer.start();
+    });
     if (qGuiApp) {
         // Files in the background updates nothing; back in front, a server folder is updated at once.
         connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
@@ -1359,6 +1378,45 @@ QList<QUrl> FolderModel::selectedUrls() const
     for (int r : selectedRows())
         out.append(urlAt(r));
     return out;
+}
+
+QString FolderModel::selectedSizeText() const
+{
+    if (m_selectedSize)
+        return *m_selectedSize;
+    // An application of the Applications location is a launcher: its size says nothing.
+    qint64 bytes = 0;
+    int files = 0, folders = 0;
+    if (!isApplications()) {
+        const auto add = [&](const KFileItem &item) {
+            if (item.isNull())
+                return;
+            if (item.isDir()) {
+                folders++;
+            } else {
+                files++;
+                bytes += qint64(item.size());
+            }
+        };
+        if (m_selected.size() > kSelectionBulkThreshold) {
+            // KDirModel finds an item's index by walking its folder: one pass over the rows instead.
+            const QAbstractItemModel *source = sourceModel();
+            for (int row = 0, rows = source->rowCount(); row < rows; row++) {
+                const KFileItem item = sourceItem(source->index(row, 0));
+                if (m_selected.contains(item.url()))
+                    add(item);
+            }
+        } else {
+            for (const QUrl &url : m_selected) {
+                const QModelIndex source = sourceIndexForUrl(url);
+                if (source.isValid())
+                    add(sourceItem(source));
+            }
+        }
+    }
+    const QString size = files > 0 ? FileLogic::formatSize(bytes) : QString();
+    m_selectedSize = files > 0 && folders > 0 ? tr("%1 without the folders").arg(size) : size;
+    return *m_selectedSize;
 }
 
 bool FolderModel::isSelected(int row) const

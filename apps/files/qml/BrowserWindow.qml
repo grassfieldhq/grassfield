@@ -1123,6 +1123,7 @@ Window {
 
             ElidedText {
                 id: statusText
+                objectName: "statusText"
                 textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 2 * Tokens.spacingMd
@@ -1141,7 +1142,9 @@ Window {
                     if (f.loading && f.count === 0)
                         return f.isSearch ? qsTr("Searching…") : qsTr("Loading…");
                     const total = f.count === 1 ? qsTr("1 item") : qsTr("%n items", "", f.count);
-                    const items = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
+                    const chosen = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
+                    // The selection and what it weighs (R-6.13.8).
+                    const items = f.selectedCount > 0 && f.selectedSizeText ? qsTr("%1 (%2)", "a selection and its size").arg(chosen).arg(f.selectedSizeText) : chosen;
                     // A search: still running, or stopped by its bounds (TagSearch, FileSearch) before it saw everything.
                     if (f.isSearch && f.loading)
                         return qsTr("%1, searching…").arg(items);

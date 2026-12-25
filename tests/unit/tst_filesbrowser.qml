@@ -46,6 +46,7 @@ TestCase {
             property int largePreviewSize: 0
             property int currentRow: -1
             property int selectedCount: 0
+            property string selectedSizeText: ""
             signal redirected(url url)
             function selectedRows(): var {
                 return folder.selected;
@@ -817,6 +818,30 @@ TestCase {
         folder.selected = [];
         folder.selectedCount = 0;
         folder.isApplications = false;
+    }
+
+    // Files audit E1.7 (R-6.13.8): the status bar says how much the selection weighs; without a known size (folders), it says
+    // the number alone.
+    function test_statusBarGivesTheSelectionsSize() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const folder = win.tab.folder;
+        for (let i = 0; i < 3; i++)
+            folder.append({name: "f" + i, url: "file:///tmp/f" + i, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                           folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        const status = findChild(win.contentItem, "statusText");
+        verify(status !== null, "the status bar's text");
+        folder.selectedCount = 2;
+        compare(status.text, "2 of 3 items selected", "no size known");
+        folder.selectedSizeText = "4.2 MB";
+        compare(status.text, "2 of 3 items selected (4.2 MB)");
+        folder.freeSpace = 1000;
+        compare(status.text, "2 of 3 items selected (4.2 MB), " + fakeApp.formatSize(1000) + " available");
+        folder.selectedCount = 0;
+        folder.selectedSizeText = "";
+        folder.freeSpace = -1;
+        compare(status.text, "3 items");
+        folder.clear();
     }
 
     // Open With (ADR-0035 5c-1): Finder's submenu, the type's applications then Other…, which asks for the Choose Application

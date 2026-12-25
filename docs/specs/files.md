@@ -157,7 +157,7 @@ selection").
     sidebar, in the browser window and the Open and Save panels), enclosing folder (Ctrl+Up), open (Ctrl+O, Ctrl+Down), rename (Return, F2), Go to Folder (Ctrl+Shift+G / Ctrl+L:
     `~`, paths, `trash:/`), Home (Ctrl+Shift+H), reload (Ctrl+R/F5), hidden files (Ctrl+H), search (Ctrl+F),
     context menu (Menu, Shift+F10). Path bar (clickable, drop targets) and status bar ("N items, X available",
-    "K of N selected", job progress), both hidden by default (View > Show Path Bar, Show Status Bar; "Views and
+    "K of N selected (size)", job progress), both hidden by default (View > Show Path Bar, Show Status Bar; "Views and
     selection").
 11. F11 Drag and drop: items drag out as `text/uri-list` (Drag.Automatic, works with other apps); drops on the
     background, folders, sidebar items and path segments; same filesystem moves, otherwise copies; Option (Alt) copies,
@@ -262,6 +262,7 @@ selection").
 | F2 sort keys (the eight of Sort By, missing values last), sizes, dates, groups (dates newest first, kind, name, size, tags, application), drop modifiers, F10 path segments, F6 names, F5 hidden Network entry | `tests/unit/files/tst_filelogic.cpp` (gtest, 27 tests, run by `scripts/dev/test.sh`) | L0 |
 | F3/F10 keyboard moves (also grouped), history, type-to-select, header sort, rubber band (also grouped: list spans, icon cells with sideways scroll), grouped icon layout, column prefix; F4/F15 view modes (Ctrl+1..4, saved value fallback, tag results as a list), strip moves, initial gallery row; a drag keeps its view (`Nav.shownView`) | `tests/unit/tst_filesnav.qml` (20 cases) | L0 |
 | F15 gallery on a stand-in listing: first item shown, Left/Right/Home/End along the strip, Up/Down still, Space and Return reach the tab, large previews asked for on the way, preview pane preference, the pane's Tags field; Recents refuses a drag, a strip drag is bracketed by the tab's dragStarted/dragFinished | `tests/unit/tst_filesgallery.qml` (8 cases) | L0 |
+| The selection says what it weighs (R-6.13.8): files added up, folders named as left out, nothing written when no size is known (folders alone, applications); a selected file that grows is measured again, once for many changed rows; the status bar | `tests/unit/files/tst_folderchooser.cpp` (`SelectionSize`), `tests/unit/tst_filesbrowser.qml` (`test_statusBarGivesTheSelectionsSize`) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` (8 cases) | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
@@ -1037,7 +1038,9 @@ Finder-Home and Finder-Search (toolbar), the macOS
   the Finder (Ctrl+Y was a second Redo).
 - **Bars** (FP-23, decision F-11): View > Show Path Bar (Alt+Cmd+P), Show Status Bar (Cmd+/), Hide Sidebar (Ctrl+Cmd+S, the
   lights move into the toolbar); `view/pathBar`, `view/statusBar` (off), `view/sidebar` (on). Until Files has a progress
-  window (FP-68) the status bar also shows while a job runs or a notice is up. Hide Toolbar is not offered: the toolbar
+  window (FP-68) the status bar also shows while a job runs or a notice is up. A selection says its number and what it
+  weighs (R-6.13.8), there and in the preview pane (`FolderModel::selectedSizeText`: files only, "4.2 MB without the
+  folders" when some are selected with them, nothing when no size is known). Hide Toolbar is not offered: the toolbar
   holds the window controls when the sidebar is hidden.
 - **Return and Cmd+O** (FP-43, decision F-4): Return renames the selected item, Cmd+O and Cmd+Down open.
 - The list view keeps its column widths and scrolls sideways (the header with it) when it is narrower than its columns

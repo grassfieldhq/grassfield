@@ -3879,6 +3879,11 @@
             <numerusform>%n sur %1 sélectionnés</numerusform>
         </translation>
     </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a selection and its size</comment>
+        <translation>%1 (%2)</translation>
+    </message>
     <message numerus="yes">
         <source>Tags of %n Items</source>
         <translation>
@@ -7728,6 +7733,10 @@
     <message>
         <source>Application</source>
         <translation>Application</translation>
+    </message>
+    <message>
+        <source>%1 without the folders</source>
+        <translation>%1 sans les dossiers</translation>
     </message>
     <message>
         <source>%1 × %2</source>
