@@ -8,7 +8,7 @@ QtObject {
     readonly property var pages: [
         {
             id: "start",
-            icon: "grassfield-logo",
+            icon: "book",
             title: qsTr("First steps"),
             text: [
                 qsTr("The bar at the top holds the menus of the app in front. At its right end are the network, the sound, the battery and the clock."),

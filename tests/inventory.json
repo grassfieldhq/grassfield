@@ -725,6 +725,7 @@
  {"path": "compositor/tests/CursorRefreshTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/DeferredFocusTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/DesktopFocusTest.cpp", "layer": "logic"},
+{"path": "compositor/tests/DragIconTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/EventThrottleTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/FoldTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/LayerPointerTest.cpp", "layer": "logic"},
