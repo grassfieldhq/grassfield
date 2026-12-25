@@ -11,6 +11,7 @@ const DEFAULTS = {
     sensitivity: 0,
     natural_scroll: true,
     mouse_natural_scroll: false,
+    left_handed: false,
     tap_to_click: true,
     secondary_click: "two_finger",
     gesture_spaces: true,
@@ -18,7 +19,7 @@ const DEFAULTS = {
     gesture_apps: true
 };
 // The boolean keys (the trackpad's and the mouse's switches, then More Gestures').
-const BOOLEANS = ["natural_scroll", "mouse_natural_scroll", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps"];
+const BOOLEANS = ["natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps"];
 const SECONDARY = ["two_finger", "corner"];
 // Tracking speed's 10 stops, Hyprland's input:sensitivity: the session's 0 is the fourth, the default.
 var TRACKING = [-1, -0.67, -0.33, 0, 0.17, 0.33, 0.5, 0.67, 0.83, 1];
@@ -78,6 +79,7 @@ function with_(settings, key, value) {
         break;
     case "natural_scroll":
     case "mouse_natural_scroll":
+    case "left_handed":
     case "tap_to_click":
     case "gesture_spaces":
     case "gesture_overview":
@@ -106,12 +108,36 @@ function serializeRaw(s) {
         + "  sensitivity = " + String(s.sensitivity) + ",\n"
         + "  natural_scroll = " + (s.natural_scroll ? "true" : "false") + ",\n"
         + "  mouse_natural_scroll = " + (s.mouse_natural_scroll ? "true" : "false") + ",\n"
+        + "  left_handed = " + (s.left_handed ? "true" : "false") + ",\n"
         + "  tap_to_click = " + (s.tap_to_click ? "true" : "false") + ",\n"
         + "  secondary_click = \"" + (SECONDARY.indexOf(s.secondary_click) >= 0 ? s.secondary_click : "two_finger") + "\",\n"
         + "  gesture_spaces = " + (s.gesture_spaces ? "true" : "false") + ",\n"
         + "  gesture_overview = " + (s.gesture_overview ? "true" : "false") + ",\n"
         + "  gesture_apps = " + (s.gesture_apps ? "true" : "false") + ",\n"
         + "}\n";
+}
+
+// ---- Double click ----
+
+// The stops of Double-click speed, ms between the two clicks (pointer.doubleClickMs), Slow first; the session's 400 is the fifth.
+var DOUBLE_CLICK = [1200, 900, 700, 550, 400, 300, 200];
+
+function doubleClickIndex(ms) {
+    let best = 0;
+    for (let i = 1; i < DOUBLE_CLICK.length; i++) {
+        if (Math.abs(DOUBLE_CLICK[i] - ms) < Math.abs(DOUBLE_CLICK[best] - ms))
+            best = i;
+    }
+    return best;
+}
+
+// Two clicks at `first` and `second` (ms): "first" (no click before, or one long ago: wait for the second), "double", or "slow"
+// (a second click that came just too late, up to three times the limit, but at least a second: worth saying).
+function clickPair(first, second, limit) {
+    const gap = second - first;
+    if (first <= 0 || gap < 0)
+        return "first";
+    return gap <= limit ? "double" : gap <= Math.max(3 * limit, 1000) ? "slow" : "first";
 }
 
 // ---- Devices ---------------------------------------------------------------------------------------------------------

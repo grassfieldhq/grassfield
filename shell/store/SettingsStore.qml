@@ -478,6 +478,8 @@ Scope {
     readonly property int pointerSize: read("pointer.size")
     readonly property string pointerOutlineColor: read("pointer.outlineColor")
     readonly property string pointerFillColor: read("pointer.fillColor")
+    readonly property int doubleClickMs: read("pointer.doubleClickMs")
+    readonly property bool openWithOneClick: read("pointer.openWithOneClick")
     // The wallpaper settings, complete and valid (WallpaperConfig.normalize: an invalid field reads as its default).
     // The shell only reads them; the Settings app writes them.
     readonly property var wallpaper: stable("wallpaper", root.unsafeFile ? WallpaperConfig.normalize({}) : WallpaperConfig.normalize({

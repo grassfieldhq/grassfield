@@ -107,13 +107,13 @@ elseif case == "pointer-order" then
   fixture(d .. "/omarchy", 'hl.config({ input = { kb_layout = "fr" } })\n')
   os.execute("mkdir -p " .. d .. "/home/.config/hypr " .. d .. "/cfg")
   local f = io.open(d .. "/cfg/mouse-trackpad.lua", "w")
-  f:write('return { sensitivity = 0.4, natural_scroll = false, tap_to_click = false, secondary_click = "corner", bogus = 1 }\n'); f:close()
+  f:write('return { sensitivity = 0.4, left_handed = true, natural_scroll = false, tap_to_click = false, secondary_click = "corner", bogus = 1 }\n'); f:close()
   f = io.open(d .. "/home/.config/hypr/input.lua", "w"); f:write('hl.config({ input = { sensitivity = 0.9, touchpad = { natural_scroll = true } } })\n'); f:close()
   local m = dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
   local function touch(key) local v; for _, c in ipairs(log.config) do if c.input and c.input.touchpad and c.input.touchpad[key] ~= nil then v = c.input.touchpad[key] end end return v end
   say("applied", tostring(m.input_applied), "problems", #m.problems)
   say("user-wins sensitivity", tostring(flat("sensitivity")), "natural_scroll", tostring(touch("natural_scroll")))
-  say("settings-file tap", tostring(touch("tap_to_click")), "clickfinger", tostring(touch("clickfinger_behavior")), "follow_mouse", tostring(flat("follow_mouse")))
+  say("settings-file tap", tostring(touch("tap_to_click")), "clickfinger", tostring(touch("clickfinger_behavior")), "follow_mouse", tostring(flat("follow_mouse")), "left_handed", tostring(flat("left_handed")))
   -- order of the hl.config calls: kb layout, Grassfield pointer (twice? no: once), then the user's
   local idx = {}
   for i, c in ipairs(log.config) do
@@ -323,7 +323,7 @@ check grep -q "^order grassfield-before-user true$" <<<"$out"
 desc="GF-066: the user's input.lua wins over Grassfield's defaults and over the Settings file (sensitivity 0.9, natural scroll on)"
 check grep -q "^user-wins sensitivity 0.9 natural_scroll true$" <<<"$out"
 desc="GF-066: Settings' Mouse & Trackpad file is applied (tap to click off, corner secondary click), invalid keys ignored"
-check grep -q "^settings-file tap false clickfinger false follow_mouse 2$" <<<"$out"
+check grep -q "^settings-file tap false clickfinger false follow_mouse 2 left_handed true$" <<<"$out"
 out=$(run pointer-file)
 desc="GF-066: out-of-range, mistyped and unknown entries of the Settings file keep the defaults"
 check grep -q "^invalid 0 true false two_finger$" <<<"$out"

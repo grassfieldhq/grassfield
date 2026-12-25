@@ -399,9 +399,18 @@ Item {
         enabled: !root.renaming
         onPressedChanged: if (pressed)
             root.pressedIcon(point.modifiers, false)
+        // The person's own time between two clicks (Settings > Mouse; the shell does not ask the portal for it), or one click only.
+        property real lastTap: 0
         // Release without drag: narrows a multi-selection to this icon.
-        onTapped: root.tappedIcon(point.modifiers)
-        onDoubleTapped: root.activated()
+        onTapped: {
+            root.tappedIcon(point.modifiers);
+            const plain = (point.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0;
+            const now = Date.now();
+            const second = plain && lastTap > 0 && now - lastTap <= Settings.doubleClickMs;
+            lastTap = second || !plain ? 0 : now;
+            if (Settings.openWithOneClick ? plain && !second : second)
+                root.activated();
+        }
     }
 
     TapHandler {

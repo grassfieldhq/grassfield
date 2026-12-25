@@ -157,6 +157,8 @@ ShellRoot {
             "pointer.size": "pointerSize",
             "pointer.outlineColor": "pointerOutlineColor",
             "pointer.fillColor": "pointerFillColor",
+            "pointer.doubleClickMs": "doubleClickMs",
+            "pointer.openWithOneClick": "openWithOneClick",
             "search.clipboard.enabled": "clipboardEnabled",
             "search.clipboard.retention": "clipboardRetention",
             "search.clipboard.keepOnDisk": "clipboardKeepOnDisk",

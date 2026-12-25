@@ -516,6 +516,7 @@ FocusScope {
                     const mods = event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier);
                     const nameEnd = rowDots.visible ? rowDots.x + rowDots.width : nameText.x + Math.min(nameText.paintedWidth, nameText.width);
                     mouse.bandStart = event.x > nameEnd + Tokens.spacingSm;
+                    mouse.onName = !mouse.bandStart;
                     if (mouse.bandStart) {
                         mouse.pressModifiers = mods;
                         root.bandPress(mouse, event.x, event.y, mods);
@@ -550,8 +551,15 @@ FocusScope {
                     mouse.bandStart = false;
                     root.banding = false;
                 }
+                // Open with one click (Settings > Mouse): a plain click on the name or the icon that was no drag opens; with Shift or
+                // Control, or beside the name, it selects.
+                property bool onName: false
+                onClicked: event => {
+                    if (root.tab.app.openWithOneClick && mouse.onName && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                        root.tab.activate(row.index, root.model, event.modifiers);
+                }
                 onDoubleClicked: event => {
-                    if (event.button === Qt.LeftButton)
+                    if (event.button === Qt.LeftButton && !(root.tab.app.openWithOneClick && mouse.onName))
                         root.tab.activate(row.index, root.model, event.modifiers);
                 }
                 drag.onActiveChanged: {

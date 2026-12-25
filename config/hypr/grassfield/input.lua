@@ -14,6 +14,7 @@
 --   sensitivity          number -1..1   tracking speed (0 = default), mouse and trackpad
 --   natural_scroll       boolean        trackpad scroll direction
 --   mouse_natural_scroll boolean        mouse wheel direction
+--   left_handed          boolean        the main button is the right one (input:left_handed)
 --   tap_to_click         boolean
 --   secondary_click      "two_finger" | "corner"   (clickfinger_behavior true | false: bottom-right corner area)
 --   gesture_spaces       boolean        swipe left or right with three fingers between Spaces (bindings.lua)
@@ -38,6 +39,7 @@ M.defaults = {
   sensitivity = 0,
   natural_scroll = true,
   mouse_natural_scroll = false,
+  left_handed = false,
   tap_to_click = true,
   secondary_click = "two_finger",
   gesture_spaces = true,
@@ -205,7 +207,7 @@ function M.settings(path)
   if type(saved.sensitivity) == "number" and saved.sensitivity >= -1 and saved.sensitivity <= 1 then
     out.sensitivity = saved.sensitivity
   end
-  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps" }) do
+  for _, k in ipairs({ "natural_scroll", "mouse_natural_scroll", "left_handed", "tap_to_click", "gesture_spaces", "gesture_overview", "gesture_apps" }) do
     if type(saved[k]) == "boolean" then out[k] = saved[k] end
   end
   if saved.secondary_click == "two_finger" or saved.secondary_click == "corner" then
@@ -228,6 +230,7 @@ function M.apply(path, keyboard_path)
       mouse_refocus = false,
       sensitivity = s.sensitivity,
       natural_scroll = s.mouse_natural_scroll,
+      left_handed = s.left_handed,
       touchpad = {
         natural_scroll = s.natural_scroll,
         clickfinger_behavior = s.secondary_click == "two_finger",

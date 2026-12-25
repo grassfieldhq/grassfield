@@ -1510,6 +1510,7 @@ Window {
         id: mousePage
         MousePage {
             backend: root.backend
+            store: cfg
             onOpenRequested: id => root.select(id)
         }
     }
@@ -1518,6 +1519,7 @@ Window {
         id: trackpadPage
         TrackpadPage {
             backend: root.backend
+            store: cfg
             onOpenRequested: id => root.select(id)
         }
     }

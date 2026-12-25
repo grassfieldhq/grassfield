@@ -39,6 +39,7 @@ namespace {
 const QString kAppearance = QStringLiteral("org.freedesktop.appearance");
 const QString kInterface = QStringLiteral("org.gnome.desktop.interface");
 const QString kWindowManager = QStringLiteral("org.gnome.desktop.wm.preferences");
+const QString kMouse = QStringLiteral("org.gnome.desktop.peripherals.mouse");
 
 // A real grassfield.json is a few KiB (ADR-0020 §2).
 constexpr off_t kMaxFileBytes = off_t(1024) * 1024;
@@ -199,6 +200,8 @@ SettingsMap SettingsBackend::toMap(const Values &v)
     // Text Size and the side of the window controls (the UI audit of 2026-12-09, sections 9 and 10.5).
     map[kInterface].insert(QStringLiteral("text-scaling-factor"), QVariant::fromValue(v.textScale));
     map[kWindowManager] = QVariantMap{{QStringLiteral("button-layout"), v.buttonLayout()}};
+    // The time between the two clicks of a double click (audit 2, A8-14).
+    map[kMouse] = QVariantMap{{QStringLiteral("double-click"), QVariant::fromValue(qint32(v.doubleClickMs))}};
     return map;
 }
 

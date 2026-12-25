@@ -70,6 +70,8 @@ class FilesApp : public QObject
     Q_PROPERTY(bool dark READ dark NOTIFY appearanceChanged)
     Q_PROPERTY(bool devSession READ devSession CONSTANT)
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
+    // Settings > Mouse > Open with one click (pointer.openWithOneClick): a plain click opens the item.
+    Q_PROPERTY(bool openWithOneClick READ openWithOneClick NOTIFY appearanceChanged)
     // accessibility.increaseContrast and accessibility.textSize (1 to 1.3), as the Store reads them (ADR-0039 step 23).
     Q_PROPERTY(bool increaseContrast READ increaseContrast NOTIFY appearanceChanged)
     Q_PROPERTY(qreal textScale READ textScale NOTIFY appearanceChanged)
@@ -156,6 +158,7 @@ public:
     // --select: the initial locations are items to show in their folder. Before the QML is loaded.
     void setSelectInitial(bool select) { m_selectInitial = select; }
     bool dark() const { return m_dark; }
+    bool openWithOneClick() const { return m_openWithOneClick; }
     // A dev session (runmode.h): never offers anything that touches the owner's real trash (ADR-0011).
     bool devSession() const { return grassfield::apps::runmode::dev(); }
     bool reduceMotion() const { return m_reduceMotion; }
@@ -665,6 +668,7 @@ private:
 
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;
+    bool m_openWithOneClick = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     KioPrompts *m_prompts = nullptr;
     PlacesModel *m_places = nullptr;

@@ -425,6 +425,11 @@ void FilesApp::readAppearance()
     QString doubleClick = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
     if (doubleClick != QLatin1String("minimize") && doubleClick != QLatin1String("none"))
         doubleClick = QStringLiteral("zoom");
+    const bool oneClick = root.value(QStringLiteral("pointer")).toObject().value(QStringLiteral("openWithOneClick")).toBool(false);
+    if (oneClick != m_openWithOneClick) {
+        m_openWithOneClick = oneClick;
+        emit appearanceChanged();
+    }
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
     if (doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize) {
         m_titlebarDoubleClick = doubleClick;

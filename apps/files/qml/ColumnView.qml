@@ -621,7 +621,14 @@ FocusScope {
                             root.startDrag(col.model, entry.iconName);
                         }
                     }
+                    // Open with one click (Settings > Mouse): a file opens; a folder shows its column at the first click as always.
+                    onClicked: event => {
+                        if (root.tab.app.openWithOneClick && !entry.isDir && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                            root.tab.activate(entry.index, col.model, event.modifiers);
+                    }
                     onDoubleClicked: event => {
+                        if (root.tab.app.openWithOneClick && !entry.isDir)
+                            return;
                         if (event.button === Qt.LeftButton && Nav.columnDoubleClickOpens(entry.isDir, (event.modifiers & Qt.ControlModifier) !== 0))
                             root.tab.activate(entry.index, col.model, event.modifiers);
                     }
