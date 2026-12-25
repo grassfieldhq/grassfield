@@ -36,6 +36,8 @@ Singleton {
     readonly property int pollMs: LockState.HEARTBEAT_MS + 500
     // The reads made (tests: one per beat with a working watch).
     property int reads: 0
+    // The wake-ups of the stale check (tests: about one a beat while nothing is wrong).
+    property int wakes: 0
 
     // The last state read that parsed (LockState.parse), or null.
     property var last: null
@@ -101,6 +103,8 @@ Singleton {
                 console.info("grassfield: the security process's lock state is fresh again (" + read.state + ")");
             sinceBeat.restart();
             root.stale = false;
+            if (root.path !== "")
+                root.arm();
         }
         // A new security process has no lease yet: renew it at once if an application holds an inhibitor.
         if (restarted && root.busInhibited)
@@ -142,8 +146,9 @@ Singleton {
     // with frames that come late (shell/security/lock/RealTimer.qml): it can only stretch the bound, never shorten it, but the publisher's
     // beat had the same clock, and the stale bound must be the same 5 s here whatever this process draws (fail closed: a hung
     // security process reads locked within LockState.STALE_MS and a second, tests/security/lock_beat_realtime.sh). The
-    // monotonic time since the last read and since the last new beat (QElapsedTimer) is looked at every 250 ms, on the QML
-    // Timer below (never Quickshell's SystemClock):
+    // monotonic time since the last read and since the last new beat (QElapsedTimer) is looked at by the QML Timer below (never
+    // Quickshell's SystemClock): every 250 ms while its wake-ups come late or a beat is due, and otherwise once a second at most,
+    // counted again from each beat, so that a computer at rest is not woken for nothing (security's RealTimer has the same rule):
     //   - the watch's backstop: no read for `pollMs` (a notification lost, an inotify watch that could not be set): read now.
     //     With a working watch every beat's read comes first;
     //   - the stale check: no new beat for LockState.STALE_MS: read once more before deciding (this process may have been busy,
@@ -170,14 +175,35 @@ Singleton {
         root.stale = true;
     }
 
+    // When to look next: at the first of the two deadlines, or a step towards it (`late`: the last wake-up came late, this process
+    // draws late frames now).
+    readonly property int wakeMs: 250
+    readonly property int longWakeMs: 1000
+    property bool late: false
+    function arm(): void {
+        const left = Math.min(root.pollMs - sinceRead.elapsedMs(), root.stale ? root.pollMs : LockState.STALE_MS - sinceBeat.elapsedMs());
+        clock.interval = Math.max(1, Math.min(Math.max(left, root.wakeMs), root.late ? root.wakeMs : root.longWakeMs));
+        slept.restart();
+        clock.restart();
+    }
+    Component.onCompleted: {
+        if (root.path !== "")
+            root.arm();
+    }
+    ElapsedTimer {
+        id: slept
+    }
+
     // A short wake-up (not Quickshell's SystemClock, which spins during a daylight saving fall-back: wall_clock_only.sh); the
     // stale check itself is on monotonic time, so a Timer stretched by late frames delays it by at most one stretched period.
     Timer {
         id: clock
-        interval: 250
-        repeat: true
-        running: root.path !== ""
-        onTriggered: root.tick()
+        onTriggered: {
+            root.wakes++;
+            root.late = slept.elapsedMs() > clock.interval + root.wakeMs / 2;
+            root.tick();
+            root.arm();
+        }
     }
 
     // ---- a security process that publishes nothing ----

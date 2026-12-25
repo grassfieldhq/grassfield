@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
+import qs.security.lock
 import "lib/LockState.js" as LockState
 
 // The UI reads the security process's lock state once per beat (audit SC-08, the security fluidity notes): before, a read every
@@ -11,7 +12,8 @@ import "lib/LockState.js" as LockState
 // LockState.HEARTBEAT_MS, written atomically with the same cloud positions each time) for ~9 s on the REAL LockClient and
 // checks: at most one read per beat (and a few for the start); fresh and unlocked; `motion` signalled once (when the positions
 // first came), not at every beat; and with the watch silent (no beat written for 3 s, a lost notification) the backstop still
-// reads (the fail-closed reading stays). Offscreen (scripts/dev/test.sh). Prints "lock-client-reads: PASS" or the failures.
+// reads (the fail-closed reading stays). A computer at rest is not woken for nothing (A9-04): the stale check and the security
+// process's beat (its REAL RealTimer, here beside it) wake up at most twice a beat (eight times before). Offscreen (scripts/dev/test.sh). Prints "lock-client-reads: PASS" or the failures.
 ShellRoot {
     id: root
 
@@ -21,6 +23,8 @@ ShellRoot {
     property int beats: 0
     property int reads0: 0
     property int motionChanges: 0
+    property int wakes0: 0
+    property int fired: 0
     property var failures: []
     property string phase: "beating"
 
@@ -49,6 +53,15 @@ ShellRoot {
         printErrors: false
     }
 
+    // The security process's beat.
+    RealTimer {
+        id: beatTimer
+        interval: LockState.HEARTBEAT_MS
+        repeat: true
+        running: true
+        onTriggered: root.fired++
+    }
+
     Timer {
         id: beater
         interval: LockState.HEARTBEAT_MS
@@ -70,6 +83,9 @@ ShellRoot {
             root.reads0 = LockClient.reads;
             root.beats = 0;
             root.motionChanges = 0;
+            root.wakes0 = LockClient.wakes;
+            beatTimer.wakes = 0;
+            root.fired = 0;
             measure.start();
         }
     }
@@ -82,6 +98,10 @@ ShellRoot {
             root.check("fresh and unlocked (known " + LockClient.known + ", stale " + LockClient.stale + ", locked " + LockClient.locked + ")", LockClient.known && !LockClient.stale && !LockClient.locked);
             console.log("lock-client-reads: " + reads + " reads, " + root.beats + " beats, " + root.motionChanges + " motion changes");
             root.check("one read per beat (" + reads + " reads for " + root.beats + " beats)", reads >= root.beats - 1 && reads <= root.beats + 1);
+            const wakes = LockClient.wakes - root.wakes0;
+            console.log("lock-client-reads: " + wakes + " wake-ups of the stale check, " + beatTimer.wakes + " of a " + LockState.HEARTBEAT_MS + " ms RealTimer for " + root.fired + " beats");
+            root.check("the stale check sleeps between beats (" + wakes + " wake-ups for " + root.beats + " beats)", wakes <= 2 * root.beats + 2);
+            root.check("the beat's timer sleeps too (" + beatTimer.wakes + " wake-ups for " + root.fired + " beats)", root.fired >= 3 && beatTimer.wakes <= 3 * root.fired + 3);
             root.check("motion kept its object (" + root.motionChanges + " changes)", root.motionChanges === 0);
             root.check("motion read", LockClient.motion["GF-1"] === 1234);
             beater.stop();
