@@ -53,6 +53,11 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
    turn external loading off, so the bytes always go on stdin.
    - **PNG, JPEG, GIF and WebP**, recognised by their magic bytes, must declare a size of at most 16384 px per side and
      50 Mpx. They are wrapped as a `data:` URI in an SVG the helper writes itself (`--unlimited` only for that one).
+     - A JPEG's EXIF orientation is read from its first directory (at most 512 entries, bounds checked, nothing else of the
+       EXIF is used) so that the wrapping SVG has the sides of the picture as librsvg turns it: a photograph taken with a phone
+       held upright is upright here.
+     - A result without a single pixel in it is refused: a file still being written decodes to nothing without an error. It is
+       asked again when the file changes.
    - **Anything else** is given to rsvg-convert as SVG, with `-w 256 -h 256 -a`: plain, gzip or any XML encoding.
      Whatever it cannot parse is refused.
    - **Limits.** The rsvg-convert child runs with `RLIMIT_AS` 1 GiB and `RLIMIT_CPU` 8 s, under an 8 s timeout. Its
@@ -65,7 +70,8 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
 3. **Store** the result in a 0700 directory emptied at start, created with `O_CREAT|O_EXCL|O_NOFOLLOW`:
    - ThemeIcons: `$XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png`. At most 128 MiB in all; the least recently
      used copies are deleted to make room. Past 4096 keys, the least recently used quarter is forgotten and its files
-     deleted.
+     deleted. A file whose content changes under its name (a picture on the desktop or in a Dock stack) is asked for with its
+     time and size (`ThemeIcons.pictureSource`): another stamp makes a new copy, and the old one shows until it is there.
    - Notifications: `…/grassfield-notification-images-<display>/<n>.<sender>.png`, with its window, budget and
      per-sender share (notifications.md).
    - The capture thumbnail (docs/specs/capture-suite.md § 3.2, ADR-0066): `$XDG_RUNTIME_DIR/grassfield/capture-thumbs/<pid>-<n>.png`,
