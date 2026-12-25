@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtTest
 import Grassfield.Ui
 
@@ -17,11 +18,38 @@ Item {
         y: 0
         width: 300
     }
+    PasswordField {
+        id: second
+        y: 40
+        width: 300
+        accessibleName: "Verify the new password"
+    }
+    Button {
+        id: button
+        y: 140
+        text: "OK"
+    }
     TextInput {
         id: other
         y: 100
         width: 300
         height: 30
+    }
+
+    // A window that never gets the keyboard (a sheet's, before the click that gives it).
+    Component {
+        id: heldWindow
+        Window {
+            property alias held: heldField
+            width: 100
+            height: 40
+            flags: Qt.WindowDoesNotAcceptFocus
+            visible: true
+            PasswordField {
+                id: heldField
+                width: 100
+            }
+        }
     }
 
     TestCase {
@@ -57,6 +85,72 @@ Item {
         function init() {
             secret.reveal = false;
             secret.copyable = true;
+        }
+
+        // R-8.3: Tab goes through the fields and the buttons in the reading order and comes back, both ways.
+        function test_tabReachesEveryField() {
+            secret.forceActiveFocus();
+            keyClick(Qt.Key_Tab);
+            verify(second.activeFocus, "the second field");
+            keyClick("x");
+            compare(second.length, 1, "and what is typed goes there");
+            second.clear();
+            keyClick(Qt.Key_Tab);
+            verify(button.activeFocus);
+            keyClick(Qt.Key_Tab);
+            verify(secret.activeFocus, "round to the first field");
+            keyClick(Qt.Key_Backtab);
+            verify(button.activeFocus);
+            keyClick(Qt.Key_Backtab);
+            verify(second.activeFocus);
+        }
+
+        // Qt drops the name of a password text: the description says which field it is.
+        function test_theFieldSaysWhichItIs() {
+            verify(second.Accessible.passwordEdit);
+            compare(second.Accessible.description, "Verify the new password");
+            second.reveal = true;
+            compare(second.Accessible.description, "", "shown as typed, its name is enough");
+            compare(second.Accessible.name, "Verify the new password");
+            second.reveal = false;
+        }
+
+        // The lock face's form (no ring) has an outline under Increase Contrast, in its host's text colour, and none otherwise.
+        function test_theLockFacesOutline() {
+            const outline = findChild(second, "passwordOutline");
+            verify(outline !== null);
+            second.focusRing = false;
+            second.textColor = "#FFFFFF";
+            Appearance.increaseContrast = false;
+            verify(!outline.visible);
+            Appearance.increaseContrast = true;
+            verify(outline.visible);
+            verify(outline.border.width > 0);
+            compare(outline.border.color.r, 1);
+            verify(outline.border.color.a >= 0.5, "3:1 on the dark inset");
+            second.focusRing = true;
+            verify(!outline.visible, "the shared field has its own edge");
+            Appearance.increaseContrast = false;
+        }
+
+        // The ring and the caret show only while the window has the keyboard: a sheet shown without it gives its field the focus
+        // inside the window first, and must not look ready to be typed into.
+        function test_theCaretWaitsForTheKeyboard() {
+            secret.forceActiveFocus();
+            tryCompare(secret, "keyboardHere", true);
+            verify(inner().cursorVisible);
+            secret.busy = true;
+            verify(!inner().cursorVisible, "read-only while an attempt is checked");
+            secret.busy = false;
+            verify(inner().cursorVisible);
+            const held = createTemporaryObject(heldWindow, top);
+            const field = held.held;
+            field.forceActiveFocus();
+            verify(field.activeFocus || field.focus);
+            verify(!field.keyboardHere);
+            const text = findChild(field, "passwordText");
+            verify(!text.cursorVisible, "no caret in a window without the keyboard");
+            verify(!findChild(field, "passwordBox").ringShown, "nor a ring");
         }
 
         function test_hiddenCopiesNothing() {
