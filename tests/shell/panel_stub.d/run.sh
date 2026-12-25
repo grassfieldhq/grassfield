@@ -12,7 +12,8 @@ tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/$label.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 "$root/tests/shell/panel_stub.d/stage.sh" "$root" "$tmp/shell" "$@"
 # The harness: its harness.qml (the staged shell's shell.qml; not named shell.qml in the tree, where test.sh would run it
-# unstaged), and files of its own for a staged module (NAME.d/<module>/, registered by <module>/qmldir.extra).
+# unstaged), files of its own for a staged module (NAME.d/<module>/, registered by <module>/qmldir.extra), and the desktop entries
+# of apps it counts on, whatever the machine has installed (NAME.d/applications/).
 cp -r "$root/tests/shell/$name.d/." "$tmp/shell/"
 mv "$tmp/shell/harness.qml" "$tmp/shell/shell.qml"
 for extra in "$tmp"/shell/*/qmldir.extra; do
@@ -23,9 +24,11 @@ done
 cat >"$tmp/screens.json" <<'JSON'
 {"screens": [{"name": "OFF-1", "x": 0, "y": 0, "width": 1920, "height": 1080, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}
 JSON
+mkdir -p "$tmp/share"
+[[ ! -d $tmp/shell/applications ]] || mv "$tmp/shell/applications" "$tmp/share/"
 mkdir -p -m 700 "$tmp/runtime" "$tmp/cache" "$tmp/state" "$tmp/config"
 out=$(env -u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS -u GRASSFIELD_SESSION -u QT_QPA_PLATFORMTHEME \
-  GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" HOME="$tmp" \
+  GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" GRASSFIELD_CONFIG_HOME="$tmp/config" HOME="$tmp" XDG_DATA_HOME="$tmp/share" \
   QT_QPA_PLATFORM="offscreen:configfile=$tmp/screens.json" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" \
   GRASSFIELD_TRANSLATIONS_DIR="$root/.dev/translations" GRASSFIELD_LANG=en XDG_RUNTIME_DIR="$tmp/runtime" XDG_CACHE_HOME="$tmp/cache" \
   timeout 150 qs -p "$tmp/shell" --no-color 2>&1) || true
