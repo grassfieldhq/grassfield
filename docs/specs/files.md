@@ -466,7 +466,7 @@ installed (not built here).
   report); a type without
   a plugin keeps its MIME icon. The Network place (kio-extras smb/sftp workers) lists MTP devices and SMB shares; the
   "Apple Devices" entry is hidden (§14).
-- "Use as Wallpaper" is in the menu of one picture of this computer (audit 2, A2b-18; `FilesApp::isPicture`): the running shell takes it
+- "Use as Wallpaper" is in the menu of one picture of this computer (audit 2, A13-15; `FilesApp::isPicture`): the running shell takes it
   (`wallpaper use`, `docs/specs/security.md`) as if it had been chosen in Settings; it is not offered for a selection of several.
 - Sharing is LocalSend only (Share > Send with LocalSend…, ADR-0045 OC-13): no Mail, Messages or nearby-device sheet of
   Grassfield's own. LocalSend opens its own window to pick the device; the receiving device must be running LocalSend
