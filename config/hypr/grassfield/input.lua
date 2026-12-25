@@ -26,6 +26,7 @@
 --   repeat_delay         integer 100..3000  milliseconds before a held key repeats
 --   kb_layout            "us" or "us,fr"    1 to 4 xkb layouts
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
+--   sticky_keys          boolean            each modifier key holds for the next key (Settings > Accessibility > Keyboard, ADR-0083)
 --   desktop_keys         "control"          Ctrl+Left/Right and Ctrl+1..9 change Desktop too (bindings.lua; else they are the apps')
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
@@ -198,6 +199,29 @@ function M.control_changes_desktop(path)
   return saved ~= nil and saved.desktop_keys == "control"
 end
 
+-- How many input methods fcitx5 has (Japanese, Chinese, Korean; ADR-0083): the items of its profile that are not plain keyboards. The
+-- same file the shell watches (shell/platform/InputSource.qml), read as text; 0 without it. bindings.lua asks.
+function M.input_methods(path)
+  local xdg = os.getenv("XDG_CONFIG_HOME")
+  local base = (xdg and xdg ~= "") and xdg or ((os.getenv("HOME") or "") .. "/.config")
+  local f = io.open(path or (base .. "/fcitx5/profile"), "r")
+  if not f then return 0 end
+  local text = f:read(65536) or ""
+  f:close()
+  local count, item = 0, false
+  for line in text:gmatch("[^\n]+") do
+    if #line <= MAX_LINE then
+      if line:sub(1, 1) == "[" then
+        item = line:match("^%[Groups/0/Items/%d+%]%s*$") ~= nil
+      elseif item then
+        local name = line:match('^Name="?([%w_@.-]+)"?%s*$')
+        if name and name:sub(1, 9) ~= "keyboard-" then count = count + 1 end
+      end
+    end
+  end
+  return count
+end
+
 -- The user's saved values over the defaults; invalid or unknown entries are ignored (the default stays).
 function M.settings(path)
   local out = {}
@@ -216,9 +240,31 @@ function M.settings(path)
   return out
 end
 
-function M.apply(path, keyboard_path)
+-- Sticky Keys (ADR-0083): Grassfield's own xkb option, defined in an extension folder of xkeyboard-config the package installs. Added
+-- to the options in use (Omarchy's) only when it was chosen and its definition is there; "both Shifts for Caps Lock" goes with it
+-- (two presses of Shift lock Shift). nil: the options stay as they are.
+M.sticky_option = "grassfield:sticky_keys"
+M.sticky_definition = "/usr/share/xkeyboard-config.d/grassfield/compat/grassfield"
+
+function M.sticky_options(path, definition)
+  local saved = read_table(path or M.keyboard_path())
+  if not saved or saved.sticky_keys ~= true then return nil end
+  local f = io.open(definition or M.sticky_definition, "r")
+  if not f then return nil end
+  f:close()
+  local ok, now = pcall(hl.get_config, "input.kb_options")
+  local options = {}
+  for option in ((ok and type(now) == "string") and now or ""):gmatch("[^,%s]+") do
+    if option ~= "shift:both_capslock_cancel" and option ~= M.sticky_option then options[#options + 1] = option end
+  end
+  options[#options + 1] = M.sticky_option
+  return table.concat(options, ",")
+end
+
+function M.apply(path, keyboard_path, definition)
   local s = M.settings(path)
   local k = M.keyboard(keyboard_path)
+  k.kb_options = M.sticky_options(keyboard_path, definition)
   if next(k) ~= nil then
     hl.config({ input = k })
   end

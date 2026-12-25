@@ -559,6 +559,9 @@ package_grassfield-desktop() {
   # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file and
   # the session's kwalletrc (read through XDG_CONFIG_DIRS; ADR-0035 Q17-b).
   install -Dm644 "$root/packaging/uwsm/env-grassfield" "$pkgdir/usr/share/uwsm/env-grassfield"
+  # Sticky Keys (ADR-0083): an extension folder of xkeyboard-config, which libxkbcommon 1.13 reads after the rules in use.
+  install -Dm644 "$root/packaging/xkb/grassfield/compat/grassfield" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/compat/grassfield"
+  install -Dm644 "$root/packaging/xkb/grassfield/rules/evdev.post" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/rules/evdev.post"
   install -Dm644 "$root/packaging/dconf/profile" "$pkgdir/usr/share/grassfield/dconf/profile"
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"

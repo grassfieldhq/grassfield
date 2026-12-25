@@ -14,6 +14,7 @@ singleton TilingLink 1.0 TilingLink.qml
 singleton Usable 1.0 Usable.qml
 UsableProbe 1.0 UsableProbe.qml
 singleton InputSource 1.0 InputSource.qml
+singleton StickyKeys 1.0 StickyKeys.qml
 singleton Zoom 1.0 Zoom.qml
 singleton Displays 1.0 Displays.qml
 singleton SessionConfig 1.0 SessionConfig.qml

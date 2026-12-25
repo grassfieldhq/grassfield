@@ -101,6 +101,18 @@ if case == "omarchy-input" then
   end
   say("grassfield-input-keyboard-keys", #bad, "added-configs", #log.config - before)
   say("layout-after", tostring(flat("kb_layout")), "order", tostring(flat("kb_variant")))
+elseif case == "sticky" then
+  -- A8-18: the option joins Omarchy's own, only when chosen and only when its definition is installed.
+  local d = os.getenv("TMPCASE")
+  hl.get_config = function(key) return key == "input.kb_options" and "compose:caps,shift:both_capslock_cancel" or nil end
+  local m = dofile(repo .. "/config/hypr/grassfield/input.lua")
+  local function put(text) local f = io.open(d .. "/keyboard.lua", "w"); f:write(text); f:close(); return d .. "/keyboard.lua" end
+  local def = repo .. "/packaging/xkb/grassfield/compat/grassfield"
+  say("sticky-on", tostring(m.sticky_options(put("return {\n  sticky_keys = true,\n}\n"), def)))
+  m.apply(d .. "/none.lua", d .. "/keyboard.lua", def)
+  say("sticky-applied", tostring(flat("kb_options")))
+  say("sticky-undefined", tostring(m.sticky_options(d .. "/keyboard.lua", d .. "/missing")))
+  say("sticky-off", tostring(m.sticky_options(put("return {\n  sticky_keys = false,\n}\n"), def)))
 elseif case == "pointer-order" then
   -- GF-066: Grassfield's pointer defaults and the Settings file go in BEFORE the user's input.lua, which wins.
   local d = os.getenv("TMPCASE")
@@ -315,6 +327,14 @@ check grep -q "^layout fr variant user-variant options compose:caps$" <<<"$out"
 desc="Grassfield's input.lua sets no keyboard key (layout, options, repeat, numlock stay the system's)"
 check grep -q "^grassfield-input-keyboard-keys 0 added-configs 1$" <<<"$out"
 check grep -q "^layout-after fr " <<<"$out"
+
+out=$(run sticky)
+desc="Sticky Keys joins the options in use, and both Shifts for Caps Lock leaves them (A8-18)"
+check grep -q "^sticky-on compose:caps,grassfield:sticky_keys$" <<<"$out"
+check grep -q "^sticky-applied compose:caps,grassfield:sticky_keys$" <<<"$out"
+desc="Sticky Keys: nothing without its definition, nothing when it is off"
+check grep -q "^sticky-undefined nil$" <<<"$out"
+check grep -q "^sticky-off nil$" <<<"$out"
 
 out=$(run pointer-order OMARCHY_PATH="$tmp/pointer-order/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/pointer-order/cfg")
 desc="GF-066: Grassfield's pointer defaults were applied by the include, before the user's input.lua"

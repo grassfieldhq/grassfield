@@ -287,6 +287,7 @@ event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
 event monitor-reapplied: monitor dpms
+event keys-held: latched locked
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
 event presented: monitors
