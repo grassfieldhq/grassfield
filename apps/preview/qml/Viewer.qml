@@ -954,6 +954,7 @@ Window {
         searchText: searchInput.text
         // A video or a sound opened in Preview plays at once, as in Quick Look; Play/Pause stays on the bar.
         autoplay: true
+        cardButton: true
         focus: true
     }
 

@@ -305,9 +305,29 @@ TEST(PreviewLogic, BrowseFolderHonoursDirectionAndKinds)
     const Browse images = browseFolder(dir.filePath(QStringLiteral("a.png")), BrowseKinds::ImagesOnly, descending);
     EXPECT_EQ(names(images.paths), (QStringList{QStringLiteral("b.png"), QStringLiteral("a.png")}));
     EXPECT_EQ(images.index, 1);
-    // A Glance browses every kind it can show.
-    const Browse all = browseFolder(dir.filePath(QStringLiteral("a.png")), BrowseKinds::Previewable, SortSpec{});
-    EXPECT_EQ(names(all.paths), (QStringList{QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("c.txt")}));
+    // A Glance answers for every item (R-6.13.5): its arrows go through all of them, folders first as in Files, what is hidden aside.
+    touch(dir, QStringLiteral("budget.xlsx"));
+    touch(dir, QStringLiteral(".hidden"));
+    QDir(dir.path()).mkdir(QStringLiteral("zoo"));
+    const Browse all = browseFolder(dir.filePath(QStringLiteral("a.png")), BrowseKinds::Everything, SortSpec{});
+    EXPECT_EQ(names(all.paths), (QStringList{QStringLiteral("zoo"), QStringLiteral("a.png"), QStringLiteral("b.png"), QStringLiteral("budget.xlsx"), QStringLiteral("c.txt")}));
+    // From a folder too.
+    EXPECT_EQ(browseFolder(dir.filePath(QStringLiteral("zoo")), BrowseKinds::Everything, SortSpec{}).index, 0);
+    EXPECT_EQ(browseFolder(dir.filePath(QStringLiteral("zoo")), BrowseKinds::Everything, SortSpec{}).paths.size(), 5);
+}
+
+TEST(PreviewLogic, AGlanceTakesEveryItem)
+{
+    QTemporaryDir dir;
+    QDir(dir.path()).mkdir(QStringLiteral("folder"));
+    QFile::link(dir.filePath(QStringLiteral("gone")), dir.filePath(QStringLiteral("dangling")));
+    const QStringList args{QStringLiteral("folder"), QStringLiteral("dangling"), QStringLiteral("missing"), QStringLiteral("/proc/version"), QStringLiteral("https://example.org/a")};
+    const Arguments any = resolveArguments(args, dir.path(), true);
+    EXPECT_EQ(names(any.paths), (QStringList{QStringLiteral("folder"), QStringLiteral("dangling")}));
+    EXPECT_EQ(any.errors.size(), 3) << "nothing that is not there, no system file, no address of a server";
+    EXPECT_TRUE(resolveArguments(args, dir.path()).paths.isEmpty()) << "the Viewer takes files";
+    EXPECT_EQ(classify(dir.filePath(QStringLiteral("folder"))), Kind::Folder);
+    EXPECT_EQ(kindName(Kind::Folder), "folder");
 }
 
 TEST(PreviewLogic, BrowseFolderKeepsTheOpenedFileEvenIfAlone)

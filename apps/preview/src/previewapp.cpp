@@ -1,5 +1,8 @@
 #include "previewapp.h"
 
+#include "filelogic.h"
+#include "folderstylestore.h"
+#include "itemcard.h"
 #include "previewlogic.h"
 #include "appscope.h"
 #include "printdocument.h"
@@ -9,11 +12,15 @@
 #include "controlsside.h"
 #include "density.h"
 
+#include <KApplicationTrader>
+#include <KService>
+
 #include <QBuffer>
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QDebug>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QMutexLocker>
 #include <QDir>
 #include <QFile>
@@ -28,6 +35,7 @@
 #include <QPainter>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QTextDocument>
 #include <QStandardPaths>
 
@@ -185,6 +193,7 @@ PreviewApp::PreviewApp(const QStringList &paths, const QStringList &errors, bool
     m_firstPath = paths.value(m_startIndex);
     m_inspectPool.setMaxThreadCount(1);
     m_snippetPool.setMaxThreadCount(1);
+    m_weighPool.setMaxThreadCount(1);
     readPower();
     // Appearance follows grassfield.json (read only), like every Grassfield surface.
     const QString file = configFile();
@@ -232,6 +241,9 @@ PreviewApp::~PreviewApp()
     m_snippetPool.clear();
     m_inspectPool.waitForDone();
     m_snippetPool.waitForDone();
+    ++m_lastWeigh; // the sum under way stops at its next item
+    m_weighPool.clear();
+    m_weighPool.waitForDone();
     cancelBrowse();
     // No recognition answers once the backend goes: the tools are killed, the decoders joined (each finishes its one image).
     m_decoding.clear();
@@ -330,6 +342,9 @@ void PreviewApp::readAppearance()
     QString highlight = QStringLiteral("automatic");
     QString doubleClick = QStringLiteral("zoom");
     QString shortcutSetting;
+    QString iconMode = QStringLiteral("default");
+    QString iconTint = QStringLiteral("accent");
+    QString folderColor = QStringLiteral("theme");
     bool selectText = true;
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
@@ -357,6 +372,18 @@ void PreviewApp::readAppearance()
         if (QStringList{QStringLiteral("blue"), QStringLiteral("purple"), QStringLiteral("pink"), QStringLiteral("red"), QStringLiteral("orange"),
                         QStringLiteral("yellow"), QStringLiteral("green"), QStringLiteral("graphite")}.contains(h))
             highlight = h;
+        // Icon appearance: Files' validation (unknown values fall back to the defaults).
+        const QJsonObject icons = root.value(QStringLiteral("icons")).toObject();
+        const QString mode = icons.value(QStringLiteral("mode")).toString();
+        if (QStringList{QStringLiteral("dark"), QStringLiteral("clear"), QStringLiteral("tinted")}.contains(mode))
+            iconMode = mode;
+        static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}$"));
+        const QString tint = icons.value(QStringLiteral("tint")).toString();
+        if (hex.match(tint).hasMatch())
+            iconTint = tint;
+        const QString folders = icons.value(QStringLiteral("folderColor")).toString();
+        if (folders == QLatin1String("accent") || hex.match(folders).hasMatch())
+            folderColor = folders;
         shortcutSetting = root.value(QStringLiteral("keyboard")).toObject().value(QStringLiteral("shortcutStyle")).toString();
         // Select Text in Images: only an explicit false turns it off (a missing or malformed value is the default, on).
         selectText = root.value(QStringLiteral("preview")).toObject().value(QStringLiteral("textInImages")).toBool(true);
@@ -365,7 +392,10 @@ void PreviewApp::readAppearance()
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
     if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
         || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle
-        || selectText != m_textInImages) {
+        || selectText != m_textInImages || iconMode != m_iconMode || iconTint != m_iconTint || folderColor != m_folderColor) {
+        m_iconMode = iconMode;
+        m_iconTint = iconTint;
+        m_folderColor = folderColor;
         m_textInImages = selectText;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
@@ -444,6 +474,62 @@ QVariantMap PreviewApp::inspectFirst() const
                        {QStringLiteral("name"), info.fileName()}};
 }
 
+QString PreviewApp::applicationFor(const QString &mimeType) const
+{
+    const KService::Ptr service = mimeType.isEmpty() ? KService::Ptr() : KApplicationTrader::preferredService(mimeType);
+    return !service || service->desktopEntryName() == QLatin1String("org.grassfield.preview") ? QString() : service->name();
+}
+
+QVariantMap PreviewApp::folderStyle(int token) const
+{
+    if (!m_folderStyles)
+        m_folderStyles = std::make_unique<FolderStyleStore>();
+    const FolderStyleLogic::Style style = m_folderStyles->read(pathForToken(token));
+    return {{QStringLiteral("color"), style.color}, {QStringLiteral("glyph"), style.glyph}};
+}
+
+int PreviewApp::requestWeight(int index)
+{
+    const int request = ++m_lastWeigh;
+    const QString path = pathAt(index);
+    m_weighPool.start([this, request, path] {
+        const auto cancelled = [this, request] { return m_lastWeigh.load(std::memory_order_relaxed) != request; };
+        const preview::FolderWeight weight = preview::folderWeight(path, cancelled);
+        if (cancelled())
+            return;
+        QMetaObject::invokeMethod(this, [this, request, weight] { emit weighed(request, FileLogic::formatSize(weight.bytes), weight.complete); }, Qt::QueuedConnection);
+    });
+    return request;
+}
+
+void PreviewApp::cancelWeigh()
+{
+    ++m_lastWeigh;
+}
+
+bool PreviewApp::openItem(int index, const QString &action) const
+{
+    const QString path = pathAt(index);
+    QStringList option;
+    if (action == QLatin1String("open"))
+        option << QStringLiteral("--open");
+    else if (action == QLatin1String("show"))
+        option << QStringLiteral("--select");
+    else if (action != QLatin1String("folder"))
+        return false;
+    if (path.isEmpty())
+        return false;
+    // GRASSFIELD_FILES_CMD (dev plumbing: honoured only in a dev session, runmode.h), then a grassfield-files next to this binary, then the
+    // PATH.
+    QStringList command = grassfield::apps::runmode::devValue("FILES_CMD").split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (command.isEmpty()) {
+        const QString sibling = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-files");
+        command << (QFileInfo(sibling).isExecutable() ? sibling : QStringLiteral("grassfield-files"));
+    }
+    const QString program = command.takeFirst();
+    return grassfield::apps::startApplication(program, command + option + QStringList{QStringLiteral("--"), path});
+}
+
 int PreviewApp::fitMarkdownImages(QQuickTextDocument *document, qreal maxWidth) const
 {
     return document ? preview::fitMarkdownImages(document->textDocument(), maxWidth) : 0;
@@ -458,6 +544,11 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     }
     const QFileInfo info(path);
     const preview::Kind kind = preview::classify(path);
+    // Whatever keeps the content from showing, the card has what it says (ItemCard.qml).
+    const auto card = qScopeGuard([&] {
+        if (!out.value(QStringLiteral("ok")).toBool())
+            describeItem(path, kind, out);
+    });
     out[QStringLiteral("name")] = info.fileName();
     out[QStringLiteral("kind")] = preview::kindName(kind);
     out[QStringLiteral("url")] = QUrl::fromLocalFile(path);
@@ -465,9 +556,22 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     out[QStringLiteral("size")] = sizeText(info.size());
     out[QStringLiteral("frames")] = 1;
     out[QStringLiteral("animated")] = false;
-    out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).comment();
+    out[QStringLiteral("type")] = kind == preview::Kind::Folder ? tr("Folder") : QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).comment();
     out[QStringLiteral("modified")] = QLocale().toString(info.lastModified(), QLocale::ShortFormat);
     out[QStringLiteral("folder")] = info.absolutePath();
+    if (kind == preview::Kind::Folder) {
+        if (!info.isReadable() || !info.isExecutable())
+            out[QStringLiteral("error")] = tr("This folder cannot be read.");
+        return out;
+    }
+    if (!info.exists() && info.isSymLink()) {
+        out[QStringLiteral("error")] = tr("What this link points to is no longer there.");
+        return out;
+    }
+    if (info.exists() && !info.isFile()) {
+        out[QStringLiteral("error")] = tr("There is no preview for this kind of file.");
+        return out;
+    }
     if (!info.isFile() || !info.isReadable()) {
         out[QStringLiteral("error")] = tr("This file cannot be read.");
         return out;
@@ -564,11 +668,39 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     case preview::Kind::Video:
         out[QStringLiteral("ok")] = true;
         return out;
+    case preview::Kind::Folder:
     case preview::Kind::Unsupported:
         break;
     }
     out[QStringLiteral("error")] = tr("There is no preview for this kind of file.");
     return out;
+}
+
+void PreviewApp::describeItem(const QString &path, preview::Kind kind, QVariantMap &out) const
+{
+    const auto icon = [](const QString &item) { return QStringLiteral("image://typeicon/") + preview::iconNames(item).join(QLatin1Char('/')); };
+    const QFileInfo info(path);
+    const preview::Opener opener = preview::openerOf(path);
+    out[QStringLiteral("icon")] = icon(path);
+    // By its content too: a program has no extension.
+    if (kind != preview::Kind::Folder)
+        out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).comment();
+    out[QStringLiteral("action")] = opener.action;
+    out[QStringLiteral("mimeType")] = opener.mimeType;
+    out[QStringLiteral("weight")] = info.isFile() ? FileLogic::formatSize(info.size()) : QString();
+    out[QStringLiteral("changed")] = info.exists() ? FileLogic::formatDate(info.lastModified(), QDateTime::currentDateTime()) : QString();
+    if (kind != preview::Kind::Folder || !info.isReadable() || !info.isExecutable())
+        return;
+    constexpr int kFirstItems = 5;
+    const preview::FolderItems items = preview::folderItems(path, preview::filesSortSpec(), preview::filesShowHidden(), kFirstItems);
+    QVariantList first;
+    for (const QString &item : items.first)
+        first.append(QVariantMap{{QStringLiteral("name"), QFileInfo(item).fileName()},
+                                 {QStringLiteral("kind"), preview::kindName(preview::classify(item))},
+                                 {QStringLiteral("token"), tokenFor(item)},
+                                 {QStringLiteral("icon"), icon(item)}});
+    out[QStringLiteral("items")] = items.count;
+    out[QStringLiteral("first")] = first;
 }
 
 void PreviewApp::openInPreview(int current) const
@@ -814,6 +946,27 @@ bool PreviewApp::printFile(int index)
     });
     maker->start(QThread::LowPriority);
     return true;
+}
+
+TypeIconProvider::TypeIconProvider()
+    : QQuickImageProvider(QQuickImageProvider::Image)
+{
+}
+
+QImage TypeIconProvider::requestImage(const QString &id, QSize *size, const QSize &requestedSize)
+{
+    const QSize box = requestedSize.isValid() && !requestedSize.isEmpty() ? requestedSize.boundedTo(QSize(1024, 1024)) : QSize(64, 64);
+    QImage image;
+    for (const QString &name : id.split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+        if (!QIcon::hasThemeIcon(name))
+            continue;
+        image = QIcon::fromTheme(name).pixmap(box, 1.0).toImage();
+        if (!image.isNull())
+            break;
+    }
+    if (size)
+        *size = image.size();
+    return image;
 }
 
 // Always on Qt Quick's image reader thread: a TextEdit's rich-text picture (a Markdown document's) asks a plain provider on

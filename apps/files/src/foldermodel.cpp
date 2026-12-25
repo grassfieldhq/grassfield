@@ -1403,6 +1403,17 @@ QList<QUrl> FolderModel::selectedUrls() const
     return out;
 }
 
+QList<QUrl> FolderModel::selectedGlanceUrls() const
+{
+    QList<QUrl> out;
+    for (int r : selectedRows()) {
+        const KFileItem item = itemAt(r);
+        // The Trash's worker says where the file lies (KIO's UDS_LOCAL_PATH); a server's items have no such place.
+        out.append(item.isNull() ? urlAt(r) : item.mostLocalUrl());
+    }
+    return out;
+}
+
 QString FolderModel::selectedSizeText() const
 {
     if (m_selectedSize)

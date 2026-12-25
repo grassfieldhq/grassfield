@@ -13,6 +13,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTimer>
 
 #include <KJob>
@@ -271,6 +272,56 @@ TEST(ApplicationChooser, AnAddressAndNoPanel)
     // An address's password is never shown (integrator review of step 5c's PR, NIT 4).
     chooser.ask({QUrl(QStringLiteral("ftp://user:secret@host.example/"))}, QStringLiteral("text/html"), nullptr, [](const QString &) {});
     EXPECT_EQ(request.value(QStringLiteral("uri")).toString(), QStringLiteral("ftp://user@host.example/"));
+}
+
+// grassfield-files --open (ADR-0083): what needs a window of Files, and which windows it opens.
+TEST(ApplicationChooser, OpenNeedsAWindowOnlyWhereSomethingIsAsked)
+{
+    installApplications();
+    QTemporaryDir dir;
+    const auto put = [&dir](const char *name, const QByteArray &bytes) {
+        QFile f(dir.filePath(QString::fromLatin1(name)));
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(bytes);
+        return QUrl::fromLocalFile(f.fileName());
+    };
+    const QUrl text = put("a.txt", "hello"), archive = put("b.zip", "PK\x03\x04"), odd = put("c.zzz", "\x01\x02"), windows = put("d.exe", "MZ");
+    const QUrl folder = QUrl::fromLocalFile(dir.path());
+    const auto quiet = [](const QList<QUrl> &urls, bool open = true) {
+        FilesApp app(urls);
+        app.setOpenInitial(open);
+        return app.opensWithoutWindow();
+    };
+    EXPECT_TRUE(quiet({text}));
+    EXPECT_FALSE(quiet({text}, false)) << "without --open a location is shown";
+    EXPECT_FALSE(quiet({archive})) << "its expansion shows";
+    EXPECT_FALSE(quiet({odd})) << "no application: one is chosen";
+    EXPECT_FALSE(quiet({windows})) << "explained in a sheet";
+    EXPECT_FALSE(quiet({folder}));
+    EXPECT_FALSE(quiet({text, archive})) << "all of them or none";
+    FilesApp app({folder, archive});
+    app.setOpenInitial(true);
+    const QVariantList shown = app.startWindows();
+    ASSERT_EQ(shown.size(), 2);
+    EXPECT_EQ(shown[0].toMap().value(QStringLiteral("folder")).toUrl(), folder);
+    EXPECT_TRUE(shown[0].toMap().value(QStringLiteral("select")).value<QList<QUrl>>().isEmpty());
+    EXPECT_EQ(shown[1].toMap().value(QStringLiteral("select")).value<QList<QUrl>>(), QList<QUrl>{archive});
+}
+
+// Glance is given what is on this computer; the rest is said, never skipped in silence (R-6.13.3).
+TEST(ApplicationChooser, GlanceSaysWhatItCannotReach)
+{
+    qputenv("GRASSFIELD_FILES_NO_LAUNCH", "1");
+    FilesApp app(QList<QUrl>{});
+    QStringList said;
+    QObject::connect(&app, &FilesApp::operationFailed, &app, [&said](const QString &message) { said << message; });
+    app.glance({QUrl::fromLocalFile(QDir::tempPath())});
+    EXPECT_TRUE(said.isEmpty());
+    app.glance({QUrl(QStringLiteral("sftp://host/srv/report.pdf"))});
+    ASSERT_EQ(said.size(), 1);
+    EXPECT_TRUE(said[0].contains(QLatin1String("report.pdf"))) << said[0].toStdString();
+    app.glance({QUrl::fromLocalFile(QDir::tempPath()), QUrl(QStringLiteral("sftp://host/a")), QUrl(QStringLiteral("sftp://host/b"))});
+    EXPECT_EQ(said.size(), 2);
 }
 
 // Open With > Other… (FilesApp::chooseApplication): the panel for the selection; the application chosen opens it

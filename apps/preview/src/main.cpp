@@ -5,6 +5,7 @@
 #include <QLibraryInfo>
 #include <QQuickWindow>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QImageReader>
 #include <QQmlApplicationEngine>
 #include <QTextStream>
@@ -56,6 +57,9 @@ int main(int argc, char *argv[])
     grassfield::apps::reserveFirstShortcutId(app);
     // ADR-0015: windows that draw their own chrome (QML property gfChromeRole) are tagged for the compositor plugin.
     new grassfield::apps::ChromeTagger(&app);
+    // The session's icon theme (a card's icons), and where it names none or lacks an icon, the one KDE's libraries give Files: Breeze,
+    // which the package depends on.
+    QIcon::setFallbackThemeName(QStringLiteral("breeze"));
     grassfield::i18n::installForApplication(); // English source; fr via grassfield_fr.qm
     app.setApplicationName(QStringLiteral("grassfield-preview"));
     app.setApplicationVersion(QStringLiteral(GRASSFIELD_VERSION));
@@ -76,7 +80,7 @@ int main(int argc, char *argv[])
     // Wayland app_id: matches org.grassfield.Preview.desktop; Glance has its own (window rule).
     app.setDesktopFileName(glance ? QStringLiteral("org.grassfield.Preview.Glance") : QStringLiteral("org.grassfield.Preview"));
 
-    const preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath());
+    const preview::Arguments args = preview::resolveArguments(parser.positionalArguments(), QDir::currentPath(), glance);
     QTextStream err(stderr);
     for (const QString &message : args.errors)
         err << "grassfield-preview: " << message << Qt::endl;
@@ -84,13 +88,12 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it (no TypeError on close).
     // One file opened: the other files of its folder can be browsed (previous/next), in the order Grassfield Files shows
-    // them, like the arrow keys of a file manager. The viewer browses images; a Glance every kind it can show.
+    // them, like the arrow keys of a file manager. The viewer browses images; a Glance every item (R-6.13.5).
     // The opened file is shown at once; the folder is listed in a worker thread and the arrows and "n of N" follow.
-    const bool browsing = args.paths.size() == 1 && (glance ? preview::classify(args.paths.constFirst()) != preview::Kind::Unsupported
-                                                             : preview::classify(args.paths.constFirst()) == preview::Kind::Image);
+    const bool browsing = args.paths.size() == 1 && (glance || preview::classify(args.paths.constFirst()) == preview::Kind::Image);
     // --start <n> only applies to the files named on the command line.
     PreviewApp backend(args.paths, args.errors, glance, browsing ? 0 : qMax(0, parser.value(startOption).toInt()), browsing);
-    const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Previewable : preview::BrowseKinds::ImagesOnly;
+    const preview::BrowseKinds browseKinds = glance ? preview::BrowseKinds::Everything : preview::BrowseKinds::ImagesOnly;
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
@@ -104,6 +107,7 @@ int main(int argc, char *argv[])
     for (auto it = devPaths.crbegin(); it != devPaths.crend(); ++it)
         engine.addImportPath(*it);
     engine.addImageProvider(QStringLiteral("preview"), new PreviewImageProvider(&backend));
+    engine.addImageProvider(QStringLiteral("typeicon"), new TypeIconProvider);
 
     QString qmlDir = qEnvironmentVariable("GRASSFIELD_PREVIEW_QML");
     if (qmlDir.isEmpty())

@@ -32,13 +32,38 @@ TestCase {
         property string titlebarDoubleClick: "zoom"
         property bool canMinimize: true
         property bool textInImages: false
+        // Items whose content cannot show (R-6.13.5): the backend's words for a document, a folder and a program.
+        property var cards: ({})
+        property var calls: []
+        property bool started: true
+        signal weighed(int request, string text, bool complete)
+        function applicationFor(type) {
+            return type === "application/vnd.ms-excel" ? "Calc" : "";
+        }
+        function folderStyle(token) {
+            return {color: "", glyph: ""};
+        }
+        function requestWeight(i) {
+            calls.push("weigh");
+            return 7;
+        }
+        function cancelWeigh() {
+            calls.push("cancel");
+        }
+        function openItem(i, action) {
+            calls.push(action + " " + i);
+            return started;
+        }
         function inspect(i) {
+            if (cards[files[i].name])
+                return Object.assign({ok: false, name: files[i].name, token: i, icon: ""}, cards[files[i].name]);
             return {ok: true, kind: "image", name: files[i].name, url: files[i].url, width: 1200, height: 800, frames: 1, animated: false};
         }
         function inspectFirst() {
             return inspect(0);
         }
         function openInPreview(i) {
+            calls.push("viewer " + i);
         }
     }
 
@@ -108,6 +133,86 @@ TestCase {
         mouseDrag(h, p.x, p.y, -200, 100);
         compare(standIn.calls.indexOf("move"), -1, "a drag from the button: " + standIn.calls.join(","));
         h.window = glance;
+    }
+
+    function show(name: string, card: var): void {
+        const cards = {};
+        if (card)
+            cards[name] = card;
+        backendItem.cards = cards;
+        backendItem.calls = [];
+        backendItem.started = true;
+        backendItem.files = [{name: "a.png", path: "/x/a.png", url: "file:///x/a.png", kind: "image"}, {name: name, path: "/x/" + name, url: "file:///x/" + name, kind: card ? card.kind : "image"}];
+        glance.current = 0;
+        glance.current = 1;
+    }
+
+    function cardOf(): var {
+        return findChild(glance.contentItem, "contentCard").item;
+    }
+
+    // R-6.13.5: no dead end. A document Glance cannot show says what it is, and the button carries the name of what opens it.
+    function test_aDocumentWithoutAPreviewNamesItsApplication() {
+        show("budget.xls", {kind: "unsupported", type: "Excel spreadsheet", weight: "24 KB", changed: "Today", action: "open", mimeType: "application/vnd.ms-excel", error: "There is no preview for this kind of file."});
+        const button = findChild(header(), "glanceOpenButton");
+        const card = cardOf();
+        verify(card !== null);
+        compare(button.text, "Open with Calc");
+        compare(findChild(card, "cardName").text, "budget.xls");
+        compare(findChild(card, "cardKind").text, "Excel spreadsheet · 24 KB");
+        compare(findChild(card, "cardNote").text, "There is no preview for this kind of file.");
+        verify(!findChild(card, "cardOpenButton").visible, "the header has the button");
+        compare(card.Accessible.name, "budget.xls, Excel spreadsheet, 24 KB, Modified: Today, There is no preview for this kind of file.");
+        // Files does not start: said, and the Glance stays.
+        backendItem.started = false;
+        verify(!card.open());
+        compare(backendItem.calls, ["open 1"]);
+        compare(findChild(card, "cardNote").text, "Files could not be started.");
+    }
+
+    function test_whatNoApplicationOpensIsShownInFiles_data() {
+        return [
+            {tag: "no application", card: {kind: "unsupported", action: "open", mimeType: "application/x-odd"}, text: "Show in Files", call: "show 1"},
+            {tag: "program", card: {kind: "unsupported", action: "show", mimeType: ""}, text: "Show in Files", call: "show 1"},
+            {tag: "archive", card: {kind: "unsupported", action: "open", mimeType: ""}, text: "Open with Files", call: "open 1"},
+            {tag: "folder", card: {kind: "folder", action: "folder", mimeType: "", items: 0, first: []}, text: "Open in Files", call: "folder 1"},
+            {tag: "in the Trash", card: {kind: "unsupported", action: "", mimeType: ""}, text: "", call: ""}
+        ];
+    }
+
+    function test_whatNoApplicationOpensIsShownInFiles(data) {
+        show("item", data.card);
+        const button = findChild(header(), "glanceOpenButton");
+        compare(button.text, data.text);
+        compare(button.visible, data.text !== "");
+        backendItem.calls = [];
+        compare(cardOf().open(), data.call !== "");
+        compare(backendItem.calls, data.call === "" ? [] : [data.call]);
+    }
+
+    function test_aFolderSaysWhatItHolds() {
+        show("Holidays", {kind: "folder", type: "Folder", action: "folder", items: 34, first: [{name: "One.png", kind: "image", token: 3, icon: ""}, {name: "Two", kind: "folder", token: 4, icon: ""}]});
+        const card = cardOf();
+        const size = findChild(card, "cardFolderSize");
+        compare(size.text, "34 items · Calculating…");
+        backendItem.weighed(3, "1 KB", true);
+        compare(size.text, "34 items · Calculating…", "another folder's sum");
+        backendItem.weighed(7, "1.2 GB", true);
+        compare(size.text, "34 items · 1.2 GB");
+        // Left before the end: the worker is told.
+        show("Holidays", {kind: "folder", type: "Folder", action: "folder", items: 1, first: []});
+        backendItem.weighed(7, "9 GB", false);
+        compare(findChild(cardOf(), "cardFolderSize").text, "1 item · more than 9 GB");
+        glance.current = 0;
+        glance.current = 1;
+        backendItem.calls = [];
+        glance.current = 0;
+        verify(backendItem.calls.indexOf("cancel") >= 0);
+        compare(findChild(header(), "glanceOpenButton").text, "Open with Viewer");
+    }
+
+    function cleanup() {
+        backendItem.cards = {};
     }
 
     function test_aDoubleClickDoesNothing() {

@@ -7039,6 +7039,17 @@
         <source>Home</source>
         <translation>Dossier personnel</translation>
     </message>
+    <message>
+        <source>Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.</source>
+        <translation>Regard ne peut pas montrer «&#xa0;%1&#xa0;» là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Glance can’t look at %n of these items where they are. Copy them to a folder on this computer first.</source>
+        <translation>
+            <numerusform>Regard ne peut pas montrer %n de ces éléments là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</numerusform>
+            <numerusform>Regard ne peut pas montrer %n de ces éléments là où ils sont. Copiez-les d’abord dans un dossier de cet ordinateur.</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
         <translation>
@@ -9568,6 +9579,63 @@
     <message>
         <source>No apps from the Store’s sources are installed.</source>
         <translation>Aucune app des sources du Store n’est installée.</translation>
+    </message>
+</context>
+<context>
+    <name>ItemCard</name>
+    <message>
+        <source>Open in Files</source>
+        <translation>Ouvrir dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Open with %1</source>
+        <translation>Ouvrir avec %1</translation>
+    </message>
+    <message>
+        <source>Open with Files</source>
+        <translation>Ouvrir avec Fichiers</translation>
+    </message>
+    <message>
+        <source>more than %1</source>
+        <comment>a folder&apos;s size, when it took too long to sum up</comment>
+        <translation>plus de %1</translation>
+    </message>
+    <message>
+        <source>1 item</source>
+        <translation>1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items</source>
+        <translation>
+            <numerusform>%n élément</numerusform>
+            <numerusform>%n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>how many items a folder holds, then their size</comment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Calculating…</source>
+        <translation>Calcul en cours…</translation>
+    </message>
+    <message>
+        <source>Files could not be started.</source>
+        <translation>Impossible de lancer Fichiers.</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>a file&apos;s kind, then its size</comment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Modified: %1</source>
+        <translation>Modification&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -12934,6 +13002,18 @@
         <translation>Aucun fichier à afficher.</translation>
     </message>
     <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>This folder cannot be read.</source>
+        <translation>Impossible de lire ce dossier.</translation>
+    </message>
+    <message>
+        <source>What this link points to is no longer there.</source>
+        <translation>L’élément visé par ce lien n’existe plus.</translation>
+    </message>
+    <message>
         <source>This file cannot be read.</source>
         <translation>Ce fichier ne peut pas être lu.</translation>
     </message>
@@ -13867,6 +13947,10 @@
     <message>
         <source>Show each location selected in its folder.</source>
         <translation>Afficher chaque emplacement sélectionné dans son dossier.</translation>
+    </message>
+    <message>
+        <source>Open each location as a double-click does.</source>
+        <translation>Ouvrir chaque emplacement comme le ferait un double-clic.</translation>
     </message>
     <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>

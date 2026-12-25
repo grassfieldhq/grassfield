@@ -4,8 +4,9 @@ import Grassfield.Ui
 
 // Glance: a quick look at the given files in a floating window sized to the content (a normal
 // toplevel with app_id org.grassfield.Preview.Glance, floated and centered by a Hyprland window
-// rule). Space or Esc closes it, Left/Right move between files, "Open with Preview" starts the
-// full viewer. Read only, like the viewer.
+// rule). Space or Esc closes it, Left/Right move between files, "Open with Viewer" starts the
+// full viewer. An item whose content cannot show has its card (R-6.13.5), and the same button then opens it
+// through Files. Read only, like the viewer.
 Window {
     id: win
 
@@ -32,7 +33,7 @@ Window {
         const maxW = sw * Tokens.previewGlanceScreenFraction;
         const maxH = sh * Tokens.previewGlanceScreenFraction;
         const info = win.firstInfo;
-        let c = Qt.size(Tokens.previewGlanceMediaWidth, Tokens.previewGlanceMediaHeight);
+        let c = Qt.size(Tokens.previewGlanceMediaWidth, info.kind === "folder" ? Tokens.previewGlanceFolderHeight : Tokens.previewGlanceCardHeight);
         if (info.ok === true) {
             switch (info.kind) {
             case "image": {
@@ -42,6 +43,9 @@ Window {
                 c = Qt.size(w * scale, h * scale);
                 break;
             }
+            case "audio":
+                c = Qt.size(Tokens.previewGlanceMediaWidth, Tokens.previewGlanceMediaHeight);
+                break;
             case "pdf":
                 c = Qt.size(Tokens.previewGlancePdfWidth, Tokens.previewGlancePdfHeight);
                 break;
@@ -149,7 +153,7 @@ Window {
     }
     Shortcut {
         sequence: "Ctrl+O"
-        onActivated: win.openInPreview()
+        onActivated: win.openCurrent()
     }
     Shortcut {
         sequence: "Left"
@@ -177,11 +181,14 @@ Window {
         onActivated: win.view.fit()
     }
 
-    function openInPreview(): void {
-        win.backend.openInPreview(win.current);
+    // The header's button (Ctrl+O): the Viewer for a content that shows, Files for the rest (ItemCard).
+    function openCurrent(): void {
+        if (content.info.ok === true)
+            win.backend.openInPreview(win.current);
+        else if (!content.card?.open())
+            return; // nothing to open, or Files did not start: the card says so
         Qt.quit();
     }
-
 
     // The header is the panel's title bar: its empty space moves the window (owner report on 1.0.0-rc9: the Glance could not
     // be moved, since the window rule gf-glance draws no compositor titlebar on it and nothing here started a move), as
@@ -294,11 +301,12 @@ Window {
             }
             height: Tokens.previewGlanceOpenButtonHeight
             capsule: true
-            visible: win.fileCount > 0
-            text: qsTr("Open with Viewer")
+            visible: text !== ""
+            // While an item is read, the button of its kind: no other name for a moment.
+            text: content.info.ok === true || (content.info.pending === true && content.info.kind !== "folder" && content.info.kind !== "unsupported") ? qsTr("Open with Viewer") : (content.card?.openText ?? "")
             // Space closes the Glance, never presses this button.
             activeFocusOnTab: false
-            onClicked: win.openInPreview()
+            onClicked: win.openCurrent()
         }
     }
 

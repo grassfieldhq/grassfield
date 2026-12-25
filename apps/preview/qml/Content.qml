@@ -1,8 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
 // The view of one file: picks the viewer by kind (loaded on demand, so QtPdf and QtMultimedia are
-// only loaded when needed) or shows why there is nothing to show.
+// only loaded when needed), or shows the item's card (ItemCard) when its content cannot show.
 Item {
     id: root
 
@@ -10,6 +11,10 @@ Item {
     required property int fileIndex
     property bool autoplay: false
     property string searchText: ""
+    // The card carries the button that opens the item (a window without one of its own for it: the Viewer).
+    property bool cardButton: false
+    // The card, null while the content shows or is read.
+    readonly property ItemCard card: cardLoader.item as ItemCard
 
     // What the backend found in the file (PreviewApp.inspect). Read on the backend's worker (P4 of the 2026-11 audit: the
     // sniffing, an image's size, a text's 2 MiB never on this thread): until it is in, the file's name and kind from the
@@ -150,8 +155,21 @@ Item {
     Message {
         objectName: "contentMessage"
         anchors.fill: parent
-        visible: root.info.ok !== true && root.info.pending !== true
-        title: root.info.name ? DisplayName.text(root.info.name) : qsTr("Nothing to show")
+        visible: root.info.ok !== true && root.info.pending !== true && !cardLoader.active
+        title: qsTr("Nothing to show")
         text: root.backend.files.length === 0 && root.backend.errors.length > 0 ? root.backend.errors.join("\n") : (root.info.error ?? "")
+    }
+
+    Loader {
+        id: cardLoader
+        objectName: "contentCard"
+        anchors.fill: parent
+        active: root.info.ok !== true && root.info.pending !== true && (root.info.name ?? "") !== ""
+        sourceComponent: ItemCard {
+            backend: root.backend
+            fileIndex: root.fileIndex
+            info: root.info
+            showButton: root.cardButton
+        }
     }
 }

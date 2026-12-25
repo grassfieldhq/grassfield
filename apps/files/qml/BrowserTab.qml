@@ -734,7 +734,12 @@ FocusScope {
     }
 
     function glance(): void {
-        const urls = root.selection();
+        // An application has no content to look at: its card says what it is (R-6.13.5).
+        if (root.activeFolder && root.activeFolder.isApplications) {
+            root.getInfo();
+            return;
+        }
+        const urls = root.activeFolder ? root.activeFolder.selectedGlanceUrls() : [];
         if (urls.length > 0)
             root.app.glance(urls);
     }

@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Glance: it answers for every item. A folder shows how many items it holds, its size and the first of them; a document it can't
+  show has its icon, its size and a button named after the application that opens it. The arrows go through everything in the folder.
 - New, Files: an encrypted volume that is locked has its place in the sidebar, with a lock; a click asks for its password in the
   session's own prompt, then opens it. Before, a password mistyped when the disk was plugged left nothing to try again with.
 - New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an

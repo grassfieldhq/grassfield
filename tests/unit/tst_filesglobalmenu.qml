@@ -24,6 +24,9 @@ TestCase {
         function isDirAt(row: int): bool {
             return folderItem.dirs[row] === true;
         }
+        function selectedGlanceUrls(): var {
+            return selectedUrls();
+        }
         function selectedUrls(): var {
             return folderItem.rows.map(r => "file:///sandbox/item" + r);
         }
