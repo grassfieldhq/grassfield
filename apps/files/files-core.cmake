@@ -51,6 +51,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/folderstylestore.cpp ${GF_FILES_SRC}/folderstylestore.h
     ${GF_FILES_SRC}/folderviews.cpp ${GF_FILES_SRC}/folderviews.h
     ${GF_FILES_SRC}/windowsstore.cpp ${GF_FILES_SRC}/windowsstore.h
+    ${GF_FILES_SRC}/trashage.cpp ${GF_FILES_SRC}/trashage.h
     ${GF_FILES_SRC}/imagerotate.cpp ${GF_FILES_SRC}/imagerotate.h
     ${GF_FILES_SRC}/glancelink.cpp ${GF_FILES_SRC}/glancelink.h
     ${GF_FILES_SRC}/filesinstance.h

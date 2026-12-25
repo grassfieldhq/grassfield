@@ -412,8 +412,8 @@ selection").
   `view/sortDescending`, `view/defaults` (the default grouping, icon size and list columns once View Options set them: one JSON
   object with the fields of `files-views.json`), `view/foldersFirst`, `view/showHidden`, `view/galleryInfo` (default true), `view/preview` (the
   preview pane beside the icon and list views, default false), `view/columnPreview` (default true), `view/pathBar` and
-  `view/statusBar` (default false), `view/sidebar` (default true), `windows/restore`, `windows/newWindow`, `search/inFolder` and
-  `rename/warnExtension` ("Settings" below), `tags/known` (the sidebar's tags, stored names in display order, at most 64),
+  `view/statusBar` (default false), `view/sidebar` (default true), `windows/restore`, `windows/newWindow`, `search/inFolder`,
+  `rename/warnExtension`, `trash/removeOld` and `trash/lastLook` ("Settings" below), `tags/known` (the sidebar's tags, stored names in display order, at most 64),
   `tags/hidden` (tags removed from the sidebar, at most 256), `sidebar/favorites` (the folders the user added to Favorites,
   URLs in display order, at most 64) and `sidebar/hidden` (the standard places the user removed from it, by URL; F-17),
   `go/recentFolders` (Go > Recent Folders and Go to Folder's
@@ -706,7 +706,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-28 | Sidebar icons in the accent colour, neutral selection with a bold label | done (lot 2) | Finder-Home | — | — | — |
 | FP-29 | Eject button on volumes, Eject ⌘E; Unmount for the volumes that stay in the computer (R-6.13.11) | done, never exercised on hardware | Finder-Eject-Warning | Solid `StorageAccess::teardown` | — | 5 (tests) |
 | FP-30 | Folder banner ("Folder shared with File Sharing") | n/a | Finder-Home | — | no File Sharing state to show | never |
-| FP-31 | Finder Settings ⌘, (new windows show, open folders in tabs, sidebar items, show all extensions, warn before emptying the Trash, remove items from the Trash after 30 days, keep folders on top, default search scope) | partial (E2.5, "Settings" below): what opens and where, the search scope, the question about an extension, the sidebar's places. Emptying the Trash always asks; Folders First is in View. Not done: the Trash after 30 days | none | QSettings | the app menu is the shell's T0 menu: Settings… is in File (decision F-10) | E2.5 |
+| FP-31 | Finder Settings ⌘, (new windows show, open folders in tabs, sidebar items, show all extensions, warn before emptying the Trash, remove items from the Trash after 30 days, keep folders on top, default search scope) | done (E2.5, "Settings" below): what opens and where, the search scope, the question about an extension, the sidebar's places, the Trash after 30 days. Emptying the Trash always asks; Folders First is in View | none | QSettings | the app menu is the shell's T0 menu: Settings… is in File (decision F-10) | E2.5 |
 
 ### Views and selection
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
@@ -1186,12 +1186,19 @@ another browser, it goes there. Each choice applies at once, to every window, wi
 | New windows and tabs open in | Home, Recents, Desktop, Documents, Downloads, Pictures, Music, Videos; the folder shown in the browser; the one chosen before | `windows/newWindow` (an address; absent: the home folder) |
 | The search field looks in | Home, The Folder Shown (`BrowserTab.startScope`: a folder of this computer other than the home folder; the scope bar changes it for one search) | `search/inFolder` |
 | Ask before a file's extension changes | on, off | `rename/warnExtension` |
+| Delete what has been in the Trash for more than 30 days | off, on | `trash/removeOld`; `trash/lastLook` (the last day it was done) |
 | Sidebar | the places Files lists itself, each shown or not: Recents, Home, Applications, the user's folders that exist, Computer, Network, Trash | `sidebar/hidden` |
 - With "A New Window" the windows of last time are not kept at all: the list on the disk is emptied when the choice is made.
 - **An extension that changes** (`FileLogic::extensionChange`): renaming one file asks when its known extension goes, or becomes another
   one: "Change the Extension from “.txt” to “.md”?", with "Keep “.txt”" by default (Return, Esc: the new name, with the extension it had) and
   "Use “.md”". Nothing is asked for a folder, for the same extension in other letters (JPG, jpg), for another name of the same kind (jpg,
   jpeg), nor for a file without a known extension. Renaming several items never touches their extension.
+- **The Trash after 30 days** (`src/trashage.h`; R-6.13.7): once a day while Files runs (20 s after its start, then when the day changes), what was
+  trashed more than 30 days ago is deleted for good, on every volume that has a trash. Before the choice is kept, what is that old now is
+  counted: with any, "Delete 3 Items from the Trash?" asks, Cancel by default, and Cancel leaves the choice off. An item without a day of
+  deletion that can be read, or with one still to come, is never deleted. One that cannot be deleted keeps no other and is said in a banner;
+  the number deleted is said in the status bar. Files closed deletes nothing: no service does it. KIO's own limit (`ktrashrc`) stays as
+  the person set it: it only looks when something is trashed. A dev session has no such row and deletes nothing (ADR-0011).
 - A place taken out of the sidebar here is the same as one taken out with its menu (decision F-17), and comes back here or with File > Add to
   Sidebar; the Open and Save panels have the same sidebar. The volumes are not in the list: they say what is plugged in, and Eject is there. Tags have their own menu.
 - Not here: how a folder looks (View Options, Ctrl+J), the bars and the hidden files (View).

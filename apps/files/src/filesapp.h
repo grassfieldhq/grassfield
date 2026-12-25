@@ -30,6 +30,7 @@
 #include "archivejob.h"
 #include "batchops.h"
 #include "tagstore.h"
+#include "trashage.h"
 
 #include <functional>
 
@@ -143,6 +144,8 @@ class FilesApp : public QObject
     Q_PROPERTY(bool warnsExtension READ warnsExtension WRITE setWarnsExtension NOTIFY prefsChanged)
     // The search field looks in the folder shown (search/inFolder, off: in the home folder).
     Q_PROPERTY(bool searchesFolder READ searchesFolder WRITE setSearchesFolder NOTIFY prefsChanged)
+    // What has been in the Trash for more than 30 days is deleted (trash/removeOld, off; TrashAge).
+    Q_PROPERTY(bool removesOldTrash READ removesOldTrash WRITE setRemovesOldTrash NOTIFY prefsChanged)
     // This process (a dragged tab names it: a tab dropped into another Files process is refused).
     Q_PROPERTY(qint64 processId READ processId CONSTANT)
     // The key window (QGuiApplication::focusWindow), null while no window of Files has the keyboard. A window's own
@@ -259,8 +262,15 @@ public:
     void setWarnsExtension(bool on);
     bool searchesFolder() const;
     void setSearchesFolder(bool on);
+    // What has been in the Trash for more than TrashAge::kDays is deleted (trash/removeOld, off): by the Files that has the name on the
+    // bus, never in a dev session.
+    bool removesOldTrash() const;
+    void setRemovesOldTrash(bool on);
+    // How many items that is now: oldTrashCounted answers (-1: the Trash cannot be read).
+    Q_INVOKABLE void countOldTrash();
     bool remembersWindows() const { return m_remembersWindows; }
     void setRemembersWindows(bool remembers) { m_remembersWindows = remembers; } // before QML loads
+    void startTrashAge(); // this process does it, when it is wanted
     // The windows of last time ({width, height, current, tabs: [{url, view}]}); the same, about to be opened; those to keep in their place.
     Q_INVOKABLE QVariantList savedWindows() const { return m_windowsStore.windows(); }
     Q_INVOKABLE QVariantList openSavedWindows() { return m_windowsStore.open(); }
@@ -613,6 +623,9 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    // Something done that nobody asked for this minute: a word in the status bar.
+    void noticed(const QString &message);
+    void oldTrashCounted(int count);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -828,6 +841,8 @@ private:
     mutable FolderViews m_folderViews;
     WindowsStore m_windowsStore;
     bool m_remembersWindows = false;
+    TrashAge m_trashAge;
+    bool m_keepsTrashAge = false;
     GlanceLink m_glance;
     QPointer<QObject> m_glanceOwner;
     void setGlanceOwner(QObject *owner);

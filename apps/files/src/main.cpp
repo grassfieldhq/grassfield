@@ -187,6 +187,8 @@ int main(int argc, char *argv[])
     // windows down still see it.
     FilesApp files(urls);
     files.setRemembersWindows(first);
+    if (first)
+        files.startTrashAge();
     files.setSelectInitial(parser.isSet(selectOption));
     files.setOpenInitial(parser.isSet(openOption));
 

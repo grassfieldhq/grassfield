@@ -53,7 +53,7 @@ Window {
 
     Shortcut {
         sequences: [StandardKey.Close, "Escape"]
-        enabled: root.app.focusWindow === root
+        enabled: root.app.focusWindow === root && !oldTrashSheet.shown
         onActivated: root.close()
     }
 
@@ -115,6 +115,52 @@ Window {
             width: Tokens.filesSettingsChoiceWidth
             accessibleName: choice.label
             onPicked: id => choice.picked(id)
+        }
+    }
+
+    // A choice of yes or no.
+    component SwitchRow: Item {
+        id: line
+        property alias label: name.text
+        property alias checked: toggle.checked
+        property alias switchName: toggle.objectName
+        signal toggled(bool on)
+        width: content.width
+        height: Math.max(name.height, toggle.height)
+
+        RowText {
+            id: name
+            anchors.verticalCenter: parent.verticalCenter
+            width: toggle.x - Tokens.spacingMd
+        }
+        Toggle {
+            id: toggle
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            accessibleName: line.label
+            onToggled: on => line.toggled(on)
+        }
+    }
+
+    // The Trash after 30 days: what is already older goes at once, so its number is said first (R-6.13.7).
+    property bool countingTrash: false
+    function askOldTrash(): void {
+        root.countingTrash = true;
+        root.app.countOldTrash();
+    }
+
+    Connections {
+        target: root.app
+        ignoreUnknownSignals: true
+        function onOldTrashCounted(count: int): void {
+            if (!root.countingTrash)
+                return;
+            root.countingTrash = false;
+            oldTrashSheet.count = count;
+            if (count === 0)
+                root.app.removesOldTrash = true;
+            else if (count > 0)
+                oldTrashSheet.open();
         }
     }
 
@@ -182,24 +228,29 @@ Window {
             Group {
                 text: qsTr("Names")
 
-                Item {
-                    width: content.width
-                    height: Math.max(extensionText.height, extensionToggle.height)
+                SwitchRow {
+                    label: qsTr("Ask before a file’s extension changes")
+                    switchName: "settingsExtension"
+                    checked: root.app.warnsExtension
+                    onToggled: on => root.app.warnsExtension = on
+                }
+            }
 
-                    RowText {
-                        id: extensionText
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: extensionToggle.x - Tokens.spacingMd
-                        text: qsTr("Ask before a file’s extension changes")
-                    }
-                    Toggle {
-                        id: extensionToggle
-                        objectName: "settingsExtension"
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        accessibleName: extensionText.text
-                        checked: root.app.warnsExtension
-                        onToggled: on => root.app.warnsExtension = on
+            // A dev session never touches the Trash (ADR-0011).
+            Group {
+                visible: !root.app.devSession
+                text: qsTr("Trash")
+                detail: qsTr("Once a day, while Files is open. What is deleted can’t be put back.")
+
+                SwitchRow {
+                    label: qsTr("Delete what has been there for more than 30 days")
+                    switchName: "settingsOldTrash"
+                    checked: root.app.removesOldTrash
+                    onToggled: on => {
+                        if (on)
+                            root.askOldTrash();
+                        else
+                            root.app.removesOldTrash = false;
                     }
                 }
             }
@@ -240,6 +291,21 @@ Window {
                     }
                 }
             }
+        }
+    }
+
+    Sheet {
+        id: oldTrashSheet
+        objectName: "oldTrashSheet"
+        property int count: 0
+        title: oldTrashSheet.count === 1 ? qsTr("Delete 1 Item from the Trash?") : qsTr("Delete %n Items from the Trash?", "", oldTrashSheet.count)
+        message: oldTrashSheet.count === 1 ? qsTr("It has been there for more than 30 days. You can’t undo this action.") : qsTr("They have been there for more than 30 days. You can’t undo this action.")
+        confirmText: qsTr("Delete")
+        destructive: true
+        keepsKeyboard: true
+        confirmHandler: () => {
+            root.app.removesOldTrash = true;
+            return "";
         }
     }
 }

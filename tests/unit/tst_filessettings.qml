@@ -25,6 +25,13 @@ TestCase {
             property bool restoresWindows: true
             property bool warnsExtension: true
             property bool searchesFolder: false
+            property bool devSession: false
+            property bool removesOldTrash: false
+            property int counts: 0
+            signal oldTrashCounted(int count)
+            function countOldTrash(): void {
+                app.counts++;
+            }
             property url newWindowUrl: "file:///home/u"
             property var hidden: []
             property var places: ({standardPlaces: app.list.map(p => Object.assign({shown: app.hidden.indexOf(p.url) < 0}, p))})
@@ -158,18 +165,73 @@ TestCase {
         test.close(win);
     }
 
+    // The Trash after 30 days: what would go at once is counted, and asked about, before the choice is kept.
+    function test_theOldTrashIsAskedAbout_data() {
+        return [
+            {tag: "nothing old", count: 0, asks: false, key: Qt.Key_unknown, on: true},
+            {tag: "kept", count: 3, asks: true, key: Qt.Key_Return, on: false},
+            {tag: "closed", count: 1, asks: true, key: Qt.Key_Escape, on: false},
+            {tag: "deleted", count: 3, asks: true, key: Qt.Key_Tab, on: true},
+            {tag: "the Trash cannot be read", count: -1, asks: false, key: Qt.Key_unknown, on: false}
+        ];
+    }
+
+    function test_theOldTrashIsAskedAbout(data) {
+        const win = test.open();
+        const old = findChild(win, "settingsOldTrash");
+        const sheet = findChild(win, "oldTrashSheet");
+        verify(!old.checked);
+        mouseClick(old);
+        compare(test.app.counts, 1);
+        verify(!old.checked, "not before the answer");
+        verify(!test.app.removesOldTrash);
+        test.app.oldTrashCounted(data.count);
+        compare(sheet.shown, data.asks);
+        if (data.asks) {
+            compare(sheet.title.indexOf(String(data.count)) >= 0, true, sheet.title);
+            wait(50);
+            if (data.key === Qt.Key_Tab) { // Cancel, then Delete
+                keyClick(Qt.Key_Tab);
+                keyClick(Qt.Key_Tab);
+                keyClick(Qt.Key_Space);
+            } else {
+                keyClick(data.key);
+            }
+            verify(!sheet.shown);
+        }
+        compare(test.app.removesOldTrash, data.on);
+        compare(old.checked, data.on);
+        verify(win.visible, "the settings stay");
+        test.app.oldTrashCounted(5); // another count than the one asked for
+        verify(!sheet.shown);
+        if (data.on) {
+            mouseClick(old);
+            compare(test.app.removesOldTrash, false, "off without a question");
+            compare(test.app.counts, 1);
+        }
+        test.close(win);
+    }
+
+    // A dev session has no Trash (ADR-0011), so nothing to choose about it.
+    function test_aDevSessionHasNoTrash() {
+        test.app.devSession = true;
+        const win = test.open();
+        verify(!findChild(win, "settingsOldTrash").visible);
+        test.close(win);
+    }
+
     // Tab goes through every control; each has a name; Esc closes the window.
     function test_theKeyboardReachesEverything() {
         const win = test.open();
         const seen = [];
         tryVerify(() => win.activeFocusItem !== null && win.activeFocusItem.objectName === "settingsStart", 2000, "the first control has the keyboard");
-        for (let i = 0; i < 9; i++) {
+        for (let i = 0; i < 10; i++) {
             const item = win.activeFocusItem;
             verify(item.Accessible.name !== "", item.objectName);
             seen.push(item.objectName);
             keyClick(Qt.Key_Tab);
         }
-        compare(seen, ["settingsStart", "settingsPlace", "settingsSearch", "settingsExtension", "settingsPlace0", "settingsPlace1", "settingsPlace2", "settingsPlace3", "settingsPlace4"]);
+        compare(seen, ["settingsStart", "settingsPlace", "settingsSearch", "settingsExtension", "settingsOldTrash", "settingsPlace0", "settingsPlace1", "settingsPlace2", "settingsPlace3", "settingsPlace4"]);
         const closed = createTemporaryObject(spyComponent, test, {target: win, signalName: "closing"});
         keyClick(Qt.Key_Escape);
         compare(closed.count, 1);

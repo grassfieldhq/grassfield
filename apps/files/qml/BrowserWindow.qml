@@ -394,6 +394,10 @@ Window {
             if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
                 browserWin.showBanner(message);
         }
+        function onNoticed(message: string): void {
+            if (browserWin.manager.lastActiveWindow === browserWin)
+                browserWin.showNotice(message);
+        }
     }
 
     // Global menu (T1) ------------------------------------------------------------------------
