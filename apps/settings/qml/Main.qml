@@ -1766,7 +1766,7 @@ Window {
                 property string pane: ""
                 title: restoring.pane === "general" ? qsTr("Restore all the original settings?") : qsTr("Restore the original settings of “%1”?").arg(root.titleOf(restoring.pane))
                 message: {
-                    const kept = restoring.pane === "general" ? qsTr("The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock and the clipboard history stay as they are.")
+                    const kept = restoring.pane === "general" ? qsTr("The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock, the clipboard history and the screen reader stay as they are.")
                         : restoring.pane === "desktop" ? qsTr("The apps and folders in the Dock stay.") : restoring.pane === "search" ? qsTr("The clipboard history stays as it is.") : "";
                     return [restoring.pane === "general" ? qsTr("What you chose in every pane goes back to how it was at first.") : qsTr("What you chose in this pane goes back to how it was at first."), kept,
                         qsTr("You can undo it at the end of the pane.")].filter(t => t !== "").join(" ");

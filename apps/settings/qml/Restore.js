@@ -6,7 +6,8 @@
 // layouts, the date and the accounts are the computer's, and Grassfield does not know what they were at first.
 //
 // Never here: what the person put there rather than set (the apps and the folders in the Dock), and the clipboard history's switches,
-// because turning them back off deletes what was copied, which no undo brings back.
+// because turning them back off deletes what was copied, which no undo brings back; and the screen reader, without which who needs it
+// could not find Undo.
 var PANES = {
     appearance: ["appearance", "material.level", "material.transparency", "material.profile", "density", "accent.color", "accent.highlight", "icons.mode",
                  "icons.tint", "icons.folderColor", "terminal.matchAppearance", "terminal.lightTheme", "terminal.darkTheme"],

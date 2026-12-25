@@ -13,7 +13,7 @@ StateMessage {
     required property var system
     required property string tag
     // What could not be done, a sentence without its full stop ("The brightness could not be changed").
-    required property string what
+    property string what: qsTr("The change could not be made")
     // What the person can do about it, a whole sentence; "" when the reason says it.
     property string advice: qsTr("Try again in a moment.")
     readonly property string reason: root.system ? (root.system.errors[root.tag] ?? "") : ""

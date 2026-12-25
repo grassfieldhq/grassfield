@@ -11749,8 +11749,8 @@
         <translation>Rétablir les réglages d’origine de «&#xa0;%1&#xa0;»&#xa0;?</translation>
     </message>
     <message>
-        <source>The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock and the clipboard history stay as they are.</source>
-        <translation>Les réglages de l’ordinateur (réseau, écrans, clavier, date, comptes), les apps et les dossiers du Dock et l’historique du presse-papiers ne changent pas.</translation>
+        <source>The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock, the clipboard history and the screen reader stay as they are.</source>
+        <translation>Les réglages de l’ordinateur (réseau, écrans, clavier, date, comptes), les apps et les dossiers du Dock, l’historique du presse-papiers et le lecteur d’écran ne changent pas.</translation>
     </message>
     <message>
         <source>The apps and folders in the Dock stay.</source>
