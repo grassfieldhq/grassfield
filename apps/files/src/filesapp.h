@@ -354,10 +354,13 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
-    // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
-    // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
-    // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
-    Q_INVOKABLE QStringList renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const;
+    // Rename N Items (RenameLogic): options {mode, find, replaceWith, pattern, matchCase, addText, where, format, customFormat,
+    // startAt}. The preview is every new name, {names, error}: `error` says why a pattern gives none (it is not valid, or the
+    // engine stopped at its match limit); its entries [{name, dir}] are read once, when the sheet opens. renameItems returns
+    // "" or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was done), ONE undo
+    // step; items on a server are renamed one by one through KIO.
+    Q_INVOKABLE QVariantList renameEntries(const QList<QUrl> &urls) const;
+    Q_INVOKABLE QVariantMap renamePreview(const QVariantList &entries, const QVariantMap &options) const;
     Q_INVOKABLE QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
@@ -704,6 +707,8 @@ private:
     QVariantList m_jobList;
     void startArchiveJob(ArchiveJob *job, const QString &activity, QObject *folder);
     void archiveActivityEnded();
+    // Rename N Items: the new names, or none and why in `error` (a pattern that can't be used).
+    QStringList renamedNames(const QVariantList &entries, const QVariantMap &options, QString *error) const;
     QStringList m_knownTags;
     // Tags removed from the sidebar (not listed again when seen), persisted as tags/hidden.
     QStringList m_hiddenTags;

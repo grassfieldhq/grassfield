@@ -1283,15 +1283,20 @@ Window {
         }
     }
 
-    // Rename N Items… (FP-57, the Finder's sheet): Replace Text, Add Text or Format, with the first new name as example.
+    // Rename N Items… (FP-57; R-6.14.6): Replace Text (plain, or a pattern), Add Text or Format, over a list of every new name.
     property var renameUrls: []
+    // The items as the preview reads them, [{name, dir}], read once per opening (FilesApp.renameEntries).
+    property var renameEntries: []
     property var renameModel: null
     function renameItems(urls: var, model: var): void {
         if (urls.length === 0)
             return;
         browserWin.renameUrls = urls;
+        browserWin.renameEntries = browserWin.app.renameEntries(urls);
         browserWin.renameModel = model;
         renameMode.value = "0";
+        renamePattern.checked = false;
+        renameCase.checked = true;
         renameFind.text = "";
         renameWith.text = "";
         renameAdd.text = "";
@@ -1302,19 +1307,26 @@ Window {
     }
 
     readonly property var renameOptions: ({
-        mode: parseInt(renameMode.value), find: renameFind.text, replaceWith: renameWith.text, addText: renameAdd.text,
-        where: parseInt(renameWhere.value), format: parseInt(renameFormat.value), customFormat: renameCustom.text,
-        startAt: parseInt(renameStart.text) || 0
+        mode: parseInt(renameMode.value), find: renameFind.text, replaceWith: renameWith.text, pattern: renamePattern.checked,
+        matchCase: renameCase.checked, addText: renameAdd.text, where: parseInt(renameWhere.value), format: parseInt(renameFormat.value),
+        customFormat: renameCustom.text, startAt: parseInt(renameStart.text) || 0
     })
+    // What Rename would refuse was said for the options of then.
+    onRenameOptionsChanged: renameSheet.errorText = ""
 
     Sheet {
         id: renameSheet
         title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
         focusBack: browserWin.tab ? browserWin.tab.view : null
+        // Every new name, and why a pattern gives none ({names, error}): Rename waits while there is a reason, which the sheet shows
+        // in the list's place.
+        readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameEntries, browserWin.renameOptions) : {names: [], error: ""}
+        confirmEnabled: renameSheet.preview.error === ""
         confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
 
         Column {
+            width: parent.width
             spacing: Tokens.spacingSm
 
             ComboBox {
@@ -1340,6 +1352,33 @@ Window {
                     placeholderText: qsTr("Replace with")
                     accessibleName: qsTr("Replace with")
                 }
+            }
+
+            Row {
+                visible: renameMode.value === "0"
+                spacing: Tokens.spacingLg
+                CheckBox {
+                    id: renamePattern
+                    text: qsTr("Pattern")
+                    accessibleName: qsTr("Pattern (regular expression)")
+                }
+                CheckBox {
+                    id: renameCase
+                    text: qsTr("Match Case")
+                }
+            }
+
+            Text {
+                textFormat: Text.PlainText
+                visible: renameMode.value === "0" && renamePattern.checked
+                width: parent.width
+                text: qsTr("Find is a regular expression. In the replacement, \\1 is its first group, \\2 its second.")
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
             }
 
             Row {
@@ -1401,15 +1440,100 @@ Window {
                 }
             }
 
-            ElidedText {
+            Text {
                 textFormat: Text.PlainText
-                width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
-                elide: Text.ElideMiddle
-                readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameUrls.slice(0, 1), browserWin.renameOptions) : []
-                text: qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "")
-                color: Appearance.windowSecondary
+                visible: renameSheet.preview.error !== ""
+                width: parent.width
+                text: renameSheet.preview.error
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
+                color: Appearance.colors.danger
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
+                Accessible.role: Accessible.AlertMessage
+                Accessible.name: text
+            }
+
+            // Every name and what it becomes. The arrows scroll it once it has the keyboard.
+            Item {
+                visible: renameSheet.preview.error === ""
+                width: parent.width
+                height: Math.min(renameList.count, Tokens.filesRenamePreviewRows) * Tokens.filesGoRowHeight
+
+                FocusRing {
+                    visible: renameListFocus.active
+                    shapeRadius: Tokens.radiusSmall
+                }
+                KeyFocus {
+                    id: renameListFocus
+                    target: renameList
+                }
+
+                ListView {
+                    id: renameList
+                    anchors.fill: parent
+                    clip: true
+                    interactive: contentHeight > height
+                    activeFocusOnTab: interactive
+                    keyNavigationEnabled: false
+                    Keys.onUpPressed: contentY = Math.max(0, contentY - Tokens.filesGoRowHeight)
+                    Keys.onDownPressed: contentY = Math.min(contentHeight - height, contentY + Tokens.filesGoRowHeight)
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: browserWin.renameEntries
+                    Accessible.role: Accessible.List
+                    Accessible.name: qsTr("New names")
+
+                    ScrollBar.vertical: ScrollBar {}
+
+                    delegate: Item {
+                        id: renamed
+                        required property var modelData
+                        required property int index
+                        readonly property string before: DisplayName.text(renamed.modelData.name)
+                        readonly property string after: DisplayName.text(renameSheet.preview.names[renamed.index] ?? renamed.modelData.name)
+                        readonly property bool changes: renamed.after !== renamed.before
+                        readonly property real column: (width - renameArrow.width - 2 * Tokens.spacingSm) / 2
+                        width: renameList.width - (renameList.interactive ? Tokens.spacingMd : 0)
+                        height: Tokens.filesGoRowHeight
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: renamed.changes ? qsTr("%1 becomes %2").arg(renamed.before).arg(renamed.after) : qsTr("%1 stays the same").arg(renamed.before)
+
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            width: renamed.column
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideMiddle
+                            text: renamed.before
+                            color: Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                        Text {
+                            id: renameArrow
+                            textFormat: Text.PlainText
+                            x: renamed.column + Tokens.spacingSm
+                            anchors.verticalCenter: parent.verticalCenter
+                            opacity: renamed.changes ? 1 : 0
+                            text: "→"
+                            color: Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                            Accessible.ignored: true
+                        }
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            anchors.right: parent.right
+                            width: renamed.column
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideMiddle
+                            text: renamed.after
+                            color: renamed.changes ? Appearance.colors.text : Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                    }
+                }
             }
         }
     }

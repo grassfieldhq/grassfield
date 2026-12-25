@@ -385,6 +385,22 @@ TestCase {
         function baseNameLength(name: string, isDir: bool): int {
             return name.length;
         }
+        // Rename N Items (FilesApp.renamePreview): the options asked last, the reason a pattern gives no name, and what Rename answers.
+        property var renameAsked: null
+        property string renameError: ""
+        property string renameAnswer: ""
+        property int renames: 0
+        function renameEntries(urls: var): var {
+            return urls.map(u => ({name: String(u).split("/").pop(), dir: false}));
+        }
+        function renamePreview(entries: var, options: var): var {
+            fakeApp.renameAsked = options;
+            return fakeApp.renameError !== "" ? {names: [], error: fakeApp.renameError} : {names: entries.map(e => e.name.replace(options.find, options.replaceWith)), error: ""};
+        }
+        function renameItems(urls: var, options: var, folder: var): string {
+            fakeApp.renames++;
+            return fakeApp.renameAnswer;
+        }
         function uriList(urls: var): string {
             return "";
         }
@@ -568,6 +584,78 @@ TestCase {
         browser.width = Tokens.filesWindowWidth;
         tryVerify(() => browser.toolbarTagsShown, 1000, "wide: Tags and Action back");
         tab.setSearch("");
+    }
+
+    function findItem(root: Item, pred: var): Item {
+        if (pred(root))
+            return root;
+        for (const c of root.children) {
+            const found = test.findItem(c, pred);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Rename N Items (R-6.14.6): the sheet lists every new name; Pattern and Match Case reach the engine; a pattern that can't be
+    // used shows why in the list's place and Rename waits.
+    function test_renameItemsShowsEveryNewName() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const urls = Array.from({length: 9}, (_, i) => "file:///sandbox/IMG_" + (i + 1) + ".jpg");
+        fakeApp.renameError = "";
+        fakeApp.renameAnswer = "";
+        fakeApp.renames = 0;
+        browser.renameItems(urls, browser.tab.folder);
+        verify(browser.sheetUp);
+        const named = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name);
+        const list = named("New names");
+        verify(list, "the list of the new names");
+        compare(list.count, 9, "all of them");
+        compare(list.height, Tokens.filesRenamePreviewRows * Tokens.filesGoRowHeight, "a few rows, then it scrolls");
+        named("Find").text = "IMG_";
+        named("Replace with").text = "Trip ";
+        verify(named("IMG_1.jpg becomes Trip 1.jpg"), "the first");
+        list.positionViewAtEnd();
+        tryVerify(() => named("IMG_9.jpg becomes Trip 9.jpg"), 1000, "and the last");
+        // The two switches: plain text and Match Case at first.
+        const pattern = named("Pattern (regular expression)");
+        const matchCase = named("Match Case");
+        verify(pattern && !pattern.checked && matchCase && matchCase.checked);
+        compare(fakeApp.renameAsked.pattern, false);
+        compare(fakeApp.renameAsked.matchCase, true);
+        mouseClick(pattern);
+        mouseClick(matchCase);
+        compare(fakeApp.renameAsked.pattern, true);
+        compare(fakeApp.renameAsked.matchCase, false);
+        // A refusal said for some options goes with them.
+        fakeApp.renameAnswer = "Taken.";
+        const confirm = test.findItem(browser.contentItem, i => i.visible && i.primary === true && i.text === "Rename");
+        verify(confirm);
+        mouseClick(confirm);
+        compare(fakeApp.renames, 1);
+        verify(named("Taken."));
+        // The pattern can't be used.
+        fakeApp.renameError = "Not a pattern.";
+        named("Find").text = "IMG_(";
+        verify(!named("Taken."), "the former refusal went");
+        verify(named("Not a pattern."), "the sheet says why");
+        verify(!named("New names"), "in the list's place");
+        verify(!confirm.enabled);
+        named("Find").forceActiveFocus();
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.renames, 1, "Return renames nothing either");
+        fakeApp.renameError = "";
+        fakeApp.renameAnswer = "";
+        named("Find").text = "IMG_";
+        verify(confirm.enabled);
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.renames, 2);
+        verify(!browser.sheetUp, "renamed: the sheet closes");
+        // Opened again, it starts plain.
+        browser.renameItems(urls, browser.tab.folder);
+        verify(!pattern.checked && matchCase.checked);
+        type(Qt.Key_Escape, Qt.NoModifier);
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a

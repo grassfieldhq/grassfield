@@ -2405,6 +2405,8 @@ RenameLogic::Options renameOptions(const QVariantMap &map)
     o.mode = RenameLogic::Mode(qBound(0, map.value(QStringLiteral("mode")).toInt(), 2));
     o.find = map.value(QStringLiteral("find")).toString();
     o.replaceWith = map.value(QStringLiteral("replaceWith")).toString();
+    o.pattern = map.value(QStringLiteral("pattern")).toBool();
+    o.matchCase = map.value(QStringLiteral("matchCase"), true).toBool();
     o.addText = map.value(QStringLiteral("addText")).toString();
     o.where = RenameLogic::Where(qBound(0, map.value(QStringLiteral("where")).toInt(), 1));
     o.format = RenameLogic::Format(qBound(0, map.value(QStringLiteral("format")).toInt(), 2));
@@ -2414,15 +2416,44 @@ RenameLogic::Options renameOptions(const QVariantMap &map)
 }
 } // namespace
 
-QStringList FilesApp::renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const
+QVariantList FilesApp::renameEntries(const QList<QUrl> &urls) const
+{
+    QVariantList entries;
+    entries.reserve(urls.size());
+    for (const QUrl &url : urls)
+        entries << QVariantMap{{QStringLiteral("name"), url.fileName()}, {QStringLiteral("dir"), url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()}};
+    return entries;
+}
+
+QStringList FilesApp::renamedNames(const QVariantList &entries, const QVariantMap &options, QString *error) const
 {
     QStringList names;
     QList<bool> dirs;
-    for (const QUrl &url : urls) {
-        names << url.fileName();
-        dirs << (url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir());
+    for (const QVariant &entry : entries) {
+        const QVariantMap map = entry.toMap();
+        names << map.value(QStringLiteral("name")).toString();
+        dirs << map.value(QStringLiteral("dir")).toBool();
     }
-    return RenameLogic::newNames(names, dirs, renameOptions(options), QDateTime::currentDateTime());
+    RenameLogic::PatternProblem problem;
+    const QStringList next = RenameLogic::newNames(names, dirs, renameOptions(options), QDateTime::currentDateTime(), &problem);
+    switch (problem.kind) {
+    case RenameLogic::PatternProblem::Kind::None:
+        break;
+    case RenameLogic::PatternProblem::Kind::Invalid:
+        *error = tr("The pattern can’t be used: %1 (at character %2).").arg(problem.reason).arg(problem.offset + 1);
+        break;
+    case RenameLogic::PatternProblem::Kind::MatchLimit:
+        *error = tr("The pattern takes too much work on the name “%1”. Try a simpler one.").arg(FileLogic::displayName(problem.name));
+        break;
+    }
+    return next;
+}
+
+QVariantMap FilesApp::renamePreview(const QVariantList &entries, const QVariantMap &options) const
+{
+    QString error;
+    const QStringList names = renamedNames(entries, options, &error);
+    return {{QStringLiteral("names"), names}, {QStringLiteral("error"), error}};
 }
 
 QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder)
@@ -2435,7 +2466,10 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
         names << url.fileName();
         folders << url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toString();
     }
-    const QStringList next = renamePreview(urls, options);
+    QString refused;
+    const QStringList next = renamedNames(renameEntries(urls), options, &refused);
+    if (!refused.isEmpty())
+        return refused;
     QString which;
     switch (RenameLogic::check(names, next, folders, &which)) {
     case RenameLogic::Problem::None:

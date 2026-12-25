@@ -279,7 +279,7 @@ selection").
 | Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, fallback, no match vs error, Contents needs the index), superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, 16 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
-| Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
+| Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming; a pattern and its groups (as Qt's own replacement), Match Case, a pattern that is not valid or hits the engine's match limit gives no name (R-6.14.6) | `tests/unit/files/tst_renamelogic.cpp` (gtest, 8 tests); through FilesApp on real files: `tests/unit/files/tst_fileops.cpp` (RenameNItemsByAPattern); the sheet: `tests/unit/tst_filesbrowser.qml` (test_renameItemsShowsEveryNewName) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
@@ -630,7 +630,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-54 | Make Alias ⌃⌘A ("name alias"); ⌥⌘-drag makes an alias | done (combined PR 3–5): ⌃⌘A makes "name alias", a symbolic link to the item's absolute path; one Undo step for all the aliases of the command (review of PR #98) | none | symbolic link (`BatchOps`, no name ever replaced) | a macOS alias survives moves; a symbolic link does not | 4 |
 | FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always) | none | KFileItem link target | — | 4 |
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
-| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
+| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format; since lot 9 Replace Text takes a pattern and Match Case, over a list of every new name (section "The Files tools of lot 9"); checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
 | FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items; Comments, Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
@@ -941,6 +941,22 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   by their content; the size limit), `tests/unit/files/tst_imagesize.cpp` (Dimensions: special files, a huge file, a
   header that never ends, a link swapped in after the check for the file or a folder above it, remote and FUSE mounts,
   the worker).
+
+## The Files tools of lot 9 (R-6.14.6, ADR-0079 section 3.1)
+
+**Rename Items, Replace Text.** Two check boxes under Find and Replace with, as the sheets' other options: Pattern (off) and
+Match Case (on: what Replace Text did before it could be chosen).
+
+- With Pattern, Find is a regular expression (`QRegularExpression`, letters and digits of every script) and `\1` to `\99` in
+  the replacement are its captured groups, read as Qt reads them; what names no group stays as typed. The sheet says so in one
+  line while Pattern is on. As plain text, a pattern applies to the name without its extension (a folder's whole name): `$`
+  is the end of the name before `.jpg`.
+- Under the options, a list of every item, its name now and its new name, the ones that do not change in secondary ink;
+  `files.renamePreviewRows` rows, then it scrolls (the arrows too, once it has the keyboard). It is made by the same code as the
+  renaming (`RenameLogic::newNames`), for the three modes.
+- A pattern that is not valid (the engine's reason and the character it stopped at) or that passes the engine's match limit on
+  one name gives no name at all: the reason stands in the list's place and Rename waits. The limit is the engine's own, about
+  30 ms of work, and the first name that reaches it ends the preview.
 
 ## Views and selection
 PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43, FP-45, FP-46, FP-66). References:

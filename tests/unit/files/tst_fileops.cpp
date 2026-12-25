@@ -365,6 +365,52 @@ TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
+// Pattern in Replace Text (R-6.14.6): the preview is every new name; a pattern that can't be used, or one the engine gives up
+// on, renames nothing and says why.
+TEST_F(FileOps, RenameNItemsByAPattern)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    for (const char *n : {"IMG_1.txt", "IMG_2.txt", "notes.txt"})
+        write(d(n), QByteArray(n));
+    ASSERT_TRUE(QDir(m_dir.path()).mkdir(QStringLiteral("IMG_3.d")));
+    const QList<QUrl> urls = {url(d("IMG_1.txt")), url(d("IMG_2.txt")), url(d("notes.txt")), url(d("IMG_3.d"))};
+    const QVariantList entries = app.renameEntries(urls);
+    ASSERT_EQ(entries.size(), 4);
+    EXPECT_FALSE(entries.at(0).toMap().value(QStringLiteral("dir")).toBool());
+    EXPECT_TRUE(entries.at(3).toMap().value(QStringLiteral("dir")).toBool());
+    QVariantMap options{{QStringLiteral("mode"), 0},
+                        {QStringLiteral("pattern"), true},
+                        {QStringLiteral("find"), QStringLiteral("img_(\\d)")},
+                        {QStringLiteral("replaceWith"), QStringLiteral("\\1 trip")}};
+    EXPECT_EQ(app.renamePreview(entries, options).value(QStringLiteral("names")).toStringList(),
+              (QStringList{QStringLiteral("IMG_1.txt"), QStringLiteral("IMG_2.txt"), QStringLiteral("notes.txt"), QStringLiteral("IMG_3.d")}))
+        << "Match Case is on unless it is turned off";
+    options.insert(QStringLiteral("matchCase"), false);
+    EXPECT_EQ(app.renamePreview(entries, options).value(QStringLiteral("names")).toStringList(),
+              (QStringList{QStringLiteral("1 trip.txt"), QStringLiteral("2 trip.txt"), QStringLiteral("notes.txt"), QStringLiteral("3 trip.d")}));
+    EXPECT_EQ(app.renameItems(urls, options, nullptr), QString());
+    EXPECT_EQ(read(d("2 trip.txt")), QByteArray("IMG_2.txt"));
+    EXPECT_TRUE(present(d("notes.txt")));
+    app.undo();
+    EXPECT_EQ(read(d("IMG_2.txt")), QByteArray("IMG_2.txt"));
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "ONE step";
+
+    options.insert(QStringLiteral("find"), QStringLiteral("IMG_("));
+    const QVariantMap invalid = app.renamePreview(entries, options);
+    EXPECT_TRUE(invalid.value(QStringLiteral("names")).toStringList().isEmpty());
+    EXPECT_TRUE(invalid.value(QStringLiteral("error")).toString().contains(QStringLiteral("at character 6"))) << invalid.value(QStringLiteral("error")).toString().toStdString();
+    EXPECT_EQ(app.renameItems(urls, options, nullptr), invalid.value(QStringLiteral("error")).toString());
+
+    const QString hard = QString(200, QLatin1Char('x'));
+    write(d(hard.toUtf8().constData()), "x");
+    options.insert(QStringLiteral("find"), QStringLiteral("(x+x+)+y|IMG"));
+    const QString why = app.renameItems({url(d("IMG_1.txt")), url(d(hard.toUtf8().constData()))}, options, nullptr);
+    EXPECT_TRUE(why.contains(QStringLiteral("too much work"))) << why.toStdString();
+    EXPECT_TRUE(present(d("IMG_1.txt"))) << "not even the name the pattern did match";
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
+}
+
 TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
 {
     FilesApp app(QList<QUrl>{});

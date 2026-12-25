@@ -14,12 +14,10 @@ Format: one section per version, newest first.
   strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
   same port or another one, its desktops return to it and their tiled windows take their places again.
 
-- New: everyday tools, built in (ADR-0079, lot 9). Quick Settings has Stay Awake: the displays stay on and the session does not
-  lock by itself for 30 minutes, 1 hour, 2 hours or until you turn it off; the menu bar shows it while it is on, and it ends on a
-  lock or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case,
-  as Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers
-  for them. Screen Capture can freeze the screen first, with a magnifier to choose to the pixel; Pick Color copies the colour under
-  the pointer, and Ruler measures what is on the screen.
+- New: everyday tools, built in (ADR-0079, lot 9). Quick Settings has Stay Awake: the displays stay on and the session does not lock
+  by itself for 30 minutes, 1 hour, 2 hours or until you turn it off; the menu bar shows it while it is on, and it ends on a lock
+  or at a low battery warning. In Search's Clipboard view, Paste As pastes a copied text on one line, in upper or lower case, as
+  Markdown or as indented JSON. Settings › Displays sets the contrast and the input source of an external display that answers for them.
 
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
   the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
