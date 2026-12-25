@@ -479,7 +479,7 @@ TestCase {
         compare(fakeTab.navigated, ["grassfield-apps:/"]);
         mouseClick(item, 20, item.height / 2, Qt.RightButton);
         compare(tc.menus.length, 1, "the Favorites place menu");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
     }
 
     // A standard folder whose disk does not answer is listed, dimmed (PlacesModel's "unavailable"; re-review of 24bdf58,
@@ -506,7 +506,7 @@ TestCase {
             const item = listView.itemAtIndex(row);
             mouseClick(item, 20, item.height / 2, Qt.RightButton);
             compare(tc.menus.length, 1, "row " + row + " has a menu");
-            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"]);
+            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"]);
             tc.menus[0].cb("unlist");
         }
         compare(fakeApp.removed, ["file:///home/u/Projects", "file:///home/u"]);
@@ -522,7 +522,7 @@ TestCase {
         keyClick(Qt.Key_Menu);
         compare(tc.menus.length, 1, "the Menu key opens the row's menu");
         verify(tc.menus[0].keyboard, "opened for the keyboard (its first row selected)");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"]);
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Open Beside", "Remove from Sidebar"]);
         // A panel's sidebar edits nothing.
         tc.menus = [];
         fakeTab.chooser = {filter: {}};

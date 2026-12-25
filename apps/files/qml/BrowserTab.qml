@@ -807,6 +807,26 @@ FocusScope {
             root.app.moveHere(m.url, m);
     }
 
+    // The folder shown beside this one (BrowserWindow.facing), when items can be put in it.
+    readonly property var otherFolder: {
+        const other = root.win?.facing;
+        const into = other && other !== root ? other.targetFolder : null;
+        return into && into.writable && !into.isTrash ? into : null;
+    }
+
+    // Edit > Copy to the Other Folder (Shift+F5), Move to the Other Folder (Shift+F6).
+    function sendSelection(move: bool): void {
+        const m = root.activeFolder;
+        if (!m || m.selectedCount === 0)
+            return;
+        if (root.otherFolder === null)
+            root.win.showNotice(qsTr("Nothing can be put in the other folder."));
+        else if (move && !root.itemsEditable(m))
+            root.win.showNotice(qsTr("What is in this folder can’t be moved."));
+        else
+            root.app.transfer(root.selection(), root.otherFolder.url, root.otherFolder, move);
+    }
+
     function newFolder(into: var): void {
         const m = into ? into : root.targetFolder;
         if (m && m.writable)
@@ -1419,6 +1439,7 @@ FocusScope {
         if (count === 1 && model.isDirAt(first)) {
             items.push({id: "newTab", text: qsTr("Open in New Tab")});
             items.push({id: "newWindow", text: qsTr("Open in New Window")});
+            items.push({id: "beside", text: qsTr("Open Beside")});
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
             items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
@@ -1458,6 +1479,12 @@ FocusScope {
         items.push({id: "copy", text: count === 1 ? qsTr("Copy “%1”") : qsTr("Copy %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Ctrl+C"),
                     alternate: {id: "copyPath", text: count === 1 ? qsTr("Copy “%1” as Pathname") : qsTr("Copy %n Items as Pathnames", "", count), name: count === 1 ? name : "",
                                 shortcut: qsTr("Ctrl+Alt+C")}});
+        // Two folders: straight into the other one.
+        if (root.win?.facing) {
+            const into = DisplayName.text(root.win.facing.title);
+            items.push({id: "copyToOther", text: qsTr("Copy to “%1”"), name: into, shortcut: qsTr("Shift+F5"), enabled: root.otherFolder !== null});
+            items.push({id: "moveToOther", text: qsTr("Move to “%1”"), name: into, shortcut: qsTr("Shift+F6"), enabled: editable && root.otherFolder !== null});
+        }
         // Share…, after Copy (ADR-0045 OC-13): it opens the toolbar Share button's
         // menu where this menu was; none when there is nothing to share with (LocalSend not installed).
         if (root.shareMenu(model).length > 0)
@@ -1684,6 +1711,15 @@ FocusScope {
             break;
         case "newWindow":
             root.win.manager.newWindow(model.selectedUrls()[0], null);
+            break;
+        case "beside":
+            root.win.openBeside(model.selectedUrls()[0]);
+            break;
+        case "copyToOther":
+            root.sendSelection(false);
+            break;
+        case "moveToOther":
+            root.sendSelection(true);
             break;
         case "addToSidebar":
             root.addToSidebar();

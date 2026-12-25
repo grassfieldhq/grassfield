@@ -197,13 +197,28 @@ Window {
             return;
         }
         const first = browserWin.tab;
-        if (!first)
-            return;
+        if (first)
+            browserWin.makeBeside(first.place, first.fileSearch ? null : first.snapshot());
+    }
+
+    // A new tab at the right of the current one, beside it; it gets the keyboard.
+    function makeBeside(url: url, restore: var): void {
+        const first = browserWin.tab;
         const at = browserWin.currentIndex + 1;
-        browserWin.newTab(first.place, first.fileSearch ? null : first.snapshot());
+        browserWin.newTab(url, restore);
         browserWin.moveTab(browserWin.currentIndex, at);
         browserWin.pair = [first, browserWin.tab];
         browserWin.pairMade = true;
+    }
+
+    // A folder's menu > Open Beside: in the other folder, made when there is none. The keyboard stays where it is.
+    function openBeside(url: url): void {
+        if (browserWin.facing) {
+            browserWin.facing.navigate(url, true);
+            return;
+        }
+        browserWin.makeBeside(url, null);
+        browserWin.goToOtherFolder();
     }
 
     // A tab of the bar beside the current one.
@@ -628,6 +643,19 @@ Window {
         sequence: "Ctrl+X"
         enabled: !browserWin.keysHeld && !browserWin.typing
         onActivated: browserWin.tab.copySelection(true)
+        onActivatedAmbiguously: activated()
+    }
+    // Two folders: straight into the other one, the clipboard left alone.
+    Shortcut {
+        sequence: "Shift+F5"
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.facing !== null
+        onActivated: browserWin.tab.sendSelection(false)
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "Shift+F6"
+        enabled: !browserWin.keysHeld && !browserWin.typing && browserWin.facing !== null
+        onActivated: browserWin.tab.sendSelection(true)
         onActivatedAmbiguously: activated()
     }
     // Move Item Here (the Finder's ⌥⌘V): the copied items moved into the shown folder.

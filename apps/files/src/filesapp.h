@@ -421,6 +421,8 @@ public:
     Q_INVOKABLE void paste(const QUrl &destination, QObject *folder);
     // Move Item Here (⌥⌘V, decision F-6): the copied items moved into `destination` (undoable); Files has no Cut.
     Q_INVOKABLE void moveHere(const QUrl &destination, QObject *folder);
+    // Copy or Move to the Other Folder (docs/specs/files.md, "Two folders"): `urls` into `destination`, the clipboard left alone.
+    Q_INVOKABLE void transfer(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, bool move);
     Q_INVOKABLE void trash(const QList<QUrl> &urls);
     Q_INVOKABLE void restore(const QList<QUrl> &urls);
     // Delete Immediately: any item (the UI confirms first).
@@ -802,6 +804,8 @@ private:
     mutable QHash<QUrl, MenuFacts> m_menuFacts;
     const MenuFacts &menuFacts(const QUrl &url) const;
     void startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destination, const QPointer<QObject> &target);
+    // The items of `urls` to put in `dest`: those already there stay. None when one would go into itself, which is said.
+    QList<QUrl> goingInto(const QUrl &dest, const QList<QUrl> &urls);
     void startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const QPointer<QObject> &target);
     void startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::KeyboardModifiers mods, bool sameVolume, const QPointer<QObject> &target);
     QStringList beginStyleMoves(const QList<QUrl> &sources);
