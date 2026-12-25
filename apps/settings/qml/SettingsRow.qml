@@ -94,6 +94,7 @@ T.AbstractButton {
     readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)
     readonly property real badgeWidth: countBadge.visible ? countBadge.width + Tokens.settingsNavValueGap : 0
     readonly property bool hasControls: slot.visibleChildren.length > 0
+    readonly property bool popupAlone: slot.visibleChildren.length === 1 && (slot.visibleChildren[0] as ComboBox)?.inline === true
     readonly property real valueNatural: root.valueText !== "" ? Math.ceil(valueMetrics.advanceWidth) : 0
     // Beside the controls, the labels get what the controls leave; a wide control takes the trailing half.
     readonly property real sideControlWidth: !root.hasControls ? 0 : root.wide ? Math.round((root.trailEnd - root.labelX - Tokens.spacingLg) / 2) : slot.implicitWidth
@@ -349,8 +350,9 @@ T.AbstractButton {
         Row {
             id: slot
             objectName: "rowControls"
-            // Side by side: before the value's column end, centred on the row; stacked: under the labels, at the title's edge.
-            x: root.stacked ? root.labelX : root.trailEnd - root.badgeWidth - width
+            // Side by side: before the value's column end, centred on the row; stacked: under the labels, at the title's edge, but a pop-up
+            // (its value is written at its end) stays with the other rows' controls (audit 2, A2b-15: it floated in the middle).
+            x: root.stacked && !root.popupAlone ? root.labelX : root.trailEnd - root.badgeWidth - width
             y: root.stacked ? Math.round(root.separator + Tokens.spacingSm + root.labelsHeight + Tokens.spacingSm) : Math.round(root.middle - height / 2)
             width: root.wide ? (root.stacked ? root.trailEnd - root.badgeWidth - root.labelX : root.sideControlWidth) : implicitWidth
             spacing: Tokens.spacingSm

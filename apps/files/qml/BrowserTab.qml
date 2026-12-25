@@ -1120,6 +1120,8 @@ FocusScope {
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
             items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
+        if (count === 1 && root.app.isPicture(model.selectedUrls()[0]))
+            items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
         // Folders: Add to Sidebar (File menu, Ctrl+Super+T), dimmed when they are all there already.
         if (rows.every(r => model.isDirAt(r)))
             items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
@@ -1405,6 +1407,9 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "wallpaper":
+            root.app.useAsWallpaper(model.selectedUrls()[0]);
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

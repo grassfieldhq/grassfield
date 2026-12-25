@@ -551,6 +551,14 @@ QString trashInfoOriginalPath(const QByteArray &trashinfo)
     return {};
 }
 
+// The shell takes a picture as the wallpaper (shell/desktop/Wallpaper.qml `wallpaper use`); empty without a shell or without a path.
+QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path)
+{
+    if (path.isEmpty() || shellIpc.isEmpty())
+        return {};
+    return QStringList{QStringLiteral("qs")} + shellIpc + QStringList{QStringLiteral("wallpaper"), QStringLiteral("use"), path};
+}
+
 QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded)
 {
     if (!succeeded || shellIpc.isEmpty())

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import QtCore
 import QtQuick
 import QtQuick.Dialogs
 import Grassfield.Ui
@@ -143,6 +144,7 @@ Sheet {
             FolderDialog {
                 id: folderDialog
                 title: qsTr("Choose a folder of pictures")
+                currentFolder: StandardPaths.writableLocation(StandardPaths.PicturesLocation)
                 onAccepted: {
                     const s = selectedFolder.toString();
                     const path = s.indexOf("file://") === 0 ? decodeURIComponent(s.substring(7)) : "";

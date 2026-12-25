@@ -154,12 +154,13 @@ TestCase {
         const preview = find(t.page.contentItem, i => i.width === Tokens.settingsWallpaperPreviewWidth && i.height === Tokens.settingsWallpaperPreviewHeight);
         verify(preview);
         compare(preview.mapToItem(t.page.contentItem, 0, 0).x, Tokens.settingsWallpaperHeaderInset);
-        // The line across the whole pane, 25 under the preview (the group and its buttons end higher).
+        // The line across the whole pane, under the preview or under the group's buttons, whichever ends lower (the fit has its own row).
         const line = find(t.page.contentItem, i => i.height === 1 && i.width === t.page.width);
         verify(line);
         const lineAt = line.mapToItem(t.page.contentItem, 0, 0);
         compare(lineAt.x, 0);
-        compare(lineAt.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop + Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap);
+        compare(lineAt.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop + Math.max(Tokens.settingsWallpaperPreviewHeight + Tokens.settingsWallpaperSeparatorPreviewGap,
+            group.height + Tokens.settingsWallpaperButtonsGap + Tokens.controlButtonHeight + Tokens.settingsWallpaperSeparatorGap));
         // The name row shows the picture's name without its extension.
         verify(find(group, i => i.text === "Dunes"));
     }
@@ -369,12 +370,47 @@ TestCase {
         verify(plate, "the hover plate");
         compare(plate.radius, Tokens.settingsWallpaperHoverRadius);
         tryCompare(plate, "opacity", 1, 1000);
-        const tip = find(tile, i => i.Accessible.role === Accessible.ToolTip);
+        // In the window's top layer, over the texts that follow the tiles (audit 2, A2b-16).
+        const tip = find(tile.Window.window.contentItem, i => i.Accessible.role === Accessible.ToolTip && i.text === tile.name);
         verify(tip, "a tooltip");
         compare(tip.text, tile.name);
         verify(tip.shown, "shown for a cut name");
         mouseMove(testCase, 1, testCase.height - 1);
         tryCompare(plate, "opacity", 0, 1000);
+    }
+
+    // What was added here is taken out here (audit 2, A2b-18): by its menu, or with Delete; the file and the wallpaper stay.
+    function test_anAddedPictureCanBeRemoved() {
+        const recent = "/home/u/.local/state/grassfield/wallpaper-recent.json";
+        const files = {};
+        files[recent] = JSON.stringify([{kind: "file", path: "/home/u/Pictures/Salt.jpg"}, {kind: "folder", path: "/home/u/Pictures/Travel"}, {kind: "video", path: "/mnt/Waves.mp4"}]);
+        const t = make({}, files);
+        const added = grid(t.page, "Folders and Pictures");
+        compare(added.model.map(m => m.removable === true), [false, false, true, true]);
+        added.openMenu(0, 0, 0, false);
+        const menu = findMenu(added);
+        verify(!menu.opened, "nothing to remove on an add tile");
+        added.openMenu(2, 0, 0, false);
+        compare(menu.items.filter(i => i.id !== undefined).map(i => i.id), ["reveal", "remove"]);
+        menu.chosen("remove");
+        compare(added.model.map(m => m.label), ["Add Picture…", "Add Folder…", "Shuffle Travel"]);
+        compare(JSON.parse(t.backend.readText(recent).text).map(e => e.path), ["/home/u/Pictures/Travel", "/mnt/Waves.mp4"]);
+        added.forceActiveFocus();
+        added.currentIndex = 2;
+        keyClick(Qt.Key_Delete);
+        compare(added.model.length, 2);
+        const videos = grid(t.page, "Videos");
+        videos.openMenu(1, 0, 0, true);
+        compare(findMenu(videos).items.filter(i => i.id !== undefined).map(i => i.id), ["remove"], "Files shows what is in the home folder only");
+    }
+
+    function findMenu(grid) {
+        for (let i = 0; i < grid.resources.length; i++) {
+            const r = grid.resources[i];
+            if (r.openAt !== undefined && r.items !== undefined)
+                return r;
+        }
+        return null;
     }
 
     function test_addTilesComeFirst() {

@@ -264,6 +264,7 @@ does not check its gate.
 | stages | activate, newStage, keyboard | action | Plateaus (the UI name of Stages, cahier des charges R-4.8.2; the target keeps its name): SUPER+ALT+1..4 (the group of the n-th tier forward), SUPER+ALT+S (focused window to a group of its own), SUPER+ALT+P (`keyboard`: the plateaus of the focused output take the keyboard, Exclusive, until Escape, a group brought forward or the lock; refused over the lock, GF-116); they do nothing while Plateaus is off |
 | stages | status, enable | dev | `tests/visual/scenarios/plateaus.sh`; `enable` changes the persisted setting |
 | bartone | status | dev | visual tests |
+| wallpaper | use | action | "Use as Wallpaper" in Files (`apps/files/src/filelogic.cpp`) and in the Viewer (`apps/preview/src/previewapp.cpp`), through `shellIpcArgs()`: an absolute path that `WallpaperConfig.validPath` accepts becomes the wallpaper, as Settings > Wallpaper writes it to the person's own `grassfield.json`. The picture is read by `grassfield-wallpaper` only, as every wallpaper; answers `ok` or `invalid` |
 | wallpaper | loadDelay, fadeLength, progress, onlineClock, onlineStatus, videoIdle, videoBattery, videoStatus, set, status, phase | dev | wallpaper tests (`set` also needs the fixtures to show; `phase` shows a phase of the day, ADR-0040 IQ-W1 C) |
 | visual | glyphs | dev | contrast run |
 <!-- ipc-inventory:end -->

@@ -10,7 +10,9 @@ import Grassfield.Ui
 // under the pointer stands on a hover plate that fades in and out (motion.fast). One focus stop (the ChoicePicker pattern):
 // arrows, Home and End move, Return or Space applies; the focus ring stands outside the selection ring; moving past the row's
 // last whole tile asks for Show All (expandRequested).
-// model: [{label, fullName, kind, color, thumb, thumbed, failed, selected, icon}] with kind "art" (the Grassfield artwork),
+// A tile that was added here (`removable`) has a menu, on a right click, on Menu or Shift+F10, and Delete takes it out of the list
+// (removeRequested; `revealable`: Show in Files, revealRequested).
+// model: [{label, fullName, kind, color, thumb, thumbed, failed, selected, icon, removable, revealable}] with kind "art" (the Grassfield artwork),
 // "color", "image" or "video" (thumb is a file path, "" while it is prepared; `thumbed` when it comes as a thumbnail: the shared
 // Spinner until it is made; `failed` when it could not be made: the "can't read" glyph, and the tile's name says so; a video
 // tile has a play badge), "folder" or "add" (icon: its symbol). The tiles are radio buttons for assistive technology (an add tile is a
@@ -27,6 +29,27 @@ Item {
     signal activated(int index)
     // The keyboard moved past the row's last whole tile.
     signal expandRequested
+    signal removeRequested(int index)
+    signal revealRequested(int index)
+
+    // The tile the menu is for, opened at (x, y) in the grid.
+    function openMenu(index: int, x: real, y: real, byKeyboard: bool): void {
+        const m = root.model[index];
+        if (!m || m.removable !== true)
+            return;
+        tileMenu.index = index;
+        tileMenu.items = (m.revealable === true ? [{id: "reveal", text: qsTr("Show in Files")}, {separator: true}] : []).concat([{id: "remove", text: qsTr("Remove from the List")}]);
+        tileMenu.accessibleName = m.fullName || m.label;
+        tileMenu.byKeyboard = byKeyboard;
+        tileMenu.openAt(x, y);
+    }
+
+    MenuPopup {
+        id: tileMenu
+        property int index: -1
+        focusBack: root
+        onChosen: id => id === "remove" ? root.removeRequested(tileMenu.index) : root.revealRequested(tileMenu.index)
+    }
 
     readonly property real pitch: Tokens.settingsWallpaperTileWidth + Tokens.settingsWallpaperTileGap
     // Whole tiles in a row of this width.
@@ -95,6 +118,18 @@ Item {
         case Qt.Key_Enter:
         case Qt.Key_Space:
             root.activated(i);
+            event.accepted = true;
+            return;
+        case Qt.Key_Delete:
+            if (root.model[i].removable === true)
+                root.removeRequested(i);
+            event.accepted = true;
+            return;
+        case Qt.Key_Menu:
+        case Qt.Key_F10:
+            if (event.key === Qt.Key_F10 && !(event.modifiers & Qt.ShiftModifier))
+                return;
+            root.openMenu(i, (root.expanded ? i % root.columns : i) * root.pitch, (root.expanded ? Math.floor(i / root.columns) : 0) * (root.rowHeight + Tokens.settingsWallpaperTilesTop) + Tokens.settingsWallpaperTileHeight, true);
             event.accepted = true;
             return;
         default:
@@ -198,10 +233,15 @@ Item {
                     // The tile's own tooltip (below) shows the whole name.
                     tipEnabled: false
                     x: Tokens.spacingXs
-                    y: Tokens.settingsWallpaperAddLabelBaseline - baselineOffset
+                    // On its baseline; a name of two lines (French, a larger Text Size) ends as far from the tile's foot as from its sides.
+                    y: lineCount > 1 ? parent.height - height - Tokens.spacingXs : Tokens.settingsWallpaperAddLabelBaseline - baselineOffset
                     width: parent.width - 2 * x
                     textFormat: Text.PlainText
                     text: tile.modelData.label
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Tokens.typographyCaptionLineHeight
                     horizontalAlignment: Text.AlignHCenter
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
@@ -221,6 +261,9 @@ Item {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     maskEnabled: true
+                    // The mask's edge is smoothed, not cut at a threshold (audit 2, A2b-16: steps in the corners at 1.5).
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1
                     maskSource: mask
                 }
 
@@ -343,14 +386,18 @@ Item {
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
-            // The whole name of a tile whose name is cut (or whose label is a short form), under the name after the shared delay,
-            // kept inside the grid's width.
+            // The whole name of a tile whose name is cut (or whose label is a short form), under the name after the shared delay, over
+            // everything of the window and inside it (audit 2, A2b-16: it went under the text that follows the tiles).
             Tooltip {
-                readonly property real wanted: (tile.width - width) / 2
+                id: tip
+                readonly property Item host: tile.Window.contentItem ? tile.Window.contentItem : tile
+                readonly property point place: tip.shown ? tile.mapToItem(tip.host, tile.width / 2, (tile.adds ? Tokens.settingsWallpaperTileHeight : Tokens.settingsWallpaperTileHeight + Tokens.settingsWallpaperLabelBaseline) + Tokens.spacingXs) : Qt.point(0, 0)
+                parent: tip.host
+                z: Number.MAX_SAFE_INTEGER
                 text: tile.name
-                shown: tile.hovered && (tile.adds ? addName.truncated : (tileName.truncated || tile.name !== tile.modelData.label))
-                x: Math.max(-tile.x, Math.min(root.width - tile.x - width, wanted))
-                y: (tile.adds ? Tokens.settingsWallpaperTileHeight : Tokens.settingsWallpaperTileHeight + Tokens.settingsWallpaperLabelBaseline) + Tokens.spacingXs
+                shown: tile.hovered && !tileMenu.opened && (tile.adds ? addName.truncated : (tileName.truncated || tile.name !== tile.modelData.label))
+                x: Math.max(0, Math.min(tip.host.width - tip.width, tip.place.x - tip.width / 2))
+                y: tip.place.y
             }
 
             MouseArea {
@@ -358,10 +405,14 @@ Item {
                 width: parent.width
                 height: Tokens.settingsWallpaperTileHeight + (tile.adds ? 0 : Tokens.settingsWallpaperLabelBaseline)
                 hoverEnabled: true
-                onClicked: {
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: mouse => {
                     root.forceActiveFocus();
                     root.currentIndex = tile.index;
-                    root.activated(tile.index);
+                    if (mouse.button === Qt.RightButton)
+                        root.openMenu(tile.index, tile.x + mouse.x, tile.y + mouse.y, false);
+                    else
+                        root.activated(tile.index);
                 }
             }
         }
