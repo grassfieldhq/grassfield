@@ -81,6 +81,7 @@ Sheet {
         }
     }
 
+    // Return in a field applies (NetworkAddressSheet: the row around it would keep the key).
     component Form: Column {
         readonly property alias host: hostField
         readonly property alias port: portField
@@ -117,6 +118,7 @@ Sheet {
                     accessibleName: qsTr("File’s address")
                     placeholderText: "http://proxy.example.org/proxy.pac" // i18n-ignore: an example address
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -131,6 +133,7 @@ Sheet {
                     accessibleName: qsTr("Server", "a proxy server’s name")
                     placeholderText: "proxy.example.org" // i18n-ignore: an example name
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -145,6 +148,7 @@ Sheet {
                     accessibleName: qsTr("Port")
                     placeholderText: "3128" // i18n-ignore: an example port
                     inputMethodHints: Qt.ImhDigitsOnly
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -160,6 +164,7 @@ Sheet {
                     accessibleName: qsTr("Sites reached without the proxy")
                     placeholderText: "localhost, *.example.org" // i18n-ignore: example names
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhUrlCharactersOnly
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }

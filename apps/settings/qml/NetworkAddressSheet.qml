@@ -32,6 +32,9 @@ Sheet {
     showCancel: root.step !== "working"
     confirmEnabled: root.step !== "working"
     returnCancels: root.step === "ask"
+    // The form takes no key while the settings are tried: the keyboard waits in the sheet, not in the window behind it.
+    keepsKeyboard: root.step !== "form"
+    onStepChanged: Qt.callLater(root.reclaimKeyboard)
 
     function openFor(name: string, device: var): void {
         root.name = name;
@@ -118,6 +121,8 @@ Sheet {
         }
     }
 
+    // Return in a field applies, as in every sheet: the row around the field would keep the key for itself (a button of the Qt
+    // templates takes Return under the desktop's platform theme).
     component Form: Column {
         readonly property alias address: addressField
         readonly property alias mask: maskField
@@ -151,6 +156,7 @@ Sheet {
                     accessibleName: qsTr("IP address")
                     placeholderText: "192.168.1.40" // i18n-ignore: an example address
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferNumbers
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -165,6 +171,7 @@ Sheet {
                     accessibleName: qsTr("Subnet mask")
                     placeholderText: "255.255.255.0" // i18n-ignore: an example mask
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferNumbers
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -179,6 +186,7 @@ Sheet {
                     accessibleName: qsTr("Router")
                     placeholderText: "192.168.1.1" // i18n-ignore: an example address
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhPreferNumbers
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }
@@ -211,6 +219,7 @@ Sheet {
                     accessibleName: qsTr("DNS servers")
                     placeholderText: "9.9.9.9, 1.1.1.1" // i18n-ignore: example addresses
                     inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                    onAccepted: root.confirm()
                     onTextChanged: root.errorText = ""
                 }
             }

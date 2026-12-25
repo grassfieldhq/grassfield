@@ -1166,9 +1166,19 @@ TestCase {
         verify(sheet.errorText.indexOf("192.168.1.40") > 0);
         compare(t.backend.busActions.length, 0);
         field("ownAddress").text = "192.168.1.40";
-        sheet.confirm();
+        // Return in a field applies; the keyboard stays in the sheet while the settings are tried.
+        field("ownAddress").forceActiveFocus();
+        const inSheet = () => {
+            let item = testCase.Window.window.activeFocusItem;
+            while (item && item !== sheet)
+                item = item.parent;
+            return item === sheet;
+        };
+        verify(inSheet());
+        field("ownAddress").accepted();
         compare(last().address, "192.168.1.40");
         compare(sheet.step, "working");
+        tryVerify(inSheet);
         verify(!sheet.confirmEnabled && !sheet.showCancel);
         // Not taken: the form again, with the reason; nothing typed is lost.
         t.backend.failed("net.act", "the network gave this computer no address. The settings from before are back");
@@ -1247,7 +1257,7 @@ TestCase {
         verify(sheet.errorText !== "" && sheet.shown);
         field("proxyHost").text = "proxy.example.org";
         field("proxyPort").text = "3128";
-        sheet.confirm();
+        field("proxyPort").accepted();
         compare(t.backend.proxies.length, 1);
         compare(t.backend.proxies[0].host, "proxy.example.org");
         verify(sheet.shown && !sheet.confirmEnabled);
