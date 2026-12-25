@@ -30,6 +30,8 @@ Item {
     signal activated
     signal deleteRequested
     signal holdStarted
+    // A secondary click on the icon asks for its menu (A13), at `at` in window coordinates.
+    signal menuRequested(point at)
 
     readonly property real labelHeight: Tokens.launcherLabelSize * Tokens.launcherLabelLineHeight * Tokens.launcherLabelLines
     readonly property real iconTop: PixelGrid.snap((cellH - Tokens.launcherIconSize - Tokens.launcherLabelGap - labelHeight) / 2, root.pixelRatio)
@@ -155,12 +157,15 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        // In the delete mode a click launches nothing (ADR-0046); a press held on an icon, or the right button, starts it.
+        // In the delete mode a click launches nothing (ADR-0046); a press held on an icon starts it. The right button opens the
+        // app's menu (A13), whose Remove Apps… starts it too; in the delete mode it does nothing.
         onClicked: mouse => {
-            if (mouse.button === Qt.RightButton)
-                root.holdStarted();
-            else if (!root.editing)
+            if (mouse.button === Qt.RightButton) {
+                if (!root.editing)
+                    root.menuRequested(area.mapToItem(null, mouse.x, mouse.y));
+            } else if (!root.editing) {
                 root.activated();
+            }
         }
         onPressAndHold: mouse => {
             if (mouse.button === Qt.LeftButton && !root.editing)

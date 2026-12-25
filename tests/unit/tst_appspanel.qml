@@ -292,4 +292,34 @@ TestCase {
         verify(map["noname"] === undefined);
         compare(Object.keys(Model.parseLocalized("")).length, 0);
     }
+
+    // A13: the menu of an app in Apps: Open, Keep in Dock (checked while kept), Show in Files (only with an entry), Remove Apps….
+    function test_menuRows() {
+        const rows = Model.menuRows({pinned: false, hasEntry: true});
+        compare(rows.filter(r => !r.separator).map(r => r.id), ["open", "keep", "reveal", "removeApps"]);
+        compare(rows.find(r => r.id === "keep").checked, false);
+        compare(rows.find(r => r.id === "reveal").enabled, true);
+        const kept = Model.menuRows({pinned: true, hasEntry: false});
+        compare(kept.find(r => r.id === "keep").checked, true);
+        compare(kept.find(r => r.id === "reveal").enabled, false);
+        compare(Model.menuRows(null).find(r => r.id === "keep").checked, false);
+    }
+
+    // A13 from the keyboard: the Menu key or Shift+F10 opens the selected app's menu, not in the chips, the delete mode or
+    // with nothing selected; F10 alone does nothing.
+    function test_opensMenuByKey_data() {
+        const base = {key: Qt.Key_Menu, shift: false, zone: "grid", editing: false, selected: 2, count: 5};
+        return [{tag: "Menu in the grid", o: base, opens: true},
+            {tag: "Shift+F10 in the grid", o: Object.assign({}, base, {key: Qt.Key_F10, shift: true}), opens: true},
+            {tag: "Menu while searching", o: Object.assign({}, base, {zone: "search"}), opens: true},
+            {tag: "F10 alone", o: Object.assign({}, base, {key: Qt.Key_F10}), opens: false},
+            {tag: "another key", o: Object.assign({}, base, {key: Qt.Key_Return}), opens: false},
+            {tag: "in the chips", o: Object.assign({}, base, {zone: "chips"}), opens: false},
+            {tag: "in the delete mode", o: Object.assign({}, base, {editing: true}), opens: false},
+            {tag: "nothing selected", o: Object.assign({}, base, {selected: -1}), opens: false},
+            {tag: "no apps", o: Object.assign({}, base, {selected: 0, count: 0}), opens: false}];
+    }
+    function test_opensMenuByKey(data) {
+        compare(Model.opensMenuByKey(Object.assign({menuKey: Qt.Key_Menu, f10Key: Qt.Key_F10}, data.o)), data.opens);
+    }
 }

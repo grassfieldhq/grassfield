@@ -26,6 +26,7 @@ GridView {
     signal activated(var item)
     signal deleteRequested(var item)
     signal holdStarted
+    signal menuRequested(var item, point at)
 
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -96,5 +97,6 @@ GridView {
         onActivated: root.activated(modelData)
         onDeleteRequested: root.deleteRequested(modelData)
         onHoldStarted: root.holdStarted()
+        onMenuRequested: at => root.menuRequested(modelData, at)
     }
 }

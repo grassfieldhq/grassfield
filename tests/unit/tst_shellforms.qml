@@ -153,7 +153,7 @@ TestCase {
         verify(/radius: Tokens\.launcherRemovePlateRadius/.test(cell));
         verify(/objectName: "appsRemove"\s*visible: root\.editing && root\.removable/.test(cell), "the Remove button");
         verify(/push: true[\s\S]{0,80}text: qsTr\("Remove"\)\s*Accessible\.name: qsTr\("Remove \u201c%1\u201d"\)\.arg\(root\.info\.name\)\s*onClicked: root\.deleteRequested\(\)/.test(cell), "the shared push button, named after the app");
-        verify(/onClicked: mouse => \{[\s\S]{0,200}else if \(!root\.editing\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
+        verify(/onClicked: mouse => \{[\s\S]{0,300}\} else if \(!root\.editing\) \{\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
         verify(source("shell/apps/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
         // The keys: Return on the selected removable app is its Remove button; Alt starts and ends the mode, Esc ends it.
         const controller = source("shell/apps/AppsController.qml");
@@ -162,6 +162,10 @@ TestCase {
         verify(/case Qt\.Key_Alt:\s*if \(c\.editing\)\s*c\.stopEditing\(\);\s*else\s*c\.startEditing\(\);/.test(win));
         verify(/case Qt\.Key_Escape:\s*if \(c\.editing\) \{\s*c\.stopEditing\(\);/.test(win));
         verify(!/macOS|Launchpad/.test(raw("shell/apps/AppsCell.qml")), "no copied form named or justified");
+        // The app's menu from the keyboard (apps.md A13; audit 10.6): the window's keys ask Model.opensMenuByKey with the Menu
+        // and F10 codes before anything else, and open the selected app's menu under its icon.
+        verify(/if \(Model\.opensMenuByKey\(\{[^}]*menuKey: Qt\.Key_Menu, f10Key: Qt\.Key_F10\}\)\) \{\s*host\.openSelectedMenu\(\);/.test(win), "the Menu key and Shift+F10");
+        verify(/function openSelectedMenu\(\): void \{[\s\S]{0,400}host\.openMenu\(c\.items\[c\.selected\], cell\.mapToItem\(null, cell\.width \/ 2, cell\.iconTop \+ Tokens\.launcherIconSize\)\);/.test(win), "under the selected icon");
     }
 
     // ---- Search's field (UI audit 5.7: an 85-tall field above the panel, its query at 22) ----
