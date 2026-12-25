@@ -422,10 +422,14 @@ def capsule_css(version, hc, p, tokens):
         box_bd = ", ".join(f"{x} box.{side}:backdrop" for x in pre for side in ("left", "right"))
         sel = lambda k, state="": ", ".join(f"{x} button.titlebutton.{k}{state}" for x in pre)  # noqa: E731
         img = lambda k, state="": ", ".join(f"{x} button.titlebutton.{k}{state} image" for x in pre)  # noqa: E731
+        # The bar puts GTK3_BUTTON_SPACING between two buttons; each gives up its half, and the box takes back what the first and the
+        # last gave. On every button and not between two, because Chrome reads one button's margins alone (audit of 2026-12-24, A3-38).
+        pull_left = (GTK3_BUTTON_SPACING - gap + 1) // 2
+        pull_right = GTK3_BUTTON_SPACING - gap - pull_left
         every = ", ".join(sel(k) for k in BUTTONS)
         every_img = ", ".join(img(k) for k in BUTTONS)
         out += f"""{box} {{
-  min-height: {h - 2 * pad}px; padding: {pad}px; border-radius: {radius}px;
+  min-height: {h - 2 * pad}px; padding: {pad}px {pad + pull_right}px {pad}px {pad + pull_left}px; border-radius: {radius}px;
   background-color: {p['capsuleFill']}; box-shadow: {edge};
 }}
 {box_bd} {{ background-color: transparent; }}
@@ -435,11 +439,10 @@ headerbar box.right {{ margin-right: {inset - GTK_BAR_PADDING}px; }}
 .default-decoration.titlebar box.left {{ margin-left: {inset - GTK_DECORATION_PADDING}px; }}
 .default-decoration.titlebar box.right {{ margin-right: {inset - GTK_DECORATION_PADDING}px; }}
 {every} {{
-  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0; border: none; border-radius: 50%; background-color: transparent;
+  min-width: {b}px; min-height: {b}px; padding: 0; margin: 0 -{pull_right}px 0 -{pull_left}px; border: none; border-radius: 50%; background-color: transparent;
   background-repeat: no-repeat; background-position: center; background-size: {glyph}px {glyph}px;
   box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; color: {p['capsuleInk']};
 }}
-{", ".join(f"{x} button.titlebutton + button.titlebutton" for x in pre)} {{ margin-left: {gap - GTK3_BUTTON_SPACING}px; }}
 {every_img} {{ opacity: 0; margin: 0; padding: 0; }}
 """
         for k in BUTTONS:

@@ -216,7 +216,11 @@ with tempfile.TemporaryDirectory() as out:
                 needs += ["headerbar button.titlebutton.close", ".default-decoration.titlebar button.titlebutton.minimize",
                           "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover:active", "headerbar box.left",
                           'url("assets/close-hover.svg")', 'url("assets/maximize-backdrop@2.svg")',
-                          f"margin-left: {gen.value(w['capsuleGap']) - gen.GTK3_BUTTON_SPACING}px"]
+                          # The spacing the bar adds, taken back on each button and not between two (Chrome reads one button's
+                          # margins alone, A3-38), and given back by the box.
+                          "margin: 0 -2px 0 -3px;", "padding: 2px 4px 2px 5px;" if gen.value(w["capsulePadding"]) == 2 else "padding: "]
+                if re.search(r"titlebutton \+ button.titlebutton", text):
+                    shape.append(f"{name} gtk3: a margin between two title buttons, which Chrome never sees")
                 # GTK 3 never sets :hover on the box that holds the buttons (measured in nested, Evince): no state may wait for it.
                 if "box:hover" in text or "box.left:hover" in text:
                     shape.append(f"{name} gtk3 hangs a state on the box's hover")

@@ -302,6 +302,10 @@ retired by owner decision Q-44 (R-4.1.8 as amended; the `horizonLine` property w
 its shadow, its filled capsule and its title. The plugin's titlebar draws the same capsule, no line either
 (docs/specs/compositor.md FR4 to FR4c). GTK 3 header bars
 and GTK 4 window controls get the capsule from the generated themes (`ui/tools/gen-gtk-themes.py` capsule_css).
+Chrome draws the GTK 3 theme's buttons itself, one by one: their symbols, hover and pitch (23 px) are the capsule's, the outline
+round the three is not (it draws no box). Firefox reads the theme's symbols, side and order only: the size (24 px) and the spacing
+(37 px from one button to the next) are fixed in its own style sheet, which no theme reaches; Customize Toolbar › Title Bar gives it
+the compositor's title bar, with the capsule (audit of 2026-12-24, A3-38).
 Tests: `tests/unit/tst_windowcontrols.qml`, `compositor/tests/TitlebarLayoutTest.cpp`, `tests/ci/gtk_themes.py`.
 
 ## Highland Mist (cahier des charges § 5.2, R-4.4.1, R-5.2.1; docs/design-system.md sections 4 and 7; ADR-0068 lots 1 and 4)
