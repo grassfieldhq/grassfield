@@ -104,6 +104,32 @@ TestCase {
         compare(Nav.sortClick(2, true, 2, true), {key: 2, descending: false});
     }
 
+    // files.md F4: the list view's columns.
+    function test_listColumns() {
+        const ids = columns => columns.map(c => c.id).join(" ");
+        compare(ids(Nav.listColumnsFor({}, false)), "modified size kind");
+        compare(ids(Nav.listColumnsFor({}, true)), "opened size kind", "Recents shows the date it is sorted by");
+        compare(Nav.listColumnsFor({columns: []}, false), [], "Name alone is a choice");
+        const three = Nav.defaultListColumns(false);
+        compare(ids(Nav.toggleListColumn(three, "tags")), "modified size kind tags");
+        compare(ids(Nav.toggleListColumn(three, "size")), "modified kind");
+        compare(ids(Nav.moveListColumn(three, 2, 0)), "kind modified size");
+        compare(ids(Nav.moveListColumn(three, 0, 3)), "size kind modified");
+        compare(ids(three), "modified size kind", "the list given is left as it was");
+        compare(Nav.listColumnGap(310, 300, [100, 50]), 0);
+        compare(Nav.listColumnGap(360, 300, [100, 50]), 1);
+        compare(Nav.listColumnGap(900, 300, [100, 50]), 2);
+    }
+
+    function test_moveListEdge() {
+        const mins = [200, 60, 60, 60];
+        compare(Nav.moveListEdge([400, 180, 90, 150], mins, 0, -50), [350, 230, 90, 150], "Name gives to the first");
+        compare(Nav.moveListEdge([400, 180, 90, 150], mins, 1, 20), [400, 200, 70, 150]);
+        compare(Nav.moveListEdge([400, 180, 90, 150], mins, 1, 60), [400, 240, 60, 120], "the next one gives once its neighbour is at its narrowest");
+        compare(Nav.moveListEdge([400, 180, 90, 150], mins, 1, 900), [400, 300, 60, 60], "and then the edge stops");
+        compare(Nav.moveListEdge([400, 180, 90, 150], mins, 2, -900), [200, 60, 60, 500], "leftwards, the column at its right gains");
+    }
+
     function test_cellsInRect() {
         // 4 columns of 100 x 100, 10 items.
         compare(Nav.cellsInRect(10, 10, 150, 50, 100, 100, 4, 10), [0, 1]);

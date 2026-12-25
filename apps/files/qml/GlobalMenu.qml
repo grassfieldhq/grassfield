@@ -94,6 +94,7 @@ Platform.MenuBar {
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
+    readonly property var listColumnsMenu: listColumnsPart
     readonly property var sortKeys: [
         {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("Application")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
@@ -492,6 +493,29 @@ Platform.MenuBar {
                 text: qsTr("Keep Folders on Top")
                 on: bar.app.foldersFirst
                 onChosen: bar.app.foldersFirst = !bar.app.foldersFirst
+            }
+        }
+        // The list view's columns (files.md F4): the same menu as a right-click on its header.
+        Platform.Menu {
+            id: listColumnsPart
+            title: qsTr("List Columns")
+            enabled: bar.keysHere && bar.tab !== null && bar.tab.listShown
+
+            Instantiator {
+                model: bar.tab !== null ? bar.tab.listColumnChoices : []
+                delegate: MenuCheckItem {
+                    required property var modelData
+                    text: modelData.text
+                    on: bar.tab !== null && bar.tab.listColumns.some(c => c.id === modelData.id)
+                    onChosen: bar.tab.toggleListColumn(modelData.id)
+                }
+                onObjectAdded: (index, object) => listColumnsPart.insertItem(index, object)
+                onObjectRemoved: (index, object) => listColumnsPart.removeItem(object)
+            }
+            Platform.MenuSeparator {}
+            Platform.MenuItem {
+                text: qsTr("Default Columns")
+                onTriggered: bar.tab.resetListColumns()
             }
         }
         MenuCheckItem {

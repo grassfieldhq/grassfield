@@ -113,6 +113,60 @@ function sortFor(stored, defaultKey, defaultDescending, defaultDescendingOf) {
     return {key: defaultKey, descending: stored && stored.sortDescending !== undefined ? stored.sortDescending === true : defaultDescending};
 }
 
+// The list view's columns beside Name (files.md F4), each with the sort key its header sorts by (FileLogic::SortKey).
+const listColumnKeys = {modified: 2, size: 3, kind: 1, created: 4, opened: 5, tags: 6, application: 7};
+const listColumnIds = Object.keys(listColumnKeys);
+
+// What a folder without columns of its own shows. Recents is sorted by Date Last Opened: that date stands in its list.
+function defaultListColumns(isRecents) {
+    return [{id: isRecents ? "opened" : "modified"}, {id: "size"}, {id: "kind"}];
+}
+
+// A folder's columns: its own ones when they were chosen for it (`stored`: folderView's {columns: [{id, width}]}), else the defaults.
+function listColumnsFor(stored, isRecents) {
+    return stored && stored.columns !== undefined ? stored.columns : defaultListColumns(isRecents);
+}
+
+// The columns with `id` taken away, or added at the end.
+function toggleListColumn(columns, id) {
+    const rest = columns.filter(c => c.id !== id);
+    return rest.length < columns.length ? rest : rest.concat([{id: id}]);
+}
+
+// The columns with the one at `from` moved to the gap `gap` (0: before the first, columns.length: after the last).
+function moveListColumn(columns, from, gap) {
+    const out = columns.slice();
+    out.splice(gap > from ? gap - 1 : gap, 0, out.splice(from, 1)[0]);
+    return out;
+}
+
+// The gap between columns nearest to `x`: `widths` are theirs, the first one starting at `start`.
+function listColumnGap(x, start, widths) {
+    let left = start;
+    for (let i = 0; i < widths.length; i++) {
+        if (x < left + widths[i] / 2)
+            return i;
+        left += widths[i];
+    }
+    return widths.length;
+}
+
+// The edge between two columns moved by `delta`. `widths` are all of them, Name first; `edge` is the one at the right of column
+// `edge`. The column it moves towards gives its width to the other, down to `mins`, then the next one gives, so the table keeps its
+// width and the edge follows the pointer. The new widths.
+function moveListEdge(widths, mins, edge, delta) {
+    const out = widths.slice();
+    const step = delta > 0 ? 1 : -1;
+    let left = Math.abs(delta);
+    for (let i = delta > 0 ? edge + 1 : edge; i >= 0 && i < out.length && left > 0; i += step) {
+        const given = Math.min(left, Math.max(0, out[i] - mins[i]));
+        out[i] -= given;
+        left -= given;
+    }
+    out[delta > 0 ? edge : edge + 1] += Math.abs(delta) - left;
+    return out;
+}
+
 // The view that draws a tab: its mode, except that tag search results (a flat list of files from several folders)
 // have no folder columns and show as a list in the column mode.
 function effectiveView(mode, isSearch) {

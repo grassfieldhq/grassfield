@@ -12,6 +12,7 @@
 #include "kioprompts.h"
 #include "launchguard.h"
 #include "programlaunch.h"
+#include "tagstore.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -876,6 +877,30 @@ TEST_F(FilesLaunch, NothingUnderAStagingNameIsOpenedOrListed)
     model.setUrl(QUrl::fromLocalFile(d(QStringLiteral("Downloads"))));
     EXPECT_TRUE(waitFor([&] { return model.rowCount() > 0; })) << "an ordinary folder lists";
     EXPECT_TRUE(model.error().isEmpty());
+}
+
+// The list view's other columns (files.md F4): the dates in the words of Date Modified, the tags' shown names, nothing for a folder's
+// application.
+TEST_F(FilesLaunch, TheListsOtherColumns)
+{
+    const QString folder = d(QStringLiteral("Columns"));
+    QDir().mkpath(folder + QStringLiteral("/inside"));
+    const QString path = folder + QStringLiteral("/note.txt");
+    QFile f(path);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("x");
+    f.close();
+    const bool tagged = TagStore::write(path, {QStringLiteral("Work"), QStringLiteral("Red")});
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(folder));
+    ASSERT_TRUE(waitFor([&] { return model.rowCount() == 2; }));
+    int note = model.urlAt(0).fileName() == QLatin1String("note.txt") ? 0 : 1;
+    const auto text = [&model](int row, FolderModel::Roles role) { return model.data(model.index(row, 0), role).toString(); };
+    EXPECT_EQ(text(note, FolderModel::OpenedTextRole), text(note, FolderModel::ModifiedTextRole)) << "made and read just now";
+    EXPECT_FALSE(text(note, FolderModel::CreatedTextRole).isEmpty());
+    EXPECT_TRUE(text(1 - note, FolderModel::ApplicationRole).isEmpty());
+    if (tagged)
+        EXPECT_TRUE(waitFor([&] { return text(note, FolderModel::TagsTextRole) == QLatin1String("Red, Work"); })) << text(note, FolderModel::TagsTextRole).toStdString();
 }
 
 // m2: a Files killed during an Expand leaves its staging folder and its line in the registry; the next start removes the

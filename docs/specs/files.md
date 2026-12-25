@@ -85,6 +85,17 @@ selection").
    browsing; its own sort key and order, else the default `view/sortKey`/`view/sortDescending`. Keep Folders on Top,
    Show Hidden Files and the preview pane of each view stay global (QSettings `Grassfield/Files`); each folder keeps its
    view, sort and grouping (F-3). Tag search results (F16) in the column mode show as a list.
+   **The list's columns** (R-6.13.10): Name first, always, then any of Date Modified, Size, Kind, Date Created, Date Last Opened, Tags
+   and Application, in the order and with the widths chosen for the folder (`columns` in `files-views.json`: `[{id, width}]`, a width
+   left out is the column's own; none: Name alone). A folder without columns of its own shows Date Modified, Size and Kind; Recents
+   shows Date Last Opened, the date it is sorted by, in place of Date Modified. Name takes the width the others leave. The edge between
+   two headers moves with the pointer: the column it goes towards gives its width to the other, then the next one gives, down to
+   `files.listColumnMinWidth`, so the table never outgrows the window (`Nav.moveListEdge`); a double-click on it fits the column at its
+   left to what it shows (Name's edge: the first column), at Name's expense. A header dragged sideways moves its column, an upright
+   insertion line shows where. A right-click on the header, View > List Columns and the item and background menus choose the columns;
+   one added out of sight is scrolled to. **Keyboard**: the header is one stop of Tab (Shift+Tab from the rows): the arrows go from
+   header to header, Space or Return sorts, Shift and the arrows set the width by 8 px, Ctrl and the arrows move the column, the Menu
+   key or Shift+F10 opens the choice, Down or Escape goes back to the rows. A role is read only for a column that is shown.
 5. F5 Sidebar: Favorites = Home, Applications, Desktop, Documents, Downloads, Pictures, Music, Videos when the folder exists
    (Applications always; Go > Applications, Ctrl+Shift+A; whether a folder exists is asked off the GUI thread, and one on a
    mount that does not answer stays listed, dimmed, until it answers, ADR-0035 4b-18); Tags (F16);
@@ -293,6 +304,7 @@ selection").
 | Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
 | A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
 | `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
+| F4 the list's columns: a folder's own ones, the edge, a dragged header, a fitted column, the keyboard, the menus; the stored list, damaged or not; the new roles | `tests/unit/tst_fileslistcolumns.qml`, `tst_filesnav.qml`, `tst_filesglobalmenu.qml`; `tests/unit/files/tst_folderviews.cpp`, `tst_fileslaunch.cpp` | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
@@ -649,7 +661,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
-| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | missing (PR 2 moved it: a tree model under the sorted, grouped listing is its own change) | none | KDirModel children; KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
+| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags and Application. Missing: folders expanded in place (E2.1, third part), Comments | none | KDirModel children; KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |

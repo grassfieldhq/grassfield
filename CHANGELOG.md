@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: the list view's columns are yours. Choose them with a right-click on the header (Date Created, Date Last Opened, Tags and
+  Application join the first three), drag a header to move its column, drag the edge between two to set their widths. Each folder keeps
+  its own.
 - New, Glance: it answers for every item. A folder shows how many items it holds, its size and the first of them; a document it can't
   show has its icon, its size and a button named after the application that opens it. The arrows go through everything in the folder.
 - New, Files: an encrypted volume that is locked has its place in the sidebar, with a lock; a click asks for its password in the

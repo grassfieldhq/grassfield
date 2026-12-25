@@ -29,6 +29,7 @@
 #include <QLoggingCategory>
 #include <QIcon>
 #include <QImage>
+#include <QLocale>
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QPointer>
@@ -835,6 +836,10 @@ QHash<int, QByteArray> FolderModel::roleNames() const
         {GroupRole, "group"},
         {DimmedRole, "dimmed"},
         {CutRole, "cut"},
+        {CreatedTextRole, "createdText"},
+        {OpenedTextRole, "openedText"},
+        {ApplicationRole, "application"},
+        {TagsTextRole, "tagsText"},
     };
 }
 
@@ -851,6 +856,9 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
             return applicationIconName(item.iconName());
         case SizeTextRole:
         case ModifiedTextRole:
+        case CreatedTextRole:
+        case OpenedTextRole:
+        case ApplicationRole:
             return QString();
         case KindRole:
             return tr("Application");
@@ -878,6 +886,19 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         return item.time(KFileItem::ModificationTime);
     case ModifiedTextRole:
         return FileLogic::formatDate(item.time(KFileItem::ModificationTime), QDateTime::currentDateTime());
+    case CreatedTextRole:
+        return FileLogic::formatDate(item.time(KFileItem::CreationTime), QDateTime::currentDateTime());
+    case OpenedTextRole:
+        return FileLogic::formatDate(isRecents() ? m_recentTimes.value(item.url()) : item.time(KFileItem::AccessTime), QDateTime::currentDateTime());
+    case ApplicationRole:
+        return item.isDir() ? QString() : mimeFacts(mimeNameOf(item)).application;
+    case TagsTextRole: {
+        QStringList names;
+        const QStringList tags = TagLogic::displayOrder(tagsOf(item));
+        for (const QString &tag : tags)
+            names.append(TagLogic::displayName(tag));
+        return names.join(QStringLiteral(", "));
+    }
     case KindRole:
         return item.mimeComment();
     case ThumbnailRole:
@@ -1026,7 +1047,7 @@ void FolderModel::probeAnswered(const QString &dir)
     }
     const QSet<QUrl> waiting = m_waitingKind.take(dir);
     for (const QUrl &url : waiting)
-        emitRowChanged(url, {IconNameRole, KindRole, CanPreviewRole, TagsRole, TagColorsRole, FolderColorRole, FolderGlyphRole});
+        emitRowChanged(url, {IconNameRole, KindRole, ApplicationRole, CanPreviewRole, TagsRole, TagColorsRole, TagsTextRole, FolderColorRole, FolderGlyphRole});
     // A sort or grouping by tags read none of them before: sorted again with what is read now.
     if (!waiting.isEmpty() && (m_sortKey == int(FileLogic::SortKey::Tags) || m_groupBy == int(FileLogic::GroupBy::Tags))) {
         for (const QUrl &url : waiting)
@@ -1079,7 +1100,7 @@ void FolderModel::dropTags(const QUrl &url)
     if (m_styles.remove(url))
         emitRowChanged(url, {FolderColorRole, FolderGlyphRole});
     if (m_tags.remove(url))
-        emitRowChanged(url, {TagsRole, TagColorsRole});
+        emitRowChanged(url, {TagsRole, TagColorsRole, TagsTextRole});
 }
 
 void FolderModel::emitRowChanged(const QUrl &url, const QList<int> &roles)
@@ -1101,7 +1122,7 @@ void FolderModel::tagsChanged(const QList<QUrl> &urls)
         // Only a tag search's rows depend on tags; Recents lists its files whatever their tags, and a search shows what
         // its Tags rows matched when it ran (Reload asks again).
         if (!isSearch() || isRecents() || isFileSearch()) {
-            emitRowChanged(url, {TagsRole, TagColorsRole});
+            emitRowChanged(url, {TagsRole, TagColorsRole, TagsTextRole});
             continue;
         }
         // A tag search follows the changes made in Files: an item that lost the tag leaves it, a local item in the
@@ -1113,7 +1134,7 @@ void FolderModel::tagsChanged(const QList<QUrl> &urls)
         else if (!listed && matches && (folder == url || folder.isParentOf(url)))
             joined.append(url.toLocalFile());
         else
-            emitRowChanged(url, {TagsRole, TagColorsRole});
+            emitRowChanged(url, {TagsRole, TagColorsRole, TagsTextRole});
     }
     if (!gone.isEmpty())
         removeResults(gone);
@@ -1961,7 +1982,7 @@ void FolderModel::reload()
     // Thumbnails stay: KIO refreshes the rows of a listed folder in place (the delegates are not recreated and would
     // not ask again), and refreshItems renews the thumbnails of the files that changed. Tags are read again.
     if (rowCount() > 0)
-        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {TagsRole, TagColorsRole});
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {TagsRole, TagColorsRole, TagsTextRole});
     m_styles.clear();
     if (sourceModel() == m_results)
         return; // a staging folder (setUrl): nothing is listed there
