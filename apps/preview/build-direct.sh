@@ -26,12 +26,13 @@ if [[ ${1:-} == "--tests" ]]; then
   "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp_tests.cpp"
   "$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput_tests.cpp"
   "$moc" "$here/src/officepreview.h" -o "$out/moc_officepreview_tests.cpp"
+  "$moc" "$here/src/archivecontents.h" -o "$out/moc_archivecontents_tests.cpp"
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." "${kf[@]}" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
     "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
-    "$root/tests/unit/preview/tst_itemcard.cpp" "$root/tests/unit/preview/tst_glanceinput.cpp" "$root/tests/unit/preview/tst_officepreview.cpp" \
+    "$root/tests/unit/preview/tst_itemcard.cpp" "$root/tests/unit/preview/tst_glanceinput.cpp" "$root/tests/unit/preview/tst_officepreview.cpp" "$root/tests/unit/preview/tst_archivecontents.cpp" \
     "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" \
-    "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$out/moc_previewapp_tests.cpp" "$out/moc_glanceinput_tests.cpp" "$out/moc_officepreview_tests.cpp" \
+    "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$here/src/archivecontents.cpp" "$out/moc_previewapp_tests.cpp" "$out/moc_glanceinput_tests.cpp" "$out/moc_officepreview_tests.cpp" "$out/moc_archivecontents_tests.cpp" \
     "${files_logic[@]}" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lgtest -lgtest_main -pthread \
     -o "$out/preview-unit-tests"
@@ -51,13 +52,14 @@ moc=/usr/lib/qt6/moc
 "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp.cpp"
 "$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput.cpp"
 "$moc" "$here/src/officepreview.h" -o "$out/moc_officepreview.cpp"
+"$moc" "$here/src/archivecontents.h" -o "$out/moc_archivecontents.cpp"
 
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" "${defs[@]}" \
   -I"$here/src" -I"$here/../files/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" "${kf[@]}" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
-  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" \
-  "${files_logic[@]}" "$out/moc_previewapp.cpp" "$out/moc_glanceinput.cpp" "$out/moc_officepreview.cpp" \
+  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" "$here/src/officesandbox.cpp" "$here/../confine.cpp" "$here/src/officepreview.cpp" "$here/src/archivecontents.cpp" \
+  "${files_logic[@]}" "$out/moc_previewapp.cpp" "$out/moc_glanceinput.cpp" "$out/moc_officepreview.cpp" "$out/moc_archivecontents.cpp" \
   $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lwayland-client \
   -o "$out/grassfield-preview"
 echo "built $out/grassfield-preview"

@@ -16,11 +16,14 @@ Item {
     // The card, null while the content shows or is read.
     readonly property ItemCard card: cardLoader.item as ItemCard
 
-    // What opens an office document while its pages show (the card has its own).
+    // An office document and an archive show here, and are opened with their application or with Files: the Viewer does no more with them.
+    readonly property bool elsewhere: root.info.office === true || root.info.archive === true
+
+    // What opens one while its content shows (the card has its own).
     readonly property ItemOpener opener: ItemOpener {
         backend: root.backend
         fileIndex: root.fileIndex
-        info: root.info.office === true ? root.info : ({})
+        info: root.elsewhere ? root.info : ({})
     }
 
     // What the backend found in the file (PreviewApp.inspect). Read on the backend's worker (P4 of the 2026-11 audit: the
@@ -34,21 +37,28 @@ Item {
         return {ok: false, pending: true, name: f?.name ?? "", kind: f?.kind ?? "", url: f?.url ?? ""};
     }
 
-    // The pages of an office document (ADR-0085): asked once it is known for one, the card in their place meanwhile.
+    // The pages of an office document (ADR-0085) or what an archive holds (ADR-0089): asked once it is known for one, the card in their
+    // place meanwhile.
     property int pagesRequest: 0
+    property int contentsRequest: 0
 
     onInfoChanged: {
-        if (root.info.office !== true || root.info.ok === true || root.info.error)
+        if (root.info.ok === true || root.info.error)
             return;
-        if (root.pagesRequest === 0)
+        if (root.info.office === true && root.pagesRequest === 0)
             root.pagesRequest = root.backend.requestPages(root.fileIndex);
+        else if (root.info.archive === true && root.contentsRequest === 0)
+            root.contentsRequest = root.backend.requestContents(root.fileIndex);
     }
     Component.onDestruction: root.forgetPages()
 
     function forgetPages(): void {
         if (root.pagesRequest !== 0)
             root.backend.cancelPages();
+        if (root.contentsRequest !== 0)
+            root.backend.cancelContents();
         root.pagesRequest = 0;
+        root.contentsRequest = 0;
     }
 
     function inspect(): void {
@@ -77,6 +87,13 @@ Item {
             root.pagesRequest = 0;
             root.info = Object.assign({}, root.info, pages !== "" ? {ok: true, kind: "pdf", url: pages} : {error: error});
         }
+
+        function onContentsReady(request: int, contents: var, error: string): void {
+            if (request === 0 || request !== root.contentsRequest)
+                return;
+            root.contentsRequest = 0;
+            root.info = Object.assign({}, root.info, error === "" ? {ok: true, contents: contents} : {error: error});
+        }
     }
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
     readonly property var view: loader.item
@@ -92,6 +109,8 @@ Item {
             return "PdfView.qml";
         case "text":
             return "TextView.qml";
+        case "archive":
+            return "ArchiveView.qml";
         case "audio":
         case "video":
             return "MediaView.qml";
@@ -133,6 +152,8 @@ Item {
         id: loader
         objectName: "contentLoader"
         anchors.fill: parent
+        // The keyboard is on what the window shows until another control takes it: a long text, pages and a list scroll at once (R-6.13.9).
+        focus: true
         active: root.info.ok === true
         source: root.fileSource(root.info.kind ?? "")
     }
@@ -165,7 +186,7 @@ Item {
         target: loader.item
         property: "backend"
         value: root.backend
-        when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text")
+        when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text" || root.info.kind === "archive")
     }
 
     Binding {
@@ -214,7 +235,7 @@ Item {
             fileIndex: root.fileIndex
             info: root.info
             showButton: root.cardButton
-            preparing: root.pagesRequest !== 0
+            preparing: root.pagesRequest !== 0 ? qsTr("Preparing the pages…") : root.contentsRequest !== 0 ? qsTr("Reading the archive…") : ""
         }
     }
 }

@@ -8,6 +8,8 @@ import Grassfield.Ui
 FocusScope {
     id: root
 
+    focus: true // the keys turn its pages (Content's loader)
+
     property var info: ({})
     property int fileIndex: 0
     // Search text from the window's search field.
