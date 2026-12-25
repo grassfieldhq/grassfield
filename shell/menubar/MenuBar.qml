@@ -1511,11 +1511,11 @@ Scope {
                             opensMenu: true
                             onEntered: win.hoverSwitch("system")
 
-                            Icon {
+                            // The Grassfield mark in the bar's text colour (ADR-0040 IQ-B1 B), its horizon line on whole device
+                            // pixels at every scale (GrassfieldMark), as wide as a status glyph.
+                            GrassfieldMark {
                                 size: Tokens.menubarIconSize
-                                heavy: true
                                 color: win.barText
-                                name: "grassfield-logo"
                             }
                         }
 

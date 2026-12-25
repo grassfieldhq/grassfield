@@ -102,6 +102,7 @@
  {"path": "tests/unit/tst_heading.qml", "layer": "headless"},
  {"path": "tests/unit/tst_hoverrule.qml", "layer": "headless"},
  {"path": "tests/unit/tst_horizonprogress.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_grassfieldmark.qml", "layer": "headless"},
  {"path": "tests/unit/tst_clocktext.qml", "layer": "headless"},
  {"path": "tests/unit/tst_closeglyph.qml", "layer": "headless"},
  {"path": "tests/unit/tst_iconfallback.qml", "layer": "headless"},

@@ -337,9 +337,17 @@ TestCase {
         compare(heading.role, "page");
         compare(heading.font.family, HeadingFont.family);
         compare(find(page.contentItem, i => i.objectName === "paneHeadingDetail").text, "Version 1.0.0-rc1");
-        const mark = find(page.contentItem, i => i.objectName === "paneHeadingMark");
-        verify(mark.visible);
-        compare(mark.name, "grassfield-logo");
+        const slot = find(page.contentItem, i => i.objectName === "paneHeadingMark");
+        verify(slot.visible);
+        // The mark is drawn by GrassfieldMark (its horizon line on whole device pixels at every scale), a symbol's size.
+        const mark = slot.item;
+        verify(mark && mark.isGrassfieldMark === true);
+        compare(mark.size, Tokens.settingsHeadingMarkSize);
+        verify(mark.followsText);
+        // A Loader's item beside the heading, in a Flickable's content: its line on the window's device grid once laid out,
+        // whatever the scale (on-screen captures of PR #98: 0.06 device px off at 1.25).
+        tryVerify(() => PixelGrid.onGrid(mark.lineItem.mapToItem(null, 0, 0).y, mark.pixelRatio), 1000,
+                  "the line on the device grid at " + mark.pixelRatio + ": " + mark.lineItem.mapToItem(null, 0, 0).y * mark.pixelRatio);
         const wasDark = Appearance.dark;
         Appearance.dark = false;
         verify(Qt.colorEqual(mark.color, Tokens.colorLight.accent), "light: the brand green");
@@ -432,12 +440,48 @@ TestCase {
         verify(!find(t.win.contentItem, i => i.kind !== undefined && i.laptop !== undefined));
     }
 
+    // About's mark follows Text Size (settings.aboutWindowMarkSize: 30 at 1, 33 at 1.1, 39 at 1.3), across mark.fullFrom (32):
+    // it keeps the optical drawing at every Text Size (GrassfieldMark.version), its line at the optical proportion, never the
+    // full version's thinner line. The pane heading's mark too.
+    function test_markStaysOpticalAtEveryTextSize_data() {
+        return [{tag: "1.0", scale: 1.0}, {tag: "1.1", scale: 1.1}, {tag: "1.3", scale: 1.3}];
+    }
+
+    function test_markStaysOpticalAtEveryTextSize(data) {
+        const was = Appearance.textScale;
+        try {
+            // Text Size as Settings stores it (accessibility.textSize, which the window binds to Appearance.textScale).
+            const t = make(JSON.stringify({version: 1, accessibility: {textSize: data.scale}}));
+            testCase.answer(t);
+            tryCompare(Appearance, "textScale", data.scale);
+            const mark = find(t.win.contentItem, i => i.isGrassfieldMark === true && i.visible);
+            verify(mark);
+            compare(mark.size, Math.round(30 * data.scale), "the size follows Text Size");
+            compare(mark.version, "optical");
+            verify(!mark.full, "optical at Text Size " + data.scale + " (" + mark.scaledSize + " px)");
+            verify(mark.hillsItem.source.toString().endsWith("mark/grassfield-mark-hills-optical.svg"));
+            verify(Math.abs(mark.linePixels - mark.widthPixels * Tokens.markOpticalLine) <= 0.5 + 1e-6,
+                   "the optical line: " + mark.linePixels + " of " + mark.widthPixels);
+            verify(mark.linePixels > mark.widthPixels * Tokens.markFullLine + 0.5, "thicker than the full version's line");
+
+            const backend = fakeBackend.createObject(testCase, {config: ""});
+            const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/AboutPage.qml"));
+            const page = createTemporaryObject(comp, testCase, {backend: backend, system: fakeSystem.createObject(testCase), width: 600, height: 600});
+            const heading = find(page.contentItem, i => i.objectName === "paneHeadingMark").item;
+            compare(heading.version, "optical");
+            verify(!heading.full);
+        } finally {
+            Appearance.textScale = was;
+        }
+    }
+
     function test_markKeepsTheBrandGreen() {
         const t = make('{"version":1,"accent":{"color":"blue"}}');
         testCase.answer(t);
         compare(Appearance.accentSetting, "blue");
-        const mark = find(t.win.contentItem, i => i.name === "grassfield-logo" && i.visible);
+        const mark = find(t.win.contentItem, i => i.isGrassfieldMark === true && i.visible);
         verify(mark);
+        compare(mark.size, Tokens.settingsAboutWindowMarkSize);
         verify(Qt.colorEqual(mark.color, Appearance.dark ? Tokens.colorDark.accent : Tokens.colorLight.accent), String(mark.color));
     }
 

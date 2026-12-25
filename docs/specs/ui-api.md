@@ -119,6 +119,7 @@ add HorizonPager
 add SproutScale
 add SproutPath
 add MistPhase
+add GrassfieldMark
 ```
 
 ## Property changes of public types
@@ -380,6 +381,20 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+
+- 2026-12-14 add GrassfieldMark (ADR-0040, "Horizon"): the Grassfield mark drawn so that its horizon line is on whole device
+  pixels at every size and scale: the hills from a hills-only SVG (`mark/grassfield-mark-hills*.svg`, written by
+  `branding/brandkit-proposal/build-horizon.py`) decoded at whole device pixels, the line a rounded Rectangle whose top and
+  thickness are whole device pixels, a mist gap of at least one device pixel, the ink moved onto the window's device grid
+  wherever the host puts the mark (it watches its ancestors' moves and re-parenting up to the window's root, so a
+  mark built before its page is placed, a Loader's item in a Settings row, follows the page's later moves). Properties: `size` (the mark's logical width), `color`
+  (default `Appearance.glyphTint`), `followsText` (default `false`: Text Size as a symbol, `Appearance.symbolSize`),
+  `accessibleName` (default `""`: ignored by assistive technology), `version` (`"auto"` by default: the full version from a
+  drawn width of `mark.fullFrom`, the optical one below; `"optical"` or `"full"` force one: About forces the optical one, its
+  size following Text Size across `mark.fullFrom`), `pixelRatio`; read-only `isGrassfieldMark`, `scaledSize`, `full`, `widthPixels`, `hillsPixels`, `gapPixels`,
+  `linePixels`, `heightPixels`, `lineItem`, `hillsItem`; `align()`. The mark's places draw it (`tests/ci/mark_places.py`);
+  Search's About result keeps `Icon` (its results name a symbol). Test: `tests/unit/tst_grassfieldmark.qml` (at 1, 1.25, 1.5
+  and 2).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
