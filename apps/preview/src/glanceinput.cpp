@@ -31,10 +31,10 @@ void GlanceInput::start()
 void GlanceInput::read()
 {
     char chunk[16384];
-    ssize_t got = 0;
-    while ((got = ::read(m_in, chunk, sizeof chunk)) > 0)
+    ssize_t got = 1; // what is left once this much is held comes at the next call
+    while (m_buffer.size() <= wire::kMaxLine && (got = ::read(m_in, chunk, sizeof chunk)) > 0)
         m_buffer.append(chunk, qsizetype(got));
-    const bool ended = got == 0 || (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) || m_buffer.size() > wire::kMaxLine;
+    const bool ended = got == 0 || (got < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR);
     // Only the last word counts: a selection that ran through ten items shows the tenth.
     wire::Items last;
     bool any = false;
@@ -54,8 +54,9 @@ void GlanceInput::read()
         m_serial = last.serial;
         emit items(last);
     }
-    if (ended) {
-        m_notifier.reset();
+    if (ended || m_buffer.size() > wire::kMaxLine) { // or a line longer than any Files writes
+        m_notifier->setEnabled(false);
+        m_notifier.release()->deleteLater(); // it is the one calling
         emit closed(m_heard);
     }
 }

@@ -64,6 +64,21 @@ protected:
 } // namespace
 
 // A selection that ran through several items: the last one, and a list around it said after.
+// A line that never ends is not kept for ever: nothing Files writes is that long.
+TEST_F(GlanceInputTest, ALineWithoutAnEndClosesIt)
+{
+    GlanceInput input(m_in[0], m_out[1]);
+    int closed = 0;
+    QObject::connect(&input, &GlanceInput::closed, &input, [&closed](bool) { ++closed; });
+    input.start();
+    const QByteArray chunk(32768, 'x');
+    for (qint64 sent = 0; sent <= wire::kMaxLine + chunk.size() && closed == 0; sent += chunk.size()) {
+        say(chunk);
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    }
+    EXPECT_TRUE(waitFor([&closed] { return closed == 1; }));
+}
+
 TEST_F(GlanceInputTest, TheLastWordCounts)
 {
     GlanceInput input(m_in[0], m_out[1]);
