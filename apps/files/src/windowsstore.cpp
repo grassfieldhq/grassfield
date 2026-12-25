@@ -40,7 +40,7 @@ QVariantList WindowsStore::clean(const QVariantList &windows)
         const int current = window.value(QStringLiteral("current")).toInt();
         const QVariantList asked = window.value(QStringLiteral("tabs")).toList();
         QVariantList tabs;
-        // The folder beside the one shown (docs/specs/files.md, "Two folders"), -1 with one folder.
+        // The folder beside the one shown (docs/specs/files.md, "Two folders"); nothing is written with one folder.
         const int facing = window.contains(QStringLiteral("facing")) ? window.value(QStringLiteral("facing")).toInt() : -1;
         int shown = 0;
         int beside = -1;
@@ -62,11 +62,13 @@ QVariantList WindowsStore::clean(const QVariantList &windows)
             continue;
         if (size > kMaxFileSize / 2) // the file it makes would not be read
             break;
-        out.append(QVariantMap{{QStringLiteral("width"), side(window.value(QStringLiteral("width")))},
-                               {QStringLiteral("height"), side(window.value(QStringLiteral("height")))},
-                               {QStringLiteral("current"), shown},
-                               {QStringLiteral("facing"), beside == shown ? -1 : beside},
-                               {QStringLiteral("tabs"), tabs}});
+        QVariantMap kept{{QStringLiteral("width"), side(window.value(QStringLiteral("width")))},
+                         {QStringLiteral("height"), side(window.value(QStringLiteral("height")))},
+                         {QStringLiteral("current"), shown},
+                         {QStringLiteral("tabs"), tabs}};
+        if (beside >= 0 && beside != shown)
+            kept.insert(QStringLiteral("facing"), beside);
+        out.append(kept);
     }
     return out;
 }
