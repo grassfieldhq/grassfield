@@ -293,6 +293,9 @@ FocusScope {
         focus: true
         activeFocusOnTab: true
         keyNavigationEnabled: false
+        // The row the keys are on holds the list's focus: a screen reader says it (R-8.2).
+        currentIndex: list.activeFocus ? root.keyRow : root.currentRow
+        highlightFollowsCurrentItem: false
         acceptedButtons: Qt.NoButton
         boundsBehavior: Flickable.StopAtBounds
         Accessible.role: Accessible.List

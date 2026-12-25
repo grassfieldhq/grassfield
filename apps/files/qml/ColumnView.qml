@@ -382,6 +382,10 @@ FocusScope {
             focus: col.active
             activeFocusOnTab: col.active
             keyNavigationEnabled: false
+            // The selected row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2). The view itself
+            // is moved by what moves the selection, never by this.
+            currentIndex: col.model ? col.model.currentRow : -1
+            highlightFollowsCurrentItem: false
             acceptedButtons: Qt.NoButton
             boundsBehavior: Flickable.StopAtBounds
             // Rows scrolled out are kept in a pool and given the rows scrolled in (the entry's pooled protocol below).
