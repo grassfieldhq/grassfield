@@ -358,6 +358,7 @@
  {"path": "tests/unit/files/tst_navlogic.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_placesymbols.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_textrender.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_region.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_renamelogic.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_archive.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_permissionlogic.cpp", "layer": "logic"},

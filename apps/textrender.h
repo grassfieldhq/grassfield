@@ -7,6 +7,8 @@
 #include <QQuickWindow>
 #include <QString>
 
+#include <dlfcn.h>
+
 namespace grassfield::apps {
 
 inline QQuickWindow::TextRenderType textRenderType(const QString &value)
@@ -18,9 +20,25 @@ inline QQuickWindow::TextRenderType textRenderType(const QString &value)
     return QQuickWindow::NativeTextRendering;
 }
 
+// One weight per role whatever the script (docs/design-system.md section 5; the audit of 2026-12-24, A12-03). Qt asks FreeType to darken
+// the stems of the fonts in the CFF format, for a blending it does not do here: at 11 to 16 px the ideograms of Noto Sans CJK, a CFF
+// font, came out bold beside the regular Latin of Inter, a TrueType one, which nothing darkens. This turns it off for the thread that
+// makes the fonts (the application's). Qt has no setting for it: qt_getFreetype() is an exported, undocumented function of QtGui, looked
+// up at run time; without it, or without FreeType's own function, nothing changes. True when it was applied.
+inline bool keepStemsEven()
+{
+    using Library = void *;
+    const auto library = reinterpret_cast<Library (*)()>(dlsym(RTLD_DEFAULT, "_Z14qt_getFreetypev"));
+    const auto setProperty = reinterpret_cast<int (*)(Library, const char *, const char *, const void *)>(dlsym(RTLD_DEFAULT, "FT_Property_Set"));
+    const unsigned char noDarkening = 1; // FT_Bool
+    return library && setProperty && library() && setProperty(library(), "cff", "no-stem-darkening", &noDarkening) == 0;
+}
+
+// After the QGuiApplication (keepStemsEven) and before any window.
 inline void applyTextRenderType()
 {
     QQuickWindow::setTextRenderType(textRenderType(qEnvironmentVariable("GRASSFIELD_TEXT_RENDER")));
+    keepStemsEven();
 }
 
 } // namespace grassfield::apps
