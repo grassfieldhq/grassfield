@@ -1054,7 +1054,13 @@ QStringList Backend::languageNames(const QStringList &english) const
         // ISO 639 knows the language, not its variant; it says "Greek, Modern (1453-)" for Greek.
         const QString plain = name.section(QLatin1String(" ("), 0, 0);
         const QString own = names.value(plain).toString();
-        out << (!own.isEmpty() ? own : names.value(plain + QStringLiteral(", Modern (1453-)")).toString()).section(QLatin1String(" ("), 0, 0); // i18n-ignore: iso-codes' name
+        QString shown = (!own.isEmpty() ? own : names.value(plain + QStringLiteral(", Modern (1453-)")).toString()).section(QLatin1String(" ("), 0, 0); // i18n-ignore: iso-codes' name
+        if (shown.endsWith(QLatin1String(" moderne")))
+            shown.chop(8);
+        // French writes a language's name in lower case, iso-codes at the start of a line.
+        if (QLocale().language() == QLocale::French && !shown.isEmpty())
+            shown[0] = shown.at(0).toLower();
+        out << shown;
     }
     return out;
 }

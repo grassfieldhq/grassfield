@@ -299,6 +299,26 @@ function parseLanguages(text) {
     return out;
 }
 
+// Whether Grassfield speaks Omarchy's language `code` ("fr", "pt-BR"): `spoken` holds its catalogues' names ("en", "fr", "pt_BR"); a
+// catalogue of the language alone serves its variants.
+function languageSpoken(code, spoken) {
+    const c = String(code).replace("-", "_");
+    return (spoken || []).some(s => s === c || s === c.split("_")[0]);
+}
+
+// The pop-up's languages: those Grassfield speaks first, then the others, each in the list's order. `second` holds their names in the
+// interface's language, in the order of `languages` ("" when unknown; `english` in an English interface): said beside the native name,
+// and left out when both are the same word. [{id, text}] ("%1 — %2" is `form`).
+function languageChoices(languages, spoken, second, form) {
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    const items = languages.map((l, i) => {
+        const other = second && second[i] !== undefined ? second[i] : l.english;
+        const variant = / \(/.test(l.name) || other === "" || same(other, l.name);
+        return {id: l.code, text: variant ? l.name : form.arg(l.name).arg(other), spoken: languageSpoken(l.code, spoken)};
+    });
+    return items.filter(i => i.spoken).concat(items.filter(i => !i.spoken)).map(i => ({id: i.id, text: i.text}));
+}
+
 function validLanguage(code) {
     return typeof code === "string" && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(code);
 }
