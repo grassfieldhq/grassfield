@@ -3,7 +3,11 @@
 -- lines and every description there needs an entry in apps/settings/qml/Bindings.js and the fr catalog (the page reads this
 -- file's literal bind() and word_key() lines too). Loaded by core.lua for the real and the nested session.
 
+-- A key the person gave to an action of bindings.lua (Settings > Keyboard, ADR-0083) goes to it, not to the application.
+local own_ok, own = pcall(require, "grassfield.shortcuts")
+
 local function bind(keys, description, dispatcher, opts)
+  if own_ok and own.given[own.canonical(keys)] then return end
   opts = opts or {}
   opts.description = description
   hl.bind(keys, dispatcher, opts)

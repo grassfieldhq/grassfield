@@ -1240,6 +1240,7 @@ Window {
     Component {
         id: accessibilityKeyboardPage
         AccessibilityKeyboardPage {
+            backend: root.backend
             onOpen: id => root.select(id)
         }
     }
@@ -1574,9 +1575,20 @@ Window {
         }
     }
 
-    // Keyboard: the shortcuts, read-only; Input Sources and the layout to add (the page writes each change).
+    // Keyboard: the shortcuts and the change of one; Input Sources and the layout to add (the page writes each change).
     KeyboardShortcutsSheet {
         id: keyboardShortcuts
+        backend: root.backend
+        onChangeRequested: (shortcuts, changes, entry, title) => shortcutChange.openFor(shortcuts, changes, entry, title)
+    }
+
+    ShortcutChangeSheet {
+        id: shortcutChange
+        onChosen: raw => {
+            const failure = keyboardShortcuts.change(shortcutChange.entry, raw);
+            if (failure !== "")
+                shortcutChange.errorText = failure;
+        }
     }
 
     InputSourcesSheet {
@@ -1584,7 +1596,8 @@ Window {
         system: sys
         backend: root.backend
         onChanged: list => (root.pageItem as KeyboardPage)?.setSources(list)
-        onAddRequested: (layouts, used) => layoutPicker.openWith(layouts, used)
+        onAddRequested: (layouts, used, offered) => layoutPicker.openWith(layouts, used, offered)
+        onMethodRequested: id => terminalSetup.openFor(id)
     }
 
     LayoutPickerSheet {
@@ -1828,7 +1841,7 @@ Window {
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
     readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
-        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
+        displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,

@@ -142,7 +142,7 @@ TestCase {
     // it opens (Sheet.bodyComponent) and kept for the next time; a sheet without content of its own has only its text.
     function test_noSheetBodyExistsBeforeItsFirstShow() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 48, "35, the six of Users (ADR-0077), and seven of audit 2 (network, proxy, three of VPN, the Trash, licences)");
+        compare(t.win.sheets.length, 49, "35, the six of Users (ADR-0077), and eight of audit 2 (network, proxy, three of VPN, the Trash, licences, a shortcut)");
         const lazy = [];
         for (const s of t.win.sheets) {
             verify(s.bodyItem === null, s.title + ": no body before the first show");
@@ -155,7 +155,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 32, "every sheet with content of its own builds it lazily (Users adds four; the network, the proxy, a VPN's sign-in and the licences four)");
+        compare(lazy.length, 33, "every sheet with content of its own builds it lazily (Users adds four; the network, the proxy, a VPN's sign-in, the licences and a shortcut five)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;

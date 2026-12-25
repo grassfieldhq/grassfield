@@ -1,5 +1,6 @@
 import QtQuick
 import Grassfield.Ui
+import qs.platform
 import qs.services
 
 // Grassfield menu (the Grassfield mark): About Grassfield, Settings, Keyboard Shortcuts, Recents (RecentItems), Stop an App, Sleep/Restart/Shut Down,
@@ -17,7 +18,7 @@ PopupMenu {
         {separator: true},
         // Software Update's releases after the label (ADR-0033 U19).
         {id: "settings", text: qsTr("Settings…"), detail: SoftwareUpdate.menuDetail},
-        {id: "shortcuts", text: qsTr("Keyboard Shortcuts"), shortcut: qsTr("Super+/")},
+        {id: "shortcuts", text: qsTr("Keyboard Shortcuts"), shortcut: SessionConfig.menuShortcut("Keyboard shortcuts", "SUPER + slash", qsTr("Super+/"))},
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
         ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recents"), submenu: RecentItems.menu()}, {separator: true}] : []),
@@ -27,7 +28,7 @@ PopupMenu {
         {id: "restart", text: qsTr("Restart…")},
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
-        {id: "lock", text: qsTr("Lock Screen"), shortcut: qsTr("Super+Ctrl+Q")},
+        {id: "lock", text: qsTr("Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
         {id: "logout", text: qsTr("Log Out %1…").arg(SystemInfo.user)}
     ]
 

@@ -8,10 +8,10 @@ import Grassfield.Ui
 import qs.lib
 
 // The session configuration read again (ADR-0031 and its amendment). Hyprland reads the files Settings writes for the session
-// (displays.conf and a display trial through config/hypr/grassfield/displays.lua; mouse-trackpad.lua and keyboard.lua through
-// grassfield/input.lua and bindings.lua) only when it parses its configuration, so a choice made in Settings applies when the
+// (displays.conf and a display trial through config/hypr/grassfield/displays.lua; mouse-trackpad.lua, keyboard.lua and shortcuts.lua
+// through grassfield/input.lua, shortcuts.lua and bindings.lua) only when it parses its configuration, so a choice made in Settings applies when the
 // shell asks it to read the configuration again: the request `reload` on the request socket, one connection per request (as
-// the blur push), never a `hyprctl` process. Displays.qml asks for it during a trial; the two input files are watched here and
+// the blur push), never a `hyprctl` process. Displays.qml asks for it during a trial; the three input files are watched here and
 // a change is applied once the writes settle. In a dev session the files are the dev configuration directory's and the socket
 // is the nested Hyprland's.
 Singleton {
@@ -19,12 +19,25 @@ Singleton {
 
     property int reloads: 0
 
+    // The person's changes to the shortcuts (Bindings.parseChanges), [] for none.
+    property var ownShortcuts: []
+
+    // The keys a menu writes beside an action of bindings.lua: `own` (its keys as the menu words them) until the person changed it, then
+    // theirs, "" for none. `was` is what the file binds.
+    function menuShortcut(action: string, was: string, own: string): string {
+        const change = root.ownShortcuts.find(c => c.description === action && c.was === was);
+        if (change)
+            return change.now === "" ? "" : Bindings.translateKeys(Bindings.prettyKeys(change.now), t => qsTranslate("Bindings", t)).split(" + ").join("+");
+        return root.ownShortcuts.some(c => c.now !== "" && Bindings.canonical(c.now) === Bindings.canonical(was)) ? "" : own;
+    }
+
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers
     // once it has read its configuration again; a late answer counts as no).
     signal answered(int ticket, bool ok)
 
     readonly property string mouseTrackpadPath: Mode.configDir + "/mouse-trackpad.lua"
     readonly property string keyboardPath: Mode.configDir + "/keyboard.lua"
+    readonly property string shortcutsPath: Mode.configDir + "/shortcuts.lua"
 
     // ADR-0041 step 2b (I-2's residual): a reload asked while pacman holds its database lock (/var/lib/pacman/db.lck: a
     // transaction may be rewriting the Lua tree Hyprland would read) waits for the lock to go, polled every
@@ -135,6 +148,19 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: inputSettle.restart()
+    }
+
+    // The person's own shortcuts (ADR-0083), read for the menus that write a key too (menuShortcut).
+    FileView {
+        path: root.shortcutsPath
+        printErrors: false
+        watchChanges: true
+        onFileChanged: {
+            reload();
+            inputSettle.restart();
+        }
+        onLoaded: root.ownShortcuts = Bindings.parseChanges(text())
+        onLoadFailed: root.ownShortcuts = []
     }
 
     // One connection per request: it sends `reload` and collects the answer until Hyprland closes the connection (or the

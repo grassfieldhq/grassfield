@@ -3,10 +3,12 @@ import QtQuick
 import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
+import qs.platform
 import qs.services
 
 // Keyboard Shortcuts (Super+/, the Grassfield menu; docs/specs/menubar.md): every key of the session, by group, with a search
-// field. The keys are read from the session's own bindings files, so the sheet cannot name a key that does something else.
+// field. The keys are read from the session's own bindings files and the person's changes to them (Settings > Keyboard), so the
+// sheet cannot name a key that does something else.
 Dialog {
     id: root
 
@@ -38,7 +40,7 @@ Dialog {
         ShortcutList {
             width: parent.width
             focus: true
-            shortcuts: Bindings.parse(bindingsFile.text() + "\n" + forwardingFile.text())
+            shortcuts: Bindings.withChanges(Bindings.entries(bindingsFile.text(), forwardingFile.text()), SessionConfig.ownShortcuts)
         }
     ]
 
