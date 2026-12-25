@@ -137,7 +137,7 @@ TestCase {
     }
 
     function test_aDraggedHeaderMovesItsColumn() {
-        const head: var = test.header();
+        const head = test.header();
         // Kind (its middle at 825) to the gap after Name.
         mousePress(head, 825, 10);
         mouseMove(head, 700, 10);
@@ -174,7 +174,7 @@ TestCase {
 
     // R-6.13.9: all of it without the pointer.
     function test_theKeyboard() {
-        const head: var = test.header();
+        const head = test.header();
         head.forceActiveFocus(Qt.BacktabFocusReason);
         head.current = 0;
         keyClick(Qt.Key_Right);
@@ -204,7 +204,7 @@ TestCase {
         fakeTab.listColumns = fakeTab.listColumns.concat([{id: "tags"}]);
         view.showColumn(4);
         tryVerify(() => list.contentX + list.width >= list.contentWidth - 1, 1000, "the added column is shown");
-        const head: var = test.header();
+        const head = test.header();
         head.current = 4;
         head.forceActiveFocus(Qt.TabFocusReason);
         head.current = 0;
