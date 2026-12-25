@@ -30,7 +30,7 @@ TestCase {
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
-            minimize: "Minimize Window", minimizeWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
+            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
@@ -50,11 +50,11 @@ TestCase {
     }
 
     function ctx(extra) {
-        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, fullscreen: false}, extra || {});
+        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, canKeep: true, kept: false, fullscreen: false}, extra || {});
     }
 
     function winAct() {
-        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), fullscreen: rec("fullscreen")};
+        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), fullscreen: rec("fullscreen")};
     }
 
     function togState(extra) {
@@ -203,6 +203,16 @@ TestCase {
         compare(Commands.find(r, "win.fullscreen").title, "Enter Full Screen");
         r = reg(Builtin.windowCommands(words(), ctx({fullscreen: true}), winAct(), refuses));
         compare(Commands.find(r, "win.fullscreen").title, "Exit Full Screen");
+    }
+
+    function test_keepOnTopFollowsTheWindow() {
+        let r = reg(Builtin.windowCommands(words(), ctx(), winAct(), refuses));
+        calls = [];
+        verify(runId(r, "win.keep"));
+        r = reg(Builtin.windowCommands(words(), ctx({kept: true}), winAct(), refuses));
+        verify(runId(r, "win.keep"));
+        compare(calls, ["keep:true", "keep:false"]);
+        verify(!runId(reg(Builtin.windowCommands(words(), ctx({canKeep: false}), winAct(), refuses)), "win.keep"), "nothing without the plugin's keep-on-top");
     }
 
     function test_windowCommandsDroppedWithoutTarget() {

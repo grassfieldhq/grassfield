@@ -487,6 +487,15 @@ TestCase {
     }
 
     // TL27, TL28 (step 4a): a zone of the Layouts section, and a pick of the suggestions into the layout of another window.
+    function test_keepCallsAreBuiltFromValidatedPieces() {
+        const guard = "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.keep then p.keep(";
+        compare(Minimized.keepCall("0x55AB", "on"), guard + "\"0x55ab\", \"on\") end end");
+        compare(Minimized.keepCall("55ab", "off"), guard + "\"0x55ab\", \"off\") end end");
+        compare(Minimized.keepCall("", "state"), guard + "\"0x0\", \"state\") end end", "the set is said again, whatever the address");
+        for (const [address, request] of [["", "on"], ["zz", "on"], ["55ab", "toggle"], ["55ab", ""], ["55ab", undefined], ["55ab\")", "on"]])
+            compare(Minimized.keepCall(address, request), "", address + " " + request);
+    }
+
     function test_zoneCallsAreBuiltFromValidatedPieces() {
         const guard = "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.arrange then p.arrange(";
         compare(Minimized.zoneCall("0x55AB", "thirds", 2), guard + "\"{\\\"layout\\\":\\\"thirds\\\",\\\"windows\\\":[\\\"0x55ab\\\"],\\\"zone\\\":2}\") end end");

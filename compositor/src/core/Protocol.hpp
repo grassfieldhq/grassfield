@@ -50,6 +50,8 @@ namespace gf::gfc {
     // the shell drew the Layout Strip (core/DragLayouts.hpp; tiling.md TL38-TL40)
     inline constexpr std::string_view kLuaActiveLayouts = "active_layouts";
     inline constexpr std::string_view kLuaLayoutStrip   = "layout_strip";
+    // hl.plugin.grassfield.keep(address, "on" | "off" | "toggle" | "state"): Keep on Top (core/KeepOnTop.hpp)
+    inline constexpr std::string_view kLuaKeep = "keep";
     // hl.plugin.grassfield.tile_popover(address): the tiling popover with the keyboard (a tile-hover "open" event, tiling.md TL26)
     inline constexpr std::string_view kLuaTilePopover = "tile_popover";
     // hl.plugin.grassfield.move_to(address, output): the window onto another output (Move to <display>, tiling.md TL23, TL26)
@@ -176,6 +178,8 @@ namespace gf::gfc {
     // ADR-0079 lot 8c (tiling.md TL39, TL40): hl.plugin.grassfield.active_layouts and layout_strip, the layout-strip event, the config
     // keys tilingShiftDrag and tilingStrip. Only together with tiling-custom-layouts.
     inline constexpr std::string_view kFeatureTilingDragLayouts = "tiling-drag-layouts";
+    // ADR-0079 lot 10: hl.plugin.grassfield.keep and the kept event (the windows the plugin keeps above the ordinary ones).
+    inline constexpr std::string_view kFeatureKeepOnTop = "keep-on-top";
     // No verb (ADR-0036 amendment 2026-11-08, URR-030): the plugin serves xdg_toplevel_drag_manager_v1, so a browser tab torn
     // off moves with the pointer, drops back into a tab strip and tiles like any dragged window. Informational: the shell needs
     // nothing; advertised while the global is up.
@@ -200,14 +204,14 @@ namespace gf::gfc {
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
     // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
-    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts).
+    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top.
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
                                            bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
-                                           bool dragLayouts = false);
+                                           bool dragLayouts = false, bool keepOnTop = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).

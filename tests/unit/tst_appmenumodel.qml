@@ -254,6 +254,20 @@ TestCase {
         compare(model.desktopText(null, 0), "Desktop 1");
     }
 
+    // The window tools (docs/specs/window-tools.md): the same rows in the Window menu and the capsule's menu, with the plugin only.
+    function test_keepOnTopIsAWindowRow() {
+        const popover = tools => model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: [], tools: tools}).rows.find(r => r.id === "keepOnTop");
+        const menu = extra => model.windowMenu(ctx(extra)).find(i => i.id === "keepOnTop");
+        for (const row of [popover({canKeep: true, kept: false}), menu({tools: {canKeep: true, kept: false}})]) {
+            compare(row.text, "Keep on Top");
+            compare(row.checked, false);
+            verify(row.enabled, "whatever the window's tile");
+        }
+        verify(popover({canKeep: true, kept: true}).checked && menu({tools: {canKeep: true, kept: true}}).checked);
+        verify(!popover({canKeep: false, kept: false}) && !menu({tools: {canKeep: false, kept: false}}) && !popover(undefined) && !menu({}));
+        verify(!menu({tools: {canKeep: true, kept: false}, displayOnly: true}).enabled, "no window is key");
+    }
+
     function test_tilingPopoverGreysWhatTheWindowCannotDo() {
         const outputs = [{name: "DP-1", model: "", builtIn: false}];
         const no = model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: outputs});

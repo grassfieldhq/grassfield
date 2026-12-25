@@ -14,6 +14,9 @@ Format: one section per version, newest first.
   strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
   same port or another one, its desktops return to it and their tiled windows take their places again.
 
+- New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
+  the others of its desktop, but never above a full-screen one.
+
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
 

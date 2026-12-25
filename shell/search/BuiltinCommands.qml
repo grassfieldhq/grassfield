@@ -81,6 +81,7 @@ Scope {
             nextDisplay: qsTr("Move Window to Next Display"), previousDisplay: qsTr("Move Window to Previous Display"),
             displayWords: [qsTr("monitor"), qsTr("screen")],
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
+            keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepWords: [qsTr("keep on top"), qsTr("above the others")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
             stateOn: qsTr("On"), stateOff: qsTr("Off"), stateOnUntil: qsTr("On until %1"),
             wifiTurnOn: qsTr("Turn Wi-Fi On"), wifiTurnOff: qsTr("Turn Wi-Fi Off"), wifiWords: [qsTr("wifi"), qsTr("wireless"), qsTr("network")],
@@ -123,6 +124,8 @@ Scope {
             ownLayouts: Layouts.own,
             canMoveOutput: Compositor.canTileHover && top !== null && Compositor.otherOutputs(top).length > 0,
             canMinimize: top !== null && !inFull && !Compositor.inSplit(top),
+            canKeep: Compositor.canKeepOnTop && !inFull,
+            kept: top !== null && Compositor.isKept(top),
             fullscreen: inFull
         };
         const actWindow = {
@@ -131,6 +134,7 @@ Scope {
             arrangeActive: () => root.withWindow(w => Layouts.arrangeActive(w)),
             nextOutput: direction => root.withWindow(w => Compositor.moveToNextOutput(w, direction)),
             minimize: () => root.withWindow(w => Compositor.minimize(w)),
+            keep: on => root.withWindow(w => Compositor.keepOnTop(w, on)),
             fullscreen: () => root.withWindow(w => Compositor.toggleFullscreen(w))
         };
         const stateToggles = {

@@ -243,6 +243,7 @@ first_decision("shell/platform/Compositor.qml", "runPendingActivation", R, text=
 first_decision("shell/platform/Compositor.qml", "split", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "unsplit", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "tile", R, text=compositor, lines=1)
+first_decision("shell/platform/Compositor.qml", "keepOnTop", R, text=compositor, lines=1)
 first_decision("shell/platform/Compositor.qml", "fillAlone", R, text=compositor, lines=1)
 def calls(path, name, pattern, text=None):
     body = function(text if text is not None else read(path), name) if name else (text if text is not None else read(path))
@@ -904,6 +905,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows unsplit")#false' \
   'shell/platform/Compositor.qml#return root.tile(toplevel, "fill");#return dispatchRequest(Minimized.tileCall(address, "fill"));' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows tile")#false' \
+  'shell/platform/Compositor.qml#SessionState.refuses("windows keep")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows fill alone")#false' \
   'shell/services/TilingSuggest.qml#readonly property var lonely: SessionState.locked ? [] : #readonly property var lonely: #' \
   'shell/platform/Compositor.qml#if (WindowTiling.membersOf(TilingLink.groups, address).length === 0)#if (false)' \

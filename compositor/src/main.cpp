@@ -8,6 +8,7 @@
 #include "CapturePrivacy.hpp"
 #include "ClientChrome.hpp"
 #include "CursorRefresh.hpp"
+#include "KeepOnTop.hpp"
 #include "DesktopFocus.hpp"
 #include "FrameProbe.hpp"
 #include "Ipc.hpp"
@@ -302,6 +303,7 @@ namespace {
         step("overview focus", [] { gf::overviewFocus::stop(); }); // a waiting request ends "unavailable"; watches and timer removed
         step("toplevel drag", [] { gf::toplevelDrag::stop(); });   // before tiling: its preview goes; logger, listeners and global removed
         step("tiling", [] { gf::tiler::stop(); });                 // records forgotten, its callback removed, "unavailable" posted
+        step("keep on top", [] { gf::keepOnTop::stop(); });       // no order kept any more; frame listener and callback removed
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
@@ -451,6 +453,13 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
             gf::log(Log::WARN, "overview focus listeners failed to register; overview-focus not advertised");
         }
         // Optional feature: without it the shell sends no refresh and a new pointer size shows at the next shape change.
+        bool keepOnTopOk = false;
+        gf::guarded("keep on top start", [&] { keepOnTopOk = gf::keepOnTop::start(); });
+        if (!keepOnTopOk) {
+            gf::guarded("keep on top rollback", [] { gf::keepOnTop::stop(); });
+            gf::log(Log::WARN, "no frame events for Keep on Top; keep-on-top not advertised");
+        }
+
         bool cursorRefreshOk = false;
         gf::guarded("cursor refresh start", [&] { cursorRefreshOk = gf::cursorRefresh::start(); });
         if (!cursorRefreshOk) {

@@ -749,6 +749,9 @@ Singleton {
         root.tilingSent = sent;
         root.tilingSendCount++;
         root.pushLayouts();
+        // Which windows are kept on top: a shell that starts, or a plugin that says its capabilities again, tells it anew.
+        if (root.canKeepOnTop)
+            dispatchRequest(Minimized.keepCall("", "state"));
     }
 
     // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
@@ -853,6 +856,27 @@ Singleton {
         if (sent)
             root.askSuggestion(Minimized.normalizeAddress(withAddress));
         return sent;
+    }
+
+    // ---- Keep on Top (docs/specs/window-tools.md § 1) ----
+
+    // The windows the plugin keeps above the others, as it last said (the event `kept`): their addresses, normalized. The plugin
+    // holds the set; a window leaves it when it closes.
+    readonly property bool canKeepOnTop: Capabilities.has("keep-on-top")
+    property var keptAddresses: []
+    onCanKeepOnTopChanged: {
+        if (!root.canKeepOnTop)
+            root.keptAddresses = [];
+    }
+
+    function isKept(toplevel: var): bool {
+        return root.keptAddresses.length > 0 && root.keptAddresses.indexOf(Minimized.normalizeAddress(addressOf(toplevel))) >= 0;
+    }
+
+    function keepOnTop(toplevel: var, on: bool): bool {
+        if (SessionState.refuses("windows keep"))
+            return false;
+        return root.canKeepOnTop && dispatchRequest(Minimized.keepCall(addressOf(toplevel), on ? "on" : "off"));
     }
 
     // ---- the Full Screen tile (docs/specs/tiling.md TL33; ADR-0036 D40-D47) ----
@@ -1555,6 +1579,9 @@ Singleton {
                 const strip = WindowTiling.parseLayoutStrip(event.data);
                 if (strip)
                     root.layoutStrip(strip);
+                const kept = WindowTiling.parseKept(event.data);
+                if (kept)
+                    root.keptAddresses = kept;
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);

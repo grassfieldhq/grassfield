@@ -9,6 +9,7 @@
 #include "Minimize.hpp"
 #include "MonitorPresented.hpp"
 #include "MonitorReapply.hpp"
+#include "KeepOnTop.hpp"
 #include "Overview.hpp"
 #include "OverviewFocus.hpp"
 #include "Plugin.hpp"
@@ -206,6 +207,10 @@ namespace gf::ipc {
         return customLayoutsAvailable() && state().luaActiveLayoutsRegistered && state().luaLayoutStripRegistered;
     }
 
+    bool keepOnTopAvailable() {
+        return state().luaKeepRegistered && keepOnTop::ready();
+    }
+
     bool monitorReapplyAvailable() {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
     }
@@ -222,7 +227,7 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable());
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable(), keepOnTopAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -879,6 +884,21 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.keep(address, request): Keep on Top, "on", "off", "toggle", or "state" (the set is said again, the
+        // address unread). Untrusted: the address is compared with the live windows.
+        int luaKeep(lua_State* L) {
+            const auto address = readString<24>(L, 1);
+            const auto what    = readString<8>(L, 2);
+            guarded("hl.plugin.grassfield.keep", [&] {
+                if (!address.ok || !what.ok) {
+                    logRequest(Log::WARN, "keep: rejected: invalid arguments");
+                    return;
+                }
+                keepOnTop::request(address.view(), what.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.split(address, side): Full Screen › Left or Right of Screen, a Split View Desktop (tiling.md TL33).
         // Untrusted: the address is compared with the live windows, the side with "left" and "right".
         int luaSplit(lua_State* L) {
@@ -1048,6 +1068,7 @@ namespace gf::ipc {
         s.luaLayoutsRegistered       = tiler::ready() && addLua(gfc::kLuaLayouts, luaLayouts);
         s.luaActiveLayoutsRegistered = tiler::ready() && addLua(gfc::kLuaActiveLayouts, luaActiveLayouts);
         s.luaLayoutStripRegistered   = tiler::ready() && addLua(gfc::kLuaLayoutStrip, luaLayoutStrip);
+        s.luaKeepRegistered          = keepOnTop::ready() && addLua(gfc::kLuaKeep, luaKeep); // only with the frames
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
@@ -1119,6 +1140,7 @@ namespace gf::ipc {
         removeLua(s.luaLayoutsRegistered, gfc::kLuaLayouts);
         removeLua(s.luaActiveLayoutsRegistered, gfc::kLuaActiveLayouts);
         removeLua(s.luaLayoutStripRegistered, gfc::kLuaLayoutStrip);
+        removeLua(s.luaKeepRegistered, gfc::kLuaKeep);
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);

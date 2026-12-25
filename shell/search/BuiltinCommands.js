@@ -78,7 +78,7 @@ const LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarte
 
 // For the window that was active when Search opened. `ctx`: {hasTarget (it still exists), canTile, canArrange, canMoveOutput
 // (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), nextOutput(
-// direction), minimize(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
+// direction), minimize(), keep(on), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
 // address and drops it when it closed). `t`: {subtitle, tileFmt, arrangeFmt, places{}, layouts{}, ...}. Unavailable (hidden by Commands.match)
 // without the plugin feature, never faked.
 function windowCommands(t, ctx, act, refuses) {
@@ -108,6 +108,8 @@ function windowCommands(t, ctx, act, refuses) {
         () => act.nextOutput("left"), ctx.canMoveOutput));
     out.push(win("win.minimize", t.minimize, t.minimizeWords, ["minimize", "hide window"], "minimize-glyph",
         () => act.minimize(), ctx.canMinimize));
+    out.push(win("win.keep", ctx.kept ? t.keepOff : t.keepOn, t.keepWords, ["keep on top", "always on top", "above"], "zoom-glyph",
+        () => act.keep(!ctx.kept), ctx.canKeep === true));
     out.push(win("win.fullscreen", ctx.fullscreen ? t.exitFullscreen : t.enterFullscreen, t.fullscreenWords, ["full screen", "fullscreen"], "zoom-glyph",
         () => act.fullscreen(), true));
     return out;

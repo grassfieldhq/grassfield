@@ -176,8 +176,8 @@ Singleton {
         root.storeDesktops(desktops);
     }
 
-    // The Layout Editor's Save: `layouts` are the person's now. An active layout that is gone is forgotten: a later
-    // layout may get its id.
+    // The Layout Editor's Save: `layouts` are the person's now. What named one that is gone (an active layout, a window of Mise en
+    // place) forgets it: a later layout may get its id.
     function save(layouts: var): void {
         const gone = Settings.windowLayouts.map(l => l.id).filter(id => !layouts.some(l => l.id === id));
         Settings.setWindowLayouts(layouts);

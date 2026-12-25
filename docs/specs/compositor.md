@@ -1092,6 +1092,33 @@ FR58, ADR-0036 amendment 2026-11-08 (the decision, its errors, its ABI risk), UR
   `dropDrag`'s drop at any release with the source kept until `wl_data_offer.finish` runs `completeDrag`, the senders of a
   lone `dnd_finished` (`~CWLDataOfferResource`, `XWM.cpp` `XdndFinished`) and `dropDrag`'s silent end for an XWayland target.
 
+## Keep on Top
+
+R-6.14.9, ADR-0079 section 4.1; what the person sees is `docs/specs/window-tools.md` § 1. Code: `KeepOnTop.*` (glue),
+`core/KeepOnTop.*` (the order, the event; unit-tested). Contract: verb `keep`, event `kept`, feature `keep-on-top` (ADR-0007,
+amendment of 2026-12-25).
+
+**Mechanism.** Hyprland stacks its windows in one list and has no level above it but `pin`, which shows a window on every
+workspace. Any raise, by Hyprland or by the plugin, may put an ordinary window over a kept one. The plugin does not hook the
+raises: on `render.preChecks`, which Hyprland emits before it ticks its animations and builds a frame, it reads the order of each
+workspace that holds a kept window and, when it is wrong, raises the kept ones again (`WindowState::raise`). The order is
+therefore right in every frame that is built. With no kept window the listener returns at once; with some it reads one list per
+frame and changes nothing while the order is right.
+
+- **Above what.** The ordinary floating windows of its own workspace, zoomed ones included. Never above a full-screen window (the
+  workspace is left alone while it has one), nor above a layer surface (the Dock, the menu bar, the lock).
+- **Its dialogs** (up to 8 parents up) go with it. A sheet or a dialog of the ordinary window in front stays above the kept ones: it
+  must be answered. So does an X11 menu or tooltip (override-redirect), whether or not its app names a parent for it.
+- **Not kept while**: zoomed itself (it fills the work area: it is then an ordinary window), hidden, in the strip of the
+  Plateaus, on a special workspace (minimized, hidden). A window pinned by Hyprland is left to Hyprland.
+- **Pointer.** After a raise the window under the pointer may be another one: Hyprland's own pointer pass runs again, after the
+  frame.
+- **The set** is the plugin's: at most 32 windows, each until it closes or unmaps; it goes with the plugin. `keep` is refused while
+  the session is locked.
+
+Tests: `compositor/tests/KeepOnTopTest.cpp`; nested `tests/compositor/keep_on_top.sh`, whose step 3 looks for a frame with the wrong
+order. **Not run yet** (no nested session where it was written): ADR-0079 keeps the tool out of the 1.0 if that step fails.
+
 ## Monitor reapply
 
 FR60, audit 2026-11-30 (2.1-2.3). Code: `MonitorReapply.*` (glue), `core/MonitorReapply.*` (which monitors a request names,
