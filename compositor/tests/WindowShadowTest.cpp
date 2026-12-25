@@ -73,8 +73,10 @@ TEST(WindowShadow, TheEdgeIsSoftAsABlurredShadowAndHasNoFlatBandUnderTheWindow) 
         const auto   e     = shadow::elevation(active);
         const double sigma = e.blur / 2.0;
         // From the window's bottom edge (offsetY inside the shadow's box) to where the shadow ends.
-        double before = 1.0;
-        for (double d = -e.offsetY; d <= e.blur * 1.2; d += 0.5) {
+        double    before = 1.0;
+        const int steps  = static_cast<int>((e.blur * 1.2 + e.offsetY) / 0.5); // half a pixel each
+        for (int i = 0; i <= steps; ++i) {
+            const double d     = -e.offsetY + 0.5 * i;
             const double drawn = shadow::profile(d, e.blur);
             EXPECT_NEAR(drawn, 0.5 * std::erfc(d / (sigma * std::sqrt(2.0))), 0.05) << "at " << d << (active ? " key" : " other");
             EXPECT_LE(drawn, before);
