@@ -359,8 +359,8 @@ Une correction qui casse l'un de ces points n'est pas une correction.
 
 | Id | Pull request | Contenu | Taille | Suivi |
 |---|---|---|---|---|
-| E0.1 | Décisions et règles | Les six décisions du § 7 au cahier, § 13 (Q-60 et suivantes) ; la section « Fichiers et Regard » et ses règles R-x.y | S | à faire |
-| E0.2 | Documentation | Les lignes D1 à D6 du § 10 ; un renvoi vers cet audit dans `docs/specs/files.md` | S | à faire |
+| E0.1 | Décisions et règles | Les six décisions du § 7 au cahier, § 13 (Q-60 et suivantes) ; la section « Fichiers et Regard » et ses règles R-x.y | S | PR n° 139 |
+| E0.2 | Documentation | Les lignes D1 à D6 du § 10 ; un renvoi vers cet audit dans `docs/specs/files.md` | S | PR n° 141 |
 
 ### 8.3 Étape 1 : les neuf défauts
 
@@ -368,15 +368,15 @@ Le détail de chaque ligne est au § 4.
 
 | Id | Pull request | Dépend de | Taille | Suivi |
 |---|---|---|---|---|
-| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | à faire |
-| E1.2 | « Afficher dans le dossier » dans Fichiers | décision 2 ; nouvel ADR | M | à faire |
-| E1.3 | Regard sans impasse | — | M | à faire |
-| E1.4 | Clés USB, volumes verrouillés, Démonter | décision 6 ; R12 si `grassfield-askpass` change | M | à faire |
-| E1.5 | L'espace dans un nom tapé | — | S | à faire |
-| E1.6 | Une fiche pour plusieurs éléments | — | M | à faire |
-| E1.7 | La taille de la sélection | — | S | à faire |
-| E1.8 | Le nombre d'éléments glissés et le défilement au bord | — | S | à faire |
-| E1.9 | Les dépendances des vignettes | décision 6 | S | à faire |
+| E1.1 | Une recherche complète, qui dit ce qu'elle ne sait pas (Fichiers et Recherche du shell) | décision 3 ; amende l'ADR-0027 | M | PR n° 147 (noms) et n° 148 (contenu) |
+| E1.2 | « Afficher dans le dossier » dans Fichiers | décision 2 ; nouvel ADR | M | PR n° 149, **revue de sécurité** (ADR-0082) |
+| E1.3 | Regard sans impasse | — | M | PR n° 152 (ADR-0083) |
+| E1.4 | Clés USB, volumes verrouillés, Démonter | décision 6 ; R12 si `grassfield-askpass` change | M | PR n° 150 ; PR n° 151 pour le mot de passe, **revue R12**. Non vérifié sur un vrai disque : V2, V3 |
+| E1.5 | L'espace dans un nom tapé | — | S | PR n° 142 |
+| E1.6 | Une fiche pour plusieurs éléments | — | M | PR n° 145 |
+| E1.7 | La taille de la sélection | — | S | PR n° 143 |
+| E1.8 | Le nombre d'éléments glissés et le défilement au bord | — | S | PR n° 144. Non vérifié sous Wayland : V10 |
+| E1.9 | Les dépendances des vignettes | décision 6 | S | PR n° 146 (note sur EPS et Ghostscript pour la revue de sécurité) |
 
 ### 8.4 Étape 2 : égaler le Finder
 
@@ -457,16 +457,20 @@ plugin.
 
 | N° | Vérification | Commande ou geste | Attendu après correction |
 |---|---|---|---|
-| V1 | « Afficher dans le dossier » | `busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1 "file://$HOME/essai.txt" ""`, après `touch ~/essai.txt` | Fichiers s'ouvre, le fichier est sélectionné. Aujourd'hui : Folio |
-| V2 | Clé USB | `pacman -Q udiskie ; systemctl --user status grassfield-automount.service`, puis brancher une clé | La clé apparaît, montée |
-| V3 | Disque chiffré | Brancher une clé LUKS | Elle apparaît verrouillée, le mot de passe est demandé |
+| V1 | « Afficher dans le dossier » (n° 149) | `touch ~/essai.txt`, puis `busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1 "file://$HOME/essai.txt" ""` ; qui répond : `busctl --user status org.freedesktop.FileManager1 \| grep -E "Comm\|Unit"` | Fichiers s'ouvre, le fichier est sélectionné et n'est pas ouvert. Folio répond toujours dans la session Omarchy |
+| V2 | Clé USB (n° 150) | `pacman -Q udiskie ; systemctl --user status grassfield-automount.service`, brancher une clé, puis Ctrl+E dessus. « Démonter » d'un disque interne : clic droit dans la barre latérale | La clé apparaît, montée ; Ctrl+E l'éjecte ; un disque interne se démonte et reste dans la liste |
+| V3 | Disque chiffré (n° 151) | Brancher une clé LUKS et fermer la demande ; cliquer sur sa ligne, donner un mauvais mot de passe, puis le bon | Elle reste dans la barre latérale avec un cadenas ; le bandeau dit qu'elle reste verrouillée ; puis elle s'ouvre |
 | V4 | Fichier du jour | `touch "$(xdg-user-dir DOWNLOAD)/zebre-du-jour.txt"`, puis chercher « zebre » dans Fichiers et dans la Recherche du shell | Trouvé dans les deux |
 | V5 | Grand dossier | `mkdir ~/essai-50000 && cd ~/essai-50000 && seq -f 'f%06g.txt' 50000 \| xargs touch`, puis ouvrir ce dossier et le faire défiler | Fluide, ouvert en moins d'une seconde |
 | V6 | Lecteur d'écran | Orca lancé, parcourir la barre latérale, une vue, un menu, une feuille de conflit | Chaque contrôle est annoncé |
 | V7 | Serveurs | Se connecter en SMB, FTP, WebDAV et NFS ; lister, copier, couper le réseau pendant une copie | Une erreur lisible, aucune fenêtre figée |
 | V8 | LocalSend | Envoyer un fichier à un téléphone | Il arrive |
 | V9 | Menus | Ouvrir les menus de Fichiers dans la barre du shell | Complets, et ils suivent la sélection |
-| V10 | Glisser au bord | Tenir un fichier au bord bas d'une longue liste | La liste défile |
+| V10 | Glisser au bord, plusieurs éléments (n° 144) | Sélectionner trois fichiers, les tenir au bord bas d'une longue liste | Le nombre suit le pointeur, la liste défile |
+| V11 | Regard répond à tout (n° 152) | Espace sur un dossier, un tableur, un programme, puis « Ouvrir avec… » ; la même chose depuis le bureau | Une fiche à chaque fois ; l'application passe au premier plan ; rien ne s'exécute |
+| V12 | Mise à jour du paquet (n° 146) | `pacman -Qi grassfield \| grep -A6 -E "Depends\|Dépend"` après la mise à jour | udiskie, kimageformats et ffmpegthumbnailer présents ; les vignettes PDF et vidéo aussi |
+| V13 | Index facultatif (n° 147, n° 148) | `localsearch status`, puis une recherche dans Fichiers avec l'index, et sans (`systemctl --user stop localsearch-3.service`) | Les mêmes fichiers dans les deux cas ; sans index, un message le dit pour la recherche dans le contenu |
+| V14 | Contraste renforcé et échelle 1,25 | Réglages › Accessibilité, puis Écrans | La fiche de plusieurs éléments, le cadenas, le nombre glissé et les fiches de Regard restent lisibles |
 
 ## 10. Documentation à corriger
 
