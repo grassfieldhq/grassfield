@@ -580,7 +580,7 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-62 | 24 déc. | Réduire la transparence | **100 % opaque** : plus aucun texte ne passe à travers un panneau. |
 | Q-63 | 24 déc. | Ouverture d'un fichier texte | **Un éditeur graphique par défaut** ; Neovim reste dans « Ouvrir avec », et le choix de la personne gagne toujours. |
 | Q-64 | 24 déc. | Portable sur batterie | **Veille après 15 minutes d'inactivité** ; jamais sur secteur. |
-| Q-65 | 24 déc. | Sanaga et Notes dans le Dock | **Épinglés seulement une fois au style de Grassfield** ; d'ici là, installés mais pas dans le Dock par défaut. |
+| Q-65 | 24 déc. | Sanaga et Notes dans le Dock | **Épinglés seulement une fois au style de Grassfield** ; d'ici là, installés mais pas dans le Dock par défaut. Fait le 25 décembre dans leurs dépôts (capsule, police, icônes, menus dans la barre) : ils restent épinglés, et la rc15 ne se publie qu'avec ces versions. |
 
 Toutes les questions de direction sont tranchées.
 
