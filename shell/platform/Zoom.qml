@@ -33,15 +33,15 @@ Singleton {
     // Where the pointer was last put or seen, in the pixels of its screen: {screen, x, y}, null when not known.
     property var at: null
 
-    // Brings `box` ({x, y, w, h}, the pixels of `screen`) into the picture: the pointer goes to its middle, unless it is near enough
+    // Brings `box` ({x, y, w, h}, the pixels of `screen`) into the picture: the pointer goes to its far end, unless it is near enough
     // already. `pointer`: where the pointer is on that screen when the caller sees it, null otherwise.
     function show(screen: ShellScreen, box: var, pointer: var): void {
         if (!root.ready || root.factor <= 1 || !screen)
             return;
         const known = pointer ?? (root.at !== null && root.at.screen === screen.name ? root.at : null);
-        if (!ZoomLogic.mustFollow(root.factor, known, box, {w: screen.width, h: screen.height}))
+        const c = ZoomLogic.placeFor(root.factor, known, box, {w: screen.width, h: screen.height});
+        if (c === null)
             return;
-        const c = ZoomLogic.middle(box);
         const x = Math.max(0, Math.min(screen.width - 1, c.x));
         const y = Math.max(0, Math.min(screen.height - 1, c.y));
         const request = ZoomLogic.moveRequest(screen.x + x, screen.y + y);

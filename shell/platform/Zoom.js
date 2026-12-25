@@ -26,24 +26,31 @@ function step(level, direction) {
     return clampLevel(clampLevel(level) + (direction > 0 ? STEP : -STEP));
 }
 
-// How much of the visible part of the screen, on each side of the pointer, what is written or focused may stand from it before the
-// picture follows: past it, it could be out of sight.
-const NEAR = 0.3;
+// Hyprland's picture follows the pointer at its border only: the pointer can stand anywhere in it, up to this share of what is shown from
+// an edge. So what is further than that from the pointer may be out of sight.
+const EDGE = 0.05;
+// The longest part of a wide field brought into the picture with the pointer, as a share of what is shown.
+const WIDE = 0.8;
 
-// Whether the picture must move to show `target` ({x, y, w, h}, the output's logical pixels): its middle is further from the last known
-// place of the pointer (`at` {x, y}, or null) than NEAR of what a screen of `size` ({w, h}) shows at `f`.
-function mustFollow(f, at, target, size) {
-    if (!(f > 1) || !target || !size)
-        return false;
-    if (!at)
-        return true;
-    const c = middle(target);
-    return Math.abs(c.x - at.x) > NEAR * size.w / f || Math.abs(c.y - at.y) > NEAR * size.h / f;
+// Where the pointer goes along one side so that `lo`..`lo + length` is in the picture: past it, at its far end, since the picture moves
+// just enough to keep the pointer; it stays when it is there already. `from`: where it is, null when not known (the middle then).
+function along(from, lo, length, shown) {
+    const last = lo + Math.max(0, length - 1);
+    if (from === null)
+        return lo + length / 2;
+    if (from < lo)
+        return Math.min(last, lo + WIDE * shown);
+    return from > last ? Math.max(lo, last - WIDE * shown) : from;
 }
 
-// The point the pointer goes to: the middle of a field or a button, the text cursor's place in a wide one.
-function middle(target) {
-    return {x: target.x + target.w / 2, y: target.y + target.h / 2};
+// The point the pointer goes to so that `target` ({x, y, w, h}, the output's logical pixels) shows, null when nothing has to move: no
+// zoom, or the pointer (`at` {x, y}, null when not known) near enough. `size` ({w, h}): the screen's.
+function placeFor(f, at, target, size) {
+    if (!(f > 1) || !target || !size)
+        return null;
+    const shown = {w: size.w / f, h: size.h / f};
+    const to = {x: along(at ? at.x : null, target.x, target.w, shown.w), y: along(at ? at.y : null, target.y, target.h, shown.h)};
+    return !at || Math.abs(to.x - at.x) > EDGE * shown.w || Math.abs(to.y - at.y) > EDGE * shown.h ? to : null;
 }
 
 // Hyprland's request that puts the pointer at a point of the layout, "" for anything that is not a point.
