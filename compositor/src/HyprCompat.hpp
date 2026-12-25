@@ -40,6 +40,7 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
 #include <hyprland/src/helpers/memory/Memory.hpp>
+#include <hyprland/src/managers/SeatManager.hpp>
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/output/MonitorResources.hpp>
@@ -59,6 +60,9 @@
 #include <hyprland/src/state/WorkspaceState.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/xwayland/XWayland.hpp>
+
+#include <linux/input-event-codes.h>
+#include <xkbcommon/xkbcommon.h>
 
 #include <algorithm>
 #include <array>
@@ -515,6 +519,15 @@ namespace gf::compat {
 #else
         return g_pInputManager->getModsFromAllKBs();
 #endif
+    }
+
+    // `keycode` (evdev, as Hyprland's key event carries it) is Escape on the seat's keyboard now, wherever its keymap puts it; its usual
+    // key when there is no keymap to ask.
+    inline bool isEscape(uint32_t keycode) {
+        const auto keyboard = g_pSeatManager ? g_pSeatManager->m_keyboard.lock() : nullptr;
+        if (!keyboard || !keyboard->m_xkbState)
+            return keycode == KEY_ESC;
+        return xkb_state_key_get_one_sym(keyboard->m_xkbState, keycode + 8) == XKB_KEY_Escape; // xkb keycodes: evdev's plus 8
     }
 
     // 0.57 made the focus reasons bits and splits a click into CLICK_DOWN and CLICK_UP (both with the CLICK bit): those are

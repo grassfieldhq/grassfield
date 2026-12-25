@@ -100,6 +100,26 @@ SettingsPage {
             }
         }
 
+        // The active layout's zones under a move (docs/specs/tiling.md TL39), and the row of layouts at the top (TL40).
+        SettingsRow {
+            id: shiftDragRow
+            title: Appearance.shortcutStyle === "mac" ? qsTr("Hold ⇧ key while dragging windows to show the layout’s zones") : qsTr("Hold Shift key while dragging windows to show the layout’s zones")
+            Toggle {
+                accessibleName: shiftDragRow.title
+                checked: root.store.value("windows.tilingShiftDrag")
+                onToggled: c => root.store.set("windows.tilingShiftDrag", c)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Show layouts when dragging windows to top of screen")
+            Toggle {
+                accessibleName: qsTr("Show layouts when dragging windows to top of screen")
+                checked: root.store.value("windows.tilingStrip")
+                onToggled: c => root.store.set("windows.tilingStrip", c)
+            }
+        }
+
         SettingsRow {
             title: qsTr("Tiled windows have margins")
             Toggle {

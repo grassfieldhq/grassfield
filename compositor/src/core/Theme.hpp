@@ -179,4 +179,10 @@ namespace gf::theme {
     // The width of the tiling preview's edge (logical px).
     inline constexpr double kTilePreviewRim = tokens::kTitlebarPreviewRimWidth;
 
+    // The zones a drag with Shift shows (docs/specs/tiling.md TL39): the drop ring round the ones the window takes, and the size of
+    // a zone's number, the Layout Editor's (typography.titleSize; the weight of the title).
+    inline constexpr double kZoneRing       = tokens::kDropRingWidth;
+    inline constexpr double kZoneRingGap    = tokens::kDropRingGap;
+    inline constexpr int    kZoneNumberSize = tokens::kTypographyTitleSize;
+
 } // namespace gf::theme

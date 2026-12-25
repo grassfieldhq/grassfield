@@ -30,6 +30,7 @@
 #include <hyprland/src/layout/supplementary/DragController.hpp>
 #include <hyprland/src/layout/target/Target.hpp>
 #include <hyprland/src/managers/SessionLockManager.hpp>
+#include <hyprland/src/render/pass/BorderPassElement.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
@@ -444,7 +445,7 @@ namespace {
             gf::tiler::dragDone();
         if (snap) {
             if (const auto w = grab.window.lock())
-                gf::tiler::tile(w, snap->place, snap->monitor.lock());
+                gf::tiler::drop(w, *snap);
         }
         gf::tiler::endMove(grab.window.lock()); // no-op unless the window is still Moving
         // Dropped on another output: the window takes that output's Desktop, as after Hyprland's own move (R13), and fits its
@@ -1037,6 +1038,13 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     const auto w = window();
     if (!w || !monitor || !g_pHyprRenderer)
         return;
+    if (const auto* zones = gf::tiler::zonesShownFor(w)) { // Shift: every zone of the active layout, the target among them (TL39)
+        if (zones->monitor.lock() == monitor)
+            drawZones(monitor, alpha, *zones);
+        return;
+    }
+    if (m_zoneNumbers.used)
+        m_zoneNumbers = {}; // the zones went: their textures too
     const auto snap = gf::tiler::previewOf(w);
     if (!snap || snap->monitor.lock() != monitor)
         return;
@@ -1053,6 +1061,80 @@ void CGrassfieldTitlebar::drawPreview(const PHLMONITOR& monitor, float alpha) {
     inner.expand(-theme::kTilePreviewRim);
     addBlurredRect(inner.scale(scale).round(), toColor(palette.previewTint, alpha), std::max(0, roundPx - static_cast<int>(std::round(theme::kTilePreviewRim * scale))),
                    power, alpha);
+}
+
+// A zone's number ("1" to "8"), at the size and weight of the Layout Editor's: the ink for a zone the window takes, the title's
+// softer colour for the others. Nothing of a window is in it.
+SP<Render::ITexture> CGrassfieldTitlebar::zoneNumber(size_t zone, bool lit, float scale) {
+    const auto appearance = gf::state().appearance.current;
+    if (!m_zoneNumbers.used || m_zoneNumbers.scale != scale || m_zoneNumbers.appearance != appearance) {
+        m_zoneNumbers            = {};
+        m_zoneNumbers.scale      = scale;
+        m_zoneNumbers.appearance = appearance;
+        m_zoneNumbers.used       = true;
+    }
+    auto& texture = m_zoneNumbers.textures.at(lit ? 1 : 0).at(zone);
+    if (!texture) {
+        const auto palette = theme::titlebarPalette(appearance);
+        const int  size    = static_cast<int>(std::round(theme::kZoneNumberSize * scale));
+        texture            = g_pHyprRenderer->renderText(std::to_string(zone + 1), toColor(lit ? palette.ink : palette.title), size, false, theme::kTitleFontFamily, 4 * size,
+                                                         theme::kTitleFontWeight);
+    }
+    return texture;
+}
+
+// The zones of the active layout during a drag with Shift (docs/design-system.md section 12.23): each one the same blurred plate as
+// the tiling preview, with its number in the middle; those the window takes are one plate, its future place, in the drop ring,
+// and their numbers in the ink. A ring and the ink, never a colour alone (R-8.4).
+void CGrassfieldTitlebar::drawZones(const PHLMONITOR& monitor, float alpha, const gf::tiler::ZonesShown& zones) {
+    const auto   w       = window();
+    const float  scale   = monitor->m_scale;
+    const float  power   = gf::compat::roundingPower(w);
+    const auto   palette = theme::titlebarPalette(gf::state().appearance.current);
+    const int    roundPx = tb::windowCornerPx(static_cast<float>(std::max(0.0, static_cast<double>(gf::compat::rounding(w)))), scale);
+    const int    rimPx   = static_cast<int>(std::round(theme::kTilePreviewRim * scale));
+    const auto   plate   = [&](CBox frame) {
+        frame.translate(-monitor->m_position);
+        CBox inner = frame;
+        inner.expand(-theme::kTilePreviewRim);
+        addRect(frame.scale(scale).round(), toColor(palette.previewRim, alpha), roundPx, power);
+        addBlurredRect(inner.scale(scale).round(), toColor(palette.previewTint, alpha), std::max(0, roundPx - rimPx), power, alpha);
+    };
+    const auto isLit = [&zones](size_t zone) { return (zones.lit & (1U << zone)) != 0; };
+    for (size_t i = 0; i < zones.count; ++i) {
+        if (!isLit(i))
+            plate(zones.frames.at(i));
+    }
+    if (zones.lit != 0) {
+        plate(zones.target);
+        // The drop ring (docs/design-system.md 12.19): outside the plate, its corner concentric.
+        CBox ring = zones.target;
+        ring.translate(-monitor->m_position);
+        ring.expand(theme::kZoneRingGap);
+        const int gapPx = static_cast<int>(std::round(theme::kZoneRingGap * scale));
+        CBorderPassElement::SBorderData data;
+        data.box           = ring.scale(scale).round();
+        data.grad1         = Config::CGradientValueData(toColor(gf::state().accent.accentLine));
+        data.a             = alpha;
+        data.round         = roundPx + gapPx;
+        data.roundingPower = power;
+        data.borderSize    = static_cast<int>(theme::kZoneRing);
+        data.window        = w;
+        gf::compat::addPassElement(makeUnique<CBorderPassElement>(data));
+    }
+    for (size_t i = 0; i < zones.count; ++i) {
+        const auto tex = zoneNumber(i, isLit(i), scale);
+        if (!tex || tex->m_size.x <= 0 || tex->m_size.y <= 0)
+            continue;
+        const double w2 = tex->m_size.x / scale, h2 = tex->m_size.y / scale;
+        CBox         box = zones.frames.at(i);
+        box.translate(-monitor->m_position);
+        CTexPassElement::SRenderData data;
+        data.tex = tex;
+        data.box = CBox{box.x + ((box.w - w2) / 2), box.y + ((box.h - h2) / 2), w2, h2}.scale(scale).round();
+        data.a   = alpha;
+        gf::compat::addPassElement(makeUnique<CTexPassElement>(data));
+    }
 }
 
 void CGrassfieldTitlebar::drawTitlebar(const PHLMONITOR& monitor, float alpha) {

@@ -174,12 +174,28 @@ TestCase {
         compare(Minimized.configCall("accentColors", "#27723F,#FFFFFF,#27723F"), "", "lower case only");
     }
 
+    // The layouts of a drag (docs/specs/tiling.md TL38-TL40): the active layout of each display, and the Layout Strip's boxes; what
+    // could not be written by either is never interpolated.
+    function test_dragLayoutsCalls() {
+        const lua = (fn, arg) => "function() local p = hl.plugin and hl.plugin.grassfield; if p and p." + fn + " then p." + fn + "(\"" + arg.replace(/"/g, "\\\"") + "\") end end";
+        const active = JSON.stringify({outputs: [{name: "eDP-1", layout: "thirds"}, {name: "HDMI-A-1", layout: "user-3"}]});
+        compare(Minimized.activeLayoutsCall(active), lua("active_layouts", active));
+        compare(Minimized.activeLayoutsCall('{"outputs":[]}'), lua("active_layouts", '{"outputs":[]}'));
+        for (const bad of [undefined, 1, "", "{}", '{"outputs":[{"name":"a b","layout":"x"}]}', '{"outputs":[]}") os.exit() --', '{"outputs":[{"name":"\\\\","layout":""}]}', '{"outputs":["' + "a".repeat(4096) + '"]}'])
+            compare(Minimized.activeLayoutsCall(bad), "", String(bad).slice(0, 60));
+        const strip = JSON.stringify({output: "eDP-1", box: [340.5, 40, 684, 78], layouts: [{layout: "halves", box: [-12.25, 52, 90, 48]}]});
+        compare(Minimized.layoutStripCall(strip), lua("layout_strip", strip));
+        for (const bad of [undefined, "", '{"output":"","box":[1,2,3,4],"layouts":[{"layout":"x","box":[1,2,3,4]}]}', '{"output":"a","box":[1,2,3,4],"layouts":[]}',
+                '{"output":"a","box":[1,2,3,1e3],"layouts":[{}]}', strip + '") os.exit() --'])
+            compare(Minimized.layoutStripCall(bad), "", String(bad).slice(0, 60));
+    }
+
     // Settings > Desktop & Dock > Windows (docs/specs/tiling.md TL32): the tiling switches as "true" | "false", Fill as an
     // action of the title bar's double-click.
     function test_configCallTiling() {
         compare(Minimized.configCall("titlebarDoubleClick", "fill"),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"titlebarDoubleClick\", \"fill\") end end");
-        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
+        for (const key of ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingShiftDrag", "tilingStrip", "tilingMargins", "tilingLayouts", "tilingSuggestions"]) {
             compare(Minimized.configCall(key, "false"),
                     "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.config then p.config(\"" + key + "\", \"false\") end end", key);
             verify(Minimized.configCall(key, "true") !== "", key);
@@ -194,15 +210,16 @@ TestCase {
     // What the shell pushes (integrator review of 1c08d6b, S5-S7): each switch once the plugin advertises its feature, with
     // the value of its own Settings property; Fill only with the plugin's arrangements (ADR-0036 D36).
     function test_tilingConfigPairs() {
-        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingMargins: true,
+        const settings = {windowsTilingEdges: true, windowsTilingMenuBar: false, windowsTilingOptionDrag: false, windowsTilingShiftDrag: true, windowsTilingStrip: false, windowsTilingMargins: true,
             windowsTilingLayouts: false, windowsTilingSuggestions: true, windowsTilingGroups: false};
         const all = () => true;
         compare(Minimized.tilingConfigPairs(settings, all), [["tilingEdges", "true"], ["tilingMenuBar", "false"], ["tilingOptionDrag", "false"],
-            ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
+            ["tilingShiftDrag", "true"], ["tilingStrip", "false"], ["tilingMargins", "true"], ["tilingLayouts", "false"], ["tilingSuggestions", "true"]]);
         const only = list => feature => list.indexOf(feature) >= 0;
         compare(Minimized.tilingConfigPairs(settings, only([])), []);
         compare(Minimized.tilingConfigPairs(settings, only(["window-tiling"])).map(p => p[0]), ["tilingEdges", "tilingMenuBar", "tilingOptionDrag", "tilingMargins"]);
         compare(Minimized.tilingConfigPairs(settings, only(["tile-hover"])), [["tilingLayouts", "false"]]);
+        compare(Minimized.tilingConfigPairs(settings, only(["tiling-drag-layouts"])), [["tilingShiftDrag", "true"], ["tilingStrip", "false"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-layouts"])), [["tilingSuggestions", "true"]]);
         compare(Minimized.tilingConfigPairs(settings, only(["tiling-groups", "tiling-arrange", "tiling-shared-edge"])), [], "no key rides on these");
         // Each value is its own switch's: every one flipped alone changes only its pair.
@@ -213,7 +230,7 @@ TestCase {
             for (const [key, value] of pairs)
                 compare(value, (key === sw.key ? !settings[sw.setting] : settings[Minimized.tilingSwitches.find(s => s.key === key).setting]) ? "true" : "false", sw.key + " flipped: " + key);
         }
-        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), ["false", "false", "false", "false", "false", "false"], "a missing property is off, never true");
+        compare(Minimized.tilingConfigPairs({}, all).map(p => p[1]), ["false", "false", "false", "false", "false", "false", "false", "false"], "a missing property is off, never true");
         for (const [key, value] of Minimized.tilingConfigPairs(settings, all))
             verify(Minimized.configCall(key, value) !== "", key + " is in the allowlist");
     }

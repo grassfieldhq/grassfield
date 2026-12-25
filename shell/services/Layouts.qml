@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Grassfield.Ui
+import qs.lib
 import qs.platform
 import "../lib/layouts"
 import "../lib/WindowLayouts.js" as WindowLayouts
@@ -153,6 +154,12 @@ Singleton {
         return id !== "" && Compositor.arrange(toplevel, id);
     }
 
+    // The active layout of the desktop each display shows, as the plugin takes it for a move with Shift (TL39).
+    readonly property string activeSet: JSON.stringify({
+        outputs: Screens.names.map(name => ({name: name, layout: root.activeOn(name, root.desktopOf(name))})).filter(o => o.layout !== "")
+    })
+    onActiveSetChanged: Compositor.sendActiveLayouts(root.activeSet)
+
     function edit(screenName: string, id: string): void {
         if (root.canEdit)
             root.editorRequested(screenName !== "" ? screenName : Compositor.activeScreenName, id);
@@ -187,6 +194,11 @@ Singleton {
 
     Connections {
         target: Compositor
+
+        // The plugin was given its settings again (its start, a reload): the layouts of the person are there, the active ones follow.
+        function onTilingSendCountChanged(): void {
+            Compositor.sendActiveLayouts(root.activeSet);
+        }
 
         function onDesktopRemoved(id: int): void {
             root.forget(id);

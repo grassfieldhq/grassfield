@@ -10365,6 +10365,13 @@
     </message>
 </context>
 <context>
+    <name>LayoutStrip</name>
+    <message>
+        <source>Window layouts</source>
+        <translation>Dispositions de fenêtres</translation>
+    </message>
+</context>
+<context>
     <name>LocationEditor</name>
     <message>
         <source>Weather location</source>
@@ -20934,6 +20941,18 @@
     <message>
         <source>Hold Alt key while dragging windows to tile</source>
         <translation>Maintenir la touche Alt enfoncée en faisant glisser les fenêtres pour les disposer en mosaïque</translation>
+    </message>
+    <message>
+        <source>Hold ⇧ key while dragging windows to show the layout’s zones</source>
+        <translation>Maintenir la touche ⇧ enfoncée en faisant glisser les fenêtres pour afficher les zones de la disposition</translation>
+    </message>
+    <message>
+        <source>Hold Shift key while dragging windows to show the layout’s zones</source>
+        <translation>Maintenir la touche Maj enfoncée en faisant glisser les fenêtres pour afficher les zones de la disposition</translation>
+    </message>
+    <message>
+        <source>Show layouts when dragging windows to top of screen</source>
+        <translation>Afficher les dispositions en faisant glisser les fenêtres vers le haut de l’écran</translation>
     </message>
     <message>
         <source>Tiled windows have margins</source>

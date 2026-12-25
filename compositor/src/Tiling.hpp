@@ -9,12 +9,14 @@
 // tileRequest(), hl.plugin.grassfield.arrange(json) arrangeRequest(); `hyprctl grassfield-tiling` returns stateReply().
 // Every change posts the bounded `tiling` notice (gfc/1). Compositor thread only, nothing blocks.
 
+#include "core/DragLayouts.hpp"
 #include "core/Tiling.hpp"
 
 #include <hyprland/src/desktop/DesktopTypes.hpp>
 #include <hyprutils/math/Box.hpp>
 #include <hyprutils/math/Vector2D.hpp>
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -42,13 +44,25 @@ namespace gf::tiler {
     // A drag's pending place: where the window goes at the release, and the preview frame (titlebar included, layout
     // coordinates) on the monitor the pointer is on.
     struct Snap {
-        tiling::Place place;
-        CBox          frame;
-        PHLMONITORREF monitor;
+        tiling::Placement where; // a place, or zones of a layout (Shift, the Layout Strip)
+        CBox              frame;
+        PHLMONITORREF     monitor;
+        bool              suggest = false; // chosen on the Layout Strip: the release offers the rest of its layout (TL28, TL40)
     };
 
-    // The place under the pointer for a drag of `w` with the pointer at `pointer`, honouring the drag options (state()) and
-    // Alt (TL18); the frame is the one tile() gives at the release. Shown or not: see dragMotion().
+    // The zones a drag with Shift shows under the window (TL39): the frames of the active layout's zones on the monitor under the
+    // pointer; `lit` the ones the release takes (bit i: zone i; 0: the window fits none here), together in `target`.
+    struct ZonesShown {
+        PHLMONITORREF                        monitor;
+        std::array<CBox, tiling::kMaxZones> frames;
+        size_t                               count = 0;
+        uint8_t                              lit   = 0;
+        CBox                                 target;
+    };
+
+    // The place under the pointer for a drag of `w` with the pointer at `pointer`, honouring the drag options (state()): with Shift
+    // the zones of the active layout (TL39), else the zone of the Layout Strip under the pointer while it is down (TL40), else the
+    // edges, the menu bar and Alt (TL18); the frame is the one drop() gives at the release. Shown or not: see dragMotion().
     std::optional<Snap> snapFor(const PHLWINDOW& w, const Vector2D& pointer);
 
     // One drag at a time (one seat pointer): the plugin's titlebar drag or one of Hyprland's moves. The drag of `w` is at
@@ -57,14 +71,28 @@ namespace gf::tiler {
     // now (a release tiles it).
     std::optional<Snap> dragMotion(const PHLWINDOW& w, const Vector2D& pointer);
 
-    // The drag ended (released, cancelled, its window gone): no preview, no timer.
+    // The drag ended (released, cancelled, its window gone): no preview, no zones, no Layout Strip, no timer.
     void dragDone();
+
+    // The zones shown for a drag of `w` with Shift held (its decoration draws them in place of the preview); nullptr when none.
+    const ZonesShown* zonesShownFor(const PHLWINDOW& w);
+
+    // The release of a drag of `w` over the place shown: tile() for a place, else its zones of its layout (TL39, TL40): the window
+    // joins the windows tiled in that layout there unless one of them holds one of its zones (TL29), and a zone chosen on the
+    // Layout Strip offers the rest (TL28). False when nothing was placed (TL9, D69).
+    bool drop(const PHLWINDOW& w, const Snap& snap);
+
+    // hl.plugin.grassfield.active_layouts(json): the active layout of the Desktop each output shows (core parseActiveLayouts).
+    // hl.plugin.grassfield.layout_strip(json): where the shell drew the strip it was asked for (core parseStrip). Untrusted.
+    void activeLayoutsRequest(std::string_view json);
+    void layoutStripRequest(std::string_view json);
 
     // The place shown for a drag of `w` (its decoration draws the preview; a release tiles it); nullopt when none.
     std::optional<Snap> previewOf(const PHLWINDOW& w);
 
-    // From the plugin's key listener: Alt may have changed; the drag's place is read again once Hyprland applied the key.
-    void onKey();
+    // From the plugin's key listener: Alt or Shift may have changed; the drag's place is read again once Hyprland applied the
+    // key. True for the Esc that sends the Layout Strip back up, and for its release: the drag goes on and nothing else sees them.
+    bool onKey(uint32_t keycode, bool pressed);
 
     // Tiles the floating window `w` into `place` on `monitor` (the output under its middle when null): the work area read
     // now (TL1), the grid (TL3), a half beside a tiled neighbour (TL7), the window's limits (TL8). The first time, its box

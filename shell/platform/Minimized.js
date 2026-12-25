@@ -6,8 +6,8 @@
 // record rebuilt after a shell restart).
 
 // Verbs of the compositor plugin (hl.plugin.grassfield.<verb>); anything else is never put in Lua.
-var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts",
-    "tile_popover", "move_to", "group_front", "split", "unsplit"];
+var pluginVerbs = ["hello", "minimize", "restore", "config", "appmenu", "overview", "cursor_refresh", "overview_focus", "tile", "stages", "arrange", "layouts", "active_layouts",
+    "layout_strip", "tile_popover", "move_to", "group_front", "split", "unsplit"];
 
 function isPluginVerb(verb) {
     return typeof verb === "string" && pluginVerbs.indexOf(verb) >= 0;
@@ -105,6 +105,22 @@ function layoutsCall(json) {
     if (typeof json !== "string" || json.length > 4096 || !/^\{"layouts":\[[a-z0-9"{}\[\]:,-]*\]\}$/.test(json))
         return "";
     return guardedPluginCall("layouts", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.active_layouts(json) (capability "tiling-drag-layouts", TL38, TL39): the active layout of the desktop each
+// display shows, {"outputs": [{name, layout}]}. "" when `json` holds anything but what such a set is written with.
+function activeLayoutsCall(json) {
+    if (typeof json !== "string" || json.length > 4096 || !/^\{"outputs":\[[A-Za-z0-9"{}:,._-]*\]\}$/.test(json))
+        return "";
+    return guardedPluginCall("active_layouts", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
+}
+
+// hl.plugin.grassfield.layout_strip(json) (capability "tiling-drag-layouts", TL40): where the shell drew the Layout Strip,
+// {"output", "box": [x, y, w, h], "layouts": [{"layout", "box"}]} in layout coordinates; "" likewise.
+function layoutStripCall(json) {
+    if (typeof json !== "string" || json.length > 4096 || !/^\{"output":"[A-Za-z0-9._-]{1,64}","box":\[[0-9.,-]+\],"layouts":\[[a-z0-9"{}\[\]:,.-]+\]\}$/.test(json))
+        return "";
+    return guardedPluginCall("layout_strip", ["\"" + json.replace(/"/g, "\\\"") + "\""]);
 }
 
 // hl.plugin.grassfield.group_front(address) (capability "tiling-groups", TL29): the window's tile group comes forward (sent
@@ -365,6 +381,8 @@ var pluginConfig = {
     tilingEdges: ["true", "false"],
     tilingMenuBar: ["true", "false"],
     tilingOptionDrag: ["true", "false"],
+    tilingShiftDrag: ["true", "false"],
+    tilingStrip: ["true", "false"],
     tilingMargins: ["true", "false"],
     tilingLayouts: ["true", "false"],
     tilingSuggestions: ["true", "false"],
@@ -415,6 +433,8 @@ var tilingSwitches = [
     {key: "tilingEdges", feature: "window-tiling", setting: "windowsTilingEdges"},
     {key: "tilingMenuBar", feature: "window-tiling", setting: "windowsTilingMenuBar"},
     {key: "tilingOptionDrag", feature: "window-tiling", setting: "windowsTilingOptionDrag"},
+    {key: "tilingShiftDrag", feature: "tiling-drag-layouts", setting: "windowsTilingShiftDrag"},
+    {key: "tilingStrip", feature: "tiling-drag-layouts", setting: "windowsTilingStrip"},
     {key: "tilingMargins", feature: "window-tiling", setting: "windowsTilingMargins"},
     {key: "tilingLayouts", feature: "tile-hover", setting: "windowsTilingLayouts"},
     {key: "tilingSuggestions", feature: "tiling-layouts", setting: "windowsTilingSuggestions"}

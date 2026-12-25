@@ -25,11 +25,12 @@ Item {
 
     readonly property real ratio: width / Tokens.tilingGlyphWidth
     // The outline, the inset and the gap scale down with a smaller glyph, never up: a larger one (the Layouts section) keeps
-    // the popover's line weight.
+    // the popover's line weight. The Layout Strip's miniatures, large enough to aim at, set a gap and a corner of their own.
     readonly property real lineRatio: Math.min(1, root.ratio)
     readonly property real stroke: Math.max(1, Tokens.tilingGlyphStroke * root.lineRatio)
     readonly property real inset: Tokens.tilingGlyphInset * root.lineRatio
-    readonly property real gap: Tokens.tilingGlyphGap * root.lineRatio
+    property real gap: Tokens.tilingGlyphGap * root.lineRatio
+    property real corner: Tokens.tilingGlyphRadius * root.ratio
     // The area inside the outline the zones share.
     readonly property real innerX: root.stroke + root.inset
     readonly property real innerW: root.width - 2 * root.innerX
@@ -47,7 +48,7 @@ Item {
         color: "transparent"
         border.width: root.stroke
         border.color: root.color
-        radius: Tokens.tilingGlyphRadius * root.ratio
+        radius: root.corner
     }
 
     Repeater {
@@ -70,7 +71,7 @@ Item {
             y: root.innerX + zone.y0
             width: Math.max(0, zone.x1 - zone.x0)
             height: Math.max(0, zone.y1 - zone.y0)
-            radius: Math.max(0, Tokens.tilingGlyphRadius * root.ratio - root.innerX)
+            radius: Math.max(0, root.corner - root.innerX)
             // A disabled zone: fainter than a light one, never in full (withAlpha sets the alpha).
             color: !zone.available ? Appearance.withAlpha(root.color, Tokens.tilingGlyphOtherOpacity * Tokens.materialDisabledOpacity)
                 : root.own < 0 || zone.index === root.own ? root.color : Appearance.withAlpha(root.color, Tokens.tilingGlyphOtherOpacity)

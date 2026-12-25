@@ -797,6 +797,8 @@ ShellRoot {
         id: layoutEditor
         locked: SessionState.locked
     }
+    // The Layout Strip of a drag (TL40): asked for by the plugin, drawn on the display the window is dragged on.
+    LayoutStripHost {}
     // The active layout's keys (TL38: bindings.lua), and the Settings app's Edit Layouts… button. The layout chosen by a key shows on
     // the OSD's card.
     IpcHandler {

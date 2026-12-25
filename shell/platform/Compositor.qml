@@ -762,6 +762,20 @@ Singleton {
             console.info("grassfield: compositor layouts:", Settings.windowLayouts.length);
     }
 
+    // The layouts during a drag (docs/specs/tiling.md TL39, TL40): the plugin takes the active layout of the desktop each display
+    // shows (services/Layouts keeps it: after each push of the switches, tilingSendCount, and after each change), asks for the
+    // Layout Strip with its event, and takes the boxes of the one the shell drew.
+    readonly property bool canDragLayouts: Capabilities.has("tiling-drag-layouts")
+    signal layoutStrip(var strip)
+
+    function sendActiveLayouts(json: string): bool {
+        return root.canDragLayouts && dispatchRequest(Minimized.activeLayoutsCall(json));
+    }
+
+    function publishLayoutStrip(json: string): bool {
+        return root.canDragLayouts && dispatchRequest(Minimized.layoutStripCall(json));
+    }
+
     // Window > Move & Resize and the tiling keys: the plugin places the window (FR49). Refused while locked (the
     // plugin refuses it too); false without the capability or for a window Hyprland does not know.
     readonly property bool canTile: Capabilities.has("window-tiling")
@@ -1528,6 +1542,9 @@ Singleton {
                 const hover = WindowTiling.parseHover(event.data);
                 if (hover)
                     root.tileHover(hover);
+                const strip = WindowTiling.parseLayoutStrip(event.data);
+                if (strip)
+                    root.layoutStrip(strip);
                 const notice = WindowTiling.parseNotice(event.data);
                 if (notice)
                     root.tilingNotice(notice);

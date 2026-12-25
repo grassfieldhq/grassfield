@@ -49,6 +49,8 @@
     "tilingEdges": true,
     "tilingMenuBar": true,
     "tilingOptionDrag": true,
+    "tilingShiftDrag": true,
+    "tilingStrip": true,
     "tilingMargins": true,
     "tilingLayouts": true,
     "tilingSuggestions": true,

@@ -3937,6 +3937,14 @@ QtObject {
     readonly property int tilingDividerLengthActive: 64
     // the Layout Editor's name field, px: a layout's name of tiling.layoutNameMax letters scrolls in it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
     readonly property int tilingEditorNameWidth: 200
+    // a drag with Shift held takes the zones on both sides of a boundary when the pointer is within this of it, px (R-6.14.3): a hand's width of aim, under half of the smallest zone of a 1366 x 768 display, so every zone keeps a middle of its own [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingZoneSpanBand: 24
+    // a dragged window that rests with the pointer within this under the menu bar brings down the Layout Strip, px: a titlebar and a half, so a window laid along the top of the screen does not call it (R-6.14.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripBand: 48
+    // a layout's miniature in the Layout Strip, px: larger than the layout menu's (tiling.layoutGlyphWidth), as it is aimed at with a window in hand; an eighth of it is still 12 px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripGlyphWidth: 96
+    // between two miniatures of the Layout Strip, and from them to its edges: the spacing scale's step for the parts of one panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    readonly property int tilingStripGap: 12
     // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     readonly property var tilingLayoutLeftRight: [[0, 0, 6, 12], [6, 0, 6, 12]]
     // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]

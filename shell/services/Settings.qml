@@ -156,6 +156,8 @@ Singleton {
     readonly property bool windowsTilingEdges: store.windowsTilingEdges
     readonly property bool windowsTilingMenuBar: store.windowsTilingMenuBar
     readonly property bool windowsTilingOptionDrag: store.windowsTilingOptionDrag
+    readonly property bool windowsTilingShiftDrag: store.windowsTilingShiftDrag
+    readonly property bool windowsTilingStrip: store.windowsTilingStrip
     readonly property bool windowsTilingMargins: store.windowsTilingMargins
     readonly property bool windowsTilingLayouts: store.windowsTilingLayouts
     readonly property bool windowsTilingSuggestions: store.windowsTilingSuggestions

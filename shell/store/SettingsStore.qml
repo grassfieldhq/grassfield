@@ -410,6 +410,8 @@ Scope {
     readonly property bool windowsTilingEdges: read("windows.tilingEdges")
     readonly property bool windowsTilingMenuBar: read("windows.tilingMenuBar")
     readonly property bool windowsTilingOptionDrag: read("windows.tilingOptionDrag")
+    readonly property bool windowsTilingShiftDrag: read("windows.tilingShiftDrag")
+    readonly property bool windowsTilingStrip: read("windows.tilingStrip")
     readonly property bool windowsTilingMargins: read("windows.tilingMargins")
     readonly property bool windowsTilingLayouts: read("windows.tilingLayouts")
     readonly property bool windowsTilingSuggestions: read("windows.tilingSuggestions")

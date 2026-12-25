@@ -286,6 +286,7 @@ event stages: gen on reason
 event tiling: gen reason
 event tile-hover: address state x y w h tileable splittable unfitZones unfitPlaces
 event titlebar-reveal: output revealed
+event layout-strip: state address output layout zone unfitZones
 event monitor-reapplied: monitor dpms
 event frames: clock marks monitors name presented refreshHz renders t total unit what loop beats stalls work
 event frames-recording: ms recording
@@ -301,11 +302,12 @@ enum overview-focus.reason: gone hidden minimized not-shown no-workspace none no
 enum stages.reason: invalid disabled no-strip unknown unavailable interrupted
 enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid locked unavailable
 enum tile-hover.state: enter leave open
+enum layout-strip.state: open closed
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts tiling-drag-layouts
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts active_layouts layout_strip tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
 ## Evidence
@@ -409,3 +411,22 @@ windows and a `zone` up to 7. A zone off the twelfths is named with one decimal 
 grassfield-tiling` reply lists the person's zones a window does not fit in its `unfitZones`: the `tile-hover` event keeps to the
 catalogue's (it is bounded to 1024 bytes). Feature `tiling-custom-layouts`, last in the list, with `tiling-arrange` when the verb
 registered. The set belongs to a load of the plugin: an unload forgets it.
+
+## Amendment 2026-12-25: the layouts during a drag (additive)
+Lot 8c of ADR-0079 (docs/specs/tiling.md TL38 to TL40). Feature `tiling-drag-layouts`, after `tiling-custom-layouts` and only with it,
+when both verbs below registered.
+- Verb `active_layouts(json)`, at most 4096 bytes: `{"outputs":[{"name":"<output>","layout":"<id>"},…]}`, the active layout of the
+  desktop each output shows, the whole set each time (at most 16 outputs, each once). The shell resolves it (the desktop's own choice,
+  else its display's, else the first of its class); an output or a layout the plugin does not know falls back to the first layout of
+  the output's class. Sent after each `capabilities` event and each change.
+- Event `layout-strip`: `{"state":"open","address","output","layout","zone","unfitZones"}` once a dragged window has rested near the
+  top of an output, then at each zone the pointer comes to on the strip (`layout` "" and `zone` -1: none that takes the window);
+  `{"state":"closed"}` when the strip goes. `unfitZones` as in `tile-hover`: the catalogue's only, the event stays under 1024 bytes.
+- Verb `layout_strip(json)`, at most 4096 bytes: where the shell drew it,
+  `{"output":"<output>","box":[x,y,w,h],"layouts":[{"layout":"<id>","box":[x,y,w,h]},…]}` in layout coordinates, each box the one a
+  miniature's zones fill. Until then the strip has no zone. The pointer stays the compositor's for the whole drag: the shell's surface
+  takes no input, and the plugin alone decides where the window goes. Untrusted as every payload: finite boxes, each miniature inside the
+  strip, each layout once and known; a payload for an output without an open strip is ignored.
+- `config` takes `tilingShiftDrag` and `tilingStrip` (`true|false`, true at load).
+- The `hyprctl grassfield-tiling` reply gives a window that holds several zones of its layout (TL39) `zones`, their indices, beside
+  `zone`, the first of them; a window in one zone has no `zones`.
