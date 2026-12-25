@@ -337,16 +337,16 @@ Window {
 
                 Repeater {
                     model: root.permissionsShown ? [
-                        {who: 0, name: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner},
-                        {who: 1, name: root.permissions.group},
-                        {who: 2, name: qsTr("everyone")}
+                        {who: 0, person: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner},
+                        {who: 1, person: root.permissions.group},
+                        {who: 2, person: qsTr("everyone")}
                     ] : []
 
                     delegate: CardAccessRow {
                         id: permissionRow
                         required property var modelData
                         width: parent.width
-                        name: permissionRow.modelData.name
+                        name: permissionRow.modelData.person
                         groups: permissionRow.modelData.who === 1 && root.permissions.editable ? root.permissions.groups : []
                         group: root.permissions.group
                         editable: root.permissions.editable
