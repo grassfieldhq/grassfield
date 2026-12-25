@@ -152,14 +152,17 @@ groups other than the administrator right (user accounts are the Users pane sinc
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
      0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Terminal and Developer Apps (ADR-0045 OC-11; fr « Terminal et apps de
      développement »), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance
-     (`terminal.matchAppearance`, off by default; fr « Suivre l’apparence »), Light Theme and Dark Theme (`terminal.lightTheme`,
+     (`terminal.matchAppearance`, off by default; fr « Suivre l’apparence »), with it on, Light Theme and Dark Theme (`terminal.lightTheme`,
      default "Catppuccin Latte", and `terminal.darkTheme`, default "Tokyo Night"; fr « Thème clair », « Thème sombre »: Omarchy's
-     themes as the read-only `omarchy-theme-list` names them, dimmed while the switch is off; a stored theme no longer listed is
-     still named) and the footnote "The Omarchy session uses the same theme and its wallpaper." The group is hidden while
-     `omarchy-theme-list` lists nothing (Omarchy missing, OC-0.3). With the switch on, the shell applies the theme of the
+     light themes and its dark ones, each pop-up its own kind, as the read-only `grassfield-terminal-theme list` tells them from each
+     theme's own mode or background; a stored theme no longer listed is still named), with it off, Theme (`terminal.theme`: every
+     theme, Omarchy's current one shown; choosing one applies it). The theme that was there when the switch was first turned on is kept
+     by name in the state directory (`terminal-theme-before`) and comes back when it is turned off (audit of 2026-12-25, A2b-25) and the footnote "The Omarchy session uses the same theme and its wallpaper." The group is hidden while
+     that list is empty (Omarchy missing, OC-0.3). With the switch on, the shell applies the theme of the
      effective appearance (`shell/services/TerminalTheme.qml`: at each change of Light, Dark or Auto's hours, of the theme
      chosen for it, and once at login; one run at a time after `autoAppearance.terminalSettleMs`; never in a dev session)
-     through `grassfield-terminal-theme light|dark` (packaging/bin), which runs Omarchy's `omarchy-theme-set` kept out of the
+     through `grassfield-terminal-theme light|dark|own` (packaging/bin; `own`, the switch off: the theme from before, else
+     `terminal.theme`, never at login), which runs Omarchy's `omarchy-theme-set` kept out of the
      Grassfield session (first in PATH the run's own failing `hyprctl` and `pkexec` stand-ins, then the omarchy-shims; no
      `HYPRLAND_INSTANCE_SIGNATURE` or `SUDO_ASKPASS`; dconf's default profile; every side effect: ADR-0045 OC-11
      "Implementation note") and nothing when the theme is already Omarchy's. Omarchy's terminals, tmux,
@@ -167,7 +170,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      (`accessibility.reduceTransparency`) and Reduce Motion (`accessibility.reduceMotion`) are in Accessibility > Display, as on
      macOS. Not built: macOS's Windows section (sidebar icon size, scroll bars, wallpaper tint in windows: no such keys).
      Tests: `tst_settingsappearance.qml`, `tst_accent.qml`, `tst_terminaltheme.qml`, `tests/shell/terminal_theme.sh`,
-     `tests/unit/settings/tst_systemguard.cpp` (`omarchy-theme-list` is a query).
+     `tests/unit/settings/tst_systemguard.cpp` (the list is a query; what changes a theme is not).
    - Accessibility (the hub, § Accessibility; `AccessibilityPage.qml`, `tests/unit/tst_settingsaccessibility.qml`): the line under the heading, then Vision (Zoom, Display, Motion), Hearing (Alerts) and Physical and Motor (Keyboard) as navigation rows (`SettingsRow.navigation`: a monochrome symbol, one line, `settings.rowHeight`) opening the sub-panes `accessibility-zoom`, `accessibility-display`, `accessibility-motion`, `accessibility-alerts`, `accessibility-keyboard` (`Accessibility{Zoom,Display,Motion,Alerts,Keyboard}Page.qml`; the search finds them). Alerts holds "Flash the screen edge on an alert sound" (`accessibility.visualAlert`, off by default; cahier des charges section 13, Q-27): every alert bell then lights the active display's edge in Highland Mist, never more than three times a second (`docs/specs/osd.md` § Visual alert). Display holds the groups Display (Increase contrast, Reduce transparency), Text (Text size) and Pointer; Motion holds Reduce motion (macOS 15 and later); Zoom's level is an inline pop-up (eight segments did not fit beside the title); Keyboard keeps Sticky Keys and Slow Keys as "Not available". Row names in sentence case.
    - Accessibility > Display (audit A11Y-07): group "Display" above the pointer group with Increase Contrast (`accessibility.increaseContrast`: borders, separators and secondary text drawn stronger), Reduce Transparency and Reduce Motion (their only place, as in macOS; Reduce Motion is in Accessibility > Motion since 2026-10-26) and Text Size (`accessibility.textSize`, 1 to 1.3 in four steps: the tokens marked `textScale` in `tokens.json` follow `Appearance.textScale`: body, caption, title and the page, Search, Quick Settings, switcher and Apps label sizes; the menu bar and menus keep their size, as on a Mac; Files and Preview do not follow it yet). Reduce Motion also shortens the animations Hyprland runs itself: a window's sprout and its closing become fades in place, the Spaces slide a crossfade, all within `motion.reducedMax` (cahier des charges R-7.3; `Compositor.pushMotion`, `Minimized.motionLeaves`).
    - Accessibility (macOS model: Accessibility > Display > Pointer; sidebar icon `person` until a dedicated glyph exists in `branding/icons/symbolic`): group "Pointer" with the slider "Pointer size" (Normal ... Large) writing `pointer.size` (integer pixels, 24 to 96, default 24, slider step 4; the macOS 1x to 4x range). Keys and arrows move it like any slider. Pointer outline colour, fill colour and Reset are NOT in this slice (see Pointer below).

@@ -145,6 +145,7 @@ ShellRoot {
             "terminal.matchAppearance": "terminalMatchAppearance",
             "terminal.lightTheme": "terminalLightTheme",
             "terminal.darkTheme": "terminalDarkTheme",
+            "terminal.theme": "terminalTheme",
             "keyboard.shortcutStyle": "keyboardShortcutStyle",
             "keyboard.showInputMenu": "keyboardShowInputMenu",
             "keyboard.dictation": "keyboardDictation",

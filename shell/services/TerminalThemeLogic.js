@@ -5,8 +5,9 @@
 //
 // A run is owed for a key: the effective appearance ("light" or "dark") and the Omarchy theme the settings give it, so a
 // change of either (Light, Dark, Auto at its hours, another theme chosen for the appearance in use) owes one run, and the
-// same key never runs twice in a row. The first key once the settings are read is the login run. Turning Match Appearance
-// off forgets the last key, so turning it on again runs once. A run that failed is not retried until the key changes
+// same key never runs twice in a row. The first key once the settings are read is the login run. With Match Appearance off the key is
+// the person's own theme (terminal.theme, "" for the one that was there before): turning the switch off and choosing a theme owe
+// one run each ("own"); a login owes none (the theme is where they left it, or where the Omarchy session put it). A run that failed is not retried until the key changes
 // (grassfield-terminal-theme says why in the journal).
 
 // The appearance Omarchy's theme follows.
@@ -14,11 +15,13 @@ function mode(dark) {
     return dark === true ? "dark" : "light";
 }
 
-// The key of the run the inputs owe ("dark\nTokyo Night"), or "" when none is: Match Appearance off, or grassfield.json not
-// read yet. `inputs`: {on, loaded, dark, lightTheme, darkTheme}.
+// The key of the run the inputs owe ("dark\nTokyo Night", "own\nNord"), or "" when grassfield.json was not read yet. `inputs`: {on,
+// loaded, dark, lightTheme, darkTheme, theme}.
 function key(inputs) {
-    if (!inputs || inputs.on !== true || inputs.loaded !== true)
+    if (!inputs || inputs.loaded !== true)
         return "";
+    if (inputs.on !== true)
+        return "own\n" + (typeof inputs.theme === "string" ? inputs.theme : "");
     const m = mode(inputs.dark);
     const theme = m === "dark" ? inputs.darkTheme : inputs.lightTheme;
     return m + "\n" + (typeof theme === "string" ? theme : "");
@@ -26,16 +29,18 @@ function key(inputs) {
 
 // What to do now, given the inputs ({on, loaded, dark, lightTheme, darkTheme, dev, running}) and the key of the last run
 // started (`last`, "" for none). Returns {action, mode, last}: `last` is the key to remember.
-//   "idle"      nothing is owed (off, or not read yet): the last key is forgotten
+//   "idle"      nothing is owed (not read yet, or the first reading finds the switch off)
 //   "wait"      a run is going on: decide again when it ends
 //   "none"      this key already ran
 //   "suppress"  a dev session: nothing runs (ADR-0019 dev guard), the key counts as done so the guard logs once per change
-//   "run"       run grassfield-terminal-theme <mode>
+//   "run"       run grassfield-terminal-theme <mode> (light, dark or own)
 function decide(inputs, last) {
     const k = key(inputs);
     if (k === "")
         return {action: "idle", mode: "", last: ""};
-    const m = mode(inputs.dark);
+    const m = inputs.on === true ? mode(inputs.dark) : "own";
+    if (m === "own" && last === "")
+        return {action: "idle", mode: m, last: k};
     if (inputs.running === true)
         return {action: "wait", mode: m, last: last};
     if (k === last)

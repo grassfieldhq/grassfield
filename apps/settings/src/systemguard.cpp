@@ -136,6 +136,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // folders, sorted and capitalised; it writes nothing).
     if (program == QLatin1String("omarchy-theme-list"))
         return args.isEmpty();
+    // The same names with each theme's own mode, and Omarchy's current one: Grassfield's helper reads the themes' files and prints.
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-terminal-theme"))
+        return args == QStringList{QStringLiteral("list")};
     // Printers (ADR-0030): the queues with their state, description and location; the default (the user's first); the device
     // URIs; what cupsd and DNS-SD find (Add Printer); one queue's options (its paper sizes). `lpoptions -p <queue> -l` lists,
     // it changes nothing; any other lpoptions form may write and is an action.

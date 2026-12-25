@@ -463,6 +463,7 @@ Scope {
     readonly property bool terminalMatchAppearance: read("terminal.matchAppearance")
     readonly property string terminalLightTheme: read("terminal.lightTheme")
     readonly property string terminalDarkTheme: read("terminal.darkTheme")
+    readonly property string terminalTheme: read("terminal.theme")
     // automatic | mac | pc (Settings > Keyboard): how menus label shortcuts; "automatic" follows the device (MenuShortcut.style).
     readonly property string keyboardShortcutStyle: read("keyboard.shortcutStyle")
     // Settings > Keyboard > Input Sources: the Input menu of the menu bar (it exists from two input sources on).

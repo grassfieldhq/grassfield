@@ -1066,6 +1066,15 @@
           "x-grassfield": {
             "rule": "plainText"
           }
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9 ._+-]{0,62})?$",
+          "description": "The Omarchy theme chosen in Settings while Match Appearance is off, as `omarchy-theme-list` names it: the shell runs `grassfield-terminal-theme own` when it changes, never at login. Default \"\": nothing was chosen here.",
+          "default": "",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         }
       }
     },

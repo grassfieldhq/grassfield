@@ -117,6 +117,7 @@ Singleton {
     readonly property bool terminalMatchAppearance: store.terminalMatchAppearance
     readonly property string terminalLightTheme: store.terminalLightTheme
     readonly property string terminalDarkTheme: store.terminalDarkTheme
+    readonly property string terminalTheme: store.terminalTheme
     readonly property string keyboardShortcutStyle: store.keyboardShortcutStyle
     readonly property bool keyboardShowInputMenu: store.keyboardShowInputMenu
     // Dictation (ADR-0045 OC-5): config/hypr/grassfield/bindings.lua reads the file itself; the shell mirrors it like every key.

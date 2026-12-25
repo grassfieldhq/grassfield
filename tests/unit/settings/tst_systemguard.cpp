@@ -522,6 +522,13 @@ TEST(QueryGuard, OmarchyThemeListOnly)
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-list"), QStringLiteral("--all")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("/usr/bin/omarchy-theme-list")}));
+    // Grassfield's helper only lists for Settings: what changes the theme is the shell's to run.
+    const QString helper = QStringLiteral("/usr/lib/grassfield/grassfield-terminal-theme");
+    EXPECT_TRUE(isReadOnlyQuery({helper, QStringLiteral("list")}));
+    for (const char *change : {"light", "dark", "own"})
+        EXPECT_FALSE(isReadOnlyQuery({helper, QString::fromLatin1(change)})) << change;
+    EXPECT_FALSE(isReadOnlyQuery({helper}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("grassfield-terminal-theme"), QStringLiteral("list")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-theme-current")}));
     EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-theme-set"), QStringLiteral("Tokyo Night")}));

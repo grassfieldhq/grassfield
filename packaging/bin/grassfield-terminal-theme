@@ -2,10 +2,15 @@
 # Terminal and developer apps follow the appearance (ADR-0045 OC-11; docs/specs/settings.md, Appearance > Terminal and
 # Developer Apps).
 #
-#   grassfield-terminal-theme light|dark
+#   grassfield-terminal-theme light|dark|own|list
 #
-# Applies the Omarchy theme chosen for that appearance (terminal.lightTheme / terminal.darkTheme of grassfield.json, as
-# `omarchy-theme-list` names them) with Omarchy's own `omarchy-theme-set`, when terminal.matchAppearance is on. Omarchy's
+# light, dark: applies the Omarchy theme chosen for that appearance (terminal.lightTheme / terminal.darkTheme of grassfield.json, as
+# `omarchy-theme-list` names them) with Omarchy's own `omarchy-theme-set`, when terminal.matchAppearance is on. The first time, the
+# theme that was there is kept by name (BEFORE, in the state directory).
+# own: when terminal.matchAppearance is off, the person's own theme: the one kept from before (then forgotten), else terminal.theme.
+# list: writes nothing; one line for each theme, "light<tab>NAME" or "dark<tab>NAME" (the theme's own mode, else its background's
+# luminance, as omarchy-theme-set-gnome tells them apart), then "current<tab>NAME" (Settings > Appearance reads it).
+# Omarchy's
 # terminals (Alacritty, Ghostty, Kitty, foot), tmux, btop, Helix, Neovim, VS Code and the other tools its theme reaches then
 # take it, in both sessions: Omarchy's theme is shared, so the Omarchy session gets the same theme and that theme's wallpaper.
 # Run by the shell (shell/services/TerminalTheme.qml) at each change of the effective appearance and once at login; a person
@@ -91,6 +96,8 @@ STUBS = {
 # terminal.lightTheme / terminal.darkTheme in config/schema/grassfield.schema.json (pattern and defaults).
 THEME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]{0,62}")
 DEFAULTS = {"light": "Catppuccin Latte", "dark": "Tokyo Night"}
+# The theme that was Omarchy's before the appearance chose it, one line, in the state directory (shell/lib/RunMode.js stateDir).
+BEFORE = "terminal-theme-before"
 # Removed from omarchy-theme-set's environment (see the header).
 UNSET = ("HYPRLAND_INSTANCE_SIGNATURE", "DCONF_PROFILE", "SUDO_ASKPASS")
 LOCK_WAIT = 120
@@ -119,6 +126,73 @@ def config_dir():
         return os.environ["GRASSFIELD_CONFIG_HOME"]
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.environ.get("HOME", ""), ".config")
     return os.path.join(base, "grassfield")
+
+
+def state_dir():
+    """shell/lib/RunMode.js stateDir: GRASSFIELD_STATE_HOME, else $XDG_STATE_HOME/grassfield, else ~/.local/state/grassfield."""
+    if os.environ.get("GRASSFIELD_STATE_HOME"):
+        return os.environ["GRASSFIELD_STATE_HOME"]
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(os.environ.get("HOME", ""), ".local", "state")
+    return os.path.join(base, "grassfield")
+
+
+def theme_before():
+    """The theme kept from before the appearance chose it, "" for none."""
+    try:
+        with open(os.path.join(state_dir(), BEFORE), encoding="utf-8") as f:
+            name = f.read(128).strip()
+    except (OSError, ValueError):
+        return ""
+    return name if THEME.fullmatch(name) else ""
+
+
+def keep_before(name):
+    """Keeps `name` once: what is there already is the person's own theme."""
+    if not THEME.fullmatch(name) or name == "Unknown":
+        return
+    try:
+        os.makedirs(state_dir(), mode=0o700, exist_ok=True)
+        fd = os.open(os.path.join(state_dir(), BEFORE), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except OSError:
+        return
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(name + "\n")
+
+
+def forget_before():
+    try:
+        os.unlink(os.path.join(state_dir(), BEFORE))
+    except OSError:
+        pass
+
+
+def theme_mode(name):
+    """"light" or "dark": the theme's `mode`, its light.mode marker, else its background's luminance; "" when nothing says it."""
+    for root in (os.path.join(os.environ.get("HOME", ""), ".config", "omarchy", "themes"), os.path.join(omarchy_path(), "themes")):
+        folder = os.path.join(root, theme_key(name))
+        try:
+            with open(os.path.join(folder, "colors.toml"), encoding="utf-8", errors="replace") as f:
+                text = f.read(1 << 16)
+        except OSError:
+            continue
+        said = re.search(r'^\s*mode\s*=\s*"(light|dark)"', text, re.M)
+        if said:
+            return said.group(1)
+        if os.path.exists(os.path.join(folder, "light.mode")):
+            return "light"
+        colour = re.search(r'^\s*background\s*=\s*"#([0-9A-Fa-f]{6})"', text, re.M)
+        if colour:
+            r, g, b = (int(colour.group(1)[i:i + 2], 16) for i in (0, 2, 4))
+            return "light" if 0.2126 * r + 0.7152 * g + 0.0722 * b > 127 else "dark"
+    return ""
+
+
+def print_list(names, current):
+    for name in names:
+        if THEME.fullmatch(name):
+            print("%s\t%s" % (theme_mode(name) or "dark", name))
+    if THEME.fullmatch(current) and current != "Unknown":
+        print("current\t" + current)
 
 
 def read_settings(path):
@@ -255,13 +329,18 @@ def make_stubs(runtime):
     return folder
 
 
-def current_theme(command, env):
+def query_lines(command, env):
+    """The lines a command prints, [] when it fails."""
     try:
         r = subprocess.run([command], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=QUERY_LIMIT, check=False)
     except (OSError, subprocess.SubprocessError):
-        return ""
-    lines = r.stdout.decode("utf-8", "replace").strip().splitlines()
-    return lines[0].strip() if r.returncode == 0 and lines else ""
+        return []
+    return [line.strip() for line in r.stdout.decode("utf-8", "replace").strip().splitlines()] if r.returncode == 0 else []
+
+
+def current_theme(command, env):
+    lines = query_lines(command, env)
+    return lines[0] if lines else ""
 
 
 def last_line(f):
@@ -328,8 +407,8 @@ def run_limit(dev):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[1] not in DEFAULTS:
-        print("usage: grassfield-terminal-theme light|dark", file=sys.stderr)
+    if len(argv) != 2 or argv[1] not in ("light", "dark", "own", "list"):
+        print("usage: grassfield-terminal-theme light|dark|own|list", file=sys.stderr)
         return 2
     mode = argv[1]
     if os.geteuid() == 0:
@@ -350,10 +429,22 @@ def main(argv):
         return 1
 
     data = read_settings(os.path.join(config_dir(), "grassfield.json"))
-    if not setting(data, "terminal.matchAppearance", False, lambda v: isinstance(v, bool)):
-        say("skipped: Match Appearance is off")
-        return 0
-    theme = setting(data, "terminal.%sTheme" % mode, DEFAULTS[mode], lambda v: isinstance(v, str) and THEME.fullmatch(v) is not None)
+    match = setting(data, "terminal.matchAppearance", False, lambda v: isinstance(v, bool))
+    named = lambda v: isinstance(v, str) and THEME.fullmatch(v) is not None
+    theme = ""
+    if mode == "own":
+        if match:
+            say("skipped: Match Appearance is on")
+            return 0
+        theme = theme_before() or setting(data, "terminal.theme", "", named)
+        if theme == "":
+            say("skipped: no theme of your own to go back to")
+            return 0
+    elif mode != "list":
+        if not match:
+            say("skipped: Match Appearance is off")
+            return 0
+        theme = setting(data, "terminal.%sTheme" % mode, DEFAULTS[mode], named)
 
     if not all(os.path.isfile(os.path.join(shims, n)) and os.access(os.path.join(shims, n), os.X_OK) for n in STAND_INS):
         say("refused: Grassfield's stand-ins for Omarchy's shell are not installed in " + shims)
@@ -367,6 +458,13 @@ def main(argv):
     if dev and not all(fake_command(c) for c in (theme_set, theme_current)):
         say("refused: in a dev session omarchy-theme-set and omarchy-theme-current must be the fakes of OMARCHY_PATH/bin")
         return 1
+    if mode == "list":
+        theme_list = shutil.which("omarchy-theme-list", path=path)
+        if not theme_list or (dev and not fake_command(theme_list)):
+            return 0
+        env = theme_env(path)
+        print_list(query_lines(theme_list, env), current_theme(theme_current, env))
+        return 0
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
     if not runtime.startswith("/") or not os.path.isdir(runtime):
         say("refused: XDG_RUNTIME_DIR is not set")
@@ -383,10 +481,18 @@ def main(argv):
         return 1
     env = theme_env(stubs + ":" + path)
     current = current_theme(theme_current, env)
+    if mode != "own":
+        keep_before(current)
     if current and theme_key(current) == theme_key(theme):
+        if mode == "own":
+            forget_before()
+        os.close(fd)
         say("skipped: %s is already Omarchy's theme" % theme)
         return 0
     code, line = apply(theme_set, theme, env, run_limit(dev))
+    if mode == "own":
+        # Also when it failed (a theme removed since): the next choice is the person's, not this one again.
+        forget_before()
     os.close(fd)
     if code != 0:
         say("failed: %s (omarchy-theme-set exit %d)" % (line, code))
