@@ -524,6 +524,8 @@ TestCase {
             property string grassfieldStateDir: "/state"
             property var applicationDirs: ["/apps"]
             property var currentDesktops: ["Grassfield", "Hyprland"]
+            // $XDG_CONFIG_DIRS, each with autostart/ (Backend::systemAutostartDirs).
+            property list<string> systemAutostartDirs: []
             property var unreadable: []
             // The programs that exist: names of $PATH and absolute paths.
             property var programs: ["sanaga", "chromium", "firefox", "zen-browser", "nocat", "nohttp", "hidden", "/usr/bin/fine", "wordcraft", "foot",
@@ -821,12 +823,13 @@ TestCase {
         return id === "mail" ? page.mailRow : id === "terminal" ? page.terminalRow : page.kindRows.find(r => r.id === id);
     }
 
-    // Each kind offers the apps that list one of its types and Other… (any app); the row shows what the lists name; Terminal offers
+    // Each kind offers the apps that list its first type, the one the row shows, and Other… (any app); the row shows what the lists name; Terminal offers
     // the terminal emulators (never a server or client launcher, never Other…) and shows the one xdg-terminal-exec opens.
     function test_defaultAppsRowsOfferTheCapableAppsAndOther() {
         const t = makeWithBackend(defaultAppsFiles());
         const docs = row(t.page, "documents");
         verify(docs, "a Documents row");
+        // LibreOffice Writer lists only a later type of the kind here: it is the current app all the same, so it is shown.
         compare(docs.choices.map(c => c.id).join(","), "wordcraft.desktop,libreoffice-writer.desktop,grassfield:other");
         compare(docs.current, "libreoffice-writer.desktop", "the session list's choice for the first type it names");
         compare(row(t.page, "mail").choices.map(c => c.id).join(","), "mailer.desktop,HEY.desktop,grassfield:other");
@@ -904,5 +907,27 @@ TestCase {
             verify(all.indexOf(type) >= 0, type + " belongs to a kind");
         compare(DefaultAppsJs.typesFor({mimeTypes: ["application/msword"]}, ["application/msword", "application/rtf"], false).join(","), "application/msword",
                 "picked in the popup: the types it lists");
+    }
+
+    // A choice is always the one the row then shows (audit 2, A2b-07): an app that reads JSON but not plain text is not offered for "Text
+    // and code"; and the row names what really opens (A2b-06): the lists of XDG_CONFIG_DIRS come before the applications folders', and an
+    // app that is not in the menus goes by its name, not by its file's.
+    function test_defaultAppsShowWhatOpensByItsName() {
+        const f = defaultAppsFiles();
+        f["/apps/firebird.desktop"] = "[Desktop Entry]\nType=Application\nName=Firebird\nExec=sanaga %u\nMimeType=application/json;\n";
+        f["/apps/plain.desktop"] = "[Desktop Entry]\nType=Application\nName=Plain\nExec=editor %F\nMimeType=text/plain;\n";
+        f["/apps/hidden-editor.desktop"] = "[Desktop Entry]\nType=Application\nName=Editor\nExec=editor %F\nNoDisplay=true\nMimeType=text/plain;\n";
+        f["/apps/mimeapps.list"] = "[Default Applications]\ntext/plain=hidden-editor.desktop;\n";
+        f["/sys/mimeapps.list"] = "[Default Applications]\ntext/plain=plain.desktop;\n";
+        const t = makeWithBackend(f);
+        compare(row(t.page, "text").current, "hidden-editor.desktop");
+        compare(row(t.page, "text").choices.find(c => c.id === "hidden-editor.desktop").text, "Editor");
+        verify(!row(t.page, "text").choices.some(c => c.id === "firebird.desktop"), "it cannot open the type the row shows");
+        t.backend.systemAutostartDirs = ["/sys/autostart"];
+        t.page.refreshRows();
+        compare(row(t.page, "text").current, "plain.desktop", "the system's configuration folders first");
+        compare(DefaultAppsJs.lookupPaths("/cfg", ["/sys/autostart", "/etc/xdg/autostart"], ["/apps"], ["Hyprland"]),
+            ["/cfg/hyprland-mimeapps.list", "/cfg/mimeapps.list", "/sys/hyprland-mimeapps.list", "/sys/mimeapps.list", "/etc/xdg/hyprland-mimeapps.list",
+                "/etc/xdg/mimeapps.list", "/apps/hyprland-mimeapps.list", "/apps/mimeapps.list"]);
     }
 }
