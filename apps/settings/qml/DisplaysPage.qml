@@ -10,7 +10,8 @@ import "System.js" as System
 // publishes (ADR-0031: this app never talks to Hyprland). A change is a trial: the page writes the trial file, the shell applies
 // it and takes it back after 15 seconds unless the sheet's Keep came first (Keep writes displays.conf, which the session reads
 // at every start). Brightness goes through SystemService (`brightnessctl`, never in a dev session); an external display's
-// over DDC/CI (ADR-0045 OC-4) is Omarchy's `omarchy-brightness-display-ddc`, shown only when the display answers it.
+// over DDC/CI (ADR-0045 OC-4) is Omarchy's `omarchy-brightness-display-ddc`, shown only when the display answers it; its
+// contrast and its input source (ADR-0079) are `grassfield-display-ddc`'s, each shown only when the display answers for it.
 SettingsPage {
     id: root
 
@@ -23,6 +24,8 @@ SettingsPage {
     signal keepRequested(int until)
     signal trialEnded
     signal arrangeRequested(var monitors)
+    // Another input was chosen: Main.qml asks first (InputChangeSheet) and calls changeInput.
+    signal inputChangeRequested(string output, string display, string code, string input)
 
     title: qsTr("Displays")
 
@@ -58,6 +61,15 @@ SettingsPage {
     // no message (nothing to say about a display that cannot be controlled). Read when the display is selected and after a drag, never
     // on the page's refresh (each read is i2c traffic to the display; DDC/CI has no change event).
     property var ddc: null
+    // Its contrast ({output, level}) and its inputs ({output, current, codes}), or null while it has not answered for them: no
+    // row. Asked once per selection, one after the other, and only of a display that answered for its brightness (one without
+    // DDC/CI is not asked three times).
+    property var ddcContrast: null
+    property var ddcInput: null
+    // How far this selection has asked: "", "contrast", then "input".
+    property string ddcAsked: ""
+    // The change of input that runs, {output, code}, shown as chosen until the display took it or refused it; null otherwise.
+    property var pendingInput: null
     readonly property bool builtIn: root.monitor !== null && Displays.isBuiltIn(root.monitor)
     // The selected display's name: `monitor` is a new object at every reading of the state, its name changes only with the
     // selection (or a replug).
@@ -76,7 +88,50 @@ SettingsPage {
             root.system.queryWithin(argv, "display.ddc@" + name, System.DDC_WAIT_MS);
     }
 
-    onMonitorNameChanged: root.readDdc()
+    // Ask the selected external display its contrast ("contrast") or its inputs ("input").
+    function askDdc(what: string): void {
+        const argv = System.ddcQuery(root.monitorName, what);
+        if (argv !== null)
+            root.system.queryWithin(argv, "display." + what + "@" + root.monitorName, System.DDC_WAIT_MS);
+    }
+
+    // An input of a display by its code: the names the display's own menu uses, from the standard's list of inputs (the VESA
+    // Monitor Control Command Set, feature 60). A code outside that list, a maker's own, is shown as it is.
+    function inputName(code: string): string {
+        const n = parseInt(code, 16);
+        if (n >= 0x01 && n <= 0x02)
+            return qsTr("VGA %1").arg(n);
+        if (n >= 0x03 && n <= 0x04)
+            return qsTr("DVI %1").arg(n - 0x02);
+        if (n >= 0x05 && n <= 0x06)
+            return qsTr("Composite %1").arg(n - 0x04);
+        if (n >= 0x07 && n <= 0x08)
+            return qsTr("S-Video %1").arg(n - 0x06);
+        if (n >= 0x09 && n <= 0x0B)
+            return qsTr("Tuner %1").arg(n - 0x08);
+        if (n >= 0x0C && n <= 0x0E)
+            return qsTr("Component %1").arg(n - 0x0B);
+        if (n >= 0x0F && n <= 0x10)
+            return qsTr("DisplayPort %1").arg(n - 0x0E);
+        if (n >= 0x11 && n <= 0x12)
+            return qsTr("HDMI %1").arg(n - 0x10);
+        return qsTr("Input %1").arg(code);
+    }
+
+    // InputChangeSheet's answer. A display that was unplugged or left for another one meanwhile is not touched.
+    function changeInput(output: string, code: string): void {
+        if (root.ddcInput === null || root.ddcInput.output !== output || root.monitorName !== output)
+            return;
+        if (root.pendingInput === null && root.system.act("input source", System.setDdcInput(output, code), "display.input.act"))
+            root.pendingInput = {output: output, code: code};
+    }
+
+    onMonitorNameChanged: {
+        root.ddcContrast = null;
+        root.ddcInput = null;
+        root.ddcAsked = "";
+        root.readDdc();
+    }
 
     // ---- the main display (ADR-0044) ----
     // The outputs as the shell identifies them: Hyprland's make, model and serial from the state the shell publishes (Qt's
@@ -252,13 +307,43 @@ SettingsPage {
         // The DDC/CI level of the display named in the tag; a display that did not answer has none. A drag in progress keeps
         // its own value.
         function onFinished(tag: string, ok: bool, output: string): void {
-            if (!tag.startsWith("display.ddc@") || brightness.busy)
+            if (tag === "display.input.act") {
+                // Nothing is read again: the display may not answer here any more.
+                const taken = root.pendingInput;
+                if (ok && taken !== null && root.ddcInput !== null && root.ddcInput.output === taken.output)
+                    root.ddcInput = Object.assign({}, root.ddcInput, {current: taken.code});
+                root.pendingInput = null;
                 return;
-            const name = tag.slice("display.ddc@".length);
-            if (root.builtIn || root.monitorName !== name)
+            }
+            const at = tag.indexOf("@");
+            const name = tag.slice(at + 1);
+            if (at < 0 || root.builtIn || root.monitorName !== name)
                 return;
-            const level = ok ? System.parseDdcLevel(output) : -1;
-            root.ddc = level >= 0 ? {output: name, level: level} : null;
+            switch (tag.slice(0, at)) {
+            case "display.ddc":
+                if (brightness.busy)
+                    return;
+                const level = ok ? System.parseDdcLevel(output) : -1;
+                root.ddc = level >= 0 ? {output: name, level: level} : null;
+                if (root.ddc !== null && root.ddcAsked === "") {
+                    root.ddcAsked = "contrast";
+                    root.askDdc("contrast");
+                }
+                return;
+            case "display.contrast":
+                if (contrast.busy)
+                    return;
+                const set = ok ? System.parseDdcLevel(output) : -1;
+                root.ddcContrast = set >= 0 ? {output: name, level: set} : null;
+                if (root.ddcAsked === "contrast") {
+                    root.ddcAsked = "input";
+                    root.askDdc("input");
+                }
+                return;
+            case "display.input":
+                const inputs = ok ? System.parseDdcInputs(output) : null;
+                root.ddcInput = inputs !== null ? {output: name, current: inputs.current, codes: inputs.codes} : null;
+            }
         }
     }
 
@@ -270,6 +355,16 @@ SettingsPage {
         function onBusyChanged(): void {
             if (!brightness.busy && !root.builtIn)
                 root.readDdc();
+        }
+    }
+
+    // The same for its contrast.
+    Connections {
+        target: contrast
+
+        function onBusyChanged(): void {
+            if (!contrast.busy && !root.builtIn)
+                root.askDdc("contrast");
         }
     }
 
@@ -301,6 +396,7 @@ SettingsPage {
     }
 
     DisplayHeader {
+        id: header
         visible: root.monitors.length > 0
         monitors: root.monitors
         selected: root.monitor ? root.monitor.name : ""
@@ -367,6 +463,40 @@ SettingsPage {
             command: v => root.builtIn ? System.setBrightness(root.backlight ? root.backlight.device : "", v)
                 : System.setDdcBrightness(root.ddc ? root.ddc.output : "", v)
         }
+
+        LevelRow {
+            id: contrast
+            visible: root.ddcContrast !== null
+            system: root.system
+            title: qsTr("Contrast")
+            lowGlyph: "contrast"
+            highGlyph: "contrast"
+            lowGlyphSize: Tokens.settingsSliderRowSmallGlyphSize
+            value: root.ddcContrast ? root.ddcContrast.level : 0
+            what: "contrast"
+            tag: "display.contrast"
+            oneAtATime: true
+            command: v => System.setDdcContrast(root.ddcContrast ? root.ddcContrast.output : "", v)
+        }
+
+        // The inputs the display lists. Choosing one asks first: the picture leaves the screen (InputChangeSheet).
+        SettingsRow {
+            visible: root.ddcInput !== null
+            title: qsTr("Input source")
+
+            ComboBox {
+                inline: true
+                enabled: root.pendingInput === null
+                accessibleName: qsTr("Input source")
+                model: root.ddcInput ? root.ddcInput.codes.map(c => ({id: c, text: root.inputName(c)})) : []
+                value: root.ddcInput === null ? "" : root.pendingInput !== null && root.pendingInput.output === root.ddcInput.output ? root.pendingInput.code
+                    : root.ddcInput.current
+                onPicked: id => {
+                    if (id !== root.ddcInput.current)
+                        root.inputChangeRequested(root.ddcInput.output, header.nameOf(root.monitor), id, root.inputName(id));
+                }
+            }
+        }
     }
 
     SettingsGroup {
@@ -422,6 +552,11 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "display.brightness"
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "display.input.act"
     }
 
     DevNote {

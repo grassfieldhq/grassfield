@@ -590,3 +590,36 @@ function setDdcBrightness(output, level) {
         return null;
     return DDC_BOUND.concat(["omarchy-brightness-display-ddc", output, Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"]);
 }
+
+// Displays > Contrast and Input source of an external display (R-6.14.7, ADR-0079 section 3): Omarchy's command sets the
+// brightness only, so these are Grassfield's own (packaging/bin/grassfield-display-ddc over ddcutil), under the same bound and
+// the same rules: asked once per selection, only of a display that answered for its brightness, never in a dev session.
+var DDC_TOOL = "/usr/lib/grassfield/grassfield-display-ddc";
+
+// `what` is "contrast" (the answer is a level, parseDdcLevel) or "input" (parseDdcInputs).
+function ddcQuery(output, what) {
+    return validConnector(output) ? DDC_BOUND.concat([DDC_TOOL, output, what]) : null;
+}
+
+function setDdcContrast(output, level) {
+    if (!validConnector(output) || typeof level !== "number" || isNaN(level))
+        return null;
+    return DDC_BOUND.concat([DDC_TOOL, output, "contrast", Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"]);
+}
+
+// The input in use and the ones the display lists, as its two-digit codes ("0F 0F 11 12"): {current, codes}, each code once,
+// in the display's order, the one in use first when its list leaves it out. null when there is no choice to offer.
+function parseDdcInputs(text) {
+    const t = typeof text === "string" ? text.trim() : "";
+    if (!/^[0-9A-F]{2}( [0-9A-F]{2}){1,32}$/.test(t))
+        return null;
+    const all = t.split(" ");
+    const listed = all.slice(1);
+    const codes = (listed.indexOf(all[0]) < 0 ? all : listed).filter((c, i, list) => list.indexOf(c) === i);
+    return codes.length > 1 ? {current: all[0], codes: codes} : null;
+}
+
+function setDdcInput(output, code) {
+    return validConnector(output) && typeof code === "string" && /^[0-9A-F]{2}$/.test(code) && code !== "00"
+        ? DDC_BOUND.concat([DDC_TOOL, output, "input", code]) : null;
+}

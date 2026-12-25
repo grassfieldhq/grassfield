@@ -1,0 +1,103 @@
+#!/bin/bash
+# grassfield-display-ddc: the contrast and the input source of an external display over DDC/CI, for Settings > Displays
+# (R-6.14.7, ADR-0079 section 3). Omarchy's omarchy-brightness-display-ddc sets the brightness (ADR-0045 OC-4) and nothing
+# else, so these two ask ddcutil here, with its flags. What the display sends is read here, never in the app: Settings gets
+# a number or two-digit codes.
+#
+#   grassfield-display-ddc <connector> contrast       prints the contrast, 0 to 100
+#   grassfield-display-ddc <connector> contrast N%    sets it, prints the level set
+#   grassfield-display-ddc <connector> input          prints the input in use, then those the display says it has ("0F 0F 11")
+#   grassfield-display-ddc <connector> input XX       changes the input: the picture leaves the screen
+#
+# Exit status: 0 answered, 1 the display does not answer or does not have it (nothing is printed), 2 usage. It has no time
+# limit of its own: Settings runs it under `timeout -k 2 12`, which ends ddcutil with it. ddcutil itself keeps two runs from
+# talking on one bus at a time.
+set -uo pipefail
+
+usage() {
+  echo "usage: grassfield-display-ddc <connector> contrast [N%] | input [XX]" >&2
+  exit 2
+}
+connector=${1:-} what=${2:-} value=${3:-}
+# The rule of systemguard.cpp isConnectorName and System.js validConnector: a name, never an option or a path.
+(( $# == 2 || $# == 3 )) && [[ $connector =~ ^[A-Za-z][A-Za-z-]{0,23}-[0-9]{1,4}$ ]] || usage
+
+# The display's bus and its contrast's maximum, "BUS MAX", kept by a contrast read for the writes of a drag, which cannot wait
+# for a detection each. Without a runtime folder nothing is kept and each run detects.
+cache=
+[[ -n ${XDG_RUNTIME_DIR:-} ]] && cache=$XDG_RUNTIME_DIR/grassfield-display-ddc/$connector
+
+ddc() { ddcutil --bus "$bus" --skip-ddc-checks "$@" 2>/dev/null; }
+
+# The i2c bus of the connector, from ddcutil's detection.
+detect_bus() {
+  bus=$(ddcutil --skip-ddc-checks detect --brief 2>/dev/null | awk -v connector="$connector" '
+    /I2C bus:/ { bus = $NF; sub(/^.*\/i2c-/, "", bus) }
+    /DRM connector:/ {
+      name = $NF
+      sub(/^card[0-9]+-/, "", name)
+      if (name == connector && bus != "") { print bus; exit }
+      bus = ""
+    }')
+  [[ $bus =~ ^[0-9]+$ ]]
+}
+
+# The contrast as the display reports it: sets `current` and `maximum`.
+read_contrast() {
+  local vcp code kind
+  vcp=$(ddc getvcp 12 --brief | grep -m 1 '^VCP 12 C ') || return 1
+  read -r vcp code kind current maximum <<<"$vcp"
+  [[ $current =~ ^[0-9]{1,5}$ && $maximum =~ ^[0-9]{1,5}$ ]] && (( maximum > 0 && current <= maximum ))
+}
+
+keep() { # keep BUS MAX
+  [[ -n $cache ]] && mkdir -p -m 700 "${cache%/*}" 2>/dev/null && printf '%s %s\n' "$1" "$2" 2>/dev/null >"$cache"
+  return 0
+}
+
+case $what in
+contrast)
+  if [[ -z $value ]]; then
+    detect_bus && read_contrast || exit 1
+    keep "$bus" "$maximum"
+    printf '%s\n' "$(( (current * 100 + maximum / 2) / maximum ))"
+    exit 0
+  fi
+  [[ $value =~ ^(100|[1-9]?[0-9])%$ ]] || usage
+  percent=${BASH_REMATCH[1]}
+  bus='' maximum=''
+  [[ -n $cache && -r $cache ]] && read -r bus maximum <"$cache"
+  if [[ ! $bus =~ ^[0-9]+$ || ! $maximum =~ ^[1-9][0-9]{0,4}$ ]]; then
+    detect_bus && read_contrast || exit 1
+    keep "$bus" "$maximum"
+  fi
+  if ! ddc --noverify setvcp 12 "$(( (percent * maximum + 50) / 100 ))" >/dev/null; then
+    [[ -n $cache ]] && rm -f "$cache"
+    exit 1
+  fi
+  printf '%s\n' "$percent"
+  ;;
+input)
+  if [[ -z $value ]]; then
+    detect_bus || exit 1
+    # "VCP 60 SNC x0f": the low byte, last on the line, is the input (some displays put anything in the others).
+    [[ $(ddc getvcp 60 --brief | grep -m 1 '^VCP 60 ') =~ x([0-9A-Fa-f]{2})$ ]] || exit 1
+    current=${BASH_REMATCH[1]}
+    # The display's own list of features, "...vcp(02 10 12 60(0F 11 12) ...": the values of 60. At most 16 KB of it is read.
+    [[ $(ddc capabilities --brief | head -c 16384) =~ [^0-9A-Fa-f]60[[:space:]]?\(([0-9A-Fa-f[:space:]]{2,96})\) ]] || exit 1
+    line=$current
+    for code in ${BASH_REMATCH[1]}; do
+      [[ $code =~ ^[0-9A-Fa-f]{2}$ && $code != 00 ]] && line+=" $code"
+    done
+    printf '%s\n' "${line^^}"
+    exit 0
+  fi
+  [[ $value =~ ^[0-9A-F]{2}$ && $value != 00 ]] || usage
+  # A change of input is asked once, of the right display: the bus is found again, never taken from the last read. No check
+  # afterwards (--noverify): a display that left for another input may not answer here any more.
+  detect_bus && ddc --noverify setvcp 60 "0x$value" >/dev/null || exit 1
+  ;;
+*)
+  usage
+  ;;
+esac

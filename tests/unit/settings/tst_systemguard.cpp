@@ -364,6 +364,39 @@ TEST(ActionGuard, DdcBrightnessTakesOneConnectorAndAPercentage)
     EXPECT_FALSE(isReadOnlyQuery(cmd("DP-1", "50%")));
 }
 
+// Displays > Contrast and Input source (ADR-0079 section 3): the installed grassfield-display-ddc under the same bound, one
+// connector, and a whole percentage or one of the display's own input codes. Its reads are no dev-guard queries either.
+TEST(ActionGuard, DisplayContrastAndInputTakeTheInstalledToolOnly)
+{
+    const QString tool = QStringLiteral("/usr/lib/grassfield/grassfield-display-ddc");
+    const auto bounded = [](const QString &program, std::initializer_list<const char *> rest) {
+        QStringList out{QStringLiteral("timeout"), QStringLiteral("-k"), QStringLiteral("2"), QStringLiteral("12"), program};
+        for (const char *a : rest)
+            out << QString::fromLatin1(a);
+        return out;
+    };
+    for (const char *ok : {"0%", "7%", "50%", "100%"})
+        EXPECT_TRUE(isAllowedAction(bounded(tool, {"DP-1", "contrast", ok}))) << ok;
+    for (const char *ok : {"01", "0F", "11", "1B", "F0"})
+        EXPECT_TRUE(isAllowedAction(bounded(tool, {"HDMI-A-1", "input", ok}))) << ok;
+    for (const char *no : {"", "5", "+5%", "5%-", "101%", "0F", "50%\n"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "contrast", no}))) << no;
+    for (const char *no : {"", "00", "0f", "F", "0x11", "111", "50%", "0F\n", "0F 11"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input", no}))) << no;
+    for (const char *no : {"", "-x", "--help", "../DP-1", "DP1"})
+        EXPECT_FALSE(isAllowedAction(bounded(tool, {no, "input", "11"}))) << no;
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "power", "11"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "50%"})));
+    EXPECT_FALSE(isAllowedAction(bounded(tool, {"DP-1", "input", "11", "12"})));
+    // Only the installed file, only under the bound, and the brightness command takes no third word.
+    EXPECT_FALSE(isAllowedAction(bounded(QStringLiteral("grassfield-display-ddc"), {"DP-1", "input", "11"})));
+    EXPECT_FALSE(isAllowedAction(bounded(QStringLiteral("omarchy-brightness-display-ddc"), {"DP-1", "contrast", "50%"})));
+    EXPECT_FALSE(isAllowedAction({tool, QStringLiteral("DP-1"), QStringLiteral("input"), QStringLiteral("11")}));
+    EXPECT_FALSE(isReadOnlyQuery(bounded(tool, {"DP-1", "contrast"})));
+    EXPECT_FALSE(isReadOnlyQuery(bounded(tool, {"DP-1", "input"})));
+}
+
 // Printers (ADR-0030): the CUPS reads are exact; the user's defaults are the only lpoptions actions.
 TEST(PrinterGuard, TheReadsAreExactAndChangeNothing)
 {

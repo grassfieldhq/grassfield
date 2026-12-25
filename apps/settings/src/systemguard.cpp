@@ -167,6 +167,7 @@ bool isReadOnlyQuery(const QStringList &argv)
     // changes no setting and no display (a DDC/CI read of the brightness), but it writes its own cache under $XDG_RUNTIME_DIR and
     // probes every i2c bus of the machine the first time (ddcutil detect), and a dev session's outputs are the nested
     // compositor's, which no display answers for: a dev session never asks the owner's displays (Displays shows no slider there).
+    // The same holds for `timeout -k 2 12 /usr/lib/grassfield/grassfield-display-ddc <connector> contrast|input` (ADR-0079).
     return false;
 }
 
@@ -552,11 +553,21 @@ bool isAllowedAction(const QStringList &argv)
     // Displays > Brightness of an external display (ADR-0045 OC-4): Omarchy's DDC/CI command bounded by coreutils' timeout, one
     // connector and a whole percentage, the form that sets a level (never `+N%` or `N%-`, the brightness keys' steps, which only
     // the shell runs). timeout ends the command's whole process group, its ddcutil included, within 14 s, before the 15 s this
-    // action is given (security review, LOW 3). timeout runs nothing else.
+    // action is given (security review, LOW 3).
+    // Displays > Contrast and Input source (ADR-0079 section 3), under the same bound: the installed
+    // /usr/lib/grassfield/grassfield-display-ddc, never one found on PATH, with one connector and `contrast` with a whole
+    // percentage, or `input` with the display's own code for it, two upper-case hexadecimal digits. timeout runs nothing else.
     if (argv.first() == QLatin1String("timeout")) {
         static const QRegularExpression percent(QRegularExpression::anchoredPattern(QStringLiteral("(100|[1-9]?[0-9])%")));
-        return argv.size() == 7 && argv.at(1) == QLatin1String("-k") && argv.at(2) == QLatin1String("2") && argv.at(3) == QLatin1String("12")
-            && argv.at(4) == QLatin1String("omarchy-brightness-display-ddc") && isConnectorName(argv.at(5)) && percent.match(argv.at(6)).hasMatch();
+        static const QRegularExpression input(QRegularExpression::anchoredPattern(QStringLiteral("0[1-9A-F]|[1-9A-F][0-9A-F]")));
+        if (argv.size() < 7 || argv.at(1) != QLatin1String("-k") || argv.at(2) != QLatin1String("2") || argv.at(3) != QLatin1String("12")
+            || !isConnectorName(argv.at(5)))
+            return false;
+        if (argv.at(4) == QLatin1String("omarchy-brightness-display-ddc"))
+            return argv.size() == 7 && percent.match(argv.at(6)).hasMatch();
+        return argv.size() == 8 && argv.at(4) == QLatin1String("/usr/lib/grassfield/grassfield-display-ddc")
+            && ((argv.at(6) == QLatin1String("contrast") && percent.match(argv.at(7)).hasMatch())
+                || (argv.at(6) == QLatin1String("input") && input.match(argv.at(7)).hasMatch()));
     }
     // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.00), its mute.
     if (argv.first() == QLatin1String("wpctl")) {
