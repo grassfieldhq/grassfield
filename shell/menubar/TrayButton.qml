@@ -60,8 +60,9 @@ BarButton {
             id: trayIcon
             objectName: "menubar-tray-icon"
             anchors.fill: parent
-            // A symbolic icon is drawn by the effect below in the bar's text colour, not as the app shipped it.
-            readonly property bool symbolic: Logic.symbolicIcon(root.item ? root.item.icon : "")
+            // A symbolic icon is drawn by the effect below in the bar's text colour, not as the app shipped it; the stand-in for an
+            // icon that is not found keeps its colours (flattened, it would be a blank shape).
+            readonly property bool symbolic: trayIcon.own !== "" && Logic.symbolicIcon(root.item ? root.item.icon : "")
             visible: !trayIcon.symbolic
             // The item can already be gone while its delegate is being removed. Never the item's icon URL as such: an app's
             // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); ThemeIcons
