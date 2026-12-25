@@ -286,20 +286,20 @@ Window {
                         }
 
                         delegate: Item {
-                            id: left
+                            id: leftRow
                             required property var modelData
                             required property int index
-                            readonly property bool current: left.ListView.isCurrentItem && items.activeFocus
+                            readonly property bool current: leftRow.ListView.isCurrentItem && items.activeFocus
                             width: items.width
                             height: Tokens.filesListRowHeight
                             Accessible.role: Accessible.ListItem
-                            Accessible.name: left.modelData.reason === "" ? left.modelData.name : qsTr("%1, %2").arg(left.modelData.name).arg(left.modelData.reason)
-                            Accessible.selected: left.current
+                            Accessible.name: leftRow.modelData.reason === "" ? DisplayName.text(leftRow.modelData.name) : qsTr("%1, %2").arg(DisplayName.text(leftRow.modelData.name)).arg(leftRow.modelData.reason)
+                            Accessible.selected: leftRow.current
 
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Tokens.radiusControl
-                                visible: left.current
+                                visible: leftRow.current
                                 color: Appearance.colors.selection
                             }
                             ElidedText {
@@ -307,10 +307,10 @@ Window {
                                 textFormat: Text.PlainText
                                 x: Tokens.spacingXs
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, left.width - leftReason.width - 3 * Tokens.spacingXs)
+                                width: Math.min(implicitWidth, leftRow.width - leftReason.width - 3 * Tokens.spacingXs)
                                 elide: Text.ElideMiddle
-                                text: left.modelData.name
-                                color: left.current ? Appearance.colors.selectionText : Appearance.colors.text
+                                text: DisplayName.text(leftRow.modelData.name)
+                                color: leftRow.current ? Appearance.colors.selectionText : Appearance.colors.text
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyBodySize
                             }
@@ -320,15 +320,15 @@ Window {
                                 anchors.right: parent.right
                                 anchors.rightMargin: Tokens.spacingXs
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: left.modelData.reason
-                                color: left.current ? Appearance.colors.selectionText : Appearance.windowSecondary
+                                text: leftRow.modelData.reason
+                                color: leftRow.current ? Appearance.colors.selectionText : Appearance.windowSecondary
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyBodySize
                             }
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: {
-                                    items.currentIndex = left.index;
+                                    items.currentIndex = leftRow.index;
                                     items.forceActiveFocus(Qt.MouseFocusReason);
                                 }
                                 onDoubleClicked: items.showCurrent()

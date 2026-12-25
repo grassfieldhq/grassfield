@@ -5594,7 +5594,7 @@ void FilesApp::leftBehind(KJob *job, const QUrl &source, const QString &reason)
         return;
     if (++it->left > kReportItems)
         return;
-    const QString name = source.isEmpty() ? reason : FileLogic::displayName(source.adjusted(QUrl::StripTrailingSlash).fileName());
+    const QString name = source.isEmpty() ? reason : source.adjusted(QUrl::StripTrailingSlash).fileName(); // as it is: the window writes it out
     it->leftItems.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("url"), source}, {QStringLiteral("reason"), source.isEmpty() ? QString() : tr("The name was taken")}});
 }
 
