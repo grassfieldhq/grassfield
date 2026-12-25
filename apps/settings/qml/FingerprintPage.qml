@@ -209,6 +209,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "fprint.act"
+        what: qsTr("The fingerprints could not be changed")
     }
 
     DevNote {

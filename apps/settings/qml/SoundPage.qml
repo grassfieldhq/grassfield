@@ -343,6 +343,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "audio.act"
+        what: qsTr("The sound setting could not be changed")
     }
 
     DevNote {
