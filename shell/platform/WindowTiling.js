@@ -95,6 +95,7 @@ function parseUnfitZones(text) {
 
 // The windows another window opened, a panel or a dialog, of the same reply (`parents`): their address -> {parent: its opener's
 // address, modal: the opener waits for it}; {} from an older plugin, null when the reply does not read.
+// gfc1-reply: grassfield-tiling
 function parseParents(text) {
     let msg = null;
     try {

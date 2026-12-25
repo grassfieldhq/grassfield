@@ -129,7 +129,8 @@
   "terminal": {
     "matchAppearance": false,
     "lightTheme": "Catppuccin Latte",
-    "darkTheme": "Tokyo Night"
+    "darkTheme": "Tokyo Night",
+    "theme": ""
   },
   "keyboard": {
     "shortcutStyle": "automatic",
@@ -211,6 +212,7 @@
     "effectsOutput": "",
     "uiEffects": true,
     "volumeFeedback": false,
+    "above100": false,
     "notifications": true
   },
   "store": {
