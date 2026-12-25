@@ -25,7 +25,7 @@ import "../../lib/RunMode.js" as RunMode
 // inactive); a lock that follows keeps them off until input. Also hosts the lock-before-sleep inhibitor, and the automatic
 // sleep (Settings > Energy, Battery > Options…): once this module turned the displays off for lack of input, the computer sleeps:
 // on battery after energy.batterySleepMinutes without input (15 by default), on the power adapter only when
-// energy.preventSleep is off (on by default), a minute later (owner decision Q-E of 2026-12-24); only in
+// energy.preventSleep is off (on by default), a minute later (owner decision Q-64 of 2026-12-24); only in
 // the LOCKED state with the lock secure (an unlocked session is locked first: the one lock it can add), never in the nested
 // dev session.
 //
@@ -536,7 +536,7 @@ Scope {
     // lock, the display-off lock and the lock screen's power-off above never read any of this. The one lock it can cause is
     // the lock before an automatic sleep on a session not locked yet (autoSleepAction "lock"), which only ever adds a lock. On
     // battery the computer sleeps after energy.batterySleepMinutes, on the power adapter only when energy.preventSleep is false;
-    // a value that cannot be read keeps it awake (IdleModel.sleepPrevented, owner decision Q-E of 2026-12-24). ----
+    // a value that cannot be read keeps it awake (IdleModel.sleepPrevented, owner decision Q-64 of 2026-12-24). ----
     readonly property bool sleepPrevented: IdleModel.sleepPrevented(Settings.energyPreventSleep, Settings.energyBatterySleepMinutes, UPower.onBattery)
     readonly property bool autoSleepArmed: IdleModel.autoSleepArmed(root.displayOff, root.sleepPrevented, root.busInhibited)
     // Seconds the displays stay off without input before the sleep; a dev test shortens it (`idle devAutoSleep <seconds>`).

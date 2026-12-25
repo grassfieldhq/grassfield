@@ -79,7 +79,7 @@ fi
 # saved passwords and every libsecret client then go to KWallet. The session's kwalletrc turns that off; it is read through
 # this directory, first in XDG_CONFIG_DIRS and below the user's own ~/.config (the user's kwalletrc wins). /etc/xdg stays in
 # the list. Only when the file is readable, and only once. The same directory holds the session's default for text, a graphical
-# editor (mimeapps.list there; owner decision Q-A), below every choice of the user's own.
+# editor (mimeapps.list there; owner decision Q-63), below every choice of the user's own.
 if [ -r /usr/share/grassfield/xdg-config/kwalletrc ]; then
     case ":${XDG_CONFIG_DIRS:-}:" in
         *:/usr/share/grassfield/xdg-config:*) ;;

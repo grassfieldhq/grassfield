@@ -221,7 +221,7 @@ TestCase {
     }
 
     // ---- Automatic sleep (Settings > Energy / Battery > Options…). On the power adapter energy.preventSleep decides (default
-    // true: never), on battery energy.batterySleepMinutes (default 15; owner decision Q-E of 2026-12-24). ----
+    // true: never), on battery energy.batterySleepMinutes (default 15; owner decision Q-64 of 2026-12-24). ----
 
     // On the power adapter only an exact false lets the computer sleep; on battery only a whole number of minutes from 1 to 240;
     // anything else keeps it awake.
@@ -341,7 +341,7 @@ TestCase {
         compare(IdleModel.displaysOff.length, 4);
     }
 
-    // The owner's decision Q-E (2026-12-24): by default nothing on the power adapter, and on battery a sleep after 15 minutes; an
+    // The owner's decision Q-64 (2026-12-24): by default nothing on the power adapter, and on battery a sleep after 15 minutes; an
     // unlocked session is locked first and a locked one sleeps.
     function test_idleDecisionsByPowerSource() {
         compare(decisions(true, 15, false, Machine.UNLOCKED).sleep, "none", "power adapter, the defaults: no sleep");

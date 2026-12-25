@@ -1,4 +1,4 @@
-# Grassfield session: text opens in a window, not in a terminal (owner decision Q-A, usage audit of 2026-12-24, U9). Installed as
+# Grassfield session: text opens in a window, not in a terminal (owner decision Q-63, usage audit of 2026-12-24, U9). Installed as
 # /usr/share/grassfield/xdg-config/mimeapps.list and read through XDG_CONFIG_DIRS (packaging/uwsm/env-grassfield), in this
 # session only: below every list of the person's own ~/.config (grassfield-mimeapps.list, which Settings and Files write, and
 # mimeapps.list, which `omarchy default editor` and xdg-mime write), so any choice made anywhere wins; above Omarchy's packaged

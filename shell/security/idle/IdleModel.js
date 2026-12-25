@@ -152,7 +152,7 @@ var AUTO_SLEEP_SECONDS = 60;
 // the time asleep does not count.
 var AUTO_SLEEP_RETRY_MS = 300000;
 
-// Whether automatic sleep is prevented, by the power source (owner decision Q-E of 2026-12-24, which replaces the integrator's
+// Whether automatic sleep is prevented, by the power source (owner decision Q-64 of 2026-12-24, which replaces the integrator's
 // of 2026-11-04 that one switch rules both):
 //  - on the power adapter, or without a battery, unless energy.preventSleep is exactly false (default true: never by itself);
 //  - on battery, unless energy.batterySleepMinutes is a whole number of minutes from 1 to 240 (default 15; 0 = never).

@@ -1261,7 +1261,7 @@ screen): NOT VERIFIED.
   suspends), so a computer never slept by itself. Now, a time (below) after this module turned the
   displays off for lack of input (either monitor above) the computer sleeps, through `systemctl --no-ask-password suspend` (logind, never an authorization prompt behind the lock; an
   application's sleep block inhibitor refuses it, and the lock before sleep runs as for any sleep):
-  - by the power source (owner decision Q-E of 2026-12-24, which replaces the integrator's of 2026-11-04 that one switch rules
+  - by the power source (owner decision Q-64 of 2026-12-24, which replaces the integrator's of 2026-11-04 that one switch rules
     both; `IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes` without input (15 by default, 1 to 240, 0 =
     never), counted from the last input (`autoSleepDelay` takes off what the displays waited before they went off; a session this
     module had to lock first waited already: a minute); on the power adapter, or without a battery, only when

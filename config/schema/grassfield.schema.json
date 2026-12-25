@@ -618,14 +618,14 @@
         "preventSleep": {
           "type": "boolean",
           "default": true,
-          "description": "On the power adapter (and without a battery), the computer does not go to sleep by itself once the displays are off for inactivity (Settings > Energy, and Battery > Options…: Prevent automatic sleeping on power adapter when the display is off). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. On battery, energy.batterySleepMinutes decides (owner decision Q-E of 2026-12-24). The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
+          "description": "On the power adapter (and without a battery), the computer does not go to sleep by itself once the displays are off for inactivity (Settings > Energy, and Battery > Options…: Prevent automatic sleeping on power adapter when the display is off). Off: it sleeps a minute after the displays went off, only while its lock is confirmed. On battery, energy.batterySleepMinutes decides (owner decision Q-64 of 2026-12-24). The displays still turn off and the session still locks as lock.* says; the only lock this key can add is the one before an automatic sleep. Default on: a Grassfield computer never went to sleep by itself before this key, and an unreadable value keeps it that way."
         },
         "batterySleepMinutes": {
           "type": "integer",
           "minimum": 0,
           "maximum": 240,
           "default": 15,
-          "description": "Minutes without input on battery before the computer goes to sleep (Settings > Battery > Options…: Sleep on battery); 0 = never. Only once the displays went off for lack of input, and only while the lock is confirmed (a session not locked yet is locked first). An app that keeps the displays on (a video, a presentation) or that asks the system not to sleep (a download) keeps the computer awake. Never read on the power adapter, where energy.preventSleep decides. Default 15: a laptop left on battery no longer runs until it is empty (owner decision Q-E of 2026-12-24)."
+          "description": "Minutes without input on battery before the computer goes to sleep (Settings > Battery > Options…: Sleep on battery); 0 = never. Only once the displays went off for lack of input, and only while the lock is confirmed (a session not locked yet is locked first). An app that keeps the displays on (a video, a presentation) or that asks the system not to sleep (a download) keeps the computer awake. Never read on the power adapter, where energy.preventSleep decides. Default 15: a laptop left on battery no longer runs until it is empty (owner decision Q-64 of 2026-12-24)."
         },
         "slowHiddenApps": {
           "type": "boolean",

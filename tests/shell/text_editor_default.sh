@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Owner decision Q-A (usage audit of 2026-12-24, U9): in a Grassfield session text opens in a graphical editor, and any choice of the
+# Owner decision Q-63 (usage audit of 2026-12-24, U9): in a Grassfield session text opens in a graphical editor, and any choice of the
 # person's wins. The packaged list (packaging/xdg-config/mimeapps.list) as GLib and xdg-mime read it, with the session's
 # XDG_CONFIG_DIRS and XDG_CURRENT_DESKTOP, on scratch folders with made-up applications:
 #  * Plain, else GNOME Text Editor, else what Omarchy's packaged list says;

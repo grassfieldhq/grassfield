@@ -402,7 +402,7 @@ TestCase {
         compare(comp.status, Component.Ready, comp.errorString());
         const sheet = createTemporaryObject(comp, testCase, {store: store});
         sheet.open();
-        // The power adapter's switch, and the time on battery, 15 minutes by default (owner decision Q-E of 2026-12-24).
+        // The power adapter's switch, and the time on battery, 15 minutes by default (owner decision Q-64 of 2026-12-24).
         const after = find(sheet, i => i.accessibleName === "Sleep on battery" && i.picked !== undefined);
         verify(after);
         compare(after.value, "15");

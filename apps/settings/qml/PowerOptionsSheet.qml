@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Battery > Options…: a sheet over the Settings window. When the computer goes to sleep by itself, by its power source (the
-// shell's idle module, shell/security/idle; owner decision Q-E of 2026-12-24): on battery after a time without input
+// shell's idle module, shell/security/idle; owner decision Q-64 of 2026-12-24): on battery after a time without input
 // (energy.batterySleepMinutes, 15 minutes by default, or never), on the power adapter only once the switch is off
 // (energy.preventSleep). Wake for network access, Slightly dim the display on battery and Optimize video streaming have no
 // counterpart here. Then (ADR-0048): Slow down apps you can't

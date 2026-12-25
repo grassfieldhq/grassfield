@@ -558,7 +558,7 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"
   install -Dm644 "$root/packaging/xdg-config/kwalletrc" "$pkgdir/usr/share/grassfield/xdg-config/kwalletrc"
-  # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-A).
+  # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-63).
   install -Dm644 "$root/packaging/xdg-config/mimeapps.list" "$pkgdir/usr/share/grassfield/xdg-config/mimeapps.list"
   dconf compile "$srcdir/grassfield.db" "$root/packaging/dconf/grassfield.d"
   install -Dm644 "$srcdir/grassfield.db" "$pkgdir/usr/share/grassfield/dconf/grassfield.db"

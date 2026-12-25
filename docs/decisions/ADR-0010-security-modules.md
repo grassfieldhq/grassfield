@@ -231,7 +231,7 @@ from two reads and a write to one write.
 
 ## Amendment (2026-12-24): a laptop on battery goes to sleep by itself
 
-Status: owner decision (Q-E, the usage audit of 24 December); R12 review required (shell/security/idle).
+Status: owner decision (Q-64, the usage audit of 24 December); R12 review required (shell/security/idle).
 
 The integrator's decision of 2026-11-04 kept every computer awake by default, on battery too. A laptop closed over nothing, or
 left on a table, then ran until it was empty: the audit found it, and the owner accepted its recommendation.
