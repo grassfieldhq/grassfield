@@ -37,9 +37,6 @@ FocusScope {
     property bool isKey: false
     // An icon drag (real drag-and-drop) is in progress.
     property bool dragging: false
-    // An icon was dragged since the last press on the desktop: the host then does not ask for the keyboard at the release, which would
-    // come in the middle of the drag (DesktopIcons.qml).
-    property bool draggedSincePress: false
 
     // The keyboard is on the "N more" tile.
     readonly property bool moreCurrent: more !== null && current === moreKey
@@ -560,10 +557,6 @@ FocusScope {
         const folder = folderUnder(drop);
         const cargo = cargoOf(drop);
         dropFolder = "";
-        // The desktop was the target of the drop: it takes the keyboard now (a press on an icon that is dragged does not ask for it).
-        focusEvent({
-            type: "press"
-        });
         if (folder !== "") {
             const internal = cargo !== null ? cargo.names : [];
             const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n) && !Logic.isVolume(n)).map(n => files.path(n))
@@ -843,11 +836,7 @@ FocusScope {
             dragNames: root.selectedVolumes.concat(root.selectedNames)
             onPressedIcon: (modifiers, right) => root.press(modelData.name, modifiers, right)
             onTappedIcon: modifiers => root.tap(modelData.name, modifiers)
-            onDragActiveChanged: {
-                root.dragging = icon.dragActive;
-                if (icon.dragActive)
-                    root.draggedSincePress = true;
-            }
+            onDragActiveChanged: root.dragging = icon.dragActive
             onActivated: root.openNames([modelData.name])
             onMenuRequested: (px, py) => root.openMenu(Logic.isVolume(modelData.name) ? "volume" : "icon", px, py)
             onRenameEdited: text => root.renameDraft = text

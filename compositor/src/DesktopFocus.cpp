@@ -23,6 +23,7 @@
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/protocols/LayerShell.hpp>
 #include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/protocols/core/DataDevice.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
 
 #include <linux/input-event-codes.h>
@@ -414,6 +415,10 @@ namespace {
         if (!ls || !s.pending.surface() || *s.pending.surface() != idOf(ls))
             return;
         if (!s.pending.onCommit(idOf(ls), interactivityOf(ls), df::Clock::now()))
+            return;
+        // The press has become a drag and drop meanwhile (an icon was taken before this commit came): a change of the keyboard's
+        // surface now tells the client that the button is up, and its drag fails (audit of 2026-12-25, A4-15).
+        if (PROTO::data && PROTO::data->dndActive())
             return;
         const auto keyboard = resolve(keyboardSurface());
         if (!gf::compat::layerMapped(ls) || !df::mayGrantDesktop(seatNow(keyboard), keyboardOnLayer(ls)))

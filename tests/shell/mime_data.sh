@@ -18,6 +18,7 @@ printf '[Desktop Entry]\nName=Shadow\nMimeType=a/user;\n' > "$home/applications/
 printf '# comment\n50:text/plain:*.txt\n' > "$sys/mime/globs2"
 printf 'text/x-python text/plain\n' > "$sys/mime/subclasses"
 printf 'text/x-markdown text/markdown\n' > "$sys/mime/aliases"
+printf 'application/epub+zip:x-office-document\n' > "$sys/mime/generic-icons"
 # A FIFO named like an entry must not hang the script (awk would block reading it); a huge file is skipped.
 mkfifo "$sys/applications/pipe.desktop"
 { printf '[Desktop Entry]\nName=Huge\nMimeType=huge/file;\n'; head -c 400000 /dev/zero | tr '\0' '#'; } > "$sys/applications/huge.desktop"
@@ -41,5 +42,6 @@ lacks "huge file skipped" "huge/file"
 has "globs2 line" $'G\t50:text/plain:*.txt'
 has "subclasses line" $'S\ttext/x-python text/plain'
 has "aliases line" $'A\ttext/x-markdown text/markdown'
+has "generic icon line" $'I\tapplication/epub+zip:x-office-document'
 lacks "comment lines" "# comment"
 exit $fail

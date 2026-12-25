@@ -212,8 +212,14 @@ Scope {
                 hostWindow: win
                 files: desktopFiles
                 iconsHere: win.iconsHere
+                // The press became a drag before the keyboard came: it is no longer asked for. Changed in the middle of a drag, the
+                // compositor told the shell that the button was up, and one drag in three failed (audit of 2026-12-25).
+                onDraggingChanged: if (view.dragging && win.armed)
+                    win.feed({
+                        type: "letGo"
+                    })
                 keysActive: Focus.keysActive(win.kb)
-                isKey: win.holding || win.armed || pressed.active
+                isKey: win.holding || win.armed
                 fileKeyActions: Focus.fileKeyActions(win.policy) && win.iconsHere
                 onFocusEvent: event => win.feed(event)
             }
@@ -232,22 +238,14 @@ Scope {
                         })
                 }
 
-                // A left click on the desktop (an icon, empty space) asks for the keyboard, when the button is up again: asked for
-                // during the press, the compositor changed the keyboard's surface while an icon was already being dragged, told the
-                // shell that the button was up, and the drag failed one time in three (audit of 2026-12-25). A drag asks for
-                // nothing here; dropped on the desktop, it does (IconsView.dropped). Passive: the icons and the rubber band keep
-                // their own handling.
+                // A left press on the desktop (an icon, empty space) asks for the keyboard. Passive: the icons and
+                // the rubber band keep their own handling.
                 PointHandler {
-                    id: pressed
                     acceptedButtons: Qt.LeftButton
-                    onActiveChanged: {
-                        if (active)
-                            view.draggedSincePress = false;
-                        else if (!view.draggedSincePress)
-                            win.feed({
-                                type: "press"
-                            });
-                    }
+                    onActiveChanged: if (active)
+                        win.feed({
+                            type: "press"
+                        })
                 }
             }
         }
