@@ -708,9 +708,11 @@ FocusScope {
             root.win.showInfo(m.info(-1));
             return;
         }
-        // One window per item (bounded).
-        for (let i = 0; i < Math.min(rows.length, 10); i++)
-            root.win.showInfo(m.info(rows[i]));
+        // Several items: one card for all of them (R-6.13.8).
+        if (rows.length === 1)
+            root.win.showInfo(m.info(rows[0]));
+        else
+            root.win.showSharedInfo(m.sharedInfo());
     }
 
     // Whether Customize Folder applies to the selection (local folders only).

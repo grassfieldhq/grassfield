@@ -43,7 +43,7 @@ Where Files stands, its open defects and the plan with its follow-up are in the 
   when every item has it). Tagged items show small coloured dots next to their names in every view; the sidebar's
   Tags section lists the tags in use, and clicking one shows the tagged items.
 - Tabs appear from the second tab (Cmd+T), or always with View > Show Tab Bar (Shift+Cmd+T); a tab drags to reorder,
-  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item; its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
+  onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window (one item, or one card for a selection of several: F9); its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
   Glance. Type-to-select jumps to the first matching name. Drag and drop moves on the same volume and copies
   across volumes.
 
@@ -151,6 +151,16 @@ selection").
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
 9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
    opened, link target, owner, group, permissions, access (read only).
+   Several items have one card (`SharedInfoWindow.qml`, R-6.13.8), however many: their number, folders and files apart; the
+   kind and the place when they share them; the total size (files added up from the listing, folders measured together by
+   `FilesApp::directorySizes`; a folder that cannot be read gives "… without the folders", never a total that looks
+   complete); the first and last creation and modification dates; the tags of all and "on some: …"; owner, group and
+   privileges, "Mixed" where they differ. A tag, a privilege or a group is given to every item, never to what a folder
+   holds; when one item cannot be changed here, none is and the padlock says why. Permissions and tags are read, and
+   changed, on a worker (`readShared`, `setSharedAccess`, `setSharedGroup`), each item pinned by descriptor as for one; what
+   could not be changed is counted in one message. What the items share is decided by `SharedLogic` (pure). The card is of
+   the selection as it was when it opened, its sizes and dates too; tags and permissions are read again after a change.
+   In both cards the tag discs go under their label when they do not fit beside it.
 10. F10 Window: tabs (section "Tabs and windows": Ctrl+T, Ctrl+W, Ctrl+Shift+W, Ctrl+Alt+W, Ctrl+Tab, Ctrl+Shift+[ ],
     Ctrl+Shift+T, Ctrl+Alt+Shift+T, middle click, drag), new window (Ctrl+N), back/forward (Ctrl+[ / ],
     Alt+Left/Right, a mouse's side buttons and the XF86Back / XF86Forward keys: `HistoryButtons.qml`, over every view and the
@@ -269,6 +279,7 @@ selection").
 | F3/F10 keyboard moves (also grouped), history, type-to-select, header sort, rubber band (also grouped: list spans, icon cells with sideways scroll), grouped icon layout, column prefix; F4/F15 view modes (Ctrl+1..4, saved value fallback, tag results as a list), strip moves, initial gallery row; a drag keeps its view (`Nav.shownView`) | `tests/unit/tst_filesnav.qml` (20 cases) | L0 |
 | F15 gallery on a stand-in listing: first item shown, Left/Right/Home/End along the strip, Up/Down still, Space and Return reach the tab, large previews asked for on the way, preview pane preference, the pane's Tags field; Recents refuses a drag, a strip drag is bracketed by the tab's dragStarted/dragFinished | `tests/unit/tst_filesgallery.qml` (8 cases) | L0 |
 | The selection says what it weighs (R-6.13.8): files added up, folders named as left out, nothing written when no size is known (folders alone, applications); a selected file that grows is measured again, once for many changed rows; the status bar | `tests/unit/files/tst_folderchooser.cpp` (`SelectionSize`), `tests/unit/tst_filesbrowser.qml` (`test_statusBarGivesTheSelectionsSize`) | L0 |
+| The card of several items (F9, R-6.13.8): one window for twelve items; count, total with measured folders, an unreadable folder, first and last dates, shared and mixed permissions and tags, a change to every item and to nothing inside a folder, items of others and links refused, remote items | `tests/unit/files/tst_sharedlogic.cpp`, `tst_folderchooser.cpp` (`SharedInfo.*`), `tst_fileops.cpp` (`SeveralItemsAreReadAndChangedTogether`), `tests/unit/tst_filesinfoapp.qml`, `tst_filesbrowser.qml` (`test_severalItemsHaveOneCard`) | L0 |
 | Drag: the number of items on the drag's picture (none for one item, afresh at each press), the edge zones, scrolling under a resting pointer to the last row and back, another window's drag ignored, sideways, Reduce Motion by pages | `tests/unit/tst_filesdrag.qml` (11 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` (8 cases) | L0 |

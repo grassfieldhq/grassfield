@@ -92,6 +92,11 @@ TestCase {
             }
             function cancelPreview(target: url, large: bool): void {
             }
+            // The card of several items, as FolderModel.sharedInfo() gives it.
+            function sharedInfo(): var {
+                return {count: folder.selected.length, urls: folder.selectedUrls(), measure: [], files: folder.selected.length, folders: 0, bytes: 0, kind: "",
+                        contents: "", where: "/", applications: false, created: "", modified: ""};
+            }
             // Get Info of the listed folder itself (row -1), as FolderModel.info() gives it.
             function info(row: int): var {
                 return {
@@ -318,6 +323,10 @@ TestCase {
             return true;
         }
         function directorySize(target: url, done: var): void {
+        }
+        signal sharedRead(int request, var result)
+        function readShared(urls: var): int {
+            return 0;
         }
         // Applications that open the selection (Open With's list).
         property var openWithApps: []
@@ -1078,6 +1087,27 @@ TestCase {
         test.giveKeys(browser);
         test.type(Qt.Key_W, Qt.ControlModifier);
         tryCompare(files.windows, "length", 0, 2000, "the browser's Ctrl+W closes the browser");
+    }
+
+    // Ctrl+I with several items opens one card for all of them (R-6.13.8), however many: it used to open a window for each of
+    // the first ten and left the others out without a word.
+    function test_severalItemsHaveOneCard() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.tab.folder.selected = Array.from({length: 12}, (_, i) => i);
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        const card = test.newOwnWindow(browser, 0);
+        verify(card instanceof SharedInfoWindow);
+        compare(card.info.count, 12);
+        wait(50);
+        compare(browser.ownWindows.length, 1, "one window");
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryCompare(browser, "ownWindows", []);
+        // One item keeps its own card.
+        test.giveKeys(browser);
+        browser.tab.folder.selected = [0];
+        test.type(Qt.Key_I, Qt.ControlModifier);
+        verify(test.newOwnWindow(browser, 0) instanceof InfoWindow);
     }
 
     // A sheet of the browser is up: none of its keys is live, and they are again once it closed. A text field with the

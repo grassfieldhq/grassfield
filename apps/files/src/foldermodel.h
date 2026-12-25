@@ -233,6 +233,9 @@ public:
     Q_INVOKABLE int findPrefix(const QString &prefix, int from) const;
     // Get Info data of a row, or of the listed folder itself (row -1).
     Q_INVOKABLE QVariantMap info(int row) const;
+    // The selection's one card (E1.6; SharedLogic): the urls, how many files and folders, the size of the files, the folders
+    // still to measure (`measure`), what they have in common and the first and last dates.
+    Q_INVOKABLE QVariantMap sharedInfo() const;
     // A picture's size in pixels as "W × H" (the preview pane's Dimensions), "" until known or when it can't be known. Never
     // read here: the first call asks ImageSize::Reader (a worker thread; a local regular file only, never a FIFO, a device
     // or a network share), and the row's dataChanged (DimensionsRole) tells when the answer is in.

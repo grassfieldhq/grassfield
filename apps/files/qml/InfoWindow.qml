@@ -110,7 +110,7 @@ Window {
         font.weight: Tokens.typographySmallWeight
     }
     readonly property real labelColumn: {
-        let widest = root.isApplication ? 0 : tagLabel.implicitWidth;
+        let widest = root.isApplication ? 0 : tagLine.labelImplicitWidth;
         const size = labelMetrics.font.pixelSize; // follows the text size
         for (const row of root.rows) {
             if (row && row.header === undefined && row.value !== undefined && row.value !== "")
@@ -260,111 +260,27 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            // Colour tags of the item: a click adds or removes one (user.xdg.tags). Items that can't carry tags (remote,
-            // in the Trash, links, volumes without extended attributes) show the row disabled, the reason under it and
-            // in a tooltip.
-            Item {
+            CardTags {
                 id: tagLine
                 visible: !root.isApplication
                 width: content.width
-                height: tagSwatches.implicitHeight
-                Accessible.role: Accessible.Grouping
-                Accessible.name: tagLabel.text
-
-                ElidedText {
-                    id: tagLabel
-                    textFormat: Text.PlainText
-                    width: root.labelColumn
-                    y: Tokens.spacingXs
-                    horizontalAlignment: Text.AlignRight
-                    text: qsTr("Tags:")
-                    color: Appearance.windowSecondary
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyCaptionSize
-                }
-
-                SwatchRow {
-                    id: tagSwatches
-                    x: root.labelColumn + Tokens.spacingSm - Tokens.menuItemPadding
-                    width: parent.width - x
-                    enabled: root.tagsReason === ""
-                    caption: root.tagsReason === "" ? root.tagNames : root.tagNames === "" ? root.tagsReason : qsTr("%1 (%2)").arg(root.tagNames).arg(root.tagsReason)
-                    accessibleName: qsTr("Tags")
-                    model: TagColors.swatches(Tokens, root.app.colorTagNames, root.tagStates)
-                    onChosen: index => root.app.toggleColorTag([root.info.url], index)
-                }
-
-                HoverHandler {
-                    id: tagHover
-                }
-
-                Tooltip {
-                    text: root.tagsReason
-                    shown: tagHover.hovered && root.tagsReason !== ""
-                    x: tagSwatches.x
-                    y: -height - Tokens.spacingXs
-                    z: 1
-                }
+                labelWidth: root.labelColumn
+                reason: root.tagsReason
+                names: root.tagNames
+                model: TagColors.swatches(Tokens, root.app.colorTagNames, root.tagStates)
+                onChosen: index => root.app.toggleColorTag([root.info.url], index)
             }
 
             Repeater {
                 model: root.rows
 
-                delegate: Item {
-                    id: line
+                delegate: CardRow {
                     required property var modelData
-                    readonly property bool isHeader: line.modelData.header !== undefined
-
                     width: content.width
-                    visible: line.isHeader || (line.modelData.value !== undefined && line.modelData.value !== "")
-                    // A header: spacing.md above it, then its title line; its own gap to the rows is the column's spacing.
-                    height: !visible ? 0 : line.isHeader ? Tokens.spacingMd + sectionHeader.height - Tokens.spacingSm
-                                                         : Math.max(labelText.implicitHeight, valueText.implicitHeight)
-                    // A header is its section header's heading; a row is read as its label and value.
-                    Accessible.ignored: line.isHeader
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: line.isHeader ? "" : line.modelData.label + " " + line.modelData.value
-
-                    // Grassfield.Ui's one section header (docs/design-system.md section 12.21) from the content's leading edge.
-                    SectionHeader {
-                        id: sectionHeader
-                        objectName: "infoSectionHeader"
-                        visible: line.isHeader
-                        y: Tokens.spacingMd
-                        width: parent.width
-                        text: line.isHeader ? line.modelData.header : ""
-                    }
-
-                    // Labels align with the first value line; a cut label shows its whole text in the tooltip (R-8.5; UI audit
-                    // of 2026-12-12, T11).
-                    ElidedText {
-                        id: labelText
-                        textFormat: Text.PlainText
-                        visible: !line.isHeader
-                        width: root.labelColumn
-                        horizontalAlignment: Text.AlignRight
-                        elide: Text.ElideRight
-                        text: line.isHeader ? "" : line.modelData.label
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                        font.weight: Tokens.typographySmallWeight
-                    }
-
-                    Text {
-                        id: valueText
-                        textFormat: Text.PlainText
-                        visible: !line.isHeader
-                        x: root.labelColumn + Tokens.spacingSm
-                        width: parent.width - x
-                        text: line.isHeader ? "" : (line.modelData.value ?? "")
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyCaptionLineHeight
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                    }
+                    header: modelData.header ?? ""
+                    label: modelData.label ?? ""
+                    value: modelData.value ?? ""
+                    labelWidth: root.labelColumn
                 }
             }
 
@@ -426,87 +342,26 @@ Window {
                         {who: 2, name: qsTr("everyone")}
                     ] : []
 
-                    delegate: Item {
+                    delegate: CardAccessRow {
                         id: permissionRow
                         required property var modelData
                         width: parent.width
-                        height: privilege.implicitHeight
-                        // The Name column takes what the Privilege column leaves (Finder's table): it never runs under it, and a
-                        // long name elides.
-                        readonly property real nameWidth: Math.max(0, permissionRow.width - privilege.width - Tokens.spacingSm)
-                        Accessible.role: Accessible.Row
-                        Accessible.name: DisplayName.text(permissionRow.modelData.name)
-
-                        // The group's own pop-up: the user's groups (the item can be given to any of them).
-                        ComboBox {
-                            id: groupChoice
-                            objectName: "groupChoice"
-                            visible: permissionRow.modelData.who === 1 && root.permissions.editable && root.permissions.groups.length > 1
-                            // Inline, like the Privilege cell: the group's name as text with the up-down disc, at the Name
-                            // column's start, as wide as it needs up to the column's width.
-                            inline: true
-                            minimumWidth: 0
-                            width: Math.min(implicitWidth, permissionRow.nameWidth)
-                            anchors.verticalCenter: parent.verticalCenter
-                            accessibleName: qsTr("Group")
-                            model: visible ? root.permissions.groups.map(g => ({id: g, text: g})) : []
-                            value: root.permissions.group
-                            onPicked: id => root.app.setGroup(root.info.url, id)
-                        }
-
-                        ElidedText {
-                            textFormat: Text.PlainText
-                            objectName: "nameText"
-                            visible: !groupChoice.visible
-                            width: permissionRow.nameWidth
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: DisplayName.text(permissionRow.modelData.name)
-                            color: Appearance.colors.text
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyCaptionSize
-                        }
-
-                        ComboBox {
-                            id: privilege
-                            objectName: "privilege"
-                            // A table cell's pop-up (the Privilege column): the value as text and the up-down disc,
-                            // no bezel, so the Name column keeps room for a short name in every language.
-                            inline: true
-                            minimumWidth: Tokens.filesInfoPrivilegeMinWidth
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            enabled: root.permissions.editable
-                            accessibleName: qsTr("Privilege of %1").arg(DisplayName.text(permissionRow.modelData.name))
-                            model: root.accessChoices
-                            value: String(root.permissions.access[permissionRow.modelData.who])
-                            onPicked: id => root.app.setAccess(root.info.url, permissionRow.modelData.who, parseInt(id))
-                        }
+                        name: permissionRow.modelData.name
+                        groups: permissionRow.modelData.who === 1 && root.permissions.editable ? root.permissions.groups : []
+                        group: root.permissions.group
+                        editable: root.permissions.editable
+                        choices: root.accessChoices
+                        access: root.permissions.access[permissionRow.modelData.who]
+                        onGroupPicked: group => root.app.setGroup(root.info.url, group)
+                        onAccessPicked: access => root.app.setAccess(root.info.url, permissionRow.modelData.who, access)
                     }
                 }
 
                 // The padlock: closed with the reason when the item can't be changed here.
-                Row {
+                CardLock {
                     visible: !root.permissions.editable
                     width: content.width
-                    spacing: Tokens.spacingSm
-
-                    Icon {
-                        name: "lock"
-                        size: Tokens.menuIconSize
-                        color: Appearance.windowSecondary
-                    }
-
-                    Text {
-                        textFormat: Text.PlainText
-                        width: parent.width - Tokens.menuIconSize - Tokens.spacingSm
-                        text: root.permissions.reason || ""
-                        wrapMode: Text.Wrap
-                        lineHeightMode: Text.FixedHeight
-                        lineHeight: Tokens.typographyCaptionLineHeight
-                        color: Appearance.windowSecondary
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyCaptionSize
-                    }
+                    reason: root.permissions.reason || ""
                 }
 
                 Text {
