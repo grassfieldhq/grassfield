@@ -250,6 +250,32 @@ QJsonObject stripStats(const QImage &img, int rows)
     return {{QStringLiteral("rows"), h}, {QStringLiteral("all"), all.toJson()}, {QStringLiteral("left"), left.toJson()}, {QStringLiteral("right"), right.toJson()}};
 }
 
+QJsonObject gridStats(const QImage &img)
+{
+    if (img.isNull())
+        return {};
+    const QImage small = img.scaled(kGridColumns * kGridSample, kGridRows * kGridSample, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_RGB32);
+    const auto &lin = linearTable();
+    std::array<double, kGridColumns * kGridRows> low, high;
+    low.fill(1);
+    high.fill(0);
+    for (int y = 0; y < small.height(); ++y) {
+        const QRgb *line = reinterpret_cast<const QRgb *>(small.constScanLine(y));
+        for (int x = 0; x < small.width(); ++x) {
+            const double lum = 0.2126 * lin[qRed(line[x])] + 0.7152 * lin[qGreen(line[x])] + 0.0722 * lin[qBlue(line[x])];
+            const size_t cell = size_t(y / kGridSample) * kGridColumns + size_t(x / kGridSample);
+            low[cell] = std::min(low[cell], lum);
+            high[cell] = std::max(high[cell], lum);
+        }
+    }
+    QJsonArray min, max;
+    for (size_t i = 0; i < low.size(); ++i) {
+        min.append(std::round(low[i] * 1000) / 1000);
+        max.append(std::round(high[i] * 1000) / 1000);
+    }
+    return {{QStringLiteral("cols"), kGridColumns}, {QStringLiteral("rows"), kGridRows}, {QStringLiteral("min"), min}, {QStringLiteral("max"), max}};
+}
+
 QString meanColor(const QImage &img)
 {
     const QImage rgb = img.convertToFormat(QImage::Format_RGB32);

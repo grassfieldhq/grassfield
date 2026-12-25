@@ -103,12 +103,22 @@ Scope {
         onTriggered: root.apply()
     }
 
-    // The carousel clock: only a folder with a timed interval.
+    // The carousel clock: only a folder with a timed interval, however many pictures it had at the last look: each turn lists it again
+    // (audit of 2026-12-25: a folder with one picture, or none yet, was never read again).
     Timer {
         interval: Math.max(1000, WallpaperConfig.intervalMs(root.cfg.interval))
         repeat: true
-        running: root.ready && root.cfg.source === "folder" && WallpaperConfig.intervalMs(root.cfg.interval) > 0 && root.files.length > 1
+        running: root.ready && root.cfg.source === "folder" && WallpaperConfig.intervalMs(root.cfg.interval) > 0
         onTriggered: root.requestAdvance()
+    }
+
+    // A folder that is not there (its disk is not plugged in yet) is looked for again each minute, whatever the interval, until it is back.
+    readonly property int folderRetryMs: 60000
+    Timer {
+        interval: root.folderRetryMs
+        repeat: true
+        running: root.ready && root.cfg.source === "folder" && root.reason === "folder-unavailable"
+        onTriggered: root.apply()
     }
 
     // ---- jobs: one WallpaperJob (one Process) per request ----
@@ -214,13 +224,19 @@ Scope {
 
     function fail(why: string): void {
         // The journal keeps every failure (the owner reads it in a live session), the Settings pane shows the reason.
-        console.warn("wallpaper: " + outputName + ": " + why + (currentSrc !== "" ? " (" + currentSrc + ")" : ""));
+        // (Once while it lasts: a folder that is away is looked for each minute.)
+        if (said !== why)
+            console.warn("wallpaper: " + outputName + ": " + why + (currentSrc !== "" ? " (" + currentSrc + ")" : ""));
+        said = why;
         // The reason first: whoever reacts to the status reads it (the desktop's "the source failed (…)" line).
         reason = why;
         status = "error";
         progress = -1;
         publish();
     }
+
+    property string said: ""
+    onDisplayChanged: said = ""
 
     // ---- the request ----
     function apply(): void {
@@ -515,8 +531,9 @@ Scope {
                 imageUrl = "file://" + o.file;
                 // `image`: the whole picture's luminance {mean, p5, p95} (the helper's sidecar; absent from older caches): the
                 // backdrop of the adaptive glass on a bare desktop (Backdrop.qml).
+                // `grid`: the same by cells (16 x 10), what lies under one label or one surface (Wallpaper.measureGrid).
                 // `mean`: the picture's mean colour, its ground (ADR-0040 ID-2).
-                display = {kind: "picture", color: "", url: imageUrl, strip: strip, image: o.image || null, mean: typeof o.mean === "string" ? o.mean : "", video: ""};
+                display = {kind: "picture", color: "", url: imageUrl, strip: strip, image: o.image || null, grid: WallpaperConfig.gridStats(o.grid), mean: typeof o.mean === "string" ? o.mean : "", video: ""};
                 videoFile = "";
                 progress = -1;
                 status = "ready";
