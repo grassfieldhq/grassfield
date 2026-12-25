@@ -12742,6 +12742,10 @@
         <translation>«&#xa0;%1&#xa0;» est utilisé. Fermez ce qui l’utilise, puis réessayez.</translation>
     </message>
     <message>
+        <source>“%1” stays locked. Check its password, then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» reste verrouillé. Vérifiez son mot de passe, puis réessayez.</translation>
+    </message>
+    <message>
         <source>The volume could not be unmounted.</source>
         <translation>Le volume n’a pas pu être démonté.</translation>
     </message>
@@ -16510,6 +16514,14 @@
     <message>
         <source>Unmount</source>
         <translation>Démonter</translation>
+    </message>
+    <message>
+        <source>Unlock…</source>
+        <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>%1, locked</source>
+        <translation>%1, verrouillé</translation>
     </message>
     <message>
         <source>Eject %1</source>

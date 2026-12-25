@@ -96,7 +96,10 @@ selection").
    partition or a write), the list kept by udisks2's ObjectManager signals. A removable volume is ejected (the row's button, its
    menu, File > Eject, Ctrl+E); any other mounted one but the system's is unmounted by the same paths, without a button
    (`Filesystem.Unmount`, never forced; R-6.13.11), and the encrypted container it came from is then locked when that asks
-   nothing (`volumeactions.h`). Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
+   nothing (`volumeactions.h`). An encrypted volume still locked has its row too, with the lock sign: a click, or Unlock… in its
+   menu, runs `udiskie-mount` with the password command the session's udiskie has, so `grassfield-askpass` asks in the shell's
+   secret sheet and udiskie unlocks and mounts; **the passphrase never enters Files**. The volume inside then takes the row's
+   place and opens. A passphrase refused is said in the banner; a closed request is not. Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
    listing hides kio-extras' "Apple Devices" `afc:` entry, an Apple trademark in the UI, master-prompt §14:
    `FileLogic::hiddenNetworkEntry`),
    Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
@@ -286,6 +289,7 @@ selection").
 | Drag: the number of items on the drag's picture (none for one item, afresh at each press), the edge zones, scrolling under a resting pointer to the last row and back, another window's drag ignored, sideways, Reduce Motion by pages | `tests/unit/tst_filesdrag.qml` (11 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
+| A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |

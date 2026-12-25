@@ -17,6 +17,7 @@ TestCase {
     when: windowShown
 
     property var ejected: []
+    property var mountedRows: []
     property var menus: []
 
     ListModel {
@@ -33,6 +34,7 @@ TestCase {
             mounted: true
             ejectable: false
             unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -48,6 +50,7 @@ TestCase {
             mounted: true
             ejectable: true
             unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -63,6 +66,7 @@ TestCase {
             mounted: true
             ejectable: true
             unmountable: false
+            locked: false
             busy: true
             tag: ""
             tagColor: -1
@@ -79,6 +83,7 @@ TestCase {
             mounted: true
             ejectable: false
             unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -94,6 +99,7 @@ TestCase {
             mounted: true
             ejectable: false
             unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -110,6 +116,7 @@ TestCase {
             mounted: true
             ejectable: false
             unmountable: false
+            locked: false
             busy: false
             tag: ""
             tagColor: -1
@@ -126,6 +133,24 @@ TestCase {
             mounted: true
             ejectable: false
             unmountable: true
+            locked: false
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
+        // An encrypted volume nobody unlocked (row 7).
+        ListElement {
+            section: "locations"
+            name: "Vault"
+            url: ""
+            iconName: "drive-external"
+            kind: "volume"
+            mounted: false
+            ejectable: false
+            unmountable: false
+            locked: true
             busy: false
             tag: ""
             tagColor: -1
@@ -146,6 +171,7 @@ TestCase {
             tc.ejected = tc.ejected.concat([row]);
         }
         function mount(row: int): void {
+            tc.mountedRows = tc.mountedRows.concat([row]);
         }
     }
 
@@ -236,6 +262,7 @@ TestCase {
 
     function init() {
         tc.ejected = [];
+        tc.mountedRows = [];
         tc.menus = [];
         fakeTab.url = "file:///media/usb";
         tc.forceActiveFocus();
@@ -291,12 +318,13 @@ TestCase {
                 stack.push(it.children[i]);
         }
         const names = glyphs.map(g => g.name);
-        for (const n of ["home", "drive-external", "apps", "clock", "folder"])
+        for (const n of ["home", "drive-external", "apps", "clock", "folder", "lock"])
             verify(names.indexOf(n) >= 0, n + " drawn: " + names);
         for (const g of glyphs) {
             verify(String(g.directory).endsWith("/icons/"), "the shared set: " + g.directory);
             verify(g.followsText, "a place's symbol follows Text Size with its name: " + g.name);
-            compare(g.size, Tokens.filesSidebarIconSize);
+            // A state's sign beside the name is the eject symbol's size.
+            compare(g.size, g.name === "lock" ? Tokens.filesSidebarEjectSize : Tokens.filesSidebarIconSize);
         }
         verify(ejectGlyph !== null, "Eject draws the set's eject symbol");
         verify(!ejectGlyph.followsText, "inside the eject button's fixed box");
@@ -364,6 +392,23 @@ TestCase {
         fakeTab.url = "file:///media/usb";
         tryCompare(sidebar, "ejectRow", 1);
         verify(!sidebar.ejectUnmounts, "a stick is ejected");
+    }
+
+    // A locked volume has its place, a sign and a name, and asks for its password on a click or from its menu (R-6.13.11, R-8.4).
+    function test_aLockedVolumeIsShownAndUnlocked() {
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(7);
+        verify(item !== null);
+        compare(item.Accessible.name, "Vault, locked");
+        verify(findChild(item, "lockGlyph").visible);
+        verify(!findChild(listView.itemAtIndex(6), "lockGlyph").visible, "only a locked one");
+        mouseClick(item, 20, item.height / 2);
+        compare(tc.mountedRows, [7]);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus.length, 1);
+        compare(tc.menus[0].items.map(i => i.text), ["Unlock…"]);
+        tc.menus[0].cb("unlock");
+        compare(tc.mountedRows, [7, 7]);
     }
 
     // The spring delay of a place under a resting drag shows as the horizon line filling along the place's bottom (owner

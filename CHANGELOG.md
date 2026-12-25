@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: an encrypted volume that is locked has its place in the sidebar, with a lock; a click asks for its password in the
+  session's own prompt, then opens it. Before, a password mistyped when the disk was plugged left nothing to try again with.
 - New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an
   encrypted one is locked again. A volume in use is named, with what to do, in place of udisks2's English message.
 - Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
