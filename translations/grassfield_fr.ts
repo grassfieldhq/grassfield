@@ -9336,8 +9336,16 @@
         <translation>Annuler le collage</translation>
     </message>
     <message>
+        <source>Ctrl+Backspace</source>
+        <translation>Ctrl+Retour arrière</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Entrée</translation>
     </message>
     <message numerus="yes">
         <source>Compress %n Items</source>
@@ -9360,6 +9368,10 @@
             <numerusform>Regard sur %n élément</numerusform>
             <numerusform>Regard sur %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Space</source>
+        <translation>Espace</translation>
     </message>
     <message numerus="yes">
         <source>Copy %n Items</source>

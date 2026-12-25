@@ -339,10 +339,13 @@ Singleton {
         return "activated";
     }
 
+    // Windows that are about to come forward: shell.qml lifts their app's CPU and I/O limits first (AppEnergy, ADR-0048), as for a click
+    // on a Dock tile. A signal, not a call: the security process uses this service too, and must reach no PipeWire client.
+    signal comingForward(toplevels: var)
+
     // Brings one window forward once `surface` is gone; the keyboard is not given back to the window that had it before.
     function showWindow(toplevel: var, surface: string): void {
-        // The app's CPU and I/O limits (ADR-0048) are lifted before its window comes forward, as for a click on its Dock tile.
-        AppEnergy.wakeToplevels([toplevel]);
+        root.comingForward([toplevel]);
         FocusReturn.skip();
         Compositor.activateAfterLayer(toplevel, surface);
     }

@@ -8,6 +8,10 @@
 // 58.7 % instead of 39.2 %. Gate P3 (`just gate-frames --real`) judges it on real hardware. The security process keeps Qt's
 // default (security.qml is its own root).
 pragma ComponentBehavior: Bound
+// The context of this file's strings. The package runs it as shell-core.qml (scripts/dev/migrate-qs-imports.py), and qsTr() takes the file's
+// name for its context: without this line every string below was English in an installed session, and only there. Qt 6.12 keeps the
+// line only in a file where a property is bound to a qsTr() (updateNotice.title below); in calls alone it is ignored.
+pragma Translator: "shell"
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -149,6 +153,13 @@ ShellRoot {
         target: AppEnergy
         property: "awake"
         value: (root.overviewSurface ? root.overviewSurface.open : false) || switcher.active
+    }
+    Connections {
+        target: Apps
+
+        function onComingForward(toplevels: var): void {
+            AppEnergy.wakeToplevels(toplevels);
+        }
     }
 
     Connections {
@@ -461,6 +472,7 @@ ShellRoot {
     // onRunEnded below. A run still going on after an hour (its runner gone) no longer holds it.
     UpdateNotice {
         id: updateNotice
+        readonly property string title: qsTr("Log out to finish updating")
         property bool announced: false
         function announce(): void {
             if (!updatePending || announced)
@@ -470,7 +482,7 @@ ShellRoot {
                 return;
             }
             announced = true;
-            Notifications.postInternal(qsTr("Log out to finish updating"), qsTr("Grassfield was updated. Log out and back in to use the new version."));
+            Notifications.postInternal(updateNotice.title, qsTr("Grassfield was updated. Log out and back in to use the new version."));
         }
         onUpdatePendingChanged: announce()
     }

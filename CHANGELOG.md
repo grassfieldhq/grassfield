@@ -32,7 +32,8 @@ Finding and going:
 
 - Search and Settings share one vocabulary: accents, hyphens and one wrong letter no longer matter, synonyms work, and an action that
   turns something off is never the first answer. An open app comes forward instead of opening twice.
-- A window opened from the desktop has the keyboard at once.
+- A window opened from the desktop has the keyboard at once, and so has an open window that takes the file in a tab.
+- The notices about updates and the compositor extension, and the key names of the desktop's menu, are in your language.
 - Networks: a captive portal opens its sign-in page; hidden and 802.1X networks have their form; disconnecting is a button.
 - Displays can be turned off or show what another one shows.
 - The Store checks only what a setup runs, offers Update Then Install, and says why a search is empty. Updates support Omarchy 4.6.3.

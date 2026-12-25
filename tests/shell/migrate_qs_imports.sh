@@ -53,6 +53,19 @@ EOF
 
 desc="shell.qml is a stub: watchFiles false, a LazyLoader of shell-core.qml by file: URL, a failed core ends the process by SIGABRT (never status 0)"
 check bash -c 'f=$1/shell.qml; grep -q "settings.watchFiles: false" "$f" && grep -q "LazyLoader" "$f" && grep -q "shell-core.qml" "$f" && grep -q "\"-ABRT\"" "$f" && ! grep -v "^ *//" "$f" | grep -q "Qt.quit()\|Qt.exit(" && ! grep -q "import qs" "$f"' _ "$tmp/shell"
+desc="shell-core.qml keeps the translation context of shell.qml (qsTr() takes the file's name otherwise: English in the installed session)"
+check bash -c 'grep -qx "pragma Translator: \"shell\"" "$1/shell-core.qml" && grep -q "<name>shell</name>" "$2" && ! grep -q "<name>shell-core</name>" "$2"' _ "$tmp/shell" "$root/translations/grassfield_fr.ts"
+# Qt 6.12 stores that pragma only for a file that binds a property to a qsTr(): measured on small files, with and without one.
+desc="and a property of that file is bound to a qsTr(), without which Qt ignores the pragma"
+check grep -qE '^ *(readonly )?property string [a-zA-Z]+: qsTr\(' "$tmp/shell/shell-core.qml"
+mkdir -p "$tmp/context"
+printf '<?xml version="1.0"?>\n<!DOCTYPE TS>\n<TS version="2.1" language="fr_FR"><context><name>shell</name><message><source>Hello</source><translation>Bonjour</translation></message></context></TS>\n' >"$tmp/context/f.ts"
+if command -v qml6 >/dev/null && [[ -x /usr/lib/qt6/bin/lrelease ]]; then
+  /usr/lib/qt6/bin/lrelease -silent "$tmp/context/f.ts" -qm "$tmp/context/f.qm"
+  printf 'pragma Translator: "shell"\nimport QtQuick\nItem {\n    readonly property string title: qsTr("Hello")\n    Component.onCompleted: { console.warn("said", qsTr("Hello")); Qt.exit(0); }\n}\n' >"$tmp/context/shell-core.qml"
+  desc="with both, Qt finds the strings of a call in that file under the context \"shell\""
+  check bash -c 'QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 timeout 20 qml6 --translation "$1/f.qm" "$1/shell-core.qml" 2>&1 | grep -q "said Bonjour"' _ "$tmp/context"
+fi
 desc="shell-core.qml holds the former root as a Scope, without watchFiles (the stub has it)"
 check bash -c 'f=$1/shell-core.qml; grep -q "^Scope {" "$f" && ! grep -q "ShellRoot {" "$f" && ! grep -q "settings.watchFiles" "$f"' _ "$tmp/shell"
 desc="security.qml is kept verbatim and no security-core.qml exists (the security process is not migrated yet)"
