@@ -204,6 +204,7 @@ does not check its gate.
 | lock | state | action | on the security instance: `packaging/bin/grassfield-security-status`. `unlocked` or `locked` only (ADR-0010 S3; `locking` answers `locked`), never private state; read-only. The UI reads the published state file instead ("Lock state across processes") |
 | lock | status, devReload, devPauseOwnershipCheck, devForgeUnlockedAnswer, devLockView | dev | `reload_locked.sh`, `l2_wrong_password.sh`; the pause widens the foreign-release window |
 | idle | inhibit | action | on the security instance: the UI's lease of the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI (`shell/services/LockClient.js`: 150 s, renewed every 60 s while one is held, 0 ends it; the security side bounds it at 150 s, `IdleModel.inhibitLeaseMs`). Only ever keeps the idle dim and lock off for one lease, as an application's own Wayland idle inhibitor does; a manual lock, the lid and the lock before sleep are unaffected; a UI that crashed cannot keep it on |
+| idle | playing | action | on the security instance: the UI's lease while a player plays (MPRIS, `Media.playing`; the same 150 s, renewed every 60 s, 0 ends it, the same bound). Only ever keeps the computer from going to sleep by itself for one lease: the dim, the idle lock, the display-off lock and the displays' power-off never read it |
 | idle | status, devSleep, devDisplayOff, devAutoSleep | dev | on the security instance: `reload_locked.sh`, `lock_privacy.sh`; `devAutoSleep` shortens the automatic sleep delay (the dev session never suspends) |
 | saver | status, devDelay, devShow | dev | the screen saver's nested checks (ADR-0032): `devDelay` arms it after a test's delay, `devShow` shows it at once (refused while locked); off in a dev session otherwise |
 | polkit | status | dev | on the security instance since ADR-0041 S3: registration state (the journal has it in a real session) |
@@ -1268,8 +1269,15 @@ screen): NOT VERIFIED.
     `energy.preventSleep` is false (default true), a minute after the displays went off. A value that cannot be read, or a power
     source that is not known, keeps the computer awake;
   - only while the displays are off by this module, no input and no Wayland idle inhibitor for the delay (a third
-    `IdleMonitor`, `respectInhibitors: true`, enabled only then, with a monotonic `Timer` for the delay itself), and no
-    ScreenSaver cookie held (`IdleModel.autoSleepArmed`);
+    `IdleMonitor`, `respectInhibitors: true`, enabled only then, with a monotonic `Timer` for the delay itself), no
+    ScreenSaver cookie held, and no player playing (`IdleModel.autoSleepArmed`);
+  - a computer that works or plays is not inactive (audit of 2026-12-24, S2-23): what the person started goes on to its end.
+    A copy, a move, a compression, an install or an update holds logind's sleep block inhibitor, which refuses the request
+    (`grassfield-store-helper` and `grassfield-update-helper` for pacman, Files for its operations: `docs/specs/files.md`;
+    asked again after 5 minutes). Music goes on with the displays off: the UI leases `idle playing` while an MPRIS player plays,
+    which holds back this sleep only; the lock and the displays' power-off go on as without it, so music never keeps a session
+    open. A film holds a Wayland or a ScreenSaver idle inhibitor, which holds all three back. Limit: a program that plays sound
+    without MPRIS and without an inhibitor is not seen (a sound alone, such as a notification's, does not count);
   - only in the LOCKED state with the lock secure (`IdleModel.autoSleepAction(Lock.currentState(),
     Lock.currentlySecure())`, both read afresh: `suspend` in LOCKED and secure, `lock` in exactly UNLOCKED, `wait` in
     LOCKING, AUTHENTICATING, RELEASING, LOCKED but not verified yet, or an unknown state), read once more right before
@@ -2289,7 +2297,8 @@ same directory and the modules move without moving a file), one step at a time u
   upgrade from a build before S2 leaves the earlier, empty process running; or it is hung): never in a dev session, never
   past its start limit; the restarted process takes any lock back from the marker.
 - The applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, reach idle as a lease:
-  `idle inhibit 150`, renewed every 60 s while one is held, `0` when none; the security side bounds it at 150 s
+  `idle inhibit 150`, renewed every 60 s while one is held, `0` when none (since 2026-12-25 `idle playing` the same way while a player
+  plays: the automatic sleep alone); the security side bounds it at 150 s
   (`IdleModel.inhibitLeaseMs`), so a UI that crashed during a video keeps the idle lock off for one lease at most.
 - Tests: `tests/security/tst_lockstate.qml` with `lockstate_mutants.sh` (29 mutants since S3), `lock_client.sh` (the real
   `LockClient` offscreen, two starts next to an existing file, the sheets' fields fresh, missing and stale, 9 mutants),
@@ -2309,7 +2318,7 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/host/SheetHost.qml`, `shell/security/SheetSession.qml` | The polkit agent, the secret agent and their one queue in the security process (ADR-0041 S3), their icon lookup (the system theme only) and what the UI may know of them (`authorizing`, `securityKeyboard`); what the sheets read of the session (locked, displays off, the saver), written only by the host from the process's own lock and idle |
 | `shell/security/lock/LockPublisher.qml`, `shell/lib/LockState.js` | The lock state the UI reads: one file pushed on every change and with a heartbeat every 2 s; the format, the reader and the UI's fail-closed reading (pure, shared) |
 | `shell/security/lock/LockWallpaper.qml`, `LockAvatar.qml` | The lock's own reader of `wallpaper.json` (bounded, watched) and its account picture made by `services/image-copy.py file` (display only) |
-| `shell/services/LockClient.qml`, `LockClient.js` | The UI's side: reads the published state (SessionState.locked follows it), asks the security process to lock (`lock lock`), leases the screen saver inhibitors (`idle inhibit`) |
+| `shell/services/LockClient.qml`, `LockClient.js` | The UI's side: reads the published state (SessionState.locked follows it), asks the security process to lock (`lock lock`), leases the screen saver inhibitors (`idle inhibit`) and says while a player plays (`idle playing`) |
 | `shell/security/lock/LockStill.qml` | Per output (display only): the lock's backdrop decided while unlocked from `LockWallpaper.lockBackdrop`; a picture checked (`/usr/bin/realpath -m`: a plain cache name in the real prepared or video folder; `/usr/bin/stat %f`: a regular file of at most `wallpaper.lockStillMaxBytes`) and decoded into Qt's pixmap cache before any lock (ADR-0040 ID-7, ADR-0016 W8) |
 | `shell/security/lock/LockStills.qml` | The display data the lock surfaces take (one LockStill per output, the account picture decoded ahead), created by `Lock.qml` at run time so that it can never keep the lock from loading |
 | `shell/security/polkit/` | `AuthAgent` (PolkitAgent + overlay window, IPC `polkit status` on the security instance since ADR-0041 S3), `AuthDialog`, `AuthDialogModel` |
