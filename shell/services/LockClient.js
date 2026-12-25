@@ -46,7 +46,7 @@ function lockAnswered(stdout) {
     return a === "ok" || a === "already-locked" || a.indexOf("refused:") === 0;
 }
 
-// The lease to ask for: INHIBIT_SECONDS while an application holds an inhibitor, 0 (end it) otherwise. Renewed every
+// The lease to ask for: INHIBIT_SECONDS while an application holds an inhibitor or Stay Awake is on, 0 (end it) otherwise. Renewed every
 // INHIBIT_RENEW_MS (shell/security/idle/IdleModel.js holds the bound on the security side: 150 s).
 var INHIBIT_SECONDS = 150;
 var INHIBIT_RENEW_MS = 60000;

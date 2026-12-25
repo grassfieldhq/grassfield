@@ -166,10 +166,12 @@ function setCommands(t, sets, canSave, act, refuses) {
 
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
 
-// Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light. One row each, reading its
+// Wi-Fi, Bluetooth, Airplane Mode, Calm (and for 1 hour, until tomorrow), Night Light, Stay Awake (and for 30 minutes, 1 hour,
+// 2 hours). One row each, reading its
 // state in the title ("Turn Wi-Fi Off") and the subtitle ("On"). `st`: {wifi: {available, on}, bluetooth: {...}, airplane:
-// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}}; `act`: {wifi(on), bluetooth(on), airplane(on), dnd(on),
-// calmFor(kind), nightLight(on)}: the functions Control Center calls. An entry whose service is missing is unavailable
+// {...}, calm: {on, until (ms, 0 none), untilText}, nightLight: {...}, awake: {on, until, untilText}}; `act`: {wifi(on),
+// bluetooth(on), airplane(on), calm(on), calmFor(kind), nightLight(on), awake(on), awakeFor(choice)}: the functions Quick
+// Settings calls. An entry whose service is missing is unavailable
 // (no Bluetooth toggle without an adapter).
 function toggleCommands(t, st, act, refuses) {
     const tog = (id, on, titleOn, titleOff, words, wordsEn, glyph, run, available, subtitle) =>
@@ -178,7 +180,11 @@ function toggleCommands(t, st, act, refuses) {
     // The localized name is a keyword of every variant: whatever a language puts first in a title ("Turn ... On", "Silence
     // jusqu'à demain"), the toggle ranks before the timed ones, as in English.
     const calmWords = (t.calmName ? [t.calmName] : []).concat(t.calmWords || []);
-    const calmSub = st.calm.on ? (st.calm.until > 0 ? t.stateOnUntil.arg(st.calm.untilText) : t.stateOn) : t.stateOff;
+    const untilSub = s => s.on ? (s.until > 0 ? t.stateOnUntil.arg(s.untilText) : t.stateOn) : t.stateOff;
+    const calmSub = untilSub(st.calm);
+    const awakeWords = [t.awakeName].concat(t.awakeWords);
+    const awakeFor = (id, title, choice, wordsEn) =>
+        tog(id, false, "", title, awakeWords, wordsEn.concat(["stay awake", "keep awake", "prevent sleep"]), "cup", () => act.awakeFor(choice), !st.awake.on, t.stateOff);
     return [
         tog("set.wifi", st.wifi.on, t.wifiTurnOff, t.wifiTurnOn, t.wifiWords, ["wifi", "wi-fi", "wireless", "network"],
             st.wifi.on ? "wifi-3" : "wifi-off", () => act.wifi(!st.wifi.on), st.wifi.available),
@@ -193,6 +199,11 @@ function toggleCommands(t, st, act, refuses) {
         tog("set.calm.tomorrow", false, "", t.calmTomorrow, calmWords, ["calm until tomorrow", "quiet until tomorrow", "do not disturb until tomorrow", "dnd", "focus"],
             "moon", () => act.calmFor("tomorrow"), st.calm.available && !st.calm.on, t.stateOff),
         tog("set.nightlight", st.nightLight.on, t.nightLightTurnOff, t.nightLightTurnOn, t.nightLightWords, ["night light", "warm", "blue light"],
-            "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available)
+            "sun", () => act.nightLight(!st.nightLight.on), st.nightLight.available),
+        tog("set.awake", st.awake.on, t.awakeTurnOff, t.awakeTurnOn, awakeWords, ["stay awake", "keep awake", "prevent sleep"],
+            "cup", () => act.awake(!st.awake.on), true, untilSub(st.awake)),
+        awakeFor("set.awake.halfhour", t.awakeHalfHour, "halfHour", ["stay awake for 30 minutes"]),
+        awakeFor("set.awake.hour", t.awakeHour, "hour", ["stay awake for 1 hour"]),
+        awakeFor("set.awake.twohours", t.awakeTwoHours, "twoHours", ["stay awake for 2 hours"])
     ];
 }

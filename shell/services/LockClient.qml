@@ -24,7 +24,7 @@ import "../lib/LockState.js" as LockState
 //     security unit, as for Omarchy's sleep lock);
 //   - the applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, are leased to the
 //     security process's idle module (`idle inhibit`), renewed while they last, so that a crash here cannot keep the idle
-//     lock off.
+//     lock off; Stay Awake uses the same lease.
 // Nothing here locks, unlocks or authenticates; the UI never writes the state file.
 Singleton {
     id: root
@@ -100,7 +100,7 @@ Singleton {
             sinceBeat.restart();
             root.stale = false;
         }
-        // A new security process has no lease yet: renew it at once if an application holds an inhibitor.
+        // A new security process has no lease yet: renew it at once if one is wanted.
         if (restarted && root.busInhibited)
             root.sendInhibit();
     }
@@ -284,7 +284,8 @@ Singleton {
     }
 
     // ---- the screen saver inhibitors' lease ----
-    // An application holds an org.freedesktop.ScreenSaver inhibitor (set by shell.qml from the menu bridge).
+    // An application holds an org.freedesktop.ScreenSaver inhibitor (set by shell.qml from the menu bridge), or Stay Awake is on
+    // (services/StayAwake, ADR-0079 section 3.4): one lease for both.
     property bool busInhibited: false
     onBusInhibitedChanged: root.sendInhibit()
 

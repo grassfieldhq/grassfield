@@ -82,6 +82,8 @@ TestCase {
         check_row("Wi-Fi", "Not connected", true);
         check_row("Apparence", "Automatique", true);
         check_row("Wi-Fi", "Non connecté", true);
+        check_row("Stay Awake", "Until turned off", true);
+        check_row("Rester éveillé", "Jusqu’à 14:30", true);
     }
 
     function test_frenchTitles() {

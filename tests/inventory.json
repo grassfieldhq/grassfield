@@ -328,6 +328,7 @@
  {"path": "tests/unit/tst_plateaus.qml", "layer": "headless"},
  {"path": "tests/unit/tst_stages.qml", "layer": "headless"},
  {"path": "tests/unit/tst_statuslogic.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_stayawake.qml", "layer": "headless"},
  {"path": "tests/unit/tst_switchermodel.qml", "layer": "headless"},
  {"path": "tests/unit/tst_textformat.qml", "layer": "headless"},
  {"path": "tests/unit/tst_tokens.qml", "layer": "headless"},
@@ -1047,6 +1048,7 @@
  {"path": "tests/ci/retarget.py", "layer": "logic"},
  {"path": "tests/unit/tst_mistphase.qml", "layer": "headless"},
  {"path": "tests/shell/menubar_capsule.sh", "layer": "headless"},
+ {"path": "tests/shell/stay_awake.sh", "layer": "headless"},
  {"path": "tests/visual/scenarios/ongoing-capsule.sh", "layer": "visual", "runner": "bare"}
 ]
 }

@@ -76,6 +76,11 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      Ctrl-Super-Esc); it opens no menu and is not in the menu cycle. Never hidden by crowding (as the screen-sharing indicator).
      Known limitation: unlike the screen-sharing indicator it is not pinned in the corner when the bar hides over a full-screen
      window; it comes back with the bar.
+   - Stay Awake (R-6.14.8, ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake"): while it is on, the cup, right of the
+     screen-sharing indicator, on every display's bar. Popup kind `stayawake` (`shell/overlay/StayAwakeMenu.qml`): its state ("Until
+     14:30", "Until turned off") and Turn Off. It is in the menu cycle and menu tracking, is never hidden by crowding and has no
+     setting: the session does not lock by itself meanwhile. Its menu closes if it ends meanwhile. As the recording item, it is
+     not pinned in the corner when the bar hides over a full-screen window.
    - Ongoing activities ("In Progress", ADR-0052; host: docs/specs/menu-bridge.md MB18): one item per activity an application
      published through `org.grassfield.Ongoing1`, right of the third-party items, at most `ongoing.barMax` (3, the most recently
      started). The item is the kind's heavy glyph (`clock`, `transfer`, `record`, `download`, `phone`, `activity`) and, when there

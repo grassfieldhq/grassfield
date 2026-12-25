@@ -38,7 +38,9 @@ TestCase {
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
             calmTurnOn: "Turn Do Not Disturb On", calmTurnOff: "Turn Do Not Disturb Off", calmHour: "Do Not Disturb for 1 Hour",
             calmTomorrow: "Do Not Disturb Until Tomorrow", calmWords: ["focus"], nightLightTurnOn: "Turn Night Light On",
-            nightLightTurnOff: "Turn Night Light Off", nightLightWords: []};
+            nightLightTurnOff: "Turn Night Light Off", nightLightWords: [], awakeTurnOn: "Turn Stay Awake On",
+            awakeTurnOff: "Turn Stay Awake Off", awakeHalfHour: "Stay Awake for 30 Minutes", awakeHour: "Stay Awake for 1 Hour",
+            awakeTwoHours: "Stay Awake for 2 Hours", awakeName: "stay awake", awakeWords: ["prevent sleep"]};
         return Object.assign(t, extra || {});
     }
 
@@ -61,12 +63,14 @@ TestCase {
 
     function togState(extra) {
         const base = {wifi: {available: true, on: true}, bluetooth: {available: true, on: false}, airplane: {available: true, on: false},
-            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false}};
+            calm: {available: true, on: false, until: 0, untilText: ""}, nightLight: {available: true, on: false},
+            awake: {on: false, until: 0, untilText: ""}};
         return Object.assign(base, extra || {});
     }
 
     function togAct() {
-        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight")};
+        return {wifi: rec("wifi"), bluetooth: rec("bluetooth"), airplane: rec("airplane"), calm: rec("calm"), calmFor: rec("calmFor"), nightLight: rec("nightLight"),
+            awake: rec("awake"), awakeFor: rec("awakeFor")};
     }
 
     function refuses() {
@@ -340,9 +344,11 @@ TestCase {
 
     function test_togglesCallTheControlCenterFunctionsWithTheOppositeState() {
         const r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
-        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight"])
+        for (const id of ["set.wifi", "set.bluetooth", "set.airplane", "set.calm", "set.calm.hour", "set.calm.tomorrow", "set.nightlight", "set.awake", "set.awake.halfhour",
+                          "set.awake.hour", "set.awake.twohours"])
             runId(r, id);
-        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true"]);
+        compare(calls, ["wifi:false", "bluetooth:true", "airplane:true", "calm:true", "calmFor:hour", "calmFor:tomorrow", "nightLight:true", "awake:true", "awakeFor:halfHour",
+                        "awakeFor:hour", "awakeFor:twoHours"]);
     }
 
     function test_togglesNeedTheirService() {
@@ -361,6 +367,26 @@ TestCase {
         verify(!runId(r, "set.calm.tomorrow"));
         compare(Commands.find(r, "set.calm").title, "Turn Do Not Disturb Off");
         compare(Commands.find(r, "set.calm").subtitle, "On until 3:00 PM");
+    }
+
+    // Stay Awake (R-6.14.8, ADR-0079 section 3.4): the toggle first, then its durations, in every language; while it is on, the one
+    // command turns it off and says until when.
+    function test_stayAwake() {
+        let r = reg(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
+        const ids = ["set.awake", "set.awake.halfhour", "set.awake.hour", "set.awake.twohours"];
+        compare(Commands.match(r, "stay awake").map(h => h.cmd.id).slice(0, 4), ids);
+        compare(Commands.find(r, "set.awake").title, "Turn Stay Awake On");
+        const fr = words({awakeTurnOn: "Activer Rester éveillé", awakeTurnOff: "Désactiver Rester éveillé", awakeHalfHour: "Rester éveillé pendant 30 minutes",
+            awakeHour: "Rester éveillé pendant 1 heure", awakeTwoHours: "Rester éveillé pendant 2 heures", awakeName: "rester éveillé", awakeWords: []});
+        r = reg(Builtin.toggleCommands(fr, togState(), togAct(), refuses));
+        compare(Commands.match(r, "rester éveillé")[0].cmd.id, "set.awake");
+        r = reg(Builtin.toggleCommands(words(), togState({awake: {on: true, until: 1, untilText: "3:00 PM"}}), togAct(), refuses));
+        compare(Commands.match(r, "stay awake").map(h => h.cmd.id), ["set.awake"]);
+        compare(Commands.find(r, "set.awake").title, "Turn Stay Awake Off");
+        compare(Commands.find(r, "set.awake").subtitle, "On until 3:00 PM");
+        calls = [];
+        runId(r, "set.awake");
+        compare(calls, ["awake:false"]);
     }
 
     function test_allIdsAreValidAndDistinct() {
