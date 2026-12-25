@@ -47,8 +47,8 @@ if [[ ${1:-} == "--tests" ]]; then
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" $(pkg-config --cflags Qt6Core Qt6Gui) \
     "$root/tests/unit/clipboard-helper/tst_cliplogic.cpp" "$root/tests/unit/clipboard-helper/tst_diskstore.cpp" \
-    "$root/tests/unit/clipboard-helper/tst_thumbnail.cpp" \
-    "$here/src/cliplogic.cpp" "$here/src/diskstore.cpp" "$here/src/thumbnail.cpp" \
+    "$root/tests/unit/clipboard-helper/tst_thumbnail.cpp" "$root/tests/unit/clipboard-helper/tst_pasteas.cpp" \
+    "$here/src/cliplogic.cpp" "$here/src/pasteas.cpp" "$here/src/diskstore.cpp" "$here/src/thumbnail.cpp" \
     $(pkg-config --libs Qt6Core Qt6Gui) -lgtest -lgtest_main -pthread \
     -o "$out/clipboard-helper-unit-tests$suffix"
   echo "built $out/clipboard-helper-unit-tests$suffix"
@@ -60,7 +60,8 @@ protocols client
 tmpbin=$out/.grassfield-clipboard-helper$suffix.$$
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" -I"$here/src" -I"$gen" $(pkg-config --cflags Qt6Core Qt6Gui wayland-client) \
-  "$here/src/main.cpp" "$here/src/helper.cpp" "$here/src/cliplogic.cpp" "$here/src/diskstore.cpp" "$here/src/thumbnail.cpp" \
+  "$here/src/main.cpp" "$here/src/helper.cpp" "$here/src/cliplogic.cpp" "$here/src/pasteas.cpp" "$here/src/diskstore.cpp" \
+  "$here/src/thumbnail.cpp" \
   "$here/src/wlclient.cpp" "$gen/ext-data-control-v1-protocol$suffix.o" "$gen/hyprland-lock-notify-v1-protocol$suffix.o" \
   $(pkg-config --libs Qt6Core Qt6Gui wayland-client) \
   -o "$tmpbin"

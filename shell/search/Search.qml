@@ -846,6 +846,13 @@ Scope {
         Clipboard.paste(item.clip.id, plain && ClipView.hasPlainVariant(item.clip));
     }
 
+    // Paste As ›: the item's text in another form (ClipView.forms), copied and pasted as clipPaste does (CB-16).
+    function clipPasteAs(item: var, form: string): void {
+        if (!item || !item.clip || ClipView.forms(item.clip).indexOf(form) < 0)
+            return;
+        Clipboard.pasteAs(item.clip.id, form);
+    }
+
     // The copy button, Ctrl+C, the menu's Copy: copies only; Search stays open and the row says "Copied" once the helper owns
     // the item (CB-8, docs/specs/clipboard.md), or the view says it could not be copied.
     function clipCopy(item: var): void {
@@ -983,6 +990,14 @@ Scope {
             if (!root.open || !root.clipboardView)
                 return;
             root.clipNotice = qsTr("The item could not be copied");
+            noticeTimer.restart();
+        }
+
+        // Paste As Indented JSON on a text that only began like JSON: why, in place of the refusal's general words.
+        function onNotJson(id: string): void {
+            if (!root.open || !root.clipboardView)
+                return;
+            root.clipNotice = qsTr("The item is not valid JSON");
             noticeTimer.restart();
         }
 

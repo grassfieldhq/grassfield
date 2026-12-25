@@ -68,6 +68,20 @@ function hasPlainVariant(item) {
     return !!item && item.kind === "text" && item.formatted === true;
 }
 
+// The forms Paste As › offers for the item (ADR-0079 section 3.3), as ClipboardLogic.FORMS names them; none for an image or files.
+// Markdown needs the HTML part it is made from. Indented JSON is offered for a text that begins as an object or a list: the
+// helper, which has the whole text, says when it is not JSON after all.
+function forms(item) {
+    if (!item || item.kind !== "text")
+        return [];
+    const out = ["one-line", "upper", "lower"];
+    if (Array.isArray(item.mimes) && item.mimes.indexOf("text/html") >= 0)
+        out.push("markdown");
+    if (/^[{\[]/.test(String(item.excerpt || "")))
+        out.push("json");
+    return out;
+}
+
 // A key in the field while the Clipboard view is shown (the keyboard table of docs/specs/clipboard.md). Returns the action:
 // paste, pastePlain, copy, pin, menu, delete, preview, leave, up, down, escape, more, or "" (the field handles the key: typing,
 // a selected query text copied with Ctrl+C, the caret).
@@ -131,14 +145,16 @@ function selectionAfterRemove(count, index) {
     return Math.max(0, Math.min(Number(index), left - 1));
 }
 
-// The row menu (docs/specs/clipboard.md: Paste, Copy, Delete Item, Paste as Plain Text for formatted text, and Pin or Unpin).
-// Ids only: SearchPanel.qml names them.
+// The row menu (docs/specs/clipboard.md: Paste, Copy, Delete Item, Paste as Plain Text for formatted text, Paste As › for any
+// text, and Pin or Unpin). Ids only: SearchPanel.qml names them.
 function menuIds(item) {
     if (!item)
         return [];
     const ids = ["paste"];
     if (hasPlainVariant(item))
         ids.push("pastePlain");
+    if (forms(item).length > 0)
+        ids.push("pasteAs");
     ids.push("copy", "-", item.pinned === true ? "unpin" : "pin", "-", "delete");
     return ids;
 }

@@ -110,8 +110,9 @@ bool decodeUtf16(const QByteArray &data, QStringConverter::Encoding encoding, QS
     *out = text;
     return true;
 }
+} // namespace
 
-QString entity(const QString &name, bool *known)
+QString htmlEntity(const QString &name, bool *known)
 {
     *known = true;
     if (name == QLatin1String("amp"))
@@ -139,7 +140,15 @@ QString entity(const QString &name, bool *known)
     *known = false;
     return {};
 }
-} // namespace
+
+bool decodeHtml(const QByteArray &html, QString *out)
+{
+    if (html.startsWith("\xff\xfe"))
+        return decodeUtf16(html.mid(2), QStringConverter::Utf16LE, out);
+    if (html.startsWith("\xfe\xff"))
+        return decodeUtf16(html.mid(2), QStringConverter::Utf16BE, out);
+    return decodeUtf8Strict(html, out);
+}
 
 QByteArray kindName(Kind kind)
 {
@@ -313,15 +322,8 @@ bool decodePlain(const QByteArray &type, const QByteArray &data, QString *out)
 QString stripHtml(const QByteArray &html, bool *ok)
 {
     QString text;
-    bool decoded = false;
-    if (html.startsWith("\xff\xfe"))
-        decoded = decodeUtf16(html.mid(2), QStringConverter::Utf16LE, &text);
-    else if (html.startsWith("\xfe\xff"))
-        decoded = decodeUtf16(html.mid(2), QStringConverter::Utf16BE, &text);
-    else
-        decoded = decodeUtf8Strict(html, &text);
-    *ok = decoded;
-    if (!decoded)
+    *ok = decodeHtml(html, &text);
+    if (!*ok)
         return {};
     QString out;
     out.reserve(text.size());
@@ -373,7 +375,7 @@ QString stripHtml(const QByteArray &html, bool *ok)
             const qsizetype semi = rel < 0 ? -1 : i + 1 + rel;
             if (semi > i + 1 && semi - i <= 10) {
                 bool known = false;
-                const QString value = entity(text.mid(i + 1, semi - i - 1), &known);
+                const QString value = htmlEntity(text.mid(i + 1, semi - i - 1), &known);
                 if (known) {
                     out += value;
                     i = semi + 1;

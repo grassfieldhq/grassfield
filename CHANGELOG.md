@@ -14,6 +14,9 @@ Format: one section per version, newest first.
   strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
   same port or another one, its desktops return to it and their tiled windows take their places again.
 
+- New: everyday tools, built in (ADR-0079, lot 9). In Search's Clipboard view, Paste As pastes a copied text on one line, in upper
+  or lower case, as Markdown or as indented JSON.
+
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
   the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
   window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
