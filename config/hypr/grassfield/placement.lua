@@ -19,8 +19,8 @@ local DEFAULT_HEIGHT = 0.82
 local LARGE_CLASSES = {
   ["chromium"] = true, ["google-chrome"] = true, ["google-chrome-stable"] = true, ["google-chrome-beta"] = true,
   ["google-chrome-unstable"] = true, ["brave-browser"] = true, ["microsoft-edge"] = true, ["vivaldi-stable"] = true,
-  ["helium"] = true, ["firefox"] = true, ["zen"] = true, ["zen-browser"] = true, ["librewolf"] = true,
-  ["org.mozilla.firefox"] = true, ["org.chromium.chromium"] = true,
+  ["helium"] = true, ["firefox"] = true, ["firefox_firefox"] = true, ["zen"] = true, ["zen-browser"] = true,
+  ["librewolf"] = true, ["org.mozilla.firefox"] = true, ["org.chromium.chromium"] = true,
 }
 
 local function xy(value)

@@ -7,8 +7,9 @@
 #
 #   scripts/gates/ci.sh deps                  the packages the job installs from the repositories (one per line)
 #   scripts/gates/ci.sh pins                  the pinned packages: "<name> <version> <sha256> <url>" per line
-#   scripts/gates/ci.sh compat                the shared objects of an older package added beside the installed one (libjxl 0.12 for
-#                                             Hyprland): "<name> <version> <sha256> <url> <members>" per line
+#   scripts/gates/ci.sh compat                the shared objects of an older package added beside the installed one (libjxl 0.12
+#                                             and libdisplay-info 0.3 for the pinned Hyprland):
+#                                             "<name> <version> <sha256> <url> <members>" per line
 #   scripts/gates/ci.sh scope [BASE]         "full" when compositor/ changed since BASE (or BASE is unknown), else "quick"
 #   scripts/gates/ci.sh setup [--tidy] [USER] (root, CI only) pacman set up, the packages (with clang for --tidy), USER (default
 #                                             builder) created and given the checkout
@@ -40,14 +41,17 @@ PKGS=https://archive.archlinux.org/packages
 # libraries: libjxl.so.0.12", main CI run 45378817729). The package itself is NOT downgraded: current ffmpeg, glycin, sdl2_image,
 # opencv and webkit are built against 0.13 and need it. Only the 0.12 shared objects are added beside it (COMPAT: the files
 # usr/lib/libjxl*.so.0.12*, whose names do not clash with 0.13's), checked against the package's sha256. Nothing else of the
-# stack had drifted (checked against the 2026-11-24 extra.files: glslang 16, re2 11, display-info 3, lua 5.5 ... are current);
-# the toolkit step compares the unresolved libraries of every executable and shared object before and after the pins and
-# fails by name on a new one, so a later drift fails there and not in seven tests.
+# stack had drifted then (checked against the 2026-11-24 extra.files: glslang 16, re2 11, lua 5.5 ... were current); the
+# toolkit step compares the unresolved libraries of every executable and shared object before and after the pins and fails by
+# name on a new one, so a later drift fails there and not in seven tests.
 # The rolling hyprtoolkit and hyprland-guiutils moved to libaquamarine.so.15 and libhyprgraphics.so.5 (PR #53's first run): they
 # are pinned with the stack at the snapshot's builds (hyprtoolkit 0.6.0-1, hyprland-guiutils 0.2.2-4, linked to .so.14 and
 # .so.4, the versions an Omarchy 4.5 machine runs), as the unresolved-library scan asked.
+# The rolling libdisplay-info moved to 0.4.0-1 (libdisplay-info.so.4, CI run 50665931718 on 2026-12-20): the pinned
+# Hyprland stack still links libdisplay-info.so.3, so the 0.3.0-1 shared objects are added beside the installed 0.4.
 COMPAT=(
   "libjxl 0.12.0-1 a4e0f65e8ba3a2da1cc348aad4f7f8aee1b504b824a64838fb3d9b2f75cc9449 $PKGS/l/libjxl/libjxl-0.12.0-1-x86_64.pkg.tar.zst usr/lib/libjxl*.so.0.12*"
+  "libdisplay-info 0.3.0-1 07ab1479ec5e70aea174e2d0e340bd9364b507ed74f2df3bfd51b3c6f40e5787 $PKGS/l/libdisplay-info/libdisplay-info-0.3.0-1-x86_64.pkg.tar.zst usr/lib/libdisplay-info.so.3 usr/lib/libdisplay-info.so.0.3.0"
 )
 PINS=(
   "hyprutils 0.14.2-1 177dfe5d64dba65ef2f1274d84d647b12cc1bc0b808394fd556f135ac8d7e65e $ARCHIVE/hyprutils-0.14.2-1-x86_64.pkg.tar.zst"
@@ -412,6 +416,9 @@ EOF
   expect "compat: libjxl 0.12 objects only, with a sha256, an https address and the 0.12 soname pattern" \
     "$(compat | awk '$3 ~ /^[0-9a-f]{64}$/ && $4 ~ /^https:\/\/[^ ]+\.pkg\.tar\.zst$/ && $5 == "usr/lib/libjxl*.so.0.12*" { print $1, $2 }' | tr '\n' ';')" "libjxl 0.12.0-1;"
   expect "compat: libjxl is not also a pin (the installed 0.13 stays for ffmpeg, glycin, opencv, webkit)" "$(pins | grep -c '^libjxl ')" 0
+  expect "compat: libdisplay-info 0.3 objects only, with a sha256, an https address and the 0.3 soname paths" \
+    "$(compat | awk '$3 ~ /^[0-9a-f]{64}$/ && $4 ~ /^https:\/\/[^ ]+\.pkg\.tar\.zst$/ && $5 == "usr/lib/libdisplay-info.so.3" && $6 == "usr/lib/libdisplay-info.so.0.3.0" { print $1, $2 }' | tr '\n' ';')" "libdisplay-info 0.3.0-1;"
+  expect "compat: libdisplay-info is not also a pin (the installed 0.4 stays for the rest)" "$(pins | grep -c '^libdisplay-info ')" 0
   expect "toolkit refuses on a bare machine" "$(env -u CI bash "$0" toolkit >/dev/null 2>&1; echo $?)" 2
   # The environment of check and test: en_US.UTF-8 where it is generated (LC_ALL and the other overrides cleared), a runtime
   # directory; the copy of the checkout lives in the user's home.

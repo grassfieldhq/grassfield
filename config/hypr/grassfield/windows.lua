@@ -14,8 +14,8 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists. The first also leaves out the windows
 -- tagged `terminal` or `terminal-settings` (gf-client-chrome-terminal below), whose class may be any.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
-hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
 -- `grassfield-client-chrome`; the compositor plugin draws no titlebar on them (plugin work item P1, docs/specs/compositor.md)
@@ -46,7 +46,7 @@ hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^termi
 -- (close,minimize,maximize: on the left, packaging/dconf/grassfield.d/20-window-buttons.conf;
 -- tests/compositor/third_party_chrome.sh): Obsidian (its controls top right, in its own order), Evince (GTK3 header bar)
 -- and Nautilus (GTK4/libadwaita); Chromium's browser window was on it until 2026-12-09. Firefox (`firefox`;
--- `org.mozilla.firefox` for the Flatpak) joined on the owner's rc1-22 screenshot, 2026-11-04 (with the plugin's bar it showed a second set of controls, its own, in its tab strip) and left on the rc7 audit,
+-- `firefox_firefox` for the Ubuntu Snap; `org.mozilla.firefox` for the Flatpak) joined on the owner's rc1-22 screenshot, 2026-11-04 (with the plugin's bar it showed a second set of controls, its own, in its tab strip) and left on the rc7 audit,
 -- 2026-11-08: listed, its "Title Bar" option (Customize Toolbar) left a window with no controls at all, since Firefox then
 -- draws none and the list withheld the plugin's. Firefox is GTK 3: its own frame asks KDE server-decoration for client mode
 -- (GTK's client-side decorations, an empty title bar widget) and the plugin tags it; its Title Bar mode asks for server mode
