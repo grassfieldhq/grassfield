@@ -8,6 +8,7 @@
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -991,6 +992,7 @@ TEST_F(FileOps, ACopyOutlivesTheLastWindowThenFilesStops)
     QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
     tooLong.start(30000);
     EXPECT_EQ(QCoreApplication::exec(), 0); // it stops by itself
+    Workers::startAgainForTests();
     EXPECT_TRUE(copyingWhenClosed);
     QStringList names = QDir(m_dir.path()).entryList(QDir::Files);
     EXPECT_EQ(names.removeAll(QStringLiteral("film.bin")), 1);

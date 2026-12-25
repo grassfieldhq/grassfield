@@ -28,4 +28,6 @@ bool waitAll(int ms, bool stop = true);
 int running();
 // The app is quitting: a walk stops at its next entry.
 bool stopping();
+// Tests: a test that ran the application to its end leaves the process to the next ones, whose threads must not stop at once.
+void startAgainForTests();
 } // namespace Workers

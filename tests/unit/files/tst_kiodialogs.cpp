@@ -6,6 +6,7 @@
 // session bus or display: KIO's local file worker does the copies there.
 #include "picturecopy.h"
 #include "kioprompts.h"
+#include "workers.h"
 
 #include <QApplication>
 #include <QDateTime>
@@ -770,6 +771,7 @@ TEST_F(KioDialogsTest, UndoKeepsACopyChangedSince)
     QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
     tooLong.start(5000);
     EXPECT_EQ(QCoreApplication::exec(), 0);
+    Workers::startAgainForTests();
 }
 
 TEST_F(KioDialogsTest, UndoOfALinkOpensNoProgressWindow)
