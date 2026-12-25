@@ -175,6 +175,9 @@ desc="the Hyprland config binds the lid switch both ways, the monitor events and
 check bash -c 'grep -q "switch:on:Lid Switch" "$1" && grep -q "switch:off:Lid Switch" "$1" && grep -q "monitor.added" "$1" && grep -q "monitor.removed" "$1" && grep -q "\"config.reloaded\", function() hl.exec_cmd(lid .. \" reconcile\")" "$1" && grep -q "grassfield.system" "$2" && ! grep -q "grassfield.system" "$3"' _ \
   "$root/config/hypr/grassfield/system.lua" "$root/config/hypr/session.lua" "$root/config/hypr/dev.lua"
 
+desc="the lid under the other names machines give it (Apple Silicon, Chromebooks, device-tree laptops), both ways"
+check bash -c 'grep -qF "for _, name in ipairs({ \"Apple SMC power/lid events\", \"cros_ec_buttons\", \"gpio-keys\" }) do" "$1" && grep -qF "hl.bind(\"switch:on:\" .. name, hl.dsp.exec_cmd(lid .. \" closed\"), { locked = true })" "$1" && grep -qF "hl.bind(\"switch:off:\" .. name, hl.dsp.exec_cmd(lid .. \" opened\"), { locked = true })" "$1"' _ "$root/config/hypr/grassfield/system.lua"
+
 # G4: system.lua at each parse (a configuration reload), run by a plain Lua interpreter against a stub of Hyprland's `hl`:
 # the marked panel stays off while another display is up, and nothing else is switched off.
 if command -v lua >/dev/null; then

@@ -1197,7 +1197,7 @@ screen): NOT VERIFIED.
   takes its lock back (about 1 to 2 s) the compositor keeps the session locked and draws black; the red "lock screen died"
   screen comes only after 5 s. NOT VERIFIED (nested): the order on screen, a lock at display-off on a real display, only
   black during the delay (`reload_locked.sh`).
-- Lid: one binding, `switch:on:Lid Switch` in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
+- Lid: one binding per name of the switch, `switch:on:Lid Switch` and the names Apple Silicon, Chromebooks and device-tree laptops give it, in `config/hypr/grassfield/system.lua` (real session only, `locked = true`) →
   `/usr/lib/grassfield/grassfield-lid closed`, which first sends `qs ipc -p /usr/share/grassfield/shell call lock lid` on every close
   (it decides nothing about locking; it only switches the laptop panel off and on for clamshell mode,
   `tests/shell/lid.sh`). Clamshell mode is a state (audit G4): every decision applies it again (`hl.monitor({ output =

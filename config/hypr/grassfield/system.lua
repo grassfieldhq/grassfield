@@ -31,6 +31,13 @@ hl.bind("SUPER + CTRL + ESCAPE", capture("stop"), { description = "Stop the scre
 local lid = "/usr/lib/grassfield/grassfield-lid"
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(lid .. " closed"), { locked = true })
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd(lid .. " opened"), { locked = true })
+-- The same under the names other machines give their lid (Omarchy 4.6 binds them too): Apple Silicon's SMC, a Chromebook's embedded
+-- controller, a device-tree laptop (Snapdragon X). Without them such a lid closed asked for no lock unless the computer slept
+-- (R12 review of 2026-12-25).
+for _, name in ipairs({ "Apple SMC power/lid events", "cros_ec_buttons", "gpio-keys" }) do
+  hl.bind("switch:on:" .. name, hl.dsp.exec_cmd(lid .. " closed"), { locked = true })
+  hl.bind("switch:off:" .. name, hl.dsp.exec_cmd(lid .. " opened"), { locked = true })
+end
 hl.on("monitor.added", function() hl.exec_cmd(lid .. " reconcile") end)
 hl.on("monitor.removed", function() hl.exec_cmd(lid .. " reconcile") end)
 hl.on("config.reloaded", function() hl.exec_cmd(lid .. " reconcile") end)

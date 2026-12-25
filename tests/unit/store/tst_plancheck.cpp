@@ -480,7 +480,9 @@ TEST(PlanCheck, RecipePins)
         return usedPins(root, browser, pins).size();
     };
     for (const char *line : {"bash \"$OMARCHY_PATH\"/shell/x.sh", "bash ${OMARCHY_PATH:-/usr/share/omarchy}/shell/x.sh", "cd \"$OMARCHY_PATH\" && ./shell/x.sh",
-                             "cd /usr/share/omarchy; ./x", "OMARCHY_PATH=/usr/share/omarchy; $(cat $OMARCHY_PATH)"})
+                             "cd /usr/share/omarchy; ./x", "OMARCHY_PATH=/usr/share/omarchy; $(cat $OMARCHY_PATH)", "bash $OMARCHY_PATH//shell/x.sh",
+                             "bash $OMARCHY_PATH/./shell/x.sh", "bash $OMARCHY_PATH/default/../shell/x.sh", "$OMARCHY_PATH/bin/omarchy-pkg-$verb", "omarchy-pkg-$1 x",
+                             "omarchy-${tool}"})
         EXPECT_EQ(withLine(line), catalog.size()) << line;
     for (const char *line : {"export OMARCHY_PATH", "OMARCHY_PATH=/usr/share/omarchy", "# cd \"$OMARCHY_PATH\"", "cat /usr/share/omarchy-other/x"})
         EXPECT_EQ(withLine(line), reached.size()) << line;

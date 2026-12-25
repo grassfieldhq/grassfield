@@ -15,8 +15,9 @@
 #
 # Reviewed 2026-12-24 against the Grassfield files named on each line, from the packages 4.5.0-3 and 4.6.3-1: 38 of the 62 files
 # differ. What was ported, what was not and why: docs/compat.md "Omarchy 4.6". The lock, idle, polkit and sleep-lock files were
-# read for this record too; it changes nothing in shell/security, and the dedicated security review (R12) of that reading is still
-# to be done before a release.
+# read for this record too, and by an independent security review (R12) on 2026-12-25, whole: none of the changes fixes a problem
+# that Grassfield's files also have. Not ported on purpose: the polkit agent's `expect` call (any process of the user could word the prompt).
+# From that review: the other names of the lid switch (config/hypr/grassfield/system.lua) and the sleep monitor's re-arm (Idle.qml).
 # `pending:<who>` is a file not reviewed yet: the check FAILS on it until the reviewer replaces the field by the file's sha256.
 #
 # sha256 | upstream path (relative to OMARCHY_PATH) | Grassfield files derived from it (comma-separated)

@@ -472,6 +472,8 @@ TestCase {
         verify(/function onLockStateChanged\(\): void \{\s*root\.autoSleepLockChanged\(\);\s*\}/.test(text));
         verify(/const next = IdleModel\.autoSleepOnLockChange\(Lock\.currentState\(\), Lock\.currentlySecure\(\)\);\s*if \(next === "end"\) \{\s*root\.autoSleepLockedFirst = false;\s*root\.autoSleepWaited = false;\s*root\.autoSleepAsked = false;\s*\} else if \(next === "recheck"\) \{\s*Qt\.callLater\(root\.autoSleepCheck\);\s*\}/.test(text));
         compare(text.split("\n").filter(l => l.indexOf("Qt.callLater(root.autoSleepCheck)") >= 0).length, 1, "the only deferred check is the recheck");
+        // A delay that changes while the displays are off (the power source) arms the monitor anew: it keeps the timeout it was enabled with.
+        verify(/enabled: root\.autoSleepArmed && !root\.rearmingSleep\s*timeout: Math\.max\(1, root\.autoSleepSeconds\)\s*respectInhibitors: true\s*onTimeoutChanged: \{\s*root\.rearmingSleep = true;\s*Qt\.callLater\(\(\) => root\.rearmingSleep = false\);/.test(text));
         verify(/if \(!sleepMonitor\.enabled \|\| !IdleModel\.autoSleepDue\(root\.autoSleepArmed, sleepMonitor\.isIdle, root\.autoSleepWaited, root\.autoSleepAsked\)\)\s*return;/.test(text));
     }
 

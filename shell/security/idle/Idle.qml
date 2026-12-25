@@ -645,12 +645,18 @@ Scope {
     }
 
     // No input and no Wayland idle inhibitor (a video plays, even behind the lock) for autoSleepSeconds since the displays
-    // went off. Enabled only then, so its timeout is the one wanted (see `rearming`).
+    // went off. Enabled only then, and enabled anew when the delay changes meanwhile (the power source, the setting, the lock of this
+    // very sleep), so its timeout is the one wanted (see `rearming`).
+    property bool rearmingSleep: false
     IdleMonitor {
         id: sleepMonitor
-        enabled: root.autoSleepArmed
+        enabled: root.autoSleepArmed && !root.rearmingSleep
         timeout: Math.max(1, root.autoSleepSeconds)
         respectInhibitors: true
+        onTimeoutChanged: {
+            root.rearmingSleep = true;
+            Qt.callLater(() => root.rearmingSleep = false);
+        }
         onIsIdleChanged: root.autoSleepCheck()
     }
 

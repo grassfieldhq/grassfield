@@ -193,6 +193,8 @@ QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &
     // Any other way to name Omarchy's folder ("$OMARCHY_PATH"/x, ${OMARCHY_PATH:-…}/x, cd "$OMARCHY_PATH"), but for a line that only
     // sets the variable: what the script runs from it is not known, so every pin counts (R12 review of 2026-12-25).
     static const QRegularExpression mention(QStringLiteral(R"(OMARCHY_PATH|/usr/share/omarchy(?![\w-]))"));
+    // A command whose name is put together (omarchy-pkg-$verb).
+    static const QRegularExpression composed(QStringLiteral(R"((?<![\w.-])omarchy-[a-z0-9-]*[$`{])"));
     static const QRegularExpression sets(QStringLiteral(R"(^\s*(?:export\s+)?OMARCHY_PATH(?:=[^\s;&|$`]*)?\s*$)"));
     QHash<QString, QString> digests;
     for (const auto &[path, digest] : pins)
@@ -215,6 +217,8 @@ QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &
                 continue;
             for (auto it = word.globalMatch(line); it.hasNext();)
                 todo.append(QStringLiteral("bin/") + it.next().captured());
+            if (composed.match(line).hasMatch())
+                return pins;
             for (auto it = named.globalMatch(line); it.hasNext();) {
                 QString to = it.next().captured(1);
                 while (to.endsWith(QLatin1Char('/')) || to.endsWith(QLatin1Char('.')))
@@ -222,10 +226,13 @@ QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &
                 if (digests.contains(to)) {
                     todo.append(to);
                 } else if (!to.isEmpty() && to != QLatin1String("bin")) { // bin/ is the path the commands come from
+                    const qsizetype before = todo.size();
                     for (const auto &[pinned, digest] : pins) {
                         if (pinned.startsWith(to + QLatin1Char('/')))
                             todo.append(pinned);
                     }
+                    if (todo.size() == before) // no pin of that name (//x, /./x, a/../x, or a file nobody pinned)
+                        return pins;
                 }
             }
             if (QString(line).remove(named).contains(mention) && !sets.match(line).hasMatch())
