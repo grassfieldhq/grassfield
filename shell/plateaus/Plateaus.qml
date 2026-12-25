@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Grassfield.Ui
 import qs.lib
 import qs.platform
+import qs.platform.shortcuts
 import qs.services
 import "Tiers.js" as Tiers
 import "../platform/StagesState.js" as StagesState
@@ -43,7 +44,8 @@ Scope {
             edgeMargin: Tokens.spacingMd,
             maxTiers: Tokens.plateausMaxTiers,
             revealZone: Tokens.plateausRevealZone,
-            labelRoom: Tokens.plateausLabelRoom
+            labelRoom: Tokens.plateausLabelRoom,
+            ringRoom: 2 * (Tokens.selectionRingWidth + Tokens.selectionRingGap) // whole device pixels at any scale
         })
     // The plugin moves the thumbnails over motion.slow on the standard curve; under Reduce Motion they snap (0 ms) while the
     // plates fade (Tier.qml, the tiers layer below).
@@ -81,7 +83,9 @@ Scope {
         const scr = screen ? screen : ({name: "", x: 0, y: 0, width: 0, height: 0});
         const ins = insets(scr.name);
         const availH = scr.height - ins.top - Tokens.spacingMd - Math.max(ins.bottom, Tokens.spacingMd);
-        return Tiers.geometry(scr, ins, Tiers.tileCount(groupCount(scr.name), availH, metrics), metrics);
+        const groups = groupCount(scr.name);
+        const tiles = Tiers.tileCount(groups, availH, metrics);
+        return Tiers.geometry(scr, ins, tiles, metrics, Tiers.moreCount(groups, tiles));
     }
 
     function isShown(screen: var): bool {
@@ -115,6 +119,12 @@ Scope {
 
     function bringForward(monitor: var, slot: int, shift: bool): void {
         StagesLink.send(Tiers.clickRequest(monitor, slot, shift));
+    }
+
+    // Every window of every group: the Overview, on the display of the line pressed.
+    function showAll(): void {
+        root.leaveKeyboardMode();
+        Shortcuts.deliver({target: "overview", fn: "open", args: []});
     }
 
     function enterKeyboardMode(): void {
@@ -227,7 +237,10 @@ Scope {
             readonly property bool revealedNow: modelData ? !!root.revealed[modelData.name] : false
             readonly property bool holdsKeyboard: root.keyboardMode && win.screenName !== "" && win.screenName === root.keyboardScreen
             // Tiers with a group: slots 0..presentCount-1 (the plugin gives the groups their slots in order).
-            readonly property int presentCount: Math.min(StagesState.stripStages(win.monitorState).length, win.geo.tiles.length)
+            readonly property int groups: StagesState.stripStages(win.monitorState).length
+            readonly property int presentCount: Math.min(win.groups, win.geo.tiles.length)
+            // The groups without a tier: the line over the last one says how many (S1-28).
+            readonly property int moreCount: Tiers.moreCount(win.groups, win.geo.tiles.length)
             // Where the surface lies on its output (output px).
             readonly property real originX: modelData ? geo.surface.x - modelData.x : 0
             readonly property real originY: modelData ? geo.surface.y - modelData.y : 0
@@ -241,6 +254,11 @@ Scope {
             readonly property bool pointerOver: boxHover.hovered || tierHovers > 0
 
             function focusTier(index: int): void {
+                if (index >= win.presentCount) {
+                    if (more.visible)
+                        more.forceActiveFocus();
+                    return;
+                }
                 const t = tierRepeater.itemAt(index) as Tier;
                 if (t && t.present)
                     t.forceActiveFocus();
@@ -433,7 +451,7 @@ Scope {
                                 root.bringForward(win.monitorState, tier.index, shift);
                                 root.leaveKeyboardMode();
                             }
-                            onStepRequested: step => win.focusTier(Tiers.keyStep(tier.index, step, win.presentCount))
+                            onStepRequested: step => win.focusTier(Tiers.keyStep(tier.index, step, win.presentCount + (win.moreCount > 0 && step !== "stay" ? 1 : 0)))
                             onPressedAt: p => {
                                 tier.pressAt = p;
                                 tier.moved = false;
@@ -458,6 +476,73 @@ Scope {
                                 root.leaveKeyboardMode();
                             }
                             onCanceled: win.dragSlot = -1
+                        }
+                    }
+
+                    // "and N more": the groups that have no tier on this display, on a plate of its own over the last one. A click, Return or
+                    // Space shows them all in the Overview.
+                    Material {
+                        id: more
+
+                        readonly property var place: win.geo.more ?? ({x: 0, y: 0, w: 0, h: 0})
+
+                        objectName: "moreGroups"
+                        visible: win.geo.more !== null && win.moreCount > 0
+                        mistClass: "panel"
+                        x: more.place.x
+                        y: more.place.y
+                        width: more.place.w
+                        height: more.place.h
+                        radius: Tokens.radiusControl
+                        shadowEnabled: false
+                        backdropRect: Qt.rect(win.originX + more.x, win.originY + more.y, more.width, more.height)
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button // button-ok: a plateau's line, on the plate of a tier
+                        Accessible.name: moreText.text
+                        Accessible.description: qsTr("Shows every window in the Overview")
+                        Accessible.focusable: true
+                        Accessible.onPressAction: root.showAll()
+                        Keys.onReturnPressed: root.showAll()
+                        Keys.onEnterPressed: root.showAll()
+                        Keys.onSpacePressed: root.showAll()
+                        Keys.onDownPressed: win.focusTier(win.presentCount - 1)
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Home) {
+                                win.focusTier(0);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: more.radius
+                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                            visible: moreMouse.containsMouse && !win.dragging
+                        }
+
+                        ElidedText {
+                            id: moreText
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, more.width - 2 * Tokens.spacingSm)
+                            text: qsTr("and %n more", "", win.moreCount)
+                            textFormat: Text.PlainText
+                            maximumLineCount: 1
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyCalloutSize
+                        }
+
+                        SelectionRing {
+                            visible: more.activeFocus && win.holdsKeyboard
+                            shapeRadius: more.radius
+                        }
+
+                        MouseArea {
+                            id: moreMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onContainsMouseChanged: win.tierHovers += containsMouse ? 1 : -1
+                            onClicked: root.showAll()
                         }
                     }
                 }
