@@ -112,11 +112,33 @@ NavItem {
     }
 
     Item {
+        id: labels
         anchors.left: disk.right
         anchors.leftMargin: Tokens.spacingSm
         anchors.right: parent.right
         anchors.rightMargin: root.inset > 0 ? Tokens.spacingXs : 0
         height: parent.height
+
+        FontMetrics {
+            id: titleMetrics
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyHeadlineSize
+            font.weight: Tokens.typographyTitleWeight
+        }
+        FontMetrics {
+            id: stateMetrics
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCalloutSize
+            font.weight: stateText.font.weight
+        }
+
+        // The size `text` is drawn at in `width`: its role's (`size`, what `metrics` measures), or for a word wider than the tile, which a
+        // larger Text Size makes ("Apparence", "Automatique" at 1.3), as large as the tile lets it, never under the role's size at 1.
+        function fittedSize(text: string, metrics: FontMetrics, size: int, width: real): int {
+            void metrics.font;
+            const widest = text.split(/\s+/).reduce((w, word) => Math.max(w, metrics.advanceWidth(word)), 0);
+            return width > 0 && widest > width ? Math.max(Math.round(size / Appearance.textScale), Math.floor(size * width / widest)) : size;
+        }
 
         Column {
             anchors.left: parent.left
@@ -124,12 +146,14 @@ NavItem {
             anchors.verticalCenter: parent.verticalCenter
 
             // The name: Inter 13/600, the headline role (docs/design-system.md section 5), across the whole width. A long name
-            // wraps to a second line at the one size (French is about 30 % longer, R-8.5); only a word wider than the tile is
-            // elided.
+            // wraps to a second line at the one size (French is about 30 % longer, R-8.5); a word wider than the tile is drawn
+            // smaller (fittedSize), and only past that elided.
             Label {
+                id: titleText
+                objectName: "toggleTitle"
                 width: parent.width
                 text: root.title
-                font.pixelSize: Tokens.typographyHeadlineSize
+                font.pixelSize: labels.fittedSize(text, titleMetrics, Tokens.typographyHeadlineSize, width)
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
                 lineHeightMode: Text.FixedHeight
@@ -151,7 +175,7 @@ NavItem {
                     id: stateText
                     width: parent.width
                     text: root.subtitle
-                    font.pixelSize: Tokens.typographyCalloutSize
+                    font.pixelSize: labels.fittedSize(text, stateMetrics, Tokens.typographyCalloutSize, width)
                     wrapMode: Text.WordWrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyCalloutLineHeight

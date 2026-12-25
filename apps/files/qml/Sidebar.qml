@@ -244,7 +244,7 @@ FocusScope {
         id: panel
         anchors.fill: parent
         baseWidth: Tokens.filesSidebarWidth
-        labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.filesSidebarInset + Tokens.filesSidebarIconSize + 2 * Tokens.spacingSm + Tokens.spacingXs
+        labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.filesSidebarInset + Appearance.symbolSize(Tokens.filesSidebarIconSize) + 2 * Tokens.spacingSm + Tokens.spacingXs
     }
 
     // The width the places' own names ask for (SidebarPanel.fittedWidth): the French names and a larger Text Size are not cut. The

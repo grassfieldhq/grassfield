@@ -725,6 +725,24 @@ TestCase {
         metrics.destroy();
     }
 
+    // The cap follows Text Size as the rows do: at 1.3 Files' longest commands were shortened beside their keys (2026-12-25).
+    function test_theCapFollowsTheTextSize() {
+        const cap = Tokens.menuMaxWidth;
+        const item = {id: "a", text: "Supprimer immédiatement…", shortcut: "Ctrl+Alt+Retour arrière"};
+        const m = createTemporaryObject(namedMenuComponent, testCase);
+        m.model = [item];
+        wait(0);
+        verify(m.width < cap);
+        Appearance.textScale = 1.3;
+        compare(Tokens.menuMaxWidth, Math.round(cap * 1.3));
+        m.model = [Object.assign({}, item)];
+        wait(0);
+        const width = m.width;
+        const full = m.rowsWidth;
+        Appearance.textScale = 1;
+        verify(full + 2 * m.padding <= width + 1, "the whole row: " + full + " in " + width);
+    }
+
     // A row longer than the cap (a label without a name: a recent file, a tray label) still stops the menu at menu.maxWidth and
     // is shortened in its middle (UI audit 2026-11-05 U10).
     function test_aLongLabelStopsTheMenuAtItsCap() {

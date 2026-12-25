@@ -1,9 +1,11 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../shell/overlay/controlcenter" as CC
 
 // GF-097, R-8.5: the fixed labels of a 2x1 Quick Settings tile never end in an ellipsis, in English or in French (about 30 %
-// longer). A long title wraps to two lines at its own size (a title never shrinks); a fixed state wraps too. The words are the
+// longer). A long title wraps to two lines at its own size; a fixed state wraps too. At a larger Text Size a single word wider than
+// the tile is drawn as large as the tile lets it, never under its size at 1 (2026-12-25: "Appare…"). The words are the
 // lexicon's (R-4.8.5 and Q-42: Calm / Calme, Plateaus / Plateaux).
 TestCase {
     name: "CcLabels"
@@ -82,6 +84,31 @@ TestCase {
         check_row("Wi-Fi", "Not connected", true);
         check_row("Apparence", "Automatique", true);
         check_row("Wi-Fi", "Non connecté", true);
+    }
+
+    function cleanup() {
+        Appearance.textScale = 1;
+    }
+
+    function test_aLargerTextCutsNoWord_data() {
+        return [
+            {tag: "Appearance", title: "Appearance", state: "Automatic"},
+            {tag: "Apparence", title: "Apparence", state: "Automatique"},
+            {tag: "Éclairage nocturne", title: "Éclairage nocturne", state: "Désactivé"},
+            {tag: "Mode Avion", title: "Mode Avion", state: "Désactivé"},
+            {tag: "Bluetooth", title: "Bluetooth", state: "Non connecté"},
+            {tag: "Plateaux", title: "Plateaux", state: "Désactivé"}
+        ];
+    }
+
+    function test_aLargerTextCutsNoWord(row) {
+        Appearance.textScale = 1.3;
+        check_row(row.title, row.state, true);
+        const shown = createTemporaryObject(rowComponent, this, {title: row.title, subtitle: row.state, iconName: "moon"});
+        const title = findChild(shown, "toggleTitle");
+        verify(title.font.pixelSize >= 13, "never smaller than at Text Size 1: " + title.font.pixelSize);
+        shown.width = 400;
+        compare(title.font.pixelSize, Tokens.typographyHeadlineSize, "the role's own size where the word fits");
     }
 
     function test_frenchTitles() {

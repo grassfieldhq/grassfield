@@ -456,7 +456,7 @@ Window {
             anchors.fill: parent
             baseWidth: Tokens.settingsSidebarWidth
             labels: root.available.filter(s => s.parent === undefined).map(s => s.title)
-            labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.settingsSidebarInset + Tokens.settingsSidebarIconSize + 3 * Tokens.spacingSm
+            labelRoom: Tokens.windowSidebarPanelInset + 2 * Tokens.settingsSidebarInset + Appearance.symbolSize(Tokens.settingsSidebarIconSize) + 3 * Tokens.spacingSm
         }
 
         // The window lights, in the corner of the sidebar panel (ADR-0015); the toolbar over the detail pane holds the title.

@@ -16,6 +16,33 @@ TestCase {
     visible: true
     when: windowShown
 
+    // R-8.4, D11: the width counts the symbol as it is drawn, so larger with the text (2026-12-25: "Dossier person…" at 1.3).
+    function test_theNamesFitAtALargerTextSize() {
+        const names = ["Récents", "Dossier personnel", "Téléchargements"];
+        const metrics = Qt.createQmlObject("import QtQuick; import Grassfield.Ui; FontMetrics { font.family: Appearance.fontFamily; font.pixelSize: Tokens.typographyBodySize; font.weight: Tokens.typographyMenuWeight }", tc);
+        const panel = findChildOfType(tc, "labelRoom");
+        for (const scale of [1, 1.15, 1.3]) {
+            Appearance.textScale = scale;
+            const beside = Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset + Tokens.spacingSm + Appearance.symbolSize(Tokens.filesSidebarIconSize) + Tokens.spacingSm
+                + Tokens.spacingXs + Tokens.filesSidebarInset;
+            verify(panel.labelRoom >= beside, scale + ": " + panel.labelRoom + " for " + beside);
+            panel.labels = names;
+            verify(panel.fittedWidth >= metrics.advanceWidth("Dossier personnel") + beside || panel.fittedWidth >= Tokens.sidebarMaxWidth - 1, "at " + scale);
+        }
+        Appearance.textScale = 1;
+        metrics.destroy();
+    }
+
+    // The first item below `item` that has the property `name`.
+    function findChildOfType(item: var, name: string): var {
+        for (const c of item.children) {
+            const found = c[name] !== undefined ? c : findChildOfType(c, name);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     property var ejected: []
     property var menus: []
 
