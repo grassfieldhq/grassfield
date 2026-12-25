@@ -564,6 +564,8 @@ ShellRoot {
             root.check("13: arrival is the new head", root.shownOf("mail")[0] === s.m[2]);
             root.check("13: focus is on a usable element", root.onUsable() && root.noHiddenFocus());
             root.check("13: on the old head card, ring visible", root.held() === s.m[1] && root.ident().role === "card" && root.card(s.m[1]).rowItem.activeFocus);
+            // From no application anyone knows, a card leads nowhere and stays (S1-16): this one has something to do.
+            Notifications.internalActions[s.m[1]] = () => {};
             keys.keyClick(Qt.Key_Return);
             root.check("13: Return did not clear the group nor the arrival", Notifications.entryFor(s.m[2]) !== null && Notifications.entryFor(s.m[0]) !== null);
             root.check("13: Return acted on the focused card only", Notifications.entryFor(s.m[1]) === null && Notifications.keysOf("mail").length === 2);
@@ -617,6 +619,9 @@ ShellRoot {
             root.check("17: Clear All is gone", root.ctl(s.m[1], "clearGroup") === null);
             root.check("17: focus is on a usable element", root.onUsable() && root.noHiddenFocus());
             root.check("17: on the remaining card", root.held() === s.m[1] && root.ident().role === "card");
+            keys.keyClick(Qt.Key_Return);
+            root.check("17: a card that leads nowhere stays", Notifications.count === 1);
+            Notifications.internalActions[s.m[1]] = () => {};
             keys.keyClick(Qt.Key_Return);
             root.check("17: Return acts on the card only", Notifications.count === 0);
         });

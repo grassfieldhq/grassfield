@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.platform
 import qs.platform.shortcuts
 import qs.services
+import "CenterLogic.js" as CenterLogic
 import "CalmMode.js" as CalmMode
 import "History.js" as History
 import "../services/CaptureFile.js" as CaptureFile
@@ -293,19 +294,14 @@ Singleton {
         return name !== "" ? ThemeIcons.source(name) : "";
     }
 
-    // Brings the sender of a card forward: its last used window, else the application is started. False when no application is known.
-    // The way back from a card whose sender let its notification go (nothing is left to invoke there).
-    function openSender(key: string): bool {
+    // The open windows of the application an entry comes from: its desktop entry's (the lookup the Dock groups its tiles with:
+    // a window's id may differ from its launcher's), else those of the application id it named.
+    function senderWindows(key: string): var {
         const entry = senderEntry(key);
-        if (!entry)
-            return false;
-        const windows = Compositor.toplevelsFor(entry.id);
-        FocusReturn.skip();
-        if (windows.length > 0)
-            Compositor.activate(Compositor.mostRecent(windows));
-        else
-            Apps.launch(entry);
-        return true;
+        if (entry)
+            return Apps.windowsOf(entry);
+        const e = entryFor(key);
+        return e && e.desktop ? Compositor.toplevelsFor(e.desktop) : [];
     }
 
     // ---- what the person has not seen ----
@@ -622,6 +618,7 @@ Singleton {
             bannerKeys.splice(i, 1);
         }
         delete heldKeys[key];
+        delete spoken[key];
         dropTimer(key);
         syncBannerTimers();
     }
@@ -646,20 +643,56 @@ Singleton {
     }
 
     // Activates the default action (if any) and the sender's window, or a shell notice's own action; clears the entry.
-    function activateDefault(key: string): void {
+    // ---- said to a screen reader ----
+    // The banners said already: one that is drawn again (another display, one below it gone) is not said twice.
+    property var spoken: ({})
+    // Never over the lock screen or the screen saver: said once they end, if the banner still stands.
+    readonly property bool speechReady: !SessionState.locked && !root.bannersHeld
+    function takeSpeech(key: string): bool {
+        if (!root.speechReady || spoken[key] === true)
+            return false;
+        spoken[key] = true;
+        return true;
+    }
+    // The parts of a banner as one sentence each, without the markup of a body.
+    function spokenOf(parts: var): string {
+        return parts.map(p => Sanitizer.plain(p).trim()).filter((p, i, all) => p !== "" && all.indexOf(p) === i).map(p => /[.!?…]$/.test(p) ? p : p + ".").join(" ");
+    }
+
+    // A click on a banner, or on a card of the Feed (`surface`: the Feed's layer; "" for a banner): Center.clickPlan. The Feed closes
+    // first and the window comes forward once its layer is gone: while it holds the keyboard Hyprland gives a window neither the
+    // focus nor its Desktop, and the card was erased for nothing. False when nothing could be done: the card stays.
+    function activateDefault(key: string, surface = ""): bool {
         const own = internalActions[key];
-        if (typeof own === "function") {
-            delete internalActions[key];
-            own();
-        }
         const n = liveByKey[key];
-        if (n) {
-            const action = (n.actions || []).find(a => a.identifier === "default");
-            if (action)
-                action.invoke();
-            focusSender(n);
+        const action = n ? (n.actions || []).find(a => a.identifier === "default") : undefined;
+        const entry = senderEntry(key);
+        const windows = senderWindows(key);
+        const plan = CenterLogic.clickPlan({own: typeof own === "function", action: action !== undefined, app: entry !== null || windows.length > 0,
+            windows: windows.length, feed: surface !== ""});
+        if (plan.stay)
+            return false;
+        if (plan.show !== "")
+            FocusReturn.skip();
+        if (surface !== "")
+            closeCenter();
+        if (plan.run && typeof own === "function") {
+            delete internalActions[key];
+            if (surface !== "")
+                Compositor.runAfterLayer(surface, own);
+            else
+                own();
+        } else if (plan.run && action) {
+            action.invoke();
         }
+        if (plan.show === "window" && surface !== "")
+            Compositor.activateAfterLayer(Compositor.mostRecent(windows), surface, true);
+        else if (plan.show === "window")
+            Compositor.activate(Compositor.mostRecent(windows));
+        else if (plan.show === "launch")
+            Apps.launch(entry);
         finish(key);
+        return true;
     }
 
     function invokeAction(key: string, actionId: string): void {
@@ -1081,16 +1114,6 @@ Singleton {
         if (n) {
             delete liveByKey[key];
             n.dismiss();
-        }
-    }
-
-    function focusSender(n: var): void {
-        if (!n.desktopEntry)
-            return;
-        const list = Compositor.toplevelsFor(n.desktopEntry);
-        if (list && list.length > 0) {
-            FocusReturn.skip();
-            Compositor.activate(list[0]);
         }
     }
 

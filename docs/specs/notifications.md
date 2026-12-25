@@ -56,11 +56,18 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   group. A click elsewhere on the card still runs its default action.
 - **Where a card comes from, and the way back** (audit of 2026-12-24, U5; banners and cards alike): the first line ends with the
   sender's application and the time ("Files · 5m ago", the name at most `notification.senderShare` of the line; nothing when the
-  title is that name or needs the room, nor for a script's `notify-send`). The application is found by the desktop entry the sender named
+  title is that name, nor for a script's `notify-send`). Where the title and the name have no room side by side (a long title, Text
+  Size) the name and the time take a line of their own above it: the application that speaks is always named (R-8.5). The title has
+  two lines, then an ellipsis with the whole title in the tooltip. The application is found by the desktop entry the sender named
   (`desktop-entry`, a plain file name, kept with the entry in `notifications.json`), else by its exact name
-  (`Notifications.senderEntry`); it also gives its icon to a notification that brought none. A click on a card whose sender let it
-  go (dismissed, or read back after a restart) opens that application, its last used window or a new one (`openSender`), and clears
-  the card; it did nothing before.
+  (`Notifications.senderEntry`); it also gives its icon to a notification that brought none. A click on a banner or a card
+  (`Notifications.activateDefault`, `CenterLogic.clickPlan`) runs the notification's default action when it has one and brings the
+  application's last used window forward, on its own Desktop; without a default action (other actions, which are its buttons, or
+  none, or a card whose sender let it go) it leads to the application all the same: its last used window, or the application started
+  when it has none. The windows are the ones the Dock counts for that application (`Apps.windowsOf`: a window's id may differ from
+  its launcher's), so an open application is never started a second time. From the Feed, the Feed closes first and the window comes
+  forward once its layer is gone (`Compositor.activateAfterLayer`): while that layer holds the keyboard Hyprland gives a window
+  neither the focus nor its Desktop. The click clears the card; a card from no application anyone knows, with nothing to run, stays.
 - **What came and went unseen**: a bell stands before the clock (the control that opens the Feed) while a banner left by itself, or
   never showed (Calm, alert style None), since the Feed was last open; the clock's accessible name says it. Opening the Feed, or
   clearing the card, takes it away (`Notifications.missed`, in memory only).
@@ -108,8 +115,11 @@ per notification (the sender's sound-file and sound-name hints are not played), 
    actions, icon-static, persistence, inline-reply only if Quickshell supports it.
 2. N2 Banner per notification; timeout = hint/expire_timeout, default 5 s; `urgency=critical` never auto-expires.
 3. N3 Hover pauses the timeout; drag right > 30 % width or × button dismisses (calls `dismiss()`).
-4. N4 Clicking the banner invokes the `default` action if present and focuses the sender window if known.
-5. N5 Actions render as buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
+4. N4 Clicking the banner invokes the `default` action if present and leads to the sender's application (above, "the way back").
+4a. A banner is said to a screen reader when it arrives (R-8.2): the application, the title and the body as the card shows them, once
+   (`Banner.speak`, `Accessible.announce`), never over the lock screen or the screen saver (then once they end, if it still stands);
+   under Calm only the banners Calm lets through exist, so only they are said.
+5. N5 Actions render as equal capsules, side by side while every name fits, else one under the other as in an alert (R-8.5); they are buttons (max 3 visible, rest in a "More" menu); each invokes the real action.
 6. N6 History persisted per ADR-0004 (0600, ≤ 200 entries, ≤ 7 days, transient not stored).
 7. N7 Le Fil / The Feed: opens from the clock or `Super+Ctrl+H`; grouped by app; per-card x, per-group "Clear All" (hover/focus) and the head's Clear All.
 8. N8 Calm (`calm.on`; cahier des charges section 13, Q-42: Calm and the former Quiet are one mode): the switch in the Feed's head,
