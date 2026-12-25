@@ -79,8 +79,7 @@ struct Outcome {
     QStringList paths;
     int done = 0;
     int backend = -1;
-    bool limited = false;
-    bool contentsUnavailable = false;
+    int lacks = 0;
 };
 
 Outcome run(const FileSearch::Settings &settings)
@@ -89,11 +88,10 @@ Outcome run(const FileSearch::Settings &settings)
     Outcome out;
     FileSearchRunner runner;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { out.paths += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int backend, bool limited, bool contents) {
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int backend, int lacks) {
         ++out.done;
         out.backend = backend;
-        out.limited = limited;
-        out.contentsUnavailable = contents;
+        out.lacks = lacks;
     });
     runner.start(settings);
     QElapsedTimer clock;
@@ -401,16 +399,110 @@ TEST(FileSearchIndex, NoMatchIsNotAnError)
     FileSearch::Settings s;
     s.query.text = QStringLiteral("zebra");
     s.root = home;
-    // plocate's "nothing matched" (exit 1, no message): no results, no walk.
+    // plocate's "nothing matched" (exit 1, no message) is an answer, not the end: its database is a day old, the disk is asked.
     s.plocate = program(*dir, QStringLiteral("plocate"), {}, 1);
     Outcome out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Names);
-    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")});
+    EXPECT_EQ(out.lacks, 0);
     // An error (no database): the home folder is walked instead.
     s.plocate = program(*dir, QStringLiteral("plocate2"), {}, 1, QStringLiteral("plocate: /var/lib/plocate/plocate.db: No such file or directory"));
     out = run(s);
     EXPECT_EQ(out.backend, FileSearch::Walk);
     EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/zebra.txt")});
+}
+
+// What exists is found, whatever the indexes know (audit of 25 December 2026, E1.1; R-6.13.4): a document downloaded since
+// plocate's daily update, a file in a folder with a .git that localsearch skips; each path once.
+TEST(FileSearchIndex, TheDiskCompletesTheIndexes)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    write(home + QStringLiteral("/Documents/invoice 1.pdf"));
+    write(home + QStringLiteral("/Documents/invoice 2.pdf"));
+    write(home + QStringLiteral("/project/.git/HEAD"));
+    write(home + QStringLiteral("/project/invoice template.odt"));
+    write(home + QStringLiteral("/Downloads/invoice of today.pdf"));
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("invoice");
+    s.root = home;
+    s.localsearch = program(*dir, QStringLiteral("localsearch"), {QStringLiteral("file://") + home + QStringLiteral("/Documents/invoice%201.pdf")});
+    s.plocate = program(*dir, QStringLiteral("plocate"), {home + QStringLiteral("/Documents/invoice 1.pdf"), home + QStringLiteral("/Documents/invoice 2.pdf"),
+                                                          home + QStringLiteral("/project/invoice template.odt")});
+    const Outcome out = run(s);
+    EXPECT_EQ(out.backend, FileSearch::Index);
+    EXPECT_EQ(out.lacks, 0);
+    EXPECT_EQ(out.paths, (QStringList{home + QStringLiteral("/Documents/invoice 1.pdf"), home + QStringLiteral("/Documents/invoice 2.pdf"),
+                                      home + QStringLiteral("/Downloads/invoice of today.pdf"), home + QStringLiteral("/project/invoice template.odt")}));
+}
+
+// The two programs are asked together: one that hangs holds neither the other's answer nor the disk's back past its 2 s.
+TEST(FileSearchIndex, AProgramThatHangsHoldsNothingBack)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    app();
+    const QString home = dir->filePath(QStringLiteral("home"));
+    write(home + QStringLiteral("/known.txt"));
+    write(home + QStringLiteral("/known-new.txt"));
+    const QString hung = dir->filePath(QStringLiteral("hung"));
+    write(hung, "#!/bin/sh\nexec sleep 30\n");
+    QFile::setPermissions(hung, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("known");
+    s.root = home;
+    s.localsearch = hung;
+    s.plocate = program(*dir, QStringLiteral("plocate"), {home + QStringLiteral("/known.txt")});
+    FileSearchRunner runner;
+    QElapsedTimer clock;
+    qint64 first = -1;
+    QStringList seen;
+    bool done = false;
+    QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) {
+        seen += p;
+        if (first < 0)
+            first = clock.elapsed();
+    });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { done = true; });
+    clock.start();
+    runner.start(s);
+    while (!done && clock.elapsed() < 10000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_TRUE(done);
+    EXPECT_GE(first, 0);
+    EXPECT_LT(first, FileSearch::kProgramMs) << "plocate's answer does not wait for the other program";
+    seen.sort();
+    EXPECT_EQ(seen, (QStringList{home + QStringLiteral("/known-new.txt"), home + QStringLiteral("/known.txt")}));
+}
+
+// A search that stops at a bound says which one: the view tells what to do about it.
+TEST(FileSearchWalk, ABoundIsSaid)
+{
+    QString why;
+    auto dir = sandbox(&why);
+    if (!dir)
+        GTEST_SKIP() << why.toStdString();
+    for (int i = 0; i < FileSearch::kMaxResults + 5; ++i)
+        write(dir->filePath(QStringLiteral("many/m%1").arg(i)));
+    QString deep = dir->filePath(QStringLiteral("deep"));
+    for (int i = 0; i < FileSearch::kMaxDepth + 2; ++i)
+        deep += QStringLiteral("/d");
+    write(deep + QStringLiteral("/mine.txt"));
+    FileSearch::Settings s;
+    s.query.text = QStringLiteral("m");
+    s.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("many")));
+    Outcome out = run(s);
+    EXPECT_EQ(out.paths.size(), FileSearch::kMaxResults);
+    EXPECT_EQ(out.lacks, FileSearch::TooManyResults);
+    s.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("deep")));
+    out = run(s);
+    EXPECT_TRUE(out.paths.isEmpty());
+    EXPECT_EQ(out.lacks, FileSearch::TooManyItems) << "deeper than the walk goes";
 }
 
 TEST(FileSearchIndex, ContentsNeedTheIndex)
@@ -426,11 +518,11 @@ TEST(FileSearchIndex, ContentsNeedTheIndex)
     s.root = home;
     s.query.criteria = {{Attribute::Contents, Op::Contains, QStringLiteral("budget"), {}}};
     Outcome out = run(s);
-    EXPECT_TRUE(out.contentsUnavailable);
+    EXPECT_EQ(out.lacks, FileSearch::NoContents);
     EXPECT_TRUE(out.paths.isEmpty());
     s.localsearch = program(*dir, QStringLiteral("localsearch"), {QStringLiteral("file://") + home + QStringLiteral("/plan.txt")});
     out = run(s);
-    EXPECT_FALSE(out.contentsUnavailable);
+    EXPECT_EQ(out.lacks, 0);
     EXPECT_EQ(out.paths, QStringList{home + QStringLiteral("/plan.txt")}) << "what the index matched in the contents";
 }
 
@@ -448,7 +540,7 @@ TEST(FileSearchRunner, ASupersededSearchReportsNothing)
     QStringList seen;
     int done = 0;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { seen += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, bool, bool) { ++done; });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { ++done; });
     FileSearch::Settings first;
     first.query.folder = QUrl::fromLocalFile(dir->filePath(QStringLiteral("old")));
     runner.start(first);
@@ -486,7 +578,7 @@ TEST(FileSearchRunner, SupersedingASearchNeverWaitsForIt)
     QStringList seen;
     int done = 0;
     QObject::connect(&runner, &FileSearchRunner::found, &runner, [&](const QStringList &p) { seen += p; });
-    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, bool, bool) { ++done; });
+    QObject::connect(&runner, &FileSearchRunner::done, &runner, [&](int, int) { ++done; });
     qint64 total = 0;
     for (int i = 0; i < 8; ++i) {
         QFile::remove(dir->filePath(QStringLiteral("started")));

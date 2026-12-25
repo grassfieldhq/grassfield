@@ -917,7 +917,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A search: one segment, its title (the path bar shows the selected result's path instead: BrowserWindow).
     if (SearchLogic::isSearchUrl(url)) {
         const auto query = SearchLogic::fromUrl(url);
-        const QString scope = query && !query->inComputer() ? QFileInfo(query->folder.toLocalFile()).fileName() : tr("This Computer");
+        const QString scope = query && !query->inComputer() ? QFileInfo(query->folder.toLocalFile()).fileName() : tr("Home");
         out.append(QVariantMap{{QStringLiteral("label"), tr("Searching “%1”").arg(FileLogic::displayName(scope))}, {QStringLiteral("url"), url}});
         return out;
     }

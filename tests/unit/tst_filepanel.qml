@@ -47,7 +47,7 @@ TestCase {
             property bool isSearch: false
             property bool isRecents: false
             readonly property bool isApplications: String(listing.url).startsWith("grassfield-apps:")
-            property bool searchLimited: false
+            property string searchLack: ""
             property string filterText: ""
             property int groupBy: 0
             property var groups: []

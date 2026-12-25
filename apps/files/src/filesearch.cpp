@@ -19,8 +19,10 @@
 #include <deque>
 #include <dirent.h>
 #include <fcntl.h>
+#include <memory>
 #include <sys/stat.h>
 #include <sys/xattr.h>
+#include <vector>
 
 namespace
 {
@@ -46,49 +48,9 @@ QStringList readTags(const QByteArray &path)
     return n >= 0 ? TagLogic::parse(big.left(int(n))) : QStringList();
 }
 
-QDateTime fromStatx(const struct statx_timestamp &ts)
+// The paths an index program printed, one a line.
+QStringList pathsIn(const QByteArray &output, bool uris)
 {
-    return QDateTime::fromMSecsSinceEpoch(qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000);
-}
-} // namespace
-
-FileSearch::FileSearch(quint64 generation, const Settings &settings)
-    : m_generation(generation)
-    , m_settings(settings)
-{
-    connect(this, &QThread::finished, this, &QObject::deleteLater);
-}
-
-std::optional<QStringList> FileSearch::runProgram(const QString &program, const QStringList &arguments, bool uris)
-{
-    if (program.isEmpty())
-        return std::nullopt;
-    QProcess process;
-    process.setProgram(program);
-    process.setArguments(arguments);
-    process.setStandardInputFile(QProcess::nullDevice());
-    process.start(QIODevice::ReadOnly);
-    if (!process.waitForStarted(kProgramMs))
-        return std::nullopt;
-    QByteArray output;
-    QByteArray errors;
-    QElapsedTimer clock;
-    clock.start();
-    while (process.state() != QProcess::NotRunning) {
-        if (cancelled() || clock.elapsed() > kProgramMs || output.size() > kMaxOutput) {
-            process.kill();
-            process.waitForFinished(kPollMs);
-            return std::nullopt;
-        }
-        process.waitForReadyRead(kPollMs);
-        output += process.readAllStandardOutput();
-        errors += process.readAllStandardError().left(4096);
-    }
-    output += process.readAllStandardOutput();
-    errors += process.readAllStandardError().left(4096);
-    // plocate and localsearch end with 1 when nothing matched; an error (no database, no index service) says why on stderr.
-    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() > 1 || (process.exitCode() == 1 && !errors.trimmed().isEmpty()))
-        return std::nullopt;
     QStringList paths;
     static const QRegularExpression uri(QStringLiteral("(file://\\S+)"));
     static const QRegularExpression color(QStringLiteral("\\x1b\\[[0-9;]*m"));
@@ -104,10 +66,89 @@ std::optional<QStringList> FileSearch::runProgram(const QString &program, const 
         } else if (line.startsWith(QLatin1Char('/'))) {
             paths.append(line);
         }
-        if (paths.size() >= kMaxResults)
+        if (paths.size() >= FileSearch::kMaxResults)
             break;
     }
     return paths;
+}
+
+QDateTime fromStatx(const struct statx_timestamp &ts)
+{
+    return QDateTime::fromMSecsSinceEpoch(qint64(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000);
+}
+} // namespace
+
+FileSearch::FileSearch(quint64 generation, const Settings &settings)
+    : m_generation(generation)
+    , m_settings(settings)
+{
+    connect(this, &QThread::finished, this, &QObject::deleteLater);
+}
+
+FileSearch::Program FileSearch::indexed(const QString &text) const
+{
+    return {m_settings.localsearch,
+            {QStringLiteral("search"), QStringLiteral("-f"), QStringLiteral("-l"), QString::number(kMaxResults), QStringLiteral("--"), text},
+            true};
+}
+
+FileSearch::Program FileSearch::named(const QString &text) const
+{
+    QStringList arguments{QStringLiteral("-i"), QStringLiteral("-b"), QStringLiteral("-l"), QString::number(kMaxResults)};
+    if (!m_settings.plocateDb.isEmpty())
+        arguments << QStringLiteral("-d") << m_settings.plocateDb;
+    return {m_settings.plocate, arguments << QStringLiteral("--") << text, false};
+}
+
+void FileSearch::runPrograms(const QList<Program> &programs, const std::function<void(int, const std::optional<QStringList> &)> &answered)
+{
+    struct Running {
+        std::unique_ptr<QProcess> process;
+        QByteArray output;
+        QByteArray errors;
+    };
+    std::vector<Running> running(size_t(programs.size()));
+    QElapsedTimer clock;
+    clock.start();
+    int left = 0;
+    for (int i = 0; i < programs.size(); i++) {
+        if (programs.at(i).path.isEmpty()) {
+            answered(i, std::nullopt);
+            continue;
+        }
+        auto process = std::make_unique<QProcess>();
+        process->setProgram(programs.at(i).path);
+        process->setArguments(programs.at(i).arguments);
+        process->setStandardInputFile(QProcess::nullDevice());
+        process->start(QIODevice::ReadOnly);
+        running[size_t(i)].process = std::move(process);
+        left++;
+    }
+    while (left > 0) {
+        for (int i = 0; i < programs.size(); i++) {
+            Running &r = running[size_t(i)];
+            if (!r.process)
+                continue;
+            r.process->waitForReadyRead(kPollMs / left);
+            r.output += r.process->readAllStandardOutput();
+            r.errors += r.process->readAllStandardError().left(4096);
+            const bool over = r.process->state() == QProcess::NotRunning;
+            if (!over && !cancelled() && clock.elapsed() <= kProgramMs && r.output.size() <= kMaxOutput)
+                continue;
+            if (!over) {
+                r.process->kill();
+                r.process->waitForFinished(kPollMs);
+            }
+            // plocate and localsearch end with 1 when nothing matched; an error (no database, no index service) says why on stderr.
+            const bool failed = !over || r.process->error() == QProcess::FailedToStart || r.process->exitStatus() != QProcess::NormalExit
+                || r.process->exitCode() > 1 || (r.process->exitCode() == 1 && !r.errors.trimmed().isEmpty());
+            r.process.reset();
+            left--;
+            if (cancelled())
+                return;
+            answered(i, failed ? std::nullopt : std::optional(pathsIn(r.output, programs.at(i).uris)));
+        }
+    }
 }
 
 bool FileSearch::inScope(const QString &path, const QString &base) const
@@ -155,9 +196,12 @@ bool FileSearch::facts(const QByteArray &path, SearchLogic::Facts *out) const
 
 void FileSearch::keep(const QString &path)
 {
+    if (m_kept.contains(path))
+        return;
+    m_kept.insert(path);
     m_batch.append(path);
-    if (++m_matches >= kMaxResults)
-        m_limited = true;
+    if (m_kept.size() >= kMaxResults)
+        m_lacks |= TooManyResults;
     flush(false);
 }
 
@@ -188,14 +232,15 @@ void FileSearch::walk(const QString &base, const QSet<QString> *contents)
     };
     std::deque<Folder> queue{{root, 0}};
     int visited = 0;
-    while (!queue.empty() && !m_limited && !cancelled()) {
+    bool deeper = false;
+    while (!queue.empty() && !m_lacks && !cancelled()) {
         const Folder folder = queue.front();
         queue.pop_front();
         DIR *dir = ::opendir(folder.path.constData());
         if (!dir)
             continue;
         while (const dirent *entry = ::readdir(dir)) {
-            if (cancelled() || m_limited)
+            if (cancelled() || m_lacks)
                 break;
             const char *name = entry->d_name;
             if (name[0] == '.' && (name[1] == 0 || (name[1] == '.' && name[2] == 0)))
@@ -203,7 +248,7 @@ void FileSearch::walk(const QString &base, const QSet<QString> *contents)
             if (name[0] == '.' && (!m_settings.showHidden || LaunchGuard::insideStaging(QFile::decodeName(name))))
                 continue;
             if (++visited > kMaxVisited) {
-                m_limited = true;
+                m_lacks |= TooManyItems;
                 break;
             }
             const QByteArray path = folder.path.endsWith('/') ? folder.path + name : folder.path + '/' + name;
@@ -227,13 +272,17 @@ void FileSearch::walk(const QString &base, const QSet<QString> *contents)
                         keep(QFile::decodeName(path));
                 }
             }
-            if (type == DT_DIR && folder.depth < kMaxDepth && !m_limited) {
+            if (type == DT_DIR && folder.depth >= kMaxDepth) {
+                deeper = true;
+            } else if (type == DT_DIR && !m_lacks) {
                 if (::lstat(path.constData(), &st) == 0 && st.st_dev == rootStat.st_dev)
                     queue.push_back({path, folder.depth + 1});
             }
         }
         ::closedir(dir);
     }
+    if (deeper)
+        m_lacks |= TooManyItems;
 }
 
 void FileSearch::run()
@@ -246,71 +295,63 @@ void FileSearch::run()
     std::optional<QSet<QString>> contents;
     const QString contentsText = SearchLogic::contentsText(query);
     if (!contentsText.isEmpty()) {
-        const auto matched = runProgram(m_settings.localsearch,
-                                        {QStringLiteral("search"), QStringLiteral("-f"), QStringLiteral("-l"), QString::number(kMaxResults), QStringLiteral("--"), contentsText},
-                                        true);
+        runPrograms({indexed(contentsText)}, [&contents](int, const std::optional<QStringList> &paths) {
+            if (paths)
+                contents = QSet<QString>(paths->cbegin(), paths->cend());
+        });
         if (cancelled())
             return;
-        if (!matched) {
-            emit done(m_generation, Index, false, true);
+        if (!contents) {
+            emit done(m_generation, Index, NoContents);
             return;
         }
-        contents = QSet<QString>(matched->cbegin(), matched->cend());
         backend = Index;
     }
 
     if (query.inComputer()) {
-        const QString term = SearchLogic::nameTerm(query);
-        std::optional<QStringList> candidates;
-        if (!term.isEmpty()) {
-            candidates = runProgram(m_settings.localsearch,
-                                    {QStringLiteral("search"), QStringLiteral("-f"), QStringLiteral("-l"), QString::number(kMaxResults), QStringLiteral("--"), term},
-                                    true);
-            if (candidates && !candidates->isEmpty()) {
-                backend = Index;
-            } else if (!cancelled()) {
-                QStringList args{QStringLiteral("-i"), QStringLiteral("-b"), QStringLiteral("-l"), QString::number(kMaxResults)};
-                if (!m_settings.plocateDb.isEmpty())
-                    args << QStringLiteral("-d") << m_settings.plocateDb;
-                args << QStringLiteral("--") << term;
-                candidates = runProgram(m_settings.plocate, args, false);
-                if (candidates)
-                    backend = Names;
-            }
-        } else if (contents) {
-            candidates = QStringList(contents->cbegin(), contents->cend());
-        }
-        if (cancelled())
-            return;
-        if (candidates) {
-            const QDateTime now = QDateTime::currentDateTime();
-            for (const QString &path : std::as_const(*candidates)) {
-                if (cancelled() || m_limited)
+        const QDateTime now = QDateTime::currentDateTime();
+        const auto check = [&](const QStringList &paths, bool names) {
+            for (const QString &path : paths) {
+                if (cancelled() || m_lacks)
                     break;
-                if (!inScope(path, base) || (contents && !contents->contains(path)))
+                if (m_kept.contains(path) || !inScope(path, base) || (contents && !contents->contains(path)))
                     continue;
                 SearchLogic::Facts f;
                 if (!facts(QFile::encodeName(path), &f))
                     continue;
                 // The index matched the text in the name or the contents; plocate only matched one word of it.
-                if (backend == Names && !SearchLogic::textMatchesName(query.text, f.name))
+                if (names && !SearchLogic::textMatchesName(query.text, f.name))
                     continue;
                 if (SearchLogic::matchesCriteria(query, f, now))
                     keep(path);
             }
-        } else {
-            backend = contents ? Index : Walk;
-            walk(base, contents ? &*contents : nullptr);
+            flush(true);
+        };
+        if (contents)
+            check(QStringList(contents->cbegin(), contents->cend()), true);
+        const QString term = SearchLogic::nameTerm(query);
+        if (!term.isEmpty()) {
+            runPrograms({indexed(term), named(term)}, [&](int program, const std::optional<QStringList> &paths) {
+                if (!paths)
+                    return;
+                if (program == 0 && !paths->isEmpty())
+                    backend = Index;
+                else if (program == 1 && backend == Walk)
+                    backend = Names;
+                check(*paths, program == 1);
+            });
         }
-    } else {
-        walk(base, contents ? &*contents : nullptr);
-        if (!contents)
-            backend = Walk;
+        if (cancelled())
+            return;
     }
+    // The disk completes what an index said: a file of this minute, a folder the index skips. Contents are the index's alone:
+    // every file it named was checked above.
+    if (!(query.inComputer() && contents))
+        walk(base, contents ? &*contents : nullptr);
     if (cancelled())
         return;
     flush(true);
-    emit done(m_generation, backend, m_limited, false);
+    emit done(m_generation, backend, m_lacks);
 }
 
 FileSearchRunner::FileSearchRunner(QObject *parent)
@@ -336,11 +377,11 @@ void FileSearchRunner::start(const FileSearch::Settings &settings)
         if (generation == m_generation)
             emit found(paths);
     });
-    connect(search, &FileSearch::done, this, [this](quint64 generation, int backend, bool limited, bool contentsUnavailable) {
+    connect(search, &FileSearch::done, this, [this](quint64 generation, int backend, int lacks) {
         if (generation != m_generation)
             return;
         m_search.clear();
-        emit done(backend, limited, contentsUnavailable);
+        emit done(backend, lacks);
     });
     Workers::track(search); // joined, bounded, at quit
     search->start(QThread::LowPriority);

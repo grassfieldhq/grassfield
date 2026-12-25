@@ -1,4 +1,6 @@
 # ADR-0027: Files search: scopes, backends and saved searches
+> Amended on 2026-12-25 (Amendment 1, at the end): the backends are a union completed by the disk, and "This Computer" is "Home".
+
 Status: Accepted as built (owner ratification of 2026-11-08: every Proposed ADR accepted at once for 1.0). Before:
 Proposed (integrator, under owner delegation D-5); applied with the combined Files PR 3–5 (2026-11-01) · Date: 2026-10-26 · Decider: integrator
 
@@ -71,3 +73,38 @@ Save makes a smart folder (`.savedSearch`), optionally in the sidebar.
 - Differences from the text above: a Contents row without the index says so in the status bar, not in the row; a
   search with no text and no complete row (a new smart folder) lists nothing; results are not live (a new search shows
   new files). Tests: `tests/unit/files/tst_search.cpp`, `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`).
+
+## Amendment 1 (2026-12-25): the index speeds the search up, the disk completes it
+Status: Accepted in its rule (owner decision Q-68, R-6.13.4 and R-6.13.3: the index stays optional, what exists is found, an
+incomplete answer says so); the means below are the implementer's, for the owner to read in the pull request. Files audit of
+25 December 2026, defect 1 (line E1.1).
+
+**What was wrong.** The backends were a chain: the first one that answered ended it. plocate's database is made once a day, on
+mains power only on Omarchy, so a document that arrived since was "No results"; localsearch skips folders that hold a `.git`,
+and plocate, which had the file, was not asked. "This Computer" stopped at the home folder. The reason of an empty or incomplete
+answer was written in the status bar, hidden by default.
+
+**Decision.** For Files and for the shell's Search, together:
+1. **A union, not a chain.** localsearch and plocate are asked at the same time and each answer shows as soon as it is there.
+   The disk then completes them, whatever they said: a file already shown is not shown twice.
+   - Files: the bounded walk that exists, over the scope's folder, on the search's thread at low priority.
+   - Shell: `find`, from the base system, over the home folder (argv only, one file system, no link followed, no hidden folder),
+     once both programs have answered, so a key typed meanwhile costs nothing; 2 s, 32 levels, and stopped at as many lines as
+     plocate gives.
+2. **The bounds stay**: 200 000 items, 2000 results, 32 levels, 2 s per program, 8 MiB of output, nothing on the interface's
+   thread, a new search cancels the old one.
+3. **An exact scope name.** The wide scope is the home folder and is called so: "Home", the sidebar's word (F-12 called it "This
+   Computer"). Files outside it, on a stick or a server, are searched from their own folder, the scope beside it. A saved search
+   keeps `"scope":"computer"`: the format does not change. Rejected: walking every mounted volume too, which multiplies the wait
+   and the bounds, and would still not be the whole computer.
+4. **What is missing is said where one looks**: in the middle of an empty view, or in a line above the results, never in the status
+   bar alone. Three reasons, each with what to do: too many results (add words or rules), too many items (search in a folder),
+   contents that can't be searched. The shell says it under "No Results".
+5. **Contents without an index.** In a folder, `rg` (ripgrep, there with kio-extras; no new dependency) reads the text files: fixed
+   string, no link, one file system, files of at most 16 MiB, 10 s; Files says that only text files were read. Over the whole home
+   folder it would take minutes: contents there still need localsearch, and Files says so. `rga`, which opens PDF and office
+   documents by running other programs on them, is not used: a received file is not to be trusted (R-6.13.6). Delivered in a
+   pull request of its own.
+
+**Consequences.** A search ends later than it did (the walk always runs) but shows its first results sooner: the two programs no
+longer wait for each other. "Every external call is cancelled when the search changes" still holds.

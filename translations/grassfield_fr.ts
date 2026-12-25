@@ -3830,18 +3830,6 @@
         <translation>%1, recherche en cours…</translation>
     </message>
     <message>
-        <source>Contents can’t be searched: the search index (localsearch) isn’t available.</source>
-        <translation>Le contenu ne peut pas être recherché&#xa0;: l’index de recherche (localsearch) n’est pas disponible.</translation>
-    </message>
-    <message>
-        <source>%1 (the search stopped early: add words or rules to narrow it)</source>
-        <translation>%1 (la recherche s’est arrêtée tôt&#xa0;: ajoutez des mots ou des règles pour l’affiner)</translation>
-    </message>
-    <message>
-        <source>%1 (the search stopped early: the folder holds too many items)</source>
-        <translation>%1 (recherche interrompue&#xa0;: le dossier contient trop d’éléments)</translation>
-    </message>
-    <message>
         <source>%1, %2 available</source>
         <translation>%1, %2 disponibles</translation>
     </message>
@@ -7039,6 +7027,10 @@
             <numerusform> et %n autres</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
+    </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
         <translation>
@@ -7375,10 +7367,6 @@
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
-    </message>
-    <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
     </message>
     <message>
         <source>Searching “%1”</source>
@@ -7748,6 +7736,18 @@
         <translation>Applications</translation>
     </message>
     <message>
+        <source>Searching the contents of files needs the search index (localsearch), which isn’t available.</source>
+        <translation>Chercher dans le contenu des fichiers demande l’index de recherche (localsearch), qui n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>Only the first %1 results are shown: add words or rules to narrow the search.</source>
+        <translation>Seuls les %1 premiers résultats sont montrés&#xa0;: ajoutez des mots ou des règles pour préciser la recherche.</translation>
+    </message>
+    <message>
+        <source>The search stopped before the end, there are too many items here: search in a smaller folder to see everything.</source>
+        <translation>La recherche s’est arrêtée avant la fin, il y a trop d’éléments ici&#xa0;: cherchez dans un dossier plus petit pour tout voir.</translation>
+    </message>
+    <message>
         <source>Recents</source>
         <translation>Récents</translation>
     </message>
@@ -7756,8 +7756,8 @@
         <translation>Recherche dans «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
     </message>
     <message>
         <source>Computer</source>
@@ -7845,6 +7845,10 @@
     <message>
         <source>This folder is empty.</source>
         <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
+        <source>The contents of files can’t be searched here.</source>
+        <translation>Le contenu des fichiers ne peut pas être cherché ici.</translation>
     </message>
 </context>
 <context>
@@ -14208,12 +14212,16 @@
         <translation>Rechercher&#xa0;:</translation>
     </message>
     <message>
-        <source>This Computer</source>
-        <translation>Cet ordinateur</translation>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
     </message>
     <message>
         <source>“%1”</source>
         <translation>«&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Searching…</source>
+        <translation>Recherche…</translation>
     </message>
     <message>
         <source>Save</source>
@@ -15435,6 +15443,10 @@
     <message>
         <source>Filters</source>
         <translation>Filtres</translation>
+    </message>
+    <message>
+        <source>The search stopped before the end: search in a folder with Files.</source>
+        <translation>La recherche s’est arrêtée avant la fin&#xa0;: cherchez dans un dossier avec Fichiers.</translation>
     </message>
     <message>
         <source>Allow results from the clipboard in Search?</source>

@@ -34,7 +34,8 @@ TestCase {
             property var selected: []
             property bool writable: true
             property bool isSearch: false
-            property bool searchLimited: false
+            property string searchLack: ""
+            property bool searchUnanswered: false
             property string filterText: ""
             property int groupBy: 0
             property var groups: []
@@ -551,6 +552,60 @@ TestCase {
         verify(!tab.fileSearch);
         compare(tab.history.length, depth, "the search left the history");
         compare(tab.searchText, "");
+    }
+
+    // What a search could not look at is said where one looks, with the status bar hidden as it is by default (R-6.13.3; audit of
+    // 2026-12-25, E1.1): in the middle of an empty view, above the results otherwise, and not while it still runs.
+    function test_aSearchSaysWhatItLacks() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const folder = tab.folder;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        folder.isSearch = true;
+        const notice = findChild(browser.contentItem, "searchNotice");
+        const state = findChild(tab, "folderState");
+        verify(notice && state);
+        verify(!fakeApp.statusBarShown, "the status bar is hidden");
+        verify(state.visible);
+        compare(state.text, "No results");
+        compare(state.detail, "");
+        verify(!notice.visible);
+
+        folder.searchLack = "The search stopped.";
+        compare(state.detail, "The search stopped.", "under No results");
+        folder.searchUnanswered = true;
+        compare(state.text, "The contents of files can’t be searched here.", "nothing was searched: never No results");
+        folder.searchUnanswered = false;
+
+        folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                       folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        verify(notice.visible && notice.height > 0, "above the results");
+        compare(notice.text, "The search stopped.");
+        folder.loading = true;
+        verify(!notice.visible, "still running");
+        const word = findChild(browser.contentItem, "searchingText");
+        verify(word !== null);
+        tryCompare(word, "visible", true, Tokens.filesLoadingDelay + 1000);
+        verify(findChild(browser.contentItem, "searchProgress").visible);
+        folder.loading = false;
+        verify(!word.visible);
+        folder.searchLack = "";
+        verify(!notice.visible);
+        folder.clear();
+    }
+
+    // The scope bar offers the folder the search started from, but not the home folder twice.
+    function test_searchScopesAreTwoPlaces() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        tab.setSearch("aqua");
+        tryCompare(tab, "fileSearch", true, 2000);
+        tab.searchOrigin = "file:///tmp/Some%20folder";
+        compare(tab.searchScopeFolder, Qt.url("file:///tmp/Some%20folder"));
+        tab.searchOrigin = "file://" + fakeApp.homePath;
+        compare(String(tab.searchScopeFolder), "");
     }
 
     // Typing a name with a space in it (audit of 2026-12-25, E1.5): while a name is being typed the space belongs to it and

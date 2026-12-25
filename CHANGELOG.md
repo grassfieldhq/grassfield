@@ -6,6 +6,10 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
+  first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
+  scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says
+  so, even with the status bar hidden.
 - Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
   middle of it. Space alone still opens Glance.
 - New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
