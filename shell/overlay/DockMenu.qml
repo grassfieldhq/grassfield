@@ -34,6 +34,9 @@ PopupMenu {
         return {ref: t, title: t.title, minimized: w.minimized, stamp: w.stamp};
     }), Tokens.menuWindowTitleMax, Apps.nameFor(appId()), appId())
 
+    // The app's window the person used last, not a minimized one.
+    readonly property var frontWindow: (windowRows.find(w => !w.minimized) ?? {ref: null}).ref
+
     // Every desktop by its name, display after display in the Overview's order (cahier des charges § 6.4).
     readonly property var desktopLabels: {
         const out = [];
@@ -156,6 +159,10 @@ PopupMenu {
             return items;
         items.push({separator: true});
         items.push({id: "showall", text: qsTr("Show All Windows")});
+        // The layouts of the app's front window, wherever its title bar comes from: the zoom button of an app that draws its own bar offers
+        // none (docs/specs/tiling.md TL26; audit of 2026-12-25, A11-17).
+        if (Compositor.canTileHover && root.frontWindow !== null)
+            items.push({id: "layouts", ref: root.frontWindow, text: qsTr("Window Layout…")});
         for (const g of tileGroupRows) {
             const ref = Compositor.toplevelByAddress(g.own);
             if (ref)
@@ -309,7 +316,7 @@ PopupMenu {
         const appId = root.appId();
         // A window chosen from the list (or a tile group) is the focus the user wants: nothing hands it back to the previous
         // window.
-        if (item.id === "window" || item.id === "tileGroup")
+        if (item.id === "window" || item.id === "tileGroup" || item.id === "layouts")
             FocusReturn.skip();
         // Force Quit asks first (the same confirmation and kill path as the Grassfield menu's Force Quit…): the confirmation
         // replaces this menu, nothing is killed before its button.
@@ -362,6 +369,9 @@ PopupMenu {
         case "tileGroup":
             // The group's minimized members come back and the group comes forward, the app's window in front (TL29).
             Compositor.showTileGroupAfterLayer(item.ref, "grassfield-overlay", item.members);
+            break;
+        case "layouts":
+            Compositor.arrangeAfterLayer(item.ref, "grassfield-overlay");
             break;
         case "open":
         case "new":

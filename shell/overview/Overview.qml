@@ -379,11 +379,14 @@ Scope {
     // None; after the settle pause the holder drops too; the close waits until no chrome reports the keyboard and the
     // settle pause has passed again (V2.releaseDone, bounded by releaseBound); then on:false is sent and the chromes hide.
     property bool releaseSettled: false
+    // The window whose layouts open once the Overview has closed on it, "" for none.
+    property string layoutsAfter: ""
 
     function closeAnd(choice: var): void {
         if (stage !== "open")
             return;
         restoreAfter = choice && choice.kind === "minimized" ? choice.toplevel : null;
+        layoutsAfter = choice && choice.kind === "window" && choice.layouts === true ? choice.address : "";
         const target = V2.closeTarget(choice, previous, stayOnSpace);
         focusViaPlugin = target.kind !== "skip" && !locked && Capabilities.has("overview-focus") && Compositor.overviewFocus(target);
         // A window chosen brings its tile group forward (TL29), sent after its focus request as from the other entry points.
@@ -437,6 +440,11 @@ Scope {
         restoreAfter = null;
         if (restore && !locked)
             Compositor.unminimizeWithGroup(restore);
+        // The layouts of the window chosen with the other button or the Menu key (docs/specs/overview.md), over it once it is in front.
+        const arrange = layoutsAfter;
+        layoutsAfter = "";
+        if (arrange !== "" && !locked)
+            Compositor.openTilingPopover(Compositor.toplevelByAddress(arrange));
     }
 
     // Without the plugin capability the focus, check and retry run in FocusReturn.startFallback (shared with the Exclusive

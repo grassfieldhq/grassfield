@@ -42,12 +42,15 @@ Singleton {
     // A quick look is open (focused or not, a shell popup may hold the keyboard) and the desktop is what it belongs to.
     readonly property bool quickLookFromDesktop: front === "desktop" && (quickLookFocused || quickLookOpen)
     readonly property var frontToplevel: {
-        if (!quickLookFocused)
+        // A window that names no app (Chromium's own little ones: the video out of a page, the bar "Stop sharing") is part of the one in
+        // front before it: the menu bar said "Desktop" over it, and the app's menus were gone (audit of 2026-12-25, A4-42).
+        const nameless = !!focusedToplevel && focusedToplevel.appId === "";
+        if (!quickLookFocused && !nameless)
             return focusedToplevel;
         if (front === "desktop")
-            return null;
+            return nameless ? focusedToplevel : null;
         const list = toplevels ? toplevels.values : [];
-        return regularToplevel && list.indexOf(regularToplevel) >= 0 ? regularToplevel : null;
+        return regularToplevel && list.indexOf(regularToplevel) >= 0 ? regularToplevel : nameless ? focusedToplevel : null;
     }
     readonly property string frontAppId: frontToplevel ? frontToplevel.appId : ""
 
@@ -225,6 +228,14 @@ Singleton {
         layerWaitTimer.restart();
     }
 
+    // The same for the Dock menu's Window Layout…: the window comes forward, then its tiling popover opens over it (openTilingPopover).
+    function arrangeAfterLayer(toplevel: var, namespace: string): void {
+        if (!toplevel)
+            return;
+        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null, layouts: true};
+        layerWaitTimer.restart();
+    }
+
     function runPendingActivation(): void {
         const p = pendingActivation;
         pendingActivation = null;
@@ -236,6 +247,8 @@ Singleton {
             showTileGroup(p.toplevel, p.members);
         else
             activateWithGroup(p.toplevel);
+        if (p.layouts === true)
+            openTilingPopover(p.toplevel);
     }
 
     Timer {
@@ -503,6 +516,11 @@ Singleton {
     // 18 / 3 (right at the default transparency).
     readonly property int blurSize: Appearance.compositorBlurSize
     readonly property int blurPasses: Appearance.compositorBlurPasses
+    readonly property bool blurOff: Settings.materialLowered && Appearance.effectiveTransparency === 0
+    onBlurOffChanged: {
+        root.blurRejected = false;
+        blurDebounce.restart();
+    }
     // A change of the value is a new request: it is tried again even after an error answer (once per change, never in a loop;
     // a config reload does not retry a refused request).
     onBlurSizeChanged: {
@@ -567,12 +585,12 @@ Singleton {
     }
 
     function pushBlur(): void {
-        const call = Minimized.blurCall(root.blurSize, root.blurPasses);
+        const call = Minimized.blurCall(root.blurSize, root.blurPasses, root.blurOff);
         const path = Hyprland.requestSocketPath || "";
         if (root.blurRejected || call === "" || path === "")
             return;
         root.blurPushes++;
-        console.info("grassfield-shell: push blur size " + root.blurSize + " passes " + root.blurPasses);
+        console.info("grassfield-shell: push blur size " + root.blurSize + " passes " + root.blurPasses + (root.blurOff ? " off" : ""));
         requestSocket.createObject(root, {"path": path, "line": "dispatch " + call, "what": "blur"});
     }
 

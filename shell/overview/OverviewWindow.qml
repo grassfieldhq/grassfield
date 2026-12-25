@@ -415,6 +415,18 @@ Variants {
                 root.controller.closeAnd(null);
         }
 
+        // The window's layouts (TL26): the Overview closes on the window, then the popover of its zoom button opens, for every window, also
+        // one that draws its own bar (audit of 2026-12-25, A11-17).
+        function arrangeWindow(key: string): void {
+            const info = byKey[key];
+            if (info && Compositor.canTileHover)
+                root.controller.closeAnd({
+                    kind: "window",
+                    address: info.address,
+                    layouts: true
+                });
+        }
+
         // Esc / backdrop: closes without a choice; the controller returns to the window that was active at open. An open name
         // field keeps its name first.
         function closeKeepingSpace(): void {
@@ -780,6 +792,10 @@ Variants {
                         break;
                     case Qt.Key_Up:
                         c.arrow("up");
+                        break;
+                    case Qt.Key_Menu:
+                        // As the other button on the selected window.
+                        win.arrangeWindow(c.selected);
                         break;
                     case Qt.Key_Delete:
                     case Qt.Key_Backspace:
@@ -1402,7 +1418,7 @@ Variants {
 
                         anchors.fill: parent
                         hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
                         // The pointer chooses when it moves, not a window that comes under it at rest: opened with the keyboard, the
                         // Overview keeps the window in use (audit of 2026-12-25, A3-35; the Switcher's SW6).
                         onEntered: {
@@ -1419,6 +1435,8 @@ Variants {
                                     root.controller.hoverSelect(thumb.key);
                                 return;
                             }
+                            if (!(mouse.buttons & Qt.LeftButton))
+                                return;
                             const p = mapToItem(contentRoot, mouse.x, mouse.y);
                             const dx = p.x - pressAt.x;
                             const dy = p.y - pressAt.y;
@@ -1434,6 +1452,10 @@ Variants {
                             }
                         }
                         onReleased: mouse => {
+                            if (!moved && mouse.button === Qt.RightButton) {
+                                win.arrangeWindow(thumb.key);
+                                return;
+                            }
                             if (!moved) {
                                 win.activateWindow(thumb.key);
                                 return;

@@ -27,6 +27,8 @@ reason for any value.
   line's colour where it holds 3.5:1 (`control.focusRingMinContrast`) on the Mist tint, else the text colour
   (`DesktopRow.ringColor`); the drag ghost keeps the accent. No ring on the current desktop unless the keyboard is there.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
+- **A window's layouts** (audit of 2026-12-25, A11-17): the other button on a window, or the Menu key on the selected one, closes the Overview on
+  that window and opens the layouts popover over it (docs/specs/tiling.md TL24, TL26), for every window, also one that draws its own bar.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
   (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
   `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
