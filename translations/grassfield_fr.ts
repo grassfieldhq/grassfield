@@ -2094,7 +2094,7 @@
     </message>
     <message>
         <source>Auto</source>
-        <translation>Automatique</translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>Transparency</source>
@@ -2579,6 +2579,14 @@
     <message>
         <source>Battery: %1</source>
         <translation>Batterie&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
+        <source>Battery Settings…</source>
+        <translation>Réglages Batterie…</translation>
     </message>
 </context>
 <context>
@@ -4973,6 +4981,14 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
+        <source>A command is still running in a terminal: %1. It will be stopped.</source>
+        <translation>Une commande tourne encore dans un terminal&#xa0;:&#xa0;%1. Elle sera arrêtée.</translation>
+    </message>
+    <message>
+        <source>Commands are still running in terminals: %1. They will be stopped.</source>
+        <translation>Des commandes tournent encore dans des terminaux&#xa0;:&#xa0;%1. Elles seront arrêtées.</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -5362,12 +5378,63 @@
 <context>
     <name>DesktopFiles</name>
     <message>
-        <source>Could not rename &quot;%1&quot;.</source>
-        <translation>Impossible de renommer «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
         <source>untitled folder</source>
         <translation>dossier sans titre</translation>
+    </message>
+    <message>
+        <source>“%1” already has an item named “%2”</source>
+        <translation>«&#xa0;%1&#xa0;» contient déjà un élément nommé «&#xa0;%2&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>“%1” already has items with %n of these names</source>
+        <translation>
+            <numerusform>«&#xa0;%1&#xa0;» contient déjà un élément qui porte l’un de ces noms</numerusform>
+            <numerusform>«&#xa0;%1&#xa0;» contient déjà des éléments qui portent&#xa0;%n de ces noms</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing is replaced. With Keep Both, a number is added to the new name.</source>
+        <translation>Rien n’est remplacé. Avec «&#xa0;Conserver les deux&#xa0;», un numéro est ajouté au nouveau nom.</translation>
+    </message>
+    <message>
+        <source>Keep Both</source>
+        <translation>Conserver les deux</translation>
+    </message>
+    <message>
+        <source>Open “%1”?</source>
+        <translation>Ouvrir «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>This shortcut starts a program: %1</source>
+        <translation>Ce raccourci lance un programme&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Open it only if you know where it comes from. You are asked once.</source>
+        <translation>Ne l’ouvrez que si vous savez d’où il vient. La question n’est posée qu’une fois.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Pasted picture</source>
+        <translation>Image collée</translation>
+    </message>
+    <message>
+        <source>Pasted text</source>
+        <translation>Texte collé</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <translation>copie</translation>
+    </message>
+    <message>
+        <source>%1 link</source>
+        <translation>%1 (lien)</translation>
+    </message>
+    <message>
+        <source>Archive.zip</source>
+        <translation>Archive.zip</translation>
     </message>
 </context>
 <context>
@@ -5522,6 +5589,26 @@
     <message>
         <source>Show items on the desktop</source>
         <translation>Afficher les éléments sur le bureau</translation>
+    </message>
+    <message>
+        <source>Show drives</source>
+        <translation>Afficher les disques</translation>
+    </message>
+    <message>
+        <source>Show memory sticks and external drives on the desktop</source>
+        <translation>Afficher les clés USB et les disques externes sur le bureau</translation>
+    </message>
+    <message>
+        <source>Icon size</source>
+        <translation>Taille des icônes</translation>
+    </message>
+    <message>
+        <source>Icon size on the desktop</source>
+        <translation>Taille des icônes du bureau</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Moyenne</translation>
     </message>
     <message>
         <source>Screen corners</source>
@@ -6399,6 +6486,90 @@
     <message>
         <source>Its name is in use again, or it is no longer in the Trash. Nothing was changed.</source>
         <translation>Son nom est de nouveau utilisé, ou l’élément n’est plus dans la corbeille. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be moved to the Trash</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu aller à la corbeille</translation>
+    </message>
+    <message>
+        <source>The items could not be moved to the Trash</source>
+        <translation>Les éléments n’ont pas pu aller à la corbeille</translation>
+    </message>
+    <message>
+        <source>It is still where it was. It may belong to someone else, or its disk may have no Trash.</source>
+        <translation>Rien n’a bougé. Le fichier est peut-être à quelqu’un d’autre, ou son disque n’a pas de corbeille.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be moved</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être déplacé</translation>
+    </message>
+    <message>
+        <source>Some items could not be moved</source>
+        <translation>Certains éléments n’ont pas pu être déplacés</translation>
+    </message>
+    <message>
+        <source>“%1” could not be copied</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Some items could not be copied</source>
+        <translation>Certains éléments n’ont pas pu être copiés</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or an item of that name is already there. Nothing was replaced.</source>
+        <translation>Le disque est peut-être plein, ou un élément porte déjà ce nom. Rien n’a été remplacé.</translation>
+    </message>
+    <message>
+        <source>The folder could not be created</source>
+        <translation>Le dossier n’a pas pu être créé</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or the desktop’s folder may not be yours to change.</source>
+        <translation>Le disque est peut-être plein, ou vous n’avez pas le droit de modifier le dossier du bureau.</translation>
+    </message>
+    <message>
+        <source>No link to “%1” could be made</source>
+        <translation>Aucun lien vers «&#xa0;%1&#xa0;» n’a pu être créé</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or it may not take links.</source>
+        <translation>Le disque est peut-être plein, ou il n’accepte pas les liens.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be compressed</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être compressé</translation>
+    </message>
+    <message>
+        <source>The items could not be compressed</source>
+        <translation>Les éléments n’ont pas pu être compressés</translation>
+    </message>
+    <message>
+        <source>The disk may be full, or an item may not be yours to read.</source>
+        <translation>Le disque est peut-être plein, ou vous n’avez pas le droit de lire un des éléments.</translation>
+    </message>
+    <message>
+        <source>What you copied could not be pasted</source>
+        <translation>Ce que vous avez copié n’a pas pu être collé</translation>
+    </message>
+    <message>
+        <source>Copy it again, then paste it while its app is still open.</source>
+        <translation>Copiez-le de nouveau, puis collez-le pendant que son app est encore ouverte.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be opened</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouvert</translation>
+    </message>
+    <message>
+        <source>No app may be set for it. Right-click it and choose Open With.</source>
+        <translation>Aucune app n’est peut-être prévue pour lui. Faites un clic droit dessus et choisissez Ouvrir avec.</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be taken out yet</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas encore être retiré</translation>
+    </message>
+    <message>
+        <source>One of its files is still in use. Close the app that uses it, then eject it again.</source>
+        <translation>Un de ses fichiers est encore utilisé. Fermez l’app qui s’en sert, puis éjectez-le de nouveau.</translation>
     </message>
     <message>
         <source>The Trash could not be emptied</source>
@@ -8130,6 +8301,13 @@
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
+    <message numerus="yes">
+        <source>Its %n windows will close, and unsaved changes in them will be lost.</source>
+        <translation>
+            <numerusform>Sa fenêtre se fermera, et ce qui n’y est pas enregistré sera perdu.</numerusform>
+            <numerusform>Ses&#xa0;%n fenêtres se fermeront, et ce qui n’y est pas enregistré sera perdu.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Open applications</source>
         <translation>Applications ouvertes</translation>
@@ -8137,6 +8315,13 @@
     <message>
         <source>%1 (Not Responding)</source>
         <translation>%1 (ne répond pas)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n windows</source>
+        <translation>
+            <numerusform>%n fenêtre</numerusform>
+            <numerusform>%n fenêtres</numerusform>
+        </translation>
     </message>
     <message>
         <source>No open application</source>
@@ -9189,6 +9374,268 @@
     </message>
 </context>
 <context>
+    <name>HelpPages</name>
+    <message>
+        <source>First steps</source>
+        <translation>Premiers pas</translation>
+    </message>
+    <message>
+        <source>The bar at the top holds the menus of the app in front. At its right end are the network, the sound, the battery and the clock.</source>
+        <translation>La barre du haut contient les menus de l’app au premier plan. À droite se trouvent le réseau, le son, la batterie et l’heure.</translation>
+    </message>
+    <message>
+        <source>The Dock, at the bottom, holds your apps and your folders. Right-click an icon to keep it there.</source>
+        <translation>Le Dock, en bas, contient vos apps et vos dossiers. Un clic droit sur une icône permet de l’y garder.</translation>
+    </message>
+    <message>
+        <source>The Super key, next to Alt, gives the commands: hold it and press C to copy, V to paste, S to save.</source>
+        <translation>La touche Super, à côté d’Alt, donne les commandes&#xa0;: gardez-la enfoncée et appuyez sur C pour copier, V pour coller, S pour enregistrer.</translation>
+    </message>
+    <message>
+        <source>help, guide, start, menu bar, Dock, Super key</source>
+        <translation>aide, guide, débuter, barre des menus, Dock, touche Super</translation>
+    </message>
+    <message>
+        <source>Find and open</source>
+        <translation>Trouver et ouvrir</translation>
+    </message>
+    <message>
+        <source>Open Search and type a few letters: it finds apps, files and settings, and it calculates. Return opens the first answer.</source>
+        <translation>Ouvrez la Recherche et tapez quelques lettres&#xa0;: elle trouve les apps, les fichiers et les réglages, et elle calcule. Entrée ouvre la première réponse.</translation>
+    </message>
+    <message>
+        <source>The Apps icon of the Dock shows every app of this computer.</source>
+        <translation>L’icône Apps du Dock montre toutes les apps de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>search, find, open, app, file</source>
+        <translation>recherche, chercher, trouver, ouvrir, app, fichier</translation>
+    </message>
+    <message>
+        <source>Windows</source>
+        <translation>Fenêtres</translation>
+    </message>
+    <message>
+        <source>At the top left of a window, three buttons close it, put it away in the Dock and make it fill the screen.</source>
+        <translation>En haut à gauche d’une fenêtre, trois boutons servent à la fermer, à la ranger dans le Dock et à lui faire remplir l’écran.</translation>
+    </message>
+    <message>
+        <source>Rest the pointer on the third one to give the window half of the screen or a quarter. Or drag the window to an edge of the screen.</source>
+        <translation>Laissez la souris sur le troisième pour donner à la fenêtre la moitié ou le quart de l’écran. Ou faites glisser la fenêtre vers un bord de l’écran.</translation>
+    </message>
+    <message>
+        <source>A window put away waits at the right of the Dock: click it to bring it back.</source>
+        <translation>Une fenêtre rangée attend à droite du Dock&#xa0;: cliquez dessus pour la faire revenir.</translation>
+    </message>
+    <message>
+        <source>window, half, split, close, minimize, full screen</source>
+        <translation>fenêtre, moitié, partager l’écran, fermer, réduire, plein écran</translation>
+    </message>
+    <message>
+        <source>Overview and desktops</source>
+        <translation>Vue d’ensemble et bureaux</translation>
+    </message>
+    <message>
+        <source>The Overview shows all your open windows at once. Click one to go to it. On a trackpad, slide three fingers up.</source>
+        <translation>La Vue d’ensemble montre toutes vos fenêtres ouvertes. Cliquez sur l’une d’elles pour y aller. Sur un pavé tactile, glissez trois doigts vers le haut.</translation>
+    </message>
+    <message>
+        <source>At its top are your desktops. Add one for each thing you do, give it a name, and drag windows onto it.</source>
+        <translation>En haut se trouvent vos bureaux. Ajoutez-en un pour chaque activité, donnez-lui un nom et faites-y glisser des fenêtres.</translation>
+    </message>
+    <message>
+        <source>Slide three fingers left or right to go from one desktop to the next.</source>
+        <translation>Glissez trois doigts vers la gauche ou la droite pour passer d’un bureau à l’autre.</translation>
+    </message>
+    <message>
+        <source>overview, desktop, workspace, gesture, three fingers</source>
+        <translation>vue d’ensemble, bureau, espace de travail, geste, trois doigts</translation>
+    </message>
+    <message>
+        <source>Plateaus</source>
+        <translation>Plateaux</translation>
+    </message>
+    <message>
+        <source>With Plateaus, the window you work in stays in the middle, and the others wait in small at the side. Click one to change.</source>
+        <translation>Avec les Plateaux, la fenêtre où vous travaillez reste au milieu et les autres attendent en petit sur le côté. Cliquez sur l’une d’elles pour changer.</translation>
+    </message>
+    <message>
+        <source>Turn Plateaus on or off in Quick Settings, at the right end of the bar.</source>
+        <translation>Activez ou désactivez les Plateaux dans les Réglages rapides, à droite de la barre.</translation>
+    </message>
+    <message>
+        <source>plateaus, stages, group windows</source>
+        <translation>plateaux, grouper les fenêtres</translation>
+    </message>
+    <message>
+        <source>The Feed and Calm</source>
+        <translation>Le Fil et le mode Calme</translation>
+    </message>
+    <message>
+        <source>Notifications show at the top right, then stay in the Feed. Click the clock to open it.</source>
+        <translation>Les notifications apparaissent en haut à droite, puis restent dans le Fil. Cliquez sur l’heure pour l’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Calm holds them back while you work or show your screen. Turn it on in Quick Settings; the Feed keeps everything.</source>
+        <translation>Le mode Calme les retient pendant que vous travaillez ou montrez votre écran. Activez-le dans les Réglages rapides&#xa0;; le Fil garde tout.</translation>
+    </message>
+    <message>
+        <source>notifications, feed, calm, do not disturb</source>
+        <translation>notifications, fil, calme, ne pas déranger</translation>
+    </message>
+    <message>
+        <source>Quick Settings</source>
+        <translation>Réglages rapides</translation>
+    </message>
+    <message>
+        <source>The sliders at the right end of the bar open Quick Settings: Wi-Fi, Bluetooth, sound, brightness, dark appearance.</source>
+        <translation>L’icône des curseurs, à droite de la barre, ouvre les Réglages rapides&#xa0;: Wi-Fi, Bluetooth, son, luminosité, apparence sombre.</translation>
+    </message>
+    <message>
+        <source>Everything else is in Settings, in the menu at the left end of the bar.</source>
+        <translation>Tout le reste est dans Réglages, dans le menu à gauche de la barre.</translation>
+    </message>
+    <message>
+        <source>Wi-Fi, Bluetooth, sound, volume, brightness, dark mode, settings</source>
+        <translation>Wi-Fi, Bluetooth, son, volume, luminosité, mode sombre, réglages</translation>
+    </message>
+    <message>
+        <source>Files and Glance</source>
+        <translation>Fichiers et Regard</translation>
+    </message>
+    <message>
+        <source>Select a file, in Files or on the desktop, and press Space: Glance shows it without opening an app.</source>
+        <translation>Sélectionnez un fichier, dans Fichiers ou sur le bureau, et appuyez sur Espace&#xa0;: Regard le montre sans ouvrir d’app.</translation>
+    </message>
+    <message>
+        <source>Return renames the file. Ctrl+Z takes back the last change.</source>
+        <translation>Entrée renomme le fichier. Ctrl+Z annule le dernier changement.</translation>
+    </message>
+    <message>
+        <source>Right-click a file to open it with another app, compress it, or see its card.</source>
+        <translation>Un clic droit sur un fichier permet de l’ouvrir avec une autre app, de le compresser ou de voir sa fiche.</translation>
+    </message>
+    <message>
+        <source>files, glance, preview, rename, trash, undo</source>
+        <translation>fichiers, regard, aperçu, renommer, corbeille, annuler</translation>
+    </message>
+    <message>
+        <source>Capture the screen</source>
+        <translation>Capturer l’écran</translation>
+    </message>
+    <message>
+        <source>Capture takes a picture or a video of the screen, of a window, or of a part you draw.</source>
+        <translation>Capture prend une image ou une vidéo de l’écran, d’une fenêtre ou d’une partie que vous tracez.</translation>
+    </message>
+    <message>
+        <source>The picture shows for a moment in a corner: click it to write on it, or leave it, and it is saved.</source>
+        <translation>L’image reste un moment dans un coin&#xa0;: cliquez dessus pour écrire dessus, ou laissez-la et elle est enregistrée.</translation>
+    </message>
+    <message>
+        <source>screenshot, capture the screen, picture of the screen, record a video</source>
+        <translation>capture d’écran, capturer l’écran, photo de l’écran, impression écran, filmer l’écran</translation>
+    </message>
+    <message>
+        <source>Copy, paste, characters</source>
+        <translation>Copier, coller, caractères</translation>
+    </message>
+    <message>
+        <source>What you copy stays in the clipboard history: open it to paste something older.</source>
+        <translation>Ce que vous copiez reste dans l’historique du presse-papiers&#xa0;: ouvrez-le pour coller quelque chose de plus ancien.</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters puts a smiley, an arrow or a sign in the text you are typing.</source>
+        <translation>Émojis et caractères ajoute un visage, une flèche ou un signe au texte que vous tapez.</translation>
+    </message>
+    <message>
+        <source>copy, paste, clipboard, history, emoji, special characters</source>
+        <translation>copier, coller, presse-papiers, historique, émoji, caractères spéciaux</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>Signaler un problème</translation>
+    </message>
+    <message>
+        <source>If an app no longer answers, stop it with Stop an App, in the menu at the left end of the bar.</source>
+        <translation>Si une app ne répond plus, arrêtez-la avec «&#xa0;Arrêter une app&#xa0;», dans le menu à gauche de la barre.</translation>
+    </message>
+    <message>
+        <source>For a fault of Grassfield: in Settings, open About and choose Create Diagnostic Report. It writes a file in your Downloads. Your name and your documents are not in it; read it before you send it.</source>
+        <translation>Pour un défaut de Grassfield&#xa0;: dans Réglages, ouvrez À propos et créez un rapport de diagnostic. C’est un fichier, dans vos Téléchargements. Il ne contient ni votre nom ni vos documents&#xa0;; lisez-le avant de l’envoyer.</translation>
+    </message>
+    <message>
+        <source>Then say on the project’s page what you did, what you saw and what you expected, and add the file.</source>
+        <translation>Dites ensuite sur la page du projet ce que vous avez fait, vu et attendu, et joignez le fichier.</translation>
+    </message>
+    <message>
+        <source>problem, bug, report, crash, support, stop an app</source>
+        <translation>problème, bogue, rapport, plantage, assistance, arrêter une app</translation>
+    </message>
+    <message>
+        <source>Go back to Omarchy</source>
+        <translation>Revenir à Omarchy</translation>
+    </message>
+    <message>
+        <source>Omarchy’s own desktop is still on this computer, unchanged. Your files are the same in both.</source>
+        <translation>Le bureau d’Omarchy est toujours sur cet ordinateur, inchangé. Vos fichiers sont les mêmes dans les deux.</translation>
+    </message>
+    <message>
+        <source>Choose it here, then log out: it opens the next time you log in, and stays until you change it.</source>
+        <translation>Choisissez-le ici, puis fermez la session&#xa0;: il s’ouvrira à la prochaine connexion, et ainsi de suite jusqu’à ce que vous en changiez.</translation>
+    </message>
+    <message>
+        <source>To come back, open a terminal in Omarchy, type “grassfield-login set grassfield”, then log out.</source>
+        <translation>Pour revenir ici, ouvrez un terminal dans Omarchy, tapez «&#xa0;grassfield-login set grassfield&#xa0;», puis fermez la session.</translation>
+    </message>
+    <message>
+        <source>Omarchy, go back, leave Grassfield, uninstall, session</source>
+        <translation>Omarchy, revenir, quitter Grassfield, désinstaller, session</translation>
+    </message>
+</context>
+<context>
+    <name>HelpPanel</name>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
+        <source>Open Settings</source>
+        <translation>Ouvrir Réglages</translation>
+    </message>
+    <message>
+        <source>Open About</source>
+        <translation>Ouvrir À propos</translation>
+    </message>
+    <message>
+        <source>Open the Project’s Page</source>
+        <translation>Ouvrir la page du projet</translation>
+    </message>
+    <message>
+        <source>Keep Grassfield</source>
+        <translation>Garder Grassfield</translation>
+    </message>
+    <message>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
+    </message>
+    <message>
+        <source>Open Omarchy at the Next Login</source>
+        <translation>Ouvrir Omarchy à la prochaine connexion</translation>
+    </message>
+    <message>
+        <source>Topics</source>
+        <translation>Sujets</translation>
+    </message>
+    <message>
+        <source>Omarchy opens at the next login.</source>
+        <translation>Omarchy s’ouvrira à la prochaine connexion.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+</context>
+<context>
     <name>HeroCarousel</name>
     <message>
         <source>Featured</source>
@@ -9316,6 +9763,10 @@
         <translation>Annuler la mise à la corbeille</translation>
     </message>
     <message>
+        <source>Undo Move</source>
+        <translation>Annuler le déplacement</translation>
+    </message>
+    <message>
         <source>Undo New Folder</source>
         <translation>Annuler le nouveau dossier</translation>
     </message>
@@ -9334,6 +9785,10 @@
     <message>
         <source>Undo Paste</source>
         <translation>Annuler le collage</translation>
+    </message>
+    <message>
+        <source>No app</source>
+        <translation>Aucune app</translation>
     </message>
     <message>
         <source>Ctrl+Backspace</source>
@@ -9381,8 +9836,40 @@
         </translation>
     </message>
     <message>
+        <source>Eject “%1”</source>
+        <translation>Éjecter «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
+    </message>
+    <message>
         <source>New Folder</source>
         <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>Keep This Order</source>
+        <translation>Garder cet ordre</translation>
+    </message>
+    <message>
+        <source>Icon Size</source>
+        <translation>Taille des icônes</translation>
+    </message>
+    <message>
+        <source>Small</source>
+        <translation>Petite</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Moyenne</translation>
+    </message>
+    <message>
+        <source>Large</source>
+        <translation>Grande</translation>
     </message>
     <message numerus="yes">
         <source>Paste %n Items</source>
@@ -9424,6 +9911,13 @@
     <message>
         <source>Desktop</source>
         <translation>Bureau</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more items</source>
+        <translation>
+            <numerusform>%n autre élément</numerusform>
+            <numerusform>%n autres éléments</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -10621,6 +11115,10 @@
         <translation>Lieu de la météo</translation>
     </message>
     <message>
+        <source>Place not found. Check its spelling, or add its country: “Lyon, France”.</source>
+        <translation>Lieu introuvable. Vérifiez l’orthographe, ou ajoutez le pays&#xa0;: «&#xa0;Lyon, France&#xa0;».</translation>
+    </message>
+    <message>
         <source>Location</source>
         <translation>Lieu</translation>
     </message>
@@ -10639,6 +11137,10 @@
     <message>
         <source>Done</source>
         <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Looking…</source>
+        <translation>Vérification…</translation>
     </message>
 </context>
 <context>
@@ -12270,6 +12772,14 @@
 <context>
     <name>NetworkMenu</name>
     <message>
+        <source>Connecting</source>
+        <translation>Connexion</translation>
+    </message>
+    <message>
+        <source>Not secured</source>
+        <translation>Non sécurisé</translation>
+    </message>
+    <message>
         <source>Network</source>
         <translation>Réseau</translation>
     </message>
@@ -12288,6 +12798,22 @@
     <message>
         <source>Open the Sign-In Page…</source>
         <translation>Ouvrir la page de connexion…</translation>
+    </message>
+    <message>
+        <source>Wi-Fi Networks</source>
+        <translation>Réseaux Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Searching for networks…</source>
+        <translation>Recherche de réseaux…</translation>
+    </message>
+    <message>
+        <source>No networks found</source>
+        <translation>Aucun réseau trouvé</translation>
+    </message>
+    <message>
+        <source>More Networks…</source>
+        <translation>Autres réseaux…</translation>
     </message>
     <message>
         <source>Wi-Fi Settings…</source>
@@ -12994,6 +13520,13 @@
     <message>
         <source>Packages to install</source>
         <translation>Paquets à installer</translation>
+    </message>
+</context>
+<context>
+    <name>Osd</name>
+    <message>
+        <source>Not available with Plateaus</source>
+        <translation>Indisponible avec les Plateaux</translation>
     </message>
 </context>
 <context>
@@ -14481,7 +15014,7 @@
     </message>
     <message>
         <source>Auto</source>
-        <translation>Automatique</translation>
+        <translation>Auto</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
@@ -14493,7 +15026,7 @@
     </message>
     <message>
         <source>Low Power Mode</source>
-        <translation>Mode économie d’énergie</translation>
+        <translation>Économie d’énergie</translation>
     </message>
     <message>
         <source>Display brightness</source>
@@ -14994,8 +15527,8 @@
         <translation>Une fenêtre</translation>
     </message>
     <message>
-        <source>Part of %1</source>
-        <translation>Une partie de %1</translation>
+        <source>Part of the display: %1</source>
+        <translation>Une partie de l’écran&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Entire screen: %1</source>
@@ -15095,6 +15628,10 @@
         <translation>Commande système</translation>
     </message>
     <message>
+        <source>Are you sure you want to quit all apps and log out?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
+    </message>
+    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -15125,10 +15662,6 @@
     <message>
         <source>Apps</source>
         <translation>Apps</translation>
-    </message>
-    <message>
-        <source>Are you sure you want to quit all apps and log out %1?</source>
-        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
         <source>New Window</source>
@@ -17524,6 +18057,22 @@
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
+        <source>Back</source>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>Remove from Dock</source>
+        <translation>Retirer du Dock</translation>
+    </message>
+    <message>
+        <source>This folder is no longer there.</source>
+        <translation>Ce dossier n’est plus là.</translation>
+    </message>
+    <message>
+        <source>This folder is empty.</source>
+        <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
         <source>%1 stack</source>
         <translation>Pile %1</translation>
     </message>
@@ -18843,7 +19392,7 @@
     </message>
     <message>
         <source>the system did not complete it</source>
-        <translation>le système ne l’a pas mené à bien</translation>
+        <translation>le système ne l’a pas menée à bien</translation>
     </message>
     <message>
         <source>a program it needs is missing</source>
@@ -19041,6 +19590,10 @@
         <translation>À propos de Grassfield</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
         <source>Keyboard Shortcuts</source>
         <translation>Raccourcis clavier</translation>
     </message>
@@ -19077,8 +19630,8 @@
         <translation>Super+Ctrl+Q</translation>
     </message>
     <message>
-        <source>Log Out %1…</source>
-        <translation>Fermer la session de %1…</translation>
+        <source>Log Out…</source>
+        <translation>Fermer la session…</translation>
     </message>
     <message>
         <source>Are you sure you want to restart your computer now?</source>
@@ -19097,12 +19650,12 @@
         <translation>Éteindre</translation>
     </message>
     <message>
-        <source>Are you sure you want to quit all applications and log out %1?</source>
-        <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
-    </message>
-    <message>
         <source>Log Out</source>
         <translation>Fermer la session</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to quit all apps and log out?</source>
+        <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
     </message>
 </context>
 <context>
@@ -20484,6 +21037,14 @@
         <translation>Cet ordinateur est hors ligne</translation>
     </message>
     <message>
+        <source>Place not found</source>
+        <translation>Lieu introuvable</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
         <source>Weather, %1, %2, %3</source>
         <translation>Météo, %1, %2, %3</translation>
     </message>
@@ -20582,6 +21143,14 @@
         <translation>Galerie de widgets</translation>
     </message>
     <message>
+        <source>Added to the desktop: %1</source>
+        <translation>Ajouté au bureau&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Added to the Feed: %1</source>
+        <translation>Ajouté au Fil&#xa0;:&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Widgets</source>
         <translation>Widgets</translation>
     </message>
@@ -20594,28 +21163,20 @@
         <translation>Taille du widget</translation>
     </message>
     <message>
-        <source>Add</source>
-        <translation>Ajouter</translation>
-    </message>
-    <message>
         <source>Add %1 to the Feed</source>
         <translation>Ajouter %1 au Fil</translation>
-    </message>
-    <message>
-        <source>%1 added to the Feed.</source>
-        <translation>%1 ajouté au Fil.</translation>
     </message>
     <message>
         <source>Add to Desktop</source>
         <translation>Ajouter au bureau</translation>
     </message>
     <message>
-        <source>Add %1 to the desktop</source>
-        <translation>Ajouter %1 au bureau</translation>
+        <source>Add to Feed</source>
+        <translation>Ajouter au Fil</translation>
     </message>
     <message>
-        <source>%1 added to the desktop.</source>
-        <translation>%1 ajouté au bureau.</translation>
+        <source>Add %1 to the desktop</source>
+        <translation>Ajouter %1 au bureau</translation>
     </message>
     <message>
         <source>There is no room left on the desktop.</source>
