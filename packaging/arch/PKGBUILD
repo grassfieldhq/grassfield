@@ -402,6 +402,8 @@ package_grassfield-desktop() {
   install -Dm644 "$root/config/schema/grassfield.schema.json" "$pkgdir/usr/share/grassfield/schema/grassfield.schema.json"
 
   install -Dm644 "$root/packaging/wayland-sessions/grassfield.desktop" "$pkgdir/usr/share/wayland-sessions/grassfield.desktop"
+  # Omarchy's launcher: back to Grassfield at the next login (Settings > General is the way there; NotShowIn hides it here).
+  install -Dm644 "$root/packaging/xdg/session-switch/org.grassfield.NextLogin.desktop" "$pkgdir/usr/share/applications/org.grassfield.NextLogin.desktop"
   install -Dm644 "$root/packaging/systemd/grassfield-shell.service" "$pkgdir/usr/lib/systemd/user/grassfield-shell.service"
   # Omarchy's sleep-lock unit is skipped inside the Grassfield session only while grassfield-shell runs (D-12: the Omarchy
   # shell it talks to is not running there, and grassfield-shell locks before sleep itself); the gate script decides.

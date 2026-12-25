@@ -1502,6 +1502,8 @@ Window {
         id: generalPage
         GeneralPage {
             updateCount: updateState.count
+            backend: root.backend
+            system: sys
             onOpen: id => root.select(id)
         }
     }

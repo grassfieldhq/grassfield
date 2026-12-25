@@ -19,6 +19,7 @@ bool devSession();
 //   pacman -Q (hyprland, quickshell, quickshell-git) and lspci      => 4 more, About pane
 //   pacman -Qi (the installed packages' sizes) and du -s -x --block-size=1 -- <1-16 folders of the home>   Storage pane
 //   /usr/lib/grassfield/grassfield-channel-set (no argument: it prints the channel)            Software Update pane
+//   /usr/lib/grassfield/grassfield-login get (the session of the next login)                    General pane
 //   omarchy-hw-fingerprint, omarchy-hibernation-available (no argument): Omarchy's read-only checks (ADR-0045 OC-6, OC-9)
 //   lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINTS                                                    Privacy & Security > Disk Encryption
 // Never omarchy-language (Language & Region runs it only in a real session where it is installed: ADR-0030), never
@@ -102,7 +103,8 @@ bool isPrinterUri(const QString &uri);
 // installed /usr/lib/grassfield/grassfield-channel-set, never one found on PATH) exactly one of `stable`, `beta`, `repair`,
 // `off`, `hold`, `unhold` (the swap of grassfield-hold and its twin, ADR-0041 step 2a; read-only: `hold-state`) (ADR-0033 c.3; docs/specs/updates.md U12, U13: it runs as the user and asks for the administrator's password itself,
 // through pkexec and the polkit action org.grassfield.packages.set-channel), for /usr/lib/grassfield/grassfield-report (About >
-// Create Diagnostic Report…, ADR-0053: read-only commands, one private file in the user's Downloads folder) no argument at all.
+// Create Diagnostic Report…, ADR-0053: read-only commands, one private file in the user's Downloads folder) no argument at all,
+// for /usr/lib/grassfield/grassfield-login (General > At the Next Login) exactly `set grassfield` or `set omarchy`.
 bool isAllowedAction(const QStringList &argv);
 
 // An allowed action that may wait for a password (omarchy-language: Omarchy's own pkexec prompt; grassfield-channel-set: the

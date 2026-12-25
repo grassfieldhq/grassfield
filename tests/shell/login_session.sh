@@ -46,6 +46,13 @@ desc="get reports the choice; set grassfield switches back"
 check test "$(login get)" = omarchy
 login set grassfield >/dev/null
 check test "$(login get)" = grassfield
+desc="set --notify (Omarchy's launcher entry): the choice is written and said in a notice, in the session's language"
+mkdir -p "$tmp/nbin"; printf '#!/bin/sh\necho "$*" >>"%s/notices"\n' "$tmp" >"$tmp/nbin/notify-send"; chmod +x "$tmp/nbin/notify-send"
+login set omarchy >/dev/null; : >"$tmp/notices"
+PATH="$tmp/nbin:$PATH" LC_ALL=C login set grassfield --notify >/dev/null; PATH="$tmp/nbin:$PATH" LC_ALL=fr_FR.UTF-8 login set grassfield --notify >/dev/null
+check bash -c '[[ $1 == grassfield ]] && grep -q "Grassfield opens at your next login" "$2" && grep -q "Grassfield s’ouvrira à votre prochaine connexion" "$2"' _ "$(login get)" "$tmp/notices"
+desc="Omarchy's launcher entry runs exactly that, and is not shown in Grassfield"
+check bash -c 'grep -qx "Exec=/usr/lib/grassfield/grassfield-login set grassfield --notify" "$1" && grep -qx "NotShowIn=Grassfield;" "$1"' _ "$pk/xdg/session-switch/org.grassfield.NextLogin.desktop"
 desc="a garbage value in the choice file means Grassfield"
 printf 'rm -rf /\n' >"$tmp/home/.config/grassfield/login-session"
 check test "$(login get)" = grassfield

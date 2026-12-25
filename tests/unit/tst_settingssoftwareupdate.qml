@@ -65,6 +65,10 @@ TestCase {
             property var asks: []
             property var runs: []
             property var writes: []
+            property var programs: []
+            function programExists(path: string): bool {
+                return programs.indexOf(path) >= 0;
+            }
             // Omarchy's update lock held by a live process (Backend.updateLockHeld, U41).
             property bool lockHeld: true
             function updateLockHeld(): bool {
@@ -174,6 +178,46 @@ TestCase {
         SettingsQml.GeneralPage {
             anchors.fill: parent
         }
+    }
+
+    // A1-10: the way to Omarchy, in Settings > General: what the next login opens is read, changed by grassfield-login, read again.
+    function test_theSessionOfTheNextLogin() {
+        const tool = "/usr/lib/grassfield/grassfield-login";
+        const backend = createTemporaryObject(fakeBackend, testCase, {programs: [tool]});
+        const system = createTemporaryObject(serviceComp, testCase, {backend: backend});
+        const page = createTemporaryObject(generalComp, testCase, {backend: backend, system: system});
+        const group = findChild(page, "nextLogin");
+        verify(!group.visible, "no row before the choice is known");
+        compare(backend.queries, [{argv: [tool, "get"], tag: "session.next"}]);
+        backend.finished("session.next", true, "grassfield\n");
+        verify(group.visible);
+        const combo = findPopUp(group, "At the Next Login");
+        compare(combo.value, "grassfield");
+        combo.picked("omarchy");
+        compare(backend.actions, [{argv: [tool, "set", "omarchy"], tag: "session.set"}]);
+        verify(!combo.enabled, "one change at a time");
+        backend.endAction("session.set", true, "", "");
+        compare(backend.queries.length, 2, "read again");
+        backend.finished("session.next", true, "omarchy\n");
+        compare(combo.value, "omarchy");
+        verify(group.footnote.indexOf("Grassfield at the Next Login") >= 0, "the way back is told");
+        backend.finished("session.next", true, "something else");
+        verify(!group.visible, "an unknown answer shows no choice");
+        const none = createTemporaryObject(fakeBackend, testCase, {});
+        const bare = createTemporaryObject(generalComp, testCase, {backend: none, system: createTemporaryObject(serviceComp, testCase, {backend: none})});
+        verify(!findChild(bare, "nextLogin").visible, "no grassfield-login: no row");
+        compare(none.queries.length, 0);
+    }
+
+    function findPopUp(item, name) {
+        if (item.picked !== undefined && item.accessibleName === name)
+            return item;
+        for (const child of item.children) {
+            const found = findPopUp(child, name);
+            if (found)
+                return found;
+        }
+        return null;
     }
 
     Component {

@@ -8235,6 +8235,22 @@
         <source>Sharing</source>
         <translation>Partage</translation>
     </message>
+    <message>
+        <source>To come back, choose “Grassfield at the Next Login” among Omarchy’s apps, then log out.</source>
+        <translation>Pour revenir, choisissez «&#xa0;Grassfield à la prochaine connexion&#xa0;» parmi les apps d’Omarchy, puis fermez la session.</translation>
+    </message>
+    <message>
+        <source>At the Next Login</source>
+        <translation>À la prochaine connexion</translation>
+    </message>
+    <message>
+        <source>Omarchy opens once you log out and back in. Grassfield stays installed.</source>
+        <translation>Omarchy s’ouvrira quand vous aurez fermé puis rouvert la session. Grassfield reste installé.</translation>
+    </message>
+    <message>
+        <source>The session that opens when you log in.</source>
+        <translation>La session qui s’ouvre quand vous vous connectez.</translation>
+    </message>
 </context>
 <context>
     <name>GestureHeader</name>

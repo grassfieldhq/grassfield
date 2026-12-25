@@ -150,6 +150,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // `hold-state` (ADR-0041 step 2a) is its other read-only question: pacman -Q of the local database and the build's record.
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"))
         return args.isEmpty() || args == QStringList{QStringLiteral("hold-state")};
+    // General > At the Next Login: the session this person's next login opens, printed (it reads their own choice file).
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-login"))
+        return args == QStringList{QStringLiteral("get")};
     // Software Update: how many of Omarchy's migrations are still pending (a number; it reads Omarchy's markers and writes nothing).
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-migrate-notify"))
         return args == QStringList{QStringLiteral("--pending")};
@@ -397,7 +400,7 @@ bool isActionProgram(const QString &program)
     return program == QLatin1String("wpctl") || program == QLatin1String("xdg-open") || program == QLatin1String("omarchy-language")
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
-        || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
+        || program == QLatin1String("/usr/lib/grassfield/grassfield-report") || program == QLatin1String("/usr/lib/grassfield/grassfield-login")
         || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift");
 }
 
@@ -574,6 +577,9 @@ bool isAllowedAction(const QStringList &argv)
     // Displays > Night Light: on or off, what Quick Settings' tile runs.
     if (argv.first() == QLatin1String("grassfield-nightshift"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
+    // General > At the Next Login: this person's own choice file, one of the two sessions.
+    if (argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-login"))
+        return argv.size() == 3 && argv.at(1) == QLatin1String("set") && (argv.at(2) == QLatin1String("grassfield") || argv.at(2) == QLatin1String("omarchy"));
     // Omarchy's own per-user language switch (it generates the locale through Omarchy's sudoers grant or pkexec): one code.
     if (argv.first() == QLatin1String("omarchy-language"))
         return argv.size() == 2 && isLanguageCode(argv.at(1));

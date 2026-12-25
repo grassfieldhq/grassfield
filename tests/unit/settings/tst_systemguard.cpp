@@ -714,6 +714,15 @@ TEST(ActionGuard, DiagnosticReportExactly)
     EXPECT_FALSE(isReadOnlyQuery({report}));
     EXPECT_FALSE(isLaunch({report}));
     EXPECT_EQ(actionTimeoutMs({report}, 15000), 90000);
+    // General > At the Next Login: this person's own choice, one of the two sessions, and its one question; never `start`.
+    const QString login = QStringLiteral("/usr/lib/grassfield/grassfield-login");
+    EXPECT_TRUE(isReadOnlyQuery({login, QStringLiteral("get")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("grassfield")}));
+    EXPECT_TRUE(isAllowedAction({login, QStringLiteral("set"), QStringLiteral("omarchy")}));
+    for (const QStringList &no : {QStringList{login}, QStringList{login, QStringLiteral("start")}, QStringList{login, QStringLiteral("set")},
+                                  QStringList{login, QStringLiteral("set"), QStringLiteral("other")}, QStringList{login, QStringLiteral("set"), QStringLiteral("omarchy"), QStringLiteral("x")},
+                                  QStringList{QStringLiteral("grassfield-login"), QStringLiteral("set"), QStringLiteral("omarchy")}})
+        EXPECT_FALSE(isAllowedAction(no) || isReadOnlyQuery(no));
     // Displays > Night Light: the shell's own helper, on or off, and its one question.
     const QString night = QStringLiteral("grassfield-nightshift");
     EXPECT_TRUE(isReadOnlyQuery({night, QStringLiteral("status")}));
