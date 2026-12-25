@@ -753,7 +753,7 @@ Icons with labels in `text` on a light wallpaper (and white on a dark one, chose
 plate in accent at 20 %. An icon is `desktopIcon.sizeSmall` 48, `size` 64 or `sizeLarge` 96 (Icon Size in the desktop's menu and in
 Settings); its slot grows with it, and its name stands right under it, nearer to its own icon than to the next one. A name of two
 lines breaks between words, else before its extension. When there are more items than slots, the last slot is a tile of the size of
-an icon, neutral, with an ellipsis, named by what is not shown (« 39 autres éléments »): it opens the folder. A drive in use has its
+an icon, neutral (`desktopIcon.moreFillOpacity`), with an ellipsis, named by what is not shown (« 39 autres éléments »): it opens the folder. A drive in use has its
 icon among the files, with its label. While an icon is dragged, its picture is under the pointer, where it was taken.
 
 Widgets in the Mist panel class, sizes S / M / L, each in the cells it was given: a widget that has no room on a smaller screen is

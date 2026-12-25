@@ -229,7 +229,7 @@ Item {
             Rectangle {
                 readonly property int status: Image.Ready
                 radius: Tokens.radiusControl
-                color: Appearance.withAlpha(root.groundColors.fieldFill, Tokens.desktopIconRenameFillOpacity)
+                color: Appearance.withAlpha(root.groundColors.fieldFill, Tokens.desktopIconMoreFillOpacity)
 
                 Icon {
                     anchors.centerIn: parent
