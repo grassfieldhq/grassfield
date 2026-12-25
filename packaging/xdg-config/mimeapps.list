@@ -5,6 +5,8 @@
 # list, whose omarchy-launch-editor opens Neovim in a terminal when Plain is not the editor.
 # Plain is Omarchy's own graphical editor since 4.6, GNOME Text Editor the next one looked for; with neither installed, the line
 # says nothing and Omarchy's list decides. Neovim stays in Open With. Markdown is Notes' (ADR-0055), HTML the browser's.
+# Archives, at the end, open in Files, which expands them: a new Omarchy has no application for them at all, and a click on a .zip
+# in the Dock, Search or on the desktop did nothing. The kinds Files expands (apps/files/src/archivelogic.cpp), no other.
 [Default Applications]
 text/plain=plain.desktop;org.gnome.TextEditor.desktop;
 text/english=plain.desktop;org.gnome.TextEditor.desktop;
@@ -40,3 +42,11 @@ text/xml=plain.desktop;org.gnome.TextEditor.desktop;
 application/x-shellscript=plain.desktop;org.gnome.TextEditor.desktop;
 text/x-shellscript=plain.desktop;org.gnome.TextEditor.desktop;
 application/x-zerosize=plain.desktop;org.gnome.TextEditor.desktop;
+application/zip=org.grassfield.Files.desktop;
+application/x-tar=org.grassfield.Files.desktop;
+application/x-compressed-tar=org.grassfield.Files.desktop;
+application/x-bzip-compressed-tar=org.grassfield.Files.desktop;
+application/x-bzip2-compressed-tar=org.grassfield.Files.desktop;
+application/x-xz-compressed-tar=org.grassfield.Files.desktop;
+application/x-zstd-compressed-tar=org.grassfield.Files.desktop;
+application/x-7z-compressed=org.grassfield.Files.desktop;
