@@ -3,8 +3,9 @@
 # the keys to this script. The target is resolved when the key is pressed, from the desktop entries and the user's default
 # applications (xdg-mime), never from a package name. A key with no target here does nothing.
 #
-#   grassfield-launch-key calculator|mail|web|files|settings|music|activity
+#   grassfield-launch-key calculator|mail|web|files|settings|displays|music|activity
 #
+# `displays` is Super+P of the shortcuts as on Windows: Settings at Displays (its own section argument, as the shell opens it).
 # `activity` is Ctrl+Shift+Esc (ADR-0038 AQ6, AM64): Activity Monitor, which brings its window forward when it runs (AM1).
 #
 # Test hook: GRASSFIELD_LAUNCH_DRY_RUN=1 prints the resolved desktop entry id instead of starting it (empty line: no target).
@@ -17,6 +18,7 @@ if [ "${GRASSFIELD_DEV:-}" = 1 ] && [ "${GRASSFIELD_SESSION:-}" != 1 ]; then
 fi
 
 kind=${1:-}
+section=
 dirs=${XDG_DATA_HOME:-$HOME/.local/share}:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
 
 # Prints the path of the desktop entry with the given id (name.desktop), searching the data directories.
@@ -107,10 +109,11 @@ case $kind in
   web) id=$(default_for x-scheme-handler/https) ;;
   files) id=org.grassfield.Files.desktop ;;
   settings) id=org.grassfield.Settings.desktop ;;
+  displays) id=org.grassfield.Settings.desktop section=displays ;;
   music) id=$(default_for audio/mpeg) ;;
   activity) id=org.grassfield.Activity.desktop ;;
   *)
-    echo "usage: grassfield-launch-key calculator|mail|web|files|settings|music|activity" >&2
+    echo "usage: grassfield-launch-key calculator|mail|web|files|settings|displays|music|activity" >&2
     exit 2
     ;;
 esac
@@ -119,10 +122,14 @@ if [ -n "$id" ] && ! find_entry "$id" >/dev/null; then
 fi
 
 if [ -n "${GRASSFIELD_LAUNCH_DRY_RUN:-}" ]; then
-  echo "$id"
+  echo "$id${section:+ $section}"
   exit 0
 fi
 [ -n "$id" ] || exit 0
+if [ -n "$section" ]; then
+  if command -v uwsm >/dev/null 2>&1; then exec uwsm app -- grassfield-settings "--section=$section"; fi
+  exec grassfield-settings "--section=$section"
+fi
 if command -v uwsm >/dev/null 2>&1; then
   exec uwsm app -- "$id"
 elif command -v gtk-launch >/dev/null 2>&1; then

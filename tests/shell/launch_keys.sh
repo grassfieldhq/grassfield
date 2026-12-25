@@ -78,6 +78,8 @@ desc="calculator: Omarchy's omacalc wins when installed"
 check test "$(resolve calculator)" = omacalc.desktop
 desc="files and settings resolve to the Grassfield apps"
 check test "$(resolve files)" = org.grassfield.Files.desktop -a "$(resolve settings)" = org.grassfield.Settings.desktop
+desc="displays (Super+P as on Windows) opens Settings at Displays"
+check test "$(resolve displays)" = "org.grassfield.Settings.desktop displays"
 desc="activity (Ctrl+Shift+Esc, AM64) resolves to Activity Monitor"
 check test "$(resolve activity)" = org.grassfield.Activity.desktop
 # ADR-0055 D-6: the session's own list (XDG_CURRENT_DESKTOP names Grassfield) is read before mimeapps.list, so the web key follows a
