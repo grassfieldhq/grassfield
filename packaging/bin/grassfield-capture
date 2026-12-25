@@ -197,6 +197,7 @@ TEXT_COPIED = "Text copied."
 QR_COPIED = "QR code copied."
 TEXT_NONE = "No text was found."
 TEXT_MISSING = "Text recognition is not installed."
+TEXT_LANGUAGE = "Text copied. Its accents may be wrong: the package %(package)s is not installed."
 # The folder screenshots go to by default, in the Pictures folder, named in the session's language when it is made (an existing
 # folder of the English name is used as it is, so that changing the language does not start a second one).
 SCREENSHOTS = "Screenshots"
@@ -220,6 +221,7 @@ CATALOG = {
         QR_COPIED: "Code QR copié.",
         TEXT_NONE: "Aucun texte trouvé.",
         TEXT_MISSING: "La reconnaissance de texte n’est pas installée.",
+        TEXT_LANGUAGE: "Texte copié. Ses accents peuvent être faux\u00a0: le paquet %(package)s n’est pas installé.",
         SCREENSHOTS: "Captures d’écran",
     },
 }
@@ -1564,10 +1566,11 @@ def tool(argv, data):
 
 def session_languages():
     # tesseract's -l value as Preview chooses it (TextInImages.chooseLanguages): the session's language, then English, among the
-    # installed ones ("fra+eng"); "" when neither is, or tesseract does not answer.
+    # installed ones ("fra+eng"); "" when neither is, or tesseract does not answer. With it, the session's language when its data
+    # is not installed ("fra", else ""): the text is then read as English, and its accents come out wrong.
     r = tool(["tesseract", "--list-langs"], b"")
     if r is None or r[0] != 0:
-        return ""
+        return "", ""
     installed = [l.strip() for l in r[1].decode("utf-8", "replace").split("\n") if LANGUAGE_NAME.fullmatch(l.strip())]
     lang = next((os.environ[v] for v in ("GRASSFIELD_LANG", "LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), "")
     code = re.split(r"[_.@-]", lang)[0].lower()
@@ -1579,7 +1582,7 @@ def session_languages():
     for c in (code, "eng"):
         if c and c in installed and c not in out:
             out.append(c)
-    return "+".join(out)
+    return "+".join(out), code if code not in installed else ""
 
 
 def read_codes(image):
@@ -1645,9 +1648,9 @@ def text(opts):
         copy_text("\n".join(codes), sensitive=True)
         body, shown = QR_COPIED, ""
     else:
-        found = ""
+        found = missing = ""
         if shutil.which("tesseract"):
-            languages = session_languages()
+            languages, missing = session_languages()
             r = tool(["tesseract", "stdin", "stdout"] + TESSERACT + ["-l", languages], image) if languages else None
             found = r[1].decode("utf-8", "replace").replace("\f", "").strip() if r is not None and r[0] == 0 else ""
         if not found:
@@ -1655,8 +1658,10 @@ def text(opts):
             return 0
         copy_text(found[:TEXT_MAX])
         body, shown = TEXT_COPIED, found
+        if missing:
+            body = tr(TEXT_LANGUAGE) % {"package": "tesseract-data-" + missing}
     written = show_thumbnail() and write_result("text", [], sel, place, scale, picture_size("", sel, scale), shown, qr=bool(codes))
-    if not (acknowledged and written):
+    if body not in (TEXT_COPIED, QR_COPIED) or not (acknowledged and written):
         notify([], TEXT_TITLE, body, picture=False)
     return 0
 

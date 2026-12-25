@@ -19,8 +19,9 @@ choose which one starts at login, and you can go back at any time.
 
 ### Before you start
 - A working Omarchy 4.6 or newer (its login manager, greetd, runs Grassfield's login screen; from 4.0.6 on, the script offers Omarchy's own update first; or `omarchy-dev` 4.0.0.r7608+, the oldest development build Grassfield was tested on) with about 4 GiB free, and `pacman-contrib`. If updates are waiting, the script says how many and asks "Install them now? [Y/n]" (`--yes` answers yes): it then runs Omarchy's own update and goes on; answer no and it stops, changing nothing.
-- An administrator account (the script asks for your password with `sudo`).
-- Omarchy's snapshots are used if they are set up: the script takes one before it changes anything, and stops if it fails.
+- An administrator account (the script asks for your password with `sudo`, once, at the start).
+- Omarchy's snapshots are used if they are set up: the script takes one before it changes anything. Without a snapshot
+  configuration it goes on and says so, as Omarchy's own update does; if a snapshot fails, it asks whether to go on without one.
 
 ### Install
 Open a terminal in Omarchy. Do not use `sudo` yourself. One line:
@@ -51,12 +52,14 @@ Checksum: `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae5714d015d89
 
 ### What happens
 1. The script checks your system first and prints what is wrong with the exact fix, without changing anything.
-2. It shows a **plan** of everything it will change and asks you to confirm. `--dry-run` shows the plan and stops; `--yes` skips
-   the question; `--channel beta` follows the beta channel; `--session omarchy` keeps Omarchy as your next login;
+2. It shows a **plan** in a few lines (what changes, what does not, how long, how to go back) and asks you to confirm: this is the
+   only question, with your password; the computer then stays awake until the end. `d` shows every step and command, which the log
+   keeps too. `--dry-run` shows all of it and stops; `--yes` skips the question; `--channel beta` follows the beta channel; `--session omarchy` keeps Omarchy as your next login;
    `--without-login-themes` skips the login and boot screens; `--help` lists the options.
 3. It changes, in this order: a snapshot; trusts the signing key in pacman; adds the `[grassfield]` repository
    (`/etc/pacman.d/grassfield.conf` and two lines at the end of `/etc/pacman.conf`; a dated copy of `pacman.conf` is kept next
-   to it); installs `grassfield-desktop`, `grassfield-compositor`, `grassfield-store` and `grassfield-login-themes`; hands the
+   to it); installs `grassfield-desktop`, `grassfield-compositor`, `grassfield-store` and `grassfield-login-themes` (and the data to
+   read text in a picture in your language, `tesseract-data-…`, unless it is English, which Omarchy has); hands the
    repository to `grassfield-channel-set`; makes Grassfield the session of your next login; activates the Grassfield login
    screen and boot screen (the boot image is rebuilt the way Omarchy does it, which takes a minute). The snapshot does **not**
    cover `/boot` (the boot partition is outside it), so it cannot undo a boot image. If the rebuild fails, the script sets the
@@ -84,7 +87,8 @@ nothing of Grassfield, if the login manager is still not greetd afterwards: rest
 `grassfield-login-check` says whether the login screen reaches Grassfield.
 
 ### Go back to Omarchy
-- Only for the next login: `grassfield-login set omarchy`, then log out.
+- From the next login on: Settings > General > At the Next Login, choose Omarchy, then log out (in a terminal: `grassfield-login set
+  omarchy`). To come back: "Grassfield at the Next Login" in Omarchy's launcher, or `grassfield-login set grassfield`, then log out.
 - A session that ends within 20 s of its start twice in a row makes the next login start the other session once
   (grassfield-login, SS-11).
 - Remove Grassfield completely: run the script again with `--uninstall` (`bash grassfield-install.sh --uninstall`). It takes a
@@ -122,8 +126,9 @@ Omarchy : vous choisissez ce qui démarre à la connexion et vous pouvez revenir
 
 ### Avant de commencer
 - Un Omarchy 4.6 ou plus récent (son gestionnaire de connexion, greetd, fait tourner l'écran de connexion de Grassfield ; à partir de la 4.0.6, le script propose d'abord la mise à jour d'Omarchy ; ou `omarchy-dev` 4.0.0.r7608+, la plus ancienne version de développement testée avec Grassfield) qui fonctionne, avec environ 4 Gio libres, et `pacman-contrib`. Si des mises à jour attendent, le script dit combien et demande « Les installer maintenant ? [O/n] » (`--yes` répond oui) : il lance alors la mise à jour d'Omarchy puis continue ; répondez non et il s'arrête sans rien changer.
-- Un compte administrateur (le script demande votre mot de passe via `sudo`).
-- Les snapshots d'Omarchy sont utilisés s'ils sont configurés : le script en prend un avant toute modification et s'arrête s'il échoue.
+- Un compte administrateur (le script demande votre mot de passe via `sudo`, une seule fois, au début).
+- Les instantanés d'Omarchy sont utilisés s'ils sont configurés : le script en prend un avant toute modification. Si rien n'est
+  configuré, il continue en le disant, comme la mise à jour d'Omarchy ; si un instantané échoue, il demande s'il faut continuer sans.
 
 ### Installer
 Ouvrez un terminal dans Omarchy. N'utilisez pas `sudo` vous-même. Une ligne :
@@ -157,18 +162,21 @@ Somme de contrôle : `SHA256: 10acb261337034941e2aeb7882b17a149e9b131bb79620ebae
 
 ### Ce qui se passe
 1. Le script vérifie d'abord votre système et affiche ce qui ne va pas avec le correctif exact, sans rien modifier.
-2. Il affiche un **plan** de tout ce qu'il va changer et vous demande de confirmer. `--dry-run` montre le plan et s'arrête ;
+2. Il affiche un **plan** en quelques lignes (ce qui change, ce qui ne change pas, la durée, comment revenir en arrière) et vous
+   demande de confirmer : c'est la seule question, avec votre mot de passe ; l'ordinateur reste ensuite éveillé jusqu'à la fin. `d`
+   montre chaque étape et chaque commande, que le journal garde aussi. `--dry-run` montre tout cela et s'arrête ;
    `--yes` supprime la question ; `--channel beta` suit le canal bêta ; `--session omarchy` garde Omarchy à votre prochaine
    connexion ; `--without-login-themes` saute les écrans de connexion et de démarrage ; `--help` liste les options.
-3. Il modifie, dans cet ordre : un snapshot ; fait confiance à la clé de signature dans pacman ; ajoute le dépôt `[grassfield]`
+3. Il modifie, dans cet ordre : un instantané ; fait confiance à la clé de signature dans pacman ; ajoute le dépôt `[grassfield]`
    (`/etc/pacman.d/grassfield.conf` et deux lignes à la fin de `/etc/pacman.conf` ; une copie datée de `pacman.conf` est gardée à
-   côté) ; installe `grassfield-desktop`, `grassfield-compositor`, `grassfield-store` et `grassfield-login-themes` ; confie le dépôt à
+   côté) ; installe `grassfield-desktop`, `grassfield-compositor`, `grassfield-store` et `grassfield-login-themes` (et de quoi lire
+   dans votre langue le texte d'une image, `tesseract-data-…`, sauf en anglais, qu'Omarchy a déjà) ; confie le dépôt à
    `grassfield-channel-set` ; fait de Grassfield la session de votre prochaine connexion ; active l'écran de connexion et l'écran de
-   démarrage Grassfield (l'image de démarrage est reconstruite comme le fait Omarchy, ce qui prend une minute). Le snapshot ne
+   démarrage Grassfield (l'image de démarrage est reconstruite comme le fait Omarchy, ce qui prend une minute). L'instantané ne
    couvre **pas** `/boot` (la partition de démarrage est hors de lui), il ne peut donc pas annuler une image de démarrage. Si la
    reconstruction échoue, le script remet l'ancien thème de démarrage et relance la reconstruction d'Omarchy ; si elle échoue
    aussi, il s'arrête et donne la commande exacte pour réessayer. Dans ce cas l'ordinateur peut démarrer l'entrée précédente, et
-   vous pouvez choisir une entrée de snapshot dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
+   vous pouvez choisir un instantané dans le menu de Limine au démarrage. Un problème de démarrage découvert plus tard se
    règle avec Échap à l'invite du disque, le menu de Limine, ou `--uninstall`.
 4. **Si quelque chose échoue entre l'ajout du dépôt et l'installation des paquets, le script remet tout** (les lignes du
    dépôt, son fichier, la clé, les listes de paquets téléchargées) et vous explique comment réessayer.
@@ -194,11 +202,13 @@ redémarrez, puis relancez-le.
 `grassfield-login-check` dit si l'écran de connexion mène bien à Grassfield.
 
 ### Revenir à Omarchy
-- Seulement pour la prochaine connexion : `grassfield-login set omarchy`, puis fermez la session.
+- À partir de la prochaine connexion : Réglages > Général > À la prochaine connexion, choisissez Omarchy, puis fermez la session
+  (dans un terminal : `grassfield-login set omarchy`). Pour revenir : « Grassfield à la prochaine connexion » dans le lanceur
+  d'Omarchy, ou `grassfield-login set grassfield`, puis fermez la session.
 - Une session qui se termine moins de 20 s après son début deux fois de suite fait démarrer l'autre session une fois à la
   connexion suivante (grassfield-login, SS-11).
 - Retirer Grassfield complètement : relancez le script avec `--uninstall` (`bash grassfield-install.sh --uninstall`). Il prend un
-  snapshot, désactive les mises à jour Grassfield, remet la session sur Omarchy, remet les écrans de connexion et de démarrage
+  instantané, désactive les mises à jour Grassfield, remet la session sur Omarchy, remet les écrans de connexion et de démarrage
   précédents, retire les paquets, le dépôt `[grassfield]` et la clé, supprime les fichiers qui ne servent qu'à Grassfield
   (lien des portails, thème de pointeur, cache). Vos réglages et votre état Grassfield (dont la liste des applications par défaut de la session) sont gardés : le script
   indique où ils sont et la commande qui les supprime. Le groupe système `grassfield-update` est conservé, comme Arch le fait pour

@@ -15,6 +15,9 @@
 #                                    is, and the toolkit is still inside the hold's bounds; the same, but the toolkit moved past
 #                                    them (holding again is impossible until the next Grassfield update); neither is installed
 #
+#   grassfield-channel-set --sudo stable|beta|repair|off   the same, its helper run by `sudo` in this terminal instead of polkit: for
+#                                    the installation script, which has just asked for the password, and over SSH
+#
 # The user's command, also run by Settings with no terminal; it refuses to run as root. The change itself is made by
 # `pkexec /usr/lib/grassfield/grassfield-channel-helper <verb>` (polkit action org.grassfield.packages.set-channel: an
 # administrator's password). Then, as the user, it links Omarchy's hook so that the [grassfield] lines survive Omarchy's
@@ -203,13 +206,22 @@ unlink_hook() {
   fi
 }
 
+# --sudo: the same helper, the same verbs and the same checks; only who is asked for the authorization changes. Not in a dev session
+# (nothing but the stand-in runs there), and not for the hold, whose polkit action wants a password every time.
+usage() {
+  echo "usage: grassfield-channel-set [--sudo] [stable|beta|repair|off] | [hold|unhold|hold-state]" >&2
+  exit 2
+}
+if [[ ${1-} == --sudo ]]; then
+  shift
+  case ${1-} in stable | beta | repair | off) ;; *) usage ;; esac
+  ((dev)) || pkexec=/usr/bin/sudo
+fi
+
 if ((EUID == 0)); then
   fail "run it as your user; it asks for permission itself"
 fi
-if (($# > 1)); then
-  echo "usage: grassfield-channel-set [stable|beta|repair|off|hold|unhold|hold-state]" >&2
-  exit 2
-fi
+(($# <= 1)) || usage
 
 case ${1-} in
   "")
@@ -259,8 +271,5 @@ case ${1-} in
   hold-state)
     hold_state
     ;;
-  *)
-    echo "usage: grassfield-channel-set [stable|beta|repair|off|hold|unhold|hold-state]" >&2
-    exit 2
-    ;;
+  *) usage ;;
 esac

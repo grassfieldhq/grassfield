@@ -138,7 +138,9 @@ Actions (never in a dev session)
   - `stable` and `beta` set up or switch: `pkexec grassfield-channel-helper set <channel>`, then the hook link;
   - `repair` runs the helper's `restore` in the `repair` state. In the `custom` state it runs `set <channel>` instead, the
     channel named by the Server's path (`/stable/$arch` or `/beta/$arch`), else `stable`. Then it makes the hook link;
-  - `off` runs the helper's `off`, then removes the hook link.
+  - `off` runs the helper's `off`, then removes the hook link;
+  - `--sudo` before `stable`, `beta`, `repair` or `off` runs the same helper through `/usr/bin/sudo` in the terminal instead of
+    polkit: the installation script has just asked for that password (one, not two), and it works over SSH. Not for the hold.
   Exit 0 on success; 1 on a refusal, a cancelled or refused authentication, or a failed step (the message names it).
 - U16. Two root programs over one library, `grassfield-channel.sh` (opus security review).
   - `grassfield-channel-helper`, the polkit action's program, accepts exactly `set stable`, `set beta`, `restore` and `off`.

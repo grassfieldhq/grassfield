@@ -56,6 +56,22 @@ run stable
 expect "stable refused for an unreadable VERSION (a directory): exit 1" "$rc" 1
 rmdir "$T/usr/share/grassfield/VERSION"
 
+echo "== --sudo: the same helper and the same rule, for the verbs of the installation script only"
+version '1.0.0-rc2\n'
+run --sudo beta
+expect "--sudo beta: done" "$rc:$(calls)" "0:set beta|"
+run --sudo off
+expect "--sudo off: done" "$rc:$(calls)" "0:off|"
+run --sudo stable
+expect "--sudo stable is refused as stable is" "$rc:$(calls)" "1:"
+for verb in hold unhold hold-state '' 'beta stable'; do
+  # shellcheck disable=SC2086  # the last case is two arguments
+  run --sudo $verb
+  expect "--sudo '$verb': usage, nothing run" "$rc:$(calls)" "2:"
+done
+real=$(sed -n 's/.*((dev)) || pkexec=//p' "$tmp/channel-set")
+expect "outside a dev session --sudo runs the system's sudo, by its path" "$real" "/usr/bin/sudo"
+
 echo "== beta is always allowed; stable is allowed once a plain version is installed"
 version '1.0.0-rc2\n'
 run beta
