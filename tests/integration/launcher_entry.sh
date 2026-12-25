@@ -105,6 +105,10 @@ start_app() { # <steps...>: a test application; its pid is in $app_pid. Returns 
   wait_until 20 test -e "$work/app$app_n.done"
 }
 
+# The stand-ins are one executable and one script, so one identity for the bridge, which tracks at most 8 apps per identity
+# (kMaxAppsPerIdentity, a unit test's subject): a section's application leaves the bus once its checks are done.
+stop_app() { kill "$app_pid" 2>/dev/null; wait "$app_pid" 2>/dev/null; }
+
 # A launcher line of <app> whose fields satisfy the jq expression (waits for it).
 seen() { # <app> <jq condition on the line>
   jq -e -s --arg app "$1" "any(.[]; .type == \"launcher\" and .app == \$app and ($2))" "${3:-$shell_out}" >/dev/null 2>&1
@@ -132,6 +136,7 @@ check "count 7" await hideapp '.count == 7'
 check "count-visible false is count 0" await hideapp '.count == 0'
 hide_sequence() { [[ $(jq -c 'select(.app == "hideapp") | .count' "$shell_out" | tr '\n' ' ') == "7 0 7 " ]]; }
 check "count-visible true brings the count back (7, 0, 7)" wait_until 5 hide_sequence
+stop_app
 
 say ""
 say "[3] progress"
@@ -145,6 +150,7 @@ check "progress 0.5" await progapp '.progress == 0.5 and .count == null'
 check "progress above 1 is clamped to 1" await overapp '.progress == 1'
 check "progress 1.5 is clamped (no NaN here, finite check is a unit test)" await nanapp '.progress == 1'
 check "progress-visible false is progress -1" await barapp '.progress == -1'
+stop_app
 
 say ""
 say "[4] urgent"
