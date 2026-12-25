@@ -213,6 +213,11 @@ function isPreferred(m) {
     return !!p && p.w === m.width && p.h === m.height && Math.abs(p.hz - m.refreshRate) < 0.01;
 }
 
+// The scale a monitor has: Hyprland reports it to two decimals (1.67 for 1.666667), the listed one it stands for is the true one.
+function trueScale(m) {
+    return SCALES.find(s => Math.abs(s - m.scale) < 0.006) ?? m.scale;
+}
+
 // One line of displays.conf for a monitor with some fields changed ({scale, hz, x, y, transform}), or "" when the display
 // cannot be named. `monitors`: the connected displays (keyOf). The mode is written only when the person chose one (`hz`) or the
 // display runs another than its preferred one; else "preferred": a display that was only moved, scaled or turned keeps
@@ -225,7 +230,7 @@ function lineFor(m, change, monitors) {
         return "";
     const mode = c.hz === undefined && isPreferred(m) ? "preferred" : m.width + "x" + m.height + "@" + rateText(c.hz !== undefined ? c.hz : m.refreshRate);
     const x = c.x !== undefined ? c.x : m.x, y = c.y !== undefined ? c.y : m.y;
-    const scale = c.scale !== undefined ? c.scale : m.scale;
+    const scale = c.scale !== undefined ? c.scale : trueScale(m);
     const transform = c.transform !== undefined ? c.transform : m.transform;
     return ["v1", key, mode, Math.round(x) + "x" + Math.round(y), scaleText(scale), String(transform)].join("\t");
 }
@@ -247,15 +252,25 @@ function useLine(m, source, monitors) {
     return source ? ["#use", "mirror", key, from].join("\t") : ["#use", "off", key].join("\t");
 }
 
-// The #use lines of `lines`: [{line, key, source}], `source` "" for a display that is off.
+// The #use lines of `lines`: [{line, key, source}], `source` "" for a display that is off. `lines` may be the Backend's own list, a
+// string list of C++: Array.isArray is false for one in Qt 6 (audit 2, A2a-17: a display off or mirrored left the page for good).
 function unusedOf(lines) {
     const out = [];
-    for (const l of Array.isArray(lines) ? lines : []) {
+    for (const l of lines && lines.length !== undefined ? lines : []) {
         const f = String(l).split("\t");
         if (f[0] === "#use" && f.length >= 3)
             out.push({line: l, key: f[2], source: f[1] === "mirror" ? f[3] : ""});
     }
     return out;
+}
+
+// The name of a display among `monitors`: "Built-in Display" (`builtInName`, the page's words), its model, else its connector; two of
+// one name add their connectors, as Wallpaper's list does (audit 2, A2a-19).
+function nameFor(m, monitors, builtInName, twinForm) {
+    const plain = o => isBuiltIn(o) ? builtInName : String(o.model).trim() !== "" ? String(o.model).trim() : o.name;
+    const name = plain(m);
+    const others = (Array.isArray(monitors) ? monitors : []).filter(o => o && o.name !== m.name);
+    return name !== m.name && others.some(o => plain(o) === name) ? twinForm.arg(name).arg(m.name) : name;
 }
 
 // What a key says of its display, for a row about one that no state describes: the built-in panel ("" here: the page has the
@@ -280,16 +295,6 @@ function keyOfLine(line) {
 function descOfLine(line) {
     const k = keyOfLine(line);
     return k.indexOf("desc:") === 0 ? k.slice(5) : "";
-}
-
-// The displays of `monitors` that share their description with one of `names` and are not among them: when one of two
-// identical displays is given a line by connector, the other is given one too, with its current values (DisplaysPage
-// linesFor), since the line that named both by their description goes (mergeLines).
-function twinsOf(names, monitors) {
-    const list = Array.isArray(monitors) ? monitors : [];
-    const shared = sharedDescs(list);
-    const descs = list.filter(m => names.indexOf(m.name) >= 0).map(descOf).filter(d => d !== "" && shared.indexOf(d) >= 0);
-    return list.filter(m => names.indexOf(m.name) < 0 && descs.indexOf(descOf(m)) >= 0);
 }
 
 // The lines of a trial: the kept lines of the other displays, then the new lines (one per changed display). A kept line that
@@ -321,9 +326,8 @@ function trialId(random) {
 
 // The logical size of a monitor in the layout (its pixels over its scale, turned with its rotation).
 function logicalSize(m) {
-    // Hyprland reports a scale to two decimals (1.67 for 1.666667): the listed scale it stands for gives the true size, or a
-    // neighbour placed by it would sit a few pixels under the display.
-    const scale = SCALES.find(s => Math.abs(s - m.scale) < 0.006) ?? m.scale;
+    // By the true scale, or a neighbour placed by the reported one would sit a few pixels under the display.
+    const scale = trueScale(m);
     const w = Math.round(m.width / scale), h = Math.round(m.height / scale);
     return rotated(m) ? {w: h, h: w} : {w: w, h: h};
 }

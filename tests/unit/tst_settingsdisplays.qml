@@ -27,7 +27,8 @@ TestCase {
             property bool devSession: false
             property string displaysStateFile: "/run/user/1000/grassfield-displays.json"
             property string stateText: ""
-            property var conf: []
+            // As the Backend gives it: a string list of C++, for which Array.isArray is false (A2a-17).
+            property list<string> conf: []
             property var calls: []
             property var actions: []
             property string trialError: ""
@@ -45,7 +46,7 @@ TestCase {
             function watch(path: string): bool {
                 return true;
             }
-            function displaysConf(): var {
+            function displaysConf(): list<string> {
                 return conf;
             }
             function writeDisplaysConf(lines: var): string {
@@ -88,10 +89,9 @@ TestCase {
             property Timer keepTimer: Timer {
                 onTriggered: fake.keepSilent()
             }
+            // Late, the answer is still taken (answerKeep), as the Backend does.
             function keepSilent(): void {
-                const id = keepId;
-                keepId = "";
-                displayKeepSettled(id, "silent", "");
+                displayKeepSettled(keepId, "silent", "");
             }
             function act(what: string, argv: var, tag: string): bool {
                 actions.push(argv);
@@ -258,7 +258,97 @@ TestCase {
         t.page.keep();
         tryCompare(t.page, "trialId", "", 6000);
         compare(t.backend.calls.filter(c => c.call === "conf"), []);
-        verify(t.page.notice.indexOf("did not answer") >= 0, t.page.notice);
+        verify(t.page.notice.indexOf("has not answered yet") >= 0, t.page.notice);
+        // A2a-16: the answer comes after all: the display keeps the change, displays.conf has it, and the page no longer says otherwise.
+        publish(t, {id: id3, state: "kept"});
+        compare(t.backend.calls.filter(c => c.call === "conf").length, 1);
+        compare(t.page.notice, "");
+        // Or the shell took it back: said too.
+        t.page.tryChange({scale: 1.6});
+        const id4 = t.backend.calls[t.backend.calls.length - 1].id;
+        publish(t, {id: id4, state: "applied"});
+        t.page.keep();
+        tryCompare(t.page, "trialId", "", 6000);
+        publish(t, {id: id4, state: "reverted"});
+        verify(t.page.notice.indexOf("taken back") >= 0, t.page.notice);
+        compare(t.backend.calls.filter(c => c.call === "conf").length, 1);
+    }
+
+    // A2a-15: whatever changes on one display, the others keep their place: each has its line, where it is now, in the trial and so in
+    // displays.conf (a display without one is placed by Hyprland to the right of those that have one).
+    function test_page_theOtherDisplaysKeepTheirPlace() {
+        const laptop = Object.assign({}, panelIpc, {x: 0, y: 0, scale: 1.67});
+        const monitor = Object.assign({}, externalIpc, {x: 1728, y: 0, availableModes: ["2560x1440@60.00Hz", "2560x1440@30.00Hz"]});
+        const t = makePage(false, [laptop, monitor]);
+        t.page.selected = "DP-1";
+        // The scale as it is, not as Hyprland rounds it (1.67).
+        const still = "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t1.666667\t0";
+        t.page.tryChange({scale: 1.25});
+        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t1728x0\t1.25\t0", still]);
+        t.page.revert();
+        t.page.tryChange({transform: 1});
+        compare(t.page.trialLines[1], still);
+        t.page.revert();
+        t.page.tryChange({hz: 30});
+        compare(t.page.trialLines, ["v1\tdesc:GF Display 27 0001\t2560x1440@30.00\t1728x0\t1\t0", still]);
+        t.page.revert();
+        t.page.arrange([{name: "DP-1", x: -2560, y: 0}]);
+        compare(t.page.trialLines[1], still);
+        t.page.revert();
+        // The laptop's display gets larger: its neighbour follows its edge.
+        t.page.selected = "eDP-1";
+        t.page.tryChange({scale: 1.5});
+        compare(t.page.trialLines, ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t1.5\t0", "v1\tdesc:GF Display 27 0001\tpreferred\t1920x0\t1\t0"]);
+        t.page.revert();
+        // A neighbour that cannot be named has no line, and stops nothing.
+        const u = makePage(false, [Object.assign({}, laptop, {description: ""}), monitor]);
+        u.page.selected = "DP-1";
+        u.page.tryChange({scale: 1.25});
+        compare(u.page.trialLines.length, 1);
+    }
+
+    // A2a-19: two monitors of one model are told apart by their connector, everywhere on the page.
+    function test_page_twoOfOneModelAddTheirConnector() {
+        const twin = (name, x) => Object.assign({}, externalIpc, {name: name, model: "DELL P2422H", description: "Dell DELL P2422H " + name, x: x});
+        const t = makePage(false, [panelIpc, twin("DP-1", 1440), twin("HDMI-A-1", 4000)]);
+        compare(t.page.monitors.map(m => t.page.nameOf(m)), ["Built-in Display", "DELL P2422H (DP-1)", "DELL P2422H (HDMI-A-1)"]);
+        verify(find(t.page, x => x.text === "DELL P2422H (HDMI-A-1)") !== null, "under the pictures");
+        t.page.selected = "DP-1";
+        verify(t.page.useAsChoices.some(c => c.text === "Mirror of DELL P2422H (HDMI-A-1)"));
+        // One of its kind keeps its plain name.
+        compare(makePage(false, [panelIpc, twin("DP-1", 1440)]).page.nameOf(twin("DP-1", 1440)), "DELL P2422H");
+    }
+
+    // A cable pulled while the sheet is open: its display goes; with one left the sheet closes. One plugged in joins.
+    function test_arrangeFollowsTheDisplays() {
+        const m = (name, x) => ({name: name, model: "DELL", width: 1920, height: 1080, x: x, y: 0, scale: 1, transform: 0});
+        const c = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ArrangeSheet.qml"));
+        const sheet = createTemporaryObject(c, testCase, {width: 600, height: 500, mainName: "DP-1"});
+        const all = [m("DP-1", 0), m("DP-2", 1920), m("DP-3", 3840)];
+        sheet.live = all;
+        sheet.openFor(all);
+        sheet.dropMenuBar(3840 + 100, 100);
+        compare(sheet.barOn, "DP-3");
+        const moved = createTemporaryObject(spyComponent, testCase, {target: sheet, signalName: "arranged"});
+        // The same displays read again (every few seconds) change nothing given here.
+        sheet.placed = {"DP-1": {x: 0, y: 0}, "DP-2": {x: 1920, y: 200}, "DP-3": {x: 3840, y: 0}};
+        sheet.live = all.map(o => Object.assign({}, o));
+        compare(sheet.placed["DP-2"], {x: 1920, y: 200});
+        sheet.live = [all[0], all[1]];
+        verify(sheet.shown);
+        compare(sheet.monitors.map(o => o.name), ["DP-1", "DP-2"]);
+        compare(sheet.placed["DP-2"], {x: 1920, y: 200});
+        compare(sheet.barOn, "DP-1");
+        verify(find(sheet, x => x.text === "DELL (DP-2)") !== null);
+        sheet.live = all;
+        compare(sheet.monitors.length, 3);
+        sheet.live = [all[1]];
+        verify(!sheet.shown);
+        compare(moved.count, 0);
+        // Another page shown ([]): the sheet keeps what it has.
+        sheet.openFor(all);
+        sheet.live = [];
+        verify(sheet.shown);
     }
 
     // SP-14: Keep belongs to the Backend once taken: the page going (another pane, the window closing) before the shell's answer
@@ -349,7 +439,7 @@ TestCase {
     function test_page_arrangeAndUnnamedDisplays() {
         const t = makePage(false, [panelIpc, externalIpc]);
         t.page.arrange([{name: "DP-1", x: -2560, y: 0}]);
-        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t-2560x0\t1\t0"]);
+        compare(t.backend.calls[0].lines, ["v1\tdesc:GF Display 27 0001\tpreferred\t-2560x0\t1\t0", "v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0"]);
         t.page.revert();
         // A display without a description: shown, never written.
         const u = makePage(false, [Object.assign({}, panelIpc, {description: ""})]);
@@ -444,6 +534,11 @@ TestCase {
         compare(Displays.mergeLines(kept, ["#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], m),
                 [kept[0], kept[2], "#use\tmirror\tdesc:GF Display 27 0001\toutput:eDP-1"], "one #use line of a display, its settings kept");
         compare(Displays.unusedOf(kept).map(u => u.key + "|" + u.source), ["desc:GF Display 27 0001|", "output:eDP-1|"]);
+        // The Backend's own list is a string list of C++ (A2a-17), and none is no list.
+        const conf = createTemporaryObject(fakeBackend, testCase, {conf: kept}).displaysConf();
+        verify(!Array.isArray(conf));
+        compare(Displays.unusedOf(conf).length, 2);
+        compare(Displays.unusedOf(undefined), []);
         compare(Displays.labelOfKey("output:eDP-1"), "", "the page says Built-in Display");
         compare(Displays.labelOfKey("output:DP-3"), "DP-3");
         compare(Displays.labelOfKey("desc:LG TV"), "LG TV");
@@ -455,18 +550,21 @@ TestCase {
         t.page.selected = "DP-1";
         t.page.useAs("off");
         const line = "#use\toff\tdesc:GF Display 27 0001";
+        // With where both are now: the way back puts the display where it was (A2a-17).
+        const places = ["v1\tdesc:BOE 0x0BCA\tpreferred\t0x0\t2\t0", "v1\tdesc:GF Display 27 0001\tpreferred\t1440x0\t1\t0"];
+        const lines = places.concat([line]);
         verify(t.page.trialId !== "");
-        compare(t.page.trialLines, [line]);
+        compare(t.page.trialLines, lines);
         const group = find(t.page, x => x.objectName === "unusedDisplays");
         verify(group.visible, "shown while it is tried");
         t.page.useAs("mirror:eDP-1");
-        compare(t.page.trialLines, [line], "one trial at a time");
+        compare(t.page.trialLines, lines, "one trial at a time");
         publish(t, {id: t.page.trialId, state: "applied"});
         verify(t.page.keep());
         const id = t.page.trialId;
         t.backend.stateText = JSON.stringify({v: 1, monitors: [panelIpc], backlight: null, trial: {id: id, state: "kept"}});
         t.page.refresh();
-        t.backend.conf = [line]; // as the Backend writes it once the shell kept the trial
+        t.backend.conf = lines; // as the Backend writes it once the shell kept the trial
         t.backend.answerKeep({id: id, state: "kept"});
         compare(t.page.trialId, "");
         compare(t.page.unused.map(u => u.line), [line]);
@@ -475,7 +573,7 @@ TestCase {
         compare(row.title, "GF Display 27 0001");
         compare(row.subtitle, "Off");
         find(row, x => x.text === "Use as a Display").clicked();
-        compare(t.page.trialLines, []);
+        compare(t.page.trialLines, places);
         verify(!group.visible);
         t.page.revert();
         compare(t.page.unused.length, 1, "taken back: still off");
@@ -870,10 +968,6 @@ TestCase {
         compare(Displays.lineFor(twinB, {}, all), "v1\toutput:DP-2\tpreferred\t1920x0\t1\t0");
         compare(Displays.keyOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "output:DP-2");
         compare(Displays.descOfLine("v1\toutput:DP-2\tpreferred\t1920x0\t1\t0"), "");
-        // The other twin of a changed one, and nobody else.
-        compare(Displays.twinsOf(["DP-1"], all).map(m => m.name), ["DP-2"]);
-        compare(Displays.twinsOf(["DP-1", "DP-2"], all), []);
-        compare(Displays.twinsOf(["eDP-1"], all), []);
         // Two lines for the twins stay two (the bug: one rule for both), and the kept line that named both by their
         // description goes; the panel's kept line stays.
         const kept = ["v1\tdesc:GF Twin 24\t1920x1080@60.00\t0x0\t1\t0", "v1\tdesc:BOE 0x0BCA\tpreferred\t-1440x0\t2\t0"];

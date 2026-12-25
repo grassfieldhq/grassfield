@@ -25,11 +25,9 @@ Item {
     readonly property real columnX: parent ? parent.x : 0
     readonly property bool several: root.monitors.length > 1
 
+    // Two displays of one model add their connectors (Displays.nameFor).
     function nameOf(m: var): string {
-        if (Displays.isBuiltIn(m))
-            return qsTr("Built-in Display");
-        const model = String(m.model).trim();
-        return model !== "" ? model : m.name;
+        return Displays.nameFor(m, root.monitors, qsTr("Built-in Display"), qsTr("%1 (%2)", "a display's model (its connector)"));
     }
 
     width: parent ? parent.width : implicitWidth
