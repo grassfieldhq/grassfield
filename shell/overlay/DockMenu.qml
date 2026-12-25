@@ -71,6 +71,8 @@ PopupMenu {
 
     readonly property bool isTrash: info.kind === "trash"
     readonly property bool isFolder: info.kind === "folder"
+    // The Dock's own menu, from a secondary click on its separator (docs/specs/dock.md item 30).
+    readonly property bool isDock: info.kind === "dock"
     // The documents this app used, listed in its Dock menu as a way back to recent work, newest first.
     readonly property var recentDocs: entry && !isTrash && !isFolder && DockModel.opensDocuments(entry) ? RecentItems.documentsFor(entry, Tokens.dockRecentDocsMax) : []
 
@@ -110,9 +112,25 @@ PopupMenu {
         ];
     }
 
+    // The separator's menu, in the words of Settings > Desktop & Dock: hiding, the edge of the display the Dock is on (its own
+    // setting when it has one), Dock Settings….
+    function dockModel(): var {
+        const rows = Launch.dockMenuRows(Settings.dockForScreen(info.screen));
+        const names = {left: qsTr("Left"), bottom: qsTr("Bottom"), right: qsTr("Right")};
+        return [
+            {id: "dockAutohide", text: qsTr("Automatically Hide and Show the Dock"), checked: rows.autohide},
+            {separator: true},
+            {id: "dockPositionMenu", text: qsTr("Dock Position on Screen"), submenu: rows.positions.map(p => ({id: "dockPosition", value: p.value, text: names[p.value], checked: p.checked}))},
+            {separator: true},
+            {id: "dockSettings", text: qsTr("Dock Settings…")}
+        ];
+    }
+
     model: {
         if (isFolder)
             return folderModel();
+        if (isDock)
+            return dockModel();
         // Trash menu: Open, Empty Trash… (disabled while the Trash is empty).
         if (isTrash)
             return [{id: "trashOpen", text: qsTr("Open")}, {id: "trashEmpty", text: qsTr("Empty Trash…"), enabled: !Trash.empty}];
@@ -342,6 +360,16 @@ PopupMenu {
         }
         case "folderOpen":
             Apps.openDetached(["gio", "open", data.path]);
+            break;
+        case "dockAutohide":
+            Settings.setDockOn(data.screen, {autohide: !Launch.dockMenuRows(Settings.dockForScreen(data.screen)).autohide});
+            break;
+        case "dockPosition":
+            Settings.setDockOn(data.screen, {position: item.value});
+            break;
+        case "dockSettings":
+            // On that display's scope when it has settings of its own.
+            SettingsApp.openSection("desktop", data.screen);
             break;
         case "recentDocument":
             // A recent document opens in the app that used it (its Exec line with the file field code). When that app

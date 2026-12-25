@@ -5787,6 +5787,30 @@
         <translation>Ouvrir dans Fichiers</translation>
     </message>
     <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Automatically Hide and Show the Dock</source>
+        <translation>Masquer et afficher automatiquement le Dock</translation>
+    </message>
+    <message>
+        <source>Dock Position on Screen</source>
+        <translation>Position du Dock à l’écran</translation>
+    </message>
+    <message>
+        <source>Dock Settings…</source>
+        <translation>Réglages du Dock…</translation>
+    </message>
+    <message>
         <source>Application Not Responding</source>
         <translation>L’application ne répond pas</translation>
     </message>

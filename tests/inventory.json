@@ -301,6 +301,7 @@
  {"path": "tests/unit/tst_settingsabout.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsappearance.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingswallpaper.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingsdesktopdisplay.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsdesktop.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsmenubar.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsnotifications.qml", "layer": "headless"},
