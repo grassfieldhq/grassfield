@@ -13,12 +13,18 @@ Window {
 
     title: qsTr("Copy")
     width: Tokens.filesProgressWindowWidth
-    height: chrome.height + Math.max(1, rows.count) * Tokens.filesProgressRowHeight + (footer.visible ? footer.height : 0)
+    // Its height is its content's: the three bounds together, or the old maximum would hold back a new row.
+    readonly property real fitHeight: chrome.height + Math.max(1, root.app.jobs.length) * Tokens.filesProgressRowHeight + (footer.visible ? footer.height : 0)
+    height: root.fitHeight
     minimumWidth: Tokens.filesProgressWindowWidth
-    minimumHeight: height
-    maximumHeight: height
+    minimumHeight: root.fitHeight
+    maximumHeight: root.fitHeight
     color: Appearance.windowFill
     readonly property int transfers: root.app.jobs.filter(job => job.transfer === true).length
+
+    function rowAt(index: int): var {
+        return rows.itemAt(index);
+    }
 
     // ADR-0015: the window draws its own chrome (the titlebar style of grassfield-ui), as Get Info.
     property string gfChromeRole: "info"
@@ -39,20 +45,26 @@ Window {
 
         Repeater {
             id: rows
-            model: root.app.jobs
+            // The rows by their number, not by what they show: the amounts change several times a second, and a row made again each time would
+            // drop the button that is pressed or has the keyboard.
+            model: root.app.jobs.length
 
             delegate: Item {
                 id: row
-                required property var modelData
                 required property int index
-                readonly property bool runs: row.modelData.state === "running"
-                readonly property bool transfer: row.modelData.transfer === true
-                // The end of the texts and of the bar: before the buttons.
-                readonly property real textWidth: row.width - Tokens.filesProgressTextInset - Tokens.filesProgressBarEnd - (buttons.width - stop.width)
+                readonly property var job: root.app.jobs[row.index] ?? ({id: -1, title: "", detail: "", percent: 0, state: "running"})
+                readonly property bool runs: row.job.state === "running"
+                readonly property bool transfer: row.job.transfer === true
+                // The keyboard follows the transfer that moves up; the first one has no Move Up, but Start Now.
+                function takeKeyboard(): void {
+                    (up.visible ? up : pause).forceActiveFocus(Qt.TabFocusReason);
+                }
+                // The end of the texts and of the bar: before the buttons, clear of their focus ring.
+                readonly property real textWidth: row.width - Tokens.filesProgressTextInset - Tokens.filesProgressBarEnd - (row.transfer ? buttons.width - stop.width + Tokens.spacingXs : 0)
                 width: root.width
                 height: Tokens.filesProgressRowHeight
                 Accessible.role: Accessible.Grouping
-                Accessible.name: row.modelData.title
+                Accessible.name: row.job.title
 
                 Icon {
                     x: Tokens.filesProgressIconInset
@@ -68,7 +80,7 @@ Window {
                     y: Tokens.filesProgressTitleCenter - height / 2
                     width: row.textWidth
                     elide: Text.ElideMiddle
-                    text: row.modelData.title
+                    text: row.job.title
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -84,9 +96,9 @@ Window {
                     height: Tokens.filesProgressBarHeight
                     from: 0
                     to: 100
-                    value: Math.max(0, row.modelData.percent)
-                    indeterminate: row.modelData.percent < 0
-                    accessibleName: row.modelData.title
+                    value: Math.max(0, row.job.percent)
+                    indeterminate: row.job.percent < 0
+                    accessibleName: row.job.title
                 }
 
                 ElidedText {
@@ -94,7 +106,7 @@ Window {
                     x: Tokens.filesProgressTextInset
                     y: Tokens.filesProgressDetailCenter - height / 2
                     width: track.width
-                    text: row.modelData.detail
+                    text: row.job.detail
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
@@ -108,6 +120,7 @@ Window {
 
                     // One that waits, one place earlier.
                     ToolButton {
+                        id: up
                         objectName: "up"
                         visible: row.transfer && !row.runs && row.index > 0 && root.app.oneTransferAtATime
                         compact: true
@@ -115,17 +128,23 @@ Window {
                         iconRotation: 180
                         tint: Appearance.windowSecondary
                         accessibleName: qsTr("Move Up")
-                        onClicked: root.app.moveJobUp(row.modelData.id)
+                        onClicked: {
+                            const keyboard = up.activeFocus, id = row.job.id;
+                            root.app.moveJobUp(id);
+                            if (keyboard && root.app.jobs[row.index - 1]?.id === id)
+                                root.rowAt(row.index - 1)?.takeKeyboard();
+                        }
                     }
 
                     ToolButton {
+                        id: pause
                         objectName: "pause"
                         visible: row.transfer
                         compact: true
                         iconName: row.runs ? "media-pause" : "media-play"
                         tint: Appearance.windowSecondary
-                        accessibleName: row.runs ? qsTr("Pause") : row.modelData.state === "waiting" ? qsTr("Start Now") : qsTr("Resume")
-                        onClicked: row.runs ? root.app.pauseJob(row.modelData.id) : root.app.resumeJob(row.modelData.id)
+                        accessibleName: row.runs ? qsTr("Pause") : row.job.state === "waiting" ? qsTr("Start Now") : qsTr("Resume")
+                        onClicked: row.runs ? root.app.pauseJob(row.job.id) : root.app.resumeJob(row.job.id)
                     }
 
                     // Stop: the compact icon button with the one close symbol (docs/design-system.md section 12.7: no filled disc with a
@@ -137,7 +156,7 @@ Window {
                         iconName: "close-glyph"
                         tint: Appearance.windowSecondary
                         accessibleName: qsTr("Stop")
-                        onClicked: root.app.cancelJob(row.modelData.id)
+                        onClicked: root.app.cancelJob(row.job.id)
                     }
                 }
             }

@@ -403,24 +403,27 @@ QtObject {
         interval: Tokens.filesProgressShowDelay
         onTriggered: {
             if (root.jobsRunning)
-                root.showTransfers();
+                root.openProgress();
         }
     }
-    // View > Show Transfers too: the window closed while a copy runs comes back.
-    function showTransfers(): void {
+    function openProgress(): void {
         if (!root.progressWindow)
             root.progressWindow = root.progressComponent.createObject(root, {app: root.app});
-        if (root.progressWindow) {
+        if (root.progressWindow)
             root.progressWindow.show();
+    }
+    // View > Show Transfers: the window closed while a copy runs comes back, and one behind the others comes forward.
+    function showTransfers(): void {
+        root.openProgress();
+        if (root.progressWindow)
             root.progressWindow.requestActivate();
-        }
     }
     // A paused copy is shown (it may be paused from the menu bar), and goes on when no window of Files is left to show it: Files would stay
     // in the session, unseen, for a copy that never ends.
     readonly property bool jobPaused: root.app.jobs.some(job => job.state === "paused")
     onJobPausedChanged: {
         if (root.jobPaused && !(root.progressWindow && root.progressWindow.visible))
-            root.showTransfers();
+            root.openProgress();
     }
     readonly property bool unseen: root.windows.length === 0 && !(root.progressWindow && root.progressWindow.visible)
     onUnseenChanged: {

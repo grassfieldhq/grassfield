@@ -3719,6 +3719,10 @@
         <translation>Ctrl+J</translation>
     </message>
     <message>
+        <source>Show Transfers</source>
+        <translation>Afficher les transferts</translation>
+    </message>
+    <message>
         <source>Files Settings…</source>
         <translation>Réglages de Fichiers…</translation>
     </message>
@@ -3995,6 +3999,10 @@
     <message>
         <source>Width of the left folder</source>
         <translation>Largeur du dossier de gauche</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>En pause</translation>
     </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
@@ -6772,6 +6780,18 @@
         <translation>%1 sur %2</translation>
     </message>
     <message>
+        <source>%1/s</source>
+        <translation>%1/s</translation>
+    </message>
+    <message>
+        <source>Paused after the current file – %1 of %2</source>
+        <translation>En pause après le fichier en cours – %1 sur %2</translation>
+    </message>
+    <message>
+        <source>Paused</source>
+        <translation>En pause</translation>
+    </message>
+    <message>
         <source>Today at %1</source>
         <translation>Aujourd’hui à %1</translation>
     </message>
@@ -7551,6 +7571,22 @@
             <numerusform>Les autorisations de %n élément n’ont pas pu être changées.</numerusform>
             <numerusform>Les autorisations de %n éléments n’ont pas pu être changées.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Waiting for its turn</source>
+        <translation>Attend son tour</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Commencer maintenant</translation>
     </message>
     <message>
         <source>“%1” is already in that folder.</source>
@@ -9109,6 +9145,10 @@
     <message>
         <source>Move to the Other Folder</source>
         <translation>Déplacer vers l’autre dossier</translation>
+    </message>
+    <message>
+        <source>Show Transfers</source>
+        <translation>Afficher les transferts</translation>
     </message>
     <message>
         <source>Two Folders</source>
@@ -14760,8 +14800,28 @@
         <translation>Copie</translation>
     </message>
     <message>
+        <source>Move Up</source>
+        <translation>Faire monter</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Start Now</source>
+        <translation>Commencer maintenant</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>One at a time</source>
+        <translation>Un à la fois</translation>
     </message>
 </context>
 <context>

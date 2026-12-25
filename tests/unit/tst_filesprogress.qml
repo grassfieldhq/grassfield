@@ -29,6 +29,9 @@ TestCase {
         }
         function moveJobUp(id: int): void {
             fakeApp.asked = fakeApp.asked.concat(["up " + id]);
+            const at = fakeApp.jobs.findIndex(job => job.id === id);
+            if (at > 1)
+                fakeApp.jobs = [...fakeApp.jobs.slice(0, at - 1), fakeApp.jobs[at], fakeApp.jobs[at - 1], ...fakeApp.jobs.slice(at + 1)];
         }
     }
 
@@ -103,15 +106,47 @@ TestCase {
         fakeApp.jobs = [test.job(1, "running"), test.job(2, "waiting"), test.job(3, "waiting")];
         compare(test.buttons(win, "up").length, 2, "those that wait");
         compare(test.buttons(win, "pause").map(b => b.accessibleName), ["Pause", "Start Now", "Start Now"]);
+        verify(waitForRendering(win.contentItem));
         mouseClick(test.buttons(win, "up")[1]);
+        compare(fakeApp.jobs.map(job => job.id), [1, 3, 2]);
         mouseClick(test.buttons(win, "pause")[2]);
-        compare(fakeApp.asked, ["up 3", "resume 3"]);
+        compare(fakeApp.asked, ["up 3", "resume 2"]);
         // One left: the box stays, to turn it off.
         fakeApp.jobs = [test.job(3, "running")];
         compare(test.buttons(win, "oneAtATime").length, 1);
         verify(win.height >= test.buttons(win, "oneAtATime")[0].height + Tokens.filesProgressRowHeight);
         fakeApp.oneTransferAtATime = false;
         compare(test.buttons(win, "oneAtATime").length, 0);
+    }
+
+    // The amounts change several times a second: a button that is pressed, or has the keyboard, stays.
+    function test_theAmountsMoveUnderThePress() {
+        fakeApp.oneTransferAtATime = false;
+        const win = test.open([test.job(1, "running")]);
+        const button = test.buttons(win, "pause")[0];
+        mousePress(button);
+        fakeApp.jobs = [Object.assign(test.job(1, "running"), {detail: "1.5 MB of 2 MB", percent: 75})];
+        mouseRelease(button);
+        compare(fakeApp.asked, ["pause 1"]);
+        // A new row: the window has its room, with no old bound.
+        const height = win.height;
+        fakeApp.jobs = [test.job(1, "running"), test.job(2, "running")];
+        compare(win.height, height + Tokens.filesProgressRowHeight + Tokens.filesProgressFooterHeight);
+        compare(win.minimumHeight, win.height);
+        compare(win.maximumHeight, win.height);
+    }
+
+    // The keyboard follows the transfer that moves up.
+    function test_theKeyboardFollowsMoveUp() {
+        fakeApp.oneTransferAtATime = true;
+        const win = test.open([test.job(1, "running"), test.job(2, "waiting"), test.job(3, "waiting")]);
+        win.requestActivate();
+        tryVerify(() => win.active);
+        test.buttons(win, "up")[1].forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.jobs.map(job => job.id), [1, 3, 2]);
+        verify(test.buttons(win, "up")[0].activeFocus);
+        fakeApp.oneTransferAtATime = false;
     }
 
     // The keyboard reaches each button, and the texts end before them.
