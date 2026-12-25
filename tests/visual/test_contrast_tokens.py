@@ -700,8 +700,9 @@ class ContrastTokens(unittest.TestCase):
                      "ringShown: root.focusRing && input.activeFocus"):
             self.assertIn(line, field)
         # Every text item on the Mist and the disc uses the primary text colour: the date and clock (LockClock), the user's
-        # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage).
-        self.assertEqual(view.count("color: root.colors.text\n"), 2)
+        # message, the initials (AccountPicture), the name, the error and notice lines (LockMessage); the layout's mark in the field and
+        # Change User have roles of their own.
+        self.assertEqual(view.count("color: root.colors.text\n"), 4)
         self.assertEqual(view.count("textColor: root.colors.text\n"), 5)
         with open(os.path.join(ROOT, "ui", "Grassfield", "Ui", "LockClock.qml")) as f:
             self.assertEqual(f.read().count("color: root.textColor\n"), 2)

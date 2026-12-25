@@ -403,6 +403,11 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `hovered` it comes with. Internal: `HoverInk`, `HitRoom`. Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
   `tst_elidedtext.qml`, `tst_typeahead.qml`, `tst_popupmenu.qml`.
 
+- 2026-12-25 `PasswordField.keyFilter` (function(event): bool or null, default null: a host's first look at a key, true when it took it;
+  the lock's waking key) and `PasswordField.type(letter)` (a letter pressed on another control of the host goes to the field; control
+  characters are ignored). `LockMessage.hint` (string, default "": a line that is not an error, under the message and the Caps Lock hint;
+  the fingerprint reader). Tests: `tests/security/tst_passwordfield.qml`, `tst_lockmachine.qml`.
+
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled
 public type lives there. Not machine-checked (the block above tracks the qmldir). Append-only, one line each.

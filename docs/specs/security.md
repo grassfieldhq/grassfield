@@ -626,7 +626,10 @@ shell no longer relies on that alone:
   after the unlock, the end of the lock password or a Return, landed in its field): it says
   "This request arrived at <time>, while the screen was locked. Click the alert to answer it.", its field is empty, and
   it takes the keyboard only after a click on the sheet that comes at least 500 ms (`AuthDialogModel.heldGuardMs`) after
-  it appeared (the click goes on to what it hit: the field, Cancel, Allow). Both delays are timed by Timers in the model
+  it appeared (the click goes on to what it hit: the field, Cancel, Allow). Meanwhile, when it waited behind the lock or the screen
+  saver, its keys go to the agent's sink (`AuthAgent.holdKeys`, `SecretAgent.holdKeys`; the audit of 2026-12-24, A10-15): Esc refuses it
+  at once and every other key goes nowhere, neither to its field nor to the window underneath, which it covers. The notice goes with the
+  click that gives the keyboard. Both delays are timed by Timers in the model
   (`noteUnlock`, `noteShown`; a monotonic clock), never by `Date.now()` (review of 6e24d36: a wall-clock step would stretch
   or end a hold); a click before the sheet was ever noted as shown does not count. polkit gives no program name to the agent
   (only the message, which names the program for pkexec). The screen saver holds a request the same way (ADR-0032, owner
@@ -1188,7 +1191,8 @@ screen): NOT VERIFIED.
   `IdleModel.DIM_UNTIL_LOCK_MAX_MS`), and the lock's content starts at the dim's level (`Lock.fromDim`: a shadow layer at
   `idle.dimOpacity` over the wallpaper gives way to the scrim and the text as they fade in); a request that fails lifts the
   dim at once and is logged. A screen saver on screen when a lock starts stays until the lock holds
-  (`Saver.lockStarting && wasShown`, at most `SaverModel.UNTIL_LOCK_MAX_MS`), then it is under the lock surfaces. A display
+  (`Saver.shown`, from the state the security process publishes, whichever of SessionState's properties follows it first; at most
+  `SaverModel.UNTIL_LOCK_MAX_MS`), then it is under the lock surfaces. A display
   that turns off for inactivity locks the session (`lock.requirePasswordAfterDisplayOff`, `IdleModel.requireAfterDisplayOffMs`,
   anything unknown is "immediately"): at once, the displays staying on until the lock holds (`IdleModel.displaysOff`, so the
   lock is drawn just before they go off), or after the delay without input, or never; `lock.idleMinutes` stays the
@@ -1517,6 +1521,21 @@ the file after "Remove…". Reported upstream: not yet (owner's call). Omarchy 4
 `include system-auth` for auth, account, password and session after the device line (still first, `sufficient`), so a
 `/etc/pam.d/polkit-1` they create keeps `pam_faillock`; a file written by 4.0.6's setups keeps the loss until it is fixed as
 above ("Upstream base", 4.5.0 review). The device-first assumptions of the two paragraphs above hold for both.
+
+Words of the sheet (audit of 2026-12-24). Whose password: the person's own ("Enter your password to allow this.") or, when the chosen
+identity is another account than the session's, "An administrator’s password is needed: Awa Ngono.", with the field named "Password of Awa
+Ngono" (A1-09: in a standard account people typed their own, and each try counted against the administrator's).
+`AuthDialogModel.identityIsOther` compares the identity's login name with the session's (`USER`, given by the host); display only: polkit
+checks the identity it chose. pam_unix's plain "Password: " prompt gives way to that name; any other prompt is PAM's. pkexec's own
+sentence for the super user, which polkit does not translate into French, is said in Grassfield's words ("Run “/usr/bin/gparted” with
+administrator rights"), only for the action `org.freedesktop.policykit.exec` and that whole sentence (`execProgramOf`); the program is the
+one polkit names.
+
+A secret sheet's question asked again (A1-22). gcr asks again at once, as a new request with a warning, when the password was wrong. It
+keeps the keyboard, with an empty field, only while all of this holds: the request before it was answered from its sheet with a password,
+its linger still has the keys, no other request of any kind is there, and the new one is for the same password (`Prompter.sameAsked`: the
+same program, identified by the bridge, the same title, message and description, and a warning). Any other request that comes then is held
+as before. Return on a check box of a secret sheet is OK's, as in its fields, only while OK can be pressed (`SecretSheet.handleKey`).
 
 ## Software Update's run in the pane (owner decision Q-40; R12 review required)
 Settings > Updates tells an Update Now run in its own words (docs/specs/updates.md U44-U46): progress, failures and the person's
@@ -1868,7 +1887,7 @@ exactly when grassfield-desktop is removed.
   on the empty field (after a first Escape that empties it or cancels an attempt) or the foot's **Change User** (disabled while greetd checks a
   password or starts the session, as Escape is) goes back to the picker, the attempt cancelled first. `Login.user` is set only by `choose(index)`, from the validated list, while
   greetd is idle, and emptied only by `unchoose()`: greetd is only ever asked for an account the launcher listed or named.
-  One account: no picker, as before. The lock screen still offers no account switch (below, "The lock screen's look").
+  One account: no picker, as before. The lock screen offers "Change User" to reach this screen on another console (ADR-0082; below, "The lock screen's look").
 - **Restart and Shut Down** (integrator decision, 2026-12-09, the habit of a login screen): two named buttons run the fixed
   `systemctl reboot` and `systemctl poweroff`, after two presses within `lock.powerConfirmMs` (the first arms and relabels
   the button, "Restart now?"; Escape, Tab away, a click, typing or the end of the window disarms it); only the confirmed
@@ -2045,14 +2064,30 @@ goes through the security review (R12), visual ones included.
   artwork the output draws: with a wallpaper of the Grassfield collection (the default) the lock shows it. Open (cahier § 6.8,
   "fond issu de la collection Grassfield"): whether the lock must show a piece of the collection even when the desktop shows a
   picture of the user's own; not decided in lot 6.
-- **"Change user"** appears only when the machine has more than one account (cahier § 6.8, docs/design-system.md 12.16). The
-  lock offers no account switch: a machine with one account shows none, as required, and one with several shows none either.
-  Offering it needs its own change and review: how the lock reaches the greeter while the session stays locked (greetd has
-  no switch-user call: a second greeter on another VT through logind is the candidate, NOT VERIFIED), counting the accounts as
-  the login screen does (`login.defs`' UID range, no `nologin` or `false` shell: "The login screen on greetd", account
-  picker), its strings (English and French) and an ADR (a new call from the security process).
-  `tests/security/tst_lockmist.qml` makes the absence visible. The login screen shows its account picker only with two or
-  more person accounts (owner decision Q-31, ADR-0071 A-14).
+- **"Change User"** (cahier § 6.8, docs/design-system.md 12.16; ADR-0082) stands at the foot when the computer has two person accounts
+  or more (the login screen's rule: a user id from 1000 to 60000 and a shell that lets one in, `LockMachine.personCount`) and greetd runs
+  Grassfield's login screen in this boot. It shows a login screen on another console; this session stays locked. `LockSwitchUser.qml`
+  runs one fixed command, `systemctl --no-ask-password start grassfield-switch-user.service`: no state of the lock, no PAM and no
+  release is touched, and a failure is said under the field. Tab reaches it from the field, Space or Return press it, any other key goes
+  back to the field. The login screen shows its account picker only with two or more person accounts too (owner decision Q-31, ADR-0071
+  A-14).
+- **The keyboard layout** (audit of 2026-12-24, A3-19): with two layouts or more, the code of the one in use stands at the start of the
+  field ("FR", "US": the menu bar's label), and a click takes the next one, as Ctrl+Space does (the binding works while locked).
+  `LockLayout.qml` asks Hyprland once per lock and at each `activelayout` event; two fixed commands; nothing shows without an answer.
+- **The fingerprint reader** (A11-24) is said in the line under the field: "Or touch the fingerprint reader" while it waits (after an
+  error and the Caps Lock hint), "Fingerprint not recognised. Try again, or enter your password." after a finger it did not know (a
+  line of error that a new instruction follows; the text is never read), "Fingerprint not recognised. Enter your password." once three
+  of them stopped it. Display only (`Lock.readerState`).
+- **Waking the locked screen** (A1-14). A key pressed while the displays are off, or within `lock.wakeGraceMs` after they come on, wakes
+  them and is not the password's first letter: Space, Return and the arrows go nowhere; a letter stays in the field, so a password can
+  be typed blind, and leaves it when nothing follows within `lock.wakeLetterMs`. The filter only ever takes keys away; it submits
+  nothing (`LockView.takesWakeKey`, `PasswordField.keyFilter`).
+- **Too many wrong passwords** (A1-03). After ten refusals in a row Omarchy's PAM stack (pam_faillock, `deny=10 unlock_time=120`)
+  refuses the right password too. After a refusal the lock reads that account's own tally (`/run/faillock/<account>`, read-only) and the
+  two numbers of the PAM file: locked out, the message is "Too many wrong passwords. Try again in 2 minutes.", which counts down and
+  goes with the wait. The authorization sheet says the same for the person's own account; another account's tally cannot be read. It
+  chooses a sentence: nothing is asked before a password is checked and none is kept from being checked (`Faillock.qml`,
+  `LockMachine.lockedOutSeconds`; anything unreadable says the usual sentence).
 - **The security process's other surfaces**: the authorization sheet (`AuthDialog`), the password sheets (`SecretSheet`), the
   notices that stand where they were ("Request cancelled", "Password sent") and the safe mode alert (`SafeModeCard`) are
   `Material` of the panel class with the alert elevation (docs/design-system.md 4.3, 7, 12.10), as every sheet and alert of the
@@ -2322,6 +2357,8 @@ same directory and the modules move without moving a file), one step at a time u
 | `shell/security/lock/LockStill.qml` | Per output (display only): the lock's backdrop decided while unlocked from `LockWallpaper.lockBackdrop`; a picture checked (`/usr/bin/realpath -m`: a plain cache name in the real prepared or video folder; `/usr/bin/stat %f`: a regular file of at most `wallpaper.lockStillMaxBytes`) and decoded into Qt's pixmap cache before any lock (ADR-0040 ID-7, ADR-0016 W8) |
 | `shell/security/lock/LockStills.qml` | The display data the lock surfaces take (one LockStill per output, the account picture decoded ahead), created by `Lock.qml` at run time so that it can never keep the lock from loading |
 | `shell/security/polkit/` | `AuthAgent` (PolkitAgent + overlay window, IPC `polkit status` on the security instance since ADR-0041 S3), `AuthDialog`, `AuthDialogModel` |
+| `shell/security/lock/LockLayout.qml`, `LockSwitchUser.qml` | The keyboard layout in the field; "Change User" (ADR-0082): fixed commands, no part in locking or unlocking |
+| `shell/security/Faillock.qml` | pam_faillock's count of the account, read after a refusal to choose the sentence (the lock and the authorization sheet) |
 | `shell/security/idle/` | `Idle` (IdleMonitor, dim layer, idle lock, display power-off on the lock screen, IPC `idle`), `SleepInhibitor` (delay inhibitor, PrepareForSleep watcher, retry and notice, logind budget), `IdleModel.js` |
 | `config/hypr/grassfield/privacy.lua` | Omarchy's `no_screen_share` rules read from Omarchy's own files (SEC-01) |
 | `packaging/systemd/sleep-lock-gate` | `ExecCondition` of Omarchy's sleep-lock unit (D-12), installed to `/usr/lib/grassfield/` |
@@ -2441,7 +2478,8 @@ Decisions:
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine` (C0/C1 controls and line separators →
   space, bidi overrides/isolates/marks removed, length capped: message 400, others 200) and capped in rendered lines
-  by `AuthDialog` (message 4, action ID and feedback 2, elided; at most 4 identity rows, more scroll), so the sheet has
+  by `AuthDialog` (message 4, past which it scrolls so that none of it is cut; action ID and feedback 2, elided; at most 4 identity
+  rows, more scroll), so the sheet has
   a bounded height and the real action line and Cancel/Allow always stay visible (unit test: 5000-character
   multi-line message).
 

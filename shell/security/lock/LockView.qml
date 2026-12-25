@@ -1,13 +1,16 @@
 pragma ComponentBehavior: Bound
+pragma Translator: "LockView" // docs/specs/i18n.md
 import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
+import "../LockMachine.js" as Machine
 
 // Content of one lock surface (one per screen): the output's wallpaper, sharp, under Highland Mist of the lock class, date and
 // clock (Fraunces) at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
-// rendered here on purpose: no notifications, no window thumbnails, no media (gate L4), and no account switch ("Change user"
-// would show only with several accounts, and the lock does not offer it yet: docs/specs/security.md, "The lock screen's look").
+// rendered here on purpose: no notifications, no window thumbnails, no media (gate L4). At the foot, "Change User" when the computer has
+// several accounts (LockSwitchUser.qml, ADR-0082: a login screen on another console, this session stays locked), and in the field
+// the keyboard layout in use when there are several (LockLayout.qml).
 // Display only: authentication, lock state and crash recovery live in Lock.qml and LockController.
 //
 // Ready before it is needed (ADR-0040 step 4a, ID-7): the backdrop (LockStill.qml: the wallpaper's prepared still, decoded
@@ -78,6 +81,62 @@ Item {
     signal submitted(string password)
     // Typing started after an error: the error line gives way (e.g. to the Caps Lock hint).
     signal edited
+    // A click on the layout's code: the next one. "Change User" pressed.
+    signal nextLayout
+    signal changeUser
+
+    // What the fingerprint reader says, in words (Lock.qml): a finger it did not know, or that it stopped. "" for nothing to say.
+    property string readerMessage: ""
+    // The reader waits for a finger.
+    property bool readerReady: false
+    // The layout in use ("FR"), "" with one layout only.
+    property string layoutLabel: ""
+    // "Change User" is offered; its request is under way.
+    property bool canChangeUser: false
+    property bool changingUser: false
+
+    // ---- The key that wakes the displays (the audit of 2026-12-24, A1-14) ----
+    // A key pressed while the displays are off (or in the moment they come on) wakes them, and is not the beginning of the password:
+    // Space, Return and the arrows go nowhere; a letter stays in the field, so the whole password can be typed blind, but leaves it
+    // when nothing follows within a second. Every later key is the field's, as before. It only ever takes a key away: nothing here
+    // submits, and a password that lacks its first letter is a refused one.
+    property bool displaysOff: false
+    // The first key since the displays went off was seen (`wakeKey`: which, so its auto-repeat is part of it).
+    property bool awake: true
+    property int wakeKey: 0
+
+    onDisplaysOffChanged: {
+        if (root.displaysOff) {
+            root.awake = false;
+            root.wakeKey = 0;
+        } else {
+            wakeGrace.restart();
+        }
+    }
+
+    function takesWakeKey(event: var): bool {
+        const next = Machine.wakeKey({awake: root.awake, key: root.wakeKey}, event.key, event.text, event.isAutoRepeat, root.displaysOff || wakeGrace.running);
+        root.awake = next.awake;
+        root.wakeKey = next.key;
+        if (next.letter)
+            wakeLetter.restart();
+        else if (!next.taken)
+            wakeLetter.stop();
+        return next.taken;
+    }
+
+    // The displays came on: the key that did it can arrive just after (the compositor says so first).
+    Timer {
+        id: wakeGrace
+        interval: Tokens.lockWakeGraceMs
+    }
+
+    // Nothing followed the letter that woke the displays.
+    Timer {
+        id: wakeLetter
+        interval: Tokens.lockWakeLetterMs
+        onTriggered: field.clear()
+    }
 
     // Always the dark palette (white text on the dimmed image, both appearances). Read through Appearance so that the
     // dev-only glyph mask of the contrast run recolours the lock text too; outside dev it is Tokens.colorDark.
@@ -391,6 +450,53 @@ Item {
                 selectedTextColor: root.colors.accentText
                 onSubmitted: password => root.submitted(password)
                 onEdited: root.edited()
+                keyFilter: event => root.takesWakeKey(event)
+                // Room for the layout's code at the start of the capsule.
+                textInset: root.layoutLabel !== "" ? layoutMark.x + layoutMark.width + Tokens.spacingXs : Tokens.spacingMd
+            }
+
+            // The keyboard layout the password is typed in, when there are several: its code, as in the menu bar. A click takes the next
+            // one (as Ctrl+Space, which works here); it never takes the keyboard from the field.
+            Item {
+                id: layoutMark
+                objectName: "lockLayout"
+                visible: root.layoutLabel !== ""
+                x: Tokens.spacingXs
+                width: Math.max(Tokens.densityMinHit, layoutCode.implicitWidth + 2 * Tokens.spacingXs)
+                height: parent.height
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(root.layoutLabel)
+                Accessible.onPressAction: root.nextLayout()
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: Tokens.densityMinHit
+                    radius: height / 2
+                    color: Appearance.withAlpha(root.colors.text, layoutArea.containsMouse ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+                }
+
+                Text {
+                    id: layoutCode
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: root.layoutLabel
+                    color: root.colors.text
+                    font.family: Appearance.fontFamily
+                    font.pixelSize: Tokens.lockMessageSize
+                    font.weight: Tokens.typographyMenuWeight
+                    Accessible.ignored: true
+                }
+
+                MouseArea {
+                    id: layoutArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: {
+                        root.nextLayout();
+                        root.focusField();
+                    }
+                }
             }
 
             // The wrong-password cue: the field shakes, or under Reduce Motion its box dims and comes back (ShakeCue).
@@ -405,8 +511,9 @@ Item {
         // a failed shadow effect must never hide an error, R12 review; the Mist carries A2).
         LockMessage {
             anchors.horizontalCenter: parent.horizontalCenter
-            message: root.message
+            message: root.message !== "" ? root.message : root.readerMessage
             capsLock: field.capsLock
+            hint: root.readerReady ? qsTr("Or touch the fingerprint reader") : ""
             textColor: root.colors.text
         }
 
@@ -416,6 +523,96 @@ Item {
             visible: root.notice !== ""
             message: root.notice
             textColor: root.colors.text
+        }
+    }
+
+    // Another person of this computer (ADR-0082): a foot capsule in the field's dark inset, the login screen's form. Tab reaches it from
+    // the field, Space or Return press it; a letter goes to the field and takes the keyboard there, so a password can be typed from here too. A click leaves the
+    // keyboard where it was.
+    Item {
+        id: changeUserButton
+        objectName: "lockChangeUser"
+        visible: root.canChangeUser && !root.releasing
+        enabled: !root.changingUser && !root.authenticating
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: Tokens.spacingLg
+        }
+        width: changeUserText.implicitWidth + 2 * Tokens.controlPushPadding
+        height: Tokens.controlButtonHeight
+        opacity: root.contentOpacity * (changeUserButton.enabled ? 1 : Tokens.materialDisabledOpacity)
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Change user: another person opens their session, this one stays locked")
+        Accessible.focusable: true
+        Accessible.onPressAction: if (changeUserButton.visible && changeUserButton.enabled)
+            root.changeUser()
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+                return;
+            event.accepted = true;
+            // The key that only woke the displays presses nothing.
+            if (root.takesWakeKey(event))
+                return;
+            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (!event.isAutoRepeat)
+                    root.changeUser();
+            } else if (event.text !== "") {
+                // A password begun here goes on in the field, its first letter with it.
+                root.focusField();
+                field.type(event.text);
+            }
+        }
+        // Never left with the keyboard once it cannot act.
+        onEnabledChanged: if (!changeUserButton.enabled)
+            root.focusField()
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: Appearance.withAlpha(root.colors.shadow, Tokens.lockFieldFillOpacity)
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            visible: changeUserArea.containsMouse
+            color: Appearance.withAlpha(root.colors.text, changeUserArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+        }
+
+        // The keyboard's ring, outside the capsule, in the lock face's own white (the login screen's foot).
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -(Tokens.controlFocusOutline + Tokens.controlFocusGap)
+            radius: height / 2
+            visible: changeUserButton.activeFocus
+            color: "transparent"
+            border.width: Tokens.controlFocusOutline
+            border.color: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)
+        }
+
+        Text {
+            id: changeUserText
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: root.changingUser ? qsTr("Opening the login screen…") : qsTr("Change User")
+            color: root.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyMenuSize
+            font.weight: Tokens.typographyMenuWeight
+            Accessible.ignored: true
+        }
+
+        MouseArea {
+            id: changeUserArea
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: {
+                root.focusField();
+                root.changeUser();
+            }
         }
     }
 }

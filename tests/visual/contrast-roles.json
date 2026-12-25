@@ -26,7 +26,7 @@
    {"file": "shell/security/polkit/AuthDialog.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "primary", "count": 2},
-   {"file": "shell/security/secret/SecretSheet.qml", "class": "primary", "count": 5},
+   {"file": "shell/security/secret/SecretSheet.qml", "class": "primary", "count": 6},
    {"file": "shell/security/safemode/SafeModeCard.qml", "class": "primary", "count": 3},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/secret/SecretAgent.qml", "class": "backdrop", "count": 1},
@@ -108,7 +108,7 @@
    "sites": [
     {"file": "shell/apps/AppsWindow.qml", "class": "opacity-dynamic", "count": 4},
     {"file": "shell/desktop/IconsView.qml", "class": "opacity-dynamic", "count": 2},
-    {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 7},
+    {"file": "shell/security/lock/LockView.qml", "class": "opacity-dynamic", "count": 9},
     {"file": "shell/notifications/Banner.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/capture/CaptureThumbnailCard.qml", "class": "opacity-dynamic", "count": 7},
     {"file": "shell/notifications/NotificationList.qml", "class": "opacity-dynamic", "count": 2},
@@ -149,6 +149,18 @@
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1}
   ]},
   {"id": "lock return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "sites": []},
+  {"id": "lock keyboard layout mark (the layout's code in the field, on a plate of the foot buttons' hover and pressed fills)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
+   {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
+   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 1}
+  ]},
+  {"id": "lock Change User (the login screen's foot capsule: the field's dark inset over the Mist's near plane, at rest, hovered and pressed)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
+   {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
+   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 1},
+   {"file": "shell/security/lock/LockView.qml", "class": "backdrop", "count": 1}
+  ]},
+  {"id": "lock Change User's focus ring (as the login screen's foot)", "fg": "darkColors.text", "opacity": ["lock.focusRingOpacity"], "backdrop": "lock", "kind": "icon", "sites": [
+   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 1}
+  ]},
   {"id": "login screen text on the Mist (the greetd login screen, ADR-0071: date, clock, name and the line under the field, Grassfield.Ui's lock face on LockMist's near plane, as on the lock)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees; held to the lock's parts and settings by test_login_screen_draws_the_lock_face", "sites": []},
   {"id": "login screen initials on the disc (AccountPicture, lock.avatarFillOpacity)", "fg": "darkColors.text", "backdrop": "lock-avatar", "kind": "large", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},
   {"id": "login screen password placeholder (PasswordField with the lock's settings)", "fg": "darkColors.textSecondary", "backdrop": "lock-field", "kind": "text", "note": "packaging/greetd/ui/GreeterScreen.qml, outside the scanned QML trees", "sites": []},

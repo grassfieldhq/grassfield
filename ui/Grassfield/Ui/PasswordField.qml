@@ -60,6 +60,9 @@ FocusScope {
     // field, whose Return moves on to Verify: opus review of step 9b, MINOR-1). True for the lock and the authorization
     // sheet.
     property bool submitOnReturn: true
+    // A host's first look at a key, before the text input: function(event): bool, true when the host took it (the lock: the key that
+    // only woke the displays). null: none.
+    property var keyFilter: null
 
     // The window has the keyboard. The focus inside a window is given before (a sheet shown without the keyboard: a held request):
     // the ring and the caret wait for it, so they never promise a field that takes no key. Display only.
@@ -100,6 +103,13 @@ FocusScope {
 
     function clear(): void {
         input.clear();
+    }
+
+    // A letter pressed on another control of the host, which gives the keyboard back to the field (the lock's Change User).
+    // Control characters (Esc, Backspace, Tab) are not letters.
+    function type(letter: string): void {
+        if (root.enabled && !root.busy && !/[\x00-\x1f\x7f]/.test(letter))
+            input.insert(input.cursorPosition, letter);
     }
 
     function submit(): void {
@@ -169,6 +179,10 @@ FocusScope {
             input.deselect()
 
         Keys.onPressed: event => {
+            if (root.keyFilter && root.keyFilter(event)) {
+                event.accepted = true;
+                return;
+            }
             // Guarded: Copy, Cut, Select All and every Shift selection key stop here, before the TextInput sees them.
             if (root.guarded && (event.matches(StandardKey.Copy) || event.matches(StandardKey.Cut) || event.matches(StandardKey.SelectAll)
                     || ((event.modifiers & Qt.ShiftModifier) !== 0 && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down, Qt.Key_Home, Qt.Key_End, Qt.Key_PageUp, Qt.Key_PageDown].indexOf(event.key) >= 0))) {

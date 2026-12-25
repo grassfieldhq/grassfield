@@ -449,7 +449,11 @@ package_grassfield-desktop() {
   # login manager is not greetd yet.
   install -Dm644 "$root/packaging/greetd/zz-grassfield.conf" "$pkgdir/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
   install -Dm755 -t "$pkgdir/usr/lib/grassfield/greetd/" "$root/packaging/greetd/grassfield-greetd-start" \
-    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session"
+    "$root/packaging/greetd/greeter" "$root/packaging/greetd/login-session" "$root/packaging/greetd/grassfield-switch-user"
+  # ADR-0082 (R12): "Change User" on the lock: a login screen on another console for another person. The unit the lock may start, the
+  # second greetd it starts and the rule that lets the person at this computer start the first one, and nothing else.
+  install -Dm644 -t "$pkgdir/usr/lib/systemd/system/" "$root/packaging/greetd/grassfield-switch-user.service" "$root/packaging/greetd/grassfield-greetd@.service"
+  install -Dm644 "$root/packaging/greetd/49-grassfield-switch-user.rules" "$pkgdir/usr/share/polkit-1/rules.d/49-grassfield-switch-user.rules"
   install -Dm644 "$root/packaging/greetd/greeter.lua" "$pkgdir/usr/share/grassfield/greeter/greeter.lua"
   install -d "$pkgdir/usr/share/grassfield/greeter/ui"
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \

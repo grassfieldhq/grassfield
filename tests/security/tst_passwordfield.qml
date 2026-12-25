@@ -188,6 +188,43 @@ Item {
             compare(inner().selectedText, "", "dropped as the text shows");
         }
 
+        // A1-14, A11-44: the lock looks at a key first (the one that woke the displays), and its Change User passes on a letter.
+        function test_theHostLooksAtAKeyFirst() {
+            secret.clear();
+            secret.forceActiveFocus();
+            secret.keyFilter = event => event.key === Qt.Key_Space;
+            keyClick(Qt.Key_Space);
+            compare(secret.length, 0, "taken by the host");
+            keyClick(Qt.Key_A);
+            compare(secret.length, 1);
+            secret.keyFilter = null;
+            keyClick(Qt.Key_Space);
+            compare(secret.length, 2);
+        }
+
+        function test_aLetterFromAnotherControl() {
+            secret.clear();
+            secret.type("m");
+            secret.type("\u001b");
+            secret.type("\r");
+            secret.type("");
+            compare(secret.length, 1);
+            secret.busy = true;
+            secret.type("o");
+            compare(secret.length, 1, "nothing while the password is being checked");
+            secret.busy = false;
+        }
+
+        function test_theLastLineIsTheHint() {
+            const line = Qt.createQmlObject("import Grassfield.Ui\nLockMessage { hint: 'Or touch the reader' }", other.parent);
+            compare(line.text, "Or touch the reader");
+            line.capsLock = true;
+            verify(line.text !== "Or touch the reader");
+            line.message = "Wrong";
+            compare(line.text, "Wrong");
+            line.destroy();
+        }
+
         function test_defaultRevealKeepsQtBehaviour() {
             secret.reveal = true;
             verify(!secret.guarded);
