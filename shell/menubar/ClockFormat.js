@@ -85,15 +85,16 @@ function join(dateText, timeText, gap) {
     return dateText !== "" ? dateText + (gap === undefined ? " " : gap) + timeText : timeText;
 }
 
-// "When Space Allows": a form of the clock is taken when the whole status area fits with it. `fullHidden` = the optional items
-// hidden with the long clock (StatusLogic.hiddenItems) as a map, `total` the width of every item with it, `available`
-// the room: any hidden item, or a total that does not fit, means no room.
-function dateFits(mode, fullHidden, total, available) {
+// "When Space Allows": whether the clock takes `form` ("both", "date", "none"...). With the day of the week it needs the room of every
+// status item (`hidden`: the optional ones that would have none, StatusLogic.hiddenItems, as a map); the date without it only needs
+// that what cannot give way fits beside it (`rest`: the width of the items left, their overflow item included, in `available`): the
+// hidden items are in the overflow menu, while a date that is dropped is nowhere on the bar (A4-04).
+function dateFits(mode, form, hidden, rest, available) {
     if (mode === "always")
         return true;
     if (mode === "never")
         return false;
-    return Object.keys(fullHidden || {}).length === 0 && total <= available;
+    return rest <= available && (form === "date" || Object.keys(hidden || {}).length === 0);
 }
 
 // The clock as the status area's crowding measures it (audit A-21): every digit a 0. The clock draws tabular figures, so this is

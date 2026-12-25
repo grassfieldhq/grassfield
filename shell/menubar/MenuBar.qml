@@ -702,14 +702,16 @@ Scope {
             // last open (audit of 2026-12-24, U5: nothing on screen said so).
             readonly property bool showMissed: Notifications.missedCount > 0
             readonly property real missedWidth: showMissed ? glyphSize + Tokens.spacingXs : 0
-            // "When Space Allows": the widest form with which the whole status area fits; the last one, the time alone, always does.
+            // "When Space Allows" (ClockFormat.dateFits): the day of the week gives way first, then the status items (to the overflow item),
+            // then the date; the last form, the time alone, always fits.
             readonly property int clockFormAt: {
                 for (let i = 0; i < clockForms.length - 1; i++) {
                     const items = statusList(clockWidths[i]);
-                    let total = 0;
+                    const hidden = Logic.hiddenItems(statusAvailable, items, 0, statusIconWidth);
+                    let rest = Object.keys(hidden).length > 0 ? statusIconWidth : 0;
                     for (const it of items)
-                        total += it.width;
-                    if (ClockFormat.dateFits(Settings.menubarClockDate, Logic.hiddenItems(statusAvailable, items, 0, statusIconWidth), total, statusAvailable))
+                        rest += hidden[it.key] === true ? 0 : it.width;
+                    if (ClockFormat.dateFits(Settings.menubarClockDate, clockForms[i], hidden, rest, statusAvailable))
                         return i;
                 }
                 return clockForms.length - 1;

@@ -44,11 +44,13 @@ TestCase {
     }
 
     function test_dateWhenSpaceAllows() {
-        compare(Clock.dateFits("always", {a: true}, 900, 100), true);
-        compare(Clock.dateFits("never", {}, 1, 100), false);
-        compare(Clock.dateFits("auto", {}, 90, 100), true);
-        compare(Clock.dateFits("auto", {tray0: true}, 90, 100), false);
-        compare(Clock.dateFits("auto", {}, 120, 100), false);
+        compare(Clock.dateFits("always", "both", {a: true}, 900, 100), true);
+        compare(Clock.dateFits("never", "none", {}, 1, 100), false);
+        compare(Clock.dateFits("auto", "both", {}, 90, 100), true);
+        compare(Clock.dateFits("auto", "both", {tray0: true}, 90, 100), false, "the day of the week gives way before an icon");
+        compare(Clock.dateFits("auto", "date", {tray0: true}, 90, 100), true, "an icon gives way before the date (A4-04)");
+        compare(Clock.dateFits("auto", "date", {tray0: true}, 101, 100), false, "no room left");
+        compare(Clock.dateFits("auto", "both", {}, 120, 100), false);
     }
 
     // A4-04: with less and less room the day of the week goes first, then the date; the settings' own choices have one form.
