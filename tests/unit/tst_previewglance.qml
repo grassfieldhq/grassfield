@@ -22,6 +22,12 @@ TestCase {
         property bool glance: true
         property bool browsing: false
         property int startIndex: 0
+        // Files asks for an item of the list (ADR-0084), and what this Glance said it shows.
+        signal asked(int index)
+        property var looks: []
+        function look(i) {
+            looks = looks.concat([i]);
+        }
         property bool dark: false
         property bool reduceMotion: true
         property bool increaseContrast: false
@@ -213,6 +219,122 @@ TestCase {
 
     function cleanup() {
         backendItem.cards = {};
+        if (glance.sheetShown)
+            glance.toggleSheet();
+        glance.visibility = Window.Windowed;
+        glance.idle = false;
+    }
+
+    function pictures(count: int): void {
+        const files = [];
+        for (let i = 0; i < count; i++)
+            files.push({name: "p" + i + ".png", path: "/x/p" + i + ".png", url: "file:///x/p" + i + ".png", kind: i === 1 ? "folder" : "image", token: i, icon: ""});
+        backendItem.files = files;
+        glance.current = 0;
+        glance.requestActivate();
+        tryCompare(glance, "active", true);
+    }
+
+    // ADR-0084: Files' list takes the place of the one there is, and the item it asks for shows.
+    function test_filesGivesTheItems() {
+        pictures(3);
+        backendItem.looks = [];
+        glance.go(1);
+        compare(backendItem.looks, [1], "its own arrows are said");
+        backendItem.asked(2);
+        compare(glance.current, 2);
+        // The same place, another file: read again.
+        backendItem.startIndex = 2;
+        backendItem.files = [{name: "a.png", url: "file:///x/a.png", kind: "image"}, {name: "b.png", url: "file:///x/b.png", kind: "image"}, {name: "c.png", url: "file:///x/c.png", kind: "image"}];
+        tryCompare(glance, "title", "c.png");
+        backendItem.startIndex = 0;
+    }
+
+    // The contact sheet: every item, walked with the keys, one of them shown.
+    function test_theContactSheet() {
+        pictures(9);
+        const button = findChild(header(), "glanceSheetButton");
+        verify(button.visible);
+        compare(button.Accessible.name, "Contact Sheet");
+        keyClick(Qt.Key_G);
+        verify(glance.sheetShown && button.checked);
+        const grid = findChild(glance.contentItem, "contactSheet");
+        verify(grid.activeFocus);
+        compare(grid.count, 9);
+        compare(grid.currentIndex, 0);
+        const columns = grid.columns;
+        verify(columns > 1 && columns < 9);
+        keyClick(Qt.Key_Right);
+        compare(grid.currentIndex, 1);
+        compare(glance.current, 0, "the item behind stays until one is chosen");
+        keyClick(Qt.Key_Down);
+        compare(grid.currentIndex, 1 + columns);
+        keyClick(Qt.Key_Home);
+        keyClick(Qt.Key_Up);
+        compare(grid.currentIndex, 0);
+        keyClick(Qt.Key_End);
+        keyClick(Qt.Key_Down);
+        compare(grid.currentIndex, 8);
+        compare(grid.currentItem.Accessible.name, "p8.png");
+        keyClick(Qt.Key_Return);
+        verify(!glance.sheetShown);
+        compare(glance.current, 8);
+        // A click shows the item; Esc goes back to the one that was shown.
+        glance.toggleSheet();
+        const sheet = findChild(glance.contentItem, "contactSheet");
+        tryVerify(() => sheet.itemAtIndex(8) !== null);
+        mouseClick(sheet.itemAtIndex(7));
+        compare(glance.current, 7);
+        glance.toggleSheet();
+        keyClick(Qt.Key_Left);
+        keyClick(Qt.Key_Escape);
+        verify(!glance.sheetShown);
+        compare(glance.current, 7);
+        // One item has no sheet.
+        pictures(1);
+        verify(!button.visible);
+        keyClick(Qt.Key_G);
+        verify(!glance.sheetShown);
+    }
+
+    // Up and Down walk the items too, where the content does not scroll with them.
+    function test_upAndDownWalkTheItems() {
+        pictures(3);
+        keyClick(Qt.Key_Down);
+        compare(glance.current, 1);
+        keyClick(Qt.Key_Up);
+        compare(glance.current, 0);
+        tryVerify(() => findChild(glance.contentItem, "contentLoader").item !== null);
+        findChild(glance.contentItem, "contentLoader").item.actualSize();
+        verify(!glance.upDownFree, "a picture larger than its window scrolls");
+        keyClick(Qt.Key_Down);
+        compare(glance.current, 0);
+    }
+
+    // Full screen: the content takes the screen, the header leaves once the pointer rests and comes back with it.
+    function test_fullScreen() {
+        pictures(2);
+        const button = findChild(header(), "glanceFullScreenButton");
+        compare(button.Accessible.name, "Full Screen");
+        keyClick(Qt.Key_F);
+        tryCompare(glance, "fullScreen", true);
+        compare(button.Accessible.name, "Leave Full Screen");
+        const content = findChild(glance.contentItem, "contentLoader").parent;
+        tryCompare(content, "height", glance.height);
+        mouseMove(glance.contentItem, glance.width / 2, glance.height / 2);
+        verify(!glance.idle);
+        glance.idle = true;
+        tryCompare(header(), "visible", false);
+        glance.wake();
+        tryCompare(header(), "opacity", 1);
+        verify(header().visible);
+        // Esc goes back one step at a time.
+        glance.toggleSheet();
+        keyClick(Qt.Key_Escape);
+        verify(!glance.sheetShown && glance.fullScreen);
+        keyClick(Qt.Key_Escape);
+        tryCompare(glance, "fullScreen", false);
+        tryCompare(content, "height", glance.height - Tokens.previewGlanceHeaderHeight - Tokens.previewGlanceContentInset);
     }
 
     function test_aDoubleClickDoesNothing() {

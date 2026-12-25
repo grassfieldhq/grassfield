@@ -49,11 +49,13 @@ TestCase {
             property int selectedCount: 0
             property string selectedSizeText: ""
             signal redirected(url url)
+            signal selectionChanged
             function selectedRows(): var {
                 return folder.selected;
             }
-            function selectedGlanceUrls(): var {
-                return selectedUrls();
+            function glanceList(): var {
+                const urls = selectedUrls();
+                return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
             }
             function selectedUrls(): var {
                 return folder.selected.map(r => folder.urlAt(r));
@@ -67,7 +69,13 @@ TestCase {
             }
             function clearSelection(): void {
             }
+            // What Glance's moves did here.
+            property var moves: []
             function selectUrls(urls: var): void {
+                folder.moves = folder.moves.concat(["select " + urls.join(" ")]);
+            }
+            function lookAt(target: url): void {
+                folder.moves = folder.moves.concat(["look at " + target]);
             }
             function findPrefix(prefix: string, from: int): int {
                 return -1;
@@ -151,10 +159,19 @@ TestCase {
         function inSidebar(target: url): bool {
             return fakeApp.inSidebarUrls.indexOf(String(target)) >= 0;
         }
-        // Glance: what Space asked to show.
+        // Glance: what Space asked to show, whose Glance is open, and what it was told since (GlanceLink).
         property var glanced: []
-        function glance(urls: var): void {
-            fakeApp.glanced = fakeApp.glanced.concat([urls.map(u => String(u))]);
+        property var glanceOwner: null
+        property int followed: 0
+        signal glanceMoved(url url, bool several)
+        function glance(list: var, owner: var): void {
+            fakeApp.glanced = fakeApp.glanced.concat([list.urls.map(u => String(u))]);
+        }
+        function followGlance(list: var): void {
+            fakeApp.followed++;
+        }
+        function closeGlance(): void {
+            fakeApp.glanceOwner = null;
         }
         property bool dark: false
         property bool reduceMotion: false
@@ -687,6 +704,46 @@ TestCase {
         tab.typeTime = Date.now() - Tokens.filesTypeaheadResetMs - 1;
         keyClick(Qt.Key_Space);
         compare(fakeApp.glanced.length, 2, "the typing has rested: Space is Glance again");
+    }
+
+    // ADR-0084: the Glance a tab opened follows its selection, the selection follows its arrows, and the same key closes it.
+    function test_theSelectionAndItsGlanceFollowEachOther() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.append({url: "file:///sandbox/a.png"});
+        folder.append({url: "file:///sandbox/b.png"});
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.focusView();
+        fakeApp.glanced = [];
+        fakeApp.followed = 0;
+        folder.selectionChanged();
+        wait(0);
+        compare(fakeApp.followed, 0, "no Glance is open: nothing to tell");
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 1);
+        fakeApp.glanceOwner = tab;
+        folder.selectionChanged();
+        folder.selectionChanged();
+        tryCompare(fakeApp, "followed", 1, 1000, "once for a selection that is cleared, then made");
+        fakeApp.glanceMoved("file:///sandbox/b.png", false);
+        fakeApp.glanceMoved("file:///sandbox/a.png", true);
+        fakeApp.glanceMoved("file:///elsewhere/c.png", false);
+        compare(folder.moves, ["select file:///sandbox/b.png", "look at file:///sandbox/a.png"], "an item of another folder leaves the selection alone");
+        // Another tab's Glance is not this one's.
+        fakeApp.glanceOwner = files;
+        fakeApp.glanceMoved("file:///sandbox/a.png", false);
+        compare(folder.moves.length, 2);
+        fakeApp.glanceOwner = tab;
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanceOwner, null, "Space closes what Space opened");
+        compare(fakeApp.glanced.length, 1);
+        // The menu's words are "Glance at": it shows, whatever is open.
+        fakeApp.glanceOwner = tab;
+        tab.glance();
+        compare(fakeApp.glanced.length, 2);
+        fakeApp.glanceOwner = null;
     }
 
     // R-6.13.5: an application has no content to look at; Space shows its card, not nothing.

@@ -2684,10 +2684,10 @@ QtObject {
     readonly property int previewSearchMinWidth: 120
     // the page ground of PDF thumbnails: documents are white in both appearances, as printed paper is [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/preview.md § Behavior]
     readonly property string previewPaper: "#FFFFFF"
-    // Glance (docs/design-system.md section 13): the smallest Glance window, px, so its header and its open-with capsule fit [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceMinWidth: 360
-    // Glance (docs/design-system.md section 13): the smallest Glance window height, px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
-    readonly property int previewGlanceMinHeight: 240
+    // Glance (docs/design-system.md section 13): the smallest Glance window, px, so its header holds the arrows with their count, the contact sheet and full-screen buttons, an open-with capsule that names an application in French, and the start of the item's name [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewGlanceMinWidth: 520
+    // Glance (docs/design-system.md section 13): the smallest Glance window height, px: an item's card (preview.glanceCardHeight) under the header, as the arrows may bring one to a window sized for a small picture [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceMinHeight: 284
     // Glance (docs/design-system.md section 13): a Glance takes at most this share of the screen, so the window it was called from stays in view [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property real previewGlanceScreenFraction: 0.7
     // Glance (docs/design-system.md section 13): a text file's Glance, px: a readable line length in Inter 13; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
@@ -2716,6 +2716,18 @@ QtObject {
     readonly property int previewCardItemSize: 48
     // the column of one of a folder's first items on its card, px: five of them in the Glance's width (preview.glanceMediaWidth), with a caption under each [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
     readonly property int previewCardItemWidth: 84
+    // the contact sheet of a Glance: an item's picture, px: the largest icon of Files' steps that keeps three to a row in a Glance on 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetPictureSize: 128
+    // the contact sheet of a Glance: the least width of a cell, px: its picture, the plate's margin and air on each side (spacing.lg) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetCellWidth: 160
+    // the contact sheet of a Glance: a cell's height, px: its picture, one line for its name and the air round them [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetCellHeight: 176
+    // the contact sheet of a Glance: a smaller Glance grows to this width to show it, px: four cells to a row [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetWidth: 680
+    // the contact sheet of a Glance: a smaller Glance grows to this height to show it, px: three rows of cells [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewSheetHeight: 560
+    // a Glance in full screen: its header and the pointer leave this long after the pointer last moved, ms: long enough to reach a button [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0084]
+    readonly property int previewFullScreenIdleMs: 2000
     // Glance (docs/design-system.md section 13): the header strip with the file's name and the buttons, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceHeaderHeight: 38
     // Glance (docs/design-system.md section 13): the time after its creation during which a Glance follows the output it is mapped on (the compositor reports it within a frame or two); later output changes are the person's own moves, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]

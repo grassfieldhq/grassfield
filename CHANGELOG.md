@@ -6,6 +6,10 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Glance: Files and Glance follow each other. The arrows go through what the window shows, in its order, and the selection goes with
+  them; select another item in Files and Glance shows it. Space again closes it.
+- New, Glance: full screen (F or F11; the header leaves when nothing moves) and a contact sheet of every item (G). Esc goes back one
+  step, Space always closes.
 - New, Files: the icons have the size you want, from 32 to 256 pixels: Ctrl and the wheel, Ctrl++ and Ctrl+-, or the slider of the new
   View Options (Ctrl+J). Each folder keeps its size, with its view, its order, its groups and its columns; "Use as Default" gives them
   to every folder that has none of its own, "Follow the Default" takes them back.

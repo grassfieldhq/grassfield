@@ -642,7 +642,7 @@ Window {
     Shortcut {
         sequence: "Ctrl+Y"
         enabled: panel.keysLive && panel.expanded
-        onActivated: tab.glance()
+        onActivated: tab.toggleGlance()
     }
     Shortcut {
         sequence: "Ctrl+Shift+P"

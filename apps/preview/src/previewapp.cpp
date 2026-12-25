@@ -165,16 +165,32 @@ QByteArray printPdf(const QString &path, preview::Kind kind, const QString &titl
     return ok ? out : QByteArray();
 }
 
-QVariantList filesFor(const QStringList &paths, const PreviewApp *app)
+QString iconSource(const QString &path)
 {
+    return QStringLiteral("image://typeicon/") + preview::iconNames(path).join(QLatin1Char('/'));
+}
+
+// `known`: entries made before, taken as they are. `stale` ends it at its next file.
+QVariantList filesFor(const QStringList &paths, const PreviewApp *app, const QVariantList &known = {}, const std::function<bool()> &stale = {})
+{
+    QHash<QString, QVariant> made;
+    for (const QVariant &file : known)
+        made.insert(file.toMap().value(QStringLiteral("path")).toString(), file);
     QVariantList files;
     for (const QString &p : paths) {
+        if (stale && stale())
+            return {};
+        if (const auto it = made.constFind(p); it != made.constEnd()) {
+            files.append(*it);
+            continue;
+        }
         const QFileInfo info(p);
         files.append(QVariantMap{{QStringLiteral("path"), p},
                                  {QStringLiteral("name"), info.fileName()},
                                  {QStringLiteral("url"), QUrl::fromLocalFile(p)},
                                  {QStringLiteral("kind"), preview::kindName(preview::classify(p))},
-                                 {QStringLiteral("token"), app->tokenFor(p)}});
+                                 {QStringLiteral("token"), app->tokenFor(p)},
+                                 {QStringLiteral("icon"), iconSource(p)}});
     }
     return files;
 }
@@ -191,6 +207,8 @@ PreviewApp::PreviewApp(const QStringList &paths, const QStringList &errors, bool
 {
     m_files = filesFor(paths, this);
     m_firstPath = paths.value(m_startIndex);
+    m_shown = m_firstPath;
+    m_itemsPool.setMaxThreadCount(1);
     m_inspectPool.setMaxThreadCount(1);
     m_snippetPool.setMaxThreadCount(1);
     m_weighPool.setMaxThreadCount(1);
@@ -244,6 +262,9 @@ PreviewApp::~PreviewApp()
     ++m_lastWeigh; // the sum under way stops at its next item
     m_weighPool.clear();
     m_weighPool.waitForDone();
+    ++m_lastItems;
+    m_itemsPool.clear();
+    m_itemsPool.waitForDone();
     cancelBrowse();
     // No recognition answers once the backend goes: the tools are killed, the decoders joined (each finishes its one image).
     m_decoding.clear();
@@ -313,6 +334,50 @@ void PreviewApp::startBrowse(preview::BrowseKinds kinds)
             QMetaObject::invokeMethod(this, [this, browse, files] { applyBrowse(browse, files); }, Qt::QueuedConnection);
     });
     m_worker->start();
+}
+
+void PreviewApp::setItems(const QStringList &paths, const QString &wanted, bool browsing)
+{
+    if (!wanted.isEmpty())
+        m_shown = wanted;
+    if (const int here = wanted.isEmpty() ? -1 : int(m_paths.indexOf(wanted)); here >= 0) {
+        emit asked(here);
+        if (paths == m_paths && browsing == m_browsing)
+            return;
+    }
+    const int request = ++m_lastItems;
+    m_itemsPool.start([this, request, paths, browsing, known = m_files] {
+        const auto stale = [this, request] { return request != m_lastItems.load(); };
+        const QVariantList files = filesFor(paths, this, known, stale);
+        if (stale())
+            return;
+        QMetaObject::invokeMethod(
+            this,
+            [this, stale, paths, browsing, files] {
+                // The one asked for, or gone to since. A list without it says nothing of it.
+                const int index = int(paths.indexOf(m_shown));
+                if (stale() || index < 0)
+                    return;
+                {
+                    const QMutexLocker lock(&m_lock);
+                    m_paths = paths;
+                }
+                m_files = files;
+                m_browsing = browsing;
+                m_startIndex = index;
+                emit filesChanged();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void PreviewApp::look(int index)
+{
+    const QString path = pathAt(index);
+    if (path.isEmpty() || path == m_shown)
+        return;
+    m_shown = path;
+    emit looked(path);
 }
 
 void PreviewApp::applyBrowse(const preview::Browse &browse, const QVariantList &files)
@@ -678,10 +743,9 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
 
 void PreviewApp::describeItem(const QString &path, preview::Kind kind, QVariantMap &out) const
 {
-    const auto icon = [](const QString &item) { return QStringLiteral("image://typeicon/") + preview::iconNames(item).join(QLatin1Char('/')); };
     const QFileInfo info(path);
     const preview::Opener opener = preview::openerOf(path);
-    out[QStringLiteral("icon")] = icon(path);
+    out[QStringLiteral("icon")] = iconSource(path);
     // By its content too: a program has no extension.
     if (kind != preview::Kind::Folder)
         out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).comment();
@@ -698,7 +762,7 @@ void PreviewApp::describeItem(const QString &path, preview::Kind kind, QVariantM
         first.append(QVariantMap{{QStringLiteral("name"), QFileInfo(item).fileName()},
                                  {QStringLiteral("kind"), preview::kindName(preview::classify(item))},
                                  {QStringLiteral("token"), tokenFor(item)},
-                                 {QStringLiteral("icon"), icon(item)}});
+                                 {QStringLiteral("icon"), iconSource(item)}});
     out[QStringLiteral("items")] = items.count;
     out[QStringLiteral("first")] = first;
 }
@@ -1029,6 +1093,22 @@ QImage PreviewImageProvider::requestImage(const QString &id, QSize *size, const 
     const QString path = m_app->pathForToken(token);
     if (path.isEmpty() || preview::vectorTooLarge(path, QFileInfo(path).size()))
         return {};
+    // Not a picture: the thumbnail Files made of it, never the file itself.
+    if (thumbnail && preview::classify(path) != preview::Kind::Image) {
+        const QImage made = preview::cachedThumbnail(path, qMax(requestedSize.width(), requestedSize.height()));
+        if (made.isNull()) { // no error for the journal: ItemPicture keeps the type's icon
+            QImage none(1, 1, QImage::Format_ARGB32_Premultiplied);
+            none.fill(Qt::transparent);
+            if (size)
+                *size = none.size();
+            return none;
+        }
+        if (size)
+            *size = made.size();
+        if (!requestedSize.isValid() || (made.width() <= requestedSize.width() && made.height() <= requestedSize.height()))
+            return made;
+        return made.scaled(requestedSize, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
     QImageReader reader(path);
     reader.setAutoTransform(true);
     if (!reader.canRead() || (frame > 0 && !reader.jumpToImage(frame)))

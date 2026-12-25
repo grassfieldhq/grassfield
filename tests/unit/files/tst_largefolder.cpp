@@ -181,3 +181,46 @@ TEST_F(LargeFolder, AFolderLeftBeforeItIsReadLeavesNothingBehind)
     EXPECT_EQ(model->count(), 1);
     EXPECT_EQ(model->nameAt(0), QStringLiteral("alone.txt"));
 }
+
+// What a Glance goes through (ADR-0084): around one item, the items the window shows on each side, in its order and never more than
+// a Glance takes; for a selection, the selection. The keyboard can go to an item without the selection.
+TEST_F(LargeFolder, GivesAGlanceWhatIsAroundAnItem)
+{
+    for (int i = 0; i < 500; ++i)
+        put(QStringLiteral("file %1").arg(i));
+    openFolder(500);
+    model->setSortDescending(true);
+    ASSERT_TRUE(waitFor([&] { return model->nameAt(0) == QStringLiteral("file 499"); }));
+    EXPECT_TRUE(model->glanceList().isEmpty()) << "nothing selected";
+    const auto names = [this] {
+        QStringList out;
+        const auto urls = model->glanceList().value(QStringLiteral("urls")).value<QList<QUrl>>();
+        for (const QUrl &url : urls)
+            out << url.fileName();
+        return out;
+    };
+    model->select(250);
+    QVariantMap list = model->glanceList();
+    EXPECT_FALSE(list.value(QStringLiteral("several")).toBool());
+    EXPECT_EQ(names().size(), 200);
+    EXPECT_EQ(names().value(list.value(QStringLiteral("current")).toInt()), QStringLiteral("file 249"));
+    EXPECT_EQ(names().constFirst(), QStringLiteral("file 349"));
+    model->select(499);
+    EXPECT_EQ(names().constLast(), QStringLiteral("file 0"));
+    EXPECT_EQ(names().size(), 200);
+    model->select(3);
+    model->select(7, Qt::ControlModifier);
+    list = model->glanceList();
+    EXPECT_TRUE(list.value(QStringLiteral("several")).toBool());
+    EXPECT_EQ(names(), (QStringList{QStringLiteral("file 496"), QStringLiteral("file 492")}));
+    EXPECT_EQ(list.value(QStringLiteral("current")).toInt(), 1) << "the one the keyboard is on";
+    model->lookAt(model->urlAt(3));
+    EXPECT_EQ(model->currentRow(), 3);
+    EXPECT_EQ(model->selectedCount(), 2);
+    model->lookAt(QUrl(QStringLiteral("file:///nowhere")));
+    EXPECT_EQ(model->currentRow(), 3);
+    model->selectAll();
+    list = model->glanceList();
+    EXPECT_EQ(list.value(QStringLiteral("total")).toInt(), 500);
+    EXPECT_EQ(names().size(), 200);
+}

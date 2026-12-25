@@ -236,12 +236,18 @@ selection").
     sideways for the columns and the gallery strip), whatever window or application the drag comes from: `FilesApp::dragMoved`
     tells where it is, and after each step `refreshDrag` tells the drag again what lies under a pointer that rests, so the drop
     goes to the folder on screen. Reduce Motion: a page at a time.
-12. F12 Glance: Space and the menu item "Glance at “name”" call `FilesApp.glance(urls)`, which starts
-    `grassfield-preview --glance -- <paths>` detached for the items of the selection that are on this computer, folders included, at most
-    50 (`FolderModel::selectedGlanceUrls`: an item of the Trash is looked at where it lies). An item of a server is not skipped in
-    silence: the banner says to copy it to this computer first. An application has no content: Space shows its card (R-6.13.5,
-    ADR-0083). The Glance window takes the focus; Space or Esc there closes it. Blocked by
-    `GRASSFIELD_FILES_NO_LAUNCH=1` like every launch. A missing binary raises the usual failure banner.
+12. F12 Glance: Space, Ctrl+Y and the menu item "Glance at “name”" show the selection in Glance; Space and Ctrl+Y again close it, the menu
+    item always shows. Files holds **one** Glance for all its windows (`GlanceLink`, ADR-0084; `docs/specs/preview.md` P16): started
+    with `grassfield-preview --glance --follow -- <paths>`, it closes with the tab that opened it.
+    - **One item selected**: the arrows of Glance go through what the window shows around it (its order, groups, results, items unfolded in
+      place), at most 200 items (`FolderModel::glanceList`, sent again as they near an end), and the selection goes with them
+      (`FolderModel::lookAt`), scrolled into view. The other way too: selecting another item in Files shows it.
+    - **Several selected**: the arrows go through these, the selection stays, and the keyboard goes to the item shown. Over 200, the window
+      says "Glance shows 200 of the N items selected."
+    - Folders are included; an item of the Trash is looked at where it lies. An item of a server is not skipped in silence: the banner
+      says to copy it to this computer first. An application has no content: Space shows its card (R-6.13.5, ADR-0083).
+    - The Glance window takes the focus. Blocked by `GRASSFIELD_FILES_NO_LAUNCH=1` like every launch. A missing binary, or a Glance that
+      stops by itself, is said in the banner (R-6.13.3).
 13. F13 Appearance: light/dark and Reduce Motion follow `grassfield.json` (read only, watched); app windows are
     opaque; tokens only (`files.*` group of `ui/tokens/tokens.json`). Error banners use the destructive colour.
 14. F14 Global menu (T1, master-prompt 5.7, ADR-0008): each browser window exports its menus through DBusMenu
@@ -430,7 +436,7 @@ selection").
 - Environment: `GRASSFIELD_FILES_QML` (dev QML dir, read in a dev session only), `GRASSFIELD_FILES_NO_LAUNCH=1` (scripted tests: opening
   reports an error instead of starting apps, logged), `QT_LOGGING_RULES="grassfield.files.debug=true"` (listing
   times, selection and expectation traces).
-- Glance: `FilesApp.glance(QList<QUrl>)` runs `grassfield-preview --glance -- <paths>`; the program is
+- Glance: `FilesApp.glance(list, owner)` runs `grassfield-preview --glance --follow -- <paths>`; the program is
   `GRASSFIELD_PREVIEW_CMD` (dev, may carry arguments), else `grassfield-preview` next to the Files binary, else the PATH.
 
 ## Dependencies (verified 2026-10-17)
@@ -589,7 +595,8 @@ installed (not built here).
   (the row says why). Copies keep their tags (KIO copies extended attributes); a copy made by another tool may not.
 - Preview pane: no Markup (Grassfield has no annotation editor); rotation covers JPEG, PNG and BMP only and is not part
   of Undo; the gallery's preview changes in place without the macOS slide.
-- Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
+- Glance and Files speak on the process's own pipes: a launcher that gives a program another input leaves Glance with the folder's own
+  list, and the selection does not follow (ADR-0084). Through `uwsm-app` in a real session: not verified.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
   conflicts, skips, certificates, a worker's messages; a document with no application opens the Choose Application panel
   (ADR-0035 D-5, `FilesApp::chooseApplication`); Undo keeps a copy changed since it was made and says so. Paste takes items only
@@ -710,7 +717,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-42 | Spring-loaded folders during a drag (hover opens, Space opens at once) | done (PR 2) except Space | none | — | — | 2 |
 | FP-43 | Return renames, ⌘O and ⌘↓ open | done (PR 2; F2 renames too) | none | — | — | 2 |
 | FP-44 | Type-to-select | done | — | — | — | — |
-| FP-45 | Quick Look: Space, ⌘Y, ⌥Space full screen, arrows walk the selection | partial: Space and ⌘Y (PR 2) start Glance (Preview) | Finder-Quick-Look, Finder-Quick-Look-Markup | `grassfield-preview --glance` | — | 2 (⌘Y), Preview spec (the rest) |
+| FP-45 | Quick Look: Space, ⌘Y, ⌥Space full screen, arrows walk the selection | done (E2.3 a, ADR-0084): Space and Ctrl+Y, the selection follows the arrows, full screen with F in Glance. Not Alt+Space: Omarchy gives it to dictation | Finder-Quick-Look, Finder-Quick-Look-Markup | `grassfield-preview --glance` | — | 2 |
 | FP-46 | Recents (Go ⇧⌘F, sidebar) | done (PR 2) | Finder-Home, Go-Menu | `$XDG_DATA_HOME/recently-used.xbel` (decision F-5) | KIO's `recentlyused:/` needs the activity manager daemon, absent on Omarchy | 2 |
 | FP-47 | View Options ⌘J (always open in, browse in, group/sort, icon size, grid spacing, text size, label position, show item info, show icon preview, calculate all sizes, list columns, Use as Defaults) | done in Grassfield's own form (E2.2): a popover with the order, the groups, the icons' size, the list's columns and the defaults; not grid spacing, text size, label position, item info nor "calculate all sizes" | none | per-folder store (F-3) | — | E2.2 |
 | FP-86 | View Options "Use as Defaults": the shown folder's view and arrangement become those of every folder without its own | done (E2.2): "Use as Default" in View Options, "Follow the Default" to go back to it | none | QSettings `view/*` | — | E2.2 |

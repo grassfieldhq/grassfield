@@ -74,7 +74,19 @@ Item {
         root.shownUrl = String(root.backend.files[root.fileIndex]?.url ?? "");
         root.inspect();
     }
-    onFileIndexChanged: {
+    onFileIndexChanged: root.follow()
+
+    // A list replaced under the same place in it (a Glance that follows Files): once the window has its new place too.
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFilesChanged(): void {
+            Qt.callLater(root.follow);
+        }
+    }
+
+    function follow(): void {
         const url = String(root.backend.files[root.fileIndex]?.url ?? "");
         const same = url !== "" && url === root.shownUrl;
         root.shownUrl = url;

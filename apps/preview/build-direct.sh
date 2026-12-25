@@ -24,10 +24,11 @@ if [[ ${1:-} == "--tests" ]]; then
   moc=/usr/lib/qt6/moc
   [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
   "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp_tests.cpp"
+  "$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput_tests.cpp"
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" -I"$here/src" -I"$here/../files/src" -I"$here/.." "${kf[@]}" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) \
     "$root/tests/unit/preview/tst_previewlogic.cpp" "$root/tests/unit/preview/tst_shortcutstyle.cpp" "$root/tests/unit/preview/tst_previewapp.cpp" \
-    "$root/tests/unit/preview/tst_itemcard.cpp" "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$here/src/itemcard.cpp" "$out/moc_previewapp_tests.cpp" \
+    "$root/tests/unit/preview/tst_itemcard.cpp" "$root/tests/unit/preview/tst_glanceinput.cpp" "$here/src/previewlogic.cpp" "$here/src/previewapp.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" "$out/moc_previewapp_tests.cpp" "$out/moc_glanceinput_tests.cpp" \
     "${files_logic[@]}" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lgtest -lgtest_main -pthread \
     -o "$out/preview-unit-tests"
@@ -45,12 +46,13 @@ fi
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 "$moc" "$here/src/previewapp.h" -o "$out/moc_previewapp.cpp"
+"$moc" "$here/src/glanceinput.h" -o "$out/moc_glanceinput.cpp"
 
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" "${defs[@]}" \
   -I"$here/src" -I"$here/../files/src" -I"$here/.." -I"$root/ui/i18n" -I"$out" "${kf[@]}" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
-  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/src/itemcard.cpp" "${files_logic[@]}" "$out/moc_previewapp.cpp" \
+  "$here/src/main.cpp" "$here/src/previewapp.cpp" "$here/src/previewlogic.cpp" "$here/src/itemcard.cpp" "$here/src/glanceinput.cpp" "${files_logic[@]}" "$out/moc_previewapp.cpp" "$out/moc_glanceinput.cpp" \
   $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lKF6Service -lKF6CoreAddons -lwayland-client \
   -o "$out/grassfield-preview"
 echo "built $out/grassfield-preview"

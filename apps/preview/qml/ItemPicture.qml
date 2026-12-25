@@ -12,7 +12,8 @@ Item {
     // image://typeicon/…
     property string source: ""
     property bool folder: false
-    // An image: decoded at this size by the bounded thumbnail decoder (PreviewImageProvider), the type's icon until it is there.
+    // An image: decoded at this size by the bounded thumbnail decoder (PreviewImageProvider), the type's icon until it is there. Any
+    // other file: the thumbnail Files made of it, the icon when there is none (the decoder then answers one empty pixel).
     property bool picture: false
     property int token: -1
 
@@ -24,7 +25,7 @@ Item {
     Loader {
         anchors.fill: parent
         active: root.source !== ""
-        visible: thumbnail.status !== Image.Ready
+        visible: !thumbnail.visible
         sourceComponent: root.folder ? folderIcon : typeIcon
     }
 
@@ -64,6 +65,6 @@ Item {
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         mipmap: true
-        visible: status === Image.Ready
+        visible: status === Image.Ready && implicitWidth > 1
     }
 }

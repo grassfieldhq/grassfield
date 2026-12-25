@@ -64,8 +64,9 @@ TestCase {
                 listing.largeLive = live;
             }
         }
-        function selectedGlanceUrls(): var {
-            return selectedUrls();
+        function glanceList(): var {
+            const urls = selectedUrls();
+            return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
         }
         function selectedUrls(): var {
             return listing.currentRow >= 0 ? [listing.get(listing.currentRow).url] : [];

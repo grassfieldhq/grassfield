@@ -154,8 +154,9 @@ TestCase {
                 }
                 return rows;
             }
-            function selectedGlanceUrls(): var {
-                return selectedUrls();
+            function glanceList(): var {
+                const urls = selectedUrls();
+                return urls.length === 0 ? {} : {urls: urls, places: urls, current: 0, several: urls.length > 1, total: urls.length};
             }
             function selectedUrls(): var {
                 return listing.selectedRows().map(r => listing.get(r).url);
@@ -380,7 +381,7 @@ TestCase {
         function rotatableImages(urls: var): var {
             return [];
         }
-        function glance(urls: var): void {
+        function glance(list: var, owner: var): void {
         }
         function makeFolder(directory: url, name: string, done: var): void {
             fakeApp.made = fakeApp.made.concat([String(directory) + "/" + name]);

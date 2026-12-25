@@ -18,6 +18,7 @@
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "previewapp.h"
+#include "glanceinput.h"
 #include "previewlogic.h"
 #include "textrender.h"
 
@@ -73,6 +74,10 @@ int main(int argc, char *argv[])
     parser.addOption(glanceOption);
     const QCommandLineOption startOption(QStringLiteral("start"), QObject::tr("Show file number <n> of the given files first (0 is the first)."), QStringLiteral("n"));
     parser.addOption(startOption);
+    // What Files adds (ADR-0084): the items to show come on the standard input, the one shown goes to the standard output.
+    QCommandLineOption followOption(QStringLiteral("follow"));
+    followOption.setFlags(QCommandLineOption::HiddenFromHelp);
+    parser.addOption(followOption);
     parser.addPositionalArgument(QStringLiteral("files"), QObject::tr("Local files or file: URLs."), QStringLiteral("[files...]"));
     parser.process(app);
 
@@ -129,23 +134,44 @@ int main(int argc, char *argv[])
         grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
     // The folder is listed after the first frame: the opened file never waits for it (the listing shares the MIME
     // database lock with the GUI thread, so it must not compete with the first render).
-    if (browsing) {
+    std::unique_ptr<GlanceInput> input;
+    if (glance && parser.isSet(followOption)) {
+        input = std::make_unique<GlanceInput>(0, 1);
+        QObject::connect(input.get(), &GlanceInput::items, &backend, [&backend](const grassfield::apps::glancewire::Items &items) {
+            // Checked again, as the command line is.
+            backend.setItems(preview::resolveArguments(items.paths, QDir::currentPath(), true).paths, items.look, items.around);
+        });
+        QObject::connect(input.get(), &GlanceInput::closed, &backend, [&backend, browsing, browseKinds](bool heard) {
+            if (heard)
+                QCoreApplication::quit(); // its window of Files closed, or asked it to
+            else if (browsing)
+                backend.startBrowse(browseKinds);
+        });
+        QObject::connect(&backend, &PreviewApp::looked, input.get(), &GlanceInput::report);
+    }
+    const auto listItems = [&backend, &input, browsing, browseKinds] {
+        if (input)
+            input->start();
+        else if (browsing)
+            backend.startBrowse(browseKinds);
+    };
+    if (browsing || input) {
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
         if (window) {
             auto started = std::make_shared<bool>(false);
             // Once: the connection goes with the first frame, or every later frame would post a call that returns at once.
             auto connection = std::make_shared<QMetaObject::Connection>();
-            *connection = QObject::connect(window, &QQuickWindow::frameSwapped, &backend, [&backend, browseKinds, started, connection, &t0] {
+            *connection = QObject::connect(window, &QQuickWindow::frameSwapped, &backend, [&backend, listItems, started, connection, &t0] {
                 if (*started)
                     return;
                 *started = true;
                 if (qEnvironmentVariableIsSet("GRASSFIELD_PREVIEW_TIMING"))
                     fprintf(stderr, "TIMING first-frame %lld ms\n", static_cast<long long>(t0.elapsed()));
-                backend.startBrowse(browseKinds);
+                listItems();
                 QObject::disconnect(*connection);
             });
         } else {
-            backend.startBrowse(browseKinds);
+            listItems();
         }
         if (qEnvironmentVariableIsSet("GRASSFIELD_PREVIEW_TIMING"))
             QObject::connect(&backend, &PreviewApp::listingChanged, &backend, [&t0, &backend] {

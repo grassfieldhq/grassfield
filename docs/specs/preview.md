@@ -33,7 +33,7 @@ network streams, image adjustments, HEIC unless a Qt plugin is installed, syntax
 single instance.
 
 ## Behavior
-1. P1 Command line: `grassfield-preview [--glance] [--] <path-or-file-url>…`. Arguments are validated in
+1. P1 Command line: `grassfield-preview [--glance] [--] <path-or-file-url>…` (`--follow`, given by Files only and absent from `--help`: P16). Arguments are validated in
    `src/previewlogic.cpp`: a path (relative ones against the current directory) or a `file:` URL (empty host or
    `localhost`, no query or fragment). Any other scheme (`http`, `ftp`, `smb`, `data`…), a remote file host, a
    directory, a device, a FIFO or a missing file is refused with one message on stderr and in the window. At most 200
@@ -108,10 +108,13 @@ single instance.
    audio, a folder and a card (P15) their token sizes, capped the same way; the header comes on top; `PreviewApp.inspectFirst` gives the kind
    and a picture's size only, so no text is read and no Markdown rendered on the window's thread before it maps: the
    content is inspected on the worker), header with the file name, "n of N" and
-   one button: "Open with Viewer" while the content shows, the item's own otherwise (P15). Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
+   the buttons: previous and next, the contact sheet and full screen (P17), and "Open with Viewer" while the content shows, the item's own
+   otherwise (P15). The window is never smaller than `preview.glanceMinWidth` × `preview.glanceMinHeight`, where this header fits in
+   French with an application's name, and a card under it. Qt only learns the output after mapping: the window is sized for Qt's first screen, then once
    for the screen it entered, requested as a fixed size (minimum = maximum, which Hyprland applies to floating windows,
    centred) and released after `motion.normal` (1200x800 PNG on 1920x1080: 1134x796).
-   Space, Esc and Ctrl+W close it; Left/Right move through the files (wrapping, fitted into the same window);
+   Space and Ctrl+W close it, and Esc once nothing is left to go back from (P17); Left/Right move through the files, fitted into the same
+   window, and stop at the ends; Up/Down do too where nothing scrolls (a picture, a film, a sound, a card);
    + / - / 0 zoom; Ctrl+O or the button opens the full viewer (`grassfield-preview -- <files>`, detached) and quits.
    The Hyprland rule `gf-glance` (`config/hypr/grassfield/windows.lua`) floats and centers it and tags it
    `grassfield-client-chrome` so the compositor plugin draws no titlebar; it keeps Hyprland's border and shadow and, in the
@@ -121,7 +124,8 @@ single instance.
    as a Quick Look panel moves by its title bar; a drag from its controls does not; a double-click does nothing (a panel:
    no zoom, no minimize).
 8. P8 Triggers: Files (Space, item menu "Glance at …", `docs/specs/files.md` F12) and desktop icons, folders included (Space toggles
-   it, `docs/specs/desktop.md`; OFF in desktop keyboard safe mode, back with the macOS-model redesign). There is no single-instance logic in the app: a second launch is a second window.
+   it, `docs/specs/desktop.md`; OFF in desktop keyboard safe mode, back with the macOS-model redesign). There is no single-instance logic in the app: a second launch is a second window. Files
+   and the desktop each hold the one they opened (Files: P16).
    (Off in safe mode.) The desktop toggles through `shell/services/GlanceApp.qml`, which owns the process and closes it when Space is
    pressed again (a layer surface keeps the keyboard focus when a window maps, so the Glance cannot always close
    itself there: click it to use the arrow keys).
@@ -230,6 +234,22 @@ single instance.
     a type no application opens); none for a trashed folder, archive or program. It runs `grassfield-files --open`, `--select` or the
     folder: **Glance opens nothing itself**, and Files decides again when it is pressed. If Files cannot start, the card says so.
 
+16. P16 Glance and Files follow each other (R-6.13.5, ADR-0084). With `--follow`, `GlanceInput` reads one JSON line at a time on the
+    standard input (`apps/glancewire.h`: the items the arrows go through, the one to show, a serial number) and writes the item it went to,
+    with the last serial read, on the standard output. The items are Files' own list: its order, its groups, a search's results, what is
+    unfolded in place. Each path is checked as on the command line (P9) and read once shown; a line over 2 MiB or that is not the message
+    is ignored. New items around the one shown change neither the picture nor its zoom. When Files goes (its tab closed, its end), Glance
+    closes with it; if it never heard Files (a launcher that keeps a program's input), it lists the folder itself as before (P11, P12).
+17. P17 Full screen and the contact sheet, with or without Files. **Full screen**: F, F11 or the header's button. The header and the
+    pointer leave after `preview.fullScreenIdleMs` without a move and come back at the first one, or with a key that shows something in
+    the header; the header slides (Reduce Motion: a fade, `motion.reducedFade`) and stays while the sheet shows or a control in it has
+    the keyboard. **Contact sheet** (`qml/ContactSheet.qml`): G, Ctrl+Return or the header's button. Every item of the list, a picture and
+    a name, on the item shown; the window takes at least `preview.sheetWidth` × `preview.sheetHeight`. The arrows, Home, End, Page Up and
+    Page Down move, Return or a click shows the item, and Files' selection follows. A picture is decoded by the thumbnail decoder (P9);
+    another file has the thumbnail Files already made, read from the shared cache (`preview::cachedThumbnail`: only if it is of this
+    version of the file, never made here), else its icon.
+    **Esc goes back one step**: the sheet, full screen, then the window. **Space always closes.**
+
 **Components (UI audit of 2026-12-12, K1, K2, K6).** The page thumbnails and the Viewer's file plates are `SidebarRow` plates: the accent for the current one while the window is key, the inactive selection while it is not. The Viewer's Info is the one `Popover`, a tail's height under the toolbar, its tail pointing at the Info button. Glance's close hovers with the hover ink at `material.hoverOpacity` (Q-46).
 
 ## Acceptance criteria
@@ -249,6 +269,10 @@ single instance.
 | Moving the viewer (image, Markdown) by its toolbar and the Glance (Markdown, image) by its header; Markdown rendered, light and dark | `tests/visual/preview-move.sh` (nested at 1.25, standalone) | L1 |
 | P15 the button of each item, nothing that runs offered, the Trash, a folder's items and weight (the same sum as KIO's), the command given to Files | `tests/unit/preview/tst_itemcard.cpp`, `tst_previewapp.cpp` (AnItemWithoutAPreviewHasItsCard) (gtest) | L0 |
 | P15 the card's lines and name, the button's words, a folder's sum arriving, Files that does not start | `tests/unit/tst_previewglance.qml`, `tst_previewviewer.qml` | L0 |
+| P16 the lines given and refused, the bound, a path refused, an old report dropped, the end of Files with and without a first message; one Glance for Files, its crash said, the items around one, the selection that follows | `tests/unit/preview/tst_glanceinput.cpp`, `tst_previewapp.cpp`, `tests/unit/files/tst_glancelink.cpp`, `tst_largefolder.cpp` (gtest), `tests/unit/tst_filesbrowser.qml` | L0 |
+| P17 full screen, its header that leaves and comes back, the contact sheet, Esc one step at a time, Space, Up and Down | `tests/unit/tst_previewglance.qml` | L0 |
+| P17 a thumbnail of the shared cache: of this version only, never of another file | `tests/unit/preview/tst_itemcard.cpp` (gtest) | L0 |
+| P16 through `uwsm-app` (does the pipe hold?), P17 full screen under Hyprland, both with Orca | on the owner's machine | L2 (owner) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | config | `Hyprland --verify-config` for `dev.lua` and `session.lua` with `GRASSFIELD_CONFIG_DIR` | L0 |
 | P2-P7 | nested screenshots: image + zoom, multi-page TIFF, GIF, PDF with thumbnails, text, binary and 3 MB text notices, video, audio, Glance from Files and from a desktop icon, multi-file Glance, light and dark | L1 |
@@ -298,6 +322,7 @@ decoded."; the media framework's or the decoder's own words go to the journal, a
 - The PDF page view does not scroll by arrow keys (it is a TableView): arrows turn pages, wheel scrolls.
 - A Glance is sized for its first file; later files of a multi-file Glance are fitted into that window. Moving it
   to another output keeps its size.
+- The contact sheet shows the list the arrows go through: at most 200 items.
 - Glance opened from the desktop (OFF in desktop keyboard safe mode, back with the macOS-model redesign) does not
   take the keyboard focus (layer-shell on-demand focus): Space on the desktop closes it; click it before using
   the arrow keys.

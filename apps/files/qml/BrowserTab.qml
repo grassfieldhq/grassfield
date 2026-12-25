@@ -855,15 +855,61 @@ FocusScope {
         root.win.customizeFolders(m.selectedUrls(), rows.length === 1 ? info.name : qsTr("%n Folders", "", rows.length), info.iconName);
     }
 
+    // The Glance that is open shows this tab's selection (ADR-0084): it follows it, and the selection follows its arrows.
+    readonly property bool glancing: (root.app.glanceOwner ?? null) === root
+
     function glance(): void {
         // An application has no content to look at: its card says what it is (R-6.13.5).
         if (root.activeFolder && root.activeFolder.isApplications) {
             root.getInfo();
             return;
         }
-        const urls = root.activeFolder ? root.activeFolder.selectedGlanceUrls() : [];
-        if (urls.length > 0)
-            root.app.glance(urls);
+        const list = root.activeFolder ? root.activeFolder.glanceList() : {};
+        if ((list.places ?? []).length === 0)
+            return;
+        if (list.several && list.total > list.places.length && root.win.showNotice)
+            root.win.showNotice(qsTr("Glance shows %1 of the %2 items selected.").arg(list.places.length).arg(list.total));
+        root.app.glance(list, root);
+    }
+
+    // Space and Ctrl+Y: the same key closes what it opened.
+    function toggleGlance(): void {
+        if (root.glancing)
+            root.app.closeGlance();
+        else
+            root.glance();
+    }
+
+    function followGlance(): void {
+        if (root.glancing && root.activeFolder && !root.activeFolder.isApplications)
+            root.app.followGlance(root.activeFolder.glanceList());
+    }
+
+    Connections {
+        target: root.activeFolder
+        enabled: root.glancing
+
+        // Once for a move that clears a selection and makes another.
+        function onSelectionChanged(): void {
+            Qt.callLater(root.followGlance);
+        }
+    }
+
+    Connections {
+        target: root.app
+        enabled: root.glancing
+        ignoreUnknownSignals: true
+
+        // The window may show another folder by now: its selection is left alone.
+        function onGlanceMoved(url: url, several: bool): void {
+            const model = root.activeFolder;
+            if (!model || model.rowForUrl(url) < 0)
+                return;
+            if (several)
+                model.lookAt(url);
+            else
+                model.selectUrls([url]);
+        }
     }
 
     // File > Show Original (⌘R): the item a selected alias (a symbolic link) points to, selected in its folder.
@@ -1124,8 +1170,8 @@ FocusScope {
             if (!ctrl) {
                 if (TypeAhead.accepts(event.text, ctrl, root.typing()))
                     root.typeahead(model, event.text);
-                else
-                    root.glance();
+                else if (!event.isAutoRepeat) // a key held down would open and close it
+                    root.toggleGlance();
                 event.accepted = true;
             }
             return;

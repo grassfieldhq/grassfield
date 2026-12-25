@@ -240,8 +240,12 @@ public:
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void selectUrls(const QList<QUrl> &urls);
     Q_INVOKABLE QList<QUrl> selectedUrls() const;
-    // The same, for Glance: where an item lies on this computer when it does (the Trash's items), its own address otherwise.
-    Q_INVOKABLE QList<QUrl> selectedGlanceUrls() const;
+    // What a Glance goes through (GlanceLink, ADR-0084): the selection, or for one item what the window shows around it, in its order.
+    // {urls, places: where each lies on this computer, a trashed item's file, current, several, total: how many are selected}; at most
+    // glancewire::kMaxItems, {} without a selection.
+    Q_INVOKABLE QVariantMap glanceList() const;
+    // The keyboard goes to `url` and the view to it; the selection stays.
+    Q_INVOKABLE void lookAt(const QUrl &url);
     Q_INVOKABLE bool isSelected(int row) const;
     // Selected rows in view order (for Get Info and the context menu).
     Q_INVOKABLE QList<int> selectedRows() const;
@@ -345,6 +349,7 @@ private:
     void applySelection(QSet<QUrl> next);
     // A file the panel cannot take (see chooser).
     bool dimmed(const KFileItem &item) const;
+    QUrl placeAt(int row) const;
     void setCurrent(const QUrl &url);
     void setError(const QString &error, const QString &detail = QString());
     void checkExpected();
