@@ -834,6 +834,8 @@ The forms of the custom layouts. Their tokens name this section as their source.
   Smaller and Larger at its top right, in two capsules of Mist. It fades in and out on `motion.fast`.
 - **The part picker** is the capture frame's: the veil round the part, its white edge, one line of advice on Mist (menu class) at the
   window's lower edge, over the frame's top when the frame reaches it.
+- **Mise en place** is two sheets of the shell (12.10): the sets, a name over its apps, and the windows to keep, a box for each with its
+  desktop at the right. In the Overview, a round button beside *Add Desktop*, with the symbol `arrange`.
 - **The test** (R-0.4): the habit is a small picture that stays in view; the form is a card without a bar, a play button or a tail to
   grab.
 

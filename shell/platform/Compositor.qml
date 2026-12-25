@@ -849,6 +849,20 @@ Singleton {
         return sent;
     }
 
+    // A window of a set opened again (services/WindowSets) into zone `zone` of `layout`, beside `withAddress` ("" for the first of
+    // that layout): one tile group, as the picks of the suggestions, and no suggestion follows.
+    function putInZone(toplevel: var, layout: string, zone: int, withAddress: string): bool {
+        return root.canLayouts && dispatchRequest(Minimized.zoneCall(addressOf(toplevel), layout, zone, withAddress));
+    }
+
+    // Gives a floating window the frame `box` ({x, y, w, h}, whole px, layout coordinates).
+    function setFrame(toplevel: var, box: var): bool {
+        const top = hyprlandToplevel(toplevel);
+        const data = top ? top.lastIpcObject : null;
+        const requests = data && data.floating === true ? Minimized.frameRequests(top.address, box) : [];
+        return requests.length > 0 && requests.every(r => dispatchRequest(r));
+    }
+
     // A pick of the suggestions (TL28): the window `address` into zone `zone` of the layout of the window `withAddress`.
     function pickSuggestion(address: string, layout: string, zone: int, withAddress: string): bool {
         if (!root.canLayouts)

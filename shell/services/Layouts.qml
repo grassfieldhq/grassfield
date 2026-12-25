@@ -6,6 +6,7 @@ import qs.lib
 import qs.platform
 import "../lib/layouts"
 import "../lib/WindowLayouts.js" as WindowLayouts
+import "../lib/WindowSets.js" as WindowSets
 
 // The window layouts as the surfaces offer them (docs/specs/tiling.md TL36-TL38; ADR-0079 sections 2.1 to 2.3): the person's own
 // (Settings.windowLayouts) before the built-in ones of the output's class (LayoutCatalogue), and the active layout of each
@@ -190,6 +191,9 @@ Singleton {
             Settings.setActiveLayoutsDisplays(kept.displays);
         if (JSON.stringify(kept.desktops) !== JSON.stringify(before.desktops))
             Settings.setActiveLayoutsDesktops(kept.desktops);
+        const next = WindowSets.withoutLayouts(Settings.windowSets, gone);
+        if (next !== Settings.windowSets)
+            Settings.setWindowSets(next);
     }
 
     Connections {

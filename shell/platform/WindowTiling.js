@@ -531,6 +531,33 @@ function parseFilled(text) {
     return out;
 }
 
+// gfc1-reply: grassfield-tiling
+// The tiles of the reply, by address (lower-case hex without 0x): {place} or {layout, zone}, for the windows that are tiled in
+// one place or one zone (services/WindowSets keeps them, docs/specs/window-tools.md § 3). null when the reply is malformed.
+function parseTiles(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling" || !Array.isArray(msg.outputs))
+        return null;
+    const out = {};
+    for (const o of msg.outputs) {
+        for (const w of (o && Array.isArray(o.windows) ? o.windows : [])) {
+            const address = w && w.state === "tiled" ? hexAddress(w.address) : "";
+            if (address === "" || (typeof w.sides === "string" && w.sides !== ""))
+                continue;
+            if (typeof w.place === "string" && w.place !== "")
+                out[address] = {place: w.place};
+            else if (typeof w.layout === "string" && w.layout !== "" && Number.isInteger(w.zone) && w.zone >= 0 && !(Array.isArray(w.zones) && w.zones.length > 1))
+                out[address] = {layout: w.layout, zone: w.zone};
+        }
+    }
+    return out;
+}
+
 // Window `address` (any address form) is filled: it is among `filled` (parseFilled; null or [] when not known: it is not).
 function isFilled(filled, address) {
     const a = hexAddress(address);

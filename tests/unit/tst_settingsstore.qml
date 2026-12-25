@@ -87,6 +87,8 @@ TestCase {
         delete leaves["windows.layouts"];
         delete leaves["windows.activeLayouts.displays"];
         delete leaves["windows.activeLayouts.desktops"];
+        // And the sets of Mise en place (ADR-0079).
+        delete leaves["windows.sets"];
         compare(Object.keys(Store.RULES).sort(), Object.keys(leaves).sort());
         compare(Object.keys(Store.DEFAULTS).sort(), Object.keys(leaves).sort());
         for (const path in leaves) {

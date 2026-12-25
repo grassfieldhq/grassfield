@@ -508,6 +508,16 @@ function moveRequest(address, workspace) {
     return "hl.dsp.window.move({ workspace = \"" + ws + "\", follow = false, window = \"address:0x" + hex + "\" })";
 }
 
+// The requests that give a window the frame {x, y, w, h} (whole px, layout coordinates): its size, then its place. [] when invalid.
+function frameRequests(address, box) {
+    const hex = normalizeAddress(address);
+    const whole = n => Number.isInteger(n) && Math.abs(n) <= 100000;
+    if (hex === "" || !box || ![box.x, box.y, box.w, box.h].every(whole) || box.w < 1 || box.h < 1)
+        return [];
+    const to = (verb, x, y) => "hl.dsp.window." + verb + "({ x = " + x + ", y = " + y + ", exact = true, window = \"address:0x" + hex + "\" })";
+    return [to("resize", box.w, box.h), to("move", box.x, box.y)];
+}
+
 // Focus of a regular workspace by id (positive integer), "" if invalid.
 function focusRequest(id) {
     const ws = String(id);

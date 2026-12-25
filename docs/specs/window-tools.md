@@ -2,7 +2,7 @@
 
 Keep on Top, Live Miniature and Mise en place: cahier des charges R-6.14.9, ADR-0079 section 4 (lot 10). Each is part of the
 session: rows of the Window menu and of the capsule's menu (`shell/menubar/model/AppMenuModel.qml`, `windowToolRows`), commands of
-Search, no app and no shortcut of its own.
+Search, no app and no shortcut of its own. Mise en place has a sheet besides, opened from Search and the Overview.
 
 ## 1. Keep on Top
 
@@ -43,3 +43,31 @@ for the window** (ADR-0079 section 4: Wayland gives no way to do so).
 Code: `shell/services/Miniatures.qml` (which, where), `MiniaturesLogic.js` (the rules), `shell/miniature/` (the surfaces, layer
 `grassfield-miniature`; the part picker, `grassfield-miniature-part`). While a miniature is dragged the shell follows the pointer Hyprland
 reports, once per frame (`shell/platform/PointerFollow.qml`): a surface that moves under the pointer cannot follow its own positions.
+
+## 3. Mise en place
+
+A named set of apps, each with its place, opened again at will (ADR-0079 section 4). It is not a session restore: nothing opens at login.
+
+- **WT20. What it keeps.** For each window: its app (the desktop entry id), its display (its identity, ADR-0044), its desktop's number on
+  that display, its frame in thousandths of the display below the menu bar, and its tile when it had one place or one zone. **Never** a
+  title, a document, an address or a command line. At most 16 sets of 24 windows, in `grassfield.json` (`windows.sets`), written by the
+  shell only.
+- **WT21. Saving.** **Save Mise en Place…** in Search, or **Save Windows…** in the sheet: a name and the list of the windows on the
+  desktops, those of the desktops shown checked, the others not. Left out of the list: a window in the Dock or of a hidden app, a Split
+  View, a dialog of another window, an app that has no desktop entry (it could not be started again).
+- **WT22. Opening.** From Search, **Mise en Place: *name***; from Search (**Mise en Place…**) or the Overview (the round button beside
+  **Add Desktop**), the sheet that lists them. It opens, renames (F2) and removes (Delete, asked first) them.
+- **WT23. The windows.** Those already open are used first: one on the place's desktop, then one on its display, then any, those in the Dock
+  included; the others are not touched. A place without a window starts its app (`Apps.launch`, ADR-0011), one window at a time for an
+  app. A window that comes goes to its desktop, then to its place.
+- **WT24. The places.** A display that is not there gives its places to the main display; a desktop number beyond those there are makes
+  new desktops, at the end. Each display shows the desktop of its front window. A zone keeps its layout and its tile group
+  (`docs/specs/tiling.md` TL29); on a desktop that is not shown, where the plugin places nothing (TL9), the window has the zone's frame
+  and takes the tile when the desktop shows, unless the person took it to another desktop meanwhile. A layout that is gone, or no
+  plugin: the frame. The Layout Editor's Save takes a removed layout out of the sets too, since a later one may get its id.
+- **WT25. What does not come.** An app that brings no window in `windowSet.appWait` (30 s), or that is not installed any more, is left aside and
+  named in the Feed.
+- **WT26.** An opening ends when the session locks: what is there stays where it is.
+
+Code: `shell/lib/WindowSets.js` (the rules), `shell/services/WindowSets.qml` (what is on the desktops, the opening), `shell/overlay/WindowSetsPanel.qml`
+and `WindowSetSavePanel.qml`.

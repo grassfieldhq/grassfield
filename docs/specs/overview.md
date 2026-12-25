@@ -18,7 +18,7 @@ reason for any value.
 - **The row** (`OverviewWindow.qml`, keyed by desktop: `ScriptModel` on the workspace id, "plus" for the add button, so a
   desktop that comes or goes adds or removes its own tile and an open name field survives a refresh): a full-width band of
   Highland Mist, class `overlay` (lot 4), the miniatures centred with their names under them (Inter 13; the current desktop's
-  in `typography.titleWeight`, a cue besides the line), the add button at the right edge. The **current desktop wears the
+  in `typography.titleWeight`, a cue besides the line), the add button at the right edge and the button of Mise en place beside it (`arrange`; `docs/specs/window-tools.md` WT22). The **current desktop wears the
   horizon line**: `window.activeLineHeight` (2) of `colors.accentLine` along the miniature's top edge, clipped by its corners,
   never animated (R-4.1.8's line). The **selection ring** (the keyboard's place, a drop target, the chosen window, a focused
   minimized tile, the name field's border) is Grassfield.Ui's `SelectionRing` (docs/design-system.md section 12.13; the drop

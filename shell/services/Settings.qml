@@ -216,6 +216,7 @@ Singleton {
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
     readonly property var windowLayouts: store.windowLayouts
+    readonly property var windowSets: store.windowSets
     readonly property var activeLayoutsDisplays: store.activeLayoutsDisplays
     readonly property var activeLayoutsDesktops: store.activeLayoutsDesktops
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -362,6 +363,10 @@ Singleton {
 
     function setWindowLayouts(layouts: var): void {
         store.setWindowLayouts(layouts);
+    }
+
+    function setWindowSets(sets: var): void {
+        store.setWindowSets(sets);
     }
 
     function setActiveLayoutsDisplays(displays: var): void {

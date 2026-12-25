@@ -6,6 +6,7 @@ import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
 import "../lib/DesktopNames.js" as DesktopNames
 import "../lib/WindowLayouts.js" as WindowLayouts
+import "../lib/WindowSets.js" as WindowSets
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -422,6 +423,9 @@ Scope {
     // The stored choices of an active layout (TL38), as they are: services/Layouts reads them against the layouts there are.
     readonly property var activeLayoutsDisplays: stable("activeLayoutsDisplays", rawValue("windows.activeLayouts.displays") ?? [])
     readonly property var activeLayoutsDesktops: stable("activeLayoutsDesktops", rawValue("windows.activeLayouts.desktops") ?? [])
+    // Mise en place: the person's sets of apps with their places (R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), cleaned on
+    // read (WindowSets.fromStored). The shell owns the key: services/WindowSets writes it.
+    readonly property var windowSets: stable("windowSets", WindowSets.fromStored(rawValue("windows.sets"), Tokens.overviewDesktopNameMax))
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
@@ -703,6 +707,11 @@ Scope {
 
     function setActiveLayoutsDesktops(desktops: var): void {
         change("windows.activeLayouts.desktops", WindowLayouts.activeDesktopsToStored(desktops));
+    }
+
+    // The sets of Mise en place (WindowSets: added, renamed, removed), cleaned again.
+    function setWindowSets(sets: var): void {
+        change("windows.sets", WindowSets.fromStored(sets, Tokens.overviewDesktopNameMax));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

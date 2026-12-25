@@ -214,18 +214,26 @@ Variants {
                 m[r.id] = r;
             return m;
         }
+        // The desktops, then the two round buttons at the right edge: Mise en place (`sets`, R-6.14.9) and "+".
         readonly property var tiles: spaces.concat([
+            {
+                sets: true,
+                id: 0
+            },
             {
                 plus: true,
                 id: 0
             }
         ])
-        // The tiles by their key (the workspace id as text, "plus" for the add button): the row's delegates find their desktop here.
+        // The tiles by their key (the workspace id as text, "sets" and "plus" for the buttons): the row's delegates find their desktop here.
         readonly property var tileByKey: {
             const m = {};
             for (const t of tiles)
-                m[t.plus ? "plus" : String(t.id)] = t;
+                m[win.keyOf(t)] = t;
             return m;
+        }
+        function keyOf(tile: var): string {
+            return tile.plus ? "plus" : tile.sets ? "sets" : String(tile.id);
         }
         // The keyboard is on a desktop's name rather than its miniature (Overview.spaceRow).
         readonly property bool nameRow: root.controller.spaceRow === "name"
@@ -239,10 +247,10 @@ Variants {
         // The desktop made with + grows into place and opens its name field once it shows (docs/design-system.md section 8).
         property int grownId: 0
         property int pendingRenameId: 0
-        // The miniatures shrink to fit the band: the centred row keeps a gap clear of the "+" at the right edge (the same room on
+        // The miniatures shrink to fit the band: the centred row keeps a gap clear of the buttons at the right edge (the same room on
         // the left keeps it centred), width, height and gap scaled together (UI audit 2026-11-05 U14).
-        readonly property real tileRoom: (modelData ? modelData.width : 0) - 2 * (Tokens.overviewAddSize + Tokens.overviewAddEdgeInset + Tokens.overviewTileGap)
-        readonly property real tileFullRow: (tiles.length - 1) * Tokens.overviewTileWidth + Math.max(0, tiles.length - 2) * Tokens.overviewTileGap
+        readonly property real tileRoom: (modelData ? modelData.width : 0) - 2 * (2 * Tokens.overviewAddSize + Tokens.spacingSm + Tokens.overviewAddEdgeInset + Tokens.overviewTileGap)
+        readonly property real tileFullRow: spaces.length * Tokens.overviewTileWidth + Math.max(0, spaces.length - 1) * Tokens.overviewTileGap
         readonly property real tileScale: tileFullRow > tileRoom && tileFullRow > 0 ? Math.max(0, tileRoom) / tileFullRow : 1
         readonly property real tileW: Tokens.overviewTileWidth * tileScale
         readonly property real tileH: Tokens.overviewTileHeight * tileScale
@@ -417,10 +425,10 @@ Variants {
 
         // ---- Renaming in place (cahier des charges § 6.4; Desktops.rename) ----
 
-        // The desktop of a tile, null for "+" or no tile.
+        // The desktop of a tile, null for a button or no tile.
         function desktopAt(index: int): var {
             const t = tiles[index];
-            return t && !t.plus ? t : null;
+            return t && t.id > 0 ? t : null;
         }
 
         function desktopById(id: int): var {
@@ -483,6 +491,8 @@ Variants {
                 return;
             if (tile.plus)
                 addSpace();
+            else if (tile.sets)
+                root.controller.closeForSets(screenName);
             else
                 switchSpace(tile.id);
         }
@@ -500,12 +510,12 @@ Variants {
             return -1;
         }
 
-        // A drop of window `key` on Desktop tile `index` moves it: not on "+", the Desktop shown, a Split View Desktop, nor for a
+        // A drop of window `key` on Desktop tile `index` moves it: not on a button, the Desktop shown, a Split View Desktop, nor for a
         // member of one (WindowTiling.dropAllowed, ADR-0036 D72).
         function dropAllowed(key: string, index: int): bool {
             const info = win.byKey[key];
             const tile = win.tiles[index];
-            return !!info && !!tile && !tile.plus && !tile.active && WindowTiling.dropAllowed(TilingLink.splits, info.address, tile.id);
+            return !!info && !!tile && tile.id > 0 && !tile.active && WindowTiling.dropAllowed(TilingLink.splits, info.address, tile.id);
         }
 
         function dropWindow(key: string, index: int): void {
@@ -518,7 +528,7 @@ Variants {
         // this output's Overview shows neither; else "moved" or "refused" (dropAllowed), dropWindow having run either way.
         function probeDrop(address: string, spaceId: int): string {
             const key = Object.keys(win.byKey).find(k => WindowTiling.hexAddress(k) === WindowTiling.hexAddress(address)) ?? "";
-            const index = win.tiles.findIndex(t => !t.plus && t.id === spaceId);
+            const index = win.tiles.findIndex(t => t.id > 0 && t.id === spaceId);
             if (key === "" || index < 0)
                 return "";
             const allowed = win.dropAllowed(key, index);
@@ -561,8 +571,8 @@ Variants {
             return Math.max(0, spaces.findIndex(s => s.active));
         }
 
-        // Test hook: the Desktop tiles (the Desktops, then "+") as laid out now, in OUTPUT coordinates (the window starts
-        // below the menu bar): [{id, plus, active, x, y, w, h}]. Tests click these, never a copy of the layout constants.
+        // Test hook: the Desktop tiles (the Desktops, then the two buttons) as laid out now, in OUTPUT coordinates (the window starts
+        // below the menu bar): [{id, plus, sets, active, x, y, w, h}]. Tests click these, never a copy of the layout constants.
         function tileRects(): var {
             const out = [];
             for (let i = 0; i < tileRepeater.count; i++) {
@@ -572,8 +582,9 @@ Variants {
                 const p = item.mapToItem(contentRoot, 0, 0);
                 const t = tiles[i];
                 out.push({
-                    id: t.plus ? 0 : t.id,
+                    id: t.id,
                     plus: t.plus === true,
+                    sets: t.sets === true,
                     active: t.active === true,
                     x: Math.round(p.x),
                     y: Math.round(p.y + Tokens.menubarHeight),
@@ -767,13 +778,13 @@ Variants {
                     }
                 }
 
-                // Keyed by desktop (its workspace id; "plus" for the add button): a desktop that comes or goes adds or removes its
+                // Keyed by desktop (its workspace id; "sets" and "plus" for the buttons): a desktop that comes or goes adds or removes its
                 // own tile, the others keep theirs (and an open rename field) and glide to their new places.
                 Repeater {
                     id: tileRepeater
                     model: ScriptModel {
                         values: win.tiles.map(t => ({
-                                    key: t.plus ? "plus" : String(t.id)
+                                    key: win.keyOf(t)
                                 }))
                         objectProp: "key"
                     }
@@ -785,22 +796,23 @@ Variants {
                         required property int index
 
                         readonly property string key: modelData.key
-                        readonly property var desk: win.tileByKey[key] ?? ({plus: key === "plus", id: 0, windows: []})
-                        readonly property bool isPlus: key === "plus"
+                        readonly property var desk: win.tileByKey[key] ?? ({id: 0, windows: []})
+                        // One of the two round buttons, not a desktop.
+                        readonly property bool isButton: key === "plus" || key === "sets"
                         readonly property bool dropTarget: win.dragKey !== "" && win.dropIndex === index && win.dropAllowed(win.dragKey, index)
                         // The keyboard on the miniature, or on the name under it (Overview.spaceRow).
                         readonly property bool focused: win.spaceFocus === index && !win.nameRow
                         readonly property bool nameFocused: win.spaceFocus === index && win.nameRow
-                        readonly property bool renaming: !isPlus && desk.id === win.renamingId && win.renamingId > 0
-                        readonly property int count: win.tiles.length - 1
+                        readonly property bool renaming: !isButton && desk.id === win.renamingId && win.renamingId > 0
+                        readonly property int count: win.spaces.length
                         readonly property real rowWidth: count * win.tileW + Math.max(0, count - 1) * win.tileGap
 
-                        // Miniatures centred on the band (shrunk to fit it, win.tileScale); the add button is a round 32 button at the
-                        // right edge.
-                        width: isPlus ? Tokens.overviewAddSize : win.tileW
-                        height: isPlus ? Tokens.overviewAddSize : win.tileH + Tokens.overviewTileLabelGap + Tokens.overviewTileLabelHeight
-                        x: isPlus ? win.width - Tokens.overviewAddSize - Tokens.overviewAddEdgeInset : (win.width - rowWidth) / 2 + index * (win.tileW + win.tileGap)
-                        y: isPlus ? Tokens.overviewBarTopMargin + (win.tileH - Tokens.overviewAddSize) / 2 : Tokens.overviewBarTopMargin
+                        // Miniatures centred on the band (shrunk to fit it, win.tileScale); the buttons are round 32 buttons at the
+                        // right edge, "+" the last.
+                        width: isButton ? Tokens.overviewAddSize : win.tileW
+                        height: isButton ? Tokens.overviewAddSize : win.tileH + Tokens.overviewTileLabelGap + Tokens.overviewTileLabelHeight
+                        x: isButton ? win.width - Tokens.overviewAddSize - Tokens.overviewAddEdgeInset - (key === "sets" ? Tokens.overviewAddSize + Tokens.spacingSm : 0) : (win.width - rowWidth) / 2 + index * (win.tileW + win.tileGap)
+                        y: isButton ? Tokens.overviewBarTopMargin + (win.tileH - Tokens.overviewAddSize) / 2 : Tokens.overviewBarTopMargin
                         // A desktop added or removed while the Overview is open: the others move aside (docs/design-system.md
                         // section 8, New desktop: motion.normal on the panel curve); never during the opening, never under Reduce Motion.
                         Behavior on x {
@@ -830,7 +842,7 @@ Variants {
                             easing.bezierCurve: Appearance.curvePanel
                         }
                         // The desktop's id from the key (the tile map may not have it yet in the turn that creates the tile).
-                        readonly property int deskId: isPlus ? 0 : Number(key)
+                        readonly property int deskId: isButton ? 0 : Number(key)
                         Component.onCompleted: {
                             if (tile.deskId > 0 && tile.deskId === win.grownId) {
                                 win.grownId = 0;
@@ -846,25 +858,25 @@ Variants {
                         }
 
                         // What the desktop is called: its own name, "Desktop N" by its position, or its pair's apps (Desktops.labelOf).
-                        readonly property string tileLabel: isPlus ? "" : Desktops.labelOf(desk)
+                        readonly property string tileLabel: isButton ? "" : Desktops.labelOf(desk)
                         Accessible.role: Accessible.Button  // button-ok: a desktop's tile in the strip
-                        Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
-                        Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
+                        Accessible.name: key === "plus" ? qsTr("Add Desktop") : key === "sets" ? qsTr("Mise en Place") : tileLabel
+                        Accessible.description: !isButton && desk.active ? qsTr("Current desktop") : ""
                         Accessible.onPressAction: win.activateTile(index)
 
                         Rectangle {
                             id: face
-                            height: tile.isPlus ? Tokens.overviewAddSize : win.tileH
-                            width: tile.isPlus ? Tokens.overviewAddSize : win.tileW
-                            radius: tile.isPlus ? height / 2 : Tokens.overviewThumbRadius
-                            // The add button is a bare plus at rest, a light circle under the pointer or the keyboard; a miniature the
+                            height: tile.isButton ? Tokens.overviewAddSize : win.tileH
+                            width: tile.isButton ? Tokens.overviewAddSize : win.tileW
+                            radius: tile.isButton ? height / 2 : Tokens.overviewThumbRadius
+                            // A button is a bare symbol at rest, a light circle under the pointer or the keyboard; a miniature the
                             // material's fill at rest, the neutral selection of an item on Mist under the pointer or as a drop target
                             // (which also takes the ring; one role each, ADR-0039 step 12, G6).
-                            readonly property bool plusLit: tile.isPlus && (tileMouse.containsMouse || tile.focused)
-                            color: tile.isPlus ? (face.plusLit ? Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity) : "transparent")
+                            readonly property bool buttonLit: tile.isButton && (tileMouse.containsMouse || tile.focused)
+                            color: tile.isButton ? (face.buttonLit ? Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity) : "transparent")
                                 : tile.dropTarget || tileMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
                                 : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                            border.width: tile.isPlus && !face.plusLit ? 0 : win.hairline
+                            border.width: tile.isButton && !face.buttonLit ? 0 : win.hairline
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
 
                             // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place, in the
@@ -883,12 +895,12 @@ Variants {
 
                             // A real miniature of the desktop: its windows at their place, captured, not a grey tile with icons.
                             MiniDesktop {
-                                visible: !tile.isPlus
+                                visible: !tile.isButton
                                 anchors.fill: parent
                                 anchors.margins: face.border.width
-                                windows: tile.isPlus ? [] : (tile.desk.windows ?? [])
-                                screenW: tile.isPlus ? 0 : (tile.desk.screenW ?? 0)
-                                screenH: tile.isPlus ? 0 : (tile.desk.screenH ?? 0)
+                                windows: tile.isButton ? [] : (tile.desk.windows ?? [])
+                                screenW: tile.isButton ? 0 : (tile.desk.screenW ?? 0)
+                                screenH: tile.isButton ? 0 : (tile.desk.screenH ?? 0)
                                 capture: !tile.desk.active
                                 wallpaper: win.wallpaper
                                 radius: face.radius - face.border.width
@@ -898,7 +910,7 @@ Variants {
                             // by the corners (R-4.1.8, docs/design-system.md section 12.2). It never animates.
                             Item {
                                 objectName: "desktopHorizon"
-                                visible: !tile.isPlus && tile.desk.active === true
+                                visible: !tile.isButton && tile.desk.active === true
                                 width: face.width
                                 height: Tokens.windowActiveLineHeight
                                 clip: true
@@ -912,10 +924,10 @@ Variants {
                             }
 
                             Icon {
-                                visible: tile.isPlus
+                                visible: tile.isButton
                                 anchors.centerIn: parent
                                 size: Tokens.overviewAddGlyphSize
-                                name: "plus"
+                                name: tile.key === "sets" ? "arrange" : "plus"
                                 color: Appearance.colors.text
                             }
                         }
@@ -931,11 +943,20 @@ Variants {
                             }
                         }
 
+                        Tooltip {
+                            // Under its button, inside the display.
+                            x: Math.min((face.width - width) / 2, win.width - tile.x - width - Tokens.spacingXs)
+                            y: face.height + Tokens.spacingXs
+                            z: 10
+                            text: tile.isButton ? tile.Accessible.name : ""
+                            shown: tile.isButton && tileMouse.containsMouse
+                        }
+
                         // The name under the miniature (Inter 13; the current desktop's in the title weight, a second cue besides the
                         // line). Elided when too long, the full name in a tooltip (R-8.5).
                         Item {
                             id: nameBox
-                            visible: !tile.isPlus
+                            visible: !tile.isButton
                             anchors.top: face.bottom
                             anchors.topMargin: Tokens.overviewTileLabelGap
                             width: parent.width
@@ -999,7 +1020,7 @@ Variants {
 
                             Accessible.role: Accessible.Button  // button-ok: a desktop's name under its tile (rename)
                             Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
-                            Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
+                            Accessible.ignored: tile.isButton || !Desktops.renamable(tile.desk)
                             Accessible.onPressAction: win.startRename(tile.index)
 
                             Tooltip {

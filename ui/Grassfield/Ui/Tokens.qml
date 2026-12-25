@@ -4050,6 +4050,17 @@ QtObject {
     // R-6.14.9, ADR-0079 section 4: what an arrow key moves or resizes the frame of the part picker by, logical px [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
     readonly property int miniaturePartStep: 16
 
+    // R-6.14.9, ADR-0079 section 4: how long a set waits for the window of an app it started, ms: a large app's cold start on a slow disk; past it the app is left aside and named in the Feed [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetAppWait: 30000
+    // R-6.14.9, ADR-0079 section 4: the time between two turns of an opening, ms: Hyprland and the plugin have answered the last one, and the eye still sees one movement [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetTurn: 150
+    // R-6.14.9, ADR-0079 section 4: the width of the two sheets (the sets, the windows to keep), px: an app's name beside its desktop's [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetWidth: 420
+    // R-6.14.9, ADR-0079 section 4: the rows a sheet's list shows before it scrolls: it stays under half of a 768 px display [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetRows: 6
+    // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
+    readonly property int windowSetRowHeight: 44
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]

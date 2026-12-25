@@ -593,6 +593,15 @@ ShellRoot {
         }
     }
 
+    // Mise en place: the apps that brought no window (docs/specs/window-tools.md WT25).
+    Connections {
+        target: WindowSets
+
+        function onLeftAside(name: string, apps: string): void {
+            Notifications.postInternal(qsTr("“%1” is not complete").arg(name), qsTr("No window came from: %1.").arg(apps));
+        }
+    }
+
     Connections {
         target: GlanceApp
 

@@ -17,7 +17,9 @@ Format: one section per version, newest first.
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
   the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
   window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
-  to three at once; none for a window hidden from captures, and none while the session is locked.
+  to three at once; none for a window hidden from captures, and none while the session is locked. Mise en place saves the apps on
+  your desktops with the place of each window, under a name, and opens them again from Search or the Overview: the windows already
+  open go back to their places, the missing apps start. It keeps no title, document or address, and opens nothing at login.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

@@ -30,7 +30,7 @@ TestCase {
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
-            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
+            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], setFmt: "Mise en Place: %1", saveSet: "Save Mise en Place…", manageSets: "Mise en Place…", setWords: ["workspace"], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
@@ -225,6 +225,21 @@ TestCase {
         verify(!runId(r(true, 1), "win.miniature"), "the window has one");
         verify(runId(r(true, 1), "miniatures.close"));
         compare(calls, ["miniature", "close all"]);
+    }
+
+    // Mise en place (docs/specs/window-tools.md § 3): one command for each set, found by its name.
+    function test_setsOpenByTheirName() {
+        const acts = {nextLayout: () => {}, editLayouts: () => {}, closeMiniatures: () => {}, openSet: id => calls.push("open " + id), saveSet: () => calls.push("save"), manageSets: () => calls.push("sheet")};
+        const r = (sets, room) => reg(Builtin.layoutCommands(words(), {canArrange: true, canEditLayouts: true, miniatures: 0, sets: sets, canSaveSet: room}, acts, refuses));
+        const two = [{id: "set-1", name: "Morning"}, {id: "set-4", name: "Edit film"}];
+        calls = [];
+        compare(Commands.find(r(two, true), "windowset.set-4").title, "Mise en Place: Edit film");
+        verify(Commands.match(r(two, true), "morning").some(h => h.cmd.id === "windowset.set-1"));
+        for (const id of ["windowset.set-4", "windowset.save", "windowset.manage"])
+            verify(runId(r(two, true), id), id);
+        compare(calls, ["open set-4", "save", "sheet"]);
+        verify(!runId(r(two, false), "windowset.save"), "no room for another one");
+        verify(!runId(r([], true), "windowset.manage"), "none to show");
     }
 
     function test_windowCommandsDroppedWithoutTarget() {

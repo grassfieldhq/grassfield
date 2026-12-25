@@ -221,6 +221,9 @@ expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
 expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
+# Mise en place (docs/specs/window-tools.md WT26): none opens over the lock, and the lock ends an opening.
+first_decision("shell/services/WindowSets.qml", "open", R, lines=1)
+expect("WindowSets.qml ends an opening when the session locks", re.search(r"function onLockedChanged\(\): void \{\s*if \(SessionState\.locked\) \{\s*turn\.stop\(\);\s*root\.run = null;", read("shell/services/WindowSets.qml")) is not None)
 # Live Miniature (docs/specs/window-tools.md WT15): none opens or comes forward behind the lock, the open ones show nothing and read nothing.
 for name in ("ask", "bringForward"):
     first_decision("shell/services/Miniatures.qml", name, R, lines=1)
@@ -864,7 +867,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/WindowSets.qml shell/services/Miniatures.qml shell/miniature/MiniatureWindow.qml shell/miniature/PartPickerHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -905,6 +908,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/shell.qml#SessionState.refuses("layouts next")#false' \
   'shell/layouts/LayoutEditorHost.qml#SessionState.refuses("layouts")#false' \
   'shell/services/Miniatures.qml#readonly property bool paused: SessionState.locked#readonly property bool paused: false' \
+  'shell/services/WindowSets.qml#SessionState.refuses("window set")#false' \
+  'shell/services/WindowSets.qml#                root.run = null;#' \
   'shell/miniature/PartPickerHost.qml#SessionState.refuses("miniature")#false' \
   'shell/layouts/LayoutStripHost.qml#SessionState.refuses("layout strip")#false' \
   'shell/layouts/LayoutStripHost.qml#        if (root.locked)\n            root.strip = null;#        if (root.locked)\n            return;' \

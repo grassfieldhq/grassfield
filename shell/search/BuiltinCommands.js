@@ -118,7 +118,8 @@ function windowCommands(t, ctx, act, refuses) {
 }
 
 // Whatever the window: the next active layout of the desktop, the Layout Editor, the live miniatures. `ctx`: {canArrange,
-// canEditLayouts, miniatures (how many are open)}; `act`: {nextLayout(), editLayouts(), closeMiniatures()}.
+// canEditLayouts, miniatures (how many are open), sets ([{id, name}], Mise en place), canSaveSet}; `act`: {nextLayout(),
+// editLayouts(), closeMiniatures(), openSet(id), saveSet(), manageSets()}.
 function layoutCommands(t, ctx, act, refuses) {
     const lay = (id, title, words, wordsEn, run, available) =>
         _entry({id: id, title: title, subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: "zoom-glyph", kind: KIND_WINDOW, run: run, available: available}, refuses);
@@ -127,7 +128,18 @@ function layoutCommands(t, ctx, act, refuses) {
         lay("layout.edit", t.editLayouts, t.layoutWords, ["edit layouts", "layout editor", "zones", "snap"], () => act.editLayouts(), ctx.canEditLayouts),
         _entry({id: "miniatures.close", title: t.closeMiniatures, subtitle: t.subtitleWindow, words: t.miniatureWords, wordsEn: ["close live miniatures", "picture in picture"],
             glyph: "capture-window", kind: KIND_WINDOW, run: () => act.closeMiniatures(), available: ctx.miniatures > 0}, refuses)
-    ];
+    ].concat(setCommands(t, ctx.sets || [], ctx.canSaveSet === true, act, refuses));
+}
+
+// Mise en place (docs/specs/window-tools.md § 3): one command for each set, one to save the windows, one for the sheet.
+function setCommands(t, sets, canSave, act, refuses) {
+    const entry = (id, title, wordsEn, run, available) =>
+        _entry({id: id, title: title, subtitle: t.subtitleWindow, words: t.setWords, wordsEn: wordsEn, glyph: "arrange", kind: KIND_WINDOW, run: run, available: available}, refuses);
+    return sets.map(s => entry("windowset." + s.id, t.setFmt.arg(s.name), ["mise en place", "workspace", "open apps"], () => act.openSet(s.id), true))
+        .concat([
+            entry("windowset.save", t.saveSet, ["save mise en place", "workspace", "save windows"], () => act.saveSet(), canSave),
+            entry("windowset.manage", t.manageSets, ["mise en place", "workspaces"], () => act.manageSets(), sets.length > 0)
+        ]);
 }
 
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------
