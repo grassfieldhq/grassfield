@@ -1,0 +1,45 @@
+# "Show in folder" of the Grassfield session (ADR-0082, owner decision Q-67): grassfield-file-manager answers
+# org.freedesktop.FileManager1 with Files. It lives as long as the session: an open Folio window takes that name when it is free,
+# so a program that ends when idle would lose it. Started by config/hypr/grassfield/autostart.lua, without waiting for it, and by
+# D-Bus activation when a call comes before it is up (grassfield-file-manager-name.service puts the activation file in place).
+[Unit]
+Description=Grassfield: "Show in folder" from other applications
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target grassfield-file-manager-name.service
+Wants=grassfield-file-manager-name.service
+ConditionEnvironment=GRASSFIELD_SESSION=1
+# Burst x (RestartSec + 10 s of life) fits the interval: a program that keeps failing stops, and the next call starts it again.
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.FileManager1
+# It waits for a name another program holds (a Folio window left from another session) instead of failing.
+TimeoutStartSec=infinity
+ExecStart=/usr/lib/grassfield/grassfield-file-manager
+Slice=session.slice
+Restart=on-failure
+RestartSec=1
+UnsetEnvironment=GTK_USE_PORTAL QT_QPA_PLATFORMTHEME
+# It reads no file and writes none: it checks addresses and asks the user manager to start Files, a unit of its own that none of
+# this applies to.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+UMask=0077
+MemoryMax=64M
+TasksMax=16

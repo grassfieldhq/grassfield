@@ -454,7 +454,7 @@ package_grassfield-desktop() {
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.
@@ -509,6 +509,9 @@ package_grassfield-desktop() {
     "$pkgdir/usr/share/grassfield/xdg/xdg-desktop-portal/portals/grassfield.portal"
   install -Dm644 "$root/packaging/dbus/org.freedesktop.impl.portal.desktop.grassfield.service" \
     "$pkgdir/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.grassfield.service"
+  # grassfield-file-manager (ADR-0082; installed by files-build): its D-Bus service file, outside /usr/share/dbus-1/services, which
+  # holds Folio's for the same name (its -name unit copies it to the session's runtime folder).
+  install -Dm644 "$root/packaging/dbus/org.freedesktop.FileManager1.service" "$pkgdir/usr/share/grassfield/dbus-1/org.freedesktop.FileManager1.service"
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"

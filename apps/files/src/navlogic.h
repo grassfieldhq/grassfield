@@ -52,6 +52,14 @@ struct GoToTarget {
 };
 GoToTarget goToTarget(const QUrl &location);
 
+// The windows Files opens at its start: one a location or, with `select` (grassfield-files --select, ADR-0082), one a folder that
+// holds some of them, with those to select in it. Nothing is looked at on the disk: a listing says what is not there.
+struct StartWindow {
+    QUrl folder;
+    QList<QUrl> select;
+};
+QList<StartWindow> startWindows(const QList<QUrl> &locations, bool select);
+
 // The address Files lists a location under (audit 2026-11-30, 3.1). A trash: URL with an empty authority (`trash:///`, as
 // GLib, the Dock and other programs write it, `trash://`, `trash:`) is `trash:/` (`trash:///0-x` is `trash:/0-x`): kio_trash
 // announces its changes under `trash:/`, and KIO keys its listings by the URL as given, so a Trash opened as `trash:///` never

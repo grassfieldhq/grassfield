@@ -56,7 +56,7 @@ TestCase {
                 return folder.selected.map(r => folder.urlAt(r));
             }
             function isSelected(row: int): bool {
-                return false;
+                return folder.selected.indexOf(row) >= 0;
             }
             function select(row: int, modifiers: int): void {
             }
@@ -70,6 +70,9 @@ TestCase {
                 return -1;
             }
             function rowForUrl(target: url): int {
+                for (let i = 0; i < folder.count; i++)
+                    if (folder.get(i).url === String(target))
+                        return i;
                 return -1;
             }
             // The rows that are folders.
@@ -83,7 +86,10 @@ TestCase {
             function urlAt(row: int): url {
                 return folder.isApplications ? "grassfield-app:/app" + row : folder.url;
             }
+            // The items asked to be selected once listed.
+            property var expected: []
             function expect(target: url, rename: bool): void {
+                folder.expected = folder.expected.concat([target]);
             }
             function expectAlone(target: url): void {
             }
@@ -158,6 +164,7 @@ TestCase {
         property int windowHeight: 0
         property url newWindowUrl: "file:///sandbox"
         property var initialUrls: []
+        property var startWindows: []
         property int processId: 4242
         property string viewMode: "icons"
         property int sortKey: 0
@@ -552,6 +559,40 @@ TestCase {
         verify(!tab.fileSearch);
         compare(tab.history.length, depth, "the search left the history");
         compare(tab.searchText, "");
+    }
+
+    // Another application shows files in their folder (Files --select, ADR-0082): each window at its folder, the items selected as
+    // soon as they are listed, and what is not there, or hidden, said.
+    function test_showInFolder() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const tab = win.tab;
+        const folder = tab.folder;
+        const item = name => ({name: name, url: "file:///tmp/" + name, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
+                               folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+        folder.append(item("a"));
+        folder.append(item("b"));
+        folder.expected = [];
+        folder.selected = [folder.rowForUrl("file:///tmp/b")];
+        tab.showItems([Qt.url("file:///tmp/b")]);
+        compare(folder.expected.map(String).join(), "file:///tmp/b");
+        // A folder slower to list than an expectation lasts: asked again once its rows are there.
+        folder.selected = [];
+        folder.expected = [];
+        tab.showItems([Qt.url("file:///tmp/b")]);
+        compare(folder.expected.map(String).join(), "file:///tmp/b,file:///tmp/b");
+        compare(win.bannerText, "");
+        // Not listed yet: nothing is said before the listing ends.
+        folder.loading = true;
+        tab.showItems([Qt.url("file:///tmp/gone%20file")]);
+        compare(win.bannerText, "");
+        folder.loading = false;
+        compare(win.bannerText, "“gone file” isn’t in this folder.");
+        win.bannerText = "";
+        tab.showItems([Qt.url("file:///tmp/.config")]);
+        compare(win.bannerText, "“.config” is hidden: Show Hidden Files shows it.");
+        win.bannerText = "";
+        folder.clear();
     }
 
     // What a search could not look at is said where one looks, with the status bar hidden as it is by default (R-6.13.3; audit of

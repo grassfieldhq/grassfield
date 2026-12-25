@@ -359,6 +359,8 @@ selection").
   path bar and Go to Folder; never passed to KIO).
 - Recents location `grassfield-recents:/` (Files-internal, like a tag search); it reads `$XDG_DATA_HOME/recently-used.xbel`
   (`~/.local/share` without it) and never writes it (decision F-5; KIO's open jobs add the files Files opens).
+- Command line: `grassfield-files [--info | --select] [--] [LOCATION…]` (`--info`: the cards; `--select`: each location selected in its
+  folder, ADR-0082).
 - Desktop entry `org.grassfield.Files.desktop`: `Exec=grassfield-files %U`, `Icon=org.grassfield.Files` (own icon, branding/icons/apps, hicolor),
   `MimeType=inode/directory;`.
 - Environment: `GRASSFIELD_FILES_QML` (dev QML dir, read in a dev session only), `GRASSFIELD_FILES_NO_LAUNCH=1` (scripted tests: opening
@@ -1097,6 +1099,20 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
 
 - **Dock:** a fixed first "Files" tile before the Apps tile (docs/specs/dock.md item 20); own icon `org.grassfield.Files` (an original green folder, `branding/icons/apps/`, installed in hicolor; Settings and Preview have `org.grassfield.Settings` / `org.grassfield.Preview`). The generic `system-file-manager` is never used as the Files icon: the theme that was the base until 2026-10-21 (WhiteSur) drew it as a Finder-like face, which is Apple trade dress; Breeze draws a filing cabinet.
 - **Folders opened by the shell** (desktop double-click, Dock Trash, Search "Show in folder", Apps `revealExecutable`, any `gio open` / `xdg-open` of a folder) open in Grassfield Files in a REAL session (`GRASSFIELD_SESSION=1`, not dev), whatever the user's default handler is. `Apps.folderAware` / `AppLaunch.folderAwareArgv` rewrite `gio open T...` and `xdg-open T` into `bash shell/services/open-real.sh <opener> T...`, started through the app-scope launch path (`Apps.scoped`, uwsm-app): every folder target (a directory, a `file:` URL of one, `trash:/` or `trash:///`) goes to one `grassfield-files` process, every other target to the opener the shell asked for (files keep the user's default handler). Without `grassfield-files` on PATH everything goes to the opener. `gtk-launch`, `gio trash` and the like are unchanged. A dev session keeps the dev open policy (ADR-0011, `scripts/dev/open-policy.sh`).
+- **"Show in folder" of other applications** (browsers, mail, chats, Flatpak applications; owner decision Q-67, ADR-0082, R-6.13.2):
+  in the Grassfield session `org.freedesktop.FileManager1` is answered by `grassfield-file-manager`
+  (`grassfield-file-manager.service`, held from the session's start to its end, since an open Folio window takes the name when it is
+  free). `ShowItems` opens each item's folder with the item selected (one window a folder), `ShowFolders` the folders,
+  `ShowItemProperties` the cards. **It shows and never opens.** Only `file:` addresses of this computer are taken, at most 100
+  addresses and 10 windows a call; when nothing can be shown the caller gets a D-Bus error, and the journal says that a call was
+  refused without naming a file. Omarchy's session keeps Folio: the activation file lives in `$XDG_RUNTIME_DIR` for the length of the
+  Grassfield session (`grassfield-file-manager-name.service`).
+- **`grassfield-files --select LOCATION…`** opens each location's folder with it selected. One that is not in the folder, or that is
+  hidden, is said in the window's banner. The shell's Search (Ctrl+Return) and the capture card's Show in Files use it, so the file is
+  selected and not only its folder opened.
+  Their tests: `tests/unit/files/tst_revealrequest.cpp` (what a call becomes), `tests/unit/files/tst_navlogic.cpp` (`StartWindows`),
+  `tests/unit/tst_filesbrowser.qml` (`test_showInFolder`), `tests/integration/show_in_folder.sh` (the program on a private bus, Folio's
+  service file beside it), `tests/shell/session_services.sh` (the units).
 - Tests: `tests/shell/open_real.sh` (the script with fake Files, gio and xdg-open), `tests/unit/tst_applaunch.qml` (`folderAwareArgv`), `tests/unit/tst_dockmodel.qml`.
 
 ## Share menu (ADR-0045 OC-13, LocalSend)

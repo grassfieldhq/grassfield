@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
+  session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
+  the Omarchy session. Search (Ctrl+Return) and the capture card's Show in Files select the file too.
 - New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
   documents still need the index (`localsearch`), and Files says so.
 - Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer

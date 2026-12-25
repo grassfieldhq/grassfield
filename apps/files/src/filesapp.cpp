@@ -4064,6 +4064,14 @@ QString FilesApp::completedText(const QString &text, const QUrl &base, const QSt
     return NavLogic::completedText(NavLogic::completionTarget(text, base.isLocalFile() ? base.toLocalFile() : QString(), QDir::homePath()), match);
 }
 
+QVariantList FilesApp::startWindows() const
+{
+    QVariantList out;
+    for (const NavLogic::StartWindow &window : NavLogic::startWindows(m_initialUrls, m_selectInitial))
+        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
+    return out;
+}
+
 QVariantMap FilesApp::goToTarget(const QString &text, const QUrl &base) const
 {
     const NavLogic::GoToTarget target = NavLogic::goToTarget(locationUrl(text, base));

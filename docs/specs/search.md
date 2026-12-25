@@ -132,7 +132,8 @@ command); in French the Settings page reads "Écran verrouillé" and the command
 - Clipboard view (ADR-0034, `docs/specs/clipboard.md`): ⌘4 in the field (Super+4, forwarded as Ctrl+4), the Clipboard button right of the empty field, or Super+Ctrl+V (IPC `search clipboard`, opening only through `show()`) switch the same window to the clipboard history: the clipboard symbol and "Clipboard" in the field, the More button, the history's rows, the row and More menus and a preview panel beside the results. Backspace in the empty field returns to the results. Test: `tests/shell/search_clipboard`.
 
 ## Limitations (v1)
-- Ctrl+Return reveals with `gio open <parent folder>` (default file manager) until Grassfield Files exists (M4).
+- Ctrl+Return shows the item selected in its folder: `grassfield-files --select -- <path>` (ADR-0082; a dev session opens the folder
+  through its open policy).
 - localsearch output parsing (`file://` URIs per line) could not be verified against real results: nothing is indexed on the dev machine.
 
 ## Settings > Search (2026-10-26)

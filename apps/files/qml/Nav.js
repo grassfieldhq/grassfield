@@ -294,6 +294,16 @@ function groupedRowsInSpan(y1, y2, rowHeight, headerHeight, groups) {
     return out;
 }
 
+// The name at the end of a location, decoded.
+function fileName(url) {
+    const name = String(url).replace(/\/+$/, "").split("/").pop();
+    try {
+        return decodeURIComponent(name);
+    } catch (e) {
+        return name;
+    }
+}
+
 // Column view: index of the segment list where `target` (a folder url string) branches off `segments`
 // (array of url strings), i.e. how many leading columns can be kept.
 function commonPrefix(segments, target) {
