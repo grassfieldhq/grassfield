@@ -243,16 +243,16 @@ Window {
 
                 Repeater {
                     model: root.permissionsShown ? [
-                        {who: 0, name: root.shared.owner === "" ? qsTr("Several owners") : root.shared.ownedByMe ? qsTr("%1 (Me)").arg(root.shared.owner) : root.shared.owner},
-                        {who: 1, name: root.shared.group === "" ? qsTr("Several groups") : root.shared.group},
-                        {who: 2, name: qsTr("everyone")}
+                        {who: 0, person: root.shared.owner === "" ? qsTr("Several owners") : root.shared.ownedByMe ? qsTr("%1 (Me)").arg(root.shared.owner) : root.shared.owner},
+                        {who: 1, person: root.shared.group === "" ? qsTr("Several groups") : root.shared.group},
+                        {who: 2, person: qsTr("everyone")}
                     ] : []
 
                     delegate: CardAccessRow {
                         id: accessRow
                         required property var modelData
                         width: parent.width
-                        name: accessRow.modelData.name
+                        name: accessRow.modelData.person
                         groups: accessRow.modelData.who === 1 && root.shared.editable ? root.shared.groups : []
                         group: root.shared.group
                         mixedText: qsTr("Several groups")
