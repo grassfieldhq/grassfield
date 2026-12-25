@@ -118,7 +118,7 @@ TEST_F(WindowsStoreTest, TheTwoFoldersOfAWindow)
         if (beside.isValid())
             w.insert(QStringLiteral("facing"), beside);
         const QVariantList kept = WindowsStore::clean({w});
-        return kept.isEmpty() ? -2 : kept.constFirst().toMap().value(QStringLiteral("facing")).toInt();
+        return kept.isEmpty() ? -2 : kept.constFirst().toMap().value(QStringLiteral("facing"), -1).toInt();
     };
     EXPECT_EQ(facing(1, 2), 1);
     EXPECT_EQ(facing(2, 1), 0);
