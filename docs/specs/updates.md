@@ -388,8 +388,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
     decide. The pane never stops a process.
   - An `update-running` answer is only as good as Omarchy's lock behind it (a flock: its holder's end releases it). While
     the answer says so, the pane reads every 5 s whether a live process holds the lock, from `/proc/locks` without taking
-    it (`Backend.updateLockHeld`); when none does, the answer is stale: no spinner, Update Now available, "The update in
-    Omarchy's terminal has ended" / "Check for updates to see what is left to install.", and one check for that answer.
+    it (`Backend.updateLockHeld`); when none does, the answer is stale: no spinner, Update Now available, "The update has
+    ended" (true wherever it ran: here or in Omarchy's terminal) / "Check for updates to see what is left to install.", and one check for that answer.
   - A power cut leaves no stale state: the runtime folder, `/run/grassfield-update` and the flocks go with it; only
     pacman's `db.lck` stays, which U26 already says ("An earlier update stopped before it finished.").
 - U32. One password (owner decision SU-M2, ADR-0033 "Step 5"). When the migrations this update adds need root and nothing
@@ -678,7 +678,8 @@ owner decision O22). Omarchy's commands used:
 - The runner, its helper or pkexec missing: Update Now opens Omarchy's terminal (U11).
 - No systemd as the system's manager (a container): the helper runs in place, under pkexec.
 - snapper missing or unconfigured: the update goes on without a snapshot, as Omarchy's does; the failure sentence then names
-  none.
+  none, and the pane does not promise one: "… and saves a snapshot first." is said only when `SNAPPER_CONFIGS` in
+  `/etc/conf.d/snapper` names a configuration.
 - No shell (Settings alone): Settings runs the checker (U10); no badge, no banner.
 - Offline: automatic checks skipped; a manual check fails cleanly (U2, A4).
 

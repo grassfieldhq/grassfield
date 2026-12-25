@@ -187,7 +187,8 @@ TestCase {
     // `runner: false` (a packaged Grassfield always has it).
     function make(file, options) {
         const o = options || {};
-        const files = Object.assign({"/proc/osrelease": "6.18.1-arch1-1\n", "/modules/6.18.1-arch1-1": "", "/usr/share/grassfield/pacman/repository.conf": o.repository ?? testCase.repositoryReady}, o.files || {});
+        const files = Object.assign({"/proc/osrelease": "6.18.1-arch1-1\n", "/modules/6.18.1-arch1-1": "", "/usr/share/grassfield/pacman/repository.conf": o.repository ?? testCase.repositoryReady,
+            "/etc/conf.d/snapper": "# List of snapper configurations.\nSNAPPER_CONFIGS=\"root\"\n"}, o.files || {});
         if (file !== null)
             files[testCase.stateFile] = JSON.stringify(file);
         const backend = createTemporaryObject(fakeBackend, testCase, {devSession: o.dev === true, omarchyUpdate: o.omarchy !== false, updateRunner: o.runner !== false, files: files,
@@ -366,6 +367,16 @@ TestCase {
         compare(disclose.text, "Hide Details");
     }
 
+    // The snapshot is promised only where one is taken: with a Snapper configuration (the helper takes none without one).
+    function test_theSnapshotIsPromisedOnlyWithSnapper_data() {
+        return [{tag: "no file", text: undefined, promised: false}, {tag: "no configuration", text: "# List of snapper configurations.\nSNAPPER_CONFIGS=\"\"\n", promised: false},
+            {tag: "one", text: "SNAPPER_CONFIGS=\"root\"\n", promised: true}, {tag: "two, spaced", text: "SNAPPER_CONFIGS=\" root home\"\n", promised: true}];
+    }
+    function test_theSnapshotIsPromisedOnlyWithSnapper(d) {
+        const t = make(available(), {files: {"/etc/conf.d/snapper": d.text}});
+        compare(status(t.page).detail, "Update Now installs everything listed below. It asks for an administrator’s password" + (d.promised ? " and saves a snapshot first." : "."));
+    }
+
     // U21: the releases, the notes, Omarchy's, the other updates and Update Now with its exact command (U24).
     function test_availableUpdates() {
         const t = make(available());
@@ -479,7 +490,7 @@ TestCase {
         verify(t.updates.staleRunning);
         compare(t.backend.asks, ["update.ask"], "checked again at once");
         t.updates.settle();
-        compare(status(t.page).text, "The update in Omarchy’s terminal has ended");
+        compare(status(t.page).text, "The update has ended", "true wherever it ran");
         compare(status(t.page).detail, "Check for updates to see what is left to install.");
         verify(!status(t.page).busy, "no spinner");
         verify(button(t.page, "Update Now").enabled, "Update Now does not wait on a lock nobody holds");

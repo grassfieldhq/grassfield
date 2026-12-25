@@ -33,6 +33,9 @@ QtObject {
     // The build's version (a prerelease sets up on beta, SoftwareUpdateLogic.defaultChannel).
     property string versionFile: "/usr/share/grassfield/VERSION"
     property string rebootMarker: root.backend.homeDir + "/.local/state/omarchy/reboot-required"
+    // The snapshots an update saves first: the helper takes one per configuration listed here, none without one.
+    property string snapperFile: "/etc/conf.d/snapper"
+    readonly property bool snapshots: /^\s*SNAPPER_CONFIGS=["']?\s*[A-Za-z0-9_-]/m.test(root.backend.readText(root.snapperFile).text)
     property string kernelReleaseFile: "/proc/sys/kernel/osrelease"
     property string modulesDir: "/usr/lib/modules"
     property string runFile: root.backend.softwareUpdateRunFile
