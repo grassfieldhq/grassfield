@@ -1840,20 +1840,16 @@
         <translation>Réduire</translation>
     </message>
     <message>
-        <source>Unzoom</source>
-        <translation>Rétablir la taille</translation>
-    </message>
-    <message>
-        <source>Zoom</source>
-        <translation>Zoom</translation>
-    </message>
-    <message>
         <source>Exit Full Screen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
         <source>Enter Full Screen</source>
         <translation>Passer en plein écran</translation>
+    </message>
+    <message>
+        <source>Fill the Screen</source>
+        <translation>Remplir l’écran</translation>
     </message>
     <message>
         <source>Move to Desktop</source>
@@ -5480,6 +5476,10 @@
         <translation>Réduire les fenêtres dans l’icône de l’app</translation>
     </message>
     <message>
+        <source>Off: there is one Dock, on the display in use.</source>
+        <translation>Désactivé&#xa0;: il y a un seul Dock, sur l’écran que vous utilisez.</translation>
+    </message>
+    <message>
         <source>Animate opening apps</source>
         <translation>Animer l’ouverture des apps</translation>
     </message>
@@ -5546,10 +5546,6 @@
     <message>
         <source>Show the Dock on all displays</source>
         <translation>Afficher le Dock sur tous les écrans</translation>
-    </message>
-    <message>
-        <source>Off: the Dock is on one display at a time, the one where the pointer last reached its edge.</source>
-        <translation>Désactivé&#xa0;: le Dock est sur un seul écran à la fois, celui dont le pointeur a touché le bord en dernier.</translation>
     </message>
     <message>
         <source>Show recent apps in Dock</source>
@@ -5910,6 +5906,11 @@
         <source>%1, %2</source>
         <comment>a Dock item&apos;s name and state, then one more thing it says</comment>
         <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <comment>an app&apos;s name, then what kind of app it is</comment>
+        <translation>%1 ·&#xa0;%2</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -6399,6 +6400,18 @@
     <message>
         <source>Its name is in use again, or it is no longer in the Trash. Nothing was changed.</source>
         <translation>Son nom est de nouveau utilisé, ou l’élément n’est plus dans la corbeille. Rien n’a été modifié.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be copied</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être copié</translation>
+    </message>
+    <message>
+        <source>Some items could not be copied</source>
+        <translation>Certains éléments n’ont pas pu être copiés</translation>
+    </message>
+    <message>
+        <source>The folder may be full, or you may not be allowed to change it. Nothing was replaced.</source>
+        <translation>Le dossier est peut-être plein, ou vous n’avez pas le droit de le modifier. Rien n’a été remplacé.</translation>
     </message>
     <message>
         <source>The Trash could not be emptied</source>
@@ -9788,6 +9801,32 @@
     </message>
 </context>
 <context>
+    <name>InputUse</name>
+    <message>
+        <source>A program</source>
+        <translation>Un programme</translation>
+    </message>
+</context>
+<context>
+    <name>InputUseMenu</name>
+    <message>
+        <source>Microphone and Camera</source>
+        <translation>Micro et caméra</translation>
+    </message>
+    <message>
+        <source>Microphone in use</source>
+        <translation>Micro en cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>Camera in use</source>
+        <translation>Caméra en cours d’utilisation</translation>
+    </message>
+    <message>
+        <source>To stop, use the app that listens or films.</source>
+        <translation>Pour arrêter, passez par l’app qui écoute ou qui filme.</translation>
+    </message>
+</context>
+<context>
     <name>InspectWindow</name>
     <message>
         <source>Parent Process:</source>
@@ -11837,6 +11876,14 @@
         <translation>%1, arrêté</translation>
     </message>
     <message>
+        <source>Microphone in use: %1</source>
+        <translation>Micro utilisé par&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Camera in use: %1</source>
+        <translation>Caméra utilisée par&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Grassfield menu</source>
         <translation>Menu Grassfield</translation>
     </message>
@@ -11891,6 +11938,10 @@
     <message>
         <source>Now Playing</source>
         <translation>En cours de lecture</translation>
+    </message>
+    <message>
+        <source>More status items</source>
+        <translation>Autres icônes d’état</translation>
     </message>
     <message>
         <source>Calm is on</source>
@@ -12156,6 +12207,19 @@
     <message>
         <source>Context menu</source>
         <translation>Menu contextuel</translation>
+    </message>
+</context>
+<context>
+    <name>Model</name>
+    <message>
+        <source>btop (terminal)</source>
+        <comment>the system monitor btop, which runs in the terminal</comment>
+        <translation>btop (terminal)</translation>
+    </message>
+    <message>
+        <source>Coding Agent</source>
+        <comment>an AI agent that writes code in the terminal</comment>
+        <translation>Agent de programmation</translation>
     </message>
 </context>
 <context>
@@ -14432,6 +14496,10 @@
         <translation>dév.&#xa0;: non appliqué</translation>
     </message>
     <message>
+        <source>Built-in Display</source>
+        <translation>Écran intégré</translation>
+    </message>
+    <message>
         <source>Wi-Fi</source>
         <translation>Wi-Fi</translation>
     </message>
@@ -14462,6 +14530,10 @@
     <message>
         <source>Not connected</source>
         <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Wired network</source>
+        <translation>Réseau filaire</translation>
     </message>
     <message>
         <source>Calm</source>
@@ -14498,6 +14570,11 @@
     <message>
         <source>Display brightness</source>
         <translation>Luminosité de l’écran</translation>
+    </message>
+    <message>
+        <source>Brightness of %1</source>
+        <comment>a display&apos;s name</comment>
+        <translation>Luminosité de&#xa0;%1</translation>
     </message>
     <message>
         <source>Keyboard brightness</source>
@@ -14537,6 +14614,10 @@
     <message>
         <source>Clear Menu</source>
         <translation>Effacer le menu</translation>
+    </message>
+    <message>
+        <source>Nothing Recent Yet</source>
+        <translation>Rien de récent pour l’instant</translation>
     </message>
 </context>
 <context>
@@ -17483,6 +17564,14 @@
         <translation>Couper la sortie</translation>
     </message>
     <message>
+        <source>Allow more than 100%</source>
+        <translation>Autoriser plus de 100&#xa0;%</translation>
+    </message>
+    <message>
+        <source>For a sound that is too quiet: up to 150%. Loud sounds may be distorted.</source>
+        <translation>Pour un son trop faible&#xa0;: jusqu’à 150&#xa0;%. Les sons forts peuvent grésiller.</translation>
+    </message>
+    <message>
         <source>Input</source>
         <translation>Entrée</translation>
     </message>
@@ -17549,6 +17638,17 @@
     <message>
         <source>Details</source>
         <translation>Détails</translation>
+    </message>
+</context>
+<context>
+    <name>StatusMoreMenu</name>
+    <message>
+        <source>More status items</source>
+        <translation>Autres icônes d’état</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
     </message>
 </context>
 <context>
