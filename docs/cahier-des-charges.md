@@ -24,6 +24,7 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
+- **Décisions du 25 décembre 2026 (§ 13, Q-66 à Q-71)** : Fichiers et Regard ont leurs règles (§ 6.13).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -380,6 +381,28 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
 
+### 6.13 Fichiers et Regard
+
+Fichiers est le gestionnaire de fichiers de la session. Regard montre un élément sans l'ouvrir. Le détail est dans `docs/specs/files.md` et `docs/specs/preview.md` ; le plan de travail, dans l'audit du 25 décembre 2026 (`docs/testing/files-audit-2026-12-25.md`).
+
+*Conservé* : quatre vues, onglets, tags, recherches enregistrées, feuilles de conflit, annulation, contrôle avant d'ouvrir un programme, aperçus bornés, panneaux Ouvrir et Enregistrer.
+*Change* : les règles ci-dessous.
+
+- **R-6.13.1** **La cible** (décision Q-66). Fichiers et Regard tiennent face aux meilleurs gestionnaires de fichiers dans l'usage de tous les jours. Ces gestionnaires servent à mesurer l'écart ; ils ne justifient aucune forme. Une fonction s'ajoute pour l'habitude qu'elle sert, et prend une forme Grassfield (R-0.4).
+- **R-6.13.2** **Un seul gestionnaire répond** (décision Q-67). Dans une session Grassfield, un dossier ouvert ou un fichier montré par une autre app arrive dans Fichiers. L'adresse reçue vient d'une autre app : le fichier est montré, jamais ouvert. La session Omarchy garde Folio.
+- **R-6.13.3** **Rien ne se tait.** Une liste incomplète, un aperçu impossible, une action refusée ou arrêtée le disent là où la personne regarde, avec la raison et ce qu'elle peut faire. Une barre masquée par défaut ne porte jamais seule un message.
+- **R-6.13.4** **La recherche trouve ce qui existe** (décision Q-68). L'index accélère, le parcours du disque complète : un fichier arrivé à l'instant est trouvé. L'index reste facultatif. La portée porte un nom exact. Fichiers et la Recherche du shell suivent la même règle.
+- **R-6.13.5** **Regard répond à tout élément** : son contenu ; à défaut, le résumé d'un dossier ; à défaut, son icône, sa taille et un bouton au nom de l'app qui l'ouvre. Ce bouton passe par le contrôle de Fichiers avant ouverture.
+- **R-6.13.6** **Un fichier reçu n'est pas de confiance.** Lire, montrer ou convertir un fichier est borné en temps et en mémoire. Un document bureautique est converti dans un processus isolé, sans réseau, après revue de sécurité (décision Q-69).
+- **R-6.13.7** **Rien ne se perd.** Une copie survit à la fermeture de la fenêtre. Ce qui peut s'annuler s'annule. Ce qui efface pour de bon demande d'abord, avec « Annuler » par défaut.
+- **R-6.13.8** **Ce qu'on tient se compte.** Une sélection dit son nombre et sa taille, une image glissée dit combien d'éléments elle porte, et plusieurs éléments ont une fiche commune.
+- **R-6.13.9** **Tout au clavier.** Taper un nom atteint le fichier, espaces compris. Chaque vue, chaque réglage et chaque action a son chemin sans souris, et chaque contrôle a un nom (R-8.2, R-8.3).
+- **R-6.13.10** **La présentation appartient à la personne.** La vue, le tri, la taille des icônes, les colonnes et les largeurs se règlent, se retiennent par dossier et peuvent devenir le choix par défaut. Fenêtres et onglets se retrouvent au lancement.
+- **R-6.13.11** **Chaque volume a sa place.** Une clé branchée apparaît, montée. Un volume verrouillé apparaît aussi, et demande son mot de passe. Tout volume monté qui n'est pas celui du système peut être démonté.
+- **R-6.13.12** **Fichiers n'attend jamais.** Un disque, un serveur ou un dossier lent ne fige aucune fenêtre. Un dossier de 50 000 éléments est au repos en moins d'une seconde dans le banc de l'audit.
+- **R-6.13.13** **Deux dossiers face à face** dans une même fenêtre, au choix de la personne, dans une forme propre à Grassfield (décision Q-70). La fenêtre à un seul dossier reste la forme par défaut.
+- **R-6.13.14** **La forme.** Tout progrès et toute attente prennent la ligne d'horizon (Q-53). Un état (tag, Git, verrou, erreur) a un signe et un nom, jamais la couleur seule (R-8.4). Les mots sont ceux du § 4.8.
+
 ---
 
 ## 7. Comportements et interactions
@@ -575,6 +598,12 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-57 | 12 déc. | Fluidité des gestes phares | **99 % d'images à l'heure** sur la Vue d'ensemble, le changement de bureau, Sprout et le redimensionnement des fenêtres ; la porte P3 générale reste à 95 % (`docs/testing/gates.md`). |
 | Q-58 | 12 déc. | Troisième forme du Dock | **Plein air** (nom confirmé par le propriétaire), « complètement transparent » (demande du propriétaire) : ni étagère ni ligne d'horizon, les icônes seules sur le fond d'écran avec leurs traits (R-4.2.4), le séparateur et le voile de Brume au survol (R-4.2.1, R-4.2.6). La Ligne d'horizon reste la forme par défaut. Valeur `dock.form` : `open`. |
 | Q-59 | 13 déc. | Comptes dans Réglages | **Un panneau Utilisateurs complet**, via AccountsService (ADR-0077) : la liste des comptes ; ajouter un compte, standard ou administrateur ; supprimer un compte en gardant ou en effaçant son dossier personnel ; changer le nom complet, la photo et le mot de passe ; donner ou retirer le droit d'administrateur (le groupe `wheel`). Les changements d'un autre compte et du droit d'administrateur demandent le mot de passe d'un administrateur (polkit) ; son propre nom complet et sa propre photo ne demandent rien, comme AccountsService le prévoit ; son propre mot de passe passe par PAM comme `passwd`, avec le mot de passe actuel et sans administrateur, et le Coffre suit (décisions du 13 déc.). Le dernier administrateur ne perd jamais ce droit et le compte en cours n'est jamais supprimé ; l'écran verrouillé montre la photo d'AccountsService d'abord, puis `~/.face` (revue R12). |
+| Q-66 | 25 déc. | Fichiers et Regard : la cible (audit du 25 déc., question 1) | **Une section du cahier** (§ 6.13), avec ses règles R-6.13.1 à R-6.13.14, à la place du but de parité de `docs/specs/files.md`, aboli par l'ADR-0068. |
+| Q-67 | 25 déc. | La place de Folio, le gestionnaire de fichiers d'Omarchy (question 2) | **Dans une session Grassfield, Fichiers répond seul**, y compris à « Afficher dans le dossier ». Folio reste installé et garde la session Omarchy (R-6.13.2). |
+| Q-68 | 25 déc. | L'index de recherche (question 3) | **`localsearch` reste facultatif** : l'index accélère, le parcours du disque complète (R-6.13.4). |
+| Q-69 | 25 déc. | L'aperçu des documents bureautiques (question 4) | **Oui, avec LibreOffice**, dans un processus isolé, sans réseau, borné en temps et en mémoire, après revue de sécurité (R-6.13.6). |
+| Q-70 | 25 déc. | Deux volets dans une fenêtre (question 5) | **Oui, à l'étape 3 du plan de l'audit**, dans une forme propre à Grassfield (R-6.13.13). |
+| Q-71 | 25 déc. | Les dépendances de Fichiers (question 6) | **`udiskie`, `kimageformats` et `ffmpegthumbnailer` deviennent fermes** ; `papers` est déclaré facultatif, avec son rôle (les vignettes des PDF). |
 
 Toutes les questions de direction sont tranchées.
 
@@ -611,6 +640,7 @@ Toutes les questions de direction sont tranchées.
 - **Pousse** : le mouvement d'ouverture (R-7.2). **Repli** : la réduction (§ 4.3).
 - **Plateaux / Plateaus** : le mode qui groupe les fenêtres d'une tâche, anciennement Stages.
 - **Le Fil** : l'historique des notifications. **Calme** : ne pas déranger et les modes de concentration, un seul mode (Q-42).
+- **Regard** : la fenêtre qui montre un élément sans l'ouvrir (§ 6.13). **Fiche** : la fenêtre de ses informations.
 - **Deux reliefs** : le symbole de Grassfield, et le principe de profondeur à deux plans.
 - **D1** : test de différence avec macOS (§ 11).
 - **A2, P1 à P5, C1, Q1, Q3, R12** : tests et règles du dépôt (`docs/testing/gates.md`).
