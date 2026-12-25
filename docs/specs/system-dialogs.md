@@ -1257,6 +1257,9 @@ apply to every app.
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
   the `Accent` role; no widget class keeps a palette of the gtk3 base.
+- AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
+  portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
+  application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
   grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
   names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
