@@ -1,0 +1,500 @@
+import QtQuick
+import QtTest
+import Grassfield.Ui
+import "terminal"
+
+// The Terminal's windows (apps/terminal/qml/Main.qml and TerminalWindow.qml, docs/specs/terminal.md) with a fake backend: tabs, panes, the
+// questions before something is lost, Find, the command palette, the drop-down terminal, the windows brought back and the settings.
+// The panes have no view here (src/terminalview.h is the app's); the engine has its gtest cases (tests/unit/terminal).
+TestCase {
+    id: testCase
+    name: "TerminalWindow"
+    width: 400
+    height: 300
+    visible: true
+    when: windowShown
+
+    Component {
+        id: fakeBackend
+        FakeTerminalBackend {}
+    }
+
+    property var manager: null
+
+    // The app with one window. Its settings window is open while a test runs: without it the last window to go would quit, here the
+    // test runner.
+    function start(props: var): var {
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/terminal/qml/Main.qml"));
+        compare(comp.status, Component.Ready, comp.errorString());
+        testCase.manager = comp.createObject(testCase, {backend: fakeBackend.createObject(testCase, props ?? {}), globalMenu: false});
+        verify(testCase.manager);
+        testCase.manager.openSettings();
+        return testCase.manager;
+    }
+
+    function cleanup() {
+        const m = testCase.manager;
+        testCase.manager = null;
+        if (!m)
+            return;
+        for (const w of m.everyWindow())
+            m.windowClosed(w);
+        const backend = m.backend;
+        m.settingsWindow.destroy();
+        m.destroy();
+        wait(0);
+        backend.destroy();
+    }
+
+    // A window in front, with the keyboard.
+    function window(props: var, where: string): var {
+        const m = start(props);
+        m.launched(where ?? "");
+        const win = m.windows[m.windows.length - 1];
+        win.requestActivate();
+        tryVerify(() => win.active, 2000, "the window is active");
+        return win;
+    }
+
+    function findAll(item: var, name: string, out: var): var {
+        out = out ?? [];
+        if (item.objectName === name)
+            out.push(item);
+        for (const c of item.children ?? [])
+            findAll(c, name, out);
+        return out;
+    }
+
+    function answer(win: var, yes: bool): void {
+        tryVerify(() => win.sheet.shown);
+        if (yes)
+            win.sheet.accepted();
+        else
+            win.sheet.canceled();
+        win.sheet.close();
+        tryVerify(() => !win.sheet.shown);
+    }
+
+    function test_launched() {
+        const win = window({}, "/home/ana/Projects"), m = manager;
+        compare(m.windows.length, 1);
+        compare(win.tabs.length, 1);
+        compare(win.session.directory, "/home/ana/Projects");
+        compare(win.title, "bash");
+        compare(findAll(win.contentItem, "folder")[0].text, "~/Projects");
+        compare(findAll(win.contentItem, "tab").filter(t => t.visible && t.parent.visible).length, 0, "one tab shows no strip");
+        win.session.title = "vim";
+        compare(win.title, "vim");
+        verify(win.session.seen);
+        // Every action's keys are told to the backend, which answers them before the program does.
+        compare(m.backend.keys.bindings["new-tab"].join(), "Ctrl+Shift+T");
+    }
+
+    function test_tabs() {
+        const win = window(), m = manager;
+        verify(m.act(win, "new-tab", false));
+        compare(win.tabs.length, 2);
+        compare(win.currentIndex, 1);
+        tryVerify(() => findAll(win.contentItem, "tab").length === 2);
+        verify(win.tabs[0].parent === win.tabHost && !win.tabs[0].visible && win.tabs[1].visible);
+        // A key held down makes one tab, and moves through them as long as it is held.
+        verify(m.act(win, "new-tab", true));
+        compare(win.tabs.length, 2);
+        verify(m.act(win, "next-tab", true));
+        compare(win.currentIndex, 0);
+        m.act(win, "new-tab", false);
+        m.act(win, "tab-2", false);
+        compare(win.currentIndex, 1);
+        m.act(win, "last-tab", false);
+        compare(win.currentIndex, 2);
+        verify(!m.act(win, "tab-7", false), "there is no seventh: its keys are the program's");
+        const last = win.tab;
+        m.act(win, "move-tab-left", false);
+        verify(win.tabs[1] === last && win.currentIndex === 1);
+        // The tab takes the name a person gives it, and the program's title again without one.
+        win.run("rename-tab");
+        tryVerify(() => win.sheet.shown);
+        win.sheet.setField("  Server ");
+        answer(win, true);
+        compare(last.title, "Server");
+        win.run("rename-tab");
+        win.sheet.setField("");
+        answer(win, true);
+        compare(last.title, "bash");
+        // The left neighbour comes to the front.
+        m.act(win, "close-pane", false);
+        compare(win.tabs.length, 2);
+        compare(win.currentIndex, 0);
+        verify(m.backend.log.indexOf("end 2") >= 0);
+    }
+
+    function test_panes() {
+        const win = window(), m = manager, tab = win.tab, first = win.session;
+        verify(!m.act(win, "pane-right", false), "alone, its keys are the program's");
+        m.act(win, "split-right", false);
+        compare(tab.sessions.length, 2);
+        const second = win.session;
+        verify(second !== first);
+        compare(second.directory, first.directory);
+        tryVerify(() => tab.pane.activeFocus);
+        verify(tab.panes[0].width + tab.panes[1].width < tab.width && tab.panes[0].width > 0);
+        compare(findAll(tab, "divider").length, 1);
+        m.act(win, "split-down", false);
+        const third = win.session;
+        m.act(win, "pane-left", false);
+        verify(win.session === first);
+        compare(findAll(tab, "shade").filter(s => s.visible).length, 2, "the panes without the keyboard are shaded");
+        m.act(win, "pane-right", false);
+        verify(win.session === second);
+        // Alone for a while, at the size of the tab; the others keep theirs.
+        const before = tab.panes[0].width;
+        m.act(win, "zoom-pane", false);
+        compare(tab.pane.width, tab.width);
+        compare(tab.panes[0].width, before);
+        verify(!tab.panes[0].visible);
+        m.act(win, "zoom-pane", false);
+        verify(tab.panes[0].visible && tab.pane.width < tab.width);
+        m.act(win, "resize-left", true);
+        verify(tab.panes[0].width < before);
+        m.act(win, "equalize-panes", false);
+        compare(tab.panes[0].width, before);
+        // The program of a pane ends: its place goes to the one beside it.
+        second.finished(0);
+        compare(tab.sessions.length, 2);
+        verify(win.session === first || win.session === third);
+        third.finished(0);
+        verify(win.session === first && win.tabs.length === 1);
+        first.finished(0);
+        compare(m.windows.length, 0, "with the last pane the tab and the window go");
+    }
+
+    function test_asks_before_a_program_is_lost() {
+        const win = window(), m = manager, first = win.session;
+        first.program = "cargo";
+        win.run("close-pane");
+        tryVerify(() => win.sheet.shown);
+        verify(win.sheet.message.indexOf("“cargo”") >= 0);
+        verify(win.sheet.destructive && win.sheet.returnCancels);
+        verify(!m.act(win, "new-tab", false), "nothing else is done under a question");
+        answer(win, false);
+        verify(win.tabs.length === 1);
+        win.close();
+        verify(win.visible, "a window asks too");
+        answer(win, false);
+        // Two programs, asked about once.
+        win.run("new-tab");
+        win.session.program = "ssh";
+        m.quit(win);
+        tryVerify(() => win.sheet.shown);
+        verify(win.sheet.message.indexOf("“cargo”") < 0 && win.sheet.message.indexOf("cargo") >= 0 && win.sheet.message.indexOf("ssh") >= 0);
+        answer(win, false);
+        compare(m.windows.length, 1);
+        m.backend.settings.set("close.asks", false);
+        win.run("close-pane");
+        compare(win.tabs.length, 1, "a person can do without the question");
+        m.backend.settings.set("close.asks", true);
+        win.run("close-pane");
+        answer(win, true);
+        compare(m.windows.length, 0);
+    }
+
+    function test_paste() {
+        const win = window(), b = manager.backend;
+        win.run("paste");
+        verify(b.log.indexOf("paste ls") >= 0);
+        b.pasteAsks = true;
+        b.clipboard = "sudo rm -r build\n";
+        win.run("paste");
+        tryVerify(() => win.sheet.shown);
+        verify(win.sheet.returnCancels, "Return is what the text may hold: it does not paste");
+        compare(win.sheet.question.text, b.clipboard, "the text is shown before anything is done with it");
+        answer(win, false);
+        verify(b.log.indexOf("paste sudo rm -r build\n") < 0);
+        win.run("paste");
+        answer(win, true);
+        verify(b.log.indexOf("paste sudo rm -r build\n") >= 0);
+    }
+
+    function test_clipboard_read() {
+        const win = window(), s = win.session;
+        const answers = () => s.log.filter(l => l.startsWith("clipboard"));
+        s.clipboardReadAsked();
+        answer(win, false);
+        compare(answers().length, 0);
+        s.clipboardReadAsked();
+        answer(win, true);
+        compare(answers().join(), "clipboard ls");
+        // A second question while one is shown is a no.
+        s.clipboardReadAsked();
+        tryVerify(() => win.sheet.shown);
+        win.askClipboard(s);
+        answer(win, false);
+        compare(answers().length, 1);
+    }
+
+    function test_find() {
+        const win = window(), m = manager, s = win.session;
+        m.act(win, "find", false);
+        tryVerify(() => win.findField.activeFocus);
+        for (const c of "err")
+            keyClick(c);
+        compare(s.log[s.log.length - 1], "find err");
+        const matches = findAll(win.contentItem, "matches")[0];
+        compare(matches.text, "1 of 3");
+        keyClick(Qt.Key_Return);
+        compare(matches.text, "2 of 3");
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        compare(matches.text, "1 of 3");
+        verify(m.act(win, "select-all", false), "in the field, the field's");
+        compare(s.log.indexOf("select-all"), -1);
+        // The words follow the keyboard to another pane.
+        m.act(win, "split-right", false);
+        compare(s.log[s.log.length - 1], "find ");
+        compare(win.session.log.join(), "find err");
+        win.findField.forceActiveFocus();
+        keyClick(Qt.Key_Escape);
+        compare(win.findField.text, "");
+        tryVerify(() => win.tab.pane.activeFocus);
+        compare(win.session.matchCount, 0);
+    }
+
+    function test_palette() {
+        const win = window(), m = manager, palette = win.commands;
+        m.act(win, "command-palette", false);
+        verify(palette.shown && win.asking);
+        tryVerify(() => palette.field.activeFocus);
+        const ids = () => palette.found.map(r => r.id);
+        verify(ids().indexOf("split-right") >= 0);
+        compare(ids().indexOf("next-tab"), -1, "what has nothing to do here is not listed");
+        for (const c of "split d")
+            keyClick(c);
+        compare(ids().join(), "split-down");
+        keyClick(Qt.Key_Return);
+        verify(!palette.shown);
+        compare(win.tab.sessions.length, 2);
+        tryVerify(() => win.tab.pane.activeFocus);
+        m.act(win, "command-palette", false);
+        keyClick(Qt.Key_Escape);
+        verify(!palette.shown);
+        m.act(win, "command-palette", false);
+        m.act(win, "command-palette", false);
+        verify(!palette.shown, "its keys close it too");
+    }
+
+    function test_progress_and_bells() {
+        const win = window(), m = manager, first = win.tab, s = win.session;
+        const lines = () => findAll(win.contentItem, "progress").filter(p => p.visible);
+        compare(lines().length, 0);
+        s.progressState = 1;
+        s.progress = 40;
+        compare(first.progressText, "40%");
+        verify(lines().length >= 1, "one tab: in the toolbar");
+        win.run("new-tab");
+        const tab = () => findAll(win.contentItem, "tab")[0];
+        tryVerify(() => tab() !== undefined);
+        verify(tab().Accessible.name.indexOf("40%") >= 0);
+        compare(lines().filter(p => Math.abs(p.value - 0.4) < 0.001).length, 1, "at the foot of its tab");
+        s.progressState = 2;
+        compare(first.progressText, "Error", "a state is never a colour alone");
+        s.progressState = 4;
+        compare(first.progressText, "Paused");
+        s.progressState = 0;
+        s.bells = 2;
+        compare(first.bells, 2);
+        verify(tab().Accessible.name.indexOf("bell") >= 0);
+        verify(findAll(tab(), "bells")[0].visible);
+    }
+
+    function test_tabs_move_between_windows() {
+        const win = window(), m = manager;
+        win.run("new-tab");
+        const tab = win.tab, session = win.session;
+        m.moveTabToNewWindow(tab);
+        compare(m.windows.length, 2);
+        const other = m.windows[1];
+        verify(other.tab === tab && other.session === session && tab.win === other);
+        compare(win.tabs.length, 1);
+        m.moveTabToNewWindow(win.tab);
+        compare(m.windows.length, 2, "a window's only tab is a window already");
+        // A drop is carried out once the drag is over.
+        m.tabDragStarted(tab);
+        m.dropTab(tab.tabId, win, 0);
+        verify(tab.win === other);
+        m.tabDragFinished(false);
+        tryVerify(() => tab.win === win);
+        verify(win.tabs[0] === tab && win.currentIndex === 0);
+        compare(m.windows.length, 1, "the window that lost its last tab is gone");
+        compare(m.backend.log.filter(l => l.startsWith("end")).length, 0, "no program ended");
+        // A tab whose program ended meanwhile.
+        m.dropTab(999, win, 0);
+        compare(win.tabs.length, 2);
+        // Out of every window.
+        m.tabDragStarted(tab);
+        m.tabDragFinished(true);
+        tryVerify(() => m.windows.length === 2);
+    }
+
+    function test_drop_down() {
+        const m = start();
+        m.toggleDropDown();
+        const win = m.dropDown;
+        compare(m.windows.length, 0);
+        compare(win.gfChromeRole, "terminal-dropdown-50");
+        tryVerify(() => win.active);
+        m.toggleDropDown();
+        verify(!win.visible);
+        m.toggleDropDown();
+        verify(win.visible && m.dropDown === win);
+        win.session.program = "htop";
+        win.close();
+        verify(!win.visible && !win.sheet.shown && win.session.running, "closing hides it, and asks nothing");
+        m.toggleDropDown();
+        win.session.finished(0);
+        compare(m.dropDown, null);
+        compare(m.backend.kept.length, 0, "its panes are not kept for the next session");
+    }
+
+    function test_windows_come_back() {
+        const pane = where => ({directory: where, text: "earlier"});
+        const kept = [
+            {width: 900, height: 500, current: 1, tabs: [
+                    {name: "Build", focus: 1, tree: {direction: "row", ratio: 0.25, first: pane("/a"), second: pane("/b")}},
+                    {name: "", focus: 0, tree: pane("/c")}]},
+            {width: 700, height: 420, current: 0, tabs: [{name: "", focus: 0, tree: pane("/d")}]}
+        ];
+        const m = start({kept: kept});
+        m.launched("");
+        compare(m.windows.length, 2);
+        compare(m.windows[0].width, 900);
+        compare(m.windows[1].width, 700);
+        const build = m.windows[0].tabs[0];
+        compare(build.title, "Build");
+        compare(build.session.directory, "/b");
+        compare(build.tree.ratio, 0.25);
+        compare(m.windows[0].currentIndex, 1);
+        compare(m.windows[1].session.text, "earlier");
+        m.save();
+        compare(m.backend.kept[0].tabs[0].tree.first.directory, "/a");
+        compare(m.backend.kept[0].tabs[0].focus, 1);
+        compare(m.backend.kept[1].width, 700);
+        // Asked again: a new window, once they are back.
+        m.launched("");
+        compare(m.windows.length, 3);
+        m.windowClosed(m.windows[2]);
+        compare(m.backend.kept.length, 2);
+    }
+
+    function test_a_folder_opens_beside_what_comes_back() {
+        const m = start({kept: [{width: 700, height: 420, current: 0, tabs: [{name: "", focus: 0, tree: {directory: "/d"}}]}]});
+        m.launched("/home/ana/Projects");
+        compare(m.windows.map(w => w.session.directory).join(), "/d,/home/ana/Projects");
+    }
+
+    // One command in a window of its own: it brings nothing back, and nothing is kept of it.
+    function test_single() {
+        const m = start({single: true, fixedTitle: "Update", kept: [{width: 700, height: 420, current: 0, tabs: [{name: "", focus: 0, tree: {directory: "/d"}}]}]});
+        m.launched("");
+        compare(m.windows.length, 1);
+        compare(m.windows[0].title, "Update");
+        m.sessionEnds();
+        compare(m.backend.kept[0].tabs[0].tree.directory, "/d");
+    }
+
+    function test_text_size() {
+        const win = window(), m = manager;
+        const own = m.textSize(0);
+        win.run("bigger");
+        compare(m.textSize(win.session.textSteps), own + 1);
+        win.run("actual-size");
+        verify(!win.can("actual-size"));
+        m.backend.settings.set("text.size", 40);
+        verify(!win.can("bigger") && win.can("smaller"));
+        compare(m.textSize(3), 40);
+    }
+
+    function test_links() {
+        const win = window(), b = manager.backend;
+        win.followLink("https://example.org/");
+        verify(!win.chip.shown);
+        b.opens = "copied";
+        win.followLink("gopher://example.org/");
+        verify(win.chip.shown);
+        compare(win.chip.text, "Address copied");
+        b.opens = "";
+        win.followLink("https://example.org/");
+        compare(win.chip.text, "The link couldn’t be opened");
+    }
+
+    function test_an_ended_program() {
+        const win = window(), s = win.session;
+        const bar = findAll(win.contentItem, "endedBar")[0];
+        verify(!bar.visible);
+        s.running = false;
+        s.lingers = true;
+        s.endText = "“make” ended with an error (2).";
+        verify(bar.visible);
+        compare(bar.Accessible.name, s.endText);
+    }
+
+    function test_the_pane_of_a_notification() {
+        const win = window(), m = manager, first = win.session;
+        win.run("split-right");
+        win.run("zoom-pane");
+        win.run("new-tab");
+        m.backend.paneAsked(first);
+        verify(win.session === first && win.currentIndex === 0 && !win.tab.zoomed);
+    }
+
+    function test_settings() {
+        const win = window(), m = manager, s = m.settingsWindow, b = m.backend;
+        s.requestActivate();
+        tryVerify(() => s.active);
+        s.pickTheme("colors.dark");
+        keyClick(Qt.Key_D);
+        keyClick(Qt.Key_U);
+        keyClick(Qt.Key_Return);
+        compare(b.settings.values["colors.dark"], "/themes/Dusk");
+        compare(s.themeName("/themes/Dusk"), "Dusk");
+        compare(s.themeName("/gone/Old"), "Old (missing)");
+        // New keys: pressed; the ones of another command are taken from it at the second press.
+        const sheet = Array.from(s.data).find(o => o && o.command !== undefined);
+        sheet.ask("clear");
+        tryVerify(() => b.keys.recording);
+        b.keys.recorded("Ctrl+Alt+K");
+        compare(m.bindings.clear.join(), "Ctrl+Alt+K");
+        tryVerify(() => !b.keys.recording);
+        sheet.ask("clear");
+        tryVerify(() => b.keys.recording);
+        b.keys.recorded("Ctrl+Shift+T");
+        verify(sheet.shown && sheet.message.indexOf("New Tab") >= 0);
+        compare(m.bindings["new-tab"].join(), "Ctrl+Shift+T");
+        b.keys.recorded("Ctrl+Shift+T");
+        compare(m.bindings.clear.join(), "Ctrl+Shift+T");
+        compare(m.bindings["new-tab"].length, 0);
+        tryVerify(() => !sheet.shown);
+        compare(m.keysOf("new-tab"), "");
+        // A file that cannot be written: the control says what is in force.
+        b.settings.writable = false;
+        s.change("bell.sound", true);
+        verify(s.failed && !b.settings.values["bell.sound"]);
+    }
+
+    function test_menus() {
+        const win = window(), b = manager.backend;
+        win.run("new-tab");
+        win.run("split-right");
+        win.paneMenu(win.tab.pane, 20, 20);
+        const ids = () => win.menu.items.filter(i => !i.separator).map(i => i.id);
+        verify(ids().indexOf("zoom-pane") >= 0 && ids().indexOf("open-link") < 0);
+        verify(!win.menu.items.find(i => i.id === "copy").enabled, "nothing is selected");
+        win.menu.chosen("select-all");
+        verify(win.session.log.indexOf("select-all") >= 0);
+        const tab = win.tabs[0];
+        win.tabMenu(tab, 20, 60);
+        compare(ids().join(), "rename,window,others,close");
+        win.menu.chosen("others");
+        compare(win.tabs.length, 1);
+        verify(win.tabs[0] === tab);
+        win.menu.close();
+    }
+}

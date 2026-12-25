@@ -426,7 +426,7 @@ Window {
             commands.open();
             break;
         case "print":
-            if (!root.backend.print(session))
+            if (!root.backend.printText(session))
                 root.notice(qsTr("There is no text to print"));
             break;
         case "settings":

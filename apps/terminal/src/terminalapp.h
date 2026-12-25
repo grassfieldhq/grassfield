@@ -85,7 +85,7 @@ public:
     Q_INVOKABLE QString quoted(const QList<QUrl> &urls) const;
     // Pastes into a session: "sent", "asks" (its text could run by itself: ask, then paste with `sure`), "" for nothing.
     Q_INVOKABLE QString paste(terminal::Session *session, const QString &text, bool sure);
-    Q_INVOKABLE bool print(terminal::Session *session);
+    Q_INVOKABLE bool printText(terminal::Session *session);
 
     // The windows to bring back, at the start of the session's Terminal, and the ones there are now.
     Q_INVOKABLE QVariantList savedWindows();

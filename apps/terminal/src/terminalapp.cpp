@@ -396,7 +396,7 @@ QString TerminalApp::paste(Session *session, const QString &text, bool sure)
     return {};
 }
 
-bool TerminalApp::print(Session *session)
+bool TerminalApp::printText(Session *session)
 {
     if (!session)
         return false;
