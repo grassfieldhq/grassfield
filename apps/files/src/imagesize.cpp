@@ -73,7 +73,7 @@ private:
 };
 } // namespace
 
-Refusal check(const QString &path, const FolderStyleStore::Mounts &mounts, struct stat *out, QString *resolved)
+Refusal check(const QString &path, const FolderStyleStore::Mounts &mounts, struct stat *out, QString *resolved, mode_t wanted)
 {
     if (!QDir::isAbsolutePath(path))
         return Refusal::Unreadable;
@@ -107,7 +107,7 @@ Refusal check(const QString &path, const FolderStyleStore::Mounts &mounts, struc
             continue;
         }
         if (pending.isEmpty()) {
-            if (!S_ISREG(st.st_mode))
+            if ((st.st_mode & S_IFMT) != wanted)
                 return Refusal::NotRegular;
             if (out)
                 *out = st;

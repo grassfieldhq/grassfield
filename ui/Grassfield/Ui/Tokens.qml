@@ -2287,8 +2287,8 @@ QtObject {
     readonly property int filesListHeaderHeight: 28
     // Files: the list view's Date Modified column, px: a date and time in the region's format (French, +30 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListDateWidth: 180
-    // Files: the list view's Size column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
-    readonly property int filesListSizeWidth: 90
+    // Files: the list view's Size column, px: a folder's number of items in French ("1 234 éléments", 96 px in the text style) and its two 8 px margins [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
+    readonly property int filesListSizeWidth: 112
     // Files: the list view's Kind column, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesListKindWidth: 150
     // Files: the narrowest a column of the list view beside Name gets, px: a short size ("999 KB") and its two 8 px margins (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]

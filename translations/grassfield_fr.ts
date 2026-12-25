@@ -7834,6 +7834,24 @@
         <source>Application</source>
         <translation>Application</translation>
     </message>
+    <message numerus="yes">
+        <source>Over %Ln items</source>
+        <translation>
+            <numerusform>Plus de %Ln élément</numerusform>
+            <numerusform>Plus de %Ln éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 item</source>
+        <translation>1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items</source>
+        <translation>
+            <numerusform>%Ln élément</numerusform>
+            <numerusform>%Ln éléments</numerusform>
+        </translation>
+    </message>
     <message>
         <source>%1 without the folders</source>
         <translation>%1 sans les dossiers</translation>

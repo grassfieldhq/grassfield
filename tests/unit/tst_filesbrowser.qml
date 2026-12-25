@@ -572,7 +572,7 @@ TestCase {
         const tab = win.tab;
         const folder = tab.folder;
         const item = name => ({name: name, url: "file:///tmp/" + name, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
-                               folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+                               folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
         folder.append(item("a"));
         folder.append(item("b"));
         folder.expected = [];
@@ -624,7 +624,7 @@ TestCase {
         folder.searchUnanswered = false;
 
         folder.append({name: "f", url: "file:///tmp/f", iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
-                       folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+                       folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
         verify(notice.visible && notice.height > 0, "above the results");
         compare(notice.text, "The search stopped.");
         folder.loading = true;
@@ -974,7 +974,7 @@ TestCase {
         const folder = win.tab.folder;
         for (let i = 0; i < 3; i++)
             folder.append({name: "f" + i, url: "file:///tmp/f" + i, iconName: "text-plain", thumbnail: "", emblem: "", selected: false, isDir: false, folderColor: "",
-                           folderGlyph: "", canPreview: false, hidden: false, cut: false, dimmed: false, tagColors: []});
+                           folderGlyph: "", canPreview: false, isPicture: false, hidden: false, cut: false, dimmed: false, tagColors: []});
         const status = findChild(win.contentItem, "statusText");
         verify(status !== null, "the status bar's text");
         folder.selectedCount = 2;

@@ -349,7 +349,7 @@ FolderModel::FolderModel(QObject *parent)
     connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
         // Selection, thumbnails, picture sizes and folder looks do not move an item to another group.
         if (grouped() && !roles.contains(SelectedRole) && !roles.contains(ThumbnailRole) && !roles.contains(LargeThumbnailRole)
-            && !roles.contains(DimensionsRole))
+            && !roles.contains(DimensionsRole) && roles != QList<int>{SizeTextRole})
             groupsDirty();
     });
 
@@ -370,6 +370,12 @@ FolderModel::FolderModel(QObject *parent)
         emit loadingChanged();
     });
     connect(m_lister, &KCoreDirLister::itemsDeleted, this, &FolderModel::onItemsDeleted);
+    m_folderCounts = new FolderCounts(this);
+    // The views read again the rows they show; looking for each folder's row would walk the whole listing each time.
+    connect(m_folderCounts, &FolderCounts::counted, this, [this] {
+        if (rowCount() > 0)
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {SizeTextRole});
+    });
     connect(m_lister, &KCoreDirLister::refreshItems, this, [this](const QList<QPair<KFileItem, KFileItem>> &items) {
         // Changed files get a fresh thumbnail, and their tags are read again.
         for (const auto &pair : items) {
@@ -524,6 +530,7 @@ void FolderModel::setUrl(const QUrl &url)
     m_tags.clear();
     m_styles.clear();
     m_dimensions.clear();
+    m_folderCounts->clear();
     clearGroupCache();
     setError(QString());
     m_freeSpace = -1;
@@ -740,6 +747,9 @@ void FolderModel::setShowHidden(bool on)
         return;
     m_lister->setShowHiddenFiles(on);
     m_lister->emitChanges();
+    // A folder's number of items counts them too, or no longer does.
+    if (rowCount() > 0)
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {SizeTextRole});
     emit showHiddenChanged();
 }
 
@@ -840,6 +850,7 @@ QHash<int, QByteArray> FolderModel::roleNames() const
         {OpenedTextRole, "openedText"},
         {ApplicationRole, "application"},
         {TagsTextRole, "tagsText"},
+        {IsPictureRole, "isPicture"},
     };
 }
 
@@ -867,7 +878,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     // Lazy refinement: the lister only guessed the type from the name (setDelayedMimeTypes). A row a
     // view actually shows reads its content once (a few hundred bytes); sorting never does.
     // Only on a local disk (audit F2): on a network or FUSE mount, or before the folder's probe answered, the name's type stands.
-    if ((role == IconNameRole || role == KindRole || role == CanPreviewRole) && !item.isMimeTypeKnown() && onDisk(item))
+    if ((role == IconNameRole || role == KindRole || role == CanPreviewRole || role == IsPictureRole) && !item.isMimeTypeKnown() && onDisk(item))
         item.determineMimeType();
     switch (role) {
     case NameRole:
@@ -881,7 +892,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case SizeRole:
         return item.isDir() ? qint64(-1) : qint64(item.size());
     case SizeTextRole:
-        return FileLogic::formatSize(item.isDir() ? -1 : qint64(item.size()));
+        return item.isDir() ? folderSizeText(item) : FileLogic::formatSize(qint64(item.size()));
     case ModifiedRole:
         return item.time(KFileItem::ModificationTime);
     case ModifiedTextRole:
@@ -915,6 +926,10 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         return !m_cut.isEmpty() && m_cut.contains(item.url().adjusted(QUrl::StripTrailingSlash));
     case CanPreviewRole:
         return previewSupported(item);
+    case IsPictureRole: {
+        const QString type = item.isDir() ? QString() : item.currentMimeType().name();
+        return type.startsWith(QLatin1String("image/")) || type.startsWith(QLatin1String("video/"));
+    }
     case EmblemRole:
         return item.isLink() ? QStringLiteral("emblem-symbolic-link") : QString();
     case TagsRole:
@@ -1032,6 +1047,17 @@ bool FolderModel::onDisk(const KFileItem &item) const
     return kind == FsKind::Kind::Disk;
 }
 
+QString FolderModel::folderSizeText(const KFileItem &item) const
+{
+    const FolderCount::Count count = onDisk(item) ? m_folderCounts->of(item.localPath()) : FolderCount::Count();
+    const int items = showHidden() ? count.all : count.shown;
+    if (items < 0)
+        return FileLogic::formatSize(-1);
+    if (items > FolderCount::kMaxItems)
+        return tr("Over %Ln items", "", FolderCount::kMaxItems);
+    return items == 1 ? tr("1 item") : tr("%Ln items", "", items);
+}
+
 void FolderModel::probeAnswered(const QString &dir)
 {
     if (dir == m_localDir) {
@@ -1047,7 +1073,7 @@ void FolderModel::probeAnswered(const QString &dir)
     }
     const QSet<QUrl> waiting = m_waitingKind.take(dir);
     for (const QUrl &url : waiting)
-        emitRowChanged(url, {IconNameRole, KindRole, ApplicationRole, CanPreviewRole, TagsRole, TagColorsRole, TagsTextRole, FolderColorRole, FolderGlyphRole});
+        emitRowChanged(url, {IconNameRole, SizeTextRole, KindRole, ApplicationRole, CanPreviewRole, IsPictureRole, TagsRole, TagColorsRole, TagsTextRole, FolderColorRole, FolderGlyphRole});
     // A sort or grouping by tags read none of them before: sorted again with what is read now.
     if (!waiting.isEmpty() && (m_sortKey == int(FileLogic::SortKey::Tags) || m_groupBy == int(FileLogic::GroupBy::Tags))) {
         for (const QUrl &url : waiting)

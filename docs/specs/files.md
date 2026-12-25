@@ -96,6 +96,13 @@ selection").
    one added out of sight is scrolled to. **Keyboard**: the header is one stop of Tab (Shift+Tab from the rows): the arrows go from
    header to header, Space or Return sorts, Shift and the arrows set the width by 8 px, Ctrl and the arrows move the column, the Menu
    key or Shift+F10 opens the choice, Down or Escape goes back to the rows. A role is read only for a column that is shown.
+   **In the list and the columns**, a picture and a film show their thumbnail in place of the type icon (`isPicture`); a document
+   keeps its icon, its page being a blank sheet at that size. **A folder's Size** is the number of items it holds ("23 items"), hidden
+   ones only when they are shown, "--" until it is known and where it can't be. It is counted for the rows a view shows
+   (`src/foldercount.*`): on a worker, 16 folders at a time, only where the whole path stays on local disks (the rule of
+   Dimensions, `ImageSize::check`: a share or a FUSE mount is never opened), up to 100,000 items ("Over 100,000 items"). The last 256
+   folders counted are watched: a copy into one shows its number grow, twice a second at most. Sorting by Size does not use it: folders
+   stay together, by name.
 5. F5 Sidebar: Favorites = Home, Applications, Desktop, Documents, Downloads, Pictures, Music, Videos when the folder exists
    (Applications always; Go > Applications, Ctrl+Shift+A; whether a folder exists is asked off the GUI thread, and one on a
    mount that does not answer stays listed, dimmed, until it answers, ADR-0035 4b-18); Tags (F16);
@@ -305,6 +312,8 @@ selection").
 | A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
 | `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
 | F4 the list's columns: a folder's own ones, the edge, a dragged header, a fitted column, the keyboard, the menus; the stored list, damaged or not; the new roles | `tests/unit/tst_fileslistcolumns.qml`, `tst_filesnav.qml`, `tst_filesglobalmenu.qml`; `tests/unit/files/tst_folderviews.cpp`, `tst_fileslaunch.cpp` | L0 |
+| F4 the number of items of a folder: hidden ones, a link, a file, a share never opened, never waited for, again when the folder changes, dropped with the listing; the Size text | `tests/unit/files/tst_foldercount.cpp`, `tst_fileslaunch.cpp` | L0 |
+| F4 thumbnails of the list and the columns: asked once per row, dropped with it, none for a document | `tests/unit/tst_filesreuse.qml` | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |

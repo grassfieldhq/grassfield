@@ -88,7 +88,7 @@ TestCase {
                 // photo.png first: a pane made with its row already 0 saw no change of it.
                 const rows = [["photo.png", false], ["Folder", true], ["note.txt", false], ["\u05e9\u05dc\u05d5\u05dd.txt", false], ["Other", true]];
                 for (const r of rows) {
-                    listing.append({name: r[0], url: "file:///sandbox/" + r[0], iconName: "", emblem: "", selected: false, isDir: r[1],
+                    listing.append({name: r[0], url: "file:///sandbox/" + r[0], iconName: "", emblem: "", thumbnail: "", canPreview: false, isPicture: false, selected: false, isDir: r[1],
                                     folderColor: "", folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: []});
                 }
             }

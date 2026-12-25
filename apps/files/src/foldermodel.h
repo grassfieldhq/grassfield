@@ -15,6 +15,7 @@
 
 #include "applicationslogic.h"
 #include "filelogic.h"
+#include "foldercount.h"
 #include "folderstylelogic.h"
 #include "previewqueue.h"
 
@@ -149,6 +150,8 @@ public:
         OpenedTextRole,
         ApplicationRole,
         TagsTextRole,
+        // A picture or a film: what a thumbnail still tells apart at the size of a row's icon. A document's is a blank sheet there.
+        IsPictureRole,
     };
     Q_ENUM(Roles)
 
@@ -383,6 +386,9 @@ private:
     };
     static constexpr int kMaxDimensions = 256;
     QHash<QString, Dimensions> m_dimensions;
+    // What the Size column says of a folder: how many items it holds ("--" until it is counted, and where it can't be).
+    QString folderSizeText(const KFileItem &item) const;
+    FolderCounts *m_folderCounts = nullptr;
     std::unique_ptr<ImageSize::Reader> m_sizeReader;
     void dimensionsReady(const QString &path, QSize pixels);
 

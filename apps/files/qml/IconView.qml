@@ -581,46 +581,29 @@ FocusScope {
         Accessible.selected: cell.selected
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
-        // The views reuse their cells (reuseItems). In the pool a cell is hidden but kept: it drops its row's thumbnail request
-        // (scrolled away before it was started) and ends a rename it showed (a field taken out of the view cancels, as
-        // RenameField says; the pool keeps the field and its keyboard otherwise). Taken again, its required properties are
-        // already the new row's when `reused` comes: it asks that row's thumbnail once (not again for the changes of
-        // canPreview while it is filled). A drag's or a click's state is the old row's: dropped.
-        property bool pooled: false
-        // Not before the cell is complete: its roles are set one by one as it is made, canPreview possibly before the row
-        // (every cell asked row 0's thumbnail as well as its own).
-        property bool completed: false
-
-        function askPreview(): void {
-            if (cell.completed && !cell.pooled && cell.canPreview && root.model)
-                root.model.requestPreview(cell.row);
+        // The views reuse their cells (reuseItems): PreviewRequest asks for the row's thumbnail and drops it. A cell that goes to the
+        // pool ends a rename it showed (a field taken out of the view cancels, as RenameField says; the pool keeps the field and its
+        // keyboard otherwise). A drag's or a click's state is the old row's: dropped.
+        readonly property bool pooled: request.pooled
+        readonly property PreviewRequest thumbnailRequest: PreviewRequest {
+            id: request
+            model: root.model
+            row: cell.row
+            url: cell.url
+            canPreview: cell.canPreview
         }
 
         function enterPool(): void {
-            cell.pooled = true;
-            if (root.model)
-                root.model.cancelPreview(cell.url);
+            request.enterPool();
             if (cell.renaming)
                 root.tab.cancelRename();
             mouse.collapseOnRelease = false;
         }
 
-        function leavePool(): void {
-            cell.pooled = false;
-            cell.askPreview();
-        }
-
-        Component.onCompleted: {
-            cell.completed = true;
-            cell.askPreview();
-        }
-        onCanPreviewChanged: cell.askPreview()
         GridView.onPooled: cell.enterPool()
-        GridView.onReused: cell.leavePool()
+        GridView.onReused: request.leavePool()
         ListView.onPooled: cell.enterPool()
-        ListView.onReused: cell.leavePool()
-        // Scrolled away before its thumbnail was started: drop the request (a pooled cell did when it went in).
-        Component.onDestruction: if (root.model && !cell.pooled) root.model.cancelPreview(cell.url)
+        ListView.onReused: request.leavePool()
 
         Rectangle {
             id: backdrop

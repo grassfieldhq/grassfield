@@ -16,6 +16,9 @@ TestCase {
     width: 900
     height: 400
 
+    // The columns of a folder without its own, with a width of 90 for Size.
+    readonly property var three: [{id: "modified"}, {id: "size", width: 90}, {id: "kind"}]
+
     ListModel {
         id: listing
 
@@ -82,7 +85,7 @@ TestCase {
 
     function initTestCase() {
         for (let i = 0; i < 4; i++)
-            listing.append({name: "File " + i, url: "file:///sandbox/f" + i, iconName: "", emblem: "", selected: false, isDir: false, folderColor: "",
+            listing.append({name: "File " + i, url: "file:///sandbox/f" + i, iconName: "", emblem: "", thumbnail: "", canPreview: false, isPicture: false, selected: false, isDir: false, folderColor: "",
                             folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: [], modifiedText: "Today", sizeText: "12 KB",
                             kind: "A kind with a name much longer than its column", createdText: "Yesterday", openedText: "Monday", tagsText: "Red, Work",
                             application: "Notes"});
@@ -90,7 +93,7 @@ TestCase {
 
     function init() {
         test.width = 900;
-        fakeTab.listColumns = Nav.defaultListColumns(false);
+        fakeTab.listColumns = test.three;
         fakeTab.sorted = [];
         fakeTab.menus = [];
         view.focusView();
@@ -129,7 +132,7 @@ TestCase {
         mousePress(edge, 4, 5);
         mouseMove(edge, 24, 5);
         compare(test.widths(), [480, 200, 70, 150], "while it is dragged");
-        compare(fakeTab.listColumns, Nav.defaultListColumns(false), "kept when it is let go only");
+        compare(fakeTab.listColumns, test.three, "kept when it is let go only");
         mouseRelease(edge, 4, 5);
         compare(fakeTab.listColumns, [{id: "modified", width: 200}, {id: "size", width: 70}, {id: "kind"}]);
         compare(test.widths(), [480, 200, 70, 150]);
@@ -162,14 +165,14 @@ TestCase {
     }
 
     function test_aDoubleClickFitsAColumn() {
-        fakeTab.listColumns = [{id: "kind"}, {id: "size"}];
+        fakeTab.listColumns = [{id: "kind"}, {id: "size", width: 90}];
         const edge = findChild(view, "columnEdge1");
         mouseDoubleClickSequence(edge, 4, 5);
         const width = fakeTab.listColumns[0].width;
         verify(width > 150, "wide enough for the longest kind: " + width);
         const cell = view.children.find(c => c.itemAtIndex !== undefined).itemAtIndex(0).children.find(c => c.objectName === "cell-kind");
         verify(!cell.truncated);
-        compare(fakeTab.listColumns[1], {id: "size"}, "the others keep theirs, Name gives");
+        compare(fakeTab.listColumns[1], {id: "size", width: 90}, "the others keep theirs, Name gives");
     }
 
     // R-6.13.9: all of it without the pointer.
