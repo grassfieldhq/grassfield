@@ -959,7 +959,8 @@ Match Case (on: what Replace Text did before it could be chosen).
   renaming (`RenameLogic::newNames`), for the three modes.
 - A pattern that is not valid (the engine's reason and the character it stopped at) or that passes the engine's match limit on
   one name gives no name at all: the reason stands in the list's place and Rename waits. The limit is the engine's own, about
-  30 ms of work, and the first name that reaches it ends the preview.
+  30 ms of work, and the first name that reaches it ends the preview. All the names together have half a second
+  (`RenameLogic::patternBudgetMs`), with the same words: the preview runs at each key.
 
 **Convert Images….** In the item menu after Compress and in File, for a selection that holds nothing but pictures (by their
 type: JPEG, PNG, WebP, GIF, TIFF, BMP, the formats Qt reads itself); it is not there for anything else, and dimmed in a folder
@@ -981,7 +982,7 @@ one can't write in. For one picture it says Convert Image…. The sheet (`apps/f
   already made. An image that can't be converted is left out and the banner names it with its reason (several: how many, and the
   first); the others are made.
 - **One undo step** for the command, ordered with the others: Undo removes the images it made (they are copies: nothing goes to
-  the Trash), but keeps one that was changed or replaced since and says so. Redo converts again.
+  the Trash), but keeps one that was changed or replaced since, or whose original is gone, and says so. Redo converts again.
 - **Decoding** (security.md): each picture is read and written by a child of its own, one at a time: `grassfield-files
   --convert-image <format> <resize> <amount> <quality> <details>` (`apps/files/src/imageconvert.h`), the picture on standard
   input, the new file on standard output, nothing else open. The format is the content's, among the six above, with Qt's detection

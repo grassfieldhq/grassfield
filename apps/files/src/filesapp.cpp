@@ -2390,7 +2390,7 @@ void FilesApp::startFromTemplate(const QString &name, const QUrl &directory, QOb
     auto went = std::make_shared<QUrl>();
     connect(job, &KIO::CopyJob::copyingDone, this, [went](KIO::Job *, const QUrl &, const QUrl &to) { *went = to; });
     QPointer<QObject> target = folder;
-    connect(job, &KJob::result, this, [this, job, name, directory, destination, went, target, redone] {
+    connect(job, &KJob::result, this, [this, job, name, directory, destination, went, target, redone, original = source.canonicalFilePath()] {
         m_duplicateNames.remove(destination);
         if (job->error() || went->isEmpty())
             return;
@@ -2399,7 +2399,7 @@ void FilesApp::startFromTemplate(const QString &name, const QUrl &directory, QOb
             const QString path = went->toLocalFile();
             ::utimensat(AT_FDCWD, QFile::encodeName(path).constData(), nullptr, AT_SYMLINK_NOFOLLOW);
             QFile::setPermissions(path, QFile::permissions(path) | QFileDevice::WriteOwner);
-            recordMade(tr("New From Template"), {BatchOps::made(path)}, [this, name, directory, target] { startFromTemplate(name, directory, target, true); }, redone);
+            recordMade(tr("New From Template"), {BatchOps::made(path, original)}, [this, name, directory, target] { startFromTemplate(name, directory, target, true); }, redone);
         }
         if (auto *f = asFolder(target))
             f->expect(*went, !redone);
@@ -3564,8 +3564,8 @@ void FilesApp::undo()
         // Files made from others: those changed since are the user's own now, kept and named.
         const QStringList kept = BatchOps::removeMade(command.made);
         if (!kept.isEmpty())
-            emit operationFailed(countText(tr("Undo kept “%1”: it was changed after it was made, or it can’t be removed.").arg(FileLogic::displayName(QFileInfo(kept.first()).fileName())),
-                                           tr("Undo kept %n of the new images: they were changed after they were made, or they can’t be removed.", "", int(kept.size())), kept.size()));
+            emit operationFailed(countText(tr("Undo kept “%1”: it was changed after it was made, its original is gone, or it can’t be removed.").arg(FileLogic::displayName(QFileInfo(kept.first()).fileName())),
+                                           tr("Undo kept %n of the new images: they were changed after they were made, their originals are gone, or they can’t be removed.", "", int(kept.size())), kept.size()));
         QList<QUrl> removed;
         for (const BatchOps::Made &file : command.made) {
             if (!kept.contains(file.path))

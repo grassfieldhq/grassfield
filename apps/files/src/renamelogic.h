@@ -33,7 +33,9 @@ struct Options {
 };
 
 // Why a pattern gives no names: it is no regular expression (`reason` is the engine's own sentence, `offset` the character
-// it stops at, from 0), or the engine gave up on `name` at its match limit.
+// it stops at, from 0), or it takes too much work: the engine gave up on `name` at its match limit, or the names took
+// `patternBudgetMs` together, and `name` is where it ended (the preview runs in the window's thread, at each key).
+inline constexpr int patternBudgetMs = 500;
 struct PatternProblem {
     enum class Kind { None = 0, Invalid, MatchLimit };
     Kind kind = Kind::None;

@@ -3541,6 +3541,14 @@
         </translation>
     </message>
     <message>
+        <source>Convert Image…</source>
+        <translation>Convertir l’image…</translation>
+    </message>
+    <message>
+        <source>Convert Images…</source>
+        <translation>Convertir les images…</translation>
+    </message>
+    <message>
         <source>Duplicate</source>
         <translation>Dupliquer</translation>
     </message>
@@ -3607,6 +3615,14 @@
     <message>
         <source>Ctrl+Shift+N</source>
         <translation>Ctrl+Maj+N</translation>
+    </message>
+    <message>
+        <source>New From Template</source>
+        <translation>Nouveau depuis un modèle</translation>
+    </message>
+    <message>
+        <source>Open Templates Folder</source>
+        <translation>Ouvrir le dossier des modèles</translation>
     </message>
     <message>
         <source>Ctrl+V</source>
@@ -3905,16 +3921,16 @@
         <source>Remove the tag %1</source>
         <translation>Retirer le tag %1</translation>
     </message>
-    <message>
-        <source>Example: %1</source>
-        <translation>Exemple&#xa0;: %1</translation>
-    </message>
     <message numerus="yes">
         <source>%n items</source>
         <translation>
             <numerusform>%n élément</numerusform>
             <numerusform>%n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Used By…</source>
+        <translation>Utilisé par…</translation>
     </message>
     <message numerus="yes">
         <source>%n of %1 selected</source>
@@ -3960,6 +3976,22 @@
     <message>
         <source>Replace with</source>
         <translation>Remplacer par</translation>
+    </message>
+    <message>
+        <source>Pattern</source>
+        <translation>Motif</translation>
+    </message>
+    <message>
+        <source>Pattern (regular expression)</source>
+        <translation>Motif (expression régulière)</translation>
+    </message>
+    <message>
+        <source>Match Case</source>
+        <translation>Respecter la casse</translation>
+    </message>
+    <message>
+        <source>Find is a regular expression. In the replacement, %1 is its first group, %2 its second.</source>
+        <translation>Le texte cherché est une expression régulière. Dans le remplacement, %1 est son premier groupe, %2 le deuxième.</translation>
     </message>
     <message>
         <source>Text</source>
@@ -4008,6 +4040,18 @@
     <message>
         <source>Start numbers at</source>
         <translation>Commencer la numérotation à</translation>
+    </message>
+    <message>
+        <source>New names</source>
+        <translation>Nouveaux noms</translation>
+    </message>
+    <message>
+        <source>%1 becomes %2</source>
+        <translation>%1 devient %2</translation>
+    </message>
+    <message>
+        <source>%1 stays the same</source>
+        <translation>%1 ne change pas</translation>
     </message>
     <message>
         <source>Untitled Search</source>
@@ -5180,6 +5224,118 @@
     <message>
         <source>Nothing to show</source>
         <translation>Rien à afficher</translation>
+    </message>
+</context>
+<context>
+    <name>ConvertJob</name>
+    <message>
+        <source>it is too large</source>
+        <translation>elle est trop grande</translation>
+    </message>
+    <message>
+        <source>its location and camera details can’t be kept in this format</source>
+        <translation>le lieu et les données de l’appareil photo ne peuvent pas être gardés dans ce format</translation>
+    </message>
+    <message>
+        <source>the new image couldn’t be written: check the space left on the disk</source>
+        <translation>la nouvelle image n’a pas pu être écrite&#xa0;; vérifiez l’espace libre sur le disque</translation>
+    </message>
+    <message>
+        <source>it takes more time or memory than an image may</source>
+        <translation>elle demande plus de temps ou de mémoire que ce qui est permis pour une image</translation>
+    </message>
+    <message>
+        <source>it isn’t an image that can be read</source>
+        <translation>ce n’est pas une image lisible</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n images couldn’t be converted. %1</source>
+        <translation>
+            <numerusform>%n image n’a pas pu être convertie. %1</numerusform>
+            <numerusform>%n images n’ont pas pu être converties. %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be converted: %2.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être convertie&#xa0;: %2.</translation>
+    </message>
+</context>
+<context>
+    <name>ConvertSheet</name>
+    <message>
+        <source>Convert Image</source>
+        <translation>Convertir l’image</translation>
+    </message>
+    <message numerus="yes">
+        <source>Convert %n Images</source>
+        <translation>
+            <numerusform>Convertir %n image</numerusform>
+            <numerusform>Convertir %n images</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The originals stay as they are. The new images are saved beside them.</source>
+        <translation>Les originaux restent tels quels. Les nouvelles images sont enregistrées à côté d’eux.</translation>
+    </message>
+    <message>
+        <source>Convert</source>
+        <translation>Convertir</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>JPEG</source>
+        <translation>JPEG</translation>
+    </message>
+    <message>
+        <source>PNG</source>
+        <translation>PNG</translation>
+    </message>
+    <message>
+        <source>WebP</source>
+        <translation>WebP</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Original Size</source>
+        <translation>Taille d’origine</translation>
+    </message>
+    <message>
+        <source>Percent</source>
+        <translation>Pourcentage</translation>
+    </message>
+    <message>
+        <source>Longest Side</source>
+        <translation>Plus grand côté</translation>
+    </message>
+    <message>
+        <source>Percent of the original size</source>
+        <translation>Pourcentage de la taille d’origine</translation>
+    </message>
+    <message>
+        <source>Longest side in pixels</source>
+        <translation>Plus grand côté en pixels</translation>
+    </message>
+    <message>
+        <source>%</source>
+        <translation>%</translation>
+    </message>
+    <message>
+        <source>px</source>
+        <translation>px</translation>
+    </message>
+    <message>
+        <source>Quality</source>
+        <translation>Qualité</translation>
+    </message>
+    <message>
+        <source>Keep Location and Camera Details</source>
+        <translation>Garder le lieu et les données de l’appareil photo</translation>
     </message>
 </context>
 <context>
@@ -7441,6 +7597,26 @@
         </translation>
     </message>
     <message>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>The templates folder couldn’t be made: %1</source>
+        <translation>Le dossier des modèles n’a pas pu être créé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The template “%1” isn’t there any more.</source>
+        <translation>Le modèle «&#xa0;%1&#xa0;» n’est plus là.</translation>
+    </message>
+    <message>
+        <source>New From Template</source>
+        <translation>Nouveau depuis un modèle</translation>
+    </message>
+    <message>
+        <source>Making “%1”…</source>
+        <translation>Création de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
         <source>Links can only be made to items on this computer.</source>
         <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
     </message>
@@ -7460,6 +7636,14 @@
         <source>Make Links</source>
         <translation>Créer des liens</translation>
     </message>
+    <message>
+        <source>The pattern can’t be used: %1 (at character %2).</source>
+        <translation>Le motif ne peut pas être utilisé&#xa0;: %1 (au caractère %2).</translation>
+    </message>
+    <message>
+        <source>The pattern takes too much work on the name “%1”. Try a simpler one.</source>
+        <translation>Le motif demande trop de travail sur le nom «&#xa0;%1&#xa0;». Essayez-en un plus simple.</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
@@ -7468,8 +7652,41 @@
         </translation>
     </message>
     <message>
+        <source>Convert 1 Image</source>
+        <translation>Convertir 1 image</translation>
+    </message>
+    <message numerus="yes">
+        <source>Convert %n Images</source>
+        <translation>
+            <numerusform>Convertir %n image</numerusform>
+            <numerusform>Convertir %n images</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Converting 1 image…</source>
+        <translation>Conversion d’une image…</translation>
+    </message>
+    <message numerus="yes">
+        <source>Converting %n images…</source>
+        <translation>
+            <numerusform>Conversion de %n image…</numerusform>
+            <numerusform>Conversion de %n images…</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
+    </message>
+    <message>
+        <source>Undo kept “%1”: it was changed after it was made, its original is gone, or it can’t be removed.</source>
+        <translation>L’annulation a gardé «&#xa0;%1&#xa0;»&#xa0;: ce fichier a été modifié après sa création, son original n’existe plus, ou il ne peut pas être supprimé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Undo kept %n of the new images: they were changed after they were made, their originals are gone, or they can’t be removed.</source>
+        <translation>
+            <numerusform>L’annulation a gardé %n des nouvelles images&#xa0;: elle a été modifiée après sa création, son original n’existe plus, ou elle ne peut pas être supprimée.</numerusform>
+            <numerusform>L’annulation a gardé %n des nouvelles images&#xa0;: elles ont été modifiées après leur création, leurs originaux n’existent plus, ou elles ne peuvent pas être supprimées.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Only files and folders can be tagged.</source>
@@ -8795,6 +9012,22 @@
             <numerusform>Couper %n éléments</numerusform>
         </translation>
     </message>
+    <message>
+        <source>New From Template</source>
+        <translation>Nouveau depuis un modèle</translation>
+    </message>
+    <message>
+        <source>Open Templates Folder</source>
+        <translation>Ouvrir le dossier des modèles</translation>
+    </message>
+    <message>
+        <source>Convert Images…</source>
+        <translation>Convertir les images…</translation>
+    </message>
+    <message>
+        <source>Convert Image…</source>
+        <translation>Convertir l’image…</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
         <translation>
@@ -9755,6 +9988,10 @@
     <message>
         <source>Apply to enclosed items…</source>
         <translation>Appliquer aux éléments inclus…</translation>
+    </message>
+    <message>
+        <source>Used By…</source>
+        <translation>Utilisé par…</translation>
     </message>
     <message>
         <source>Change all similar documents to open with “%1”?</source>
@@ -13425,6 +13662,10 @@
     <message>
         <source>The volume could not be ejected.</source>
         <translation>Le volume n’a pas pu être éjecté.</translation>
+    </message>
+    <message>
+        <source>“%1” is in use, so it couldn’t be ejected.</source>
+        <translation>«&#xa0;%1&#xa0;» est en cours d’utilisation et n’a pas pu être éjecté.</translation>
     </message>
     <message>
         <source>Volume</source>
@@ -20211,6 +20452,41 @@
     <message>
         <source>Apps that ask for more than before update only when you update them one by one.</source>
         <translation>Les apps qui demandent davantage qu’avant ne se mettent à jour que lorsque vous les mettez à jour une par une.</translation>
+    </message>
+</context>
+<context>
+    <name>UsedBySheet</name>
+    <message>
+        <source>Used By</source>
+        <translation>Utilisé par</translation>
+    </message>
+    <message>
+        <source>Looking for what has “%1” open…</source>
+        <translation>Recherche de ce qui utilise «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>These apps and processes of yours have “%1” open. Close it there, or stop the app.</source>
+        <translation>Ces apps et processus de votre compte utilisent «&#xa0;%1&#xa0;». Fermez-le depuis l’app concernée, ou arrêtez-la.</translation>
+    </message>
+    <message>
+        <source>None of your apps and processes has “%1” open.</source>
+        <translation>Aucune app ni aucun processus de votre compte n’utilise «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Stop an App…</source>
+        <translation>Arrêter une app…</translation>
+    </message>
+    <message>
+        <source>Process %1</source>
+        <translation>Processus %1</translation>
+    </message>
+    <message>
+        <source>What other accounts and the system have open can’t be read.</source>
+        <translation>Ce que les autres comptes et le système utilisent ne peut pas être lu.</translation>
     </message>
 </context>
 <context>

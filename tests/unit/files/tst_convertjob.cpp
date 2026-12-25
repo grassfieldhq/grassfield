@@ -151,6 +151,20 @@ TEST_F(ConvertImages, OneUndoStepThatKeepsWhatWasChanged)
     EXPECT_TRUE(m_told.first().contains(QStringLiteral("Undo kept “b.png”"))) << m_told.first().toStdString();
 }
 
+// The original deleted since: the new image is the only one left, and Undo never takes it.
+TEST_F(ConvertImages, UndoKeepsAnImageWhoseOriginalIsGone)
+{
+    picture("a.jpg");
+    picture("b.jpg");
+    convert({url("a.jpg"), url("b.jpg")}, m_png);
+    ASSERT_TRUE(QFile::exists(d("a.png")) && QFile::exists(d("b.png")));
+    ASSERT_TRUE(QFile::remove(d("a.jpg")));
+    m_app.undo();
+    EXPECT_EQ(names(), (QStringList{QStringLiteral("a.png"), QStringLiteral("b.jpg")}));
+    ASSERT_EQ(m_told.size(), 1);
+    EXPECT_TRUE(m_told.first().contains(QStringLiteral("Undo kept “a.png”"))) << m_told.first().toStdString();
+}
+
 TEST_F(ConvertImages, APictureThatCantBeReadIsNamedAndTheOthersAreMade)
 {
     picture("a.jpg");

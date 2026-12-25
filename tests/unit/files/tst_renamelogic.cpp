@@ -1,6 +1,7 @@
 // Rename N Items (RenameLogic): Replace Text, Add Text, Format, and the checks before KIO renames anything.
 #include "renamelogic.h"
 
+#include <QElapsedTimer>
 #include <QRegularExpression>
 
 #include <gtest/gtest.h>
@@ -114,6 +115,18 @@ TEST(RenameItems, APatternThatCantBeUsedGivesNoName)
     EXPECT_TRUE(newNames({QStringLiteral("xx"), hard}, {true, true}, o, kNow, &problem).isEmpty());
     EXPECT_EQ(problem.kind, PatternProblem::Kind::MatchLimit);
     EXPECT_EQ(problem.name, hard);
+
+    // Work that stays under the engine's limit on each name adds up: the names together have a time too (300 of these take seconds).
+    o.find = QStringLiteral("(\\w+\\s?)+(\\d+)$");
+    QStringList many;
+    for (int i = 0; i < 300; ++i)
+        many << QStringLiteral("IMG_20240101_%1 (1)").arg(i, 6, 10, QLatin1Char('0'));
+    problem = {};
+    QElapsedTimer took;
+    took.start();
+    EXPECT_TRUE(newNames(many, QList<bool>(300, true), o, kNow, &problem).isEmpty());
+    EXPECT_EQ(problem.kind, PatternProblem::Kind::MatchLimit);
+    EXPECT_LT(took.elapsed(), patternBudgetMs * 4);
 
     // The pattern counts only in Replace Text.
     o.mode = Mode::Add;

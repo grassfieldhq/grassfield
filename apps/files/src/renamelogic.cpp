@@ -2,6 +2,7 @@
 
 #include "filelogic.h"
 
+#include <QDeadlineTimer>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
@@ -40,15 +41,17 @@ void appendReplacement(QString &out, const QString &with, const QRegularExpressi
     }
 }
 
-// `text` with every match replaced; false when the engine gave up (its match limit). QString::replace says nothing of
-// that: it would rename with what was matched before.
-bool replaceMatches(const QString &text, const QRegularExpression &re, const QString &with, QString *out)
+// `text` with every match replaced; false when the engine gave up (its match limit) or `end` came. QString::replace says nothing
+// of the first: it would rename with what was matched before.
+bool replaceMatches(const QString &text, const QRegularExpression &re, const QString &with, const QDeadlineTimer &end, QString *out)
 {
     out->clear();
     qsizetype from = 0;
     bool endsEmpty = false;
     QRegularExpressionMatchIterator it = re.globalMatch(text);
     while (it.hasNext()) {
+        if (end.hasExpired())
+            return false;
         const QRegularExpressionMatch match = it.next();
         endsEmpty = match.capturedLength() == 0 && match.capturedEnd() == text.size();
         *out += QStringView(text).mid(from, match.capturedStart() - from);
@@ -75,6 +78,7 @@ QStringList newNames(const QStringList &names, const QList<bool> &isDir, const O
             *problem = {PatternProblem::Kind::Invalid, re.errorString(), re.patternErrorOffset(), QString()};
         return {};
     }
+    const QDeadlineTimer end(patternBudgetMs);
     for (int i = 0; i < names.size(); ++i) {
         const auto [stem, ext] = split(names.at(i), i < isDir.size() && isDir.at(i));
         switch (options.mode) {
@@ -83,7 +87,7 @@ QStringList newNames(const QStringList &names, const QList<bool> &isDir, const O
                 out.append(names.at(i));
             } else if (pattern) {
                 QString replaced;
-                if (!replaceMatches(stem, re, options.replaceWith, &replaced)) {
+                if (end.hasExpired() || !replaceMatches(stem, re, options.replaceWith, end, &replaced)) {
                     if (problem)
                         *problem = {PatternProblem::Kind::MatchLimit, QString(), -1, names.at(i)};
                     return {};

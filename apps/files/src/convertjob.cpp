@@ -183,7 +183,7 @@ void ConvertJob::work(const std::shared_ptr<Shared> &s)
             const QString target = folder + QLatin1Char('/') + name;
             if (BatchOps::apply({{BatchOps::Step::Kind::Rename, staged.fileName(), target}}, &failure)) {
                 staged.setAutoRemove(false);
-                s->made.append(BatchOps::made(target));
+                s->made.append(BatchOps::made(target, path));
             }
         } while (failure.error == EEXIST);
         lock.unlock();
