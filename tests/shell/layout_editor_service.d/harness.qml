@@ -16,12 +16,15 @@ import qs.services
 //   d  the lock closes it with changes: they wait, the window goes
 //   e  open again: the changes are there; Save stores them and the window goes
 //   f  the person's layout is offered first; chosen for a desktop it is active there, and goes with the desktop
-//   g  a layout that no longer exists is no choice
+//   g  without the plugin the built-in ones are active, and the choices of the person's layouts stay kept
+//   h  a layout that no longer exists is no choice, and a later one with its id takes nothing of it
 // Prints "layout-editor-service: PASS" or FAIL and the first failure.
 ShellRoot {
     id: root
 
     property string failure: ""
+    property var features: []
+    property var kept: []
     property int step: 0
 
     function check(cond: bool, what: string): void {
@@ -104,10 +107,26 @@ ShellRoot {
             case 6:
                 root.check(Layouts.activeOn("OFF-1", 3) === "left-right", "f: the choice went with the desktop");
                 Layouts.choose(4, Layouts.own[0].id);
-                Settings.setWindowLayouts([]);
+                // Without the plugin no layout of the person's is offered, and what another desktop has stays kept.
+                root.features = Array.from(Capabilities.features);
+                Capabilities.features = [];
+                root.check(Layouts.activeOn("OFF-1", 4) === "left-right", "g: no plugin: the built-in one is active");
+                root.check(Layouts.cycle("OFF-1", false) === "", "g: no plugin: no next layout");
+                Layouts.choose(5, "quarters");
+                Compositor.desktopRemoved(5);
                 break;
             case 7:
-                root.check(Layouts.own.length === 0 && Layouts.activeOn("OFF-1", 4) === "left-right", "g: a layout that is gone is no choice");
+                Capabilities.features = root.features;
+                root.check(Layouts.activeOn("OFF-1", 4) === Layouts.own[0].id, "g: the plugin back, the choice is there again (" + Layouts.activeOn("OFF-1", 4) + ")");
+                root.kept = Settings.windowLayouts;
+                Layouts.save([]);
+                break;
+            case 8:
+                root.check(Layouts.own.length === 0 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a layout that is gone is no choice");
+                Settings.setWindowLayouts(root.kept);
+                break;
+            case 9:
+                root.check(Layouts.own.length === 1 && Layouts.activeOn("OFF-1", 4) === "left-right", "h: a new one with its id takes nothing of it");
                 root.finish();
                 return;
             }

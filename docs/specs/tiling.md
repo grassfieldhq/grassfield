@@ -533,7 +533,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
   the layout menu, Search and keys checked against `bindings.lua`, `forwarding.lua` and Omarchy's.
   As built (8b): the service `shell/services/Layouts.qml` (the person's layouts before the class's, the active one, the next one);
-  the built-in catalogue is `shell/lib/layouts/LayoutCatalogue.qml`. The layout menu and the Window menu have Active Layout › (the
+  the built-in catalogue is `shell/lib/layouts/LayoutCatalogue.qml`. Without the plugin the person's layouts are passed over and the
+  choices of them stay kept; a layout removed in the editor takes its choices with it (`Layouts.save`). The layout menu and the Window menu have Active Layout › (the
   layouts, the active one checked; Arrange Windows; Next Layout; Use on All Desktops of This Display, which also drops the own choices
   of that display's desktops) then Edit Layouts…. Super+Ctrl+O arranges the windows in the active layout, Super+Ctrl+P and
   Super+Ctrl+Shift+P make the next and the previous one active, by key position (free in `bindings.lua`, `forwarding.lua` and

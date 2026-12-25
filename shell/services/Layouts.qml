@@ -23,8 +23,14 @@ Singleton {
     readonly property var own: root.canEdit ? Settings.windowLayouts.map(l => ({id: l.id, name: l.name, zones: WindowLayouts.twelfths(l.zones)})) : []
 
     // The active layouts: {displays: {identity: id}, desktops: {workspace id: id}}. A layout that no longer exists reads as no choice.
-    readonly property var active: WindowLayouts.activeFromStored(Settings.activeLayoutsDisplays, Settings.activeLayoutsDesktops,
-        id => typeof id === "string" && (root.builtIn(id) !== null || root.own.some(l => l.id === id)))
+    // `chosen` is what is kept, the person's own layouts included while the plugin that takes them is not there (activeOn passes over
+    // those); every write starts from it.
+    readonly property var chosen: root.activeAmong(id => Settings.windowLayouts.some(l => l.id === id))
+    readonly property var active: root.activeAmong(id => root.own.some(l => l.id === id))
+
+    function activeAmong(mine: var): var {
+        return WindowLayouts.activeFromStored(Settings.activeLayoutsDisplays, Settings.activeLayoutsDesktops, id => typeof id === "string" && (root.builtIn(id) !== null || mine(id)));
+    }
 
     // The active layout was changed from the keys: shell.qml says it on the OSD's card.
     signal announced(string screenName, string name)
@@ -71,7 +77,7 @@ Singleton {
     function choose(workspaceId: int, id: string): void {
         if (workspaceId <= 0 || !root.layoutOf(id))
             return;
-        const desktops = Object.assign({}, root.active.desktops);
+        const desktops = Object.assign({}, root.chosen.desktops);
         desktops[String(workspaceId)] = id;
         root.storeDesktops(desktops);
     }
@@ -81,18 +87,21 @@ Singleton {
         const identity = root.identityOf(screenName);
         if (identity === "" || !root.layoutOf(id))
             return;
-        const desktops = Object.assign({}, root.active.desktops);
+        const desktops = Object.assign({}, root.chosen.desktops);
         for (const d of Compositor.desktopsOn(screenName, Compositor.topologyRevision))
             delete desktops[String(d.id)];
-        const displays = Object.assign({}, root.active.displays);
+        const displays = Object.assign({}, root.chosen.displays);
         displays[identity] = id;
-        if (JSON.stringify(displays) !== JSON.stringify(root.active.displays))
+        if (JSON.stringify(displays) !== JSON.stringify(root.chosen.displays))
             Settings.setActiveLayoutsDisplays(displays);
         root.storeDesktops(desktops);
     }
 
-    // The next layout (`back`: the one before) becomes the active one of the desktop the output shows; "" when there is none.
+    // The next layout (`back`: the one before) becomes the active one of the desktop the output shows; "" when there is none, or no
+    // plugin to arrange windows in it.
     function cycle(screenName: string, back: bool): string {
+        if (!Compositor.canLayouts)
+            return "";
         const desktop = root.desktopOf(screenName);
         const id = desktop > 0 ? WindowLayouts.cycled(root.layoutsOn(screenName).map(l => l.id), root.activeOn(screenName, desktop), back) : "";
         if (id !== "") {
@@ -150,14 +159,30 @@ Singleton {
     }
 
     function storeDesktops(desktops: var): void {
-        if (JSON.stringify(desktops) !== JSON.stringify(root.active.desktops))
+        if (JSON.stringify(desktops) !== JSON.stringify(root.chosen.desktops))
             Settings.setActiveLayoutsDesktops(desktops);
     }
 
     function forget(workspaceId: int): void {
-        const desktops = Object.assign({}, root.active.desktops);
+        const desktops = Object.assign({}, root.chosen.desktops);
         delete desktops[String(workspaceId)];
         root.storeDesktops(desktops);
+    }
+
+    // The Layout Editor's Save: `layouts` are the person's now. An active layout that is gone is forgotten: a later
+    // layout may get its id.
+    function save(layouts: var): void {
+        const gone = Settings.windowLayouts.map(l => l.id).filter(id => !layouts.some(l => l.id === id));
+        Settings.setWindowLayouts(layouts);
+        if (gone.length === 0)
+            return;
+        const read = known => WindowLayouts.activeFromStored(Settings.activeLayoutsDisplays, Settings.activeLayoutsDesktops, id => typeof id === "string" && known(id));
+        const before = read(() => true);
+        const kept = read(id => gone.indexOf(id) < 0);
+        if (JSON.stringify(kept.displays) !== JSON.stringify(before.displays))
+            Settings.setActiveLayoutsDisplays(kept.displays);
+        if (JSON.stringify(kept.desktops) !== JSON.stringify(before.desktops))
+            Settings.setActiveLayoutsDesktops(kept.desktops);
     }
 
     Connections {

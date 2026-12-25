@@ -9,7 +9,7 @@ import "../platform/ScreenChoice.js" as ScreenChoice
 
 // Owns the Layout Editor (LayoutEditor.qml; docs/specs/tiling.md TL37): when it is open, on which display, and the layouts it
 // was given. Opened from the layout menu, Settings › Windows and Search (Layouts.editorRequested); its window is built only while
-// it is open (LayoutEditorWindow.qml). Save writes the whole list (Settings.setWindowLayouts); the plugin then places the windows
+// it is open (LayoutEditorWindow.qml). Save writes the whole list (Layouts.save); the plugin then places the windows
 // of a changed layout again. Another full-attention surface or the lock closes it (shell.qml, ExclusiveSurfaces): the working
 // copy waits then, and the next opening goes on with it unless the layouts changed meanwhile.
 Scope {
@@ -73,7 +73,7 @@ Scope {
     }
 
     function save(layouts: var): void {
-        Settings.setWindowLayouts(layouts);
+        Layouts.save(layouts);
         root.close();
     }
 
