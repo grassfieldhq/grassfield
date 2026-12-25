@@ -98,7 +98,8 @@ and Super+1 to 9 are sent by the desktop as the keys of the first column (`confi
 - **Session bus, called**: `org.freedesktop.Notifications.Notify` (TM20, TM21), `org.freedesktop.FileManager1.ShowItems` (TM24),
   systemd's user manager `StartTransientUnit` (the shell's scope), the Print portal (TM28).
 - **Window rules** (`tests/shell/terminal_rules.sh`, `client_chrome_rules.sh`): `config/hypr/grassfield/windows.lua` knows the window by
-  its toplevel tag `terminal` (whatever its application id, so a launch with `--app-id` keeps the Terminal's own chrome);
+  its toplevel tag `terminal`, and its settings window by `terminal-settings` (whatever their application id, so a launch with
+  `--app-id` keeps the Terminal's own chrome);
   `placement.lua` places the drop-down terminal, whose tag is `terminal-dropdown-<percent>` and whose application id is the Terminal's.
 - **Shaders** (TM27): `qsb` of the installed Qt, run with an argument list and stopped after 20 s; its results are kept in
   `$XDG_CACHE_HOME/grassfield/terminal-shaders/`, the last 16. Inputs: `iResolution`, `iTime`, `iTimeDelta`, `iFrame`, `iFrameRate`,
@@ -129,5 +130,6 @@ Increase Contrast, Reduce Motion and Reduce Transparency, 1366 wide, from the re
 ## Known limits
 - A program that runs in the hidden drop-down terminal is not asked about at Log Out: a hidden window is not among those that
   `grassfield-session-end` waits for.
+- Omarchy's own commands to log out or restart do not take that lock: the windows they close count as closed by the person.
 - The library takes more than its share of time for a file with tens of thousands of image places (measured: 4.5 s for 32,000 with
   1.1.0): the window waits meanwhile.
