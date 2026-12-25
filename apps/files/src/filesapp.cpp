@@ -3323,19 +3323,66 @@ void FilesApp::archiveActivityEnded()
     }
 }
 
+QString FilesApp::compressible(const QList<QUrl> &urls, QString *dir, QStringList *names)
+{
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            return tr("Only items on this computer can be compressed.");
+        const QFileInfo info(url.toLocalFile());
+        if (names->isEmpty())
+            *dir = info.absolutePath();
+        else if (info.absolutePath() != *dir)
+            return tr("Items of several folders can’t be compressed together.");
+        *names << info.fileName();
+    }
+    return names->isEmpty() ? tr("Only items on this computer can be compressed.") : QString();
+}
+
+QString FilesApp::compressName(const QList<QUrl> &urls, const QString &format) const
+{
+    QString dir;
+    QStringList names;
+    if (!compressible(urls, &dir, &names).isEmpty())
+        return {};
+    const QString name = ArchiveLogic::compressName(names, [&dir](const QString &n) { return QFileInfo::exists(dir + QLatin1Char('/') + n); }, format);
+    return name.chopped(ArchiveLogic::formatOf(format).size() + 1);
+}
+
+QString FilesApp::compressAs(const QList<QUrl> &urls, const QVariantMap &making, QObject *folder)
+{
+    QString dir;
+    QStringList names;
+    if (const QString why = compressible(urls, &dir, &names); !why.isEmpty())
+        return why;
+    ArchiveJob::Making m{ArchiveLogic::formatOf(making.value(QStringLiteral("format")).toString()), making.value(QStringLiteral("name")).toString().trimmed(),
+                         making.value(QStringLiteral("password")).toString()};
+    // "Holiday.zip" typed whole is "Holiday" in the zip format.
+    const QString extension = QLatin1Char('.') + m.format;
+    if (m.stem.size() > extension.size() && m.stem.endsWith(extension, Qt::CaseInsensitive))
+        m.stem.chop(extension.size());
+    const QString name = m.stem + extension;
+    if (m.stem.isEmpty() || !FileLogic::isValidFileName(name))
+        return tr("“%1” can’t be the name of a file.").arg(FileLogic::displayName(name));
+    if (QFileInfo::exists(dir + QLatin1Char('/') + name))
+        return tr("“%1” is already here: choose another name.").arg(FileLogic::displayName(name));
+    if (!m.password.isEmpty() && !ArchiveLogic::passwordFits(m.password))
+        return tr("This password can’t be used: it is too long, or holds a character no one can type.");
+    if (refuseApplicationItems(urls))
+        return {};
+    auto *job = ArchiveJob::compress(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), dir, names, this, m);
+    startArchiveJob(job, tr("Compressing “%1”…").arg(FileLogic::displayName(job->subject())), folder);
+    return {};
+}
+
 void FilesApp::compress(const QList<QUrl> &urls, QObject *folder)
 {
     if (urls.isEmpty() || refuseApplicationItems(urls))
         return;
-    const QString dir = urls.first().isLocalFile() ? QFileInfo(urls.first().toLocalFile()).absolutePath() : QString();
+    QString dir;
     QStringList names;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile() || QFileInfo(url.toLocalFile()).absolutePath() != dir) {
-            emit operationFailed(dir.isEmpty() || !url.isLocalFile() ? tr("Only items on this computer can be compressed.")
-                                                                    : tr("Items of several folders can’t be compressed together."));
-            return;
-        }
-        names << QFileInfo(url.toLocalFile()).fileName();
+    if (const QString why = compressible(urls, &dir, &names); !why.isEmpty()) {
+        emit operationFailed(why);
+        return;
     }
     auto *job = ArchiveJob::compress(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), dir, names, this);
     startArchiveJob(job, tr("Compressing “%1”…").arg(FileLogic::displayName(job->subject())), folder);
@@ -3350,6 +3397,15 @@ void FilesApp::expand(const QUrl &archive, QObject *folder)
         return;
     }
     auto *job = ArchiveJob::expand(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), archive.toLocalFile(), this);
+    connect(job, &ArchiveJob::passwordNeeded, this, [this, job](bool wrong) {
+        m_prompts->ask({{QStringLiteral("kind"), QStringLiteral("password")}, {QStringLiteral("name"), FileLogic::displayName(job->subject())}, {QStringLiteral("wrong"), wrong}}, job,
+                       [job](const QVariantMap &reply) {
+                           if (reply.value(QStringLiteral("button")).toString() == QLatin1String("give"))
+                               job->givePassword(reply.value(QStringLiteral("password")).toString());
+                           else
+                               job->cancel();
+                       });
+    });
     startArchiveJob(job, tr("Expanding “%1”…").arg(FileLogic::displayName(job->subject())), folder);
 }
 

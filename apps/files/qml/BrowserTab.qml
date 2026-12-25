@@ -1496,6 +1496,7 @@ FocusScope {
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
+        items.push({id: "compressAs", text: qsTr("Compress As…"), enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
         items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
@@ -1828,6 +1829,9 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "compressAs":
+            root.win.compressAs(model.selectedUrls(), model);
             break;
         case "expand":
             root.app.expand(model.selectedUrls()[0], model);

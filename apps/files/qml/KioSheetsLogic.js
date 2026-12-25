@@ -238,6 +238,24 @@ function certificate(request) {
     };
 }
 
+// An archive under a password (Files' own question, ArchiveJob): the sheet's field takes it, and the reply carries it.
+function password(request) {
+    return {
+        title: qsTr("“%1” is protected by a password.").arg(request.name),
+        message: request.wrong ? qsTr("The one you typed isn’t its password.") : "",
+        confirmText: qsTr("Expand"),
+        confirmId: "give",
+        destructive: false,
+        showCancel: true,
+        cancelText: qsTr("Cancel"),
+        cancelId: "cancel",
+        returnCancels: false,
+        extras: [],
+        applyToAll: false,
+        password: qsTr("Password")
+    };
+}
+
 function notice(request) {
     return {
         title: request.title,
@@ -394,6 +412,8 @@ function sheet(request) {
         return message(request);
     case "certificate":
         return certificate(request);
+    case "password":
+        return password(request);
     case "notice":
         return notice(request);
     case "noApplication":

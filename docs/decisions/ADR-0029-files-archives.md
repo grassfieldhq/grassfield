@@ -47,6 +47,16 @@ Archive Utility, as described above; Compress never asks for a format.
 
 ## Amended (2026-12-25)
 - An archive can also be opened as a folder, without being expanded: ADR-0089. What Expand does is unchanged.
+- **Formats** (E3.5). Compress still makes a zip at once. Compress As… asks for a name and a format: zip, 7z, and tar with Zstandard, gzip or xz (pax). bsdtar writes them all; no
+  package is added.
+- **Passwords** (E3.5). A zip can be made with one (AES-256; the old zip cipher is broken, and is only read), and an archive that has one is expanded. The limit
+  above is lifted for zip; bsdtar can neither write nor read a 7z or a rar with a password, and Files says so.
+  - The password goes to bsdtar on its standard input. bsdtar would rather ask on the terminal: it runs in a session of its own (`setsid`), so that a Files started from a terminal
+    asks in its window and nowhere else. `--passphrase` is never used: a command line can be read by every process of the person's.
+  - Files asks in the window, when bsdtar does: the same bsdtar waits, and goes on. A wrong one is asked again. (With an input at its end, bsdtar would try 10 000 empty ones on each
+    file.)
+  - It is kept nowhere: not in a file, a setting, a message or the log. The fields are emptied when the sheet goes.
+  - A password that bsdtar would cut (over 1023 bytes) or not get whole (a line break) is refused.
 
 ## Applied (combined Files PR 3–5, 2026-11-01)
 - `archivelogic.{h,cpp}` (names, argv, listing) and `archivejob.{h,cpp}` (the child process) as decided; temporary names

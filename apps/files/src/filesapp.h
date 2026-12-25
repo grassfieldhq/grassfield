@@ -517,6 +517,10 @@ public:
     // The item a folder is in the folder above it: itself, or the archive for an archive's first folder.
     Q_INVOKABLE QUrl itemOf(const QUrl &folder) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
+    // Compress As…: `making` is {name, format, password} (ArchiveLogic::formatOf; the name without its extension). "" once it has started, else why
+    // it can't. compressName: a free name for it, without the extension.
+    Q_INVOKABLE QString compressAs(const QList<QUrl> &urls, const QVariantMap &making, QObject *folder);
+    Q_INVOKABLE QString compressName(const QList<QUrl> &urls, const QString &format) const;
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
     Q_INVOKABLE void cancelArchives();
     // Get Info's Sharing & Permissions (ADR-0028 option 1: the user's own items, no privilege). permissionsOf gives
@@ -955,6 +959,8 @@ private:
     QList<QPointer<KJob>> m_jobs;
     QList<QPointer<ArchiveJob>> m_archiveJobs;
     QVariantList m_jobList;
+    // The local items of one folder that Compress takes: their folder and names, or why not.
+    static QString compressible(const QList<QUrl> &urls, QString *dir, QStringList *names);
     void startArchiveJob(ArchiveJob *job, const QString &activity, QObject *folder);
     void archiveActivityEnded();
     QStringList m_knownTags;
