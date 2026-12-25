@@ -267,7 +267,8 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
   - The helper's `freeze` grabs the frames as for a screenshot (the state's `kind` is "tool") and saves nothing whatever the answer.
     Once every display has read its frame the shell answers with a cancel, so the frames leave the disk at once and the tool stays
-    as long as it is used. A frozen screen for a tool that the shell did not ask for (it restarted meanwhile) is cancelled.
+    as long as it is used. A frozen screen for a tool that the shell did not ask for (it restarted meanwhile) is cancelled. A capture
+    started over a tool ends it first: the helper is told to take its picture once the tool is off the screen (`CaptureState.frozenReady`).
   - Values are read in the frame's own bytes, one device pixel, never on the screen. A window hidden from screen sharing
     (`no_screen_share`) is black in the frame, as in every capture: neither tool shows its colours or its edges.
   - **Pick Color**: the loupe says the colour under the point, with a disc of it; a click or Return copies it, the loupe says

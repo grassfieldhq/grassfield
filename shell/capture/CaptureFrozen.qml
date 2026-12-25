@@ -19,7 +19,7 @@ import "CaptureFrozen.js" as Frozen
 //
 // The same surface carries the frozen screen's tools (ADR-0079 section 3.2: Pick Color and Ruler; the helper's `freeze`, kind
 // "tool"): FrozenTool on each display, with their bar. The helper is let go as soon as every display has its picture, so its frames
-// leave the disk and a tool stays as long as it is used; another frozen screen takes its place.
+// leave the disk and a tool stays as long as it is used; another capture ends it before its picture is taken.
 //
 // Every display's surface is Exclusive while the pictures show, so the pointer reaches each of them (the compositor gives it to
 // Exclusive layers alone while there is one) and a key pressed on any of them is the same key. Nothing opens or stays under the
@@ -47,11 +47,23 @@ Scope {
     property string active: ""
 
     onOpenChanged: {
-        if (open)
+        if (open) {
+            settle.stop();
+            CaptureState.frozenReady = false;
             FocusReturn.opened("frozen");
-        else
+        } else {
+            settle.restart();
             FocusReturn.closed("frozen", true);
+        }
     }
+
+    // Its surfaces left the screen: a picture of the screen may be taken (CaptureState.acknowledge).
+    Timer {
+        id: settle
+        interval: Tokens.captureThumbnailSettleMs
+        onTriggered: CaptureState.frozenReady = true
+    }
+
     onLockedChanged: {
         if (locked)
             close();
@@ -96,7 +108,8 @@ Scope {
         }
         if (state.phase === "frozen" && state.token !== "" && state.token !== answered)
             give(state.token, "");
-        if (!released)
+        // A tool stays once the helper is let go, until the next capture: it is of the screen, never of the tool.
+        if (!released || state.phase === "shooting")
             close();
     }
 

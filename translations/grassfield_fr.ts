@@ -4185,6 +4185,42 @@
         <translation>retour</translation>
     </message>
     <message>
+        <source>Capture</source>
+        <translation>Capture</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>color picker</source>
+        <translation>sélecteur de couleur</translation>
+    </message>
+    <message>
+        <source>eyedropper</source>
+        <translation>compte-gouttes</translation>
+    </message>
+    <message>
+        <source>hexadecimal</source>
+        <translation>hexadécimal</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>measure</source>
+        <translation>mesurer</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>distance</translation>
+    </message>
+    <message>
+        <source>pixels</source>
+        <translation>pixels</translation>
+    </message>
+    <message>
         <source>window</source>
         <translation>fenêtre</translation>
     </message>
@@ -4525,6 +4561,29 @@
     </message>
 </context>
 <context>
+    <name>CaptureFrozen</name>
+    <message>
+        <source>Frozen Screen</source>
+        <translation>Écran figé</translation>
+    </message>
+    <message>
+        <source>Point at something to measure it, or drag from one point to another</source>
+        <translation>Pointez un élément pour le mesurer, ou faites glisser d’un point à un autre</translation>
+    </message>
+    <message>
+        <source>Click to copy the color under the pointer</source>
+        <translation>Cliquez pour copier la couleur sous le pointeur</translation>
+    </message>
+    <message>
+        <source>Click a window to capture it</source>
+        <translation>Cliquez sur une fenêtre pour la capturer</translation>
+    </message>
+    <message>
+        <source>Drag to capture an area, or click a window</source>
+        <translation>Faites glisser pour capturer une zone, ou cliquez sur une fenêtre</translation>
+    </message>
+</context>
+<context>
     <name>CaptureThumbnailCard</name>
     <message>
         <source>Screen recording</source>
@@ -4646,6 +4705,10 @@
         <translation>Inclure le pointeur</translation>
     </message>
     <message>
+        <source>Freeze the Screen First</source>
+        <translation>Figer l’écran d’abord</translation>
+    </message>
+    <message>
         <source>Hide Icons on the Desktop</source>
         <translation>Masquer les icônes du bureau</translation>
     </message>
@@ -4684,6 +4747,14 @@
     <message>
         <source>Video</source>
         <translation>Vidéo</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
     </message>
     <message>
         <source>Record</source>
@@ -8006,6 +8077,52 @@
     <message>
         <source>Forget</source>
         <translation>Oublier</translation>
+    </message>
+</context>
+<context>
+    <name>FrozenTool</name>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copiée</translation>
+    </message>
+    <message>
+        <source>%1 × %2 logical</source>
+        <translation>%1 × %2 logiques</translation>
+    </message>
+</context>
+<context>
+    <name>FrozenToolBar</name>
+    <message>
+        <source>Hex</source>
+        <translation>Hex</translation>
+    </message>
+    <message>
+        <source>RGB</source>
+        <translation>RGB</translation>
+    </message>
+    <message>
+        <source>HSL</source>
+        <translation>HSL</translation>
+    </message>
+    <message>
+        <source>OKLCH</source>
+        <translation>OKLCH</translation>
+    </message>
+    <message>
+        <source>Ruler</source>
+        <translation>Règle</translation>
+    </message>
+    <message>
+        <source>Pick Color</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>

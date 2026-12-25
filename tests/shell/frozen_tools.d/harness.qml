@@ -62,6 +62,9 @@ ShellRoot {
         ["it waits for the choice", () => {}, () => root.frozen.answered === root.token(1)],
         ["a cancel answers it and closes it", () => root.frozen.answer(""), () => !root.frozen.open && root.frozen.answered === root.token(2)],
         ["idle after it", () => root.state({}), () => CaptureState.phase === "idle"],
+        ["a tool, before a picture of the screen", () => root.freeze("tool", 6), () => root.frozen.open && root.frozen.released && !CaptureState.frozenReady],
+        ["it goes, and the picture waits for that", () => root.state({phase: "shooting", kind: "shot", seq: "a1"}), () => !root.frozen.open && CaptureState.frozenReady && CaptureState.ackedSeq === "a1"],
+        ["idle again", () => root.state({}), () => CaptureState.phase === "idle"],
         ["a tool nobody asked for is cancelled", () => {
             capture.tool = "";
             root.freeze("tool", 3);
