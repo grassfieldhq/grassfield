@@ -13,8 +13,8 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- reading of its negotiation (ADR-0015 amendment 2026-11-08), and Chromium and Google Chrome for gf-csd-chrome (amendment
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
-hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot)|chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$" }, suppress_event = "maximize" })
+hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|com\\.anthropic\\.Claude|grassfield-notes|firefox|firefox_firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
 -- `grassfield-client-chrome`; the compositor plugin draws no titlebar on them (plugin work item P1, docs/specs/compositor.md)
@@ -95,7 +95,9 @@ hl.window_rule({ name = "gf-client-chrome-third-party", match = { class = "^(md\
 -- follow the option. An xdg client_side request alone proves nothing for other clients (foot -o csd.preferred=client draws nothing),
 -- so the mark goes only to apps measured this way. Their --app web apps (class chrome-<site>-<profile>) are not matched: they
 -- draw no frame and keep the plugin's titlebar. Without the plugin there is no capsule for any window, and none is tagged.
-hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-chrome)$" }, tag = "+grassfield-csd-chrome" })
+-- Brave, Edge, Vivaldi and Helium are Chromium's code with the same two modes; the plugin also knows any program of that engine by the file
+-- beside it (core enginePakPath), Electron applications included, so this rule is what a session without that knowledge still has.
+hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-chrome|google-chrome-beta|google-chrome-unstable|brave-browser|brave-browser-beta|brave-browser-nightly|microsoft-edge|microsoft-edge-beta|microsoft-edge-dev|vivaldi|vivaldi-stable|helium)$" }, tag = "+grassfield-csd-chrome" })
 -- Their secondary windows (measured nested, Chromium 159, both modes): a window.open popup, detached DevTools and the Task
 -- Manager carry the class, ask server_side and draw no controls: the capsule, one set. Picture in picture sets no app id
 -- (class ""), asks client_side in both modes and draws its own close and back-to-tab buttons over the video: with the
@@ -104,6 +106,9 @@ hl.window_rule({ name = "gf-csd-chrome", match = { class = "^(chromium|google-ch
 -- without an app id as marked when a window of the same Wayland client carries the mark (core csdChrome, P9c), which is
 -- Chromium's own connection whatever the language. Firefox's PiP is not concerned: P9 decides for it (NOT VERIFIED: not
 -- installed).
+
+-- A window that is only its own drawing: no title bar, border, shadow or round corners (Chromium's bar "Stop sharing"; placement.lua tags it).
+hl.window_rule({ name = "gf-bare", match = { tag = "grassfield-bare" }, decorate = false, rounding = 0 })
 
 -- The Open and Save panels (grassfield-portal, ADR-0035 D-4) draw a sheet's frame and no lights; a panel takes the Wayland app
 -- id of the application it belongs to (its Dock tile, its menu bar), so its xdg tag alone says it is one: no plugin

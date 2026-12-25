@@ -49,3 +49,14 @@ dragged out becomes a window where it is dropped.
 - Part 2 needs the nested session (`placement.lua` tests in `tests/shell/` or `tests/compositor/`, `just check-config`);
   until it lands, FP-13 stays "partial" and the limitation "a new window opens over the previous one" stays listed.
 - Without the plugin nothing changes: the rules are Hyprland Lua.
+
+## Amendment 2026-12-25: the cascade, for every app (audit A3-14, A11-19, A3-28)
+Built in `placement.lua` (`cascade`), wider than point 2 said and simpler: any new floating window whose corner would stand on the corner of a
+window of the same Desktop (within 16 px, and that window mapped) opens 32 px down and to the right of it, again until a corner is free, and starts
+again at the top left of the free area (each new diagonal 32 px further right) when it would leave it. Not only Files, nor only one app's windows: four
+terminals stood in one place and looked like one window. 32 px is the titlebar's height (`titlebar.height`): the bar of the window behind, its name and its
+capsule, stays readable and clickable. A window as large as the free area, a dialog, a panel, a memo and the picture-in-picture stay where they are.
+The position from the last close (point 2, first item) and the dragged-out tab under the pointer are not built.
+
+`fit` also changed: a window made smaller to fit keeps the margin of a filled window (`tiling.margin`, 8 px) on the sides it was cut, and the 32 px
+above only when the plugin draws its titlebar there. Tests: `tests/shell/placement_windows.sh`.

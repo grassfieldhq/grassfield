@@ -10,6 +10,8 @@
 -- Other applications decide their own size (Grassfield apps, terminals, dialogs, panels).
 --   * Every new floating window is then fitted: its title bar opens below the menu bar and the window on its
 --     screen, made smaller when it is larger than the free area. See `fit`.
+--   * A window that would open exactly over another one opens down and to the right of it. See `cascade`.
+--   * Chromium's own little windows (the video taken out of a page, the bar "Stop sharing") are put where they belong. See `browser_panel`.
 
 -- Fraction of the monitor's usable area. The window never covers the whole screen.
 local DEFAULT_WIDTH = 0.72
@@ -57,6 +59,8 @@ end
 -- Titlebar that grassfield-compositor draws above a window's surface (compositor/src/core/Theme.hpp kTitlebarHeight,
 -- tests/compositor/titlebar_geometry.sh). Kept without the plugin: the window then opens 32 px below the menu bar.
 local TITLEBAR = 32
+-- The space kept round a window made to fit its screen (token tiling.margin, as a filled window's).
+local MARGIN = 8
 
 -- Free area of a monitor in layout coordinates (the menu bar and the Dock left out): x, y, width, height.
 local function work_area(monitor)
@@ -92,6 +96,15 @@ local function is_auxiliary(window)
     return true
   end
   return window.pinned == true or (window.xdg_tag or "") ~= ""
+end
+
+local function has_tag(window, name)
+  local tags = window.tags
+  if type(tags) == "string" then tags = { tags } end
+  for _, tag in ipairs(type(tags) == "table" and tags or {}) do
+    if type(tag) == "string" and tag:gsub("%*$", "") == name then return true end
+  end
+  return false
 end
 
 local function grow(window)
@@ -139,10 +152,14 @@ local function fit(window)
   if not area_x or not x or not w then
     return
   end
-  local new_w = math.min(w, area_w)
-  local new_h = math.min(h, area_h - TITLEBAR)
-  local new_x = math.max(area_x, math.min(x, area_x + area_w - new_w))
-  local new_y = math.max(area_y + TITLEBAR, math.min(y, area_y + area_h - new_h))
+  -- The titlebar's place above the surface, for a window that has the plugin's; one that draws its own bar has none to leave (a strip of
+  -- wallpaper showed there, and the window lost that height on a laptop). A side with no room keeps the margin of a filled window.
+  local bar = has_tag(window, "grassfield-client-chrome") and 0 or TITLEBAR
+  local new_w = w > area_w - 2 * MARGIN and area_w - 2 * MARGIN or w
+  local new_h = h > area_h - bar - MARGIN - (bar == 0 and MARGIN or 0) and area_h - bar - MARGIN - (bar == 0 and MARGIN or 0) or h
+  local side, foot = new_w ~= w and MARGIN or 0, new_h ~= h and MARGIN or 0
+  local new_x = math.max(area_x + side, math.min(x, area_x + area_w - side - new_w))
+  local new_y = math.max(area_y + (bar == 0 and foot or bar), math.min(y, area_y + area_h - foot - new_h))
   local changed = false
   if new_w ~= w or new_h ~= h then
     hl.dispatch(hl.dsp.window.resize({ x = new_w, y = new_h, exact = true, window = window }))
@@ -153,6 +170,97 @@ local function fit(window)
     changed = true
   end
   return changed
+end
+
+-- A window that would open with its corner on another window's opens one titlebar down and to the right (ADR-0026 point 2): the bar of
+-- the one behind stays readable. Hyprland centres every new window, so four terminals stood in one place and looked like one, their shadows
+-- adding up (audit of 2026-12-25, A3-14, A11-19). Past the free area's edge it starts again at its top left. A window as large as the area stays:
+-- there is nowhere to go.
+local function cascade(window)
+  if not window or not window.floating or window.fullscreen ~= 0 or is_auxiliary(window) or window.class == "org.grassfield.Memos" then
+    return
+  end
+  local area_x, area_y, area_w, area_h = work_area(window.monitor)
+  local x, y = xy(window.at)
+  local w, h = xy(window.size)
+  if not area_x or not x or not w then
+    return
+  end
+  local top = area_y + (has_tag(window, "grassfield-client-chrome") and MARGIN or TITLEBAR)
+  local right, bottom = area_x + area_w - w, area_y + area_h - h
+  if right - area_x < TITLEBAR or bottom - top < TITLEBAR then
+    return
+  end
+  local taken = {}
+  for _, other in ipairs(hl.get_windows({ mapped = true }) or {}) do
+    if other.address ~= window.address and not other.hidden and other.workspace and window.workspace and other.workspace.id == window.workspace.id then
+      taken[#taken + 1] = { xy(other.at) }
+    end
+  end
+  local function free(at_x, at_y)
+    for _, at in ipairs(taken) do
+      if at[1] and math.abs(at[1] - at_x) < TITLEBAR / 2 and math.abs(at[2] - at_y) < TITLEBAR / 2 then return false end
+    end
+    return true
+  end
+  local new_x, new_y, round = x, y, 0
+  for _ = 1, 200 do
+    if free(new_x, new_y) then break end
+    new_x, new_y = new_x + TITLEBAR, new_y + TITLEBAR
+    if new_x > right or new_y > bottom then
+      -- Each new diagonal starts one step further right, so a full one never comes back on itself.
+      round = round + 1
+      new_x, new_y = area_x + MARGIN + (round - 1) * TITLEBAR, top
+      if new_x > right then return end
+    end
+  end
+  if new_x == x and new_y == y then
+    return
+  end
+  hl.dispatch(hl.dsp.window.move({ x = new_x, y = new_y, window = window }))
+  return true
+end
+
+-- Two windows of Chromium come without an app id, under a title in the person's language, so no rule can name them: the video taken out of a
+-- page (Picture-in-Picture), and the bar that says the screen is shared. They are known by the browser's process, and told apart by their shape:
+-- the bar is a strip, a video never is. The video stays above the other windows, on every Desktop, at its proportions (as the rule
+-- gf-app-pip does for a browser that names it). The bar goes to the foot of the screen, bare, on every Desktop, and leaves the front to
+-- the window being shown: it opened framed in the middle of what was presented (audit of 2026-12-25, A3-32, A4-42).
+local function browser_panel(window)
+  if not window or (window.class or "") ~= "" or window.xwayland or not window.floating or window.fullscreen ~= 0 then
+    return
+  end
+  local browser, before
+  for _, other in ipairs(hl.get_windows({ mapped = true }) or {}) do
+    if other.address ~= window.address then
+      local class = (other.class or ""):lower()
+      if type(window.pid) == "number" and window.pid > 0 and other.pid == window.pid and (LARGE_CLASSES[class] or class:find("^chrome%-") or class:find("^vivaldi")) then
+        browser = true
+      end
+      if class ~= "" and type(other.focus_history_id) == "number" and (not before or other.focus_history_id < before.focus_history_id) and other.accepts_input ~= false then
+        before = other
+      end
+    end
+  end
+  local w, h = xy(window.size)
+  if not browser or not w or h <= 0 then
+    return
+  end
+  local strip = h <= 120 and w / h >= 5
+  if strip then
+    hl.dispatch(hl.dsp.window.tag({ tag = "+grassfield-bare", window = window }))
+    local area_x, area_y, area_w, area_h = work_area(window.monitor)
+    if area_x then
+      hl.dispatch(hl.dsp.window.move({ x = math.floor(area_x + (area_w - w) / 2), y = area_y + area_h - h, window = window }))
+    end
+  else
+    hl.dispatch(hl.dsp.window.set_prop({ prop = "keep_aspect_ratio", value = "1", window = window }))
+  end
+  hl.dispatch(hl.dsp.window.pin({ action = "enable", window = window }))
+  if strip and before then
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. before.address }))
+  end
+  return true
 end
 
 -- Grassfield Memos (ADR-0051 D-6): a memo window names the position it had in its xdg-toplevel tag,
@@ -271,7 +379,14 @@ end
 
 hl.on("window.open", function(window)
   local changed = false
-  local ok, err = pcall(memo_place, window)
+  local ok, err = pcall(browser_panel, window)
+  if not ok then
+    print("grassfield: placing a browser's panel failed: " .. tostring(err))
+  elseif err == true then
+    settle(window)
+    return
+  end
+  ok, err = pcall(memo_place, window)
   if not ok then
     print("grassfield: placing the memo failed: " .. tostring(err))
   end
@@ -284,6 +399,11 @@ hl.on("window.open", function(window)
   ok, err = pcall(fit, window)
   if not ok then
     print("grassfield: fitting the window failed: " .. tostring(err))
+  end
+  changed = changed or (ok and err == true)
+  ok, err = pcall(cascade, window)
+  if not ok then
+    print("grassfield: cascading the window failed: " .. tostring(err))
   end
   changed = changed or (ok and err == true)
   -- Only a window whose box changed here: any other keeps its opening animation untouched.

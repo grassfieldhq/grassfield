@@ -22,6 +22,9 @@ hl.config({
     extend_border_grab_area = 8,
     hover_icon_on_border = true,
     allow_tearing = false,
+    -- A window whose dialog asks a question takes its own clicks (Hyprland's default hands them to whatever lies behind it): a click beside
+    -- LibreOffice's "Save changes?" brought a hidden window over the question, which then no longer had the keyboard (A3-26).
+    modal_parent_blocking = false,
     layout = "dwindle",
     snap = {
       enabled = true,

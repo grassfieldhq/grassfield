@@ -69,3 +69,33 @@ end
 hl.on("window.active", function(window)
   raise(window or hl.get_active_window())
 end)
+
+-- The window with the keyboard is always in sight (audit of 2026-12-25, A3-16). When a display goes away (unplugged, or a laptop's lid closed on
+-- an external one) Hyprland moves its Desktops to another display without showing them, and the active window stays the active one: what the person
+-- typed went on into a window nobody saw, and a command ran there. Its Desktop is shown instead: the work in hand stays under the eyes.
+-- After Hyprland has moved everything.
+local function keep_in_sight()
+  local window = hl.get_active_window()
+  local workspace = window and window.workspace
+  local id = workspace and workspace.id
+  if type(id) ~= "number" or id <= 0 or window.pinned then
+    return
+  end
+  for _, monitor in ipairs(hl.get_monitors() or {}) do
+    local shown = monitor.active_workspace
+    if shown and shown.id == id then
+      return
+    end
+  end
+  hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))
+  hl.dispatch(hl.dsp.focus({ window = "address:" .. window.address }))
+end
+
+hl.on("monitor.removed", function()
+  hl.timer(function()
+    local ok, err = pcall(keep_in_sight)
+    if not ok then
+      print("grassfield: keeping the active window in sight failed: " .. tostring(err))
+    end
+  end, { timeout = 100, type = "oneshot" })
+end)

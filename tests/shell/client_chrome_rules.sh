@@ -43,9 +43,9 @@ csd_class=$(sed -n 's/.*name = "gf-csd-chrome", match = { class = "\([^"]*\)" },
 check "the rule gf-csd-chrome puts that mark on a class list" $? "$csd_class"
 csd_re=${csd_class//\\\\/\\}
 okc=0
-for id in chromium google-chrome; do [[ $id =~ $csd_re ]] || okc=1; done
-for id in google-chrome-beta chrome-example.com__-Default chromium-browser firefox md.obsidian.Obsidian; do [[ $id =~ $csd_re ]] && okc=1; done
-check "the mark goes to Chromium and Google Chrome only (not an app window, not another browser)" $okc
+for id in chromium google-chrome google-chrome-beta brave-browser microsoft-edge vivaldi-stable helium; do [[ $id =~ $csd_re ]] || okc=1; done
+for id in chrome-example.com__-Default brave-example.com__-Default chromium-browser firefox md.obsidian.Obsidian; do [[ $id =~ $csd_re ]] && okc=1; done
+check "the mark goes to Chromium and the browsers built on it (A11-16), not to a web app's window nor another browser" $okc
 if grep -v "^ *--" "$rules" | grep "gf-csd-chrome" | grep -q "tag = \"+$tag\""; then
   check "gf-csd-chrome never sets the client-chrome tag itself (it would withhold the capsule)" 1
 else
@@ -82,7 +82,7 @@ done
 rc=$?
 check "every Grassfield app drawing its own chrome is in the client-chrome rule ($(echo $ids | wc -w) ids)" $rc
 [[ -n $missing ]] && echo "  missing:$missing"
-! grep -v "^ *--" "$rules" | grep -q "decorate = false"
+! grep -v "^ *--" "$rules" | grep -v "gf-bare" | grep -q "decorate = false"
 check "no window rule turns decorations off (Glance keeps its border, shadow and rim; UI audit of 2026-12-12, O3)" $?
 [[ ! org.grassfield.NotAnApp =~ $cc_re ]]
 check "negative control: an id outside the list does not match the rule" $?
@@ -106,10 +106,10 @@ grep -q "name = \"gf-client-chrome-info-rounding\".*xdg_tag = \"^info\\\$\".*rou
 check "windows of role info get the one window radius ${radius:-?} (S3, ADR-0024)" $?
 grep -q "name = \"gf-third-party-rounding\".*rounding = $radius })" "$rules"
 check "third-party windows get the one window radius ${radius:-?} (ADR-0024 C-1)" $?
-if grep -v "^ *--" "$rules" | grep "decorate *= *false" | grep -v "gf-glance" | grep -q .; then
-  check "no rule but Glance's uses decorate = false (it drops the border and the shadow)" 1
+if grep -v "^ *--" "$rules" | grep "decorate *= *false" | grep -v "gf-glance\|gf-bare" | grep -q .; then
+  check "no rule but Glance's and the bare window's (a drawing of its own: Chromium's bar) uses decorate = false (it drops the border and the shadow)" 1
 else
-  check "no rule but Glance's uses decorate = false (it drops the border and the shadow)" 0
+  check "no rule but Glance's and the bare window's (a drawing of its own: Chromium's bar) uses decorate = false (it drops the border and the shadow)" 0
 fi
 
 hypr=$(command -v Hyprland || true)
