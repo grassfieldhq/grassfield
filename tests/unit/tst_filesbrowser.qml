@@ -295,6 +295,7 @@ TestCase {
         }
         property int sidebarWidth: 0
         property int previewWidth: 0
+        property real leftFolderShare: 0
         // The default options (View Options > Use as Default).
         property var defaultView: ({})
         function setDefaultView(view: var): void {
@@ -965,6 +966,110 @@ TestCase {
 
     // E2.9 (files.md, "Widths"): the edges of the sidebar and of the preview, with the pointer and with the keyboard; what is chosen is
     // for every window and stays the choice in a window too narrow for it.
+    // Two folders (docs/specs/files.md, "Two folders"; R-6.13.13): two tabs face to face; the bars and the keys are those of the one that has
+    // the keyboard.
+    function test_twoFolders() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const first = browser.tab;
+        const line = findChild(browser.contentItem, "twoFoldersLine");
+        verify(first.previewShown === fakeApp.previewPane && !line.visible && browser.facing === null);
+        compare(findChild(browser.contentItem, "scopeBar").tab, first);
+
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 2);
+        const second = browser.tab;
+        verify(second !== first && browser.facing === first, "the new one has the keyboard");
+        compare(browser.tabs.indexOf(second), 1, "at the right");
+        compare(String(second.place), String(first.place), "the same folder");
+        verify(first.visible && second.visible && line.visible);
+        const room = first.parent.width;
+        compare(first.x, 0);
+        compare(first.width, Math.round(room / 2));
+        verify(second.x >= first.width && second.x + second.width <= room);
+        verify(first.besideKeyboard && !second.besideKeyboard);
+        tryVerify(() => second.view.activeFocus);
+
+        // F6, Tab's focus and a click go to the other one.
+        test.type(Qt.Key_F6, Qt.NoModifier);
+        compare(browser.tab, first);
+        verify(second.visible && second.besideKeyboard);
+        tryVerify(() => first.view.activeFocus);
+        second.focusView();
+        tryCompare(browser, "tab", second);
+        mouseClick(first, 30, first.height - 30);
+        tryCompare(browser, "tab", first);
+        tryVerify(() => first.view.activeFocus);
+
+        // The preview has no room; its choice is kept.
+        fakeApp.previewPane = true;
+        verify(!first.previewShown && !second.previewShown);
+        first.togglePreview();
+        verify(fakeApp.previewPane && String(browser.notice).length > 0, "said: " + browser.notice);
+
+        // The edge between them: the share is kept, a double-click gives two halves.
+        const edge = findChild(browser.contentItem, "twoFoldersEdge");
+        mousePress(edge, 2, 200);
+        mouseMove(edge, -78, 200);
+        mouseRelease(edge, 2, 200);
+        compare(first.width, Math.round(room / 2) - 80);
+        verify(Math.abs(fakeApp.leftFolderShare * room - first.width) < 1);
+        edge.forceActiveFocus();
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.leftFolderShare, 0);
+        compare(first.width, Math.round(room / 2));
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => first.view.activeFocus);
+
+        // A third tab hides them both, and one of them shown brings both back.
+        browser.newTab(first.place, null);
+        const third = browser.tab;
+        verify(browser.facing === null && !first.visible && !second.visible && !line.visible);
+        compare(third.width, room);
+        browser.selectTab(browser.tabs.indexOf(second));
+        verify(first.visible && second.visible && browser.facing === first);
+        // Another tab beside: F3 made none of the two, so it closes none.
+        browser.showBeside(third);
+        verify(browser.facing === third && !first.visible);
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 3);
+        verify(browser.facing === null && browser.tab === second && !third.visible);
+        compare(second.width, room);
+        verify(second.previewShown, "the preview is back");
+        fakeApp.previewPane = false;
+
+        // F3 closes the one it had made, or the first one: the folder with the keyboard stays.
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 4);
+        test.type(Qt.Key_F3, Qt.NoModifier);
+        compare(browser.tabs.length, 3);
+        // One of the two closed: the other one stays shown, whatever follows it in the bar.
+        browser.selectTab(0);
+        const kept = browser.tab;
+        browser.showBeside(browser.tabs[2]);
+        const beside = browser.facing;
+        browser.closeTab(0);
+        compare(browser.tab, beside);
+        verify(browser.facing === null && beside.visible);
+        compare(kept === beside, false);
+    }
+
+    // They come back at the next start.
+    function test_twoFoldersOfLastTime() {
+        const files = test.openFiles(false);
+        const kept = {url: "file:///sandbox", view: "icons"};
+        const browser = files.restoreWindow({width: 0, height: 0, current: 2, facing: 0, tabs: [kept, kept, kept]});
+        verify(browser.facing === browser.tabs[0] && browser.tab === browser.tabs[2]);
+        verify(browser.tabs[0].visible && !browser.tabs[1].visible && browser.tabs[2].visible);
+        compare(browser.kept.facing, 0);
+        compare(browser.tabs[0].x, 0, "in the order of the bar");
+        browser.showBeside(browser.tabs[1]);
+        compare(browser.kept.facing, 1);
+        const one = files.restoreWindow({width: 0, height: 0, current: 0, tabs: [kept, kept]});
+        verify(one.facing === null, "a file of before");
+        compare(one.kept.facing, -1);
+    }
+
     function test_widths() {
         const files = test.openFiles(false);
         const browser = files.windows[0];

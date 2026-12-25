@@ -467,6 +467,18 @@ TestCase {
         compare(TabsLogic.moved(["a", "b"], 5, 0), ["a", "b"], "an unknown index changes nothing");
     }
 
+    // Two folders face to face: in the order of the bar, and only while both tabs are in the window.
+    function test_panes() {
+        compare(TabsLogic.panes([], ["a", "b"]), []);
+        compare(TabsLogic.panes(["c", "a"], ["a", "b", "c"]), ["a", "c"]);
+        compare(TabsLogic.panes(["a", "z"], ["a", "b"]), [], "one has left");
+        compare(TabsLogic.leftWidth(0, 1001, 200), 501, "two halves");
+        compare(TabsLogic.leftWidth(0.3, 1000, 200), 300);
+        compare(TabsLogic.leftWidth(0.05, 1000, 200), 200);
+        compare(TabsLogic.leftWidth(0.95, 1000, 200), 800);
+        compare(TabsLogic.leftWidth(0.9, 300, 200), 150, "too narrow for the two: halves");
+    }
+
     function test_closedTabs() {
         let stack = [];
         for (let i = 0; i < TabsLogic.maxClosedTabs + 3; i++)

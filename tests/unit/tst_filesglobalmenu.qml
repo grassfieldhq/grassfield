@@ -113,6 +113,15 @@ TestCase {
         property var folder: folderItem
         property var tabs: []
         property int currentIndex: 0
+        // Two folders (BrowserWindow.facing).
+        property var facing: null
+        property var asked: []
+        function toggleTwoFolders(): void {
+            fakeWin.asked = fakeWin.asked.concat(["two"]);
+        }
+        function goToOtherFolder(): void {
+            fakeWin.asked = fakeWin.asked.concat(["other"]);
+        }
         property bool canEject: false
         property bool ejectUnmounts: false
         property int ejected: 0
@@ -207,6 +216,23 @@ TestCase {
         select([], {});
         verify(!menu.enabled);
         fakeWin.tab = tab;
+    }
+
+    // View > Two Folders and Go > Other Folder.
+    function test_twoFolders() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const two = findAny(bar, "Two Folders");
+        const other = findAny(bar, "Other Folder");
+        verify(two.enabled && !two.checked && !other.enabled, "one folder");
+        fakeWin.facing = {};
+        verify(two.checked && other.enabled);
+        two.triggered();
+        other.triggered();
+        compare(fakeWin.asked, ["two", "other"]);
+        verify(two.checked, "the mark says what is shown");
+        fakeWin.facing = null;
+        verify(!two.checked && !other.enabled);
     }
 
     // File > Open in New Tab and Open in New Window, for one folder; File > New File, an empty file and the person's templates.

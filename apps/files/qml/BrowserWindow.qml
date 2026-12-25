@@ -180,8 +180,9 @@ Window {
     Connections {
         target: browserWin.facing
         function onActiveFocusChanged(): void {
-            if (browserWin.facing.activeFocus)
-                browserWin.currentIndex = browserWin.tabs.indexOf(browserWin.facing);
+            const other = browserWin.facing;
+            if (other?.activeFocus === true)
+                browserWin.currentIndex = browserWin.tabs.indexOf(other);
         }
     }
 
@@ -190,7 +191,7 @@ Window {
         const other = browserWin.facing;
         if (other) {
             const made = browserWin.pairMade;
-            browserWin.pair = [];
+            browserWin.leavePair(other);
             if (made)
                 browserWin.closeTab(browserWin.tabs.indexOf(other));
             return;
@@ -246,8 +247,10 @@ Window {
     }
 
     function leavePair(tab: var): void {
-        if (browserWin.pair.includes(tab))
-            browserWin.pair = [];
+        if (!browserWin.pair.includes(tab))
+            return;
+        browserWin.pair = [];
+        browserWin.pairMade = false;
     }
 
     function closeOtherTabs(keep: var): void {
@@ -1304,6 +1307,8 @@ Window {
             onFacingTabChanged: tabHostItem.layoutTabs()
             onPanesChanged: tabHostItem.layoutTabs()
             function layoutTabs(): void {
+                // The window's own tab: `currentTab` follows it after `facingTab`, and the keyboard would go back to the tab it leaves.
+                const current = browserWin.tab;
                 for (let i = 0; i < tabHostItem.children.length; i++) {
                     const t = tabHostItem.children[i];
                     // The two folders keep their places while a third tab hides them.
@@ -1311,8 +1316,8 @@ Window {
                     t.x = pane === 1 ? Qt.binding(() => tabHostItem.leftWidth + browserWin.hairline) : 0;
                     t.width = pane < 0 ? Qt.binding(() => tabHostItem.width) : pane === 0 ? Qt.binding(() => tabHostItem.leftWidth) : Qt.binding(() => tabHostItem.width - tabHostItem.leftWidth - browserWin.hairline);
                     t.height = Qt.binding(() => tabHostItem.height);
-                    t.visible = t === tabHostItem.currentTab || t === tabHostItem.facingTab;
-                    t.focus = t === tabHostItem.currentTab;
+                    t.visible = t === current || t === tabHostItem.facingTab;
+                    t.focus = t === current;
                 }
             }
         }
@@ -1326,6 +1331,24 @@ Window {
             width: browserWin.hairline
             height: tabHostItem.height
             color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        // A press anywhere in the other folder makes it the current one, before the press does what it does there. Under the edge,
+        // whose press is its own.
+        Item {
+            x: browserWin.facing ? browserWin.facing.x : 0
+            y: tabHostItem.y
+            width: browserWin.facing ? browserWin.facing.width : 0
+            height: tabHostItem.height
+            visible: browserWin.facing !== null
+
+            PointHandler {
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onActiveChanged: {
+                    if (active)
+                        browserWin.goToOtherFolder();
+                }
+            }
         }
 
         PaneEdge {
@@ -1346,23 +1369,6 @@ Window {
             }
             onReset: browserWin.app.leftFolderShare = 0
             onDismissed: browserWin.tab?.focusView()
-        }
-
-        // A press anywhere in the other folder makes it the current one, before the press does what it does there.
-        Item {
-            x: browserWin.facing ? browserWin.facing.x : 0
-            y: tabHostItem.y
-            width: browserWin.facing ? browserWin.facing.width : 0
-            height: tabHostItem.height
-            visible: browserWin.facing !== null
-
-            PointHandler {
-                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                onActiveChanged: {
-                    if (active)
-                        browserWin.goToOtherFolder();
-                }
-            }
         }
 
         // View > Show Path Bar / Show Status Bar: hidden by default (decision F-11). Until Files has a progress window
