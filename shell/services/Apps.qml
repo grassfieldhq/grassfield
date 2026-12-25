@@ -319,7 +319,7 @@ Singleton {
     function windowsOf(entry: var): var {
         const all = entry && Compositor.toplevels ? Compositor.toplevels.values : [];
         return all.filter(t => {
-            const e = root.lookup(t.appId);
+            const e = root.lookup(Compositor.appIdOf(t));
             return !!e && e.id === entry.id;
         });
     }

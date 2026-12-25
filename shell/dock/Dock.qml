@@ -276,8 +276,12 @@ Scope {
         rebuildPending = false;
         const running = [];
         const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
-        for (let i = 0; i < tops.length; i++)
-            running.push({appId: tops[i].appId, ref: tops[i]});
+        // A panel or a dialog counts for the app that opened it (Compositor.appIdOf); a window that has just opened waits the few
+        // milliseconds it takes to know that, so no icon comes for a moment and goes.
+        for (let i = 0; i < tops.length; i++) {
+            if (!Compositor.arriving(tops[i]))
+                running.push({appId: Compositor.appIdOf(tops[i]), ref: tops[i]});
+        }
         // Files is the fixed first tile: out of the pinned list and the recents, its windows ride on the fixed tile.
         const split = DockModel.splitFiles(DockModel.merge(DockModel.withoutFiles(Settings.dockPinned), running, Apps.lookup), Apps.lookup);
         const apps = split.rest;
@@ -414,8 +418,12 @@ Scope {
         const plan = Launch.activationPlan(windows.map(t => Compositor.windowInfo(t)));
         for (const top of plan)
             Compositor.activate(top);
-        if (plan.length > 0)
-            Compositor.groupForward(Compositor.addressOf(plan[plan.length - 1]));
+        if (plan.length > 0) {
+            const last = plan[plan.length - 1];
+            Compositor.groupForward(Compositor.addressOf(last));
+            // The panel it waits for stays over its whole group.
+            Compositor.activateAlone(Compositor.panelOf(last));
+        }
     }
 
     // Opens the stack of a folder tile on the Dock's output (a click on Downloads).
@@ -642,6 +650,19 @@ Scope {
         target: Compositor
 
         function onMinimizedChanged(): void {
+            root.rebuild();
+        }
+    }
+
+    Connections {
+        target: TilingLink
+
+        // Who opened a window that has just come is known.
+        function onArrivingChanged(): void {
+            root.rebuild();
+        }
+
+        function onParentsChanged(): void {
             root.rebuild();
         }
     }

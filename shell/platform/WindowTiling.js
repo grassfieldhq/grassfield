@@ -93,6 +93,48 @@ function parseUnfitZones(text) {
     return out;
 }
 
+// The windows another window opened, a panel or a dialog, of the same reply (`parents`): their address -> {parent: its opener's
+// address, modal: the opener waits for it}; {} from an older plugin, null when the reply does not read.
+function parseParents(text) {
+    let msg = null;
+    try {
+        msg = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "tiling")
+        return null;
+    const out = {};
+    (Array.isArray(msg.parents) ? msg.parents : []).forEach(w => {
+        const a = w && typeof w === "object" ? hexAddress(w.address) : "";
+        const p = a !== "" ? hexAddress(w.parent) : "";
+        if (p !== "" && p !== a)
+            out[a] = {parent: p, modal: w.modal === true};
+    });
+    return out;
+}
+
+// The window at the root of `address`'s openers (its own address when nothing opened it). A few levels at most: a dialog of a
+// dialog; a circle ends too.
+function ownerAddress(parents, address) {
+    let a = hexAddress(address);
+    for (let depth = 0; depth < 8 && a !== "" && parents && parents[a]; depth++)
+        a = parents[a].parent;
+    return a;
+}
+
+// The window that must stand over `address`: the modal window it opened, the last one down the chain; "" for none.
+function panelAddress(parents, address) {
+    let found = "";
+    let a = hexAddress(address);
+    for (let depth = 0; depth < 8 && a !== ""; depth++) {
+        a = Object.keys(parents || {}).find(k => parents[k].modal && parents[k].parent === a) || "";
+        if (a !== "")
+            found = a;
+    }
+    return found;
+}
+
 // What window `address` (any address form) does not fit, from parseUnfitZones' object (null or not listed: it fits
 // everything, noFit).
 function fitOf(unfitZones, address) {

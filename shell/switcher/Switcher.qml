@@ -71,7 +71,7 @@ Scope {
         const out = [];
         const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
         for (let i = 0; i < tops.length; i++)
-            out.push({appId: tops[i].appId, ref: tops[i]});
+            out.push({appId: Compositor.appIdOf(tops[i]), ref: tops[i]});
         return out;
     }
 

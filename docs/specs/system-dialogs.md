@@ -102,8 +102,8 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC1–FC3 as written; an Open panel's default button chooses the selection, opens a selected folder in a file panel, and
   chooses the shown folder in a folder panel; SaveFiles asks about every name that exists in the chosen folder in one alert;
   a Save name that is a folder's is refused with a message (4b-6).
-- FC4: the panel carries the application's Wayland app id when the frontend names it, so it counts as that application's
-  window (Dock, menu bar, Force Quit), else Files'; modal (xdg-dialog) when the application asked and gave a Wayland parent,
+- FC4: the panel carries the application's Wayland app id when the frontend names it, else Files'; the Dock, the menu bar and the
+  switcher count it for the application of the window that opened it whatever that id is (docs/specs/dock.md 3b); modal (xdg-dialog) when the application asked and gave a Wayland parent,
   imported with xdg-foreign v2 through KWindowSystem (4b-3, 4b-4, 4b-13).
 - FC5: the views, sidebar, path pop-up (the toolbar's folder button), search, Glance on Space, Go to Folder, hidden files and,
   per application in `portal-filechooser.json`, the last folder, the view and whether the Save panel was expanded. Items a filter refuses
