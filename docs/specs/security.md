@@ -36,7 +36,7 @@ Design: ADR-0010. Rules: master-prompt R12, §5.9. Gates: §10 L1–L5.
 10. SEC10 Dev and test switches (dev hooks, PAM suppression, no inhibitor) exist only in a dev session: one gate,
     `GRASSFIELD_DEV=1` and no `GRASSFIELD_SESSION=1` (SEC-03); IPC test hooks and private state are refused in a real
     session (SEC-04).
-11. SEC11 Password-manager windows are hidden from screen sharing and screencopy as in the Omarchy session (SEC-01).
+11. SEC11 Password-manager windows are hidden from screen sharing and screencopy as in the Omarchy session (SEC-01), and so are the other managers a person can install (`protected-classes.txt`).
 
 ## Acceptance criteria (gates)
 | Gate | Test | Level |
@@ -1148,11 +1148,12 @@ nothing else of those files runs or applies. Each recorded match becomes `hl.win
 match = …, no_screen_share = true })`. With Omarchy 4.0.4/4.0.6: 1Password, Bitwarden and the Bitwarden Chromium extension
 window; with 4.5.0 also 1Password 8.12's app id `com.onepassword.OnePassword`, `bitwarden` and the extension's window in any
 browser and profile. A later Omarchy addition is picked up without a Grassfield change. The password managers of
-`shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced; one class
+`shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced, then the other managers a
+person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; one class
 regex per line) are always added (duplicates dropped), so a rule file that stops early or disappears never leaves a password
 manager unprotected; when nothing at all is read, Hyprland's log says so. That file is the ONE list (R7-SEC-03 and its
 security review): privacy.lua reads it from the shell's folder as `bindings.lua` finds the shell (`GRASSFIELD_SHELL_DIR` in a
-dev session only, else `/usr/share/grassfield/shell`; unreadable: a built-in fallback of the same three matches applies, with
+dev session only, else `/usr/share/grassfield/shell`; unreadable: a built-in fallback of the same matches applies, with
 a warning in the log, so a password manager stays hidden even when neither the file nor Omarchy's rules can be read; the
 fallback is kept equal to the file by `tests/unit/tst_clipboard.qml`), and
 the clipboard history reads it at start (`shell/services/Clipboard.qml`, `ClipboardLogic.parseProtected`; not read yet,
