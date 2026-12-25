@@ -242,9 +242,10 @@ FocusScope {
     StateMessage {
         objectName: "noResults"
         anchors.fill: list
-        // Apps (AM80) with none open says so too, once the first sample is in.
+        // Apps (AM80) with none open says so too, from the second sample on: the first may come before the list of windows, and
+        // Activity itself is then an app that is not there yet (seen on screen: "No app is open" for a moment at each start).
         readonly property bool searching: String(root.backend.search || "") !== ""
-        visible: list.count === 0 && (searching || (root.backend.view === "apps" && root.backend.processSamples > 0))
+        visible: list.count === 0 && (searching || (root.backend.view === "apps" && root.backend.processSamples > 1))
         glyph: searching ? "search" : "apps"
         text: searching ? qsTr("No results") : qsTr("No app is open")
     }

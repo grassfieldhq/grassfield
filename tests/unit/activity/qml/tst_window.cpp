@@ -209,7 +209,7 @@ TEST(ActivityWindow, TheWindowOpensOnTheApps)
     Window w(false, false);
     ASSERT_NE(w.win, nullptr);
     EXPECT_EQ(w.backend->view(), "apps");
-    ASSERT_TRUE(becomes([&] { return w.backend->processSamples() > 0; }, true, 5000));
+    ASSERT_TRUE(becomes([&] { return w.backend->processSamples() > 1; }, true, 15000));
     EXPECT_EQ(rows(w.win), 0) << "the fixture's processes own no window and are in no app's unit";
     QQuickItem *empty = named(w.win, "noResults");
     ASSERT_NE(empty, nullptr);
