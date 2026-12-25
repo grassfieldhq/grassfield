@@ -144,8 +144,12 @@ of text (a secondary ink measured for A2) keep their values; an opacity between 
 a measured contrast or the look.
 
 **Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
-marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Hit targets
-stay ≥ 24 px (`density.minHit`).
+marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Three marks have a
+floor: `"hit"` stays ≥ 24 px (`density.minHit`, R-5.4.3: sidebars 32 · 28 · 24, Search's rows 48 · 42 · 36, Quick Settings' rows, Files'
+tabs, path bar and search bar), `"row"` never goes under a line of Body text (the lists of Files and Activity, 20 · 18 · 17), `"icon"`
+never under the symbol grid's 16 (tool, sidebar and row symbols, 20 · 18 · 16). What stays: the menu bar, a menu's rows and the push
+buttons, which are 24 already; the toolbars and title bars, which the compositor draws at one height for every window; what has a size
+of its own to set (the Dock, the icons of Files); pictures. The lock and the system prompts are always Comfort.
 
 **Base metrics kept**: menu bar 24 px; menu rows 24 px with 5 px padding; buttons 24 px; window unified toolbar 52 px;
 plugin titlebar 32 px; Dock icon 48 px (32 to 96).
@@ -180,6 +184,10 @@ The grain is **fixed to the screen**: it never moves with content, never animate
 | Light Mist | class value × 0.78 | 18 px | yes |
 
 **Increase Contrast**: grain off, tint alpha + 0.12 (`mist.contrastBoost`), edge doubled.
+
+**Effects** (Settings › Appearance › Effects, `material.profile`; cahier § 5.2, Performance): Full blurs in 3 passes, Balanced (the
+default) in 2, Reduced not at all, the tint and the grain staying; they also set how live window previews and moving wallpapers are.
+The blur sizes above are the recipe's: the compositor's own scale is in docs/specs/ui.md, "Material blur follows transparency".
 
 ### 4.3 Classes (tint alpha at the Mist level)
 
@@ -727,7 +735,9 @@ plate of Mist (the panel class, the card corner) with its Remove button.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
-radius 26. "Change user" only when the machine has more than one account (security.md). Security code (`WlSessionLock`,
+radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0082; the login screen's foot capsule); the
+layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
+refused (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
 Login (greetd, ADR-0071): the same lock face on the default artwork, from the same Grassfield.Ui parts the lock draws:
 `LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
@@ -1087,8 +1097,7 @@ Lot 6 (2026-12-02):
   `contrast-roles.json`, the provenance ratchet (1130).
 - **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
-  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (the login screen
-  has its account picker since 2026-12-10, Q-31; the lock still has none); the screen saver keeps the old scrim and Inter
+  the Mist level nor the density (a pinned file: after the review); the screen saver keeps the old scrim and Inter
   clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
   Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
@@ -1391,8 +1400,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
   `barnav` holds the keys with the focus ring on the item; `tst_menubarcycle`, `tests/shell/menubar_keyboard.sh`. Text
   Size 1.3 in French at 1366 × 768: the shell, the Store and Activity hold; Settings' hero, header rows, Keyboard sliders
-  and Language samples broke (handed to the Settings rows work). Open: the menu bar's text does not follow Text Size
-  (`typography.menuSize` has no textScale mark), and row, bar and icon heights are not density tokens yet.
+  and Language samples broke (handed to the Settings rows work). Row, bar and icon heights are density
+  tokens since 2026-12-25 (section 3).
 - Settings' rows (audit 5.10; Q-35): one row anatomy, `SettingsRow` (label and control, label and line, navigation,
   activatable, slider `wide`, check, symbol or picture, value, count, status dot, selected), one height scale that follows
   density (`settings.rowHeight` 38 now `density`; new `settings.rowHeightTall` 52, `rowSymbolSize` 18, `rowPictureSize`

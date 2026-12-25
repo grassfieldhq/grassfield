@@ -75,7 +75,9 @@ hl.config({
     blur = {
       enabled = true,
       size = 18,
-      passes = 3,
+      -- The Balanced effects, the default (cahier des charges section 5.2); the shell asks for 3 passes with Full and turns the blur
+      -- off with Reduced (shell/platform/Compositor.qml pushBlur).
+      passes = 2,
       new_optimizations = true,
       ignore_opacity = true,
       xray = false,

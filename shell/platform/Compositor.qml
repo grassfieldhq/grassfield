@@ -500,7 +500,7 @@ Singleton {
     // Blur follows the transparency (GF-125): the compositor holds one blur size and pass count for all surfaces, so the
     // shell sends the pair of the current transparency (Appearance.compositorBlur*). Sent at start, on every change
     // (debounced: a slider drag is one request per settle) and after a config reload, which restores the config's own
-    // 18 / 3 (right at the default transparency).
+    // 18 / 2 (right at the default transparency and effects). 0 passes: the Reduced effects, no blur.
     readonly property int blurSize: Appearance.compositorBlurSize
     readonly property int blurPasses: Appearance.compositorBlurPasses
     // A change of the value is a new request: it is tried again even after an error answer (once per change, never in a loop;

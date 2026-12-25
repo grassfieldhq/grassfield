@@ -295,13 +295,16 @@ function motionCall(reduced) {
 // '...'" when hl.config does not know a key (also when the call is wrapped in pcall); Hyprland emits NO socket2 event for a
 // push, and exactly one "configreloaded" for a config reload (the push that follows it emits none). blurAnswer() reads that
 // answer. "" for anything but integers in range (callers must not dispatch it).
-var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 1, passesMax: 6};
+// 0 passes (the Reduced effects): no blur, one switch for every surface; any other count turns it on again.
+var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 0, passesMax: 6};
 
 function blurCall(size, passes) {
     const ok = (v, lo, hi) => typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi;
     if (!ok(size, blurLimits.sizeMin, blurLimits.sizeMax) || !ok(passes, blurLimits.passesMin, blurLimits.passesMax))
         return "";
-    return "function() hl.config({ decoration = { blur = { size = " + size + ", passes = " + passes + " } } }) end";
+    if (passes === 0)
+        return "function() hl.config({ decoration = { blur = { enabled = false } } }) end";
+    return "function() hl.config({ decoration = { blur = { enabled = true, size = " + size + ", passes = " + passes + " } } }) end";
 }
 
 // The session's ground (ADR-0040 ID-2): the compositor's background colour, sent as one Lua call like the blur. "" for anything
@@ -595,7 +598,7 @@ function minimizeRequestAddress(data) {
 }
 
 // The answer of the request socket to the blur push: "ok", "rejected" (an error answer: the shell stops pushing, the config's
-// own 18 / 3 stays) or "unknown" (nothing readable).
+// own 18 / 2 stays) or "unknown" (nothing readable).
 function blurAnswer(reply) {
     if (typeof reply !== "string")
         return "unknown";

@@ -146,9 +146,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      accent colours; the selection of text in fields and editors, in the shell, Settings, Files and Preview). Then Icon style
      (ADR-0014: `icons.mode`, four sample icons through the real TintedIcon), Tint colour (`icons.tint`, a pop-up shown only
      with Tinted: Automatic = the accent, or one of eight colours) and Folder colour (`icons.folderColor`, a pop-up: Automatic
-     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Live previews (`material.profile`:
-     full/balanced/reduced, how live the window previews of the Overview and the Dock and moving wallpapers are; fr « Aperçus en
-     direct »; Glass effects before lot 6, then Mist effects, renamed by the UI audit of 2026-12-09, 5.10: it is not the Mist) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
+     = the accent, Icon theme, or one of eight colours; docs/specs/ui.md, Folder colours). Then Effects (`material.profile`:
+     full/balanced/reduced, the cahier's three profiles, § 5.2: the Mist's blur in 3 passes, 2, or none, and how live the window previews of
+     the Overview and the Dock and moving wallpapers are; fr « Effets »; "Live previews" until 2026-12-25, when it set the previews alone) and Density (`density`: Comfort, the default, Compact or Dense; fr « Densité »:
      « Confort », « Compacte », « Dense »; cahier des charges R-5.4, R-8.1: the tokens marked `density` scale by 1, 0.875 or
      0.75, a hit target never under 24, text keeps its size; docs/specs/ui.md, Density). Last, Terminal and Developer Apps (ADR-0045 OC-11; fr « Terminal et apps de
      développement »), Grassfield's own group, in the pane's rows, switch and inline pop-ups (OC-0.7): Match Appearance

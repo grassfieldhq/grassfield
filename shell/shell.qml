@@ -215,6 +215,12 @@ ShellRoot {
 
     Binding {
         target: Appearance
+        property: "effects"
+        value: Settings.materialProfile
+    }
+
+    Binding {
+        target: Appearance
         property: "density"
         value: Settings.density
     }
