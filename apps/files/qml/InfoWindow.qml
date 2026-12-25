@@ -336,22 +336,24 @@ Window {
                 Accessible.name: qsTr("Sharing & Permissions")
 
                 Repeater {
+                    // Each row carries what it shows: when the disk answers that the item is gone, the rows go with their last values
+                    // instead of reading an answer that has none.
                     model: root.permissionsShown ? [
-                        {who: 0, person: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner},
-                        {who: 1, person: root.permissions.group},
-                        {who: 2, person: qsTr("everyone")}
-                    ] : []
+                        {who: 0, person: root.permissions.ownedByMe ? qsTr("%1 (Me)").arg(root.permissions.owner) : root.permissions.owner, groups: []},
+                        {who: 1, person: root.permissions.group, groups: root.permissions.editable ? root.permissions.groups : []},
+                        {who: 2, person: qsTr("everyone"), groups: []}
+                    ].map(row => Object.assign(row, {group: root.permissions.group, editable: root.permissions.editable, access: root.permissions.access[row.who]})) : []
 
                     delegate: CardAccessRow {
                         id: permissionRow
                         required property var modelData
                         width: parent.width
                         name: permissionRow.modelData.person
-                        groups: permissionRow.modelData.who === 1 && root.permissions.editable ? root.permissions.groups : []
-                        group: root.permissions.group
-                        editable: root.permissions.editable
+                        groups: permissionRow.modelData.groups
+                        group: permissionRow.modelData.group
+                        editable: permissionRow.modelData.editable
                         choices: root.accessChoices
-                        access: root.permissions.access[permissionRow.modelData.who]
+                        access: permissionRow.modelData.access
                         onGroupPicked: group => root.app.setGroup(root.info.url, group)
                         onAccessPicked: access => root.app.setAccess(root.info.url, permissionRow.modelData.who, access)
                     }
