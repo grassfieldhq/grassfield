@@ -404,12 +404,13 @@ quiet pacman -S --noconfirm --needed qt6-base gcc pkgconf desktop-file-utils gtk
   { echo "FAIL: build tools"; tail -5 "$W/log"; exit 1; }
 src=/src/apps/store/src
 /usr/lib/qt6/moc "$src/operations.h" -o "$W/moc_operations.cpp"
+/usr/lib/qt6/moc "$src/systemupdate.h" -o "$W/moc_systemupdate.cpp"
 e2e_sources=()
 for f in "$src"/*.cpp; do case ${f##*/} in main.cpp | screenshotprovider.cpp | storebackend.cpp) ;; *) e2e_sources+=("$f") ;; esac; done
 # -fPIC: Qt's libraries are built with reduced relocations, which CMake's Qt targets ask for.
 # shellcheck disable=SC2046
 g++ -std=c++17 -O1 -fPIC -I"$src" -I/src/apps -I/src/ui/i18n $(pkg-config --cflags Qt6Core Qt6Gui Qt6Network zlib) \
-  "${e2e_sources[@]}" "$W/moc_operations.cpp" /src/tests/integration/store_e2e.cpp \
+  "${e2e_sources[@]}" "$W/moc_operations.cpp" "$W/moc_systemupdate.cpp" /src/tests/integration/store_e2e.cpp \
   $(pkg-config --libs Qt6Core Qt6Gui Qt6Network zlib) -o "$W/store_e2e" >"$W/e2e-build.log" 2>&1
 if [[ ! -x $W/store_e2e ]]; then
   fail "the driver builds against the Store's sources"
