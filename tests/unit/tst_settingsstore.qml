@@ -72,7 +72,10 @@ TestCase {
         const leaves = schemaLeaves(readSchema(), "", {}, retired);
         // The magnification is retired (R-4.2.1): named in the schema, no setting. Quiet's keys are retired by Q-42, each renamed
         // into Calm's (movedTo): a file that holds only the former name loads into the new key (SettingsContract.MOVED).
-        compare(retired.sort(), ["capture.recordDnd", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd"]);
+        // The capture's and the search's were read by nothing (audit 2, A2b-05).
+        compare(retired.sort(), ["capture.format", "capture.fps", "capture.freeze", "capture.historyRetention", "capture.recordDnd", "capture.standardResolution",
+                                 "capture.systemAudio", "dock.magnification", "dock.magnificationEnabled", "menubar.showFocus", "notifications.dnd",
+                                 "search.localModel", "search.showMenuItems", "search.showSystemState"]);
         for (const path of retired)
             verify(Store.RULES[path] === undefined && Store.DEFAULTS[path] === undefined, path);
         compare(Ui.SettingsContract.MOVED, {"calm.on": "notifications.dnd", "menubar.showCalm": "menubar.showFocus", "capture.recordCalm": "capture.recordDnd"});

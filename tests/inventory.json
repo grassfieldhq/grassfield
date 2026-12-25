@@ -525,6 +525,7 @@
  {"path": "tests/shell/tiling_switches/shell.qml", "layer": "headless"},
  {"path": "tests/shell/split_view/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_backoff/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/settings_keep/shell.qml", "layer": "headless"},
  {"path": "tests/shell/pointer_theme/shell.qml", "layer": "headless"},
  {"path": "tests/shell/usable/shell.qml", "layer": "headless"},
  {"path": "tests/shell/command_store/shell.qml", "layer": "headless"},

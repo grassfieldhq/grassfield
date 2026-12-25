@@ -930,4 +930,37 @@ TestCase {
             ["/cfg/hyprland-mimeapps.list", "/cfg/mimeapps.list", "/sys/hyprland-mimeapps.list", "/sys/mimeapps.list", "/etc/xdg/hyprland-mimeapps.list",
                 "/etc/xdg/mimeapps.list", "/apps/hyprland-mimeapps.list", "/apps/mimeapps.list"]);
     }
+
+    Component {
+        id: folderListComp
+        SettingsQml.FolderList {
+            width: 440
+            backend: QtObject {
+                property string homeDir: "/home/ada"
+            }
+        }
+    }
+
+    // The folders in the Dock (audit 2, A2b-03): by their name and where they lie, once each however the path is written, and never a
+    // button that does nothing.
+    function test_folderList() {
+        const list = createTemporaryObject(folderListComp, testCase, {folders: ["~/Projets", "/srv/films/"], most: 3});
+        const edits = [];
+        list.edited.connect(l => edits.push(l));
+        compare([list.nameOf("~/Projets"), list.placeOf("~/Projets")], ["Projets", ""]);
+        compare([list.nameOf("/srv/films/"), list.placeOf("/srv/films/")], ["films", "/srv"]);
+        compare(list.placeOf("~/a/b"), "~/a");
+        list.add("/home/ada/Projets");
+        compare(edits.length, 0);
+        compare(list.note, "“Projets” is already in the list.");
+        list.add("/home/ada/Photos");
+        compare(edits, [["~/Projets", "/srv/films/", "/home/ada/Photos"]]);
+        compare(list.note, "");
+        list.folders = edits[0];
+        verify(list.full);
+        list.add("/home/ada/Encore");
+        compare(edits.length, 1, "full: the row says so and its button is off");
+        list.remove("/srv/films/");
+        compare(edits[1], ["~/Projets", "/home/ada/Photos"]);
+    }
 }

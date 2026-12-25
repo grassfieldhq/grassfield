@@ -414,6 +414,12 @@ TEST(TrashSound, EmptyTrashAsksTheShellForTheEmptiedSoundOnlyOnSuccess)
               (QStringList{QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"),
                            QStringLiteral("call"), QStringLiteral("sounds"), QStringLiteral("trashEmptied")}));
     EXPECT_TRUE(trashEmptiedCall(ipc, false).isEmpty());
+    // Use as Wallpaper (audit 2, A2b-18): the running shell takes the picture; the path is one argument, whatever it holds.
+    EXPECT_EQ(useAsWallpaperCall(ipc, QStringLiteral("/home/a/Été; x.jpg")),
+              (QStringList{QStringLiteral("qs"), QStringLiteral("ipc"), QStringLiteral("-p"), QStringLiteral("/usr/share/grassfield/shell"),
+                           QStringLiteral("call"), QStringLiteral("wallpaper"), QStringLiteral("use"), QStringLiteral("/home/a/Été; x.jpg")}));
+    EXPECT_TRUE(useAsWallpaperCall(ipc, QString()).isEmpty());
+    EXPECT_TRUE(useAsWallpaperCall({}, QStringLiteral("/home/a/x.jpg")).isEmpty());
     EXPECT_TRUE(trashEmptiedCall({}, true).isEmpty());
 }
 

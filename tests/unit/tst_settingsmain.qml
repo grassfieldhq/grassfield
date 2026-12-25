@@ -604,11 +604,14 @@ TestCase {
         verify(row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, "in view");
         compare(t.win.selectedId, "search");
         tryVerify(() => !row.marked, 5000, "for a moment");
-        // Asked again on the page already there, in a window too small to show the row without scrolling.
-        t.win.height = 420;
-        t.win.pageItem.contentY = 0;
+        // Asked again on the page already there, scrolled so that the row is out of view (a tall item stands for a long pane).
+        const page = t.win.pageItem;
+        page.topMargin = 2000;
+        page.contentY = -2000;
         t.win.select("search#clipboard");
-        tryVerify(() => row.marked && t.win.pageItem.contentY > 0, 1000);
+        tryVerify(() => row.marked, 1000, "marked again");
+        const y = row.mapToItem(page, 0, 0).y;
+        verify(y >= 0 && y + row.height <= page.height, "scrolled back into view");
         t.win.select("wallpaper#screen-saver");
         tryVerify(() => shownSheet(t.win) !== null, 5000);
         compare(shownSheet(t.win).title, "Screen Saver");

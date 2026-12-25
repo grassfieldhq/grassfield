@@ -146,7 +146,7 @@ TestCase {
         // Nothing to bring back: nothing at the pane's end.
         const plain = make({}, null, "desktop");
         verify(!plain.win.pageItem.foot.visible);
-        const none = make({density: "dense"}, null, "about");
+        const none = make({density: "dense"}, null, "accessibility");
         verify(!none.win.pageItem.foot.visible, "a pane that sets nothing of Grassfield's");
     }
 
