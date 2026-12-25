@@ -146,7 +146,9 @@ Singleton {
     property var activeRun: null
     // Keys asked by bindings during this event-loop turn, requested together by flushAsks (Qt.callLater runs a function
     // once per turn with the last arguments, so asking per key would request only the last). Mutated in place.
-    readonly property var asks: ({list: []})
+    readonly property var asks: ({list: [], fresh: []})
+    // The last stamp of each picture asked with one (pictureSource), by key. Mutated in place.
+    readonly property var stamps: ({})
     // Art URL retries after a failure: the delays (a test may shorten them), in ticks of retryTickMs; key -> {tries, left,
     // idle}. Mutated in place. At most maxRetries entries (the oldest goes first); an entry leaves on success, after the
     // last try (the "no" entry in `copies` then keeps the URL from being fetched again), when no view asked for its due
@@ -185,6 +187,25 @@ Singleton {
     function fileSource(icon: string): string {
         const path = plainIconPath(icon);
         return path !== "" ? copyOf("picture", path) : "";
+    }
+
+    // The same for a file whose content may change (a picture on the desktop or in a Dock stack): `stamp` is what tells one content
+    // from another (its time and its size). With another stamp than the last one a new copy is made; the old one shows until then.
+    // The copy was kept by the path alone, so a picture replaced under its name kept its first look for the whole session.
+    function pictureSource(icon: string, stamp: string): string {
+        const path = plainIconPath(icon);
+        if (path === "")
+            return "";
+        const key = "picture:" + path;
+        const known = stamps[key] !== undefined || entryOf(key) !== undefined;
+        if (stamps[key] !== stamp) {
+            stamps[key] = stamp;
+            if (known) {
+                asks.fresh.push(["picture", path]);
+                Qt.callLater(root.flushAsks);
+            }
+        }
+        return copyOf("picture", path);
     }
 
     // "pending", "ok" or "no" for picture file `icon` (fileSource's), "" when never asked.
@@ -280,8 +301,11 @@ Singleton {
 
     function flushAsks(): void {
         const list = asks.list;
+        const changed = asks.fresh;
         asks.list = [];
+        asks.fresh = [];
         requestAll(list, false);
+        requestAll(changed, true);
     }
 
     function request(kind: string, value: string, fresh: bool): void {
@@ -296,7 +320,8 @@ Singleton {
         let next = null;
         for (const [kind, value] of pairs) {
             const key = kind + ":" + value;
-            if (queue.some(q => q.key === key) || batch.some(q => q.key === key) || added.some(q => q.key === key))
+            // (a fresh one is queued again behind the run that is making the old one: that run may have read the file too early)
+            if (queue.some(q => q.key === key) || (!fresh && batch.some(q => q.key === key)) || added.some(q => q.key === key))
                 continue;
             const entry = (next || copies)[key];
             if (!fresh && entry !== undefined && entry.state !== "retry")
@@ -329,6 +354,7 @@ Singleton {
             delete map[key];
             delete lru.at[key];
             delete retries[key];
+            delete stamps[key];
         }
         dropped = dropped.concat(files);
         return map;

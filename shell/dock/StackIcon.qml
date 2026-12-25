@@ -13,6 +13,8 @@ Item {
 
     property string path: ""
     property bool isDir: false
+    // What tells one content of the file from another (its time of change): a picture replaced under its name is drawn again.
+    property string stamp: ""
     property int size: Tokens.dockStackIconSize
 
     readonly property string mime: {
@@ -44,7 +46,7 @@ Item {
     Image {
         anchors.fill: parent
         visible: root.preview
-        source: root.preview ? ThemeIcons.fileSource(root.path) : ""
+        source: root.preview ? ThemeIcons.pictureSource(root.path, root.stamp) : ""
         asynchronous: true
         cache: false
         fillMode: Image.PreserveAspectCrop
