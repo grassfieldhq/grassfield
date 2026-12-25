@@ -140,7 +140,10 @@ FocusScope {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
         // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
-        if (root.wanted !== "")
+        // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
+        if (root.wanted !== "" && Popups.data.network)
+            root.expanded = root.wanted;
+        else if (root.wanted !== "")
             root.open(root.wanted);
         Qt.callLater(root.measureRest);
     }
