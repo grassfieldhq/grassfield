@@ -8,7 +8,7 @@
 const STATES = ["not-set-up", "repair", "blocking", "up-to-date", "available", "failed", "update-running", "busy"];
 // A check that worked: `not-set-up` too, which lists the system's updates without Grassfield's (ADR-0033 "Step 2 as built").
 const SUCCESS = ["up-to-date", "available", "not-set-up"];
-// The answers that carry releases.
+// The answers that carry releases: what the badge, the menu and the notices count (owner decision O3: Grassfield's and Omarchy's).
 const LISTING = ["available", "not-set-up"];
 // The checker caps its line at 256 KiB; anything longer is not one of its answers.
 const MAX_TEXT = 300 * 1024;
@@ -448,8 +448,9 @@ function view(file, checking) {
     const s = lastSuccess(f);
     const known = STATES.indexOf(f.state) >= 0 && f.state !== "busy";
     const channel = s && s.channel ? s.channel : (f.channel || "");
-    const others = s && typeof s.others === "number" && s.others > 0 ? s.others : 0;
-    const listing = s !== null && LISTING.indexOf(s.state) >= 0;
+    const l = listed(f);
+    const others = l && typeof l.others === "number" && l.others > 0 ? l.others : 0;
+    const listing = l !== null;
     return {
         kind: checking ? "checking" : known ? f.state : "never",
         error: f.state === "failed" ? String(f.error || "unavailable") : "",
@@ -458,22 +459,43 @@ function view(file, checking) {
         lastSuccessAt: s ? timeOf(s.checkedAt) : 0,
         channel: channel,
         repair: f.state === "repair" || channel === "custom",
-        grassfield: listing && isObject(s.grassfield) && s.grassfield.available ? s.grassfield : null,
-        omarchy: listing && isObject(s.omarchy) && s.omarchy.available ? s.omarchy : null,
+        grassfield: listing && isObject(l.grassfield) && l.grassfield.available ? l.grassfield : null,
+        omarchy: listing && isObject(l.omarchy) && l.omarchy.available ? l.omarchy : null,
         installed: {
             grassfield: s && isObject(s.grassfield) ? String(s.grassfield.installed || "") : "",
             omarchy: s && isObject(s.omarchy) ? String(s.omarchy.installed || "") : ""
         },
+        // `blocking` that read the system without Grassfield's repository: what the list holds can be installed without it (U47).
+        withoutGrassfield: listing && l.state === "blocking",
         others: listing ? others : 0,
-        otherPackages: listing && Array.isArray(s.otherPackages) ? s.otherPackages : [],
-        otherPackagesTruncated: s && s.otherPackagesTruncated === true,
+        otherPackages: listing && Array.isArray(l.otherPackages) ? l.otherPackages : [],
+        otherPackagesTruncated: listing && l.otherPackagesTruncated === true,
         // Q-40: the bytes the update would download (the checker's `downloadSize`), and the two releases' own, -1 when unknown.
-        downloadSize: listing ? sizeOf(s.downloadSize) : -1,
-        grassfieldSize: listing && isObject(s.grassfield) && s.grassfield.available ? sizeOf(s.grassfield.size) : -1,
-        omarchySize: listing && isObject(s.omarchy) && s.omarchy.available ? sizeOf(s.omarchy.size) : -1,
+        downloadSize: listing ? sizeOf(l.downloadSize) : -1,
+        grassfieldSize: listing && isObject(l.grassfield) && l.grassfield.available ? sizeOf(l.grassfield.size) : -1,
+        omarchySize: listing && isObject(l.omarchy) && l.omarchy.available ? sizeOf(l.omarchy.size) : -1,
         // ADR-0050: what the staged rollout's descriptor explains (rolloutOf), from the last success with Grassfield set up.
         rollout: s && (s.state === "up-to-date" || s.state === "available") ? rolloutOf(s) : rolloutOf(null)
     };
+}
+
+// The answer whose updates the pane lists (U21, U47): the last success, whatever its state (an `up-to-date` one can hold other
+// packages: no release of Grassfield or Omarchy, so no badge, but fixes that Update Now installs), or a `blocking` answer that
+// read the system without [grassfield]. null for none.
+function listed(file) {
+    const f = normalize(file);
+    return f.state === "blocking" && f.systemListed === true ? f : lastSuccess(f);
+}
+
+// The end of a run is old news once a check that worked, later than it, found nothing left to install: whatever the run could
+// not do was done another way (Omarchy's terminal, another update). Never the end of a run that installed (its restart or log
+// out stays due) nor startup files that could not be prepared (`bootimage`: no check looks at them).
+function runSettled(run, file) {
+    if (run === null || run.phase !== "done" || !(run.finishedAt > 0) || ["up-to-date", "done", "bootimage"].indexOf(run.result) >= 0)
+        return false;
+    const s = lastSuccess(normalize(file));
+    return s !== null && timeOf(s.checkedAt) > run.finishedAt && !(isObject(s.grassfield) && s.grassfield.available)
+        && !(isObject(s.omarchy) && s.omarchy.available) && !(s.others > 0);
 }
 
 // The file holds a new answer: its checkedAt is not the one it had before (a pending logout written alone is no answer).
@@ -494,7 +516,7 @@ const HELPER_PHASES = ["checking", "snapshot", "keyring", "downloading", "instal
 // Owner decision Q-40 (docs/specs/updates.md U44-U46): the runner's `reason` (the kind of a failure the helper named), `need`
 // (what made the run Omarchy's terminal's) and `userStep` (Omarchy's step for the user while configuring), each one token of
 // these lists; anything else reads as "" (Settings then says the general sentence). The pane words each kind itself.
-const RUN_REASONS = ["servers", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"];
+const RUN_REASONS = ["servers", "grassfield", "dependencies", "plan", "download", "signature", "keyring", "space", "config", "stopped", "pacman"];
 const RUN_NEEDS = ["keyring", "conflict", "migration", "password", "unreviewed", "scan", "pending"];
 const RUN_USER_STEPS = ["migrate", "hook", "tools"];
 const MAX_RUN_TEXT = 4096;
@@ -688,11 +710,19 @@ function runNotice(run) {
 
 // The run the helper's `last` names, when no runner's state is left (a log out ended the runner and its runtime folder, a new
 // session opened Settings): {op, phase: "authorizing"} for runView with the runner not alive, or null for a text that is not
-// an operation id.
-function helperRun(lastText) {
+// an operation id. `exitText` (optional): the helper's own end of that operation; startup files it could not prepare are said
+// until the computer restarts, whoever logs out meanwhile (U48).
+function helperRun(lastText, exitText) {
     const op = String(lastText || "").trim();
     if (!/^[0-9a-f]{32}$/.test(op))
         return null;
-    return { op: op, pid: 0, startTime: "", phase: "authorizing", phaseAt: 0, result: "", step: "", restart: "", snapshot: "", synced: false, deferred: [],
+    const broken = startupFilesFailed(exitText);
+    return { op: op, pid: 0, startTime: "", phase: broken ? "done" : "authorizing", phaseAt: 0, result: broken ? "bootimage" : "", step: "", restart: "", snapshot: "", synced: false, deferred: [],
         reason: "", need: "", userStep: "", startedAt: 0, finishedAt: 0 };
+}
+
+// The helper's exit file (/run/grassfield-update/<op>.exit: the code, then its tokens) says the update could not prepare the
+// computer's startup files (U29, U48): restarting now may leave a computer that does not start.
+function startupFilesFailed(exitText) {
+    return String(exitText || "").split("\n").indexOf("bootimage failed") >= 0;
 }

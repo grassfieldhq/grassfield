@@ -116,6 +116,12 @@ toolkit='{"record":true,"packages":[{"name":"qt6-base","installed":"6.12.0-1","i
 printf '{"version":1,"state":"up-to-date","channel":"stable","checkedAt":"2026-10-28T11:30:00Z","grassfield":{"installed":"1.0.1-1","available":null},"omarchy":{"installed":"4.0.6-1","available":null},"others":0,"otherPackages":[],"toolkit":%s,"announced":["toolkit %s000"],"toolkitLogout":true}\n' "$toolkit" "$start" >"$tmp/state3/software-update.json"
 chmod 600 "$tmp/state3/software-update.json"
 printf '{"version":1,"state":"up-to-date","channel":"stable","checkedAt":"2026-10-28T12:00:00Z","grassfield":{"installed":"1.0.1-1","available":null},"omarchy":{"installed":"4.0.6-1","available":null},"others":0,"otherPackages":[],"toolkit":%s}\n' "$toolkit" >"$tmp/fake3/answer"
+# U48: the root helper's last run (its files, in the dev session's own run folder) left startup files it could not prepare; the
+# next one prepares them.
+mkdir -p -m 700 "$tmp/state3/update-run"
+printf '%032d\n' 0 >"$tmp/state3/update-run/last"
+printf '0\nsnapshot none\npackages 3\nbootimage failed\n' >"$tmp/state3/update-run/$(printf '%032d' 0).exit"
+printf '0\nstartup ready\n' >"$tmp/state3/update-run/$(printf '1%.0s' $(seq 32)).exit"
 out3="$tmp/out3.txt"
 env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS HYPRLAND_INSTANCE_SIGNATURE="ab12cd_${start}_1" GRASSFIELD_DEV=1 \
   GRASSFIELD_UPDATE_CHECK_CMD="$tmp/fake3/checker" FAKE="$tmp/fake3" \

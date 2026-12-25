@@ -25,15 +25,18 @@ PATH=/usr/bin:/bin
 case "$*" in
   --repo-list) cat "$FAKE/repo-list" ;;
   GPGDir) echo /nonexistent/gnupg/ ;;
+  DBPath) echo /nonexistent/pacman/ ;;
   "--repo grassfield Server") cat "$FAKE/servers-expanded" ;;
   *) exit 1 ;;
 esac
 SH
-# fakeroot -- pacman -Sy …: the [grassfield]-only sync; its arguments are logged; fails when state/health-fail exists.
+# fakeroot -- pacman -Sy …: the [grassfield]-only sync; its arguments are logged; fails when state/health-fail exists. The sync
+# without [grassfield] (system.conf, while blocking) is another one: it fails when state/system-fail exists.
 cat >"$tmp/bin/fakeroot" <<'SH'
 #!/bin/sh
 PATH=/usr/bin:/bin
 echo "$*" >>"$FAKE/fakeroot.log"
+case "$*" in *system.conf*) [ -e "$FAKE/system-fail" ] && exit 1; exit 0 ;; esac
 [ -e "$FAKE/health-fail" ] && { echo "error: failed to synchronize all databases (unexpected error)" >&2; exit 1; }
 exit 0
 SH
@@ -58,6 +61,8 @@ case "$*" in
   "-Q "*) line=$(grep "^$2 " "$FAKE/installed") || exit 1; echo "$line" ;;
   *"-Sql grassfield") cat "$FAKE/grassfield-names" ;;
   "-Sup --noconfirm --print-format %n %s --dbpath "*" --logfile /dev/null") echo "$6" >"$FAKE/sizes.db"; [ -e "$FAKE/sizes" ] || exit 1; cat "$FAKE/sizes" ;;
+  "-Qu --config "*"/system.conf --dbpath "*) cp "$3" "$FAKE/system.conf"; [ -s "$FAKE/updates" ] || exit 1; cat "$FAKE/updates" ;;
+  "-Sup --config "*"/system.conf --noconfirm --print-format %n %s --dbpath "*" --logfile /dev/null") [ -e "$FAKE/sizes" ] || exit 1; cat "$FAKE/sizes" ;;
   *) exit 1 ;;
 esac
 SH
@@ -323,6 +328,23 @@ r = run(now=t0 + 900)
 check("a failure 15 minutes after the first -> blocking, episode = the first failure", r["state"] == "blocking" and r["episode"] == t0, r)
 r = run(now=t0 + 4000)
 check("still failing later -> the same episode", r["state"] == "blocking" and r["episode"] == t0, r)
+check("blocking with no other update: the system was read without [grassfield], nothing to list",
+      r["systemListed"] is True and r["others"] == 0 and r["omarchy"]["available"] is None, r)
+# U47: Grassfield's server down holds back neither Omarchy's release nor the system's fixes: the answer lists them.
+put("updates", "omarchy 4.0.4-1 -> 4.0.6-1\nopenssl 4.1.0-1 -> 4.1.1-1\nqt6-base 6.11-1 -> 6.12-1 [ignored]\n"); put("sizes", "omarchy 1000\nopenssl 24\n")
+r = run(now=t0 + 4500)
+check("blocking lists the system's updates, sizes included; no Grassfield release", r["state"] == "blocking" and r["systemListed"] is True
+      and r["omarchy"]["available"] == "4.0.6-1" and [p["name"] for p in r["otherPackages"]] == ["openssl"] and r["others"] == 1
+      and r["downloadSize"] == 1024 and r["grassfield"]["available"] is None and r["grassfield"]["installed"] == "1.0.0-1", r)
+with open(S + "/system.conf") as f: text = f.read()
+check("read with pacman's own configuration less its [grassfield] section", text == "[options]\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n", text)
+check("in checkupdates' own database folder, never the system's", "--dbpath " + c + "/checkup-db" in open(S + "/fakeroot.log").read().splitlines()[-1])
+put("system-fail", ""); r = run(now=t0 + 4600); rm("system-fail")
+check("the other servers failing too: blocking, nothing listed", r["state"] == "blocking" and "systemListed" not in r and r["others"] == 0, r)
+check("without_section keeps every other section, a commented header and the text after it",
+      m.without_section("[options]\nA = 1\n#[grassfield]\n [grassfield] # x\nInclude = y\n[extra]\nB\n[grassfield]\nC\n", "grassfield")
+      == "[options]\nA = 1\n#[grassfield]\n[extra]\nB\n")
+put("updates", "")
 rm("health-fail"); r = run(now=t0 + 5000)
 check("a success ends the episode", r["state"] == "up-to-date" and not os.path.exists(c + "/health-db/failures"), r)
 put("health-fail", ""); r = run(now=t0 + 6000)

@@ -126,6 +126,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //   /usr/lib/grassfield/grassfield-update-run                            Software Update > Update Now (U24, owner decision
 //                                                                       SU-M1): the user's runner of the update without a
 //                                                                       terminal, which asks for the password through pkexec
+//   /usr/lib/grassfield/grassfield-update-run --without-grassfield       Software Update > Update Without Grassfield (U47)
+//   /usr/lib/grassfield/grassfield-update-run --startup-files            Software Update > Try Again (U48): the startup files
 //   omarchy-launch-floating-terminal-with-presentation omarchy-update   Software Update > Update in Terminal… (U11, U28): Omarchy's
 //                                                                       update in its floating terminal, where Omarchy asks first
 //   omarchy-launch-floating-terminal-with-presentation omarchy-migrate  Software Update > Finish in Terminal… (U28): Omarchy's

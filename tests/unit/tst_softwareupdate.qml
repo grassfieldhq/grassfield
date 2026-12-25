@@ -669,4 +669,43 @@ TestCase {
         verify(!Logic.lowBattery(true, false, 0, 30), "no battery: checks");
         verify(!Logic.lowBattery(undefined, undefined, undefined, 30), "unknown: checks");
     }
+
+    // U21, U47: what the pane lists: the last success whatever its state, or a `blocking` answer that read the system itself.
+    function test_whatThePaneLists() {
+        const openssl = [{name: "openssl", installed: "1-1", available: "2-1"}];
+        const fresh = Logic.combine(null, answer("up-to-date", {others: 1, otherPackages: openssl, downloadSize: 12}));
+        let v = Logic.view(fresh, false);
+        compare([v.kind, v.others, v.otherPackages.length, v.downloadSize, v.withoutGrassfield], ["up-to-date", 1, 1, 12, false]);
+        compare(Logic.releases(fresh), 0, "no badge for other packages (owner decision O3)");
+        compare(Logic.news(null, fresh, 0).length, 0, "nor a notice");
+        const before = Logic.combine(null, available("1.0.1-1"));
+        v = Logic.view(Logic.combine(before, answer("blocking", {episode: 1})), false);
+        compare([v.kind, v.grassfield.available, v.withoutGrassfield], ["blocking", "1.0.1-1", false], "nothing read since: the last success, as before");
+        v = Logic.view(Logic.combine(before, answer("blocking", {episode: 1, systemListed: true, others: 1, otherPackages: openssl})), false);
+        compare([v.kind, v.grassfield, v.others, v.withoutGrassfield], ["blocking", null, 1, true], "the system as read without Grassfield's repository");
+    }
+
+    function test_runsSettledByALaterCheck() {
+        const t = 1793000000000;
+        const at = (state, extra, ms) => Object.assign(answer(state, extra), {checkedAt: new Date(ms).toISOString()});
+        const run = (result, finishedAt) => ({phase: "done", result: result, finishedAt: finishedAt});
+        verify(Logic.runSettled(run("failed", t), at("up-to-date", {others: 0}, t + 1000)));
+        verify(!Logic.runSettled(run("failed", t), at("up-to-date", {others: 0}, t - 1000)), "an older check says nothing about it");
+        verify(!Logic.runSettled(run("failed", t), at("up-to-date", {others: 3}, t + 1000)), "something is left to install");
+        verify(!Logic.runSettled(run("done", t), at("up-to-date", {}, t + 1000)), "a restart stays due");
+        verify(!Logic.runSettled(run("bootimage", t), at("up-to-date", {}, t + 1000)), "startup files that could not be prepared stay so");
+        verify(!Logic.runSettled(run("failed", 0), at("up-to-date", {}, t)) && !Logic.runSettled(null, null) && !Logic.runSettled({phase: "installing", result: "", finishedAt: 0}, null));
+    }
+
+    // U48: the helper's own end says it until the computer restarts.
+    function test_startupFilesFailed() {
+        verify(Logic.startupFilesFailed("0\nsnapshot made\npackages 4\nbootimage failed\nrestart kernel\n"));
+        verify(!Logic.startupFilesFailed("0\npackages 4\n") && !Logic.startupFilesFailed("") && !Logic.startupFilesFailed(undefined));
+        const op = "0123456789abcdef0123456789abcdef";
+        const r = Logic.helperRun(op, "0\nbootimage failed\n");
+        compare([r.phase, r.result], ["done", "bootimage"]);
+        compare(Logic.runView(r, false, null, false).result, "bootimage");
+        compare(Logic.helperRun(op, "0\npackages 4\n").phase, "authorizing");
+        compare(Logic.helperRun("x", "0\nbootimage failed\n"), null);
+    }
 }

@@ -150,6 +150,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // `hold-state` (ADR-0041 step 2a) is its other read-only question: pacman -Q of the local database and the build's record.
     if (program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set"))
         return args.isEmpty() || args == QStringList{QStringLiteral("hold-state")};
+    // Software Update: how many of Omarchy's migrations are still pending (a number; it reads Omarchy's markers and writes nothing).
+    if (program == QLatin1String("/usr/lib/grassfield/grassfield-migrate-notify"))
+        return args == QStringList{QStringLiteral("--pending")};
     // ADR-0045 (OC-6, OC-9, OC-10): Omarchy's own checks, each read in full (v4.0.6) and found to write nothing, so a dev
     // session may run them too; no argument comes from the page.
     //   omarchy-hw-fingerprint         exit status 0 when a USB fingerprint reader is there (it reads sysfs only)
@@ -551,7 +554,9 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-security-fido2"),
                                         QStringLiteral("omarchy-security-fido2 --disable"),
                                         QStringLiteral("omarchy-security-sshd")};
-    return argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-update-run")}
+    static const QString updateRun = QStringLiteral("/usr/lib/grassfield/grassfield-update-run");
+    return argv == QStringList{updateRun} || argv == QStringList{updateRun, QStringLiteral("--without-grassfield")}
+        || argv == QStringList{updateRun, QStringLiteral("--startup-files")}
         || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation") && inTerminal.contains(argv.at(1)))
         // Dictation's Language Model… (ADR-0045 OC-5): Omarchy's command opens its floating terminal itself (`voxtype setup model`).
         || argv == QStringList{QStringLiteral("omarchy-voxtype-model")}

@@ -716,6 +716,8 @@ TEST_F(BackendTest, AToolsOwnWordsAreTheDetailNeverTheReason)
     };
     writeFailing(QStringLiteral("gf-failing"), "Failed to connect: org.bluez.Error.Failed br-connection-page-timeout");
     writeFailing(QStringLiteral("gf-refused"), "Error executing command as another user: Not authorized");
+    writeFailing(QStringLiteral("gf-dismissed"), "Error executing command as another user: Request dismissed");
+    writeFailing(QStringLiteral("gf-cancelled"), "grassfield-channel-set: cancelled: the password request was dismissed");
 
     Answers seen;
     QMap<QString, QString> detail;
@@ -739,6 +741,12 @@ TEST_F(BackendTest, AToolsOwnWordsAreTheDetailNeverTheReason)
     run(scratch(QStringLiteral("gf-refused")), QStringLiteral("refused"));
     EXPECT_EQ(seen.reason.value(QStringLiteral("refused")), QStringLiteral("not allowed: the system refused the request"));
     EXPECT_TRUE(detail.value(QStringLiteral("refused")).contains(QStringLiteral("Not authorized")));
+
+    // The person closed the password request: no failure, a mark the pages say nothing about (SystemService.cancelMark).
+    for (const QString &tag : {QStringLiteral("dismissed"), QStringLiteral("cancelled")}) {
+        run(scratch(QStringLiteral("gf-") + tag), tag);
+        EXPECT_EQ(seen.reason.value(tag), QStringLiteral("\u0001cancelled"));
+    }
 
     run(scratch(QStringLiteral("gf-not-there")), QStringLiteral("missing"));
     EXPECT_EQ(seen.reason.value(QStringLiteral("missing")), QStringLiteral("a program it needs is missing"));

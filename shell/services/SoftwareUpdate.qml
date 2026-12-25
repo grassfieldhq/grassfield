@@ -64,6 +64,18 @@ Singleton {
     readonly property string runPath: runFolder !== "" ? runFolder + "/software-update-run.json" : ""
     property string runningOp: ""
 
+    // The last update could not prepare the computer's startup files (U48): the root helper's own word for it, which stays until
+    // the computer restarts, whoever logs out meanwhile. A confirmation of Restart or Shut Down says so and does not count down
+    // (Popups.confirm). Read at the start, at the end of a run and with each check's answer: the helper's folder does not exist
+    // before the first run, so it cannot be watched. A dev session reads its own run folder.
+    property bool startupFilesFailed: false
+    readonly property string helperFolder: Mode.dev ? runFolder : "/run/grassfield-update"
+    function readStartupFiles(): void {
+        lastRunFile.path = "";
+        lastRunFile.path = root.helperFolder + "/last";
+    }
+    Component.onCompleted: readStartupFiles()
+
     function readRun(text: string): void {
         const run = SoftwareUpdateLogic.parseRun(text);
         if (run === null)
@@ -75,6 +87,7 @@ Singleton {
         if (run.op !== root.runningOp)
             return;
         root.runningOp = "";
+        root.readStartupFiles();
         const kind = SoftwareUpdateLogic.runNotice(run);
         // Its restart or log out covers the toolkit's log out in this session (U31): that notice is not posted after it.
         if ((kind === "restart" || kind === "logout") && root.loaded)
@@ -520,6 +533,24 @@ Singleton {
             if (!running)
                 runFile.path = root.runPath;
         }
+    }
+
+    FileView {
+        id: lastRunFile
+        printErrors: false
+        onLoaded: {
+            const op = lastRunFile.text().trim();
+            lastExitFile.path = "";
+            if (/^[0-9a-f]{32}$/.test(op))
+                lastExitFile.path = root.helperFolder + "/" + op + ".exit";
+        }
+        onLoadFailed: root.startupFilesFailed = false
+    }
+
+    FileView {
+        id: lastExitFile
+        printErrors: false
+        onLoaded: root.startupFilesFailed = SoftwareUpdateLogic.startupFilesFailed(lastExitFile.text())
     }
 
     FileView {

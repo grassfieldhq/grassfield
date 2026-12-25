@@ -95,12 +95,19 @@ QString toolMessage(const QByteArray &err, const QByteArray &out)
     return QString();
 }
 
+// The person closed the password request (pkexec's exit 126, "Request dismissed", and what Grassfield's own tools say of it): no
+// failure to report, whatever the page. SystemService.cancelMark; nothing is shown for it.
+const QString kCancelled = QStringLiteral("\u0001cancelled");
+
 // The written reason for a tool that ended with an error, from what it said (UI audit 2026-12-09, section 10.6: one written,
 // translated sentence per kind of failure): refused by the system (polkit, permissions), or not done.
 QString writtenToolFailure(const QString &message)
 {
     static const QRegularExpression refused(QStringLiteral("not authori[sz]ed|not allowed|permission denied|access denied|authentication failed|dismissed"), // i18n-ignore: a match on the tool's English
                                             QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression dismissed(QStringLiteral("request dismissed|password request was dismissed"), QRegularExpression::CaseInsensitiveOption); // i18n-ignore: a match on the tool's English
+    if (dismissed.match(message).hasMatch())
+        return kCancelled;
     if (refused.match(message).hasMatch())
         return QCoreApplication::translate("SystemBus", "not allowed: the system refused the request");
     return QCoreApplication::translate("SystemBus", "the system did not complete it");

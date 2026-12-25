@@ -4010,6 +4010,8 @@ QtObject {
     readonly property int softwareUpdateRunConfigureStallMs: 2400000
     // while the answer is update-running the pane reads every 5 s whether a live process still holds Omarchy's update lock, from /proc/locks without taking it; a lock no one holds makes the answer stale (U41) [ref: docs/specs/updates.md § Functional requirements; ADR-0033 d]
     readonly property int softwareUpdateLockPollMs: 5000
+    // estimate: grassfield-channel-set hold-state that gave no answer within the Backend's limit (a busy computer) is asked once more after this; the pane keeps the last answer meanwhile (U39) [ref: docs/specs/updates.md § Functional requirements; ADR-0041]
+    readonly property int softwareUpdateHoldRetryMs: 5000
     // Show Details of a run shows the end of each of its two logs (the root helper's, the runner's), at most this many characters each: pacman's last lines and the failure, about a screenful, never the whole 8 MiB log on the pane (owner decision Q-40, U44; StateMessage's rule that the system's own text is behind Show Details) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 12.20; docs/specs/updates.md § Functional requirements]
     readonly property int softwareUpdateDetailsMaxChars: 6000
     // Updates' status block: between its sentence, its detail and the run's current step, the extra-small step of the spacing scale, so the three lines read as one statement (owner decision Q-40, U44) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md section 3, section 12.20]

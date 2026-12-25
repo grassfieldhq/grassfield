@@ -1517,11 +1517,10 @@ Window {
         }
     }
 
-    // Software Update's (i) sheets, More Info… and the other updates.
+    // Updates' sheets: the release notes and the other updates.
     SoftwareUpdateSheet {
         id: updateSheet
         updates: updateState
-        store: cfg
     }
 
     // Software Update > Log Out…, Restart… (U14): asked first, in the words of the Grassfield menu; then the session ends the way

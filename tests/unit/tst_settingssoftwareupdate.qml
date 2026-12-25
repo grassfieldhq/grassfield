@@ -395,6 +395,111 @@ TestCase {
         verify(t.updates.running);
     }
 
+    // U21, U47: updates that are neither Grassfield's nor Omarchy's count for no badge (owner decision O3), and are said, listed and
+    // installed all the same: a fix of openssl does not wait for the next release of Omarchy (A2a-53).
+    function test_theSystemsOwnUpdatesAlone() {
+        const a = answer("up-to-date", {grassfield: {installed: "1.0.1-1", available: null}, omarchy: {installed: "4.0.6-1", available: null}, others: 1,
+            otherPackages: [{name: "openssl", installed: "4.1.0-1", available: "4.1.1-1"}], downloadSize: 5000000});
+        const t = make(a);
+        compare(t.updates.count, 0, "no badge");
+        compare(status(t.page).text, "System updates are available");
+        compare(status(t.page).glyph, "arrow-down-circle");
+        const r = row(t.page, "1 other update");
+        verify(r);
+        compare(r.valueText, "5.0 MB");
+        verify(shown(r, i => i.text === "Show All…"));
+        const update = button(t.page, "Update Now");
+        verify(update && update.primary && update.enabled);
+        update.clicked();
+        compare(t.backend.launches, [["/usr/lib/grassfield/grassfield-update-run"]]);
+    }
+
+    // U47: Grassfield's server down holds back nothing else: the pane lists the system's updates, read without its repository, and
+    // installs them without it; turning Grassfield updates off stands beside (A11-54).
+    function test_updateWithoutGrassfield() {
+        const blocked = answer("blocking", {episode: "2026-10-28T09:00:00Z", systemListed: true, grassfield: {installed: "1.0.0-1", available: null},
+            omarchy: {installed: "4.0.6-1", available: null}, others: 2, otherPackages: [{name: "linux", installed: "1-1", available: "2-1"}, {name: "openssl", installed: "1-1", available: "2-1"}]});
+        const t = make(SoftwareUpdateLogic.combine(available(), blocked), {channel: "stable"});
+        compare(status(t.page).text, "Grassfield’s package repository cannot be used");
+        verify(status(t.page).detail.indexOf("can be installed here without it") > 0, status(t.page).detail);
+        verify(!row(t.page, "Grassfield 1.0.1"), "what only that repository has is not offered");
+        verify(row(t.page, "2 other updates"));
+        compare(status(t.page).secondaryText, "Turn Off Grassfield Updates…");
+        const without = button(t.page, "Update Without Grassfield");
+        verify(without && without.enabled);
+        without.clicked();
+        compare(t.backend.launches, [["/usr/lib/grassfield/grassfield-update-run", "--without-grassfield"]]);
+        // The same answer with nothing to install: only Turn Off… is left.
+        const none = make(SoftwareUpdateLogic.combine(available(), Object.assign({}, blocked, {others: 0, otherPackages: []})), {channel: "stable"});
+        verify(!button(none.page, "Update Without Grassfield"));
+        compare(status(none.page).actionText, "Turn Off Grassfield Updates…");
+        // A run that found only that server gone offers the same, beside Update Now.
+        const files = {};
+        files[testCase.runFile] = runState("done", "failed", {reason: "grassfield"});
+        const f = make(available(), {files: files});
+        compare(status(f.page).secondaryText, "Update Without Grassfield");
+        status(f.page).secondaryTriggered();
+        compare(f.backend.launches, [["/usr/lib/grassfield/grassfield-update-run", "--without-grassfield"]]);
+    }
+
+    // A2a-49: after a check that failed, Update Now could only ask for a password and fail: Check Now comes first, once.
+    function test_checkNowComesFirstAfterAFailedCheck() {
+        for (const error of ["offline", "unavailable"]) {
+            const t = make(SoftwareUpdateLogic.combine(available(), answer("failed", {error: error, message: "x"})), {channel: "stable"});
+            verify(row(t.page, "Grassfield 1.0.1"), "what was found stays listed");
+            verify(!button(t.page, "Update Now"), error);
+            compare(status(t.page).actionText, "Check Now");
+            const all = [];
+            find(t.page, i => { if (i.visible && i.text === "Check Now" && i.push === true && all.indexOf(i) < 0) all.push(i); return false; });
+            compare(all.length, 1, "one Check Now, not two");
+            all[0].clicked();
+            compare(t.backend.asks, ["update.ask"]);
+        }
+    }
+
+    // A1-18: what a run said stops holding once it was dealt with another way: a later check that finds nothing left, the stale
+    // lock gone, Omarchy's migrations or the apps from the AUR done in its terminal.
+    function test_anEndThatWasDealtWithIsForgotten() {
+        const clean = {grassfield: {installed: "1.0.1-1", available: null}, omarchy: {installed: "4.0.6-1", available: null}, others: 0};
+        for (const end of ["failed", "failed-partial", "terminal", "busy", "noauth", "incompatible"]) {
+            const files = {};
+            files[testCase.runFile] = runState("done", end, {finishedAt: Date.now() - 60000});
+            const t = make(answer("available", {grassfield: {installed: "1.0.0-1", available: "1.0.1-1"}, omarchy: {installed: "4.0.6-1", available: null}, others: 0}, Date.now() - 120000), {files: files});
+            verify(status(t.page).text !== "This computer is up to date", end + " is said");
+            t.backend.write(testCase.stateFile, JSON.stringify(answer("up-to-date", clean)));
+            compare(status(t.page).text, "This computer is up to date", end + " is forgotten");
+            verify(!note(t.page), end);
+        }
+        // A check from before the run's end settles nothing.
+        const old = {};
+        old[testCase.runFile] = runState("done", "failed", {finishedAt: Date.now()});
+        compare(status(make(answer("up-to-date", clean, Date.now() - 60000), {files: old}).page).text, "The update could not be installed. Nothing was changed.");
+        // The lock is gone: the earlier update was finished in the terminal.
+        const lock = {};
+        lock[testCase.runFile] = runState("done", "stalelock");
+        verify(!note(make(available(), {files: lock}).page));
+        // The migrations: asked of Omarchy when the pane opens; the AUR's note takes their place.
+        const files = {};
+        files[testCase.runFile] = runState("done", "done", {deferred: ["migrations", "aur"]});
+        const m = make(answer("up-to-date", clean), {files: files});
+        const asked = m.backend.queries.filter(q => q.tag === "update.pending");
+        compare(asked[0].argv, ["/usr/lib/grassfield/grassfield-migrate-notify", "--pending"]);
+        m.backend.finished("update.pending", true, "2\n");
+        compare(note(m.page).text, "Some of Omarchy’s last steps need its terminal.");
+        m.backend.finished("update.pending", false, "");
+        compare(note(m.page).text, "Some of Omarchy’s last steps need its terminal.", "no answer is not none");
+        m.backend.finished("update.pending", true, "0\n");
+        compare(note(m.page).text, "Apps from the AUR are updated in Omarchy’s terminal.");
+        // Updated there: said no more, in this window or the next one.
+        noteButton(m.page, "Update in Terminal…").clicked();
+        m.backend.write(testCase.stateFile, JSON.stringify(answer("up-to-date", clean, Date.now() + 5000)));
+        verify(!note(m.page));
+        compare(m.backend.writes[m.backend.writes.length - 1], {path: "/run/user/1000/grassfield/software-update-settled", text: testCase.runOp});
+        files["/run/user/1000/grassfield/software-update-settled"] = testCase.runOp;
+        const again = make(answer("up-to-date", clean), {files: files});
+        verify(!note(again.page));
+    }
+
     // Q-40 (U21): the list says the size of what will change when the checker could plan it, nothing otherwise.
     function test_sizesOfWhatWillChange() {
         const a = available();
@@ -621,7 +726,8 @@ TestCase {
         compare(status(b.page).text, "Grassfield’s package repository cannot be used");
         verify(status(b.page).detail.indexOf("every system update stops") > 0);
         verify(!button(b.page, "Update Now"), "every Omarchy update fails while blocking: no Update Now");
-        b.updates.updateNow();
+        verify(!button(b.page, "Update Without Grassfield"), "the system could not be read without the repository: nothing to offer");
+        b.updates.updateNow("");
         compare(b.backend.launches, []);
         const off = button(b.page, "Turn Off Grassfield Updates…");
         verify(off.destructive);
@@ -659,6 +765,10 @@ TestCase {
         compare(status(t.page).detail, "Update Now installs everything listed below. It asks for an administrator’s password and saves a snapshot first.",
             "the beta switch's wait is said on its row, not on the status");
         verify(!toggle.enabled);
+        // The person closed the password request: they know; nothing failed (A2a-47).
+        t.backend.endAction("update.channel.act", false, "\u0001cancelled", "grassfield-channel-set: cancelled: the password request was dismissed");
+        verify(!shown(t.page, i => i.leading === true && i.alert === true), "no failure after Cancel");
+        toggle.toggled(false);
         t.backend.endAction("update.channel.act", false, testCase.refused, "grassfield-channel-set: not allowed");
         verify(failureNote(t.page, "Beta updates were not changed: not allowed: the system refused the request"));
         // The file changed: the channel is read again.
@@ -689,16 +799,23 @@ TestCase {
     // U6: Release Notes… shows the notes; the other updates are listed; notes that are missing say so (Main.qml's sheet).
     function test_notesAndOtherUpdates() {
         const t = make(available(), {noPage: true});
-        const notes = createTemporaryObject(sheetComp, testCase, {updates: t.updates, store: t.store, topic: "notes"});
+        const notes = createTemporaryObject(sheetComp, testCase, {updates: t.updates, topic: "notes"});
         notes.open();
         compare(notes.title, "Grassfield 1.0.1");
-        verify(shown(notes, i => i.text === "Faster Dock."), "plain text, English in an English session");
-        const others = createTemporaryObject(sheetComp, testCase, {updates: t.updates, store: t.store, topic: "others"});
+        const text = shown(notes, i => i.objectName === "releaseText");
+        compare(text.text, "Faster Dock.", "plain text, English in an English session");
+        verify(text.readOnly && text.selectByMouse);
+        compare(text.Accessible.name, "Faster Dock.", "a screen reader hears the notes, not only the frame");
+        const heading = shown(notes, i => i.text !== undefined && String(i.text).indexOf("Grassfield 1.0.1 (") === 0);
+        verify(heading && heading.text.indexOf("2026-10-30") < 0 && heading.text.indexOf("2026") > 0, "a date as people write it: " + (heading ? heading.text : ""));
+        compare(heading.Accessible.name, heading.text);
+        compare(notes.dayText("not a date"), "not a date");
+        const others = createTemporaryObject(sheetComp, testCase, {updates: t.updates, topic: "others"});
         others.open();
         compare(others.title, "Other Updates");
         tryVerify(() => shown(others, i => i.title === "linux" && i.valueText === "6.18.1-1 → 6.18.2-1"));
         const bare = make(answer("available", {grassfield: {installed: "1.0.0-1", available: "1.0.1-1", notes: [], notesError: "unavailable"}, omarchy: {installed: "4.0.4-1", available: null}, others: 0, otherPackages: []}), {noPage: true});
-        const none = createTemporaryObject(sheetComp, testCase, {updates: bare.updates, store: bare.store, topic: "notes"});
+        const none = createTemporaryObject(sheetComp, testCase, {updates: bare.updates, topic: "notes"});
         compare(none.message, "Release notes are not available.");
     }
 
@@ -808,7 +925,7 @@ TestCase {
         t.backend.write(helperFile("progress"), "downloading 3 10\n");
         t.updates.readRun();
         compare(s.text, "Downloading updates…");
-        compare(s.detail, "3 of 10 packages, 17%");
+        compare(s.detail, "Package 3 of 10, 17%");
         compare(t.updates.run.percent, 17);
         compare(s.percent, 17);
         verify(!line.indeterminate);
@@ -817,7 +934,7 @@ TestCase {
         t.backend.write(helperFile("progress"), "installing 5 10\n");
         t.updates.readRun();
         compare(s.text, "Installing updates…");
-        compare(s.detail, "5 of 10 packages, 70%");
+        compare(s.detail, "Package 5 of 10, 70%");
         t.backend.write(helperFile("progress"), "finishing\n");
         t.updates.readRun();
         compare(s.text, "Finishing the update…");
@@ -896,7 +1013,7 @@ TestCase {
         verify(t.updates.running);
         verify(t.updates.poll.running);
         compare(status(t.page).text, "Installing updates…");
-        compare(status(t.page).detail, "2 of 4 packages, 70%");
+        compare(status(t.page).detail, "Package 2 of 4, 70%");
         // The runner ended without its last state (a log out): the helper still runs, so the run is shown.
         const orphan = Object.assign({}, running, {"/proc/4242/stat": undefined});
         verify(make(available(), {files: orphan}).updates.running);
@@ -925,7 +1042,7 @@ TestCase {
         session[helperFile("progress")] = "installing 3 4\n";
         const s = make(available(), {files: session});
         verify(s.updates.running);
-        compare(status(s.page).detail, "3 of 4 packages, 83%");
+        compare(status(s.page).detail, "Package 3 of 4, 83%");
         session[helperFile("exit")] = "0\npackages 4\n";
         verify(!make(available(), {files: session}).updates.running, "an ended helper shows nothing");
         verify(!make(available(), {files: {"/run/grassfield-update/last": "../../etc\n"}}).updates.running, "only an operation id");
@@ -941,6 +1058,15 @@ TestCase {
         verify(!row(t0.page, "System updates Grassfield hasn’t tested"), "nothing is shown until the state is read");
         for (const none of ["none", "garbage"])
             verify(!row(make(available(), {hold: none}).page, "System updates Grassfield hasn’t tested"), none + " shows no row");
+        // A question that got no answer in time (a busy computer) takes nothing away, and is asked once more (A2a-50).
+        const slow = make(available(), {hold: "held"});
+        slow.backend.finished("update.hold", false, "");
+        verify(row(slow.page, "System updates Grassfield hasn’t tested"), "the row stays");
+        verify(slow.updates.holdAgain.running);
+        slow.updates.holdAgain.triggered();
+        slow.backend.finished("update.hold", false, "");
+        slow.updates.holdAgain.stop();
+        verify(row(slow.page, "System updates Grassfield hasn’t tested"));
         // Held: Allow…
         const t = make(available(), {hold: "held"});
         verify(row(t.page, "System updates Grassfield hasn’t tested"));
@@ -1036,20 +1162,25 @@ TestCase {
         const reasons = {
             servers: "The package servers could not be reached. Check that this computer is online, then try again.",
             dependencies: "Some updates need packages the servers don’t offer yet. This usually sorts itself out within a day; try again later.",
-            plan: "The package manager could not work out this update. Try again later.",
+            grassfield: "Only Grassfield’s own server could not be reached. The rest can be installed without it.",
+            plan: "The package manager could not work out this update. Try again later, or update in Omarchy’s terminal.",
             download: "A package could not be downloaded. Check that this computer is online, then try again.",
             signature: "A package could not be verified, so nothing was installed from it. Try again later.",
             keyring: "The keys that verify packages could not be updated. Try again later.",
             space: "There isn’t enough free space for the packages. Free some space, then try again.",
-            config: "The system’s package settings could not be read.",
+            config: "The system’s package settings could not be read. Omarchy’s update in its terminal says what is wrong with them.",
             stopped: "The update was stopped before it changed anything. You can try again.",
-            pacman: "Check that this computer is online, then try Update Now again.",
+            pacman: "The package manager refused it. Try again later, or update in Omarchy’s terminal, which shows why.",
             "": "Check that this computer is online, then try Update Now again."
         };
         for (const r in reasons) {
             const files = {};
             files[testCase.runFile] = runState("done", "failed", {reason: r});
-            compare(status(make(available(), {files: files}).page).detail, reasons[r], "reason " + r);
+            const t = make(available(), {files: files});
+            compare(status(t.page).detail, reasons[r], "reason " + r);
+            // What the package manager itself refused is never blamed on the connection, and Omarchy's terminal is offered (A1-15).
+            compare(status(t.page).secondaryText, ["plan", "config", "pacman"].indexOf(r) >= 0 ? "Update in Terminal…"
+                : r === "grassfield" ? "Update Without Grassfield" : "", "the way out of " + r);
         }
         // Show Details: the end of the two logs, read only when asked.
         const logs = {};
@@ -1102,13 +1233,26 @@ TestCase {
             compare(status(q.page).text, "This computer is up to date", quiet + " says nothing more");
             verify(!note(q.page), quiet + ": no terminal");
         }
-        // The startup files could not be prepared: no restart is offered, even with Omarchy's marker.
+        // U48: the startup files could not be prepared: the status itself says it, never a row above a tick; no restart is
+        // offered, even with Omarchy's marker; Try Again prepares them, and the programs' own words are one click away.
         files[testCase.runFile] = runState("done", "bootimage", {restart: "restart"});
         files["/home/u/.local/state/omarchy/reboot-required"] = "";
         const boot = make(answer("up-to-date"), {files: files});
-        verify(row(boot.page, "Don’t restart this computer yet"));
+        compare(status(boot.page).text, "Don’t restart this computer yet");
+        compare(status(boot.page).glyph, "exclamationmark-triangle");
+        verify(status(boot.page).alert && status(boot.page).hasDetails);
+        verify(!shown(boot.page, i => i.text === "This computer is up to date"));
         verify(!boot.updates.restartNeeded);
         verify(!button(boot.page, "Restart…"));
+        button(boot.page, "Try Again").clicked();
+        compare(boot.backend.launches, [["/usr/lib/grassfield/grassfield-update-run", "--startup-files"]]);
+        // Still said after a log out took the runner's folder: the helper's own files stay until the computer restarts.
+        const later = {};
+        later["/run/grassfield-update/last"] = testCase.runOp + "\n";
+        later["/run/grassfield-update/" + testCase.runOp + ".exit"] = "0\nsnapshot none\npackages 3\nbootimage failed\n";
+        compare(status(make(answer("up-to-date"), {files: later}).page).text, "Don’t restart this computer yet");
+        later["/run/grassfield-update/" + testCase.runOp + ".exit"] = "0\npackages 3\n";
+        compare(status(make(answer("up-to-date"), {files: later}).page).text, "This computer is up to date");
         // A log out is enough when only Grassfield changed.
         const logout = {};
         logout[testCase.runFile] = runState("done", "done", {restart: "logout"});
@@ -1198,7 +1342,7 @@ TestCase {
         x.backend.write(helperFile("stalled"), null);
         x.updates.readRun();
         compare(status(x.page).text, "Installing updates…");
-        compare(status(x.page).detail, "3 of 9 packages, 62%");
+        compare(status(x.page).detail, "Package 3 of 9, 62%");
     }
 
     // Q-40 (U46): what only Omarchy's terminal can do is said in plain words, with the button that opens it: the exception
@@ -1232,6 +1376,7 @@ TestCase {
         // A lock an earlier pacman left: said so, with Omarchy's terminal.
         const stale = {};
         stale[testCase.runFile] = runState("done", "stalelock");
+        stale["/var/lib/pacman/db.lck"] = "";
         const st = make(available(), {files: stale});
         compare(note(st.page).text, "An earlier update stopped before it finished.");
         verify(noteButton(st.page, "Update in Terminal…"));
