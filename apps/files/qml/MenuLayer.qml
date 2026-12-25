@@ -26,11 +26,14 @@ Item {
         root.focusBack = focusBack;
         menu.model = model;
         menu.openIndex = -1;
-        menu.currentIndex = keyboard ? root.firstSelectable(model) : -1;
         root.anchorX = x;
         root.anchorY = y;
-        root.visible = true;
+        // In its place before it shows, and its selection after: showing it lets the pointer in, still, on the row that is under it. Where the
+        // menu before was, that row was selected, and Return acted on it (Move to Trash, once).
+        menu.measure();
         root.place();
+        root.visible = true;
+        menu.currentIndex = keyboard ? root.firstSelectable(model) : -1;
         menu.forceActiveFocus();
     }
 

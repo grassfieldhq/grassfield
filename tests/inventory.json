@@ -135,6 +135,7 @@
  {"path": "tests/unit/tst_filesglobalmenu.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesgoto.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesinfoapp.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_filesmenulayer.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filessidebar.qml", "layer": "headless"},
  {"path": "tests/unit/tst_fileshistorybuttons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesnav.qml", "layer": "headless"},

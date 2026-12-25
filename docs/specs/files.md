@@ -199,7 +199,7 @@ selection").
    Open With lists `KApplicationTrader::queryByMimeType` apps and launches with `ApplicationLauncherJob`; any application
    may run what it is given, so a downloaded program, AppImage, script, or Windows or Java program gets a sheet naming the
    application first ("… Are you sure you want to open it with <app>?").
-8. F8 Context menus (Grassfield `PopupMenu`): item menu (Open, Open With, Open in New Tab, Open in New Window, Move to Trash, Show Card,
+8. F8 Context menus (Grassfield `PopupMenu`; opened with the pointer, no row is selected until it moves over one; `tests/unit/tst_filesmenulayer.qml`): item menu (Open, Open With, Open in New Tab, Open in New Window, Move to Trash, Show Card,
    Rename, Duplicate, Glance, Copy, Cut, Show in Enclosing Folder while searching), Trash item menu
    (Put Back, Delete Immediately…, Show Card, Copy), background menu (New Folder and New File, or Empty Trash…, Show Card, Paste,
    View As, Sort By, Show Hidden Files). The toolbar Action menu offers the same items. Submenus (Open With, View As,
