@@ -14,9 +14,15 @@ TestCase {
 
     function read(file: string): string {
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/" + file), false);
+        xhr.open("GET", Qt.resolvedUrl("../../" + file), false);
         xhr.send();
         return xhr.responseText;
+    }
+
+    // The real session's shortcuts on a US keyboard (tests/shell/key_layouts.py keeps the file).
+    function shortcuts(): var {
+        return Bindings.fromBinds(JSON.stringify(JSON.parse(read("tests/unit/data/binds.json")).us),
+            Bindings.signs(read("config/hypr/grassfield/keysigns.lua"), ["us"]).us);
     }
 
     Component {
@@ -38,7 +44,7 @@ TestCase {
     }
 
     function test_listAndFilter() {
-        const list = createTemporaryObject(component, testCase, {shortcuts: Bindings.parse(read("bindings.lua") + "\n" + read("forwarding.lua"))});
+        const list = createTemporaryObject(component, testCase, {shortcuts: shortcuts()});
         verify(list.rows.length > 80, "rows: " + list.rows.length);
         // Every row of the real files has a group of its own title.
         verify(list.rows.every(r => r.group !== "" && r.keys.length > 0), JSON.stringify(list.rows.find(r => r.group === "")));
@@ -65,7 +71,7 @@ TestCase {
     }
 
     function test_keysScroll() {
-        const list = createTemporaryObject(component, testCase, {shortcuts: Bindings.parse(read("bindings.lua"))});
+        const list = createTemporaryObject(component, testCase, {shortcuts: shortcuts()});
         list.forceActiveFocus();
         const view = find(list, i => i instanceof ListView);
         tryVerify(() => view.contentHeight > view.height);

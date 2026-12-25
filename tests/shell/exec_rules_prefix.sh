@@ -29,7 +29,8 @@ end
 package.preload["grassfield.probe"] = function() return { on_path = function() return true end } end
 hl = setmetatable({ bind = function() end }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.bindings")
 for _, c in ipairs(execs) do print(c) end
 LUA
 

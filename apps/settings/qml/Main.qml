@@ -1474,7 +1474,7 @@ Window {
         KeyboardPage {
             backend: root.backend
             store: cfg
-            onShortcutsRequested: list => keyboardShortcuts.openWith(list, root.backend.bindingsFile)
+            onShortcutsRequested: list => keyboardShortcuts.openWith(list)
             onSourcesRequested: (sources, layouts) => inputSources.openWith(sources, layouts)
             onSetupRequested: id => terminalSetup.openFor(id)
         }

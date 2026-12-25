@@ -1514,6 +1514,24 @@ Singleton {
         }
     }
 
+    IpcHandler {
+        target: "desktops"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        // Super+Ctrl+1..9 and Super+Alt+Left/Right: "1" to "9", "previous" or "next".
+        function go(where: string): void {
+            if (!SessionState.refuses("desktops go"))
+                root.goToDesktop(where, false);
+        }
+
+        // The same with Shift: the window in front goes along.
+        function send(where: string): void {
+            if (!SessionState.refuses("desktops send"))
+                root.goToDesktop(where, true);
+        }
+    }
+
     // Ask the client to close this window (xdg close request, not a kill).
     function close(toplevel: var): void {
         if (toplevel)
@@ -1685,7 +1703,8 @@ Singleton {
     }
 
     // The desktops of an output as the menus and the menu bar name them, without window records (ADR-0070): the same order and
-    // numbers as spacesOn ([{id, active, split, number, appIds}]); `appIds` only for a Split View desktop (named after its apps).
+    // numbers as spacesOn ([{id, active, split, number, windows, appIds}]); `windows` counts them, `appIds` only for a Split View desktop
+    // (named after its apps).
     // Reactive on `revision` (topologyRevision) and on TilingLink.splits.
     function desktopsOn(screenName: string, revision: int): var {
         const out = [];
@@ -1707,6 +1726,7 @@ Singleton {
                     active: d.active,
                     split: d.split,
                     number: d.number,
+                    windows: d.workspace.toplevels ? d.workspace.toplevels.values.length : 0,
                     appIds: d.split ? root.appIdsOf(d.workspace) : []
                 }));
     }
@@ -1813,6 +1833,16 @@ Singleton {
     function focusSpace(id: int): void {
         if (id > 0)
             dispatchRequest(Minimized.focusRequest(Math.floor(id)));
+    }
+
+    // The keys of the Desktops on the display in use (WindowTiling.desktopTarget): `where` is "previous", "next" or "1" to "9"; with
+    // `withWindow` the window in front goes along and the view follows it.
+    function goToDesktop(where: string, withWindow: bool): void {
+        const target = WindowTiling.desktopTarget(desktopsOn(focusedScreenName, topologyRevision), where, withWindow);
+        if (!target || (withWindow && !focusedToplevel))
+            return;
+        const id = target.id > 0 ? target.id : nextSpaceId();
+        dispatchRequest(withWindow ? Minimized.sendRequest(id) : Minimized.focusRequest(id));
     }
 
     // The window with the keyboard now, as {address, workspaceId} (null when none, or when Hyprland's data has no

@@ -2776,10 +2776,6 @@
         <translation>/</translation>
     </message>
     <message>
-        <source>0</source>
-        <translation>0</translation>
-    </message>
-    <message>
         <source>[</source>
         <translation>[</translation>
     </message>
@@ -2792,40 +2788,12 @@
         <translation>Touche au-dessus de Tab</translation>
     </message>
     <message>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
         <source>=</source>
         <translation>=</translation>
     </message>
     <message>
         <source>-</source>
         <translation>-</translation>
-    </message>
-    <message>
-        <source>U</source>
-        <translation>U</translation>
-    </message>
-    <message>
-        <source>I</source>
-        <translation>I</translation>
-    </message>
-    <message>
-        <source>J</source>
-        <translation>J</translation>
-    </message>
-    <message>
-        <source>K</source>
-        <translation>K</translation>
-    </message>
-    <message>
-        <source>L</source>
-        <translation>L</translation>
-    </message>
-    <message>
-        <source>5</source>
-        <translation>5</translation>
     </message>
     <message>
         <source>Left Mouse Button</source>
@@ -2878,6 +2846,10 @@
     <message>
         <source>Tile the window to the top-left quarter</source>
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
+    </message>
+    <message>
+        <source>Print Screen</source>
+        <translation>Impr. écran</translation>
     </message>
     <message>
         <source>Applications</source>
@@ -2936,12 +2908,28 @@
         <translation>Taille réelle dans l’app</translation>
     </message>
     <message>
+        <source>Tab or view 1 to 9 in the application</source>
+        <translation>Onglet ou vue 1 à 9 dans l’app</translation>
+    </message>
+    <message>
         <source>Windows</source>
         <translation>Fenêtres</translation>
     </message>
     <message>
         <source>Desktops</source>
         <translation>Bureaux</translation>
+    </message>
+    <message>
+        <source>Go to Desktop 1 to 9</source>
+        <translation>Aller au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Move the window to Desktop 1 to 9</source>
+        <translation>Envoyer la fenêtre au Bureau 1 à 9</translation>
+    </message>
+    <message>
+        <source>Bring plateau 1 to 4 forward</source>
+        <translation>Amener le plateau 1 à 4 devant</translation>
     </message>
     <message>
         <source>Tiling</source>
@@ -3244,6 +3232,54 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
+        <source>Screenshot of the screen</source>
+        <translation>Capture de tout l’écran</translation>
+    </message>
+    <message>
+        <source>Screenshot of a selection</source>
+        <translation>Capture d’une partie de l’écran</translation>
+    </message>
+    <message>
+        <source>Capture text from the screen</source>
+        <translation>Copier le texte affiché à l’écran</translation>
+    </message>
+    <message>
+        <source>Stop the screen recording</source>
+        <translation>Arrêter l’enregistrement de l’écran</translation>
+    </message>
+    <message>
+        <source>Displays</source>
+        <translation>Écrans</translation>
+    </message>
+    <message>
+        <source>Mute the microphone</source>
+        <translation>Couper le micro</translation>
+    </message>
+    <message>
+        <source>Play or pause</source>
+        <translation>Lecture ou pause</translation>
+    </message>
+    <message>
+        <source>Next track</source>
+        <translation>Piste suivante</translation>
+    </message>
+    <message>
+        <source>Previous track</source>
+        <translation>Piste précédente</translation>
+    </message>
+    <message>
+        <source>Keyboard light</source>
+        <translation>Éclairage du clavier</translation>
+    </message>
+    <message>
+        <source>Turn the trackpad on or off</source>
+        <translation>Activer ou couper le pavé tactile</translation>
+    </message>
+    <message>
+        <source>Power button</source>
+        <translation>Bouton d’alimentation</translation>
+    </message>
+    <message>
         <source>Next Desktop</source>
         <translation>Bureau suivant</translation>
     </message>
@@ -3278,22 +3314,6 @@
     <message>
         <source>Focus the Dock</source>
         <translation>Activer le Dock</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 1 forward</source>
-        <translation>Mettre le plateau 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 2 forward</source>
-        <translation>Mettre le plateau 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 3 forward</source>
-        <translation>Mettre le plateau 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 4 forward</source>
-        <translation>Mettre le plateau 4 au premier plan</translation>
     </message>
     <message>
         <source>Move the window to a plateau of its own</source>
@@ -10043,6 +10063,22 @@
         <translation>Symboles</translation>
     </message>
     <message>
+        <source>Open Apps with the Super key</source>
+        <translation>Ouvrir Apps avec la touche Super</translation>
+    </message>
+    <message>
+        <source>Press Super alone and let go.</source>
+        <translation>Appuyez sur Super seule, puis relâchez.</translation>
+    </message>
+    <message>
+        <source>Shortcuts as on Windows</source>
+        <translation>Raccourcis comme sous Windows</translation>
+    </message>
+    <message>
+        <source>Super+L locks the screen, Super+D shows the desktop, Super+E opens Files, Super+V shows what you copied, and Super with an arrow places the window. In the apps, use Ctrl instead of Super.</source>
+        <translation>Super+L verrouille l’écran, Super+D montre le bureau, Super+E ouvre Fichiers, Super+V montre ce que vous avez copié, et Super avec une flèche place la fenêtre. Dans les apps, utilisez Ctrl au lieu de Super.</translation>
+    </message>
+    <message>
         <source>Change Desktop with Ctrl</source>
         <translation>Changer de bureau avec Ctrl</translation>
     </message>
@@ -10130,12 +10166,12 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>The shortcuts file could not be read: %1</source>
-        <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Super+/ shows this list from anywhere.</source>
         <translation>Super+/ affiche cette liste à tout moment.</translation>
+    </message>
+    <message>
+        <source>The list of shortcuts could not be read.</source>
+        <translation>La liste des raccourcis n’a pas pu être lue.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -13015,6 +13051,14 @@
         <translation>Source de saisie&#xa0;: %1</translation>
     </message>
     <message>
+        <source>Microphone off</source>
+        <translation>Micro coupé</translation>
+    </message>
+    <message>
+        <source>Microphone on</source>
+        <translation>Micro activé</translation>
+    </message>
+    <message>
         <source>Keyboard Brightness</source>
         <translation>Luminosité du clavier</translation>
     </message>
@@ -13027,8 +13071,20 @@
         <translation>Volume</translation>
     </message>
     <message>
+        <source>Microphone</source>
+        <translation>Micro</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Coupé</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
     </message>
 </context>
 <context>
@@ -13372,6 +13428,17 @@
     <message>
         <source>The application had already quit.</source>
         <translation>L’application s’était déjà fermée.</translation>
+    </message>
+</context>
+<context>
+    <name>PowerDialog</name>
+    <message>
+        <source>What should the computer do?</source>
+        <translation>Que doit faire l’ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>

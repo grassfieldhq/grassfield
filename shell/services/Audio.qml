@@ -48,6 +48,9 @@ Singleton {
         return out;
     }
     readonly property var source: Pipewire.defaultAudioSource
+    // The microphone in use: whether there is one, and whether it is off (the key that carries a crossed microphone).
+    readonly property bool sourceReady: source !== null && source.audio !== null
+    readonly property bool sourceMuted: sourceReady && source.audio.muted
 
     // GRASSFIELD_DEV: a nested session runs on the owner's machine, so NOTHING here may change the real audio
     // (volume, mute, default output or input, key steps). Every write to the backend goes through
@@ -98,7 +101,8 @@ Singleton {
         });
     }
 
-    // Volume keys (volume up|down|mute IPC): wpctl on the default sink, 5 percent steps, never above 100.
+    // Volume keys (volume up|down|mute IPC): wpctl on the default sink, 5 percent steps, never above 100; `microphone` turns the
+    // default source off or on.
     function keyStep(direction: string): bool {
         let args;
         switch (direction) {
@@ -110,6 +114,9 @@ Singleton {
             break;
         case "mute":
             args = ["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
+            break;
+        case "microphone":
+            args = ["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"];
             break;
         default:
             console.warn("audio: unknown volume command", direction);

@@ -1,7 +1,7 @@
 -- Input defaults (ADR-0002) and the user's Mouse, Trackpad and Keyboard choices (GF-066, ADR-0031 amendment). The keyboard's
--- defaults (layout from /etc/vconsole.conf, compose:caps, repeat rate and delay, numlock) are set by omarchy.lua, which loads
--- Omarchy's default.hypr.input (or reproduces it); this file sets a kb_* or repeat_* key only when the user chose it in
--- Settings > Keyboard (keyboard.lua below), never numlock.
+-- defaults (layout from /etc/vconsole.conf, compose:caps, repeat rate, numlock) are set by omarchy.lua, which loads
+-- Omarchy's default.hypr.input (or reproduces it); this file sets the delay before a key repeats (M.REPEAT_DELAY), and a kb_* or
+-- repeat_* key the user chose in Settings > Keyboard (keyboard.lua below), never numlock.
 --
 -- Order (the Mouse and Trackpad settings belong to the user): omarchy.lua applies this file AFTER Omarchy's input
 -- defaults and BEFORE the user's own ~/.config/hypr/input.lua, so anything the user writes there wins over Grassfield's
@@ -22,10 +22,12 @@
 --
 -- Settings > Keyboard writes keyboard.lua next to it, the same kind of chunk; only the keys it holds are applied:
 --   repeat_rate          integer 0..100     repeats per second (0: keys do not repeat)
---   repeat_delay         integer 100..3000  milliseconds before a held key repeats
+--   repeat_delay         integer 100..2000  milliseconds before a held key repeats (2000 is Hyprland's own limit)
 --   kb_layout            "us" or "us,fr"    1 to 4 xkb layouts
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
 --   desktop_keys         "control"          Ctrl+Left/Right and Ctrl+1..9 change Desktop too (bindings.lua; else they are the apps')
+--   super_alone          "off"              Super alone does nothing (bindings.lua; else it opens Apps)
+--   windows_keys         true               Super+L, D, E, I, P, V, Shift+S and the arrows as on Windows (bindings.lua)
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
 -- no xkb group option is set (an xkb group option would switch only the keyboard being typed on).
@@ -33,6 +35,10 @@
 -- at once.
 
 local M = {}
+
+-- How long a key is held before it repeats when the person has chosen nothing. Omarchy ships 250 ms, which a slow or shaking hand
+-- passes at each letter ("renndu"); a person in a hurry shortens it in Settings, and their own input.lua wins as ever (A8-23).
+M.REPEAT_DELAY = 500
 
 M.defaults = {
   sensitivity = 0,
@@ -162,7 +168,7 @@ function M.keyboard(path)
   local saved = read_table(path or M.keyboard_path())
   if not saved then return out end
   if whole(saved.repeat_rate, 0, 100) then out.repeat_rate = saved.repeat_rate end
-  if whole(saved.repeat_delay, 100, 3000) then out.repeat_delay = saved.repeat_delay end
+  if whole(saved.repeat_delay, 100, 2000) then out.repeat_delay = saved.repeat_delay end
   local layouts = 0
   if type(saved.kb_layout) == "string" and #saved.kb_layout <= 64 then
     local good = true
@@ -196,6 +202,16 @@ function M.control_changes_desktop(path)
   return saved ~= nil and saved.desktop_keys == "control"
 end
 
+-- Whether Super alone opens Apps, and whether the keys learnt on Windows are on (Settings > Keyboard): bindings.lua asks.
+function M.super_alone(path)
+  local saved = read_table(path or M.keyboard_path())
+  return not (saved and saved.super_alone == "off")
+end
+function M.windows_keys(path)
+  local saved = read_table(path or M.keyboard_path())
+  return saved ~= nil and saved.windows_keys == true
+end
+
 -- The user's saved values over the defaults; invalid or unknown entries are ignored (the default stays).
 function M.settings(path)
   local out = {}
@@ -217,9 +233,8 @@ end
 function M.apply(path, keyboard_path)
   local s = M.settings(path)
   local k = M.keyboard(keyboard_path)
-  if next(k) ~= nil then
-    hl.config({ input = k })
-  end
+  k.repeat_delay = k.repeat_delay or M.REPEAT_DELAY
+  hl.config({ input = k })
   hl.config({
     input = {
       -- Click to focus keyboard; pointer focus (scrolling, hover) follows the mouse.

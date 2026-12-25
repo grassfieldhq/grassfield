@@ -425,7 +425,7 @@ TestCase {
         let b;
         while ((b = bind.exec(lua)) !== null)
             verify(!/\bStages?\b/i.test(b[1]), "a shortcut's description: " + b[1]);
-        verify(lua.indexOf("\"Bring Plateau \" .. n .. \" forward\"") > 0);
+        verify(lua.indexOf("\"Bring plateau 1 to 4 forward\"") > 0);
         verify(lua.indexOf("bind(\"SUPER + ALT + P\", \"Focus the plateaus\", shell(\"stages\", \"keyboard\"))") > 0, "the keyboard's way in");
         compare(SearchIndex.matchPages(SearchIndex.pages(), "plateaus")[0].page.id, "windows", "Search and Settings find the page by the word");
     }

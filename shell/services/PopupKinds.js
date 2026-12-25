@@ -6,13 +6,13 @@
 
 const kinds = ["system", "app", "appfile", "appwindow", "appbridge", "tray", "ongoing", "nowplaying", "volume", "network", "battery",
     "controlcenter", "dock", "dockstack", "forcequit", "confirm", "appabout", "notice", "tiling", "tilingSuggest", "sharePicker", "screenshare", "input",
-    "emoji", "barnav", "shortcuts"];
+    "emoji", "barnav", "shortcuts", "power"];
 
 function known(kind) {
     return kinds.indexOf(kind) >= 0;
 }
 
-// The popups that only lock or end the session: the Grassfield menu (Lock Screen, Log Out, Restart, Shut Down) and the
+// The popups that only lock or end the session: the Grassfield menu (Lock Screen, Log Out, Restart, Shut Down), the power button's question and the
 // confirmation those last three ask (a "confirm" whose action is one of them; Empty Trash and Force Quit confirmations are
 // not). Popups.open refuses them only while the lock is confirmed (SessionState.refusesConfirmed): while the UI reads locked
 // only because the security process is down, Lock Screen must still reach it (ADR-0041 S2, the opus review of 77a0ceb3,
@@ -20,7 +20,7 @@ function known(kind) {
 const sessionActions = ["logout", "restart", "shutdown"];
 
 function endsOrLocks(kind, payload) {
-    if (kind === "system")
+    if (kind === "system" || kind === "power")
         return true;
     return kind === "confirm" && payload !== null && typeof payload === "object" && sessionActions.indexOf(payload.action) >= 0;
 }
@@ -46,7 +46,7 @@ function fadesOut(kind) {
 
 // The kinds drawn as a Dialog (shell/overlay/Dialog.qml): an alert or a sheet, each with its own corner. tests/unit/
 // tst_overlayblur.qml holds this list to the Overlay's components: a new kind built on Dialog that is not here fails it.
-const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts"];
+const dialogs = ["forcequit", "confirm", "appabout", "notice", "sharePicker", "shortcuts", "power"];
 
 // Whether a popup of `kind` enters by the Overlay's sprout (owner decision Q-54; docs/design-system.md section 8): every kind the
 // Overlay draws but the dialogs (an alert's entrance, from motion.alertFrom), the bar's keyboard mode (`barnav`: nothing drawn)

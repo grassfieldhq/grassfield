@@ -1098,6 +1098,40 @@ ShellRoot {
             return "not ready";
         }
     }
+    // The keyboard's media keys act on the player the bar shows.
+    IpcHandler {
+        target: "media"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function toggle(): void {
+            Media.togglePlaying();
+        }
+
+        function next(): void {
+            Media.next();
+        }
+
+        function previous(): void {
+            Media.previous();
+        }
+    }
+    // The computer's power button: the question (a second press takes it away), and Sleep under the lock, where no dialog
+    // opens (GF-116): nothing is lost and the session stays locked.
+    IpcHandler {
+        target: "power"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function button(): void {
+            if (SessionState.locked)
+                Power.sleepNow();
+            else if (Popups.kind === "power")
+                Popups.close();
+            else
+                Popups.openCentered("power", {});
+        }
+    }
     IpcHandler {
         target: "overview"
         // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).

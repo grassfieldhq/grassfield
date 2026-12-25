@@ -11,7 +11,7 @@
   alone carries it (R-8.4).
 
 ## Purpose and non-goals
-Feedback for output volume/mute and display brightness changes, whoever causes them. Non-goals: microphone, input-source popup,
+Feedback for output volume/mute and display brightness changes, whoever causes them, and for the microphone's key. Non-goals: the microphone's level, input-source popup,
 media-key bindings (the session config binds keys to the IPC targets below), slider interaction (the card never takes input).
 
 ## Functional requirements
@@ -103,6 +103,11 @@ the setting is on. Tests: `tests/unit/tst_visualalert.qml` (default off, the rat
 `tests/unit/tst_settingsaccessibility.qml` (`test_alerts`), `tests/shell/audio_dev_guard.sh` (a bell in the shell flashes only as
 the setting says). Not verified: the flash on a compositor (its blur, its frames, `just shot`), and how it reads at 1366 × 768 and
 on a 4K display at scale 2.
+
+11. O11 The microphone's key (XF86AudioMicMute, `volume microphone`): `wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle`, then the same card, `kind`
+   `microphone`: the `microphone` glyph, crossed (`microphone-off`) when it is off, the name "Microphone" and the word On or Off, no line and no number.
+   The key's own light follows through Omarchy's `omarchy-brightness-keyboard-mute` where it is installed. Without a microphone the key does
+   nothing (logged). It works under the lock, as the volume keys do.
 
 ## Acceptance criteria
 | ID | Test | Level |

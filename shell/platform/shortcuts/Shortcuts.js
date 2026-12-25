@@ -14,7 +14,7 @@ const keyPrefix = "gfkey/1 ";
 const gesturePrefix = "gfgesture/1 ";
 
 // target -> function -> the kinds of its arguments, in order: "id" (digits, the switcher's hold id), "word" (letters,
-// digits and dashes), "int" (1..99), "screen" (an output name or nothing: always the last, "" when absent).
+// digits and dashes), "int" (1..99), "desktop" ("previous", "next" or 1..9), "screen" (an output name or nothing: always the last, "" when absent).
 const requests = {
     switcher: {next: ["id"], previous: ["id"], release: ["id"], quit: [], hide: []},
     windows: {
@@ -28,6 +28,7 @@ const requests = {
         cycleApp: [],
         showDesktop: []
     },
+    desktops: {go: ["desktop"], send: ["desktop"]},
     search: {toggle: [], clipboard: []},
     emoji: {toggle: []},
     apps: {toggle: [], open: [], close: []},
@@ -38,7 +39,9 @@ const requests = {
     dock: {keyboard: [], toggleAutohide: []},
     zoom: {toggle: [], zoomIn: [], zoomOut: []},
     stages: {activate: ["int"], newStage: [], keyboard: []},
-    volume: {up: [], down: [], mute: []},
+    volume: {up: [], down: [], mute: [], microphone: []},
+    media: {toggle: [], next: [], previous: []},
+    power: {button: []},
     brightness: {up: [], down: []},
     keyboard: {up: [], down: []}
 };
@@ -55,6 +58,8 @@ function argument(kind, text) {
         return /^[0-9]{1,16}$/.test(text) ? text : null;
     if (kind === "word")
         return /^[A-Za-z][A-Za-z0-9-]{0,31}$/.test(text) ? text : null;
+    if (kind === "desktop")
+        return /^(previous|next|[1-9])$/.test(text) ? text : null;
     if (kind === "int")
         return /^[1-9][0-9]?$/.test(text) ? parseInt(text, 10) : null;
     return null;

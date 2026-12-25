@@ -21,7 +21,8 @@ end
 hl = setmetatable({ bind = function(keys, d, opts) binds[keys] = { d = d, opts = opts or {} } end },
   { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.bindings")
 for _, k in ipairs({ "XF86Calculator", "XF86Mail", "XF86WWW", "XF86HomePage", "XF86Search", "XF86Explorer", "XF86MyComputer",
                      "XF86Tools", "XF86AudioMedia", "CTRL + SHIFT + ESCAPE" }) do
   local b = binds[k]

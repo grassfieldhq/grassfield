@@ -6,7 +6,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform
 
-// The OSD (spec docs/specs/osd.md): volume, brightness, keyboard brightness and the input source, shown on the active display
+// The OSD (spec docs/specs/osd.md): volume, the microphone, brightness, keyboard brightness and the input source, shown on the active display
 // (Compositor.activeScreenName, Q-22), a brightness change on the display that changed (Osd.screenName). Grassfield's own form
 // (UI audit of 2026-12-09, 5.8; owner decision Q-35): the first card of the Feed's column, as wide as a banner, at the column's
 // inset under the menu bar (the banners make room for it), Highland Mist of the panel class with the floating corner; the kind's
@@ -38,7 +38,7 @@ Variants {
         // The level line's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the card's Mist, else the text
         // colour, as every ring and line on the Mist falls back (docs/design-system.md section 11).
         readonly property color lineColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-        readonly property bool levelKind: Osd.kind !== "inputsource"
+        readonly property bool levelKind: Osd.kind !== "inputsource" && Osd.kind !== "microphone"
 
         screen: modelData
         // Mapped on the display the OSD shows on, empty and without input while hidden, for as long as shell.qml keeps this window
@@ -78,7 +78,7 @@ Variants {
             height: Tokens.osdHeight
             opacity: Osd.shown ? 1 : 0
             Accessible.role: Accessible.ProgressBar
-            Accessible.name: Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
+            Accessible.name: Osd.kind === "microphone" ? (Osd.muted ? qsTr("Microphone off") : qsTr("Microphone on")) : Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
 
             Behavior on opacity {
                 NumberAnimation {
@@ -124,7 +124,7 @@ Variants {
                         verticalCenter: parent.verticalCenter
                     }
                     textFormat: Text.PlainText
-                    text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+                    text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "microphone" ? qsTr("Microphone") : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
                     maximumLineCount: 1
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
@@ -134,7 +134,7 @@ Variants {
                 }
 
                 // The level in words (tabular figures, the callout role in the secondary colour): the line's length is not the
-                // only telling of it. Muted, the glyph says it and no number shows.
+                // only telling of it. Muted, the glyph says it and no number shows. The microphone has no level: On or Off.
                 Text {
                     id: value
                     objectName: "osdValue"
@@ -142,9 +142,9 @@ Variants {
                         right: parent.right
                         verticalCenter: parent.verticalCenter
                     }
-                    visible: win.levelKind && !Osd.muted
+                    visible: Osd.kind === "microphone" || win.levelKind && !Osd.muted
                     textFormat: Text.PlainText
-                    text: qsTr("%1%").arg(Math.round(Osd.level * 100))
+                    text: Osd.kind === "microphone" ? (Osd.muted ? qsTr("Off") : qsTr("On")) : qsTr("%1%").arg(Math.round(Osd.level * 100))
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCalloutSize

@@ -5,12 +5,15 @@
 // user's own input.lua. It holds only what the user chose: without a key, the session's value stays. Also the xkb layouts of
 // /usr/share/X11/xkb/rules/base.lst for Input Sources. Pure functions, unit-tested (tests/unit/tst_settingskeyboard.qml).
 
-// The stops of the two sliders (8 for the rate, Off first, 6 for the delay, Long first). Omarchy's 40 and 250 are stops.
+// The stops of the two sliders (8 for the rate, Off first, 6 for the delay, Long first). The session's 40 and 500 are stops, and Omarchy's 250.
 var RATES = [0, 2, 5, 10, 15, 25, 40, 60];
-var DELAYS = [1800, 1400, 1000, 600, 400, 250];
-// The session's values when keyboard.lua does not set them (Omarchy's default.hypr.input, and omarchy.lua's fallback).
+var DELAYS = [1800, 1000, 600, 500, 400, 250];
+// The session's values when keyboard.lua does not set them: Omarchy's rate, and Grassfield's delay (config/hypr/grassfield/omarchy.lua: Omarchy's
+// 250 repeats a key held a quarter of a second, which a slow or shaking hand does; audit A8-23).
 var SESSION_RATE = 40;
-var SESSION_DELAY = 250;
+var SESSION_DELAY = 500;
+// The longest delay Hyprland takes.
+var MAX_DELAY = 2000;
 var MAX_LAYOUTS = 4;
 
 function nearestIndex(list, value) {
@@ -42,8 +45,8 @@ function stringField(text, key) {
     return m ? m[1] : undefined;
 }
 
-// The choices the file holds ({rate, delay, desktopKeys: "control", sources: [{layout, variant}]}, each absent when the file does not set it), with the
-// rules of input.lua: a rate 0-100, a delay 100-3000, 1 to 4 layouts with their variants.
+// The choices the file holds ({rate, delay, desktopKeys: "control", superAlone: "off", windowsKeys: true, sources: [{layout, variant}]}, each absent when the file does not set it), with the
+// rules of input.lua: a rate 0-100, a delay 100-2000, 1 to 4 layouts with their variants.
 function parse(text) {
     const out = {};
     if (typeof text !== "string")
@@ -52,10 +55,14 @@ function parse(text) {
     if (rate !== undefined && /^\d{1,3}$/.test(rate) && Number(rate) <= 100)
         out.rate = Number(rate);
     const delay = field(text, "repeat_delay");
-    if (delay !== undefined && /^\d{3,4}$/.test(delay) && Number(delay) >= 100 && Number(delay) <= 3000)
+    if (delay !== undefined && /^\d{3,4}$/.test(delay) && Number(delay) >= 100 && Number(delay) <= MAX_DELAY)
         out.delay = Number(delay);
     if (stringField(text, "desktop_keys") === "control")
         out.desktopKeys = "control";
+    if (stringField(text, "super_alone") === "off")
+        out.superAlone = "off";
+    if (field(text, "windows_keys") === "true")
+        out.windowsKeys = true;
     const lay = stringField(text, "kb_layout");
     if (lay !== undefined) {
         const layouts = lay.split(",");
@@ -76,10 +83,14 @@ function serialize(choices) {
     const lines = [];
     if (Number.isInteger(c.rate) && c.rate >= 0 && c.rate <= 100)
         lines.push("  repeat_rate = " + c.rate + ",");
-    if (Number.isInteger(c.delay) && c.delay >= 100 && c.delay <= 3000)
+    if (Number.isInteger(c.delay) && c.delay >= 100 && c.delay <= MAX_DELAY)
         lines.push("  repeat_delay = " + c.delay + ",");
     if (c.desktopKeys === "control")
         lines.push("  desktop_keys = \"control\",");
+    if (c.superAlone === "off")
+        lines.push("  super_alone = \"off\",");
+    if (c.windowsKeys === true)
+        lines.push("  windows_keys = true,");
     const sources = Array.isArray(c.sources) ? c.sources.filter(s => s && validLayout(s.layout) && validVariant(s.variant || "")) : [];
     if (sources.length > 0 && sources.length <= MAX_LAYOUTS) {
         lines.push("  kb_layout = \"" + sources.map(s => s.layout).join(",") + "\",");

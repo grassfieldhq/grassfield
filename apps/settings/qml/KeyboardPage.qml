@@ -31,12 +31,24 @@ SettingsPage {
     property var choices: ({})
     property string writeError: ""
 
-    readonly property var shortcuts: {
-        const file = root.backend.readText(root.backend.bindingsFile);
-        // The keys forwarded to the focused application (word and line navigation, Command+[ ]) live next to it.
-        const forwarded = root.backend.readText(root.backend.bindingsFile.replace(/bindings\.lua$/, "forwarding.lua"));
-        return file.ok ? Bindings.parse(file.text + "\n" + (forwarded.ok ? forwarded.text : "")) : [];
+    // Keyboard Shortcuts…: the keys the session really has, as the compositor gives them (`hyprctl binds -j`), named as they are printed
+    // on the keyboard of the first input source (keysigns.lua, beside the session's own files). Asked when the button is pressed, so a
+    // choice made here is in it.
+    function listShortcuts(binds: string): var {
+        const layout = Bindings.layoutName(root.sources[0]);
+        const file = root.backend.readText(root.backend.bindingsFile.replace(/bindings\.lua$/, "keysigns.lua"));
+        return Bindings.fromBinds(binds, Bindings.signs(file.ok ? file.text : "", [layout])[layout] ?? null);
     }
+
+    Connections {
+        target: root.backend
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag === "keyboard.binds")
+                root.shortcutsRequested(ok ? root.listShortcuts(output) : []);
+        }
+    }
+
     readonly property var layouts: Keyboard.parseLayouts(root.backend.readText("/usr/share/X11/xkb/rules/base.lst").text,
         typeof root.backend.layoutNames === "function" ? root.backend.layoutNames() : {})
     readonly property var sources: root.choices.sources ?? Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text)
@@ -113,6 +125,29 @@ SettingsPage {
             }
         }
 
+        SettingsRow {
+            title: qsTr("Open Apps with the Super key")
+            subtitle: qsTr("Press Super alone and let go.")
+
+            Toggle {
+                accessibleName: qsTr("Open Apps with the Super key")
+                checked: root.choices.superAlone !== "off"
+                onToggled: c => root.change("superAlone", c ? undefined : "off")
+            }
+        }
+
+        // Off by default: these keys take the place of Super's commands in the apps, which Ctrl keeps (bindings.lua, windows_keys).
+        SettingsRow {
+            title: qsTr("Shortcuts as on Windows")
+            subtitle: qsTr("Super+L locks the screen, Super+D shows the desktop, Super+E opens Files, Super+V shows what you copied, and Super with an arrow places the window. In the apps, use Ctrl instead of Super.")
+
+            Toggle {
+                accessibleName: qsTr("Shortcuts as on Windows")
+                checked: root.choices.windowsKeys === true
+                onToggled: c => root.change("windowsKeys", c ? true : undefined)
+            }
+        }
+
         // Off by default: these keys move by word and open tabs and views in the apps (ADR-0078). bindings.lua reads the choice.
         SettingsRow {
             title: qsTr("Change Desktop with Ctrl")
@@ -132,7 +167,7 @@ SettingsPage {
             Button {
                 push: true
                 text: qsTr("Keyboard Shortcuts…")
-                onClicked: root.shortcutsRequested(root.shortcuts)
+                onClicked: root.backend.query(["hyprctl", "binds", "-j"], "keyboard.binds", 5000, true)
             }
         }
     }

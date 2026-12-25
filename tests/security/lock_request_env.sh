@@ -114,7 +114,8 @@ hl = setmetatable({
   exec_cmd = function(c) execs[#execs + 1] = c end,
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
+require("grassfield.bindings")
 for _, b in ipairs(binds) do
   if type(b.d) == "table" and b.d.dsp == "dsp.exec_cmd" then
     print((b.keys == "SUPER + CTRL + Q" and "lock\t" or "bind\t") .. b.d.args[1])

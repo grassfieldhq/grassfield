@@ -490,6 +490,14 @@ function focusRequest(id) {
     return "hl.dsp.focus({ workspace = \"" + ws + "\" })";
 }
 
+// The window in front to the workspace `id`, the view with it; "" if invalid.
+function sendRequest(id) {
+    const ws = String(id);
+    if (!/^[1-9][0-9]{0,8}$/.test(ws))
+        return "";
+    return "hl.dsp.window.move({ workspace = \"" + ws + "\", follow = true })";
+}
+
 // Focus of a window by address (keyboard included), "" if invalid. Unlike the protocol `activate`, this gives the keyboard
 // back to a window Hyprland still counts as focused after a layer surface held the keyboard.
 function focusWindowRequest(address) {

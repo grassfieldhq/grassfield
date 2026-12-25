@@ -96,10 +96,12 @@ if case == "omarchy-input" then
   local before = #log.config
   dofile(repo .. "/config/hypr/grassfield/input.lua")
   local bad = {}
-  for k in pairs(log.config[#log.config].input) do
-    if k:match("^kb_") or k:match("^repeat_") or k:match("numlock") then bad[#bad + 1] = k end
+  for i = before + 1, #log.config do
+    for k in pairs(log.config[i].input) do
+      if k:match("^kb_") or k == "repeat_rate" or k:match("numlock") then bad[#bad + 1] = k end
+    end
   end
-  say("grassfield-input-keyboard-keys", #bad, "added-configs", #log.config - before)
+  say("grassfield-input-keyboard-keys", #bad, "delay", tostring(flat("repeat_delay")))
   say("layout-after", tostring(flat("kb_layout")), "order", tostring(flat("kb_variant")))
 elseif case == "pointer-order" then
   -- GF-066: Grassfield's pointer defaults and the Settings file go in BEFORE the user's input.lua, which wins.
@@ -193,8 +195,10 @@ elseif case == "gestures" then
   hl.bind = function() end
   local function run(flags)
     count = {}
+    package.loaded["grassfield.bindings"] = nil
     package.loaded["grassfield.input"] = flags and { settings = function() return flags end } or nil
-    dofile(repo .. "/config/hypr/grassfield/bindings.lua")
+    package.path = repo .. "/config/hypr/?.lua;" .. package.path
+    require("grassfield.bindings")
     local keys = {}
     for k in pairs(count) do keys[#keys + 1] = k end
     table.sort(keys)
@@ -312,8 +316,8 @@ desc="Omarchy's input defaults are loaded (include ok, input=omarchy, no problem
 check grep -q "^ok true input omarchy problems 0$" <<<"$out"
 desc="the layout comes from Omarchy's module and the user's own input.lua is applied after it"
 check grep -q "^layout fr variant user-variant options compose:caps$" <<<"$out"
-desc="Grassfield's input.lua sets no keyboard key (layout, options, repeat, numlock stay the system's)"
-check grep -q "^grassfield-input-keyboard-keys 0 added-configs 1$" <<<"$out"
+desc="Grassfield's input.lua leaves the layout, the options, the rate and numlock to the system, and has a held key wait half a second before it repeats (A8-23)"
+check grep -q "^grassfield-input-keyboard-keys 0 delay 500$" <<<"$out"
 check grep -q "^layout-after fr " <<<"$out"
 
 out=$(run pointer-order OMARCHY_PATH="$tmp/pointer-order/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/pointer-order/cfg")
@@ -364,9 +368,9 @@ check grep -q "^all 3:down 3:horizontal 3:up 4:pinchin 4:pinchout$" <<<"$out"
 check grep -q "^spaces-off apps-off 3:down 3:up$" <<<"$out"
 check grep -q "^none \[\]$" <<<"$out"
 out=$(run fallback OMARCHY_PATH="$tmp/fallback/omarchy")
-desc="when Omarchy's input module cannot load, the same defaults are applied (compose:caps, 40/250, numlock) and logged"
+desc="when Omarchy's input module cannot load, the same defaults are applied (compose:caps, 40 a second, numlock; Grassfield's delay) and logged"
 check grep -q "^ok true input fallback problems 1$" <<<"$out"
-check grep -q "^options compose:caps,shift:both_capslock_cancel rate 40 delay 250 numlock true layout-set true$" <<<"$out"
+check grep -q "^options compose:caps,shift:both_capslock_cancel rate 40 delay 500 numlock true layout-set true$" <<<"$out"
 
 out=$(run fallback-xkb45 OMARCHY_PATH="$tmp/fallback-xkb45/omarchy" XKB45=1)
 desc="the fallback follows Omarchy 4.5.0 (Caps Lock stays Caps Lock, Shift + Caps Lock is Compose) when its XKB option is installed in /etc/xkb"

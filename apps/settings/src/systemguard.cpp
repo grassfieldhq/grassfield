@@ -122,6 +122,9 @@ bool isReadOnlyQuery(const QStringList &argv)
                 && (args.at(1) == QLatin1String("hyprland") || args.at(1) == QLatin1String("quickshell") || args.at(1) == QLatin1String("quickshell-git")));
     if (program == QLatin1String("lspci"))
         return args.isEmpty();
+    // Keyboard: the shortcuts the session has.
+    if (program == QLatin1String("hyprctl"))
+        return args == QStringList{QStringLiteral("binds"), QStringLiteral("-j")};
     // Desktop & Dock > Default Apps > Terminal: the terminal the session opens (xdg-terminal-exec prints the desktop id it would
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))
