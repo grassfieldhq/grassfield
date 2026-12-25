@@ -712,15 +712,17 @@ makes of them on QWERTY and AZERTY), `tst_settingskeyboard.qml`, `tst_systemguar
 
   The session reads it as text, never as code, once every binding is made; the shell has Hyprland read its configuration again when it
   changes (`SessionConfig.qml`), so a change applies at once. The same grammar is written twice, in Lua and in JavaScript
-  (`ui/Grassfield/Ui/Chords.js`), and `tests/fixtures/shortcuts-vectors.json` holds both to the same answers: at most 16 KiB, 64
-  lines of `name = "CHORD",`, no name and no chord twice, comments and blank lines allowed. **One line that is anything else and the
+  (`ui/Grassfield/Ui/Chords.js`), and `tests/fixtures/shortcuts-vectors.json` holds both to the same answers: at most 16 KiB,
+  128 lines of `name = "CHORD",`, no name and no chord twice, comments and blank lines allowed. **One line that is anything else and the
   whole file is ignored**, the defaults staying, with one line in Hyprland's log; Settings then says so in the sheet and a
   change writes a new file.
 - **A chord** is Super, Ctrl, Alt and Shift in that order, then a letter, a digit by its place on the keyboard (`code:10` to `code:19`),
   F1 to F12, or one of Return, Space, Tab, Esc, Backspace, Delete, Insert, Home, End, Page Up, Page Down, the arrows and
   Print Screen. Refused: a key without Super, Ctrl or Alt (F1 to F12 and Print Screen apart); Ctrl or Ctrl+Shift with a letter,
   which belong to the apps; Ctrl+Alt+F1 to F12, the consoles. A dedicated key (volume, Calculator…) is not a chord, and a shortcut
-  that has one keeps it whatever its chord.
+  that has one keeps it whatever its chord. A letter is what the key types in the session's **first** layout, where Hyprland looks for it
+  whichever is in use (`src/keylabel.h` asks libxkbcommon): with French first and U.S. in use, the key that types Q there is
+  recorded as A, and works in both.
 - **Taken.** Settings refuses a chord another shortcut has and names it, whoever has it: Grassfield's own and the keys forwarded to
   the apps, the person's `~/.config/grassfield/hypr/user.lua`, and Omarchy's bindings (the files of 4.0 and 4.5 in
   `/usr/share/omarchy/default/hypr/bindings`, read as text). Omarchy's are not active in this session; they are refused

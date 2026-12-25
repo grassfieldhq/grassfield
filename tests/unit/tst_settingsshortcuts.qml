@@ -49,6 +49,9 @@ TestCase {
                 fileChanged(path);
                 return "";
             }
+            function keyLabel(layout: string, variant: string, code: int): string {
+                return layout + "/" + variant + "/" + code;
+            }
             function holdShortcuts(on: bool): bool {
                 held = on;
                 return on;
@@ -114,6 +117,24 @@ TestCase {
             tryVerify(() => list.itemAtIndex(i) !== null);
             return list.itemAtIndex(i);
         }};
+    }
+
+    // Hyprland finds a letter in the session's first layout, a Latin one: the field asks what the key types there.
+    function test_theLetterIsTheFirstLayouts() {
+        const o = opened(undefined);
+        const first = files => {
+            o.backend.files = Object.assign({}, o.backend.files, files);
+            o.sheet.openShortcuts();
+            return o.sheet.source;
+        };
+        compare(first({}), {layout: "us", variant: ""});
+        compare(first({"/etc/vconsole.conf": "XKBLAYOUT=fr\nXKBVARIANT=bepo\n"}), {layout: "fr", variant: "bepo"});
+        const own = "/home/u/.config/grassfield/keyboard.lua";
+        compare(first({[own]: "return {\n  kb_layout = \"ru,us\",\n  kb_variant = \",intl\",\n}\n"}), {layout: "us", variant: "intl"});
+        const button = findChild(o.row("overview"), "chordButton");
+        compare(button.parent.source, {layout: "us", variant: "intl"});
+        compare(button.parent.label(24), "us/intl/24");
+        compare(button.parent.label(0), "", "an event without a keycode");
     }
 
     function record(row, key, modifiers) {

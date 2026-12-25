@@ -90,6 +90,7 @@ cairo, libxkbcommon, libinput, wayland, libxcb, pixman, libdrm, libglvnd, libstd
 | AccountsService 26.27.3 (package accountsservice) | Settings › Users (ADR-0077): its D-Bus service on the system bus lists and changes the accounts; called over D-Bus, not linked | GPL-3.0-or-later per the sync database (`extra.db`); a separate program |
 | libxcrypt 4.5.2 (package libxcrypt) | linked by `grassfield-settings`: `crypt_gensalt_rn` and `crypt_r` hash a new account password before AccountsService's `SetPassword` (ADR-0077) | pacman "LGPL"; header: LGPL-2.1-or-later (`crypt.h`) |
 | OpenSSL libcrypto 4.1 (package openssl) | linked by `grassfield-settings`: the Diffie-Hellman exchange and AES-128-CBC of the Secret Service's encrypted session when it re-keys the Vault (ADR-0077 section 1b) | Apache-2.0 per pacman |
+| libxkbcommon 1.13.3 (package libxkbcommon) | linked by `grassfield-settings`: what a key types in the session's first layout, for a keyboard shortcut (ADR-0079 section 6); already installed with hyprland and qt6-base | pacman "MIT"; header: MIT-open-group AND HPND AND MIT (`xkbcommon/xkbcommon.h`) |
 | libpwquality 1.4.5 (package libpwquality, optional) | loaded at run time by `grassfield-settings` when installed: `pwquality_check` on a new account password (ADR-0077); not linked | BSD-3-Clause OR GPL-2.0-or-later per pacman |
 | extra-cmake-modules (build) | CMake modules | pacman "LGPL"; module headers BSD-3-Clause/BSD-2-Clause |
 | uwsm | session launcher | MIT |

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Keyboard.js" as Keyboard
 
 // Keyboard > Keyboard Shortcuts…: every shortcut of the session with its keys (cahier des charges R-6.14.11, ADR-0079 section 6;
 // docs/specs/settings.md "Shortcuts"). The person gives one new keys by pressing them (ChordField); keys already taken are refused and
@@ -26,8 +27,14 @@ Sheet {
     extraButtons: table.changed || table.broken ? [{id: "reset", text: qsTr("Reset All")}] : []
     onExtra: root.answer("", table.resetAll())
 
+    // The session's first layout, as input.lua puts it: Hyprland looks for a letter there (ChordField).
+    property var source: null
+
     function openShortcuts(): void {
         table.reload();
+        const file = root.backend.readText(root.backend.configFile.replace(/[^/]*$/, "keyboard.lua"));
+        const own = file.ok ? Keyboard.parse(file.text).sources : undefined;
+        root.source = Keyboard.latinFirst(own ?? Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text))[0];
         root.answer("", "");
         root.open();
     }
@@ -105,6 +112,7 @@ Sheet {
                         visible: row.shortcut.mode !== "fixed"
                         anchors.verticalCenter: parent.verticalCenter
                         backend: table.backend
+                        source: root.source
                         text: !row.kept ? row.keys.join(", ") : row.holds ? row.keys[0] : qsTr("Add…")
                         accessibleName: qsTr("Keys of %1: %2").arg(row.name).arg(row.keys.join(", "))
                         onRecorded: (chord, code) => root.answer(row.shortcut.id, table.set(row.shortcut.id, chord, code))

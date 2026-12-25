@@ -35,7 +35,7 @@ if [[ ${1:-} == "--tests" ]]; then
     "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$root/tests/unit/settings/tst_accounts.cpp" "$root/tests/unit/settings/tst_ownpassword.cpp" \
     "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" "$root/tests/unit/settings/tst_backend.cpp" \
     "$out/moc_settingsinstance.cpp" "$root/tests/unit/settings/tst_settingsinstance.cpp" "$root/tests/unit/settings/tst_iconlookup.cpp" \
-    $(pkg-config --libs Qt6Core Qt6Gui Qt6DBus) -lcrypt -lutil -lcrypto -lgtest -lgtest_main -pthread -o "$out/settings-unit-tests$suffix"
+    $(pkg-config --libs Qt6Core Qt6Gui Qt6DBus) -lcrypt -lutil -lcrypto -lxkbcommon -lgtest -lgtest_main -pthread -o "$out/settings-unit-tests$suffix"
   echo "built $out/settings-unit-tests$suffix"
   exit 0
 fi
@@ -51,6 +51,6 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wno-sfinae-incomplete -fPIC "${defs[@]}" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus) $(pkg-config --cflags wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui) \
   "$here/src/main.cpp" "$here/src/backend.cpp" "$here/../files/src/applicationslogic.cpp" "$here/src/systemguard.cpp" "$here/src/systembus.cpp" "$here/src/accounts.cpp" "$here/src/ownpassword.cpp" "$here/src/busjobs.cpp" "$out/moc_backend.cpp" "$out/moc_signalqueue.cpp" \
   "$out/moc_settingsinstance.cpp" \
-  $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lwayland-client -lcrypt -lutil -lcrypto \
+  $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lwayland-client -lcrypt -lutil -lcrypto -lxkbcommon \
   -o "$out/grassfield-settings"
 echo "built $out/grassfield-settings"

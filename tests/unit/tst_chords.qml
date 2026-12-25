@@ -183,6 +183,16 @@ TestCase {
         // A digit by its place: the top row's second key is é on AZERTY.
         compare(chord(Qt.Key_Eacute, M, 11), "SUPER + code:11");
         compare(chord(Qt.Key_7, M), "SUPER + code:16");
+        // A letter by what the key types in the session's first layout: with French first, the key of A types q while U.S. is in use.
+        const typed = (key, modifiers, code, label) => Chords.fromKey(key, modifiers, code, label).chord;
+        compare(typed(Qt.Key_Q, M, 24, "a"), "SUPER + A");
+        compare(typed(Qt.Key_Semicolon, M, 47, "m"), "SUPER + M");
+        compare(typed(0x424, M, 38, "a"), "SUPER + A", "a Cyrillic layout in use");
+        verify(Chords.fromKey(Qt.Key_M, M, 58, ",").unusable);
+        verify(Chords.fromKey(Qt.Key_BracketLeft, M, 34, "dead_circumflex").unusable);
+        compare(typed(Qt.Key_Eacute, M, 11, "é"), "SUPER + code:11");
+        compare(typed(Qt.Key_Return, M, 36, "Return"), "SUPER + RETURN");
+        compare(typed(Qt.Key_Space, M, 65, "space"), "SUPER + SPACE");
         // Modifiers alone are not a chord yet; the ones held are told.
         compare(Chords.fromKey(Qt.Key_Meta, 0, 133), {held: ["SUPER"], chord: "", unusable: false});
         compare(Chords.fromKey(Qt.Key_Shift, M | C, 50).held, ["SUPER", "CTRL", "SHIFT"]);

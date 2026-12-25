@@ -26,7 +26,7 @@ local M = {}
 
 M.max_bytes = 16384
 M.max_line = 200
-M.max_entries = 64
+M.max_entries = 128
 
 local list = {}    -- every bound line, in order: { id, description, keys, dispatcher, opts, mode, handle }
 local by_id = {}   -- the lines of a shortcut
@@ -216,11 +216,13 @@ function M.apply()
     return
   end
   local accepted = M.resolve(wanted)
-  -- Every replaced default goes first, so that a chord one shortcut leaves is free for another. A bind is taken away by its
-  -- handle: hl.unbind(keys) would also take what the person's own user.lua bound on the same keys.
+  -- Every replaced default goes first, so that a chord one shortcut leaves is free for another. A bind is put out by its handle:
+  -- hl.unbind(keys) would also take what the person's own user.lua bound on the same keys. Never handle:remove(): Hyprland 0.56
+  -- removes by modifiers and key, and a bind on a `code:` key has none (LuaKeybind.cpp keybindRemove, KeybindManager.cpp
+  -- removeKeybind), so every other one with the same modifiers would go with it.
   for _, record in ipairs(list) do
     if accepted[record.id] and replaceable(record) then
-      if record.handle then record.handle:remove() else hl.unbind(record.keys) end
+      if record.handle then record.handle:set_enabled(false) else hl.unbind(record.keys) end
       record.handle = nil
     end
   end

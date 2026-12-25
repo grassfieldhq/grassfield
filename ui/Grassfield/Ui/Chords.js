@@ -15,7 +15,7 @@ const SERIES = /^\s*(?:shortcuts\.)?series\(\s*"([^"\\]*)"\s*,\s*(\d+)\s*,\s*(\d
 // The bounds of the person's file (shortcuts.lua).
 const MAX_BYTES = 16384;
 const MAX_LINE = 200;
-const MAX_ENTRIES = 64;
+const MAX_ENTRIES = 128;
 
 const MODIFIERS = ["SUPER", "CTRL", "ALT", "SHIFT"];
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -462,12 +462,14 @@ function withChord(list, chords, id, chord) {
 
 // ---- A key press as a chord -------------------------------------------------------------------------------------------
 
-// The keys by their Qt number; keypad keys are none of them.
-function keyOf(key, code) {
+// The keys by their Qt number; keypad keys are none of them. A letter is known by `label`, what the key types in the session's first
+// layout, when that is given: Hyprland looks for it there, whichever layout is in use.
+function keyOf(key, code, label) {
     if (code >= 10 && code <= 19)
         return "code:" + code;
-    if (key >= Qt.Key_A && key <= Qt.Key_Z)
-        return LETTERS[key - Qt.Key_A];
+    const letter = label !== "" ? label.toUpperCase() : key >= Qt.Key_A && key <= Qt.Key_Z ? LETTERS[key - Qt.Key_A] : "";
+    if (letter.length === 1 && LETTERS.indexOf(letter) >= 0)
+        return letter;
     if (key >= Qt.Key_0 && key <= Qt.Key_9 && !(code > 0))
         return "code:" + (key === Qt.Key_0 ? 19 : key - Qt.Key_0 + 9);
     if (key >= Qt.Key_F1 && key <= Qt.Key_F12)
@@ -495,8 +497,9 @@ function keyOf(key, code) {
 }
 
 // A key event of the recording field: {held: [modifiers], chord: "" while only modifiers are down, unusable: the key is none a
-// shortcut can use}. `code` is the event's nativeScanCode (the keycode Hyprland's code: counts).
-function fromKey(key, modifiers, code) {
+// shortcut can use}. `code` is the event's nativeScanCode (the keycode Hyprland's code: counts); `label`, what that key types in the
+// session's first layout, when it is known.
+function fromKey(key, modifiers, code, label) {
     const down = {
         SUPER: (modifiers & Qt.MetaModifier) !== 0 || key === Qt.Key_Meta || key === Qt.Key_Super_L || key === Qt.Key_Super_R,
         CTRL: (modifiers & Qt.ControlModifier) !== 0 || key === Qt.Key_Control,
@@ -506,7 +509,7 @@ function fromKey(key, modifiers, code) {
     const held = MODIFIERS.filter(m => down[m]);
     if ([Qt.Key_Meta, Qt.Key_Super_L, Qt.Key_Super_R, Qt.Key_Control, Qt.Key_Alt, Qt.Key_Shift, Qt.Key_AltGr, Qt.Key_CapsLock, Qt.Key_Multi_key].indexOf(key) >= 0)
         return {held: held, chord: "", unusable: false};
-    const name = (modifiers & Qt.KeypadModifier) !== 0 ? "" : keyOf(key, code);
+    const name = (modifiers & Qt.KeypadModifier) !== 0 ? "" : keyOf(key, code, label || "");
     return {held: held, chord: name === "" ? "" : held.concat([name]).join(" + "), unusable: name === ""};
 }
 

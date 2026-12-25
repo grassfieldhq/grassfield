@@ -52,6 +52,11 @@ local repo = arg[1]
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, order = {}, 0
 local handles = arg[2] ~= "no-handles"
+-- What Hyprland 0.56 compares when a handle is removed: the modifiers and the key, and it knows no key for `code:` ones.
+local function parsed(keys)
+  local mods, key = keys:match("^(.*)%+%s*(%S+)$")
+  return (mods or "") .. "|" .. ((key or keys):find("^code:") and "" or key or keys)
+end
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,
                             __call = function(_, ...) return { dsp = path, args = { ... } } end })
@@ -61,7 +66,13 @@ hl = setmetatable({
     order = order + 1
     local at = order
     binds[at] = { keys = keys, d = d, opts = opts or {} }
-    return handles and { remove = function() binds[at] = nil end } or nil
+    return handles and {
+      set_enabled = function(_, on) if not on then binds[at] = nil end end,
+      remove = function()
+        local same = parsed(keys)
+        for other, b in pairs(binds) do if parsed(b.keys) == same then binds[other] = nil end end
+      end,
+    } or nil
   end,
   unbind = function(keys) for at, b in pairs(binds) do if b.keys == keys then binds[at] = nil end end end,
   get_config = function(key) if key == "input.kb_layout" then return "us,fr" end end,
@@ -129,6 +140,9 @@ check bash -c 'grep -c "^Close window" "$1" | grep -qx 1 && grep -q "^Apps	F6" "
 apply flags 'zoom_in = "SUPER + ALT + Z",' 'volume_up = "SUPER + F12",' 'previous_input_source = "SUPER + ALT + SPACE",'
 desc="the flags of a shortcut follow it (a held key repeats, the volume and the input source work at the lock screen)"
 check bash -c 'grep -q "^Zoom in	SUPER + ALT + Z	repeating	" "$1" && grep -q "^Volume up	SUPER + F12	locked,repeating	" "$1" && grep -q "^Volume up	XF86AudioRaiseVolume	locked,repeating" "$1" && grep -q "^Previous input source	SUPER + ALT + SPACE	locked	" "$1"' _ "$tmp/flags.out"
+apply bycode 'zoom_in = "SUPER + ALT + Z",'
+desc="a shortcut on a key taken by its place moves alone: the others with the same modifiers stay (Hyprland 0.56 removes them together)"
+check bash -c '[[ $(grep -c "^<" <<<"$1") == 1 && $(grep -c "^>" <<<"$1") == 1 ]] && grep -q "^< Zoom in	SUPER + ALT + code:21	" <<<"$1"' _ "$(moved bycode)"
 apply cycle 'next_window = "SUPER + F6",'
 desc="the raise that follows the window cycling moves with it (one bind, both steps)"
 check bash -c '[[ $(grep -c "ALT + TAB" "$1") == 0 ]] && grep -q "^Next window	SUPER + F6		function" "$1"' _ "$tmp/cycle.out"

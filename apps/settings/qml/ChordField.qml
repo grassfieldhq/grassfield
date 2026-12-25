@@ -10,6 +10,8 @@ Item {
     id: root
 
     required property var backend
+    // The session's first layout ({layout, variant}), where Hyprland looks for a letter; null: what the event says.
+    property var source: null
     property string text: ""
     property string accessibleName: ""
     readonly property alias recording: field.visible
@@ -21,6 +23,10 @@ Item {
 
     implicitWidth: root.recording ? Tokens.settingsGroupLabelWidth : idle.implicitWidth
     implicitHeight: Math.max(idle.implicitHeight, field.implicitHeight)
+
+    function label(code: int): string {
+        return root.source && code > 0 ? root.backend.keyLabel(root.source.layout, root.source.variant, code) : "";
+    }
 
     function start(): void {
         root.settling = false;
@@ -96,7 +102,7 @@ Item {
                 root.settle();
                 return;
             }
-            const pressed = Chords.fromKey(event.key, event.modifiers, event.nativeScanCode);
+            const pressed = Chords.fromKey(event.key, event.modifiers, event.nativeScanCode, root.label(event.nativeScanCode));
             field.text = pressed.held.map(k => qsTranslate("Bindings", Chords.keyName(k)) + "+").join("");
             if (pressed.unusable) {
                 root.settle();

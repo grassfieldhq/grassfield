@@ -13,6 +13,7 @@
 #include <memory>
 
 #include "busjobs.h"
+#include "keylabel.h"
 #include "systembus.h"
 
 #include "chromecaps.h"
@@ -150,6 +151,9 @@ public:
     // not offer it, and in tests.
     Q_INVOKABLE bool holdShortcuts(bool on) const { return m_holdShortcuts && m_holdShortcuts(on); }
     void setShortcutHolder(std::function<bool(bool)> holder) { m_holdShortcuts = std::move(holder); }
+    // What the key at `keycode` types in a layout, "" when the layout is unknown (keylabel.h): Hyprland finds a letter's shortcut in the
+    // session's first layout, whichever is in use.
+    Q_INVOKABLE QString keyLabel(const QString &layout, const QString &variant, int keycode) { return m_keyLabels.at(layout, variant, keycode); }
     // Run one of the read-only queries of systemguard.h::isReadOnlyQuery synchronously (no shell, 3 s timeout, C locale).
     // Returns stdout, "" on any failure and for any command outside that list, in dev and real sessions alike. No page calls
     // it since the review of ce69dc6 (About's lspci and pacman -Q are queries: nothing waits on the GUI thread);
@@ -371,6 +375,7 @@ private:
     QString m_configFile;
     QString m_bindingsFile;
     std::function<bool(bool)> m_holdShortcuts;
+    grassfield::settings::KeyLabels m_keyLabels;
     bool m_dev;
     QString m_wallpaperTool;
     QString m_wallpaperCache;
