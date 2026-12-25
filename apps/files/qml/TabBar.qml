@@ -52,6 +52,8 @@ Item {
     function dropFiles(drop: var, tab: var): void {
         if (!drop.hasUrls)
             return;
+        if (tab.asleep === true)
+            tab.wake();
         root.app.drop(drop.urls, tab.folder.url, tab.folder);
         drop.accept(Qt.CopyAction);
     }

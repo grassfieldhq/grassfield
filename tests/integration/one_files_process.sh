@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# One process for every window of Files (ADR-0086 A): the built Files, offscreen, on a bus and in a home of the test's own.
+# One process for every window of Files, and its windows at the next start (ADR-0086): the built Files, offscreen, on a bus and in a home of
+# the test's own.
 #  1 a later start (a folder, nothing, an item to select, a card) reaches the first one and ends
 #  2 what is not an absolute address, and "open", are refused over the bus
 #  3 a Files that does not answer keeps no window from coming: the next one runs by itself
 #  4 the end of the terminal it was started from leaves it there
+#  5 the windows of last time wait while a place is asked for, then come back; windows that stopped Files do not
 # Needs dbus-run-session, dbus-send and the built program (GRASSFIELD_FILES, or apps/files/build-direct.sh with g++, Qt 6 and KDE
 # Frameworks 6); SKIPs without them.
 set -uo pipefail
@@ -34,12 +36,24 @@ if [[ ${1:-} = --inside ]]; then # on the bus of the test: Files is $2, the scra
   kill -HUP "$first"
   sleep 0.3
   kill -0 "$first" && echo "alive after the terminal"
+  kept=$tmp/run/state/grassfield/files-windows.json
+  for _ in $(seq 60); do [[ -e $kept ]] && break; sleep 0.1; done
   kill -STOP "$first"
   (start 9 "$tmp/items/folder") >"$tmp/alone.log" 2>&1
   echo "alone $? $(grep -c 'does not answer' "$tmp/alone.log")" # 124: its window was there until the end of the wait
   kill -CONT "$first"
   kill "$first"
   wait "$waited" 2>/dev/null
+  grep -q "$tmp/items\"" "$kept" && echo "kept"
+  printf '{"version":1,"windows":[{"current":1,"tabs":[{"url":"file://%s/items"},{"url":"file://%s/items/folder","view":"list"}]},{"tabs":[{"url":"trash:/"}]}]}' "$tmp" "$tmp" >"$tmp/last"
+  cp "$tmp/last" "$kept"
+  (start 5 "$tmp/items") >/dev/null 2>&1
+  cmp -s "$tmp/last" "$kept" && echo "still waiting"
+  (start 8) >/dev/null 2>&1 # written again 2 s after its windows opened
+  echo "back $(grep -o '"url":"[^"]*"' "$kept" | sed "s|$tmp||" | tr '\n' ' ')$(grep -o '"opening":[a-z]*' "$kept")"
+  sed 's/{/{"opening":true,/' "$tmp/last" >"$kept"
+  (start 8) >/dev/null 2>&1
+  echo "after a crash $(grep -o '"url":"[^"]*"' "$kept" | sed "s|$tmp||" | tr '\n' ' ')"
   exit 0
 fi
 tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/one-files.XXXXXX")
@@ -61,7 +75,7 @@ echo letter >"$tmp/items/letter.txt"
 env -i PATH="$PATH" HOME="$tmp/home" LANG=C.UTF-8 XDG_RUNTIME_DIR="$tmp/run" XDG_CACHE_HOME="$tmp/run/cache" XDG_STATE_HOME="$tmp/run/state" \
   XDG_CONFIG_HOME="$tmp/home/.config" XDG_DATA_HOME="$tmp/home/.local/share" GRASSFIELD_CONFIG_HOME="$tmp/home/.config/grassfield" \
   QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 GRASSFIELD_DEV=1 \
-  GRASSFIELD_FILES_QML="$root/apps/files/qml" QML_IMPORT_PATH="$root/ui" timeout 90 dbus-run-session -- bash "$0" --inside "$files" "$tmp" >"$tmp/said" 2>"$tmp/errors"
+  GRASSFIELD_FILES_QML="$root/apps/files/qml" QML_IMPORT_PATH="$root/ui" timeout 120 dbus-run-session -- bash "$0" --inside "$files" "$tmp" >"$tmp/said" 2>"$tmp/errors"
 check "name org.grassfield.Files.Dev" "the first Files has the name of a development run"
 check "folder left" "a folder, given by a relative path, goes to the Files that runs"
 check "nothing left" "a start without a place too"
@@ -72,5 +86,9 @@ check "relative refused" "a relative address is refused"
 check "open refused" "nothing opens a document over the bus"
 check "alive after the terminal" "the end of the terminal takes no window with it"
 check "alone 124 1" "a Files that does not answer is not waited for: the next one runs by itself"
+check "kept" "the windows are written down"
+check "still waiting" "a place that is asked for neither opens them nor replaces them"
+check 'back "url":"file:///items" "url":"file:///items/folder" "url":"trash:/" "opening":false' "the windows of last time come back, every tab"
+check 'after a crash "url":"file:///home" ' "the ones that stopped Files do not"
 [[ $fail = 0 ]] || cat "$tmp/said" "$tmp/errors" "$tmp/first.log"
 exit $fail

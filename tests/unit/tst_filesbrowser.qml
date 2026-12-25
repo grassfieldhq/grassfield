@@ -1708,6 +1708,40 @@ TestCase {
 
     // A menu open by the keyboard holds the question too (AppKit holds sheets during menu tracking): Return and Esc stay
     // the menu's. Once the question shows, a view that takes the keyboard a moment later gives it back to the sheet.
+    // ADR-0086 B: a window of last time, with its tabs. Only the one shown lists its folder; the others when they are looked at.
+    function test_aWindowOfLastTimeListsTheTabShownOnly() {
+        const files = openFiles(false);
+        const browser = files.restoreWindow({width: 1000, height: 700, current: 1, tabs: [{url: "file:///sandbox/one", view: "columns"}, {url: "file:///sandbox/two", view: "list"},
+            {url: "file:///sandbox/three", view: "no such view"}]});
+        verify(browser !== null);
+        compare(browser.width, 1000);
+        compare(browser.height, 700);
+        compare(browser.tabs.map(t => String(t.url)), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        compare(browser.currentIndex, 1);
+        compare(browser.tabs.map(t => t.viewMode), ["columns", "list", "icons"]);
+        compare(browser.tabs.map(t => String(t.folder.url)), ["", "file:///sandbox/two", ""], "a server is not asked for a tab nobody looks at");
+        verify(browser.tabs[0].view === null);
+        // What it gives for the next start, the tabs that sleep included.
+        compare(browser.kept.current, 1);
+        compare(browser.kept.tabs.map(t => t.url), ["file:///sandbox/one", "file:///sandbox/two", "file:///sandbox/three"]);
+        browser.selectTab(2);
+        compare(String(browser.tabs[2].folder.url), "file:///sandbox/three");
+        verify(browser.tabs[2].view !== null);
+        verify(!browser.tabs[2].canBack);
+        compare(String(browser.tabs[0].folder.url), "", "the first one still waits");
+        browser.close();
+    }
+
+    // A search is not run again at the next start: its tab comes back where the search was made.
+    function test_aSearchComesBackAsItsFolder() {
+        const files = openFiles(false);
+        const browser = files.windows[0];
+        const start = browser.kept.tabs[0].url;
+        browser.tab.setSearch("letter");
+        tryVerify(() => browser.tab.fileSearch, 3000);
+        compare(browser.kept.tabs[0].url, start);
+    }
+
     function test_kioQuestionWaitsForTheMenu() {
         fakePrompts.current = ({});
         fakePrompts.replies = [];

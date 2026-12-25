@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: your windows and tabs come back when you open Files again, after a logout as after closing it. "Show in folder" shows that
+  folder only; your windows wait for the next time you open Files itself.
 - Changed, Files: all its windows are one program, wherever they were opened from. A tab can go to any of them, Undo and Reopen Closed Tab
   know them all, and Files takes less memory. "Show in folder" uses the tab that already shows the folder instead of one more window.
 - New, Glance: the pages of office documents (Word, Excel, PowerPoint, OpenDocument, RTF): the first 50, in a second or two, when

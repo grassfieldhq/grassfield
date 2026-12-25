@@ -2261,6 +2261,8 @@ QtObject {
     readonly property int filesSpringDelay: dropSpringDelay
     // own value: a window size is kept this long after the last resize step (one write per resize, not per frame) [ref: docs/specs/files.md § Tabs and windows]
     readonly property int filesWindowSizeDelay: 250
+    // own value, ms: what is open is written down this long after a change, and a window closed is forgotten this long after it, so that all the windows a logout or Close All takes one by one come back together [ref: docs/decisions/ADR-0086-one-files-process.md § Decision; docs/specs/files.md § Tabs and windows]
+    readonly property int filesWindowsKeepDelay: 2000
     // own value: a folder that has listed nothing after this long shows the spinner in its view (ADR-0039 step 23), so a local folder never flashes it [ref: docs/specs/files.md § Views and selection; docs/decisions/ADR-0039-design-polish.md § Decision]
     readonly property int filesLoadingDelay: 500
     // Files: the path bar under the views, px: the window capsule's height (26, docs/design-system.md section 12.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/files.md § Toolbar, sidebar and chrome]

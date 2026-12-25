@@ -147,6 +147,7 @@ int main(int argc, char *argv[])
     // One Files for all its windows (ADR-0086): a second start hands over what it was asked to show, and leaves. Not --open, which no
     // address that comes over the bus may reach.
     FilesInstance instance;
+    bool first = false;
     const QString how = parser.isSet(infoOption) ? QStringLiteral("info") : parser.isSet(selectOption) ? QStringLiteral("select") : QStringLiteral("windows");
     if (!parser.isSet(openOption) && (!urls.isEmpty() || how == QLatin1String("windows"))) {
         QDBusConnection bus = QDBusConnection::sessionBus();
@@ -154,6 +155,7 @@ int main(int argc, char *argv[])
         case FilesLaunch::Leave:
             return 0;
         case FilesLaunch::Run: {
+            first = true;
             // While it ends, a start takes the name instead of waiting for it.
             QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [bus]() mutable { bus.unregisterService(FilesInstance::serviceName()); });
             // The terminal it was started from takes no window opened from elsewhere with it. A handler, not SIG_IGN, which every program
@@ -184,6 +186,7 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // windows down still see it.
     FilesApp files(urls);
+    files.setRemembersWindows(first);
     files.setSelectInitial(parser.isSet(selectOption));
     files.setOpenInitial(parser.isSet(openOption));
 

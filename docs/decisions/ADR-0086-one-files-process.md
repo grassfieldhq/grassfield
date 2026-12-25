@@ -33,10 +33,9 @@ card). And nothing remembers what was open.
 
 ### B. The windows and tabs come back
 
-The second pull request of the line E2.4 brings this part.
-
 1. **Started for itself** (the Dock, the Apps panel, without an address), Files opens the windows it had: their tabs, the one shown, each tab's
-   place, view and order, each window's size. Where a window goes on the screen is the compositor's.
+   place and view, each window's size. The order and the columns are the folder's own already. Where a window goes on the screen is the
+   compositor's.
 2. **Started for an address**, it shows that address only. The windows of last time wait: they come with the first start without an address,
    and nothing replaces them before. So "Show in folder" from a browser neither opens yesterday's five windows, nor forgets them.
 3. **What is remembered is what was open when Files stopped.** Windows are written down 2 s after a change, and a window closed is only
@@ -44,7 +43,7 @@ The second pull request of the line E2.4 brings this part.
    others stay, does not. The last window closed comes back: it is where the person was.
 4. **Nothing is waited for** (R-6.13.12): the tabs behind are listed when they are first shown, and a place that is gone, or a disk that is not
    there, says so in its tab. Its existence is not checked first: on a server that does not answer, that alone would hold Files back.
-5. **A search comes back as the folder it started from**: it is not run again without being asked. A password in an address is never written.
+5. **A search comes back as the folder it was made in**: it is not run again without being asked. A password in an address is never written.
 6. **A start that fails does not repeat itself**: the file is marked while it is read back. If Files stopped before it was well, the next start
    opens the default window.
 7. The file is `files-windows.json` in Grassfield's state directory, readable by the person only, 20 windows of 50 tabs at most.
@@ -61,4 +60,6 @@ The second pull request of the line E2.4 brings this part.
 - Tabs go from any window to any other; Undo, copies and closed tabs are common to all.
 - A crash takes every window of Files. B brings them back.
 - The first Files gives its environment to all the windows (a terminal's variables, if it was started there).
-- The opening place ("what was open", the home folder, another) becomes a setting with E2.5.
+- A day that starts with "Show in folder" keeps nothing until Files is started for itself: the windows of the day before still wait. The price
+  of point 2.
+- What opens at the start (what was open, the home folder, another) becomes a setting with E2.5.

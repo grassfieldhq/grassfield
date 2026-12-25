@@ -235,6 +235,8 @@ vs_reset() {
   # VISUAL_APPEARANCE: the F1 audit (f1-audit.sh) captures the scenarios in the light appearance of the references.
   local appearance=${1:-${VISUAL_APPEARANCE:-dark}} transparency=${2:-0.25}
   vs_kill_clients
+  # Files opens the windows of its last run when it is started without a place (ADR-0086): not those of the scenario before.
+  rm -f "$VS_DEV/state/files-windows.json"
   vs_ipc menubar close >/dev/null || true
   vs_ipc search close >/dev/null || true
   vs_ipc apps close >/dev/null || true

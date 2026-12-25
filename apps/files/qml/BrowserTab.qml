@@ -24,6 +24,17 @@ FocusScope {
     property var chooser: null
 
     property url url
+    // A tab of last time that nobody has looked at yet: it has its place and its title, and lists nothing (BrowserWindow.openTabs).
+    property bool asleep: false
+    // Where it comes back at the next start: a search is not run again by itself, its folder is shown (ADR-0086 B 5).
+    readonly property url place: {
+        if (!root.fileSearch)
+            return root.url;
+        if (String(root.searchOrigin) !== "")
+            return root.searchOrigin;
+        const folder = root.searchQuery.folder ?? "";
+        return String(folder) !== "" ? folder : root.app.newWindowUrl;
+    }
     property var history: []
     property int historyIndex: -1
     // The view and the arrangement of the shown folder (its own when chosen for it, else the defaults: Nav.viewFor,
@@ -179,6 +190,14 @@ FocusScope {
                 sortDescending: root.sortDescending, groupBy: root.groupBy};
     }
 
+    // Shown for the first time since the last start: its folder is listed now.
+    function wake(): void {
+        if (!root.asleep)
+            return;
+        root.asleep = false;
+        root.navigate(root.url, false);
+    }
+
     // View Options keeps the keyboard while the view changes under it.
     function focusView(): void {
         if (root.view && !(root.win && root.win.viewOptionsShown === true))
@@ -209,9 +228,10 @@ FocusScope {
         }
         root.applyFolderView(target);
         root.url = target;
-        root.folder.url = target;
+        if (!root.asleep)
+            root.folder.url = target;
         // Go > Recent Folders (FilesApp keeps folders and servers only).
-        if (!root.chooser)
+        if (!root.chooser && !root.asleep)
             root.app.noteFolder(target);
         if (record && !(root.historyIndex >= 0 && root.app.sameUrl(root.history[root.historyIndex], target))) {
             const h = Nav.pushHistory(root.history, root.historyIndex, target);
@@ -1664,6 +1684,7 @@ FocusScope {
         anchors.bottom: parent.bottom
         anchors.right: previewPane.active ? previewPane.left : parent.right
         focus: true
+        active: !root.asleep
         readonly property string kind: Nav.shownView(root.dragView, root.viewMode, root.folder !== null && root.folder.isSearch)
         sourceComponent: viewLoader.kind === "list" ? listComponent : viewLoader.kind === "columns" ? columnComponent : viewLoader.kind === "gallery" ? galleryComponent : iconComponent
         onLoaded: Qt.callLater(root.focusView)
