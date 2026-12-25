@@ -39,7 +39,7 @@ SettingsPage {
 
     // A time of the schedule in the region's short form ("10:00 PM", « 22:00 »).
     function timeText(minute: int): string {
-        return new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60).toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        return Appearance.timeText(new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60));
     }
 
     Component.onCompleted: {

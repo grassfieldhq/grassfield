@@ -61,7 +61,7 @@ SettingsPage {
             return "";
         const d = new Date(ms);
         const today = new Date();
-        const time = d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat);
+        const time = Appearance.timeText(d);
         if (d.toDateString() === today.toDateString())
             return qsTr("Today, %1").arg(time);
         return d.toLocaleDateString(Qt.locale(), Locale.ShortFormat) + " " + time;

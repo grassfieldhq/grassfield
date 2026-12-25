@@ -97,6 +97,7 @@ add PasswordField
 add LockMessage
 add ShakeCue
 add LockFace
+add ClockHours
 add CloseGlyph
 add ToolbarGroup
 add DropRing

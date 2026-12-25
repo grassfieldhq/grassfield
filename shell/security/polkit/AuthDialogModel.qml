@@ -212,7 +212,7 @@ QtObject {
     // (the security process had just started and had not seen the user active yet: SheetSession.starting), "queued" (it
     // followed another request in the same sheet) or "unlock".
     function heldNotice(arrivedAt: var, why: string): string {
-        const at = Qt.formatTime(new Date(arrivedAt), Qt.locale().timeFormat(Locale.ShortFormat));
+        const at = Appearance.timeText(new Date(arrivedAt));
         if (why === "locked")
             return qsTr("This request arrived at %1, while the screen was locked. Click the alert to answer it.").arg(at);
         if (why === "saver")

@@ -6,6 +6,7 @@
 #include "runmode.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
+#include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
 
@@ -343,6 +344,8 @@ void PreviewApp::readAppearance()
         scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
         density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
         controlsSide = grassfield::apps::controlsSideName(root);
+        // The hours of every time shown (menubar.clockHours): the next text written has them.
+        grassfield::apps::readClockHours(root);
         // Same rule as the compositor plugin: anything but "minimize" and "none" is the default, "zoom".
         const QString d = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
         if (d == QLatin1String("minimize") || d == QLatin1String("none"))
@@ -466,7 +469,7 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     out[QStringLiteral("frames")] = 1;
     out[QStringLiteral("animated")] = false;
     out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension).comment();
-    out[QStringLiteral("modified")] = QLocale().toString(info.lastModified(), QLocale::ShortFormat);
+    out[QStringLiteral("modified")] = grassfield::apps::shortDateTime(info.lastModified());
     out[QStringLiteral("folder")] = info.absolutePath();
     if (!info.isFile() || !info.isReadable()) {
         out[QStringLiteral("error")] = tr("This file cannot be read.");

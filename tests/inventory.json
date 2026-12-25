@@ -974,6 +974,7 @@
  {"path": "tests/shell/greeter_conversation.sh", "layer": "headless"},
  {"path": "tests/shell/terminal_french.sh", "layer": "logic"},
  {"path": "tests/shell/qt_text_size.sh", "layer": "headless"},
+ {"path": "tests/shell/qml_precompiled.sh", "layer": "headless"},
  {"path": "tests/shell/plain_editor.sh", "layer": "logic"},
  {"path": "tests/shell/update_startup_files.sh", "layer": "logic"},
  {"path": "tests/shell/update_stall.sh", "layer": "logic"},

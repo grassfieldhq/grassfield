@@ -207,6 +207,13 @@ ShellRoot {
         value: Settings.textSize
     }
 
+    // Every time of day, in the hours the menu bar's clock uses (menubar.clockHours).
+    Binding {
+        target: Appearance
+        property: "clockHours"
+        value: Settings.menubarClockHours
+    }
+
     Binding {
         target: Appearance
         property: "density"

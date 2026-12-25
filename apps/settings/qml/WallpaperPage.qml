@@ -193,7 +193,7 @@ SettingsPage {
     // "26/10/22 09:41" in the user's locale, "" when the date does not parse.
     function formatUpdated(iso: string): string {
         const d = new Date(iso || "");
-        return isNaN(d.getTime()) ? "" : Qt.locale().toString(d, Locale.ShortFormat);
+        return isNaN(d.getTime()) ? "" : Appearance.dateTimeText(d);
     }
 
     // The source page as it reads: no scheme, percent-escapes decoded (WallpaperConfig.displayUrl).

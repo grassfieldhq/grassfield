@@ -4,6 +4,7 @@
 #include "appscope.h"
 #include "chromecaps.h"
 #include "autoappearance.h"
+#include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
 
@@ -397,6 +398,8 @@ void FilesApp::readAppearance()
     const qreal scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
     const QString density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
     const QString controlsSide = grassfield::apps::controlsSideName(root);
+    // The hours of every time shown (menubar.clockHours): the next text written has them.
+    grassfield::apps::readClockHours(root);
     // Icon appearance: the same validation as the shell (unknown values fall back to the defaults).
     const QJsonObject icons = root.value(QStringLiteral("icons")).toObject();
     QString mode = icons.value(QStringLiteral("mode")).toString();
