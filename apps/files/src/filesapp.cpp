@@ -79,6 +79,7 @@
 #include <KIO/RestoreJob>
 #include <KIO/SimpleJob>
 #include <KIO/StatJob>
+#include <KIO/StoredTransferJob>
 
 namespace
 {

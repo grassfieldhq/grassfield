@@ -41,7 +41,7 @@ QList<Templates::Template> Templates::read(const QString &folder, const FolderSt
             continue;
         QString path;
         if (ImageSize::check(it.filePath(), mounts, nullptr, &path) == ImageSize::Refusal::None)
-            found.append({file, path, {}});
+            found.append(Template{file, path, {}});
     }
     const auto base = [](const QString &file) { return file.left(FileLogic::baseNameLength(file, false)); };
     QHash<QString, int> names;

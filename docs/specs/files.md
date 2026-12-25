@@ -1287,7 +1287,7 @@ folder shown (`FilesApp::newFile`) and opens its name for editing, its extension
   `user-dirs.dirs` gives the home folder itself, the way of saying that there is none.
 
 A name that is taken gets a number ("untitled 2.txt"); nothing is replaced, even a file that took the name meanwhile. One Undo moves the file to the Trash,
-with what was written in it since, and Redo brings it back. The Templates folder is read off the GUI thread when Files starts and when it changes, and never
+with what was written in it since, and Redo brings it back; where there is no Trash (a server, a disk in memory) Files says so and the file stays. The Templates folder is read off the GUI thread when Files starts and when it changes, and never
 when a part of its path is not on a disk of this computer (`src/templates.cpp`).
 
 **Open in New Window**, beside Open in New Tab: for one folder in the item menu and in File, and for a folder of the sidebar's Favorites.
