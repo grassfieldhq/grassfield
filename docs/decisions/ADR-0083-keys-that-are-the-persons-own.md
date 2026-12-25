@@ -18,8 +18,9 @@ those names, which write no kanji, and Omarchy's own switch and sign belong to i
    `config/hypr/grassfield/shortcuts.lua` reads it as text; nothing in it can run, and only keys can come from it. `bind()` of
    `bindings.lua` and `forwarding.lua` ask it for each bind. A line acts only when both the action and its first keys are a bind's, so
    a line of another version changes nothing. A key given to an action is that action's alone, over the ones of the application in
-   front and over any new default. The same rules are in `ui/Grassfield/Ui/Bindings.js`, which writes the file and draws the list in
-   Settings, the shell's sheet (Super+/) and the menus.
+   front and over any new default. The same rules are in `ui/Grassfield/Ui/OwnShortcuts.js`, which writes the file and gives the list in
+   Settings, from the binds the compositor really has (`hyprctl binds -j`); the shell's sheet (Super+/) and menus show the keys as they
+   are.
    - The keys are ticked (Super, Ctrl, Alt, Shift) and the last one typed alone. Hyprland takes most shortcuts before an application sees
      them, so one that is in use could not be read; a key map that would hold them back could stay stuck if Settings ended; and ticking
      is what a person who types with one finger can do.
@@ -42,4 +43,5 @@ those names, which write no kanji, and Omarchy's own switch and sign belong to i
 - A session without any of the three runs nothing more than before: no process, no option, no event.
 - Undo: delete `shortcuts.lua` (or Put All Back); switch Sticky Keys off; Remove in Input Sources (the packages stay installed).
 - Super+I, which Omarchy's command names at its end, is the application's here (ADR-0078): the sheet says Ctrl+Space before the terminal opens.
-- A new shortcut of Grassfield needs a literal `bind()` line to be changeable, and a key bound elsewhere a line in `Bindings.computed`.
+- A new action of Grassfield can be changed as soon as its description is in a group of `Bindings.js`; one bound without `bind()`, or whose
+  keys must stay, goes in `OwnShortcuts.FIXED`.

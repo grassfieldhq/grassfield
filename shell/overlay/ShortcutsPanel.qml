@@ -40,7 +40,7 @@ Dialog {
         ShortcutList {
             width: parent.width
             focus: true
-            shortcuts: Bindings.withChanges(Bindings.entries(bindingsFile.text(), forwardingFile.text()), SessionConfig.ownShortcuts)
+            shortcuts: OwnShortcuts.shown(Bindings.parse(bindingsFile.text() + "\n" + forwardingFile.text()), SessionConfig.ownShortcuts)
         }
     ]
 

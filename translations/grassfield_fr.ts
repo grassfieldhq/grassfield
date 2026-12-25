@@ -3126,30 +3126,6 @@
         <translation>Déplacer la fenêtre vers l’écran de droite</translation>
     </message>
     <message>
-        <source>Go to a Desktop by its number</source>
-        <translation>Aller à un bureau par son numéro</translation>
-    </message>
-    <message>
-        <source>Move the window to a Desktop by its number</source>
-        <translation>Déplacer la fenêtre vers un bureau par son numéro</translation>
-    </message>
-    <message>
-        <source>Copy text from the screen</source>
-        <translation>Copier du texte de l’écran</translation>
-    </message>
-    <message>
-        <source>Screenshot of the screen</source>
-        <translation>Capture de l’écran</translation>
-    </message>
-    <message>
-        <source>Screenshot of a selection</source>
-        <translation>Capture d’une sélection</translation>
-    </message>
-    <message>
-        <source>Bring a plateau forward by its number</source>
-        <translation>Amener un plateau au premier plan par son numéro</translation>
-    </message>
-    <message>
         <source>Show the tiling options of the window</source>
         <translation>Afficher les options de disposition de la fenêtre</translation>
     </message>
@@ -10425,12 +10401,12 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
-        <source>The shortcuts file could not be read: %1</source>
-        <translation>Le fichier des raccourcis n’a pas pu être lu&#xa0;: %1</translation>
-    </message>
-    <message>
         <source>Super+/ shows this list from anywhere.</source>
         <translation>Super+/ affiche cette liste à tout moment.</translation>
+    </message>
+    <message>
+        <source>The list of shortcuts could not be read.</source>
+        <translation>La liste des raccourcis n’a pas pu être lue.</translation>
     </message>
     <message>
         <source>Done</source>

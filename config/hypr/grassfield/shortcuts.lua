@@ -6,12 +6,12 @@
 -- acts on a bind only when both its action and its first keys are that bind's, so one written for another version of Grassfield changes
 -- nothing. A key the person gave to an action is that action's alone: every other bind of the same keys is left out, those of the
 -- application in front (forwarding.lua) included. bindings.lua and forwarding.lua ask M.keys for each bind; the shell has them read again
--- when the file changes (shell/platform/SessionConfig.qml). The rules are those of ui/Grassfield/Ui/Bindings.js, which writes the file.
+-- when the file changes (shell/platform/SessionConfig.qml). The rules are those of ui/Grassfield/Ui/OwnShortcuts.js, which writes the file.
 
 local M = {}
 
 local MODIFIERS = { SUPER = true, CTRL = true, ALT = true, SHIFT = true }
--- Keys bound by their place, by the name they have in the list (Bindings.js NAMES).
+-- Keys bound by their place, by the name they have in the list (OwnShortcuts.js keyName).
 local PLACES = { ["code:30"] = "U", ["code:31"] = "I", ["code:44"] = "J", ["code:45"] = "K", ["code:46"] = "L", ["code:19"] = "0" }
 for n = 1, 9 do PLACES["code:" .. (n + 9)] = tostring(n) end
 
@@ -26,13 +26,21 @@ local function split(keys)
   return held, key
 end
 
--- One spelling for the same keys: the modifiers in one order, a key bound by its place by its name.
+-- Where a letter or a sign is on the keyboard ("code:24", nil when it is not known): set by whoever knows its layout (M.setup), so that two
+-- names of one key are the same keys.
+M.place = nil
+
+-- One spelling for the same keys: the modifiers in one order, then the key by its place where it is known, else by its name.
 function M.canonical(keys)
   local held, key = split(keys)
   if not held then return keys end
   local out = {}
   for _, name in ipairs({ "SUPER", "CTRL", "ALT", "SHIFT" }) do if held[name] then out[#out + 1] = name end end
-  out[#out + 1] = PLACES[key] or key:upper()
+  if M.place then
+    out[#out + 1] = key:match("^code:") and key or M.place(key) or key:upper()
+  else
+    out[#out + 1] = PLACES[key] or key:upper()
+  end
   return table.concat(out, "+")
 end
 
@@ -55,7 +63,7 @@ function M.path()
   return base .. "/grassfield/shortcuts.lua"
 end
 
--- {[action .. "\0" .. first keys] = keys now ("" for none)} and the set of the keys given.
+-- {[action .. "\0" .. its first keys, canonical] = keys now ("" for none)} and the set of the keys given.
 function M.read(path)
   local changes, given = {}, {}
   local f = io.open(path or M.path(), "r")
@@ -66,7 +74,7 @@ function M.read(path)
     if #line <= 300 then
       local action, first, now = line:match('^%s*{ "([^"\\]*)", "([^"\\]*)", "([^"\\]*)" },%s*$')
       if action and (now == "" or (M.valid(now) and not given[M.canonical(now)])) then
-        changes[action .. "\0" .. first] = now
+        changes[action .. "\0" .. M.canonical(first)] = now
         if now ~= "" then given[M.canonical(now)] = true end
       end
     end
@@ -74,12 +82,18 @@ function M.read(path)
   return changes, given
 end
 
-M.changes, M.given = M.read()
+-- Reads the file, with `place` for the keyboard in use (nil: keys are told apart by their names).
+function M.setup(place, path)
+  M.place = place
+  M.changes, M.given = M.read(path)
+  return M
+end
+M.setup()
 
 -- The keys to bind for an action whose own keys are `keys`: a list, empty when the person switched it off or gave its keys to another.
 -- A media key (XF86...) stays beside the keys the person adds to its action.
 function M.keys(keys, action)
-  local now = M.changes[action .. "\0" .. keys]
+  local now = M.changes[(action or "") .. "\0" .. M.canonical(keys)]
   if now ~= nil then
     local out = {}
     if keys:match("^XF86") then out[1] = keys end
@@ -92,7 +106,7 @@ end
 
 -- Whether the action still has its own first keys (a second set of keys for it follows them).
 function M.untouched(keys, action)
-  return M.changes[action .. "\0" .. keys] == nil
+  return M.changes[action .. "\0" .. M.canonical(keys)] == nil
 end
 
 return M

@@ -11,16 +11,18 @@ Sheet {
 
     property var shortcuts: []
     property var changes: []
+    // What each key of the keyboard types, null when it is not known (OwnShortcuts).
+    property var signs: null
     property var entry: null
     property string actionTitle: ""
     property var held: []
     // As the file writes it ("K", "code:14"); "" until one is typed.
     property string key: ""
     // The keys chosen, as the file writes them.
-    readonly property string raw: root.key !== "" ? Bindings.join(root.held, root.key) : ""
-    readonly property bool allowed: root.raw !== "" && Bindings.valid(root.raw)
-    readonly property var holder: root.allowed && root.entry !== null ? Bindings.holder(root.shortcuts, root.changes, root.entry, root.raw) : {kind: "", description: ""}
-    readonly property var current: root.entry !== null ? Bindings.withChanges(root.shortcuts, root.changes).find(e => e.raw === root.entry.raw && e.description === root.entry.description) ?? null : null
+    readonly property string raw: root.key !== "" ? OwnShortcuts.join(root.held, root.key) : ""
+    readonly property bool allowed: root.raw !== "" && OwnShortcuts.valid(root.raw)
+    readonly property var holder: root.allowed && root.entry !== null ? OwnShortcuts.holder(root.shortcuts, root.changes, root.entry, root.raw, root.signs) : {kind: "", description: ""}
+    readonly property var current: root.entry !== null ? OwnShortcuts.withChanges(root.shortcuts, root.changes, root.signs).find(e => e.raw === root.entry.raw && e.description === root.entry.description) ?? null : null
     readonly property Form form: root.bodyItem as Form
 
     // The keys chosen, as the file writes them; "" for none.
@@ -32,7 +34,7 @@ Sheet {
     }
 
     function keysText(raw: string): string {
-        return MenuShortcut.label(Bindings.translateKeys(Bindings.prettyKeys(raw), t => qsTranslate("Bindings", t)).split(" + ").join("+"), Appearance.shortcutStyle);
+        return MenuShortcut.label(Bindings.translateKeys(OwnShortcuts.words(raw, root.signs), t => qsTranslate("Bindings", t)).split(" + ").join("+"), Appearance.shortcutStyle);
     }
 
     function actionName(description: string): string {
@@ -59,12 +61,13 @@ Sheet {
     confirmEnabled: root.allowed && root.holder.kind !== "fixed" && root.raw !== (root.current?.now ?? "")
     extraButtons: ((root.current?.now ?? "") !== "" ? [{id: "off", text: qsTr("Turn Off")}] : []).concat(root.current?.changed === true ? [{id: "back", text: qsTr("Put Back")}] : [])
 
-    function openFor(shortcuts: var, changes: var, entry: var, title: string): void {
+    function openFor(shortcuts: var, changes: var, signs: var, entry: var, title: string): void {
         root.shortcuts = shortcuts;
         root.changes = changes;
+        root.signs = signs;
         root.entry = entry;
         root.actionTitle = title;
-        const now = Bindings.split(root.current?.now ?? "");
+        const now = OwnShortcuts.split(root.current?.now ?? "");
         root.held = now !== null ? now.held : ["SUPER"];
         root.key = "";
         root.open();
@@ -86,7 +89,7 @@ Sheet {
     }
 
     function hold(name: string, on: bool): void {
-        root.held = Bindings.MODIFIERS.filter(m => m === name ? on : root.held.indexOf(m) >= 0);
+        root.held = OwnShortcuts.MODIFIERS.filter(m => m === name ? on : root.held.indexOf(m) >= 0);
     }
 
     bodyComponent: Component {
@@ -102,7 +105,7 @@ Sheet {
             spacing: Tokens.spacingLg
 
             Repeater {
-                model: Bindings.MODIFIERS
+                model: OwnShortcuts.MODIFIERS
 
                 CheckBox {
                     required property string modelData
@@ -134,7 +137,7 @@ Sheet {
                 // Tab, Return and Escape stay the sheet's: the way out of the field, its default button, Cancel.
                 if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || event.key === Qt.Key_Escape || ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && root.key !== ""))
                     return;
-                const key = Bindings.pressedKey(event.key, event.nativeScanCode);
+                const key = OwnShortcuts.pressedKey(event.key, event.nativeScanCode);
                 if (key !== "")
                     root.key = key;
                 event.accepted = true;

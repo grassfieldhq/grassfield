@@ -264,8 +264,8 @@ check bash -c 'grep -q "Ctrl+1" "$1/apps/files/qml/BrowserWindow.qml" && grep -q
 desc="Files and Preview menus show the chord the user presses (Super+1..4, Super+Up, Super+9; Open is Cmd+O, decision F-4), not the Ctrl one they accept"
 check bash -c 'f="$1/apps/files/qml/GlobalMenu.qml"; p="$1/apps/preview/qml/GlobalMenu.qml"; for k in 1 2 3 4 Up; do grep -q "shortcut: \"Super+$k\"" "$f" || exit 1; done; grep -q "shortcut: \"Super+9\"" "$p" && grep -q "shortcut: \"Ctrl+O\"" "$f" && ! grep -q "shortcut: \"Ctrl+\(1\|2\|3\|4\|Up\|Down\|9\)\"" "$f" "$p"' _ "$root"
 
-desc="Settings > Keyboard lists forwarding.lua (page reads it, parser accepts word_key lines)"
-check bash -c 'grep -q "forwarding.lua" "$1/apps/settings/qml/KeyboardPage.qml" && grep -q "word_key" "$1/ui/Grassfield/Ui/Bindings.js"' _ "$root"
+desc="the shell's sheet lists forwarding.lua (it reads it, the parser accepts word_key lines)"
+check bash -c 'grep -q "forwarding.lua" "$1/shell/overlay/ShortcutsPanel.qml" && grep -q "word_key" "$1/ui/Grassfield/Ui/Bindings.js"' _ "$root"
 
 f2=$(sed -n 's/^menubar-f2 //p' <<<"$out")
 f8=$(sed -n 's/^menubar-f8 //p' <<<"$out")

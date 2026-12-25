@@ -19,7 +19,7 @@ Singleton {
 
     property int reloads: 0
 
-    // The person's changes to the shortcuts (Bindings.parseChanges), [] for none.
+    // The person's changes to the shortcuts (OwnShortcuts.parse), [] for none.
     property var ownShortcuts: []
 
     // The keys a menu writes beside an action of bindings.lua: `own` (its keys as the menu words them) until the person changed it, then
@@ -27,8 +27,8 @@ Singleton {
     function menuShortcut(action: string, was: string, own: string): string {
         const change = root.ownShortcuts.find(c => c.description === action && c.was === was);
         if (change)
-            return change.now === "" ? "" : Bindings.translateKeys(Bindings.prettyKeys(change.now), t => qsTranslate("Bindings", t)).split(" + ").join("+");
-        return root.ownShortcuts.some(c => c.now !== "" && Bindings.canonical(c.now) === Bindings.canonical(was)) ? "" : own;
+            return change.now === "" ? "" : Bindings.translateKeys(OwnShortcuts.words(change.now, null), t => qsTranslate("Bindings", t)).split(" + ").join("+");
+        return root.ownShortcuts.some(c => c.now !== "" && OwnShortcuts.canonical(c.now, null) === OwnShortcuts.canonical(was, null)) ? "" : own;
     }
 
     // Hyprland's answer to a request reload() made: its ticket (what reload() returned) and whether it said "ok" (it answers
@@ -159,7 +159,7 @@ Singleton {
             reload();
             inputSettle.restart();
         }
-        onLoaded: root.ownShortcuts = Bindings.parseChanges(text())
+        onLoaded: root.ownShortcuts = OwnShortcuts.parse(text())
         onLoadFailed: root.ownShortcuts = []
     }
 

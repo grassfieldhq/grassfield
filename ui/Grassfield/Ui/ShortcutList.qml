@@ -5,21 +5,25 @@ import Grassfield.Ui
 
 // The keyboard shortcuts of the session, to look up: a search field over the list by group (Applications, Windows, Desktops…),
 // each action with its keys in the device's style. The one list of the shell's sheet (Super+/, the Grassfield menu) and of
-// Settings > Keyboard (docs/specs/menubar.md, Keyboard shortcuts). `shortcuts` comes from Bindings.parse(), or from Bindings.withChanges()
-// where the person's own are known. With `editing` (Settings, ADR-0083) a shortcut that can be changed has a Change… button.
+// Settings > Keyboard (docs/specs/menubar.md, Keyboard shortcuts). `shortcuts` comes from Bindings.parse(). With `editing` (Settings, ADR-0083: then from OwnShortcuts.withChanges()) a shortcut that can
+// be changed has a Change… button.
 FocusScope {
     id: root
 
-    // [{keys: "Super + Q", description}] (Bindings.parse, or withChanges).
+    // [{keys: "Super + Q", description}] (Bindings.parse).
     property var shortcuts: []
     property bool editing: false
 
-    // Change… on the shortcut of a row (Bindings.rows `entry`), with the action's name as shown.
+    // Change… on the shortcut of a row (OwnShortcuts.rows `entry`), with the action's name as shown.
     signal changeRequested(var entry, string title)
     // The surface behind the list, read by its texts: a material's secondary text in the shell, a window's in an app.
     property color secondaryColor: Appearance.colors.textSecondary
     property int listHeight: Tokens.panelShortcutsListHeight
-    readonly property var rows: Bindings.rows(root.shortcuts, field.text, t => qsTranslate("Bindings", t), k => MenuShortcut.label(k, Appearance.shortcutStyle), root.editing)
+    readonly property var rows: {
+        const tr = t => qsTranslate("Bindings", t);
+        const label = k => MenuShortcut.label(k, Appearance.shortcutStyle);
+        return root.editing ? OwnShortcuts.rows(root.shortcuts, field.text, tr, label) : Bindings.rows(root.shortcuts, field.text, tr, label);
+    }
     readonly property alias query: field.text
 
     implicitHeight: column.implicitHeight

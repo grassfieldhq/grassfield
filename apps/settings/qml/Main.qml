@@ -1569,7 +1569,7 @@ Window {
         KeyboardPage {
             backend: root.backend
             store: cfg
-            onShortcutsRequested: list => keyboardShortcuts.openWith(list, root.backend.bindingsFile)
+            onShortcutsRequested: (binds, signs) => keyboardShortcuts.openWith(binds, signs)
             onSourcesRequested: (sources, layouts) => inputSources.openWith(sources, layouts)
             onSetupRequested: id => terminalSetup.openFor(id)
         }
@@ -1579,7 +1579,7 @@ Window {
     KeyboardShortcutsSheet {
         id: keyboardShortcuts
         backend: root.backend
-        onChangeRequested: (shortcuts, changes, entry, title) => shortcutChange.openFor(shortcuts, changes, entry, title)
+        onChangeRequested: (shortcuts, changes, signs, entry, title) => shortcutChange.openFor(shortcuts, changes, signs, entry, title)
     }
 
     ShortcutChangeSheet {

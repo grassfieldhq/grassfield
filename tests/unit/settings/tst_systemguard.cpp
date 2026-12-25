@@ -218,6 +218,15 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
 }
 
+// Keyboard Shortcuts… reads the session's own keys, with these very words and no others.
+TEST(QueryGuard, TheKeysOfTheSessionAreAQuery)
+{
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
+}
+
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
 TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
 {

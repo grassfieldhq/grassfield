@@ -2,24 +2,24 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Keyboard > Keyboard Shortcuts…: the session's shortcuts from its bindings files, in the list the shell's sheet (Super+/) shows
-// (Grassfield.Ui ShortcutList), with the person's own changes (ADR-0083). Change… opens ShortcutChangeSheet over this one; the
-// changes go to shortcuts.lua beside keyboard.lua (Bindings.serializeChanges), which Hyprland reads again at once.
+// Keyboard > Keyboard Shortcuts…: the session's shortcuts as the compositor has them, in the list the shell's sheet (Super+/) shows
+// (Grassfield.Ui ShortcutList), each with Change… (ADR-0083: ShortcutChangeSheet, over this one). The person's changes go to
+// shortcuts.lua beside keyboard.lua (OwnShortcuts.serialize), which Hyprland reads again at once.
 Sheet {
     id: root
 
     required property var backend
-    // Bindings.entries of the two files.
+    // The shortcuts as Grassfield has them (OwnShortcuts.entries), the person's changes, and what the keys of the keyboard type.
     property var shortcuts: []
-    property string file: ""
     property var changes: []
-    readonly property var effective: Bindings.withChanges(root.shortcuts, root.changes)
+    property var signs: null
+    readonly property var effective: OwnShortcuts.withChanges(root.shortcuts, root.changes, root.signs)
     readonly property string path: root.backend.configFile.replace(/[^/]*$/, "shortcuts.lua")
 
-    signal changeRequested(var shortcuts, var changes, var entry, string title)
+    signal changeRequested(var shortcuts, var changes, var signs, var entry, string title)
 
     title: qsTr("Keyboard Shortcuts")
-    message: root.shortcuts.length > 0 ? qsTr("Super+/ shows this list from anywhere.") : qsTr("The shortcuts file could not be read: %1").arg(root.file)
+    message: root.shortcuts.length > 0 ? qsTr("Super+/ shows this list from anywhere.") : qsTr("The list of shortcuts could not be read.")
     confirmText: qsTr("Done")
     showCancel: false
     // Every shortcut back as Grassfield has it.
@@ -29,17 +29,18 @@ Sheet {
             root.errorText = root.write([]);
     }
 
-    function openWith(list: var, file: string): void {
-        root.shortcuts = list;
-        root.file = file;
+    // `binds`: the compositor's answer (`hyprctl binds -j`), "" when it gave none.
+    function openWith(binds: string, signs: var): void {
         const own = root.backend.readText(root.path);
-        root.changes = own.ok ? Bindings.parseChanges(own.text) : [];
+        root.signs = signs;
+        root.changes = own.ok ? OwnShortcuts.parse(own.text) : [];
+        root.shortcuts = OwnShortcuts.entries(binds, root.changes, signs);
         root.open();
     }
 
     // "" once written, else why not.
     function write(changes: var): string {
-        const failure = root.backend.writeText(root.path, Bindings.serializeChanges(changes));
+        const failure = root.backend.writeText(root.path, OwnShortcuts.serialize(changes));
         if (failure !== "")
             return qsTr("The change could not be saved: %1.").arg(failure.replace(/[.\s]+$/, ""));
         root.changes = changes;
@@ -48,7 +49,7 @@ Sheet {
 
     // ShortcutChangeSheet's answer: the keys as the file writes them, "" for none.
     function change(entry: var, raw: string): string {
-        return root.write(Bindings.change(root.shortcuts, root.changes, entry, raw));
+        return root.write(OwnShortcuts.change(root.shortcuts, root.changes, entry, raw, root.signs));
     }
 
     // Built the first time the sheet opens, and kept (Sheet.bodyComponent).
@@ -58,7 +59,7 @@ Sheet {
             editing: true
             secondaryColor: Appearance.windowSecondary
             listHeight: Tokens.settingsPickerListHeight
-            onChangeRequested: (entry, title) => root.changeRequested(root.shortcuts, root.changes, entry, title)
+            onChangeRequested: (entry, title) => root.changeRequested(root.shortcuts, root.changes, root.signs, entry, title)
         }
     }
 }

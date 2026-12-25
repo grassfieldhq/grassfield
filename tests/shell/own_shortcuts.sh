@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The person's own keyboard shortcuts (A2a-30, ADR-0083): config/hypr/grassfield/shortcuts.lua read by bindings.lua and forwarding.lua, run
-# by a plain Lua interpreter against a stub of Hyprland's `hl`. Settings writes the file (Bindings.serializeChanges; the same rules in
+# by a plain Lua interpreter against a stub of Hyprland's `hl`. Settings writes the file (OwnShortcuts.serialize; the same rules in
 # tests/unit/tst_ownshortcuts.qml).
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -81,4 +81,15 @@ check test ! -e "$tmp/ran"
 check has "SUPER + SPACE = Search"
 check hasnt "K = Mail"
 check hasnt "CTRL + C = Mail"
+
+cat >"$tmp/place.lua" <<'LUA'
+package.path = arg[1] .. "/config/hypr/?.lua;" .. package.path
+local own = require("grassfield.shortcuts")
+own.setup(function(key) return ({ minus = "code:15", J = "code:44" })[key] end)
+print(#own.keys("SUPER + ALT + minus", "Zoom out"), own.keys("SUPER + code:44", "Search")[1] or "none", #own.keys("SUPER + J", "Command"))
+LUA
+write '  { "Terminal", "SUPER + RETURN", "SUPER + ALT + code:15" },
+  { "Search", "SUPER + J", "F9" },'
+desc="where the keyboard is known, a sign and its key are the same keys, for the first keys as for the new ones"
+check test "$(env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" lua "$tmp/place.lua" "$root")" = "$(printf '0\tF9\t1')"
 exit "$fail"

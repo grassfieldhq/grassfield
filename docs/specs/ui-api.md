@@ -124,6 +124,7 @@ add ShortcutList
 add TextMenu
 add SearchIndex
 add InputMethods
+add OwnShortcuts
 ```
 
 ## Property changes of public types
