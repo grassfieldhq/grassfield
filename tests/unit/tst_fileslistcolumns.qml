@@ -42,6 +42,10 @@ TestCase {
         function urlAt(row: int): url {
             return listing.get(row).url;
         }
+        function requestPreview(row: int, large: bool): void {
+        }
+        function cancelPreview(url: url, large: bool): void {
+        }
     }
 
     QtObject {
