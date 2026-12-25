@@ -239,6 +239,20 @@ TestCase {
         compare(m.showsIdentity, d.tag === "enterprise");
     }
 
+    // A request that follows a refused password says so in the sheet; the first one says nothing.
+    function test_networkRetrySaysWhy() {
+        const refused = security => {
+            const r = network(security, security === "enterprise" ? "alice" : "");
+            r.network.retry = true;
+            return createTemporaryObject(modelC, test, {request: r}).error;
+        };
+        compare(createTemporaryObject(modelC, test, {request: network("wpa")}).error, "");
+        compare(refused("wpa"), "The password was not accepted. Type it again.");
+        compare(refused("wpa3"), "The password was not accepted. Type it again.");
+        // NetworkManager does not say which: a server whose certificate is refused, or the account.
+        compare(refused("enterprise"), "The network’s server could not be verified, or it refused this account.");
+    }
+
     function test_networkSsidStaysAField() {
         const m = createTemporaryObject(modelC, test, {request: network("wpa", "", "Keyring asks for a password\u202e")});
         compare(m.title, "The Wi-Fi network “Keyring asks for a password” requires a WPA2 password.", "the SSID inside Grassfield's sentence, flattened");

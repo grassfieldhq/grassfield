@@ -350,6 +350,9 @@ TEST(PrompterProtocol, NmPromptCarriesTheNetworkOnly) {
     EXPECT_EQ(n.value(QStringLiteral("ssid")).toString(), QStringLiteral("Cafe"));
     EXPECT_EQ(n.value(QStringLiteral("security")).toString(), QStringLiteral("enterprise"));
     EXPECT_EQ(n.value(QStringLiteral("identity")).toString(), QStringLiteral("alice"));
+    // After a refused password (NetworkManager's REQUEST_NEW): the sheet says so. Only then, and only as true.
+    v.retry = true;
+    EXPECT_EQ(QJsonDocument::fromJson(nmPromptMessage(v)).object().value(QStringLiteral("network")).toObject().value(QStringLiteral("retry")), QJsonValue(true));
 }
 
 TEST(PrompterProtocol, AnAnswersIdentityStaysRawAndIsBounded) {
@@ -442,6 +445,9 @@ TEST(PrompterNm, PersonalWifiPasswords) {
     EXPECT_EQ(asked(wep, "802-11-wireless-security").key, QByteArray("wep-key0"));
     // REQUEST_NEW implies interaction.
     EXPECT_TRUE(asked(wpa, "802-11-wireless-security", nm::kRequestNew).ask);
+    // REQUEST_NEW follows a refused password; the first request does not.
+    EXPECT_TRUE(asked(wpa, "802-11-wireless-security", nm::kAllowInteraction | nm::kRequestNew).retry);
+    EXPECT_FALSE(asked(wpa, "802-11-wireless-security", nm::kAllowInteraction).retry);
 }
 
 TEST(PrompterNm, NothingIsAskedWithoutInteractionOrForOtherSecrets) {

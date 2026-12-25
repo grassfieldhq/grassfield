@@ -492,7 +492,11 @@ QtObject {
     // A new request (or none): nothing typed or chosen carries over.
     onRequestChanged: {
         // A KIO request after a failed login says so in Grassfield's words (decision 9-40).
-        priv.error = request && request.kind === "kio" && request.login.retry === true ? qsTr("The name or password was not accepted. Try again.") : "";
+        // So does a network's after a refused password (audit 2, A2a-01); with an account, NetworkManager does not tell a server whose
+        // certificate this computer refuses from an account the server refuses (A2a-07).
+        priv.error = request && request.kind === "kio" && request.login.retry === true ? qsTr("The name or password was not accepted. Try again.")
+            : request && request.kind === "nm" && request.network.retry === true ? (request.network.security === "enterprise"
+                ? qsTr("The network’s server could not be verified, or it refused this account.") : qsTr("The password was not accepted. Type it again.")) : "";
         if (request)
             root.choice = request.kind === "kio" ? request.login.remember === "on" : request.choice !== null && request.choice.chosen === true;
         root.loginName = request && request.kind === "kio" ? request.login.name : "";

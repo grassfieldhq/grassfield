@@ -109,6 +109,7 @@ namespace gf::prompter::nm {
         const QByteArray keyMgmt = stringOf(s.security, "key-mgmt");
         Ask a;
         a.ssid    = ssid;
+        a.retry   = (flags & kRequestNew) != 0;
         a.setting = setting;
         if (setting == kWirelessSecurity) {
             if (keyMgmt == "wpa-psk") {
