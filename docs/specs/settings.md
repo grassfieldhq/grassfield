@@ -271,10 +271,10 @@ groups other than the administrator right (user accounts are the Users pane sinc
      macOS has System Report…): "Create Diagnostic Report…" runs `/usr/lib/grassfield/grassfield-report` (`Backend.act`, no
      argument, 90 s; the tool keeps all its commands within a 75 s budget), says "Creating the report…", then "Saved as
      “<file>”." (wherever the Downloads folder is) and, for a file inside the home, Files opens the folder holding it (`Backend.launch` of `/usr/bin/grassfield-files -- <folder in the
-     home>`, with `--select` so that the report itself is selected, `systemguard.h::isRevealInFiles`); a failure
+     home>`, with `--select` so that the report itself is selected (A2a-35), `systemguard.h::isRevealInFiles`); a failure
      says "The report could not be created."; shown when the tool is installed or in a dev session (where the dev guard
      suppresses it). Computer has Copy (every line of the page, as text, said for `settings.copiedNoteMs`), and Licences… opens
-     `LicencesSheet.qml`: Grassfield's own licence and those of what it uses, read from the installed files (A2a-37, A2a-38). Tests: `tests/unit/tst_settingsabout.qml`, `tst_settingsgeneral.qml`, `tests/unit/settings/tst_systemguard.cpp`,
+     `LicencesSheet.qml`: Grassfield's own licence and those of what it uses, read from the installed files (A2a-36). Tests: `tests/unit/tst_settingsabout.qml`, `tst_settingsgeneral.qml`, `tests/unit/settings/tst_systemguard.cpp`,
      `tests/shell/diagnostic_report.sh`. Not shown: the serial number (root-only), coverage, System Report.
    - Storage (General > Storage since PR #6; the macOS 15 structure, the macOS 27 look; `StoragePage.qml`): the start-up volume's
      card (its name, else "Startup Disk"; "257.39 GB of 1.00 TB used" in decimal units; an "All Volumes…" capsule; a bar with
@@ -286,7 +286,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      the same command twice under one tag); meanwhile the bar is one "used" segment and the legend says
      "Calculating…". All Volumes… is a sheet of every mounted local volume (QStorageInfo on the mounts `isLocalVolume` keeps:
      never a network or FUSE mount; name, mount point, device, file system,
-     read-only, "X available of Y"). A category that is a folder opens it in Files, and the Trash's row has Empty… (asked first; `gio trash --empty`); the folders are the person's own ones wherever they are (`Backend.userFolders`, the XDG directories: "Téléchargements"); a long name takes a line of its own rather than an ellipsis (A2a-35, A2a-36). Not built: Recommendations.
+     read-only, "X available of Y"). A category that is a folder opens it in Files, and the Trash's row has Empty… (asked first; `gio trash --empty`); the folders are the person's own ones wherever they are (`Backend.userFolders`, the XDG directories: "Téléchargements"); a long name takes a line of its own rather than an ellipsis (A2a-38, A2a-39). Not built: Recommendations.
    - Login Items (General > Login Items, "Ouverture" in French, since PR #6; the macOS 15 structure, the macOS 27 look;
      `LoginItemsPage.qml`): "Open at Login" (a section title with its explanation, `SettingsGroup.captionDetail`) lists the XDG
      autostart entries that start in this session (the user's folder over `$XDG_CONFIG_DIRS/autostart`, OnlyShowIn and
@@ -336,7 +336,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      picks, Escape gives the city back; `time.zone`). Every change goes to timedate1 through polkit (ADR-0030), "Waiting for
      permission…" under the row meanwhile, one line under the group when it failed ("The change could not be made: <reason>."),
      and the page reads the state again. Not built: the zone from the location, the Lock Screen's own 24-hour switch, editing
-     the source, the calendar and clock faces of the macOS sheet (steppers instead). A country is said in the interface's language (`Backend.countryName`, iso-codes' own catalogues; A2a-40).
+     the source, the calendar and clock faces of the macOS sheet (steppers instead). A country is said in the interface's language (`Backend.countryName`, iso-codes' own catalogues; A2a-40), and Return takes the city the arrows chose (A2a-37).
 3. S3 Writes: the file is re-read before every change and the one key is set, so every other key (also unknown ones, `dock.pinned`) is preserved. Values are validated against rules that mirror the schema (`qml/Store.js`; a unit test checks parity with `config/schema/grassfield.schema.json`). A missing or empty file is created as `{"version": 1, ...}`. Atomic replace through `QSaveFile`.
 4. S4 A file that is not valid JSON, not an object, has `version` other than 1, or cannot be read is never overwritten: a banner in the destructive colour (tokens `destructive` / `destructiveText`) shows the reason, a translated sentence fragment, the detail pane is inert, nothing is written. Fixing the file re-enables the pane (file watcher).
 5. S5 Live effect: the shell watches `grassfield.json`; changes apply immediately (transparency, appearance, screen corners, Dock). The app also follows external edits of the file. The shell follows a usable file through events only (the file's watch, a watch on the configuration folder and on the folders of the links on the way: one `stat`, then a read only when the file's signature changed); only an unusable file is looked at every 10 s, with its back-off (adr/shell-core-ADR-0020-settings-events.md; `tests/shell/settings_churn`, `tests/shell/settings_backoff`).
