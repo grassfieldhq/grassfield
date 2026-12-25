@@ -269,14 +269,15 @@ FocusScope {
             col.draggedWidth = 0;
         }
 
+        function neededBy(row: var): real {
+            return row ? row.neededWidth : 0;
+        }
+
         // As wide as the names in view.
         function fitWidth(): void {
             let width = Tokens.filesColumnMinWidth;
-            for (let i = 0; i < lv.count; i++) {
-                const row = lv.itemAtIndex(i);
-                if (row)
-                    width = Math.max(width, row.neededWidth);
-            }
+            for (let i = 0; i < lv.count; i++)
+                width = Math.max(width, col.neededBy(lv.itemAtIndex(i)));
             col.keepWidth(Math.min(flick.width, Math.ceil(width)));
         }
 

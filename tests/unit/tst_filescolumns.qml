@@ -543,6 +543,10 @@ TestCase {
         listing.setProperty(2, "cut", false);
         tryCompare(rowNamed("note.txt"), "opacity", 1);
     }
+    function columnOf(index: int): var {
+        return columns.columnAt(index);
+    }
+
     // An edge of the column view (PaneEdge) by its name, in column `index`.
     function edgeOf(index: int): var {
         return findChild(columns.columnAt(index), "columnEdge");
@@ -608,14 +612,14 @@ TestCase {
         compare(columns.activeColumn, 0);
         verify(edgeOf(0).activeFocusOnTab);
         verify(!edgeOf(1).activeFocusOnTab, "one stop, not one for each column");
-        columns.columnAt(0).focusList();
+        columnOf(0).focusList();
         keyClick(Qt.Key_Tab);
         tryVerify(() => edgeOf(0).activeFocus);
         keyClick(Qt.Key_Right);
         keyClick(Qt.Key_Right);
         keyClick(Qt.Key_Left);
         compare(columns.columnAt(0).width, Tokens.filesColumnWidth + Tokens.filesPaneEdgeStep);
-        compare(edgeOf(0).Accessible.name, "Width of the column " + columns.columnAt(0).model.title);
+        compare(edgeOf(0).Accessible.name, "Width of the column " + columnOf(0).model.title);
         keyClick(Qt.Key_Escape);
         verify(!edgeOf(0).activeFocus);
         compare(columns.activeColumn, 0, "back to the files");
