@@ -27,7 +27,7 @@ Window {
     // The report whose list is open: its id, -1 for none (one at a time: the window stays small).
     property int openReport: -1
     readonly property int openItems: root.app.reports.find(report => report.id === root.openReport)?.items.length ?? 0
-    readonly property real listHeight: Math.min(root.openItems, Tokens.filesProgressReportRows) * Tokens.filesListRowHeight + Tokens.spacingSm
+    readonly property real listHeight: Math.min(root.openItems, Tokens.filesProgressReportRows) * Tokens.filesListRowHeight + Tokens.spacingMd
     // A dismissed report takes its list with it.
     onOpenItemsChanged: {
         if (root.openItems === 0)
@@ -269,7 +269,7 @@ Window {
                         objectName: "left"
                         x: Tokens.filesProgressTextInset
                         width: parent.width - x - Tokens.filesProgressStopInset
-                        height: parent.height - Tokens.spacingSm
+                        height: parent.height - Tokens.spacingMd
                         clip: true
                         activeFocusOnTab: true
                         boundsBehavior: Flickable.StopAtBounds

@@ -399,15 +399,24 @@ QtObject {
         }
     }
     // A copy that left items where they were says so in the same window, even one so quick that it never showed.
-    readonly property bool reporting: root.app.reports.length > 0
-    onReportingChanged: {
-        if (root.reporting)
-            root.openProgress();
-        else
+    readonly property int reports: root.app.reports.length
+    property int reportsSeen: 0
+    onReportsChanged: {
+        const more = root.reports > root.reportsSeen;
+        root.reportsSeen = root.reports;
+        if (root.reports === 0)
             root.hideProgress();
+        if (!more)
+            return;
+        // The window does not take the keyboard from what the person does now: when it is behind, the browser window says it too.
+        const behind = !(root.progressWindow && root.progressWindow.active);
+        root.openProgress();
+        const win = root.windows.indexOf(root.lastActiveWindow) >= 0 ? root.lastActiveWindow : root.windows[0];
+        if (behind && win)
+            win.showNotice(root.app.reports[root.reports - 1].title);
     }
     function hideProgress(): void {
-        if (root.progressWindow && !root.jobsRunning && !root.reporting)
+        if (root.progressWindow && !root.jobsRunning && root.reports === 0)
             root.progressWindow.hide();
     }
     property Timer progressDelay: Timer {

@@ -166,7 +166,7 @@ TestCase {
         fakeApp.oneTransferAtATime = false;
         const item = n => ({name: n + ".txt", url: Qt.url("file:///from/" + n + ".txt"), reason: "The name was taken"});
         fakeApp.reports = [{id: 9, title: "9 items weren’t copied", detail: "“from” to “to” – 3 items copied", left: 9, items: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(item)},
-                           {id: 10, title: "1 items weren’t copied", detail: "", left: 1, items: [{name: "Could not read x.txt.", url: "", reason: ""}]}];
+                           {id: 10, title: "1 item wasn’t copied", detail: "", left: 1, items: [{name: "Could not read x.txt.", url: "", reason: ""}]}];
         const win = test.open([test.job(1, "running")]);
         const shown = createTemporaryObject(spyComponent, test, {target: win, signalName: "showRequested"});
         win.requestActivate();
@@ -175,7 +175,7 @@ TestCase {
         const closed = win.height;
         const toggle = test.buttons(win, "items")[0];
         mouseClick(toggle);
-        compare(win.height, closed + Tokens.filesProgressReportRows * Tokens.filesListRowHeight + Tokens.spacingSm);
+        compare(win.height, closed + Tokens.filesProgressReportRows * Tokens.filesListRowHeight + Tokens.spacingMd);
         const list = test.buttons(win, "left")[0];
         compare(list.count, 9);
         toggle.forceActiveFocus(Qt.TabFocusReason);
@@ -189,7 +189,7 @@ TestCase {
         // Another one opens: one list at a time.
         verify(waitForRendering(win.contentItem));
         mouseClick(test.buttons(win, "items")[1]);
-        compare(win.height, closed + Tokens.filesListRowHeight + Tokens.spacingSm);
+        compare(win.height, closed + Tokens.filesListRowHeight + Tokens.spacingMd);
         mouseClick(test.buttons(win, "dismiss")[1]);
         compare(fakeApp.reports.length, 1);
         compare(win.openReport, -1);

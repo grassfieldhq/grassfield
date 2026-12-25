@@ -1078,7 +1078,7 @@ TEST_F(FileOps, WhatWasLeftIsReported)
         EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("a.txt"));
         EXPECT_EQ(items.constFirst().toMap().value(QStringLiteral("url")).toUrl(), sources.constFirst());
         EXPECT_FALSE(items.constFirst().toMap().value(QStringLiteral("reason")).toString().isEmpty());
-        EXPECT_TRUE(report.value(QStringLiteral("detail")).toString().endsWith(move ? QLatin1String("Nothing was moved") : QLatin1String("1 items copied")))
+        EXPECT_TRUE(report.value(QStringLiteral("detail")).toString().endsWith(move ? QLatin1String("Nothing was moved") : QLatin1String("1 item copied")))
             << report.value(QStringLiteral("detail")).toString().toStdString();
         app.dismissReport(report.value(QStringLiteral("id")).toInt());
         EXPECT_TRUE(app.reports().isEmpty());

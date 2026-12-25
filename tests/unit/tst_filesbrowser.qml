@@ -1107,11 +1107,12 @@ TestCase {
     // A copy that left items where they were: its window opens for it, stays when the copies are over, and shows an item in its folder.
     function test_theReportOpensItsWindow() {
         const files = test.openFiles(false);
-        const report = {id: 4, title: "1 items weren’t copied", detail: "“a” to “b”", left: 1, items: [{name: "a.txt", url: Qt.url("file:///from/a.txt"), reason: ""}]};
+        const report = {id: 4, title: "1 item wasn’t copied", detail: "“a” to “b”", left: 1, items: [{name: "a.txt", url: Qt.url("file:///from/a.txt"), reason: ""}]};
         fakeApp.jobs = [{id: 4, title: "Copying", detail: "", percent: 10, transfer: true, state: "running"}];
         fakeApp.reports = [report];
         fakeApp.jobs = [];
         verify(files.progressWindow !== null && files.progressWindow.visible);
+        compare(files.windows[0].notice, report.title);
         fakeApp.startsAsked = [];
         files.progressWindow.showRequested(Qt.url("file:///from/a.txt"));
         compare(fakeApp.startsAsked, ["file:///from/a.txt", true]);

@@ -375,12 +375,16 @@ QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSe
 
 QString reportTitle(int left, bool move)
 {
+    if (left == 1)
+        return move ? tr("1 item wasn’t moved") : tr("1 item wasn’t copied");
     return move ? tr("%n items weren’t moved", "", left) : tr("%n items weren’t copied", "", left);
 }
 
 QString reportDetail(int done, bool move, const QString &firstItem, int count, const QString &destination)
 {
-    const QString counted = done == 0 ? (move ? tr("Nothing was moved") : tr("Nothing was copied")) : move ? tr("%n items moved", "", done) : tr("%n items copied", "", done);
+    const QString counted = done == 0 ? (move ? tr("Nothing was moved") : tr("Nothing was copied"))
+        : done == 1                   ? (move ? tr("1 item moved") : tr("1 item copied"))
+                                      : (move ? tr("%n items moved", "", done) : tr("%n items copied", "", done));
     if (destination.isEmpty())
         return counted;
     const QString folder = displayName(destination);

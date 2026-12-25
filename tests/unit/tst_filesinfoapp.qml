@@ -78,6 +78,7 @@ TestCase {
         function setAccess(target: url, who: int, access: int): void {
         }
         property var jobs: []
+        property var reports: []
         function applicationsFor(urls: var): var {
             return [];
         }

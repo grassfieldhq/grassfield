@@ -595,12 +595,13 @@ TEST(FileLogicCopyWindow, TheDetailLineShowsTheBytesAndTheTimeLeft)
 
 TEST(FileLogicCopyWindow, TheReportSaysWhatWasLeftAndWhatWent)
 {
-    // "1 items": the English plural forms are in its catalogue, not in the test's.
+    EXPECT_EQ(reportTitle(1, false).toStdString(), "1 item wasn’t copied");
     EXPECT_EQ(reportTitle(3, false).toStdString(), "3 items weren’t copied");
     EXPECT_EQ(reportTitle(3, true).toStdString(), "3 items weren’t moved");
     EXPECT_EQ(reportDetail(117, false, QStringLiteral("Films"), 1, QStringLiteral("Docs")).toStdString(), "“Films” to “Docs” – 117 items copied");
     EXPECT_EQ(reportDetail(117, true, QStringLiteral("a.txt"), 120, QStringLiteral("Docs")).toStdString(), "120 items to “Docs” – 117 items moved");
     EXPECT_EQ(reportDetail(0, false, QStringLiteral("a.txt"), 2, QString()).toStdString(), "Nothing was copied");
+    EXPECT_EQ(reportDetail(1, true, QStringLiteral("a.txt"), 2, QString()).toStdString(), "1 item moved");
 }
 
 TEST(FileLogicCopyWindow, APausedCopySaysThatItEndsItsFile)
