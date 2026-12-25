@@ -47,6 +47,12 @@ hl.on("hyprland.start", function()
   local services = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer"
   hl.exec_cmd("{ " .. import_env .. "; } && systemctl --user start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service; systemctl --user start " .. services)
 
+  -- What Omarchy does at the first login of an account and "at the next login" after an update, which a person who only opens Grassfield
+  -- never got (audit of 2026-12-25, A1-08, A11-37): the account's theme, folders and launchers, without the theme of which each terminal
+  -- opened on an error line; then the commands an update left in ~/.local/state/omarchy/next-boot (they need the browser closed, so at
+  -- once). In this order: the first may leave something for the second. The first check costs one file on every later login.
+  hl.exec_cmd("[ -e \"$HOME/.local/state/omarchy/done/finalize-user\" ] || /usr/lib/grassfield/grassfield-terminal-theme account; command -v omarchy-provision-next-boot >/dev/null && omarchy-provision-next-boot")
+
   -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
   -- pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry
   -- for the type yet. The XDG MIME applications specification reads that file before mimeapps.list only where

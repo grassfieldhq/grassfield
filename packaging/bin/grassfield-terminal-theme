@@ -3,6 +3,15 @@
 # Developer Apps).
 #
 #   grassfield-terminal-theme light|dark
+#   grassfield-terminal-theme account
+#
+# `account` finishes an account that Omarchy has never opened (docs/specs/settings.md; audit of 2026-12-25, A1-08): the terminals'
+# configuration that every new account gets names files of the current Omarchy theme, which only Omarchy's first login made, so
+# each terminal opened in Grassfield began with an error line and grey colours. When `omarchy-done check finalize-user` says no, the
+# theme a new account starts on (omarchy-theme-default) is applied without a session to tell (OMARCHY_THEME_HEADLESS, as Omarchy's
+# own installer does), then `omarchy-provision-user` makes the folders, launchers and default apps, asking nothing and showing
+# nothing. Omarchy's first login finds that done and goes on with its own welcome. The session's start runs it; on every later
+# login the first check ends it.
 #
 # Applies the Omarchy theme chosen for that appearance (terminal.lightTheme / terminal.darkTheme of grassfield.json, as
 # `omarchy-theme-list` names them) with Omarchy's own `omarchy-theme-set`, when terminal.matchAppearance is on. Omarchy's
@@ -255,9 +264,9 @@ def make_stubs(runtime):
     return folder
 
 
-def current_theme(command, env):
+def first_line(command, env):
     try:
-        r = subprocess.run([command], stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=QUERY_LIMIT, check=False)
+        r = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, env=env, timeout=QUERY_LIMIT, check=False)
     except (OSError, subprocess.SubprocessError):
         return ""
     lines = r.stdout.decode("utf-8", "replace").strip().splitlines()
@@ -305,11 +314,11 @@ def stop_group(proc):
     proc.poll()
 
 
-def apply(command, theme, env, limit):
-    """(exit code, last output line) of omarchy-theme-set <theme>."""
+def apply(command, env, limit):
+    """(exit code, last output line) of a command of Omarchy's (omarchy-theme-set <theme>)."""
     with tempfile.TemporaryFile() as out:
         try:
-            proc = subprocess.Popen([command, theme], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env,
+            proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=env,
                                     start_new_session=True)
         except OSError as e:
             return 127, str(e)
@@ -317,7 +326,7 @@ def apply(command, theme, env, limit):
             code = proc.wait(timeout=limit)
         except subprocess.TimeoutExpired:
             stop_group(proc)
-            return 124, "omarchy-theme-set did not finish within %d seconds" % limit
+            return 124, "%s did not finish within %d seconds" % (os.path.basename(command[0]), limit)
         return code, last_line(out)
 
 
@@ -327,9 +336,41 @@ def run_limit(dev):
     return int(value) if value.isdigit() and 1 <= int(value) <= RUN_LIMIT else RUN_LIMIT
 
 
+def finished(done, env):
+    try:
+        return subprocess.run([done, "check", "finalize-user"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, env=env, timeout=QUERY_LIMIT, check=False).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return True  # no answer: nothing is redone
+
+
+def account(commands, env, limit):
+    """Omarchy's set-up of an account that has not had it (see the header). Returns the exit code."""
+    done, provision = commands["omarchy-done"], commands["omarchy-provision-user"]
+    if finished(done, env):
+        say("skipped: this account is set up")
+        return 0
+    # The theme first, and by this helper: the terminals read it within a second of the login, and omarchy-provision-user would
+    # put Omarchy's bin directory before the stand-ins. It keeps a theme it finds.
+    env = dict(env, OMARCHY_THEME_HEADLESS="1", OMARCHY_SETUP_CONTEXT="provision-owner")
+    name = os.path.join(os.environ.get("HOME", ""), ".local/state/omarchy/current/theme.name")  # as Omarchy's install/user/theme.sh
+    if not (os.path.isfile(name) and os.path.getsize(name)):
+        theme = first_line([commands["omarchy-theme-default"]], env)
+        if THEME.fullmatch(theme):
+            code, line = apply([commands["omarchy-theme-set"], theme], env, limit)
+            if code != 0:
+                say("failed: %s (omarchy-theme-set exit %d)" % (line, code))
+    code, line = apply([provision], env, limit)
+    if code != 0:
+        say("failed: %s (omarchy-provision-user exit %d)" % (line, code))
+        return 1
+    say("this account is set up")
+    return 0
+
+
 def main(argv):
-    if len(argv) != 2 or argv[1] not in DEFAULTS:
-        print("usage: grassfield-terminal-theme light|dark", file=sys.stderr)
+    if len(argv) != 2 or argv[1] not in (*DEFAULTS, "account"):
+        print("usage: grassfield-terminal-theme light|dark|account", file=sys.stderr)
         return 2
     mode = argv[1]
     if os.geteuid() == 0:
@@ -349,22 +390,25 @@ def main(argv):
         say("refused: GRASSFIELD_TERMINAL_THEME_SHIMS is test plumbing, honoured only in a dev session")
         return 1
 
-    data = read_settings(os.path.join(config_dir(), "grassfield.json"))
-    if not setting(data, "terminal.matchAppearance", False, lambda v: isinstance(v, bool)):
-        say("skipped: Match Appearance is off")
-        return 0
-    theme = setting(data, "terminal.%sTheme" % mode, DEFAULTS[mode], lambda v: isinstance(v, str) and THEME.fullmatch(v) is not None)
+    names = ("omarchy-theme-set", "omarchy-theme-current")
+    if mode == "account":
+        names += ("omarchy-theme-default", "omarchy-done", "omarchy-provision-user")
+    else:
+        data = read_settings(os.path.join(config_dir(), "grassfield.json"))
+        if not setting(data, "terminal.matchAppearance", False, lambda v: isinstance(v, bool)):
+            say("skipped: Match Appearance is off")
+            return 0
+        theme = setting(data, "terminal.%sTheme" % mode, DEFAULTS[mode], lambda v: isinstance(v, str) and THEME.fullmatch(v) is not None)
 
     if not all(os.path.isfile(os.path.join(shims, n)) and os.access(os.path.join(shims, n), os.X_OK) for n in STAND_INS):
         say("refused: Grassfield's stand-ins for Omarchy's shell are not installed in " + shims)
         return 1
     path = clean_path(shims)
-    theme_set = shutil.which("omarchy-theme-set", path=path)
-    theme_current = shutil.which("omarchy-theme-current", path=path)
-    if not theme_set or not theme_current:
+    commands = {n: shutil.which(n, path=path) for n in names}
+    if not all(commands.values()):
         say("skipped: Omarchy's theme commands are not installed")
         return 0
-    if dev and not all(fake_command(c) for c in (theme_set, theme_current)):
+    if dev and not all(fake_command(c) for c in commands.values()):
         say("refused: in a dev session omarchy-theme-set and omarchy-theme-current must be the fakes of OMARCHY_PATH/bin")
         return 1
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
@@ -382,11 +426,13 @@ def main(argv):
             % os.path.join(runtime, "grassfield", STUB_DIR))
         return 1
     env = theme_env(stubs + ":" + path)
-    current = current_theme(theme_current, env)
+    if mode == "account":
+        return account(commands, env, run_limit(dev))
+    current = first_line([commands["omarchy-theme-current"]], env)
     if current and theme_key(current) == theme_key(theme):
         say("skipped: %s is already Omarchy's theme" % theme)
         return 0
-    code, line = apply(theme_set, theme, env, run_limit(dev))
+    code, line = apply([commands["omarchy-theme-set"], theme], env, run_limit(dev))
     os.close(fd)
     if code != 0:
         say("failed: %s (omarchy-theme-set exit %d)" % (line, code))
