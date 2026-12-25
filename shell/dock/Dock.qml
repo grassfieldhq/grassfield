@@ -217,8 +217,14 @@ Scope {
         }
     }
 
+    // The focused window and the one it is a panel of: opening the panel's app brings both, and only the panel gets the keyboard.
+    function focusedAddresses(): var {
+        const front = Compositor.focusedToplevel;
+        return front ? [Compositor.addressOf(front), Compositor.addressOf(Compositor.ownerOf(front))] : [];
+    }
+
     function requestAttention(address: string): void {
-        const next = Attention.request(attention, address, Compositor.focusedToplevel ? Compositor.addressOf(Compositor.focusedToplevel) : "");
+        const next = Attention.request(attention, address, root.focusedAddresses());
         if (VisualFixtures.active)
             console.info("dock-attention: urgent", address, next !== attention ? "attention" : "ignored", Date.now());
         if (next === attention)
@@ -231,8 +237,7 @@ Scope {
 
     // An application set (or cleared) the urgent hint itself (LauncherEntry, ADR-0018): the same attention state, for the windows of its tile.
     function setAppAttention(app: string, urgent: bool): void {
-        const focusedAddress = Compositor.focusedToplevel ? Compositor.addressOf(Compositor.focusedToplevel) : "";
-        const next = urgent ? Attention.requestApp(attention, attentionGroups(), app, focusedAddress) : Attention.clearApp(attention, attentionGroups(), app);
+        const next = urgent ? Attention.requestApp(attention, attentionGroups(), app, root.focusedAddresses()) : Attention.clearApp(attention, attentionGroups(), app);
         if (VisualFixtures.active)
             console.info("dock-attention: launcher", app, urgent ? (next !== attention ? "attention" : "ignored") : "clear", Date.now());
         if (next === attention)
