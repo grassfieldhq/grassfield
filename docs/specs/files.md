@@ -68,7 +68,7 @@ selection").
    its Open and Save panels (`FilePanels.qml`, `FilePanel.qml`; ADR-0035 D-4, `docs/specs/system-dialogs.md` section 1) are
    Files' browser, with a tab that browses for a panel (`BrowserTab.chooser`: no file operation, items the panel cannot take
    dimmed through `FolderModel.chooser`).
-2. F2 Listing: `FolderModel` = KIO `KDirModel` (+`KDirLister`) behind a `QSortFilterProxyModel` with flat QML roles
+2. F2 Listing: `FolderModel` = the items of a KIO `KDirLister` (`ListingModel`, one flat list) behind a `QSortFilterProxyModel` with flat QML roles
    (name, url, iconName, isDir, size(Text), modified(Text), kind, thumbnail, largeThumbnail, selected, hidden, canPreview,
    emblem, tags, tagColors, folderColor, folderGlyph, group).
    Sort By the eight keys of "Views and selection" (Name natural and case-insensitive, Kind, Application, Date Last Opened,
@@ -103,6 +103,17 @@ selection").
    Dimensions, `ImageSize::check`: a share or a FUSE mount is never opened), up to 100,000 items ("Over 100,000 items"). The last 256
    folders counted are watched: a copy into one shows its number grow, twice a second at most. Sorting by Size does not use it: folders
    stay together, by name.
+   **Folders expanded in place** (FP-34, R-6.13.9), in the list only: the chevron before a folder's icon shows what it holds under it,
+   one step further in, and folders open inside it the same way. **Keyboard**: Right expands the selected folders, then goes to the first
+   item inside; Left closes them, then goes to the folder that holds the item. The items inside are rows like the others: selected,
+   opened, renamed, dragged, tagged, deleted and shown by Glance at their own address, in the order of the list, a folder always just
+   before what it holds; in groups, they are in their folder's. Selected with the folder that holds them, they go with it and are taken
+   once (`selectedUrls`). The status bar counts the rows shown. Each expanded folder is listed by a `KDirLister` of its own, so changes
+   made there show; its file system is asked first on a worker (`FsKindCache`), so a share that does not answer holds nothing: after
+   `files.loadingDelay` the horizon line crosses under the folder's name. A folder that cannot be read says why in the banner and stays
+   closed. Closing a folder selects it when nothing else is left selected. The folders stay expanded when the list is read again or one
+   of them is renamed; going to another folder, or to another view, closes them. Search results, Recents, the Trash, Applications and the
+   Open and Save panels do not expand, and keep no room for the chevron.
 5. F5 Sidebar: Favorites = Home, Applications, Desktop, Documents, Downloads, Pictures, Music, Videos when the folder exists
    (Applications always; Go > Applications, Ctrl+Shift+A; whether a folder exists is asked off the GUI thread, and one on a
    mount that does not answer stays listed, dimmed, until it answers, ADR-0035 4b-18); Tags (F16);
@@ -313,6 +324,8 @@ selection").
 | `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
 | F4 the list's columns: a folder's own ones, the edge, a dragged header, a fitted column, the keyboard, the menus; the stored list, damaged or not; the new roles | `tests/unit/tst_fileslistcolumns.qml`, `tst_filesnav.qml`, `tst_filesglobalmenu.qml`; `tests/unit/files/tst_folderviews.cpp`, `tst_fileslaunch.cpp` | L0 |
 | F4 the number of items of a folder: hidden ones, a link, a file, a share never opened, never waited for, again when the folder changes, dropped with the listing; the Size text | `tests/unit/files/tst_foldercount.cpp`, `tst_fileslaunch.cpp` | L0 |
+| F4 folders expanded in place: under their folder in every order and in groups, changes on disk, selection, filter, hidden items, a renamed folder, one that can't be read | `tests/unit/files/tst_expandinplace.cpp` | L0 |
+| F4 folders expanded in place: the chevron, Right and Left, the step, the wait, the message | `tests/unit/tst_filesexpand.qml` | L0 |
 | F4 thumbnails of the list and the columns: asked once per row, dropped with it, none for a document | `tests/unit/tst_filesreuse.qml` | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
@@ -510,7 +523,7 @@ installed (not built here).
   Folder and the tab's navigation; KIO keyed the two apart and announces its changes under `trash:/`); a change of a
   trash folder updates every listing of `trash:/` in the process and marks KIO's cached one (kept 3 minutes after the last
   window left it) out of date (`PlacesModel::trashChanged`, a lister of its own); any location that is not a local folder
-  is listed afresh when opened (`KDirModel::Reload`: nothing watches KIO's copy of it); a folder shown inside the Trash
+  is listed afresh when opened (`KDirLister::Reload`: nothing watches KIO's copy of it); a folder shown inside the Trash
   asks whether it is still there after a change (`KIO::stat`) and goes to the Trash once it is gone (KIO reports the failed
   update as a cancellation only). Files starts kded6 (package `kded`) through D-Bus activation, whose `trashdirnotify`
   module tells every KDE application's listings too. In a real session the desktop's Move to Trash runs
@@ -670,7 +683,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
-| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags and Application. Missing: folders expanded in place (E2.1, third part), Comments | none | KDirModel children; KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
+| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | **partial**: columns chosen, moved and resized per folder (plan of the Files audit, E2.1), with Date Created, Date Last Opened, Tags and Application; folders expanded in place with the chevron or the plain Right and Left keys. Missing: Comments (E2.6) | none | one KDirLister per expanded folder (`ListingModel`); KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
@@ -1057,7 +1070,7 @@ Finder-Home and Finder-Search (toolbar), the macOS
   tst_filesreuse.qml` scrolls 3,000 items a page at a time and checks the reuse, the names, thumbnails and requests,
   and the rename. An
   icon cell takes drops on its icon and name, like clicks; elsewhere a drop goes to the shown folder. Groups are cached
-  per item and dropped item by item when an item changes, goes or is renamed (KDirModel reports each type it finds); at
+  per item and dropped item by item when an item changes, goes or is renamed (KIO reports each type it finds); at
   midnight (or the first grouping after it) the date groups are made again.
 - **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
   groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;

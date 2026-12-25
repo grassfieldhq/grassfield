@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: in the list, a folder shows what it holds without leaving the one you are in: click the chevron before it, or press Right;
+  Left closes it.
+- Fixed, Files: an item renamed keeps its highlight. It was still selected, but nothing showed it.
 - New, Files: in the list and the columns, pictures and films show their thumbnail. In the list, a folder says how many items it holds.
 - New, Files: the list view's columns are yours. Choose them with a right-click on the header (Date Created, Date Last Opened, Tags and
   Application join the first three), drag a header to move its column, drag the edge between two to set their widths. Each folder keeps

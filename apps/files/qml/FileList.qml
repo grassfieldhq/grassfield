@@ -43,6 +43,37 @@ FocusScope {
         return x;
     }
 
+    // Folders expanded in place (files.md F4): where the listing has any to expand, every row leaves room for the chevron, and
+    // the rows of an expanded folder stand one step further in. A name always keeps half of its column.
+    readonly property bool expands: root.model?.expandable === true
+    readonly property real expandStep: Tokens.filesChevronSize + Tokens.spacingXs
+
+    function inset(depth: int): real {
+        return root.expands ? root.expandStep + Math.min(depth * root.expandStep, root.nameWidth / 2 - root.expandStep) : 0;
+    }
+
+    // Right and Left on the rows. Right expands the selected folders, then goes to the first item inside; Left closes them, then
+    // goes to the folder that holds the item. True: the key was one of the two and folders expand here.
+    function expandKey(key: int, modifiers: int): bool {
+        const pressed = modifiers & (Qt.ShiftModifier | Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier);
+        if (!root.expands || pressed !== Qt.NoModifier || (key !== Qt.Key_Left && key !== Qt.Key_Right))
+            return false;
+        const open = key === Qt.Key_Right;
+        const current = root.model.currentRow;
+        const rows = root.model.selectedRows().filter(r => root.model.isDirAt(r) && root.model.isExpanded(r) !== open);
+        if (rows.length > 0) {
+            // From the last one up: the rows above keep their place.
+            for (const r of rows.sort((a, b) => b - a))
+                root.model.setExpanded(r, open);
+        } else if (open) {
+            if (current >= 0 && root.model.holderRow(current + 1) === current)
+                root.model.select(current + 1);
+        } else if (current >= 0 && root.model.holderRow(current) >= 0) {
+            root.model.select(root.model.holderRow(current));
+        }
+        return true;
+    }
+
     function columnTitle(id: string): string {
         switch (id) {
         case "name":
@@ -173,6 +204,9 @@ FocusScope {
         function onCurrentRowChanged(): void {
             if (root.model.currentRow >= 0)
                 list.positionViewAtIndex(root.model.currentRow, ListView.Contain);
+        }
+        function onExpandFailed(name: string, sentence: string): void {
+            root.tab.win.showBanner(qsTr("“%1” can’t be opened here. %2").arg(DisplayName.text(name)).arg(sentence));
         }
         function onRevealRequested(row: int, rename: bool): void {
             list.positionViewAtIndex(row, ListView.Contain);
@@ -508,7 +542,12 @@ FocusScope {
         Accessible.role: Accessible.Table
         Accessible.name: qsTr("Files")
 
-        Keys.onPressed: event => root.tab.handleViewKey(event, root.model, key => Nav.listMove(root.model.currentRow, key, list.count, root.pageRows))
+        Keys.onPressed: event => {
+            if (root.expandKey(event.key, event.modifiers))
+                event.accepted = true;
+            else
+                root.tab.handleViewKey(event, root.model, key => Nav.listMove(root.model.currentRow, key, list.count, root.pageRows));
+        }
 
         // View > Group By: a header above each group (no capture of the Finder's grouped list: visual NOT verified).
         section.property: root.model && (root.model.groupBy > 0 || root.model.grouped === true) ? "group" : ""
@@ -593,6 +632,9 @@ FocusScope {
             }
 
             readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
+            // Folders expanded in place: how deep the row is under them, and whether it is one.
+            readonly property int depth: root.expands ? row.model.depth ?? 0 : 0
+            readonly property bool expanded: root.expands && row.model.expanded === true
             // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the accent while the
             // window is key, with the focus or not; the inactive selection while it is not.
             readonly property bool emphasized: plate.accented
@@ -627,6 +669,8 @@ FocusScope {
             Accessible.description: root.columnIds.map(id => row.cellText(id)).filter(t => t !== "").join(", ")
             Accessible.selectable: true
             Accessible.selected: row.selected
+            Accessible.expandable: root.expands && row.isDir
+            Accessible.expanded: row.expanded
             Accessible.onPressAction: root.tab.activate(row.index, root.model, Qt.NoModifier)
 
             // The stripe of every other row, under the plate.
@@ -651,9 +695,20 @@ FocusScope {
                 }
             }
 
+            Icon {
+                id: disclosure
+                objectName: "disclosure"
+                visible: root.expands && row.isDir
+                x: icon.x - width - Tokens.spacingXs
+                anchors.verticalCenter: parent.verticalCenter
+                name: row.expanded ? "chevron-down" : "chevron-right"
+                size: Tokens.filesChevronSize
+                color: row.secondary
+            }
+
             FileIcon {
                 id: icon
-                x: Tokens.spacingSm + Tokens.spacingXs
+                x: Tokens.spacingSm + Tokens.spacingXs + root.inset(row.depth)
                 anchors.verticalCenter: parent.verticalCenter
                 size: Tokens.filesListIconSize
                 overAccent: row.emphasized
@@ -692,6 +747,28 @@ FocusScope {
                 width: nameText.width
                 waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(row.url)
                 visible: waiting
+            }
+
+            // An expanded folder that takes long to answer: the same line crosses under its name.
+            Loader {
+                active: root.expands && row.model.expanding === true
+                x: nameText.x
+                y: parent.height - height - Tokens.horizonThickness
+                width: nameText.width
+                sourceComponent: HorizonProgress {
+                    objectName: "expandLine"
+                    indeterminate: true
+                    visible: lineDelay.passed
+                    accessibleName: qsTr("Loading…")
+
+                    Timer {
+                        id: lineDelay
+                        property bool passed: false
+                        interval: Tokens.filesLoadingDelay
+                        running: true
+                        onTriggered: lineDelay.passed = true
+                    }
+                }
             }
 
             // Colour tags right after the name.
@@ -826,6 +903,21 @@ FocusScope {
                         dragSource.start(root.model);
                     }
                 }
+            }
+
+            // The disclosure's zone: from the row's edge to the icon, wider than the chevron. It selects nothing.
+            MouseArea {
+                objectName: "disclosureZone"
+                visible: disclosure.visible && !row.renaming
+                x: disclosure.x - Tokens.spacingXs
+                width: icon.x - x
+                height: parent.height
+                Accessible.role: Accessible.Button  // button-ok: the disclosure of a row, its chevron
+                Accessible.name: row.expanded ? qsTr("Hide Contents") : qsTr("Show Contents")
+                Accessible.onPressAction: root.model.setExpanded(row.index, !row.expanded)
+                onPressed: list.forceActiveFocus()
+                onClicked: root.model.setExpanded(row.index, !row.expanded)
+                onDoubleClicked: root.model.setExpanded(row.index, !row.expanded)
             }
         }
     }
