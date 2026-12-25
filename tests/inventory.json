@@ -967,6 +967,7 @@
  {"path": "tests/shell/update_checked_dbs.sh", "layer": "logic"},
  {"path": "tests/shell/update_own_release.sh", "layer": "logic"},
  {"path": "tests/shell/channel_sync.sh", "layer": "logic"},
+ {"path": "tests/shell/greeter_conversation.sh", "layer": "headless"},
  {"path": "tests/shell/update_startup_files.sh", "layer": "logic"},
  {"path": "tests/shell/update_stall.sh", "layer": "logic"},
  {"path": "tests/unit/store/tst_screenshotprovider.cpp", "layer": "logic"},

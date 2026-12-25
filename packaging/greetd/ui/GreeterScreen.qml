@@ -39,6 +39,9 @@ PanelWindow {
     property int layoutIndex: 0
     // XKB's names of the layouts (Logic.xkbNames), {} until read.
     property var layoutNames: ({})
+    // The same in the screen's language, index for index (Logic.layoutTitles); [] without a translation.
+    property var layoutTitles: []
+    readonly property string layoutName: root.layoutTitles[root.layoutIndex] || Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
     signal cycleLayout
     signal restart
     signal shutDown
@@ -362,7 +365,10 @@ PanelWindow {
             // placeholder ("Signing in…"), said once, as the lock says "Checking…".
             LockMessage {
                 anchors.horizontalCenter: parent.horizontalCenter
-                message: root.login.message
+                // A refused password typed with another layout than the computer's own: the keys may be why, and the button that
+                // changed them is easily forgotten at the foot of the screen.
+                message: root.login.message === root.login.wrongPassword && root.layoutIndex > 0
+                    ? root.login.message + " " + qsTr("The keyboard is set to %1.").arg(root.layoutName) : root.login.message
                 capsLock: field.capsLock
                 wrapWidth: Tokens.lockMessageMaxWidth
                 textColor: root.colors.text
@@ -415,13 +421,26 @@ PanelWindow {
             FootButton {
                 id: layoutButton
                 visible: root.layoutEntries.length > 1
-                text: Logic.layoutLabel(root.layoutEntries[root.layoutIndex], root.layoutNames)
-                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(layoutButton.text)
+                // It says what it changes: a bare "French" read as the language, and a click then changed the keys of the password.
+                text: qsTr("Keyboard: %1").arg(root.layoutName)
+                leftPadding: Tokens.controlPushPadding + Tokens.lockFootGlyphSize + Tokens.spacingXs
+                rightPadding: Tokens.controlPushPadding
+                implicitWidth: PixelGrid.snapUp(implicitContentWidth + leftPadding + rightPadding, pixelRatio)
+                Accessible.name: qsTr("Keyboard layout: %1. Press to switch.").arg(root.layoutName)
                 KeyNavigation.tab: changeUserButton.visible ? changeUserButton : restartButton
                 KeyNavigation.backtab: root.beforeFoot
                 onClicked: {
                     root.disarmPower();
                     root.cycleLayout();
+                }
+
+                Icon {
+                    x: Tokens.controlPushPadding
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Tokens.lockFootGlyphSize
+                    name: "keyboard"
+                    color: root.colors.text
+                    Accessible.ignored: true
                 }
             }
 

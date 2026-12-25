@@ -1,0 +1,11 @@
+[Unit]
+Description=Grassfield login screen language (watches the language chosen in Settings or in Omarchy's menu)
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Path]
+PathChanged=%h/.config/uwsm/env.d/50-omarchy-language
+Unit=grassfield-login-language.service

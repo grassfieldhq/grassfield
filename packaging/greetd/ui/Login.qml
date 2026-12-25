@@ -80,12 +80,13 @@ QtObject {
     }
 
     // The attempt is over without a session: nothing of the password stays, the session is cancelled, the field is emptied.
-    function end(text: string): void {
+    // `over`: greetd has ended the attempt itself (a refused password), so there is nothing left to cancel.
+    function end(text: string, over: bool): void {
         root.held = "";
         root.lastError = "";
         root.details = "";
         root.launching = false;
-        if (Greetd.state !== GreetdState.Inactive)
+        if (over !== true && Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
         root.busy = false;
         root.message = text;
@@ -150,13 +151,18 @@ QtObject {
         // Show Details.
         function onAuthFailure(message: string): void {
             const reason = Logic.failureReason(message, root.lastError);
-            root.end(reason === "" ? root.wrongPassword : root.refused);
+            root.end(reason === "" ? root.wrongPassword : root.refused, true);
             root.details = reason;
             root.failed();
         }
 
         // greetd's own error: a sentence for the step it stopped (the password's or the session's), its text behind Show Details.
+        // No attempt under way: it answers a cancel of one that was over already (greetd's worker is gone: "unable to send
+        // message: Connection refused"), and there is nothing to say. It used to take the place of "Incorrect password", and
+        // told people to restart the computer.
         function onError(error: string): void {
+            if (!root.busy)
+                return;
             const sentence = root.launching ? root.sessionFailed : root.serviceFailed;
             root.end(sentence);
             root.details = Logic.clean(error);

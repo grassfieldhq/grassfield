@@ -343,6 +343,17 @@ that started before the drop-in was installed (restart once).
   its journal already. `greeter_ui.py` holds both: the message is a fixed sentence (with mutants that put the raw words back),
   the details are set after `end()`.
 
+- **A-16. The person's language, a keyboard button that says so, and an attempt that is over** (usage audit of 24 December: A1-01,
+  A1-02, A10-12). (1) `LANG` from `/etc/locale.conf` alone greeted everyone in English: Omarchy 4.6 keeps that file in English
+  and the language per person. The account's `Language` in AccountsService now carries it: written by the person's own session
+  (`grassfield-login-language`, no privilege: AccountsService lets a person change their own), read by the launcher for the
+  accounts it lists. Considered and refused: reading the person's home (the `greeter` user must not), a root helper that
+  changes `/etc/locale.conf` (a password for a language, and every other program of the system would follow). (2) The layout's
+  button is "Keyboard: <name>" with a glyph, the name translated by xkeyboard-config's catalogs; the launcher translates, so
+  the UI still starts no process for it. (3) greetd ends a refused attempt itself; cancelling it again gave "unable to send
+  message: Connection refused", shown in place of "Incorrect password". `Login.end(text, over)` no longer cancels an attempt
+  that is over, and an error is said only while an attempt is under way.
+
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 
 A real boot of greetd with the drop-in on Omarchy 4.6: the merged unit, the derived file read by greetd 0.10.x, PAM through

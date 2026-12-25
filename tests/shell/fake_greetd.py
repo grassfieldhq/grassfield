@@ -13,7 +13,8 @@ answered), then a visible prompt when --visible-prompt is given, then the secret
 with --password; right: success (the greeter then starts its session), wrong: an auth_error. An info or error message does not
 wait for an answer longer than --info-wait seconds: Quickshell may or may not acknowledge it. With --hold-info an
 acknowledgement does not advance it (the message stays on screen for the whole --info-wait). --create-error TEXT makes
-create_session fail with a greetd error.
+create_session fail with a greetd error. --cancel-error TEXT answers a cancel_session with that error when no session is under
+way (greetd's answer to the cancel of an attempt that had already failed).
 
 The log (--log, JSON lines, mode 0600) NEVER holds a password: a post_auth_message_response is logged as
 {"type": "post_auth_message_response", "response": "<redacted>" or null, "password_matched": true|false|null}. The start_session
@@ -171,9 +172,10 @@ def serve(conn, args, log, stop):
             say({"type": "success"})
         elif kind == "cancel_session":
             log.line(direction="request", type=kind)
+            over = session is None or session.matched is False
             session = None
             advance_at = None
-            say({"type": "success"})
+            say({"type": "error", "error_type": "error", "description": args.cancel_error} if over and args.cancel_error else {"type": "success"})
         else:
             log.line(direction="request", type=str(kind), unknown=True)
             say({"type": "error", "error_type": "error", "description": "unknown request"})
@@ -189,6 +191,7 @@ def main():
     ap.add_argument("--second-secret", action="store_true", help="a second secret prompt after the right password")
     ap.add_argument("--hold-info", action="store_true", help="an acknowledgement of an info or error message does not advance")
     ap.add_argument("--create-error", default="", metavar="TEXT", help="answer create_session with a greetd error")
+    ap.add_argument("--cancel-error", default="", metavar="TEXT", help="answer the cancel of an attempt that is over with this greetd error")
     ap.add_argument("--info-wait", type=float, default=0.4)
     ap.add_argument("--max-seconds", type=float, default=300)
     args = ap.parse_args()

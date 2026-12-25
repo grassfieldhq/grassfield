@@ -43,8 +43,9 @@ hl.on("hyprland.start", function()
   -- once a transaction's burst settled: a package installed from a terminal is seen without waiting for the next
   -- scheduled check. grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A) starts one long-lived probe that reads
   -- the beats the shell and the security process write, and restarts either one that stopped beating (ADR-0041, amendment
-  -- of 2026-11-30).
-  local services = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer"
+  -- of 2026-11-30). grassfield-login-language (its .path, and the service once at each login) tells AccountsService the language
+  -- this person chose, which the login screen reads: it runs before anyone has logged in, as another user.
+  local services = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
   hl.exec_cmd("{ " .. import_env .. "; } && systemctl --user start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service; systemctl --user start " .. services)
 
   -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for

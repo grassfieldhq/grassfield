@@ -1825,7 +1825,7 @@ exactly when grassfield-desktop is removed.
   `exec greetd`.
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
   person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
-  `/etc/vconsole.conf`; XKB name characters only), `LANG` from `/etc/locale.conf` when unset, and runs Hyprland on
+  `/etc/vconsole.conf`; XKB name characters only), the language (next item), and runs Hyprland on
   `/usr/share/grassfield/greeter/greeter.lua`, which registers `quickshell --path /usr/share/grassfield/greeter/ui/shell.qml`
   (and the exit after it) before any setting, and applies each setting block through `pcall`: a setting this Hyprland
   refuses never costs the greeter (Hyprland 0.56.2 records an unknown key and goes on; verified). Output goes to the
@@ -1834,6 +1834,15 @@ exactly when grassfield-desktop is removed.
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
   screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
+- **Its language is the person's.** Omarchy keeps the system's locale in English and each person's language in a file of
+  their own (`~/.config/uwsm/env.d/50-omarchy-language`), which the `greeter` user cannot read. `grassfield-login-language`
+  (a user unit, run at each login and by a `.path` unit whenever that file changes, and once by the installation script)
+  reads the file's `LANG` without running it and writes it, when it differs, as the account's `Language` in AccountsService (a
+  person may change their own without a password). The launcher asks AccountsService for the language of each listed account
+  (locale names only; it gives up at the first question left without an answer, 3 s) and exports `LANG` (the named account's,
+  else `/etc/locale.conf`'s), `GRASSFIELD_GREETER_LANGUAGES` and the layouts' names in those languages
+  (`GRASSFIELD_GREETER_XKBNAMES`, from xkeyboard-config's own catalogs through `shell/platform/layout-names.py`). With several
+  accounts the screen changes to an account's language when it is chosen.
 - **No emergency config** (R12 review, round 2). A Hyprland config that fails at its top level (a syntax error, an API a
   later Hyprland renamed) and so registers no bind gets Hyprland's emergency binds (`Config::Lua::EMERGENCY_PCALL`:
   SUPER+Q a terminal, SUPER+R `hyprland-run`): a shell as `greeter` at the login screen. Two guards: `greeter.lua` binds a
@@ -1853,9 +1862,10 @@ exactly when grassfield-desktop is removed.
   the user's choice): every motion takes its
   Reduce Motion form, so a wrong password dims the field within 100 ms instead of shaking it (the cue that does not rely
   on colour). Highland Mist of the lock class and the lock's own face from Grassfield.Ui (`LockMist`, `LockClock`,
-  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button names
-  the layout from `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency; XKB's English names, not
-  translated), the code when it has none. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
+  `AccountPicture`, `PasswordField`, `LockMessage`, `ShakeCue`): no third copy of the lock screen. The keyboard button says
+  what it changes ("Keyboard: French", a keyboard glyph before it) with the layout's name in the screen's language; without a
+  translation it is the English name of `/usr/share/X11/xkb/rules/evdev.lst` (xkeyboard-config, a Hyprland dependency), and
+  the code when it has none. A wrong password typed with another layout than the first also says which one is set. `GRASSFIELD_GREETER_OUTPUT` (the nested test's output) is read only in a
   development process; the launcher unsets it and `GRASSFIELD_DEV` outside one.
 - **Several accounts: the account picker** (owner decision Q-31, ADR-0071 A-14; R12). A person's account is a UID in
   `/etc/login.defs`' `UID_MIN`..`UID_MAX` (1000..60000 when unset) with a shell that is not `nologin` or `false`: the
@@ -1883,7 +1893,9 @@ exactly when grassfield-desktop is removed.
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
   What the screen says is a sentence of its own in the StateMessage voice (UI audit 2026-12-09, 10.5; ADR-0071 A-15): a
-  wrong password "Incorrect password. Try again."; any other PAM refusal (a locked or expired account) "Signing in was refused
+  wrong password "Incorrect password. Try again.", as often as it is wrong (greetd has ended that attempt itself: the greeter
+  does not cancel it, and an error that arrives while no attempt is under way is not said; tests/shell/greeter_conversation.sh);
+  any other PAM refusal (a locked or expired account) "Signing in was refused
   for this account. Try again later, or ask the computer's administrator."; a greetd error before the session "The login
   service stopped this attempt. Try again; if it happens again, restart the computer.", after it "Your session could not
   start. …". PAM's or greetd's own words (cleaned, one paragraph, 160 characters at most) only go behind **Show Details**, a

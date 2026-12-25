@@ -14,7 +14,8 @@ theme it took its discipline from was dropped: owner decision Q-30):
   - one FileView, in shell.qml, reading the one fixed path /usr/share/X11/xkb/rules/evdev.lst (the layouts' names), never
     writing (no setText, setData, adapter or write option);
   - the two absolute paths of the files are that list and the session command;
-  - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT, _ACCOUNTS) is a test hook: read
+  - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT, _ACCOUNTS,
+    _LANGUAGES, _XKBNAMES) is a test hook: read
     only behind `root.devRun ? ... : ""`, devRun being ADR-0019's predicate (GRASSFIELD_DEV "1" and GRASSFIELD_SESSION not "1");
   - Greetd: createSession once with the validated account (begin() refuses an empty one before), respond once with the held copy
     (emptied in the next statement), launch once with exactly ["/usr/lib/grassfield/greetd/login-session"], [], true; no other
@@ -44,7 +45,7 @@ SESSION_CALL = '["/usr/lib/grassfield/greetd/login-session"], [], true'
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
 COMMANDS = ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]', '["systemctl", "reboot"]', '["systemctl", "poweroff"]']
 LAUNCHER_ENV = {"GRASSFIELD_GREETER_USER", "GRASSFIELD_GREETER_NAME", "GRASSFIELD_GREETER_XKBLAYOUT", "GRASSFIELD_GREETER_XKBVARIANT",
-                "GRASSFIELD_GREETER_ACCOUNTS"}
+                "GRASSFIELD_GREETER_ACCOUNTS", "GRASSFIELD_GREETER_LANGUAGES", "GRASSFIELD_GREETER_XKBNAMES"}
 DEV_RUN = 'readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"'
 FIELD_MEMBERS = {"clear", "forceActiveFocus", "capsLock", "activeFocus"}
 # What no file of the greeter, and no part of the lock face it draws, does.
@@ -382,9 +383,9 @@ def mutants(files, face):
         mut("Login.qml", 'Greetd.respond(root.held);\n                root.held = "";', "Greetd.respond(root.held);", "the held copy kept after answering"),
         mut("Login.qml", 'root.held = secret;', 'root.held = secret + "x";', "the held copy altered"),
         mut("Login.qml", 'root.held = "";\n            root.launchSession();', "root.launchSession();", "the held copy kept at launch"),
-        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.message = (reason === \"\" ? root.wrongPassword : root.refused);", "a failure that does not end the attempt"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused, true);", "root.message = (reason === \"\" ? root.wrongPassword : root.refused);", "a failure that does not end the attempt"),
         mut("Login.qml", "            root.end(sentence);", "            root.end(sentence + Logic.clean(error));", "greetd's raw error as the message"),
-        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused);", "root.end(reason === \"\" ? root.wrongPassword : reason);", "PAM's raw words as the message"),
+        mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused, true);", "root.end(reason === \"\" ? root.wrongPassword : reason);", "PAM's raw words as the message"),
         mut("Login.qml", 'root.end(action === "refuse-secret"', 'root.message = (action === "refuse-secret"', "a refused prompt that does not end the attempt"),
         mut("Login.qml", "Greetd.createSession(root.user)", "Greetd.createSession(Quickshell.env(\"USER\"))", "another account"),
         mut("Login.qml", "root.user = root.accounts[index].user;", "root.user = root.accounts[0].user + root.message;", "an account not from the list by index"),

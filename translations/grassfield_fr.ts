@@ -9128,6 +9128,10 @@
         <translation>Se connecter</translation>
     </message>
     <message>
+        <source>The keyboard is set to %1.</source>
+        <translation>Le clavier est réglé sur&#xa0;%1.</translation>
+    </message>
+    <message>
         <source>Hide Details</source>
         <translation>Masquer les détails</translation>
     </message>
@@ -9142,6 +9146,10 @@
     <message>
         <source>Show the login service’s details</source>
         <translation>Afficher les détails du service de connexion</translation>
+    </message>
+    <message>
+        <source>Keyboard: %1</source>
+        <translation>Clavier&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
         <source>Change User</source>
