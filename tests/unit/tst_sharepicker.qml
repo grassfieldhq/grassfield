@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../shell/services/SharePicker.js" as Logic
+import "../../shell/overlay/DisplayLabel.js" as DisplayLabel
 
 // ADR-0035 D-6, step 7a: the screen-sharing picker's decisions. The shell takes only the stand-in's form of request, reads
 // only that request's window list, and answers only a listed choice in xdph's grammar; the panel's keys move in the grid.
@@ -213,5 +214,17 @@ TestCase {
         compare(Logic.columnsFor(564, 176, 12), 3);
         compare(Logic.columnsFor(551, 176, 12), 2);
         compare(Logic.columnsFor(100, 176, 12), 1, "at least one");
+    }
+
+    // A4-44: a display is named as Settings names it, never by its connector alone when it has a model.
+    function test_displaysHaveNames() {
+        const list = [{name: "eDP-1", model: "0x1234"}, {name: "DP-1", model: "U2723QE"}, {name: "DP-2", model: "PA278"}, {name: "HDMI-A-1", model: " PA278 "}, {name: "DP-3", model: ""}];
+        const of = name => DisplayLabel.of(name, list, "Built-in Display");
+        compare(of("eDP-1"), "Built-in Display");
+        compare(of("DP-1"), "U2723QE");
+        compare(of("DP-2"), "PA278 (DP-2)", "two of one model keep their connector");
+        compare(of("HDMI-A-1"), "PA278 (HDMI-A-1)");
+        compare(of("DP-3"), "DP-3");
+        compare(of("gone"), "gone");
     }
 }

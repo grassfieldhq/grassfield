@@ -17,10 +17,13 @@ QuickSettings 1.0 QuickSettings.qml
 DockMenu 1.0 DockMenu.qml
 ExclusiveSurfaces 1.0 ExclusiveSurfaces.qml
 ExitCover 1.0 ExitCover.qml
+StackItemArea 1.0 StackItemArea.qml
 StackPopup 1.0 StackPopup.qml
 TilingPopover 1.0 TilingPopover.qml
 TilingSuggestions 1.0 TilingSuggestions.qml
 ScreenShareMenu 1.0 ScreenShareMenu.qml
+HelpPages 1.0 HelpPages.qml
+HelpPanel 1.0 HelpPanel.qml
 InputMenu 1.0 InputMenu.qml
 SharePickerPanel 1.0 SharePickerPanel.qml
 EmojiPanel 1.0 EmojiPanel.qml

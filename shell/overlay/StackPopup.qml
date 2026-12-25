@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
+import QtQuick.Window
+import Quickshell
 import Grassfield.Ui
 import qs.dock
 import qs.services
@@ -10,7 +12,8 @@ import "../dock/Stacks.js" as Stacks
 // requirement 27): the folder's items in a Highland Mist panel, as a Grid or a List, sorted as the stack's options say, then
 // "Open in Files". Payload (Popups.data): path, name, sort, view. The panel has a tail pointing at the tile; the host supplies
 // the blur region (Overlay, PopupKinds.blurCorner). Keyboard: arrows move, Return opens, Esc closes. Items open through the
-// open policy (gio open). No fan and no pile (R-4.2.3).
+// open policy (gio open), and are dragged out to any app (R-4.2.7; StackItemArea). No fan and no pile (R-4.2.3).
+// An empty folder says so; one that is not there any more says so too, and its last row takes it out of the Dock.
 FocusScope {
     id: root
 
@@ -23,6 +26,8 @@ FocusScope {
     readonly property string folderPath: nested ? trail[trail.length - 1] : (info.path ? info.path : "")
     property var entries: []
     property bool loaded: false
+    // The folder is not there any more (a stick taken out, a folder renamed): said in the panel.
+    property bool gone: false
     // Index of the item under the keyboard or pointer; entries.length is the "Open in Files" row. -1: none.
     property int currentIndex: -1
 
@@ -34,7 +39,10 @@ FocusScope {
     readonly property int columns: Stacks.gridColumns(entries.length, Tokens.dockStackGridMaxColumns)
     readonly property int gridRows: Math.max(1, Math.min(Tokens.dockStackGridMaxRows, Math.ceil(entries.length / columns)))
     readonly property real iconSize: Tokens.dockStackIconSize
-    readonly property string openText: qsTr("Open in Files")
+    // The last row: the folder in Files; for one that is gone, out of the Dock (or back, from a folder inside it).
+    readonly property string openText: !root.gone ? qsTr("Open in Files") : root.nested ? qsTr("Back") : qsTr("Remove from Dock")
+    // What the panel says in the place of the items, "" when it has some.
+    readonly property string emptyText: root.gone ? qsTr("This folder is no longer there.") : root.loaded && root.entries.length === 0 ? qsTr("This folder is empty.") : ""
 
     // Panel size.
     readonly property real panelPad: Tokens.menuPadding + Tokens.spacingXs
@@ -47,11 +55,24 @@ FocusScope {
     Accessible.role: Accessible.PopupMenu
     Accessible.name: qsTr("%1 stack").arg(DisplayName.text(info.name ? info.name : Stacks.baseName(folderPath)))
 
-    width: view === "list" ? Tokens.dockStackListWidth : columns * Tokens.dockStackCellWidth + 2 * panelPad
+    // Never narrower than its last row, nor than what an empty folder says (audit of 2026-12-25: one file made a panel of one
+    // cell, its own text beside it on the wallpaper).
+    readonly property real leastWidth: PixelGrid.snapUp(Math.max(footerMetrics.advanceWidth(openText) + 2 * Tokens.menuItemPadding + 2 * panelPad,
+        emptyText !== "" ? 2 * Tokens.dockStackCellWidth + 2 * panelPad : 0), PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+
+    FontMetrics {
+        id: footerMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyMenuSize
+        font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+        font.weight: Tokens.typographySmallWeight
+    }
+
+    width: view === "list" ? Tokens.dockStackListWidth : Math.max(leastWidth, columns * Tokens.dockStackCellWidth + 2 * panelPad)
     height: {
         // A list is a menu (ADR-0039 step 8): its rows, then a separator band and the Open in Files row, nothing in between.
         if (view === "list")
-            return rowCount * Tokens.menuItemHeight + headerHeight + Tokens.menuSeparatorHeight + Tokens.menuItemHeight + 2 * Tokens.menuPadding;
+            return (emptyText !== "" ? 2 : rowCount) * Tokens.menuItemHeight + headerHeight + Tokens.menuSeparatorHeight + Tokens.menuItemHeight + 2 * Tokens.menuPadding;
         return gridRows * Tokens.dockStackCellHeight + footerHeight + headerHeight + 2 * panelPad;
     }
 
@@ -59,7 +80,13 @@ FocusScope {
     function reload(): void {
         entries = [];
         loaded = false;
+        gone = false;
         currentIndex = -1;
+    }
+
+    // An item's file: URI, what a drag carries; a name that is not UTF-8 keeps its bytes (the helper's own URI).
+    function uriOf(entry: var): string {
+        return entry.uri || Stacks.fileUrl(entry.path);
     }
 
     function enter(path: string, name: string): void {
@@ -87,10 +114,25 @@ FocusScope {
             enter(byUri ? e.uri : e.path, e.name ?? "");
             return;
         }
+        if (!e && root.gone) {
+            root.leaveGone();
+            return;
+        }
         const target = e ? (e.uri || e.path) : folderPath;
         Popups.close();
         if (target !== "")
             Apps.openDetached(["gio", "open", target]);
+    }
+
+    // The last row of a folder that is gone: back to the one above it, or the stack leaves the Dock (as its menu's Remove).
+    function leaveGone(): void {
+        if (root.nested) {
+            root.back();
+            return;
+        }
+        const path = root.folderPath;
+        Popups.close();
+        Settings.setDockFolders(Settings.dockFolders.filter(f => Stacks.folderList([f], Quickshell.env("HOME"), 1)[0] !== path));
     }
 
     // The keyboard cursor stays in view (the Grid is virtualized: the cell may not exist yet).
@@ -146,9 +188,10 @@ FocusScope {
         limit: Tokens.dockStackItemMax
         low: Math.round(Tokens.dockStackItemMax * 2 / 3)
         onArrived: {
-            if (!loaded)
+            if (!loaded && !gone)
                 return;
             root.entries = entries;
+            root.gone = gone;
             root.loaded = true;
         }
     }
@@ -300,7 +343,8 @@ FocusScope {
         GridView {
             id: gridView
             visible: root.view === "grid"
-            x: root.panelPad
+            // In the middle of a panel wider than its columns (leastWidth).
+            x: PixelGrid.snap((parent.width - width) / 2, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             y: root.panelPad + root.headerHeight
             width: root.columns * Tokens.dockStackCellWidth
             height: root.gridRows * Tokens.dockStackCellHeight
@@ -311,6 +355,8 @@ FocusScope {
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: Tokens.dockStackCellHeight
             interactive: contentHeight > height
+            // A held button takes an item out (StackItemArea); the wheel, the keys and touch scroll.
+            acceptedButtons: Qt.NoButton
 
             delegate: Item {
                 id: cell
@@ -340,10 +386,12 @@ FocusScope {
                 }
 
                 StackIcon {
+                    id: cellIcon
                     x: (parent.width - width) / 2
                     y: Tokens.spacingSm
                     path: cell.modelData.path
                     isDir: cell.modelData.isDir
+                    stamp: String(cell.modelData.modified ?? "")
                     size: root.iconSize
                 }
 
@@ -370,9 +418,10 @@ FocusScope {
                     font.letterSpacing: Appearance.tracking(Tokens.typographyCaptionSize)
                 }
 
-                MouseArea {
+                StackItemArea {
                     anchors.fill: parent
-                    hoverEnabled: true
+                    uri: root.uriOf(cell.modelData)
+                    picture: cellIcon
                     onEntered: root.currentIndex = cell.index
                     onClicked: root.open(cell.index)
                 }
@@ -390,6 +439,7 @@ FocusScope {
             model: root.view === "list" ? root.entries : []
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            acceptedButtons: Qt.NoButton
             currentIndex: root.currentIndex < root.entries.length ? root.currentIndex : -1
             highlightFollowsCurrentItem: false
             onCurrentIndexChanged: if (currentIndex >= 0)
@@ -417,10 +467,12 @@ FocusScope {
 
                 // A menu row's icon and label (MenuItem: the icon at the inset, the label after it and its gap; ADR-0039 step 8).
                 StackIcon {
+                    id: rowIcon
                     x: Tokens.menuItemPadding
                     anchors.verticalCenter: parent.verticalCenter
                     path: row.modelData.path
                     isDir: row.modelData.isDir
+                    stamp: String(row.modelData.modified ?? "")
                     size: Tokens.menuIconSize
                 }
 
@@ -438,13 +490,27 @@ FocusScope {
                     font.weight: Tokens.typographySmallWeight
                 }
 
-                MouseArea {
+                StackItemArea {
                     anchors.fill: parent
-                    hoverEnabled: true
+                    uri: root.uriOf(row.modelData)
+                    picture: rowIcon
                     onEntered: root.currentIndex = row.index
                     onClicked: root.open(row.index)
                 }
             }
+        }
+
+        // Nothing to show: said in the items' place.
+        StateMessage {
+            objectName: "stackState"
+            visible: root.emptyText !== ""
+            x: root.panelPad
+            y: (root.view === "list" ? Tokens.menuPadding : root.panelPad) + root.headerHeight
+            width: parent.width - 2 * x
+            height: root.view === "list" ? 2 * Tokens.menuItemHeight : root.gridRows * Tokens.dockStackCellHeight
+            padding: 0
+            color: Appearance.colors.textSecondary
+            text: root.emptyText
         }
 
         // The footer: Open in Files (last row, after a separator).

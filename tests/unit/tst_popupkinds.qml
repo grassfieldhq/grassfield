@@ -128,7 +128,7 @@ TestCase {
         const overlay = source("shell/overlay/Overlay.qml");
         verify(/const s = Popups\.data\.source;/.test(overlay), "the payload's source");
         verify(/transform: SproutScale \{\s*id: sprout/.test(overlay), "the shared transform");
-        verify(/opacity: \(item \? 1 : 0\) \* win\.menuFade \* sprout\.ink/.test(overlay), "its ink");
+        verify(/opacity: \(item\b.*\? 1 : 0\) \* win\.menuFade \* sprout\.ink/.test(overlay), "its ink");
         verify(/x: holder\.drawn\.x/.test(overlay) && /SproutPath\.drawnRect\(/.test(overlay), "the blur follows the drawn box");
         verify(/if \(win\.open && !holder\.swapping && PopupKinds\.sprouts\(Popups\.kind\)\)\s*sprout\.play\(\);/.test(overlay), "only a popup that opens on a closed overlay sprouts");
         const bar = source("shell/menubar/MenuBar.qml");
@@ -207,5 +207,42 @@ TestCase {
             for (const call of calls)
                 verify(/^Popups\.confirm\(qs(?:Tr|Translate)\((?:"(?:SystemMenu|Search)", )?"[^"]*"\)(\.arg\([A-Za-z.]*\))?, "", qs(?:Tr|Translate)\(/.test(call), call);
         }
+    }
+
+    // A4-01: a pointer at rest on a title never takes the menu back from Left and Right; one that moves switches menus.
+    function test_onlyAPointerThatMovedSwitchesMenus() {
+        verify(!PopupKinds.pointerMoved({x: 100, y: 12}, 100, 12, true), "reported again where it was");
+        verify(!PopupKinds.pointerMoved({x: 100, y: 12}, 100.4, 12, false));
+        verify(PopupKinds.pointerMoved({x: 100, y: 12}, 101, 12, false));
+        verify(PopupKinds.pointerMoved({x: 100, y: 12}, 100, 14, false));
+        // The first report on a surface that just mapped: a motion only when the pointer opened the popup.
+        verify(!PopupKinds.pointerMoved(null, 100, 12, false));
+        verify(PopupKinds.pointerMoved(null, 100, 12, true));
+        const overlay = source("shell/overlay/Overlay.qml");
+        verify(/pointerMoved\(win\.lastPointer, at\.x, at\.y, Popups\.openedByPointer\)/.test(overlay));
+        verify(/if \(win\.open && moved\)\s*strip\.pointerAt\(at\.x, at\.y\);/.test(overlay), "the strip hears of a motion only");
+        compare((overlay.match(/bar\.trackAt\(/g) || []).length, 1, "and nothing else tracks the bar's titles");
+    }
+
+    // A3-07: a centred sheet stays under the menu bar on the smallest screens, and its list gives way when there is no room.
+    function test_aCentredPopupStaysUnderTheMenuBar() {
+        const top = (output, popup) => PopupKinds.centredTop({output: output, popup: popup, raise: Tokens.panelDialogRaise, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin});
+        compare(top(720, 576), Tokens.menubarHeight + Tokens.panelPopupMargin, "a 14-inch panel at 1.5");
+        verify(top(1080, 300) > 200, "a small alert keeps its place");
+        verify(top(1080, 300) < (1080 - 300) / 2, "raised a little");
+        const room = output => PopupKinds.listRoom({wanted: Tokens.panelShortcutsListHeight, least: 96, output: output, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin, chrome: 216});
+        compare(room(1080), Tokens.panelShortcutsListHeight);
+        for (const output of [600, 640, 720, 768])
+            verify(room(output) + 216 + Tokens.menubarHeight + 2 * Tokens.panelPopupMargin <= output, "fits in " + output);
+        compare(room(200), 96);
+    }
+
+    // A1-26: Return does what waiting does; an action that never happens by itself keeps Cancel as its default.
+    function test_theCountdownsActionIsTheDefault() {
+        const dialog = source("shell/overlay/ConfirmDialog.qml");
+        verify(/readonly property bool cancelFirst: info\.destructive === true && !countsDown/.test(dialog));
+        compare((dialog.match(/focus: root\.cancelFirst/g) || []).length, 1);
+        compare((dialog.match(/focus: !root\.cancelFirst/g) || []).length, 1);
+        compare((dialog.match(/primary: !root\.cancelFirst/g) || []).length, 1);
     }
 }

@@ -19,7 +19,8 @@ import qs.services
 //   - a cut desktop name shows its tooltip while the ring is on it;
 //   - the key holder is named after the item; Return on a title opens its menu; Right from an open menu opens the next menu,
 //     and on an item that opens none the menu goes and the ring stays there; from the ring, Right moves the ring only;
-//   - Esc: no ring, no menu.
+//   - Esc: no ring, no menu;
+//   - each item that opens a menu, activated from its ring by the key holder, has its menu open a turn later.
 // Prints "menubar-keyboard: PASS" or the failures.
 ShellRoot {
     id: root
@@ -29,6 +30,9 @@ ShellRoot {
     property var win: null
     property bool done: false
     property real at: 0
+    property int entry: 0
+    property int opened: 0
+    property var holder: null
 
     function check(name: string, ok: bool): void {
         if (!ok)
@@ -166,7 +170,34 @@ ShellRoot {
 
                 Popups.close();
                 root.check("Esc: no ring, no menu", Popups.kind === "" && root.win.navButton === null && !root.anyRing());
-                root.finish();
+                root.entry = 0;
+                root.step = 2;
+                return;
+            }
+            // Every item that opens a menu, opened from its ring by its key holder, alive as the overlay keeps it: the menu is still
+            // there a turn later (A8-24: the holder closed it as its item left the payload).
+            if (root.step === 2) {
+                const entries = root.win.navEntries();
+                if (root.holder !== null) {
+                    root.check("the menu of " + root.nameOf(entries[root.entry].button) + " opens from the ring and stays (" + Popups.kind + ")", Popups.kind !== "" && Popups.kind !== "barnav" && root.win.isEntryOpen(entries[root.entry]));
+                    root.holder.destroy();
+                    root.holder = null;
+                    Popups.close();
+                    root.entry++;
+                }
+                while (root.entry < entries.length && entries[root.entry].kind === "button")
+                    root.entry++;
+                if (root.entry >= entries.length) {
+                    root.check("menus were opened from the ring (" + root.opened + ")", root.opened > 1);
+                    root.finish();
+                    return;
+                }
+                root.win.popup("focus");
+                for (let i = 0; i < root.entry; i++)
+                    Popups.stepMenu(1);
+                root.holder = navComponent.createObject(null);
+                root.holder.activate();
+                root.opened++;
             }
         }
     }

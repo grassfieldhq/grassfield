@@ -23,10 +23,12 @@ Item {
     Accessible.focused: root.activeFocus
     Accessible.onPressAction: root.activate()
 
-    // The item went away under the ring (a status item hidden, the output removed): nothing is left to act on.
+    // The item went away under the ring (a status item hidden, the output removed): nothing is left to act on. The item also goes
+    // when Down, Return or Space opens its menu (Popups takes the menu's payload before its kind): what is open a turn later is
+    // that menu, which stays (audit of 2026-12-25: it was closed at once, so Quick Settings never opened from the keyboard).
     onButtonChanged: {
         if (!root.button || !root.bar)
-            Qt.callLater(Popups.close);
+            Qt.callLater(Popups.closeLostRing);
     }
 
     function activate(): void {
