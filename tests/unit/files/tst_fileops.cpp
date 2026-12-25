@@ -755,6 +755,8 @@ TEST_F(FileOps, DuplicateTwiceInARowGivesTwoCopies)
     const auto entries = [&] { return QDir(d("dup")).entryList(QDir::Files | QDir::NoDotAndDotDot); };
     EXPECT_TRUE(waitFor([&] { return entries().size() == 3; })) << entries().join(QLatin1Char(' ')).toStdString();
     EXPECT_TRUE(told.messages.isEmpty());
+    // To the end of both: a copy whose folder goes under it asks what to do, and keeps the next test's application running.
+    EXPECT_TRUE(waitFor([&] { return app.activity().isEmpty(); }));
 }
 
 // Share > Send with LocalSend… (ADR-0045 OC-13): FilesApp runs nothing but Omarchy's vector with existing local paths, and a
