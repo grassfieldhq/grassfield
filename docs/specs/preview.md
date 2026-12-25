@@ -254,7 +254,7 @@ single instance.
     Office of both generations, templates and macro-enabled files included, RTF; the list is `preview::office::formatOf`). The card shows at
     once, with "Preparing the pages…" and the horizon line; the first `kMaxPages` (50) pages then take its place, in the PDF view, and a line
     under them says so when there are that many. The button stays the item's own ("Open with LibreOffice Writer"), and it does not print
-    from here. `OfficePreview` makes the pages: LibreOffice in bubblewrap (`src/officesandbox.cpp`), one document at a time, 150 ms after the
+    from here. `OfficePreview` makes the pages: LibreOffice in bubblewrap (`src/officesandbox.cpp`, `apps/confine.cpp`), one document at a time, 150 ms after the
     arrows have stopped on it, killed when they leave it; the last four PDFs are kept, in a folder of the session's runtime directory that goes with
     the process. **Bounds**: 20 s, 64 MiB for the document and for its pages, 1.5 GiB of memory and 96 tasks for the whole, 1 GiB of data and
     20 s of processor for each process, 256 MiB of files in memory. **It sees** `/usr`, the fonts, LibreOffice's configuration and the document

@@ -67,7 +67,7 @@ if(GTest_FOUND)
         ../../tests/unit/screenshot/tst_tools.cpp
         ../../tests/unit/screenshot/tst_undo.cpp
         # Preview's own path rules, run beside this app's by tst_pathparity (sources not changed).
-        ../preview/src/previewlogic.cpp ../preview/src/officesandbox.cpp ../files/src/filelogic.cpp)
+        ../preview/src/previewlogic.cpp ../preview/src/officesandbox.cpp ../confine.cpp ../files/src/filelogic.cpp)
     target_include_directories(screenshot-unit-tests PRIVATE ../preview/src ../files/src)
     target_compile_definitions(screenshot-unit-tests PRIVATE GF_SCREENSHOT_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../../tests/unit/screenshot/golden"
         GF_SCREENSHOT_QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/qml")

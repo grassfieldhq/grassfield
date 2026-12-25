@@ -347,6 +347,8 @@
  {"path": "tests/unit/files/tst_imagerotate.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_expandinplace.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_largefolder.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_factsreader.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_filefacts.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_foldercount.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_glancelink.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_filesinstance.cpp", "layer": "logic"},

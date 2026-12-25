@@ -54,4 +54,4 @@ LibreOffice is an optional dependency: without it the card says what it is missi
 - A flaw in LibreOffice leaves the attacker a process with no file, no network and 20 s to live; it can still send a hostile PDF to Preview, as
   any PDF received can.
 - A font the user installed for himself is seen by the sandbox (its folder, read only).
-- The security review reads `officesandbox.cpp` first.
+- The security review reads `officesandbox.cpp` first, and `apps/confine.cpp`, which holds what it shares with the readers of ADR-0087.

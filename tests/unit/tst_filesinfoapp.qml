@@ -22,6 +22,13 @@ TestCase {
         property bool canMinimize: true
         property int tagRevision: 0
         property int folderStyleRevision: 0
+        property int factsRevision: 0
+        property var facts: []
+        property var factsAsked: []
+        function factsOf(target: url, stamp: string): var {
+            fakeApp.factsAsked.push(String(target) + " " + stamp);
+            return fakeApp.facts;
+        }
         function tagsUnavailable(urls: var): string {
             return "";
         }
@@ -170,7 +177,7 @@ TestCase {
         InfoWindow {
             app: fakeApp
             info: ({name: "report.txt", url: "file:///tmp/report.txt", iconName: "text-plain", kind: "Plain Text", isDir: false,
-                    readable: true, writable: true, size: 10, sizeText: "10 bytes", bytes: 10, where: "/tmp", created: "", modified: "",
+                    readable: true, writable: true, size: 10, stamp: "17-1", sizeText: "10 bytes", bytes: 10, where: "/tmp", created: "", modified: "",
                     accessed: "", linkDest: "", owner: "", group: "", permissions: "", thumbnail: ""})
         }
     }
@@ -368,6 +375,22 @@ TestCase {
         const y = last.mapToItem(card.contentItem, 0, 0).y;
         verify(y > 0 && y + last.height <= card.height, "and in view: " + y + " of " + card.height);
         fakeApp.permissionsResult = {valid: false};
+    }
+
+    // What the file says of itself (ADR-0087): asked for this state of it, shown once it is read, whatever it writes there.
+    function test_theCardSaysWhatTheFileSays() {
+        fakeApp.facts = [];
+        fakeApp.factsAsked = [];
+        const card = test.commentCard("");
+        const said = () => test.texts(card.contentItem, []).map(t => t.text);
+        compare(fakeApp.factsAsked[0], "file:///tmp/report.txt 17-1");
+        verify(!said().includes("Pages:"));
+        fakeApp.facts = [{key: "pages", label: "Pages", value: "12", more: false}, {key: "title", label: "Title", value: "Report\u202egnp.exe", more: true}];
+        fakeApp.factsRevision++;
+        verify(said().includes("Pages:") && said().includes("12"));
+        verify(said().includes("Title:"), "the card has them all");
+        verify(!said().some(t => t.includes("\u202e")), "shown as a name is");
+        fakeApp.facts = [];
     }
 
     function test_aCommentIsReadAgain() {

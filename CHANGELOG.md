@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: the card and the preview pane say what the file itself carries: the camera of a photo, its settings and the day it was taken; how
+  long a film or a song lasts, its title, artist and album; how many pages a PDF has. Films, songs and PDFs are read apart from Files, by a
+  program that sees nothing else.
 - New, Files: write a comment about a file or folder in its card. The list can show and sort by comments, and the preview pane shows them. Other
   file managers read the same comments.
 - New, Files: Undo and Redo work for tags and comments, in one step for everything that was tagged at once.

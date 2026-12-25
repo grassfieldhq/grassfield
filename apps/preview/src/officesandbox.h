@@ -1,6 +1,6 @@
 // How an office document is read (ADR-0085): LibreOffice, inside bubblewrap, makes its pages into a PDF. Pure: what is run, with which
-// settings and which list of kernel calls. officepreview.cpp runs it. A document received is not trusted (R-6.13.6): the security review
-// starts here.
+// settings. What it shares with the other programs that read a file received is in apps/confine.h. officepreview.cpp runs it. A document
+// received is not trusted (R-6.13.6): the security review starts here.
 #pragma once
 
 #include <QByteArray>
@@ -48,11 +48,5 @@ QStringList command(const Format &format, const Descriptors &fds, bool scope, co
 
 // LibreOffice's settings for this one document (registrymodifications.xcu): nothing in it runs, nothing it links to is read.
 QByteArray settings();
-
-// The kernel calls refused (a classic BPF program for bubblewrap's --seccomp); "" on a processor no list is written for.
-QByteArray refusedCalls();
-
-// This process, about to become the command: its bounds, and no descriptor but its three standard ones and `fds`. Async-signal-safe.
-void confineCaller(const Descriptors &fds);
 
 } // namespace preview::office

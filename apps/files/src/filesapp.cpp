@@ -290,6 +290,10 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, &FilesApp::operationFailed);
+    connect(&m_facts, &FactsReader::changed, this, [this] {
+        ++m_factsRevision;
+        emit factsRevisionChanged();
+    });
     connect(&m_glance, &GlanceLink::openChanged, this, &FilesApp::glanceOwnerChanged);
     connect(&m_glance, &GlanceLink::moved, this, &FilesApp::glanceMoved);
     connect(&m_glance, &GlanceLink::failed, this, [this](bool started) {
@@ -3903,6 +3907,11 @@ void FilesApp::attributesWritten(const BatchOps::Steps &steps)
 QString FilesApp::commentOf(const QUrl &url) const
 {
     return url.isLocalFile() ? TagStore::readComment(url.toLocalFile()) : QString();
+}
+
+QVariantList FilesApp::factsOf(const QUrl &url, const QString &stamp)
+{
+    return url.isLocalFile() && !stamp.isEmpty() ? m_facts.of(url.toLocalFile(), stamp) : QVariantList();
 }
 
 QString FilesApp::commentUnavailable(const QUrl &url) const

@@ -1833,6 +1833,8 @@ QVariantMap FolderModel::info(int row) const
     m[QStringLiteral("size")] = size;
     m[QStringLiteral("sizeText")] = FileLogic::formatSize(size);
     m[QStringLiteral("bytes")] = QLocale().toString(size);
+    // Which state of the file this is (FilesApp::factsOf).
+    m[QStringLiteral("stamp")] = QStringLiteral("%1-%2").arg(item.time(KFileItem::ModificationTime).toMSecsSinceEpoch()).arg(size);
     const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     m[QStringLiteral("where")] = parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString();
     m[QStringLiteral("created")] = FileLogic::formatDate(item.time(KFileItem::CreationTime), now);

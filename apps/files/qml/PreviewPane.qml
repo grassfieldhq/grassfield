@@ -55,6 +55,11 @@ Item {
         const m = root.model;
         return m && m.dimensionsAt && root.info && root.row >= 0 ? m.dimensionsAt(root.row) : "";
     }
+    // What the item says of itself (FilesApp.factsOf): empty until it is read, away from the interface.
+    readonly property var facts: {
+        void root.tab.app.factsRevision;
+        return root.info && !root.info.isDir ? root.tab.app.factsOf(root.info.url, root.info.stamp ?? "").filter(fact => fact.key !== "dimensions" || root.dimensions === "") : [];
+    }
     // The selection's quick actions (FilesApp.rotatableImages): local pictures Files can rotate. None in an Open or Save
     // panel, which changes no file.
     readonly property var rotatable: {
@@ -346,6 +351,7 @@ Item {
                     {label: qsTr("Created"), value: root.info.created, more: false},
                     {label: qsTr("Modified"), value: root.info.modified, more: false},
                     {label: qsTr("Dimensions"), value: root.dimensions, more: false},
+                    ...root.facts.map(fact => ({label: fact.label, value: DisplayName.text(fact.value), more: fact.more})),
                     {label: qsTr("Comment"), value: DisplayName.text(root.info.comment ?? ""), more: false},
                     {label: qsTr("Last opened"), value: root.info.accessed, more: true},
                     {label: qsTr("Size"), value: root.info.isDir ? "" : root.byteCount(root.info.size, root.info.bytes), more: true},

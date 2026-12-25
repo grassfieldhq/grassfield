@@ -47,6 +47,12 @@ Window {
         return root.isApplication ? "" : root.app.commentUnavailable(root.info.url);
     }
 
+    // What the item says of itself (FilesApp.factsOf): empty until it is read, away from the interface.
+    readonly property var facts: {
+        void root.app.factsRevision;
+        return root.isApplication || root.info.isDir ? [] : root.app.factsOf(root.info.url, root.info.stamp ?? "");
+    }
+
     // The folder's own look, read again whenever Files writes one (FilesApp.folderStyleRevision).
     readonly property var folderStyle: {
         void root.app.folderStyleRevision;
@@ -134,6 +140,7 @@ Window {
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
+        ...root.facts.map(fact => ({label: qsTr("%1:").arg(fact.label), value: DisplayName.text(fact.value)})),
         {label: qsTr("Where:"), value: DisplayName.text(root.info.where)},
         {label: qsTr("Created:"), value: root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
