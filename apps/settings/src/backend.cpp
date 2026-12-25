@@ -1048,7 +1048,7 @@ QStringList Backend::interfaceLanguages() const
 
 QStringList Backend::languageNames(const QStringList &english) const
 {
-    const QVariantMap &names = systemCatalog(QStringLiteral("iso_639-3"));
+    const QVariantMap names = systemCatalog(QStringLiteral("iso_639-3"));
     QStringList out;
     for (const QString &name : english) {
         // ISO 639 knows the language, not its variant; it says "Greek, Modern (1453-)" for Greek.

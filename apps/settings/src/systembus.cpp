@@ -884,7 +884,7 @@ QList<AnyProfile> allProfiles(BusCaller &bus)
             continue;
         const ConnectionSettings s = cast<ConnectionSettings>(r.args.first());
         const QVariantMap c = s.value(QStringLiteral("connection"));
-        AnyProfile profile{p.path(), c.value(QStringLiteral("uuid")).toString(), clean(c.value(QStringLiteral("id"))), c.value(QStringLiteral("type")).toString()};
+        AnyProfile profile{p.path(), c.value(QStringLiteral("uuid")).toString(), clean(c.value(QStringLiteral("id"))), c.value(QStringLiteral("type")).toString(), false, {}};
         if (profile.type == QLatin1String("vpn")) {
             const StringMap data = cast<StringMap>(s.value(QStringLiteral("vpn")).value(QStringLiteral("data")));
             profile.account = data.value(QStringLiteral("connection-type")).startsWith(QLatin1String("password")); // i18n-ignore: OpenVPN's "password", "password-tls"
