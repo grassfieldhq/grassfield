@@ -22,6 +22,7 @@ var limits = {
     inhibitors: 1024,      // largest cookie count of a screensaver message
     pictures: 256,         // notification pictures known at a time (PictureStore.h kMaxPictures)
     trayItems: 128,        // status items of a tray message (TrayWatcher.h kMaxItems)
+    trayWaitMs: 2000,      // how long a status item waits for its picture before the stand-in icon shows
     trayText: 512,         // characters of a status item's id, icon name or folder
     // The bridge repeats its screensaver line every 20 s (ScreenSaver.h kHeartbeatMs); after three missed beats the shell
     // drops "inhibited" (a bridge that hangs without exiting must not hold the idle lock off).

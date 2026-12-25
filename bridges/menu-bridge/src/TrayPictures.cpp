@@ -9,6 +9,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
+#include <utility>
+
 namespace gf::menubridge::tray {
 
     namespace {
@@ -159,11 +162,19 @@ namespace gf::menubridge::tray {
         auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(call, kCallTimeoutMs), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [this, item](QDBusPendingCallWatcher* reply) {
             reply->deleteLater();
-            const QDBusMessage m = reply->reply();
-            if (m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty())
+            const QDBusMessage m  = reply->reply();
+            const bool         ok = m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty();
+            if (ok)
                 answered(item, qdbus_cast<QVariantMap>(m.arguments().at(0)));
-            // Busy for a while longer: what changes meanwhile is read once.
-            QTimer::singleShot(kRefreshMs, this, [this, item] {
+            const auto asked = m_items.find(item);
+            if (asked == m_items.end())
+                return;
+            // An application busy at its start answers later: it is asked again for as long as its item is there. Else "asking" for a
+            // while longer: what changes meanwhile is read once.
+            const int wait = ok ? kRefreshMs : std::min(kRetryMaxMs, kRetryMs << std::min(asked->failed, 5));
+            asked->failed  = ok ? 0 : asked->failed + 1;
+            asked->again   = asked->again || !ok;
+            QTimer::singleShot(wait, this, [this, item] {
                 const auto entry = m_items.find(item);
                 if (entry == m_items.end())
                     return;

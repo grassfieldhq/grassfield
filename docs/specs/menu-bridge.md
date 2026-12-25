@@ -305,7 +305,8 @@ top-level menus (Left/Right).
     `{"type":"picture","notification":N,"file":"<path>"|""}` ("" for one that is refused). When the server's name changes hands (the
     shell started again) the monitor starts again with the new one.
   - Status items (`TrayPictures.h`): the watcher's items (MB20) are asked for their properties when they register and when they say
-    that their icon or status changed, at most every 100 ms each. `{"type":"tray","items":[{"id","picture","name","path"}]}` lists the
+    that their icon or status changed, at most every 100 ms each, and again when they do not answer (1 s later, twice as long each time, 30 s at most). An item
+    keeps its place empty for up to 2 s while its picture is made, before the stand-in icon shows. `{"type":"tray","items":[{"id","picture","name","path"}]}` lists the
     ones Quickshell would draw from pixels, in the watcher's order, on every change and when a shell connects. The shell tells two
     items of one Id apart by that order (`MenuBridge.js` `trayEntry`). An icon by its name with an overlay beside it is shown without
     the overlay.

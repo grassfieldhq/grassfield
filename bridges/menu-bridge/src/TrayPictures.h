@@ -23,6 +23,8 @@ namespace gf::menubridge::tray {
 
     inline constexpr int kMaxPixmaps  = 32;  // sizes read of one icon
     inline constexpr int kRefreshMs   = 100; // an animated icon is read again at most this often
+    inline constexpr int kRetryMs     = 1000;  // an item that does not answer is asked again after this, twice as long each time
+    inline constexpr int kRetryMaxMs  = 30000; // ... and at most this
     inline constexpr int kKeptOfItem  = 3;   // pictures of one item kept: the shell may still be loading the last one
 
     // What an item shows, of its properties (org.kde.StatusNotifierItem.GetAll).
@@ -67,6 +69,7 @@ namespace gf::menubridge::tray {
             bool        known  = false; // it answered
             bool        asking = false;
             bool        again  = false; // it changed while it was asked
+            int         failed = 0;     // answers that did not come, in a row
             QByteArray  png;
             QStringList files; // newest last
         };

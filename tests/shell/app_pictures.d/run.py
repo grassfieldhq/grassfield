@@ -223,6 +223,15 @@ def main(bridge):
         again = Shell(sock)
         got = spin(lambda: again.last("tray"))
         check("a shell that connects gets the items at once", got and len(got["items"]) == 1, got)
+        # An application that is busy at its start: its item registers, and answers only later than one call waits.
+        busy = App()
+        busy.item("/one", id="busy", pixmaps=[(2, 2, bytes([255, 7, 7, 7]) * 4)])
+        end = time.monotonic() + 4.5
+        while time.monotonic() < end:
+            time.sleep(0.1)  # its connection is not served meanwhile
+        got = spin(lambda: next((i for i in (again.last("tray") or {"items": []})["items"] if i["id"] == "busy" and i["picture"]), None), 12)
+        check("an item whose application is busy at its start gets its picture later", bool(got), again.last("tray"))
+        busy.leave()
         second.leave()
         spin(lambda: not items())
         check("the bridge runs", run.poll() is None)
