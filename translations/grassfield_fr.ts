@@ -14513,7 +14513,7 @@
     </message>
     <message>
         <source>None</source>
-        <translation>Aucun</translation>
+        <translation>Aucune</translation>
     </message>
     <message>
         <source>Default paper size</source>
@@ -19693,7 +19693,7 @@
     </message>
     <message>
         <source>not allowed: the system refused the request</source>
-        <translation>Non autorisé&#xa0;: le système a refusé la demande</translation>
+        <translation>le système a refusé la demande</translation>
     </message>
     <message>
         <source>invalid request</source>
