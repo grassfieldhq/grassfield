@@ -409,7 +409,7 @@ snapshot /srv/primary/beta/x86_64 k1 k1sub beta 1.0.1 1.1.0beta1 && mirror
 quiet pacman -Sy
 expect "pacman's synced [grassfield] exists before the switch" test -f /var/lib/pacman/sync/grassfield.db
 expect "grassfield-channel-set beta -> exit 0" chset alice beta
-expect "the switch dropped pacman's synced [grassfield] files (A7, P7)" bash -c '! ls /var/lib/pacman/sync/grassfield.* 2>/dev/null'
+expect "the switch replaced pacman's synced [grassfield] database (A7, P7): an app can be installed" bash -c 'ls /var/lib/pacman/sync/grassfield.db >/dev/null 2>&1 && pacman -Sp grassfield-desktop >/dev/null 2>&1'
 expect "grassfield.conf is the beta template; the channel reads beta" test "$(cmp -s /etc/pacman.d/grassfield.conf /usr/share/grassfield/pacman/grassfield-beta.conf && echo same) $(chset alice)" == "same beta"
 expect "the checker: 1.1.0beta1-1 available on beta" test "$(check_as alice state channel grassfield.available)" == "available beta 1.1.0beta1-1"
 quiet pacman -Syu --noconfirm
