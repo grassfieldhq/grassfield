@@ -1257,6 +1257,10 @@ R-6.13.13, R-6.13.9 (audit of 2026-12-25, E3.1; decision Q-70). One window shows
 - **Any two tabs**: a tab's menu > Show Beside the Current Tab. F3 then hides the second folder and closes nothing. A third tab shown hides them both; one of
   the two shown again brings both back. A tab closed or moved to another window leaves the other one alone.
 - **From one to the other**: a click in the other folder, whatever it does there, or **F6** (Go > Other Folder), or Tab.
+- **Between them**: Copy to and Move to, in the item menu with the other folder's name and in Edit, with **Shift+F5** and **Shift+F6**. The items go straight in, the
+  clipboard keeps what it holds, and the keyboard stays: the new items are selected in the other folder. The checks, the questions and the one Undo step are
+  those of Paste and of Move Item Here. Items that are already there, or a folder that can't be written in, are said. Dragging works as between two windows.
+- **Open Beside**, in a folder's menu, a sidebar folder's menu and File: in the other folder, or in a new one beside when there is none.
 - **The line** moves as the other widths do (section "Widths"): a drag, Left and Right with the keyboard, a double-click for two halves. Each folder keeps at
   least `files.twoFoldersMinWidth`. What is kept is the share of the left one, for every window (`view/leftFolderShare`).
 - **The preview pane** has no room beside two folders: it is hidden meanwhile and its choice is kept. The selection card shows the same (View > Show Selection
