@@ -104,6 +104,8 @@ Item {
         // long file or device name keeps its start and its end (UI audit 2026-11-05 U10).
         width: Math.max(0, root.width - root.labelX - root.trailRoom - Tokens.menuItemPadding)
         elide: Text.ElideMiddle
+        // Beside the icon in every script (ElidedText).
+        horizontalAlignment: Text.AlignLeft
         anchors.verticalCenter: parent.verticalCenter
         text: root.shownText
         color: root.foreground
