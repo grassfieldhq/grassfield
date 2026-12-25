@@ -401,18 +401,3 @@ TEST(WindowRim, ItIsContinuousRoundTheCornerArcsAtTheWindowsRounding) {
     }
 }
 
-TEST(WindowRim, TheTitlebarLineHasOneThicknessWhereverTheBarIs) {
-    // The plugin's titlebar hairline (UI audit of 2026-12-12, P7): at 1.25 a one-point line scaled and rounded on its own was
-    // 2 px for one position in four; on the bar's snapped bottom edge it is always widthPx(1, 1.25) = 1 px, and 2 px at 2.
-    for (const float scale : {1.0F, 1.25F, 1.5F, 2.0F}) {
-        for (int step = 0; step < 16; ++step) {
-            const double y    = 100.0 + (step * 0.25);
-            const Box    line = gf::rim::bottomLine(Box{.x = 40.0, .y = y, .w = 300.0, .h = 32.0}, 1, scale);
-            const Box    bar  = gf::rim::snap(Box{.x = 40.0, .y = y, .w = 300.0, .h = 32.0}, scale);
-            EXPECT_EQ(line.h, gf::rim::widthPx(1, scale)) << scale << " at y " << y;
-            EXPECT_EQ(line.y + line.h, bar.y + bar.h) << "on the bar's bottom edge, " << scale << " at y " << y;
-            EXPECT_EQ(line.y, std::round(line.y)) << "on a device row";
-        }
-    }
-    EXPECT_EQ(gf::rim::bottomLine(Box{.x = 0.0, .y = 0.0, .w = 10.0, .h = 10.0}, 0, 1.0F).h, 0.0) << "no line without a point";
-}

@@ -31,16 +31,6 @@ namespace gf::theme::tokens {
     inline constexpr double kTitlebarPreviewRimOpacity = 0.22;
     // the tiling preview's edge, logical px (grassfield-compositor kTilePreviewRim before D-8): the selection ring's family, a 2 px line [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/tiling.md § Appearance]
     inline constexpr int kTitlebarPreviewRimWidth = 2;
-    // the hairline under the bar, light appearance: the apps' toolbar rule (color.light.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarRuleLight = 0x000000;
-    // its opacity: the apps' separator opacity in the light appearance (material.separatorOpacityLight) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr double kTitlebarRuleOpacityLight = 0.08;
-    // the hairline under the bar, dark appearance (color.dark.separator), ADR-0039 Q8 (a), step 21 [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr uint32_t kTitlebarRuleDark = 0xFFFFFF;
-    // its opacity: the apps' separator opacity in the dark appearance (material.separatorOpacity) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr double kTitlebarRuleOpacityDark = 0.16;
-    // its width, one point, as every separator (ADR-0039 D5) [ref: docs/decisions/ADR-0039-design-polish.md § Owner decisions]
-    inline constexpr int kTitlebarRuleWidth = 1;
     // the unified toolbar row, px: the capsule and the toolbar's groups in one 52 px row (docs/design-system.md sections 3 and 12.1: window unified toolbar 52 px; ADR-0015) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/ui.md § The capsule and the horizon line]
     inline constexpr int kWindowUnifiedHeight = 52;
     // ADR-0015: titlebar-only style, the plugin's kTitlebarHeight (32); also overview.windowTitlebarHeight
