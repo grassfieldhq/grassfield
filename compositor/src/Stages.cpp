@@ -544,8 +544,13 @@ namespace {
         if (old && gf::compat::mapped(old) && old->m_workspace) {
             if (old->m_ruleApplicator)
                 old->m_ruleApplicator->propertiesChanged(Desktop::Rule::RULE_PROP_FOCUS);
+            // Local compatibility: Hyprland after 0.57 has no XWayland manager; the window backend deactivates it.
+#ifdef GF_HYPRLAND_POST057
+            old->backend().setActive(false);
+#else
             if (g_pXWaylandManager)
                 g_pXWaylandManager->activateWindow(old, false);
+#endif
             gf::compat::refreshDecorationValues(old);
         }
         gf::compat::postIpcEvent("activewindow", ",");

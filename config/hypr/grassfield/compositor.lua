@@ -65,9 +65,11 @@ function M.abi(text)
   local commit = define(text, "GIT_COMMIT_HASH")
   local aq, hu, hg = define(text, "AQUAMARINE_VERSION"), define(text, "HYPRUTILS_VERSION"), define(text, "HYPRGRAPHICS_VERSION")
   local hc, hlg = define(text, "HYPRCURSOR_VERSION"), define(text, "HYPRLANG_VERSION")
-  if not (commit and aq and hu and hg and hc and hlg) then return nil end
-  return string.format("%s_aq_%s_hu_%s_hg_%s_hc_%s_hlg_%s", commit, M.strip_patch(aq), M.strip_patch(hu), M.strip_patch(hg),
-    M.strip_patch(hc), M.strip_patch(hlg))
+  if not (commit and aq and hu and hg and hc) then return nil end
+  -- Hyprland after 0.57 has no hyprlang (Lua config only) and leaves it out of the hash.
+  local tail = hlg and ("_hlg_" .. M.strip_patch(hlg)) or ""
+  return string.format("%s_aq_%s_hu_%s_hg_%s_hc_%s%s", commit, M.strip_patch(aq), M.strip_patch(hu), M.strip_patch(hg),
+    M.strip_patch(hc), tail)
 end
 
 -- The commit of the Hyprland that runs: HYPRLAND_INSTANCE_SIGNATURE starts with it (<commit>_<time>_<random>), or nil.

@@ -315,7 +315,12 @@ namespace gf::compat {
     template <typename P>
     float rounding(const P& w) {
 #if GF_HYPRLAND_057
-        return w->presentation().rounding();
+        // Hyprland after 0.57.0 returns per-corner radii; the plugin draws one radius.
+        const auto r = w->presentation().rounding();
+        if constexpr (std::is_arithmetic_v<std::remove_cvref_t<decltype(r)>>)
+            return r;
+        else
+            return r.max();
 #else
         return w->rounding();
 #endif
@@ -479,10 +484,20 @@ namespace gf::compat {
         for (const auto& ls : layers | std::views::reverse) {
             if (!ls || !ls->mapped() || !ls->acceptsInput() || !ls->popupHead())
                 continue;
-            if (const auto at = ls->popupHead()->at(pos, true)) {
+            // Hyprland after 0.57.0 replaced CPopup::at with surfaceAt (the surface and its local coordinates). A generic
+            // lambda, so the branch the installed headers lack is never instantiated.
+            const auto hit = [&](const auto& head) -> std::pair<SP<CWLSurfaceResource>, Vector2D> {
+                if constexpr (requires { head->surfaceAt(pos); })
+                    return head->surfaceAt(pos);
+                else if (const auto at = head->at(pos, true))
+                    return {at->wlSurface()->resource(), pos - at->coordsGlobal()};
+                else
+                    return {};
+            }(ls->popupHead());
+            if (hit.first) {
                 *layerFound    = ls.lock();
-                *surfaceCoords = pos - at->coordsGlobal();
-                return at->wlSurface()->resource();
+                *surfaceCoords = hit.second;
+                return hit.first;
             }
         }
         return nullptr;

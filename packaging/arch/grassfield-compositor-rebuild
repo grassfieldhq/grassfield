@@ -60,9 +60,10 @@ abi_of() {
   [[ -r $f ]] || return 1
   commit=$(define_of GIT_COMMIT_HASH "$f") aq=$(define_of AQUAMARINE_VERSION "$f") hu=$(define_of HYPRUTILS_VERSION "$f")
   hg=$(define_of HYPRGRAPHICS_VERSION "$f") hc=$(define_of HYPRCURSOR_VERSION "$f") hlg=$(define_of HYPRLANG_VERSION "$f")
-  [[ -n $commit && -n $aq && -n $hu && -n $hg && -n $hc && -n $hlg ]] || return 1
-  printf '%s_aq_%s_hu_%s_hg_%s_hc_%s_hlg_%s\n' "$commit" "$(strip_patch "$aq")" "$(strip_patch "$hu")" "$(strip_patch "$hg")" \
-    "$(strip_patch "$hc")" "$(strip_patch "$hlg")"
+  [[ -n $commit && -n $aq && -n $hu && -n $hg && -n $hc ]] || return 1
+  # Hyprland after 0.57 has no hyprlang (Lua config only) and leaves it out of the hash.
+  printf '%s_aq_%s_hu_%s_hg_%s_hc_%s%s\n' "$commit" "$(strip_patch "$aq")" "$(strip_patch "$hu")" "$(strip_patch "$hg")" \
+    "$(strip_patch "$hc")" "${hlg:+_hlg_$(strip_patch "$hlg")}"
 }
 
 # The Hyprland version a person reads (its tag, e.g. v0.56.2), letters, digits, dots and dashes only.

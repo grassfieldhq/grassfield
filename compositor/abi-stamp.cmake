@@ -34,6 +34,10 @@ foreach(pair "AQUAMARINE_VERSION;aq" "HYPRUTILS_VERSION;hu" "HYPRGRAPHICS_VERSIO
   list(GET pair 0 name)
   list(GET pair 1 tag)
   gf_define(${name} value)
+  # Hyprland after 0.57 has no hyprlang (Lua config only) and leaves it out of the hash.
+  if(value STREQUAL "" AND tag STREQUAL "hlg")
+    continue()
+  endif()
   if(value STREQUAL "")
     message(FATAL_ERROR "abi-stamp.cmake: ${name} missing in ${VERSION_H}")
   endif()

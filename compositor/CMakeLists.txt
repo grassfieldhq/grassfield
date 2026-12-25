@@ -76,6 +76,15 @@ target_link_libraries(grassfield-compositor PRIVATE gfcore PkgConfig::HYPRLAND)
 target_include_directories(grassfield-compositor PRIVATE ${LUA_INCLUDE_DIRS} ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_options(grassfield-compositor PRIVATE -Wall -Wextra)
 target_compile_definitions(grassfield-compositor PRIVATE GF_TOPLEVEL_DRAG_PROTOCOL=${GF_TOPLEVEL_DRAG_PROTOCOL})
+# Local compatibility: Hyprland after 0.57 moved its managers (src/input, src/seat, ...) and replaced their globals with
+# accessors. Its new input manager header marks such a build (an install may keep stale copies at the old paths, so the
+# old ones prove nothing): old include paths resolve to the new headers first, and the globals' names map onto the accessors.
+find_file(GF_HYPRLAND_POST057_MARK NAMES hyprland/src/input/InputManager.hpp HINTS ${HYPRLAND_INCLUDE_DIRS} NO_CACHE)
+if(GF_HYPRLAND_POST057_MARK)
+  target_include_directories(grassfield-compositor BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/compat/post057)
+  target_compile_options(grassfield-compositor PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/compat/post057/GfPost057.hpp)
+  target_include_directories(gfprotocols BEFORE PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/compat/post057)
+endif()
 set_target_properties(grassfield-compositor PROPERTIES
   PREFIX ""
   LIBRARY_OUTPUT_DIRECTORY ${GRASSFIELD_OUTPUT_DIR})
