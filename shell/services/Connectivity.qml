@@ -272,6 +272,20 @@ Singleton {
     readonly property string airplaneNote: Rfkill.probed && !Rfkill.usable ? qsTr("Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.") : ""
     signal airplaneFallback(string why)
 
+    // Settings › Network › Airplane Mode (apps/settings, Backend::askShellAirplane) and Quick Settings' tile are one switch.
+    IpcHandler {
+        target: "network"
+
+        function airplane(state: string): string {
+            if (state !== "on" && state !== "off")
+                return "invalid";
+            if (!root.airplaneAvailable)
+                return "unavailable";
+            root.setAirplane(state === "on");
+            return "ok";
+        }
+    }
+
     function setAirplane(on: bool): void {
         if (guarded("airplane mode " + (on ? "on" : "off") + (rfkillMode ? " (rfkill)" : "")))
             return;

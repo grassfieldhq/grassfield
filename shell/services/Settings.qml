@@ -32,6 +32,7 @@ Singleton {
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property bool visualAlert: store.visualAlert
+    readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -278,6 +279,10 @@ Singleton {
 
     function setReduceMotion(value: bool): void {
         store.setReduceMotion(value);
+    }
+
+    function setScreenReader(value: bool): void {
+        store.setScreenReader(value);
     }
 
     function setIncreaseContrast(value: bool): void {

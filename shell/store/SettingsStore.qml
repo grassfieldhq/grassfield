@@ -343,6 +343,8 @@ Scope {
     readonly property real zoomLevel: read("accessibility.zoomLevel")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
+    // Orca reads the screen aloud (Settings > Accessibility > Screen Reader; services/ScreenReader.qml).
+    readonly property bool screenReader: read("accessibility.screenReader")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -616,6 +618,10 @@ Scope {
 
     function setReduceMotion(value: bool): void {
         change("accessibility.reduceMotion", value);
+    }
+
+    function setScreenReader(value: bool): void {
+        change("accessibility.screenReader", value);
     }
 
     function setIncreaseContrast(value: bool): void {

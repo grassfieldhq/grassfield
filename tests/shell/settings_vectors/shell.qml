@@ -33,6 +33,7 @@ ShellRoot {
             "accessibility.zoom": "zoomOn",
             "accessibility.zoomLevel": "zoomLevel",
             "accessibility.visualAlert": "visualAlert",
+            "accessibility.screenReader": "screenReader",
             "dock.size": "dockSize",
             "dock.position": "dockPosition",
             "dock.form": "dockForm",

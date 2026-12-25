@@ -185,6 +185,12 @@ public:
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
+    // Airplane Mode is the shell's (services/Connectivity.qml: it remembers which radios to bring back): it is asked to switch it,
+    // as Quick Settings' tile does. The answer ("ok", "unavailable") comes as finished(tag, ...).
+    Q_INVOKABLE void askShellAirplane(bool on, const QString &tag);
+    // Accessibility > Screen Reader > Install…: Orca, by Grassfield Store's own installer and polkit dialog (grassfield-store-helper,
+    // ADR-0037 b.1), one fixed package. False when nothing was started (a dev session, one already running).
+    Q_INVOKABLE bool installScreenReader(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -329,6 +335,9 @@ private:
     QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
+    // How the running shell is called (runmode.h shellIpcArgs), and the environment for it; empty when this session has none, which
+    // is then said for `tag`.
+    QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).

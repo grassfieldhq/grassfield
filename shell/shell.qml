@@ -286,6 +286,19 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
+    Binding {
+        target: ScreenReader
+        property: "ready"
+        value: Settings.validRead
+    }
+    Connections {
+        target: ScreenReader
+        function onMissing(): void {
+            SettingsApp.openSection("accessibility-screen-reader");
+        }
+    }
+
     // Settings > Displays (ADR-0031): the backlight goes into the displays state the Settings app reads.
     Binding {
         target: Displays

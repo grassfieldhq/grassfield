@@ -524,6 +524,9 @@ bool isRevealInFiles(const QStringList &argv, const QString &home)
 
 bool isLaunch(const QStringList &argv)
 {
+    // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
+    if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
+        return true;
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;
     // ADR-0045 OC-0.4: the argv of Omarchy's own menu, default/omarchy/omarchy-menu.jsonc, where it has one).
