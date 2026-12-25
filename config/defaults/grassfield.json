@@ -53,6 +53,11 @@
     "tilingLayouts": true,
     "tilingSuggestions": true,
     "tilingGroups": true,
+    "layouts": [],
+    "activeLayouts": {
+      "displays": [],
+      "desktops": []
+    },
     "stages": false,
     "rebuildExtension": false
   },

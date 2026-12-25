@@ -117,7 +117,8 @@ namespace gf::gfc {
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview, bool desktopFocus, bool stagesAvailable, bool stagesEnabled,
                                            bool cursorRefresh, bool overviewFocus, bool minimizeEffect, bool windowTiling, bool layerPointer, bool appearance,
                                            bool clientChrome, bool frameTimes, bool keyboardFocus, bool tilingArrange, bool tileHover, bool tilingGroups,
-                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented, bool capsule) {
+                                           bool sharedEdge, bool split, bool toplevelDrag, bool monitorReapply, bool monitorPresented, bool capsule,
+                                           bool customLayouts) {
         std::vector<std::string_view> out{kFeatureDecorations};
         if (minimize)
             out.push_back(kFeatureMinimize);
@@ -179,6 +180,8 @@ namespace gf::gfc {
             out.push_back(kFeatureMonitorPresented);
         if (capsule)
             out.push_back(kFeatureCapsule);
+        if (windowTiling && tilingArrange && customLayouts)
+            out.push_back(kFeatureTilingCustomLayouts);
         return out;
     }
 

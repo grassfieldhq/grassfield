@@ -497,14 +497,22 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   (Q-74, ADR-0079) as the Layout Strip, TL40. Not built yet. The design kept here is the one TL40 follows: the plugin hit-tests
   zones the shell publishes (as the Stages strip does) and posts the hovered zone.
 
-### Custom layouts and layouts during a drag (planned, lot 8; ADR-0079 section 2)
-Nothing here is built. The payloads and the token values are fixed by the pull request that builds each requirement.
+### Custom layouts and layouts during a drag (lot 8; ADR-0079 section 2)
+Each requirement says what is built. The payloads and the token values are fixed by the change that builds it.
 - **TL36** The person's layouts (8a). Beside the built-in catalogue (TL5), at most 16 layouts of 1 to 8 zones, in 1/120 of the work
   area, that tile it: no overlap, no hole. The shell keeps them (`windows.layouts`, names included) and sends the whole set, without
   the names, by the verb `layouts(json)`. The plugin validates it strictly (count, bounds, ids `user-<n>`, tiling rule) and on any
   error keeps the previous set. A changed layout places its windows again (as TL2's margins change); a removed layout or zone leaves
   its windows where they are, Free. `arrange`, the suggestions, the groups and the shared edge work on 8 zones. Feature
   `tiling-custom-layouts`; without it the built-in layouts only.
+  As built (8a): core `Zone` counts 1/120 (`kZoneGrid`), the catalogue's tokens stay in twelfths (`zone12`), and a zone's name stays
+  in twelfths with one decimal when it is off them, so an older shell and a newer plugin still understand each other. Core
+  `parseLayouts` (at most `kMaxLayoutsBytes` 4096), `tilesArea`, `layoutChange` (None, Relay, Free) and `unfitUserZones`; glue
+  `tiler::layoutsRequest`. No zone under `tiling.minZoneSpan` (12: a tenth, so that eight columns stay possible). Every window tiled
+  in a layout that changed is placed again, not only those whose zone moved: the zones of a layout share their edges. The shell
+  reads `windows.layouts` with `shell/lib/WindowLayouts.js` (the same rules; a bad entry reads as absent) and sends the set after
+  each `capabilities` event and each change (`Compositor.pushLayouts`). The zones of these layouts a window does not fit are in the
+  state reply only, never in the `tile-hover` event (bounded): the shell reads the reply when a surface shows them.
 - **TL37** The Layout Editor (8b). A full-screen surface of the shell on the display it edits, opened from the layout menu, Settings ›
   Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
   quarters, never under the minimum size); undo, duplicate, rename, remove, reset. Whole keyboard path, a name and a size for each

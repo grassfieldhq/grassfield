@@ -198,6 +198,10 @@ namespace gf::ipc {
         return tilingArrangeAvailable(); // the pointer listeners are the plugin's own (main.cpp), the drag the tile records'
     }
 
+    bool customLayoutsAvailable() {
+        return tilingArrangeAvailable() && state().luaLayoutsRegistered;
+    }
+
     bool monitorReapplyAvailable() {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
     }
@@ -214,7 +218,7 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered);
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -781,6 +785,21 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.layouts(json): the person's own layouts, the whole set (docs/specs/tiling.md TL36). Untrusted:
+        // copied out of Lua with a fixed limit, parsed strictly (core/Tiling.hpp parseLayouts).
+        int luaLayouts(lua_State* L) {
+            const auto payload = readString<tiling::kMaxLayoutsBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.layouts", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "layouts: rejected: not a string of at most {} bytes", tiling::kMaxLayoutsBytes);
+                    tiler::layoutsRequest(""); // posts the refusal (reason invalid)
+                    return;
+                }
+                tiler::layoutsRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.tile_popover(address): the tiling popover of that window, opened from the keyboard (TL26).
         // Untrusted: copied out of Lua with a fixed limit; the address is compared with the live windows.
         int luaTilePopover(lua_State* L) {
@@ -993,6 +1012,7 @@ namespace gf::ipc {
         s.luaOverviewFocusRegistered = overviewFocus::ready() && addLua(gfc::kLuaOverviewFocus, luaOverviewFocus);   // only with its listeners
         s.luaTileRegistered          = addLua(gfc::kLuaTile, luaTile);
         s.luaArrangeRegistered       = tiler::ready() && addLua(gfc::kLuaArrange, luaArrange); // only with its listeners
+        s.luaLayoutsRegistered       = tiler::ready() && addLua(gfc::kLuaLayouts, luaLayouts);
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
@@ -1061,6 +1081,7 @@ namespace gf::ipc {
         removeLua(s.luaOverviewFocusRegistered, gfc::kLuaOverviewFocus);
         removeLua(s.luaTileRegistered, gfc::kLuaTile);
         removeLua(s.luaArrangeRegistered, gfc::kLuaArrange);
+        removeLua(s.luaLayoutsRegistered, gfc::kLuaLayouts);
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);

@@ -431,6 +431,29 @@ TEST(ParserFuzz, StagesRequest) {
     });
 }
 
+TEST(ParserFuzz, LayoutsRequest) {
+    using namespace gf::tiling;
+    const std::vector<std::string> corpus = {R"({"layouts":[{"id":"user-1","zones":[[0,0,48,120],[48,0,72,60],[48,60,72,60]]}]})", R"({"layouts":[]})",
+                                             R"({"layouts":[{"id":"user-12","zones":[[0,0,120,120]]},{"id":"user-3","zones":[[0,0,60,120],[60,0,60,120]]}]})",
+                                             R"({ "layouts" : [ { "zones" : [ [0,0,120,60] , [0,60,120,60] ] , "id" : "user-7" , "name" : "x" } ] })"};
+    fuzz("tiling.parseLayouts", corpus, kMaxLayoutsBytes, [](const std::string& in) {
+        const auto a = parseLayouts(in);
+        EXPECT_EQ(a.has_value(), parseLayouts(in).has_value());
+        if (!a)
+            return false;
+        EXPECT_LE(in.size(), kMaxLayoutsBytes);
+        EXPECT_LE(a->size(), kMaxUserLayouts);
+        std::set<std::string> ids;
+        for (const auto& l : *a) {
+            EXPECT_TRUE(userLayoutIdOk(l.id)) << printable(in);
+            EXPECT_TRUE(ids.insert(l.id).second) << "id twice: " << printable(in);
+            EXPECT_TRUE(!l.zones.empty() && l.zones.size() <= kMaxZones) << printable(in);
+            EXPECT_TRUE(tilesArea(l.zones)) << printable(in);
+        }
+        return true;
+    });
+}
+
 TEST(ParserFuzz, ArrangeRequest) {
     using namespace gf::tiling;
     const std::vector<std::string> corpus = {R"({"layout":"left-quarters","windows":["0x1a2b","3c"],"output":"GF-REF"})",

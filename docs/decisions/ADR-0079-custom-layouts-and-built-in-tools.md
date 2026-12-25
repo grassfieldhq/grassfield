@@ -239,6 +239,10 @@ D1a, D1b and D1c passed, and every existing gate still passing.
 
 ## Open questions (owner)
 
+The owner launched the work on every lot on 2026-12-25 with both questions open and no objection to what is proposed here. The
+names and the two gestures are therefore **taken as retained**, not confirmed in words: each can still be changed by an answer, a
+name in one string and a gesture's default in one line of the schema.
+
 1. **The names.** Proposed, in `docs/design-system.md` section 13: Layout Editor « Éditeur de dispositions », Layout Strip « Bandeau de
    dispositions », Keep on Top « Garder au premier plan », Live Miniature « Miniature vivante », Stay Awake « Rester éveillé »,
    Mise en place (the same word in both languages, or another one).

@@ -211,6 +211,12 @@ namespace gf::tiler {
     // (or "locked") and changes nothing.
     void arrangeRequest(std::string_view json);
 
+    // hl.plugin.grassfield.layouts(json) (core parseLayouts, TL36): the person's own layouts, the whole set each time. The same
+    // set again changes nothing. Windows tiled in a layout that changed are placed again in their zones, as after a margins
+    // change; those of a layout or a zone that is gone stay where they are, Free. Untrusted; a refused set posts reason
+    // "invalid" and keeps the one in use.
+    void layoutsRequest(std::string_view json);
+
     // The margins setting changed: every tiled window is placed again from its zone (TL2).
     void marginsChanged();
 

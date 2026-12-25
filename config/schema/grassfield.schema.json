@@ -389,6 +389,102 @@
           "type": "boolean",
           "default": true
         },
+        "layouts": {
+          "type": "array",
+          "description": "The person's own window layouts (cahier des charges R-6.14.2; ADR-0079 section 2; docs/specs/tiling.md TL36), at most 16: `id` \"user-<n>\", `name` one line of plain text of at most `tiling.layoutNameMax` characters, `zones` 1 to 8 rectangles [x, y, width, height] in 1/120 of the work area that tile it (no overlap, no hole), none under `tiling.minZoneSpan`. Written by the shell only (Save in the Layout Editor); the shell sends the ids and the zones to the compositor plugin, never the names. The shell reads a bad entry, or a second one of an id, as absent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "zones"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^user-[1-9][0-9]{0,3}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "zones": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 120
+                  }
+                }
+              }
+            }
+          },
+          "default": [],
+          "x-grassfield": {
+            "settable": false
+          }
+        },
+        "activeLayouts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "displays": {
+              "type": "array",
+              "description": "The active layout of a display (cahier des charges R-6.14.3; ADR-0079 section 2.3; docs/specs/tiling.md TL38), one entry per display that has its own, at most 64: `display` its identity (model|serial, else model|connector, else the connector, ADR-0044), `layout` a layout of the catalogue or of `windows.layouts`. Without an entry: the first layout of the display's class. Written by the shell only; an entry whose layout is gone reads as absent.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "display",
+                  "layout"
+                ],
+                "properties": {
+                  "display": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "layout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "default": [],
+              "x-grassfield": {
+                "settable": false
+              }
+            },
+            "desktops": {
+              "type": "array",
+              "description": "The active layout of a desktop that has its own, before its display's (docs/specs/tiling.md TL38), at most 64: `id` its workspace id, `layout` as in `windows.activeLayouts.displays`. An array for the reason `desktops.names` is one; an entry goes with its desktop, as its name does (ADR-0070). Written by the shell only.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "layout"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "layout": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "default": [],
+              "x-grassfield": {
+                "settable": false
+              }
+            }
+          }
+        },
         "stages": {
           "type": "boolean",
           "default": false

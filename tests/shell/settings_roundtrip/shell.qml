@@ -69,6 +69,9 @@ ShellRoot {
             root.check("dock form", reader.document().dock.form === "shelf" && reader.dockForm === "shelf");
             // Named desktops (ADR-0070): the names as written, cleaned; a bad entry was never written.
             root.check("desktop names", JSON.stringify(reader.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(reader.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
+            // The person's window layouts and the active ones (ADR-0079): as written; a bad entry was never written.
+            root.check("window layouts", JSON.stringify(reader.windowLayouts) === '[{"id":"user-1","name":"Work","zones":[[0,0,48,120],[48,0,72,120]]}]' && reader.document().windows.layouts.length === 1);
+            root.check("active layouts", JSON.stringify(reader.activeLayoutsDisplays) === '[{"display":"Studio|A1","layout":"user-1"}]' && JSON.stringify(reader.activeLayoutsDesktops) === '[{"id":2,"layout":"quarters"}]');
             // The magnification is retired (R-4.2.1): a file the store creates has none.
             root.check("no magnification written", !("magnification" in reader.document().dock) && !("magnificationEnabled" in reader.document().dock));
             root.check("dock size", reader.document().dock.size === 72 && reader.dockSize === 72);
@@ -337,6 +340,10 @@ ShellRoot {
         check("default desktop names", JSON.stringify(writer.desktopNames) === "{}" && JSON.stringify(writer.document().desktops.names) === "[]");
         writer.setDesktopNames({"3": " Mail\n", "x": "no", "0": "no", "2": "Code", "4": "  "});
         check("desktop names cleaned", JSON.stringify(writer.desktopNames) === '{"2":"Code","3":"Mail"}' && JSON.stringify(writer.document().desktops.names) === '[{"id":2,"name":"Code"},{"id":3,"name":"Mail"}]');
+        check("default window layouts", JSON.stringify(writer.windowLayouts) === "[]" && JSON.stringify(writer.document().windows.activeLayouts) === '{"displays":[],"desktops":[]}');
+        writer.setWindowLayouts([{id: "user-1", name: " Work ", zones: [[0, 0, 48, 120], [48, 0, 72, 120]]}, {id: "user-2", name: "Hole", zones: [[0, 0, 48, 120]]}]);
+        writer.setActiveLayoutsDisplays({"Studio|A1": "user-1"});
+        writer.setActiveLayoutsDesktops({"2": "quarters", "x": "quarters"});
         check("no default magnification", !("magnification" in writer.document().dock) && !("magnificationEnabled" in writer.document().dock));
         check("default dock size", writer.document().dock.size === 48 && writer.dockSize === 48);
         check("default dock position", writer.document().dock.position === "bottom" && writer.dockPosition === "bottom");

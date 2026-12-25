@@ -213,6 +213,9 @@ Singleton {
     readonly property bool desktopShowIcons: store.desktopShowIcons
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}. Read and written through the Desktops service.
     readonly property var desktopNames: store.desktopNames
+    readonly property var windowLayouts: store.windowLayouts
+    readonly property var activeLayoutsDisplays: store.activeLayoutsDisplays
+    readonly property var activeLayoutsDesktops: store.activeLayoutsDesktops
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
     readonly property var displaysMain: store.displaysMain
     readonly property bool menubarShowBackground: store.menubarShowBackground
@@ -353,6 +356,18 @@ Singleton {
 
     function setDesktopNames(names: var): void {
         store.setDesktopNames(names);
+    }
+
+    function setWindowLayouts(layouts: var): void {
+        store.setWindowLayouts(layouts);
+    }
+
+    function setActiveLayoutsDisplays(displays: var): void {
+        store.setActiveLayoutsDisplays(displays);
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        store.setActiveLayoutsDesktops(desktops);
     }
 
     function setDockStackOptions(options: var): void {

@@ -546,7 +546,7 @@ TestCase {
         const odd = WindowTiling.parseHover('{"v":"gfc/1","type":"tile-hover","address":"1","state":"open","x":0,"y":0,"w":14,"h":14,"unfitZones":"0,0,6,6","unfitPlaces":{"a":1}}');
         compare(JSON.stringify(odd.fit), JSON.stringify({zones: [], places: []}), "not lists");
         const many = [];
-        for (let i = 0; i < 100; ++i)
+        for (let i = 0; i < 300; ++i)
             many.push("0,0," + i + ",6");
         compare(WindowTiling.fitNames(many).length, WindowTiling.kMaxFitNames, "bounded");
         compare(WindowTiling.fitNames(["x".repeat(WindowTiling.kMaxFitName + 1), "left"]).join(), "left", "an overlong name left out");

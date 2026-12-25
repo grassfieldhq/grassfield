@@ -856,7 +856,7 @@ Interface words are part of the design (cahier R-4.8.5). FR / EN:
 | Focus (the Screenshot tool that dims all but a box) | Halo | Halo |
 | Emoji & Symbols | Émojis et caractères… | Emoji & Characters… |
 
-**Proposed with ADR-0079, to be confirmed by the owner before the lot that shows them:** Éditeur de dispositions / Layout Editor;
+**Proposed with ADR-0079, taken as retained when the owner launched the work (2026-12-25; ADR-0079, Open questions):** Éditeur de dispositions / Layout Editor;
 Bandeau de dispositions / Layout Strip; Garder au premier plan / Keep on Top; Miniature vivante / Live Miniature; Mise en place /
 Mise en Place; Rester éveillé / Stay Awake; Pipette / Pick Color; Règle / Ruler; Coller comme / Paste As; Utilisé par… / Used By…;
 Retrouver le pointeur / Find Pointer; Annoter l'écran / Draw on Screen; Aide-mémoire des raccourcis / Shortcut Sheet.

@@ -304,8 +304,8 @@ enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
-feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule tiling-custom-layouts
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange layouts tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
 ```
 
 ## Evidence
@@ -395,3 +395,17 @@ the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` |
 `accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
 field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
 docs/specs/compositor.md FR4 to FR4c.
+
+## Amendment 2026-12-25: the person's own layouts (additive)
+Lot 8a of ADR-0079 (docs/specs/tiling.md TL36). A verb `hl.plugin.grassfield.layouts(json)`, at most 4096 bytes:
+`{"layouts":[{"id":"user-<n>","zones":[[x,y,w,h],…]},…]}`, the whole set each time, at most 16 layouts of 1 to 8 zones in 1/120 of
+the work area. Untrusted: the plugin checks the syntax, the counts, the ids (`user-1` to `user-9999`, each once), the least
+span of a zone (`tiling.minZoneSpan`) and that the zones tile the work area (no overlap, no hole); on the first error it keeps the
+set in use and posts the `tiling` notice `reason:"invalid"`. The names the person gave never leave the shell. The same set again
+changes nothing: the shell sends it after each `capabilities` event and after each change. The windows tiled in a layout that
+changed are placed again (one `tiling` notice, as after a margins change); those of a layout or a zone that is gone stay where
+they are and leave their record (`reason:"forgotten"`). `arrange` then takes these ids as those of the catalogue, with up to 8
+windows and a `zone` up to 7. A zone off the twelfths is named with one decimal (`"1.5,0,3,12"`), and only the `hyprctl
+grassfield-tiling` reply lists the person's zones a window does not fit in its `unfitZones`: the `tile-hover` event keeps to the
+catalogue's (it is bounded to 1024 bytes). Feature `tiling-custom-layouts`, last in the list, with `tiling-arrange` when the verb
+registered. The set belongs to a load of the plugin: an unload forgets it.

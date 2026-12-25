@@ -11,6 +11,7 @@
 #include <iterator>
 #include <limits>
 #include <numeric>
+#include <string>
 #include <utility>
 
 namespace gf::tiling {
@@ -177,21 +178,21 @@ namespace gf::tiling {
 
     std::optional<Zone> zoneOf(Place place) {
         switch (place) {
-            case Place::Left: return Zone{0, 0, 6, 12};
-            case Place::Right: return Zone{6, 0, 6, 12};
-            case Place::Top: return Zone{0, 0, 12, 6};
-            case Place::Bottom: return Zone{0, 6, 12, 6};
-            case Place::TopLeft: return Zone{0, 0, 6, 6};
-            case Place::TopRight: return Zone{6, 0, 6, 6};
-            case Place::BottomLeft: return Zone{0, 6, 6, 6};
-            case Place::BottomRight: return Zone{6, 6, 6, 6};
-            case Place::Fill: return Zone{0, 0, 12, 12};
+            case Place::Left: return zone12(0, 0, 6, 12);
+            case Place::Right: return zone12(6, 0, 6, 12);
+            case Place::Top: return zone12(0, 0, 12, 6);
+            case Place::Bottom: return zone12(0, 6, 12, 6);
+            case Place::TopLeft: return zone12(0, 0, 6, 6);
+            case Place::TopRight: return zone12(6, 0, 6, 6);
+            case Place::BottomLeft: return zone12(0, 6, 6, 6);
+            case Place::BottomRight: return zone12(6, 6, 6, 6);
+            case Place::Fill: return zone12(0, 0, 12, 12);
             case Place::Center: return std::nullopt;
-            case Place::LeftThird: return Zone{0, 0, 4, 12};
-            case Place::MiddleThird: return Zone{4, 0, 4, 12};
-            case Place::RightThird: return Zone{8, 0, 4, 12};
-            case Place::LeftTwoThirds: return Zone{0, 0, 8, 12};
-            case Place::RightTwoThirds: return Zone{4, 0, 8, 12};
+            case Place::LeftThird: return zone12(0, 0, 4, 12);
+            case Place::MiddleThird: return zone12(4, 0, 4, 12);
+            case Place::RightThird: return zone12(8, 0, 4, 12);
+            case Place::LeftTwoThirds: return zone12(0, 0, 8, 12);
+            case Place::RightTwoThirds: return zone12(4, 0, 8, 12);
         }
         return std::nullopt;
     }
@@ -248,8 +249,8 @@ namespace gf::tiling {
             return std::max(1, area.grid.step);
         }
 
-        // An edge of a zone along one axis of the area [lo, hi] with the grid margin `margin` (gridMargin): `k` twelfths
-        // into the span between the outer edges; `start` for the left or top edge of the zone. The outer edges are the first
+        // An edge of a zone along one axis of the area [lo, hi] with the grid margin `margin` (gridMargin): `k` steps of
+        // kZoneGrid into the span between the outer edges; `start` for the left or top edge of the zone. The outer edges are the first
         // grid lines at least one margin inside the area's edges (exactly one margin when an edge lies on the grid, which
         // an output's always does; less than a step more otherwise, e.g. beside a Dock that ends off the grid). An inner boundary goes to the nearest grid line and the zones
         // each side keep exactly one margin between them, split on the grid (WM-12: the same gap everywhere).
@@ -698,10 +699,21 @@ namespace gf::tiling {
     namespace {
         template <size_t N>
         Layout layout(std::string_view id, const int (&zones)[N][4]) {
-            Layout out{id, {}};
+            Layout out{std::string{id}, {}};
             for (const auto& z : zones)
-                out.zones.push_back(Zone{z[0], z[1], z[2], z[3]});
+                out.zones.push_back(zone12(z[0], z[1], z[2], z[3]));
             return out;
+        }
+
+        // The person's layouts in use (setUserLayouts).
+        std::vector<Layout>& userSet() {
+            static std::vector<Layout> set;
+            return set;
+        }
+
+        const Layout* findLayout(std::span<const Layout> layouts, std::string_view id) {
+            const auto it = std::ranges::find(layouts, id, &Layout::id);
+            return it == layouts.end() ? nullptr : &*it;
         }
     } // namespace
 
@@ -727,11 +739,48 @@ namespace gf::tiling {
     }
 
     const Layout* layoutById(std::string_view id) {
-        for (const auto& l : catalogue()) {
-            if (l.id == id)
-                return &l;
+        const auto* own = findLayout(catalogue(), id);
+        return own ? own : findLayout(userLayouts(), id);
+    }
+
+    std::span<const Layout> userLayouts() {
+        return userSet();
+    }
+
+    void setUserLayouts(std::vector<Layout> layouts) {
+        userSet() = std::move(layouts);
+    }
+
+    bool userLayoutIdOk(std::string_view id) {
+        if (!id.starts_with(kUserLayoutPrefix))
+            return false;
+        id.remove_prefix(kUserLayoutPrefix.size());
+        return !id.empty() && id.size() <= kMaxUserLayoutDigits && id.front() != '0' && std::ranges::all_of(id, [](char c) { return c >= '0' && c <= '9'; });
+    }
+
+    bool tilesArea(std::span<const Zone> zones) {
+        int covered = 0;
+        for (size_t i = 0; i < zones.size(); ++i) {
+            const auto& z = zones[i];
+            if (z.w < kMinZoneSpan || z.h < kMinZoneSpan || z.w > kZoneGrid || z.h > kZoneGrid || z.x < 0 || z.y < 0 || z.x > kZoneGrid - z.w || z.y > kZoneGrid - z.h)
+                return false;
+            for (size_t j = 0; j < i; ++j) {
+                if (overlaps(z.x, z.x + z.w, zones[j].x, zones[j].x + zones[j].w) && overlaps(z.y, z.y + z.h, zones[j].y, zones[j].y + zones[j].h))
+                    return false;
+            }
+            covered += z.w * z.h;
         }
-        return nullptr;
+        return covered == kZoneGrid * kZoneGrid; // inside, apart and as large as the whole: no hole
+    }
+
+    LayoutChange layoutChange(const Placement& where, std::span<const Layout> before, std::span<const Layout> now) {
+        if (where.layout.empty() || findLayout(catalogue(), where.layout))
+            return LayoutChange::None;
+        const auto* next = findLayout(now, where.layout);
+        if (!next || where.zone < 0 || where.zone >= static_cast<int>(next->zones.size()))
+            return LayoutChange::Free;
+        const auto* last = findLayout(before, where.layout);
+        return last && *last == *next ? LayoutChange::None : LayoutChange::Relay;
     }
 
     std::span<const std::string_view> layoutsFor(OutputClass outputClass) {
@@ -1057,7 +1106,104 @@ namespace gf::tiling {
         constexpr size_t kMaxStringBytes = 64;
         constexpr int    kMaxDepth       = 4;
 
+        // One zone of parseLayouts, "[x,y,w,h]" in whole steps of the zone grid; nullopt for anything else.
+        std::optional<Zone> readZone(gf::json::CReader& in) {
+            std::array<int, 4> v{};
+            for (size_t i = 0; i < v.size(); ++i) {
+                if (!in.take(i == 0 ? '[' : ','))
+                    return std::nullopt;
+                const auto n = in.number();
+                if (!n || *n != std::floor(*n) || *n < 0 || *n > kZoneGrid)
+                    return std::nullopt;
+                v[i] = static_cast<int>(*n);
+            }
+            return in.take(']') ? std::optional{Zone{v[0], v[1], v[2], v[3]}} : std::nullopt;
+        }
+
+        // One layout of parseLayouts, its members in any order, an unknown one skipped.
+        std::expected<Layout, std::string> readLayout(gf::json::CReader& in) {
+            Layout out;
+            if (!in.take('{'))
+                return Error{"a layout is not an object"};
+            do {
+                const auto key = in.string();
+                if (!key || !in.take(':'))
+                    return Error{"malformed member of a layout"};
+                if (*key == "id") {
+                    const auto id = in.string();
+                    if (!out.id.empty() || !id || !userLayoutIdOk(*id))
+                        return Error{std::format("a layout's id is not one \"{}<n>\"", kUserLayoutPrefix)};
+                    out.id = *id;
+                } else if (*key == "zones") {
+                    if (!out.zones.empty() || !in.take('['))
+                        return Error{"a layout's zones are not one array"};
+                    do {
+                        if (out.zones.size() >= kMaxZones)
+                            return Error{std::format("a layout has more than {} zones", kMaxZones)};
+                        const auto zone = readZone(in);
+                        if (!zone)
+                            return Error{std::format("a zone is not four integers in 0..{}", kZoneGrid)};
+                        out.zones.push_back(*zone);
+                    } while (in.take(','));
+                    if (!in.take(']'))
+                        return Error{"malformed zones array"};
+                } else if (!in.skipValue())
+                    return Error{std::format("malformed value of {}", *key)};
+            } while (in.take(','));
+            if (!in.take('}'))
+                return Error{"malformed layout"};
+            if (out.id.empty())
+                return Error{"a layout has no id"};
+            if (!tilesArea(out.zones))
+                return Error{std::format("the zones of {} do not tile the work area", out.id)};
+            return out;
+        }
+
     } // namespace
+
+    std::expected<std::vector<Layout>, std::string> parseLayouts(std::string_view json) {
+        if (json.size() > kMaxLayoutsBytes)
+            return Error{std::format("payload larger than {} bytes", kMaxLayoutsBytes)};
+        gf::json::CReader   in{json, kMaxStringBytes, kMaxDepth};
+        std::vector<Layout> out;
+        bool                have = false;
+        if (!in.take('{'))
+            return Error{"not a JSON object"};
+        do {
+            const auto key = in.string();
+            if (!key || !in.take(':'))
+                return Error{"malformed member"};
+            if (*key != "layouts") {
+                if (!in.skipValue())
+                    return Error{std::format("malformed value of {}", *key)};
+                continue;
+            }
+            if (have || !in.take('['))
+                return Error{"layouts is not one array"};
+            have = true;
+            if (in.take(']'))
+                continue;
+            do {
+                if (out.size() >= kMaxUserLayouts)
+                    return Error{std::format("more than {} layouts", kMaxUserLayouts)};
+                auto layout = readLayout(in);
+                if (!layout)
+                    return Error{layout.error()};
+                if (findLayout(out, layout->id))
+                    return Error{std::format("{} is given twice", layout->id)};
+                out.push_back(std::move(*layout));
+            } while (in.take(','));
+            if (!in.take(']'))
+                return Error{"malformed layouts array"};
+        } while (in.take(','));
+        if (!in.take('}'))
+            return Error{"malformed object"};
+        if (!in.atEnd())
+            return Error{"trailing characters after the object"};
+        if (!have)
+            return Error{"layouts is required"};
+        return out;
+    }
 
     bool outputNameOk(std::string_view name) {
         return !name.empty() && name.size() <= kMaxOutputName &&
@@ -1087,7 +1233,7 @@ namespace gf::tiling {
                         return Error{"layout given twice"};
                     const auto id = in.string();
                     if (!id || !layoutById(*id))
-                        return Error{"layout is not an id of the catalogue"};
+                        return Error{"layout is not an id of the catalogue nor of the person's layouts"};
                     request.layout = *id;
                 } else if (*key == "windows") {
                     if (!once(haveWindows))
@@ -1496,7 +1642,15 @@ namespace gf::tiling {
     }
 
     std::string zoneName(const Zone& zone) {
-        return std::format("{},{},{},{}", zone.x, zone.y, zone.w, zone.h);
+        std::string out;
+        for (const int v : {zone.x, zone.y, zone.w, zone.h}) {
+            if (!out.empty())
+                out += ',';
+            out += std::to_string(v / kTwelfth);
+            if (v % kTwelfth != 0)
+                out += std::format(".{}", v % kTwelfth);
+        }
+        return out;
     }
 
     std::vector<std::string> unfitZones(const Constraints& c, const Area& area) {
@@ -1504,6 +1658,22 @@ namespace gf::tiling {
         for (const auto& z : offeredZones()) {
             if (!fitsZone(c, z, area))
                 out.push_back(zoneName(z));
+        }
+        return out;
+    }
+
+    std::vector<std::string> unfitUserZones(const Constraints& c, const Area& area) {
+        const auto        offered = offeredZones();
+        std::vector<Zone> seen;
+        std::vector<std::string> out;
+        for (const auto& l : userLayouts()) {
+            for (const auto& z : l.zones) {
+                if (z == Zone{} || std::ranges::find(offered, z) != offered.end() || std::ranges::find(seen, z) != seen.end())
+                    continue;
+                seen.push_back(z);
+                if (!fitsZone(c, z, area))
+                    out.push_back(zoneName(z));
+            }
         }
         return out;
     }

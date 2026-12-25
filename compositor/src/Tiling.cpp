@@ -46,6 +46,7 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -2004,6 +2005,7 @@ namespace gf::tiler {
         }
         s.book.clear(); // windows keep their boxes; groups are forgotten
         s.suggestion.reset();
+        tiling::setUserLayouts({}); // the shell sends them to the next load
         // TL30: a drag of a shared edge ends with the boxes the windows have (the book is cleared just above: no notice for
         // it); the release it owes is still cancelled by nobody once the listener is gone, and Hyprland never saw its press.
         if (s.edgeTimer) {
@@ -2936,6 +2938,42 @@ namespace gf::tiler {
         st().suggestion.reset();
     }
 
+    void layoutsRequest(std::string_view json) {
+        auto& s   = st();
+        auto  set = tiling::parseLayouts(json);
+        if (!set) {
+            logRequest(Log::WARN, "layouts: rejected: {}", set.error());
+            notify(tiling::Reason::Invalid);
+            return;
+        }
+        const std::vector<tiling::Layout> before(tiling::userLayouts().begin(), tiling::userLayouts().end());
+        if (*set == before)
+            return; // the shell sends the set again after each capabilities event
+        reconcile(); // a window moved by other means meanwhile is Free: never placed again
+        std::vector<uint64_t> relay, suspended, freed;
+        for (const auto& r : s.book.records()) {
+            switch (tiling::layoutChange(r.where, before, *set)) {
+                case tiling::LayoutChange::None: break;
+                case tiling::LayoutChange::Relay: (r.state == tiling::TileState::Suspended ? suspended : relay).push_back(r.id); break;
+                case tiling::LayoutChange::Free: freed.push_back(r.id); break;
+            }
+        }
+        logRequest(Log::INFO, "layouts: {} of the person's; {} window(s) placed again, {} left where they are", set->size(), relay.size() + suspended.size(), freed.size());
+        tiling::setUserLayouts(std::move(*set));
+        for (const auto id : freed)
+            s.book.forget(id);
+        if (!freed.empty())
+            notify(tiling::Reason::Forgotten);
+        for (const auto id : suspended)
+            s.book.markRelayout(id, true); // when it comes back
+        for (const auto id : relay)
+            s.book.markDeferred(id, true); // now, or once it can be (an inactive stage)
+        if (s.suggestion && !tiling::layoutById(s.suggestion->layout))
+            s.suggestion.reset();
+        if (!relay.empty())
+            relayout(ERelayout::CatchUp);
+    }
+
     void marginsChanged() {
         relayout(ERelayout::Margins);
     }
@@ -3013,6 +3051,7 @@ namespace gf::tiler {
                 const auto&   area      = areaOf(m, workspace);
                 neighbourFramesInto(idOf(w), m->m_name, workspace, neighbours);
                 auto zones  = tiling::unfitZones(limits, area);
+                std::ranges::move(tiling::unfitUserZones(limits, area), std::back_inserter(zones)); // TL36: the person's layouts
                 auto places = tiling::unfitPlaces(limits, area, neighbours);
                 if (!zones.empty() || !places.empty())
                     fits.push_back(tiling::WindowFit{.address = idOf(w), .zones = std::move(zones), .places = std::move(places)});

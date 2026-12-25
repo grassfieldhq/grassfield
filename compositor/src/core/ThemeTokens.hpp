@@ -209,6 +209,10 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingHandleLength = 120;
     // own value: the shared-edge handle is at least this wide across the edge (pt; the margin between tiled windows is 8; without margins the band takes half from each window, as Hyprland's border grab does, TL30) [ref: docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingHandleBand = 8;
+    // the least width and height of a zone of a person's own layout, in 1/120 of the work area (a tenth): eight columns stay possible (15 each) and no zone is a sliver no window fits; the Layout Editor's dividers stop at it and the plugin refuses less (R-6.14.2; ADR-0079 section 2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingMinZoneSpan = 12;
+    // the longest name a layout of the person takes, in characters, as a desktop's (overview.desktopNameMax): the Layout Editor's field stops there, a longer stored name is cut on read (R-6.14.2, R-8.5; ADR-0079 section 2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingLayoutNameMax = 40;
     // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftRight[][4] = {{0, 0, 6, 12}, {6, 0, 6, 12}};
     // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]

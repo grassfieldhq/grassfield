@@ -272,6 +272,19 @@ TEST(Protocol, TilingArrangeComesWithWindowTiling) {
     EXPECT_EQ(luaDispatchRequest(kLuaArrange), "hl.plugin.grassfield.arrange()");
 }
 
+// ADR-0079 lot 8a: tiling-custom-layouts (hl.plugin.grassfield.layouts) comes last, only with window-tiling and tiling-arrange.
+TEST(Protocol, CustomLayoutsComeWithTilingArrange) {
+    EXPECT_EQ(kFeatureTilingCustomLayouts, "tiling-custom-layouts");
+    EXPECT_EQ(luaDispatchRequest(kLuaLayouts), "hl.plugin.grassfield.layouts()");
+    const auto with = [](bool windowTiling, bool arrange) {
+        return capabilitiesJson(features(false, true, false, false, false, false, false, false, false, false, windowTiling, false, false, false, false, false, arrange,
+                                         false, false, false, false, false, false, false, true, true));
+    };
+    EXPECT_TRUE(with(true, true).ends_with(R"("tiling-arrange","tiling-layouts","capsule","tiling-custom-layouts"]})")) << with(true, true);
+    EXPECT_EQ(with(true, false).find("tiling-custom-layouts"), std::string::npos);
+    EXPECT_EQ(with(false, true).find("tiling-custom-layouts"), std::string::npos);
+}
+
 // ADR-0036 step 4b: tiling-groups (group_front) comes last, only with window-tiling and tiling-arrange.
 TEST(Protocol, TilingGroupsComeWithTilingArrange) {
     EXPECT_EQ(kFeatureTilingGroups, "tiling-groups");
