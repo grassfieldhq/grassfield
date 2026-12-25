@@ -508,6 +508,11 @@ namespace gf::stages {
         return std::ranges::all_of(tiles, [&](const Box& t) { return gf::overview::insideMonitor(t, surface) && gf::overview::insideMonitor(t, monitor); });
     }
 
+    bool coversBand(const Box& surface, double bar, const Box& band) {
+        const double top = surface.y - std::max(0.0, bar);
+        return band.w > 0 && band.h > 0 && surface.x < band.x + band.w && band.x < surface.x + surface.w && top < band.y + band.h && band.y < surface.y + surface.h;
+    }
+
     Box stripBand(std::span<const Box> tiles, double margin) {
         if (tiles.empty())
             return {};
