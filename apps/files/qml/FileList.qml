@@ -690,6 +690,7 @@ FocusScope {
                 anchors.fill: parent
                 anchors.leftMargin: Tokens.spacingXs
                 anchors.rightMargin: Tokens.spacingXs
+                keyLook: !root.tab.besideKeyboard && Appearance.looksKey(plate.Window.window, plate.Window.active)
                 selected: row.selected
 
                 // A folder under a drag: the one drop target (design-system 12.19).

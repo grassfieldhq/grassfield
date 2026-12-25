@@ -60,7 +60,7 @@ QtObject {
     // A window of last time (WindowsMemory.qml): its tabs, the one shown, its size.
     function restoreWindow(kept: var): var {
         const own = kept.width > 0 && kept.height > 0;
-        return root.createWindow({startUrl: kept.tabs[kept.current].url, startTabs: kept.tabs, startIndex: kept.current}, own ? kept.width : root.app.windowWidth,
+        return root.createWindow({startUrl: kept.tabs[kept.current].url, startTabs: kept.tabs, startIndex: kept.current, startFacing: kept.facing ?? -1}, own ? kept.width : root.app.windowWidth,
                                  own ? kept.height : root.app.windowHeight);
     }
 

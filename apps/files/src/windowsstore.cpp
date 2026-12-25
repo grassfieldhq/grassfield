@@ -40,7 +40,10 @@ QVariantList WindowsStore::clean(const QVariantList &windows)
         const int current = window.value(QStringLiteral("current")).toInt();
         const QVariantList asked = window.value(QStringLiteral("tabs")).toList();
         QVariantList tabs;
+        // The folder beside the one shown (docs/specs/files.md, "Two folders"), -1 with one folder.
+        const int facing = window.contains(QStringLiteral("facing")) ? window.value(QStringLiteral("facing")).toInt() : -1;
         int shown = 0;
+        int beside = -1;
         for (int i = 0; i < asked.size() && tabs.size() < kMaxTabs; ++i) {
             const QVariantMap tab = asked.at(i).toMap();
             const QString address = tab.value(QStringLiteral("url")).toString();
@@ -49,6 +52,8 @@ QVariantList WindowsStore::clean(const QVariantList &windows)
                 continue;
             if (i == current)
                 shown = int(tabs.size());
+            else if (i == facing)
+                beside = int(tabs.size());
             const QString kept = NavLogic::canonicalUrl(url).adjusted(QUrl::RemovePassword).toString(QUrl::FullyEncoded);
             size += kept.size();
             tabs.append(QVariantMap{{QStringLiteral("url"), kept}, {QStringLiteral("view"), tab.value(QStringLiteral("view")).toString().left(kMaxViewLength)}});
@@ -60,6 +65,7 @@ QVariantList WindowsStore::clean(const QVariantList &windows)
         out.append(QVariantMap{{QStringLiteral("width"), side(window.value(QStringLiteral("width")))},
                                {QStringLiteral("height"), side(window.value(QStringLiteral("height")))},
                                {QStringLiteral("current"), shown},
+                               {QStringLiteral("facing"), beside == shown ? -1 : beside},
                                {QStringLiteral("tabs"), tabs}});
     }
     return out;

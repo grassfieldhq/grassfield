@@ -461,7 +461,7 @@ FocusScope {
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
                 // selection of a window in the background, the inactive selection.
-                readonly property bool emphasized: entry.selected && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
+                readonly property bool emphasized: entry.selected && col.active && !root.tab.besideKeyboard && Appearance.looksKey(entry.Window.window, entry.Window.active)
 
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required

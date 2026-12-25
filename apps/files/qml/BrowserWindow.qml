@@ -26,6 +26,7 @@ Window {
     // The tabs of a window of last time ({url, view}), the `startIndex`th shown (Main.qml restoreWindow).
     property var startTabs: []
     property int startIndex: 0
+    property int startFacing: -1
     // Every tab left for another window: closing then remembers no tab (Reopen Closed Tab).
     property bool emptied: false
 
@@ -90,7 +91,7 @@ Window {
         if (browserWin.adoptTab)
             browserWin.adopt(browserWin.adoptTab, 0);
         else if (browserWin.startTabs.length > 0)
-            browserWin.openTabs(browserWin.startTabs, browserWin.startIndex);
+            browserWin.openTabs(browserWin.startTabs, browserWin.startIndex, browserWin.startFacing);
         else
             browserWin.newTab(browserWin.startUrl, null);
     }
@@ -101,6 +102,7 @@ Window {
         width: browserWin.visibility === Window.Windowed ? browserWin.width : 0,
         height: browserWin.visibility === Window.Windowed ? browserWin.height : 0,
         current: browserWin.tabs.indexOf(browserWin.tab),
+        facing: browserWin.facing ? browserWin.tabs.indexOf(browserWin.facing) : -1,
         tabs: browserWin.tabs.map(t => ({url: String(t.place), view: t.viewMode}))
     }
 
@@ -135,8 +137,8 @@ Window {
     }
 
     // The tabs of last time, the `index`th shown. The others wait to be shown before they list their folder: no server is asked for a tab
-    // that nobody looks at.
-    function openTabs(list: var, index: int): void {
+    // that nobody looks at. `facing`: the one shown beside it, -1 for one folder.
+    function openTabs(list: var, index: int, facing: int): void {
         const made = [];
         for (let i = 0; i < list.length; i++) {
             const restore = {url: list[i].url, history: [list[i].url], historyIndex: 0, viewMode: list[i].view, sortKey: browserWin.app.sortKey,
@@ -148,12 +150,73 @@ Window {
         }
         browserWin.currentIndex = Math.max(0, Math.min(index, made.length - 1));
         browserWin.tabs = made;
+        if (facing >= 0 && facing < made.length && facing !== browserWin.currentIndex)
+            browserWin.pair = [browserWin.tab, made[facing]];
         browserWin.focusTabLater();
     }
 
     onTabChanged: {
         if (browserWin.tab)
             browserWin.tab.wake();
+    }
+
+    // Two folders (docs/specs/files.md, "Two folders"; R-6.13.13): two tabs of this window shown face to face, in any order here; empty
+    // with one folder. Another tab hides them both until one of them is shown again.
+    property var pair: []
+    // F3 made one of them: it goes when F3 shows one folder again.
+    property bool pairMade: false
+    readonly property var panes: TabsLogic.panes(browserWin.pair, browserWin.tabs)
+    // The one shown beside the current tab, which has the keyboard and the toolbar.
+    readonly property var facing: browserWin.tab !== null && browserWin.panes.includes(browserWin.tab) ? browserWin.panes.find(t => t !== browserWin.tab) : null
+    // The scopes of a search and what it lacks stay while the other folder has the keyboard: nothing moves under the pointer.
+    readonly property var searchTab: browserWin.facing !== null && browserWin.facing.fileSearch && browserWin.tab !== null && !browserWin.tab.fileSearch ? browserWin.facing : browserWin.tab
+
+    onFacingChanged: {
+        if (browserWin.facing)
+            browserWin.facing.wake();
+    }
+
+    // The keyboard goes into the other folder (a click, Tab): it is the current one.
+    Connections {
+        target: browserWin.facing
+        function onActiveFocusChanged(): void {
+            if (browserWin.facing.activeFocus)
+                browserWin.currentIndex = browserWin.tabs.indexOf(browserWin.facing);
+        }
+    }
+
+    // View > Two Folders (F3): the folder shown opens a second time beside itself, or the one with the keyboard stays alone.
+    function toggleTwoFolders(): void {
+        const other = browserWin.facing;
+        if (other) {
+            const made = browserWin.pairMade;
+            browserWin.pair = [];
+            if (made)
+                browserWin.closeTab(browserWin.tabs.indexOf(other));
+            return;
+        }
+        const first = browserWin.tab;
+        if (!first)
+            return;
+        const at = browserWin.currentIndex + 1;
+        browserWin.newTab(first.place, first.fileSearch ? null : first.snapshot());
+        browserWin.moveTab(browserWin.currentIndex, at);
+        browserWin.pair = [first, browserWin.tab];
+        browserWin.pairMade = true;
+    }
+
+    // A tab of the bar beside the current one.
+    function showBeside(tab: var): void {
+        if (!tab || tab === browserWin.tab || tab === browserWin.facing)
+            return;
+        browserWin.pairMade = false;
+        browserWin.pair = [browserWin.tab, tab];
+    }
+
+    // Go > Other Folder (F6).
+    function goToOtherFolder(): void {
+        if (browserWin.facing)
+            browserWin.selectTab(browserWin.tabs.indexOf(browserWin.facing));
     }
 
     function focusTabLater(): void {
@@ -172,11 +235,19 @@ Window {
         }
         const list = browserWin.tabs.slice();
         const t = list.splice(index, 1)[0];
+        // One of two folders closed: the other one stays shown.
+        const stays = t === browserWin.tab ? browserWin.facing : null;
         browserWin.manager.rememberClosedTab(t);
-        browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
+        browserWin.leavePair(t);
+        browserWin.currentIndex = stays ? list.indexOf(stays) : TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
         browserWin.tabs = list;
         t.destroy();
         browserWin.focusTabLater();
+    }
+
+    function leavePair(tab: var): void {
+        if (browserWin.pair.includes(tab))
+            browserWin.pair = [];
     }
 
     function closeOtherTabs(keep: var): void {
@@ -212,6 +283,7 @@ Window {
             Qt.callLater(browserWin.close);
             return;
         }
+        browserWin.leavePair(tab);
         browserWin.currentIndex = TabsLogic.indexAfterClose(browserWin.currentIndex, index, browserWin.tabs.length);
         browserWin.tabs = list;
     }
@@ -787,6 +859,18 @@ Window {
         onActivatedAmbiguously: activated()
     }
     Shortcut {
+        sequence: "F3"
+        enabled: !browserWin.keysHeld
+        onActivated: browserWin.toggleTwoFolders()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
+        sequence: "F6"
+        enabled: !browserWin.keysHeld && browserWin.facing !== null
+        onActivated: browserWin.goToOtherFolder()
+        onActivatedAmbiguously: activated()
+    }
+    Shortcut {
         sequence: "Ctrl+Meta+S"
         enabled: !browserWin.keysHeld
         onActivated: browserWin.app.sidebarShown = !browserWin.app.sidebarShown
@@ -1141,12 +1225,13 @@ Window {
         // A search location's scope and filter rows (ADR-0027).
         ScopeBar {
             id: scopeBar
+            objectName: "scopeBar"
             // Right under the toolbar (Finder-Search: the pills 6 pt below it), the hidden rule's point not added.
             anchors.top: toolbarRule.opacity > 0 ? toolbarRule.bottom : tabBar.bottom
             width: parent.width
             height: implicitHeight
             app: browserWin.app
-            tab: browserWin.tab
+            tab: browserWin.searchTab
             onSaveRequested: browserWin.openSaveSearch()
         }
 
@@ -1155,7 +1240,7 @@ Window {
             id: searchNotice
             anchors.top: scopeBar.bottom
             width: parent.width
-            model: browserWin.folder
+            model: browserWin.searchTab ? browserWin.searchTab.folder : null
         }
 
         // Error banner
@@ -1207,16 +1292,75 @@ Window {
             anchors.bottom: pathBar.top
             width: parent.width
 
-            // Only the current tab is shown; the others keep their state.
+            // Only the current tab is shown, and the folder beside it; the others keep their state.
             property var currentTab: browserWin.tab
+            property var facingTab: browserWin.facing
+            property var panes: browserWin.panes
+            // The share of the width the left folder has while the edge moves, 0 when it does not.
+            property real draggedShare: 0
+            readonly property real leftWidth: TabsLogic.leftWidth(tabHostItem.draggedShare || browserWin.app.leftFolderShare, tabHostItem.width, Tokens.filesTwoFoldersMinWidth)
             onChildrenChanged: tabHostItem.layoutTabs()
             onCurrentTabChanged: tabHostItem.layoutTabs()
+            onFacingTabChanged: tabHostItem.layoutTabs()
+            onPanesChanged: tabHostItem.layoutTabs()
             function layoutTabs(): void {
                 for (let i = 0; i < tabHostItem.children.length; i++) {
                     const t = tabHostItem.children[i];
-                    t.anchors.fill = tabHostItem;
-                    t.visible = t === tabHostItem.currentTab;
+                    // The two folders keep their places while a third tab hides them.
+                    const pane = tabHostItem.panes.indexOf(t);
+                    t.x = pane === 1 ? Qt.binding(() => tabHostItem.leftWidth + browserWin.hairline) : 0;
+                    t.width = pane < 0 ? Qt.binding(() => tabHostItem.width) : pane === 0 ? Qt.binding(() => tabHostItem.leftWidth) : Qt.binding(() => tabHostItem.width - tabHostItem.leftWidth - browserWin.hairline);
+                    t.height = Qt.binding(() => tabHostItem.height);
+                    t.visible = t === tabHostItem.currentTab || t === tabHostItem.facingTab;
                     t.focus = t === tabHostItem.currentTab;
+                }
+            }
+        }
+
+        // Between two folders: their line, and its edge.
+        Rectangle {
+            objectName: "twoFoldersLine"
+            visible: browserWin.facing !== null
+            x: tabHostItem.leftWidth
+            y: tabHostItem.y
+            width: browserWin.hairline
+            height: tabHostItem.height
+            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+        }
+
+        PaneEdge {
+            id: twoFoldersEdge
+            objectName: "twoFoldersEdge"
+            visible: browserWin.facing !== null
+            x: tabHostItem.leftWidth + browserWin.hairline
+            y: tabHostItem.y
+            height: tabHostItem.height
+            name: qsTr("Width of the left folder")
+            value: tabHostItem.leftWidth
+            from: Tokens.filesTwoFoldersMinWidth
+            to: tabHostItem.width - Tokens.filesTwoFoldersMinWidth
+            onMoved: width => tabHostItem.draggedShare = width / tabHostItem.width
+            onChosen: width => {
+                browserWin.app.leftFolderShare = width / tabHostItem.width;
+                tabHostItem.draggedShare = 0;
+            }
+            onReset: browserWin.app.leftFolderShare = 0
+            onDismissed: browserWin.tab?.focusView()
+        }
+
+        // A press anywhere in the other folder makes it the current one, before the press does what it does there.
+        Item {
+            x: browserWin.facing ? browserWin.facing.x : 0
+            y: tabHostItem.y
+            width: browserWin.facing ? browserWin.facing.width : 0
+            height: tabHostItem.height
+            visible: browserWin.facing !== null
+
+            PointHandler {
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                onActiveChanged: {
+                    if (active)
+                        browserWin.goToOtherFolder();
                 }
             }
         }
@@ -1227,7 +1371,7 @@ Window {
             id: pathBar
             anchors.bottom: statusBar.top
             // A search shows the selected result's path (Finder-Search, FP-74) whatever View > Show Path Bar says.
-            visible: browserWin.app.pathBarShown || (browserWin.tab !== null && browserWin.tab.fileSearch)
+            visible: browserWin.app.pathBarShown || (browserWin.searchTab !== null && browserWin.searchTab.fileSearch)
             width: parent.width
             height: visible ? PixelGrid.snapUp(Tokens.filesPathBarHeight, browserWin.pixelRatio) : 0
             tab: browserWin.tab

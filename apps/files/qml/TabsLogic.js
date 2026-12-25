@@ -62,6 +62,21 @@ function moved(list, from, to) {
     return out;
 }
 
+// The two tabs of `pair` shown face to face, in the order of the bar (`list`), the first at the left; none when one of them has left
+// the window (docs/specs/files.md, "Two folders").
+function panes(pair, list) {
+    const shown = list.filter(t => pair.includes(t));
+    return shown.length === 2 ? shown : [];
+}
+
+// The left one's width in a window with `room` for the two, from the share of it kept (0: a half). Each keeps `least`, or a half of a
+// window too narrow for that.
+function leftWidth(share, room, least) {
+    const width = Math.round(room * (share > 0 && share < 1 ? share : 0.5));
+    const floor = Math.min(least, Math.floor(room / 2));
+    return Math.max(floor, Math.min(width, room - floor));
+}
+
 // The closed-tab stack with `entry` on top, at most maxClosedTabs entries.
 function pushClosed(stack, entry) {
     return [entry].concat(stack).slice(0, maxClosedTabs);

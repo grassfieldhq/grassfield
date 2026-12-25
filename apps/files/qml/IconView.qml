@@ -643,7 +643,7 @@ FocusScope {
         readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
         // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
         // 2026-12-12, K1): the accent while the window is key, with the focus or not; the inactive selection while it is not.
-        readonly property bool focused: Appearance.looksKey(cell.Window.window, cell.Window.active)
+        readonly property bool focused: !root.tab.besideKeyboard && Appearance.looksKey(cell.Window.window, cell.Window.active)
         // Room taken by the tag dots left of the name.
         readonly property real dotsRoom: dots.visible ? dots.width + Tokens.spacingXs : 0
 
