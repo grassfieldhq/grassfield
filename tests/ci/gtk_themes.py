@@ -405,4 +405,29 @@ check("Directories=scalable/apps,scalable/actions," in index and "[scalable/acti
       and 'if s in ("apps", "actions"):' in composer,
       "the window symbols are in the icon theme's first layer (index.theme and the composer)")
 
+# The editors' styles (usage audit of 2026-12-24): GNOME Text Editor's page on Grassfield's grounds, in both appearances.
+styles = gen.source_styles(tokens)
+check(sorted(styles) == ["grassfield-dark.xml", "grassfield.xml"], f"two GtkSourceView styles {sorted(styles)}")
+bad_style = []
+for dark in (False, True):
+    p = gen.palette(tokens, "multicolor", dark)
+    name, other = ("grassfield-dark", "grassfield") if dark else ("grassfield", "grassfield-dark")
+    root = ET.fromstring(styles[f"{name}.xml"].encode())
+    named = {s.get("name"): s.attrib for s in root.findall("style")}
+    meta = {m.get("name"): m.text for m in root.find("metadata")}
+    if (root.get("id"), root.get("parent-scheme")) != (name, "Adwaita-dark" if dark else "Adwaita"):
+        bad_style.append(f"{name}: id or parent")
+    if meta != {"variant": "dark" if dark else "light", ("light" if dark else "dark") + "-variant": other}:
+        bad_style.append(f"{name}: {meta}")
+    if (named["text"]["background"], named["text"]["foreground"]) != (p["groundView"], p["ink"]):
+        bad_style.append(f"{name}: the page is not the windows' ground")
+    for style in named.values():
+        if style.get("background") and gen.contrast(style["foreground"] if style.get("foreground") else p["ink"], style["background"]) < 4.5:
+            bad_style.append(f"{name}: {style['name']} under 4.5:1")
+check(not bad_style, f"their page, text and numbers come from the tokens, hold 4.5:1 and name each other {bad_style}")
+pkgbuild = (ROOT / "packaging" / "arch" / "PKGBUILD").read_text()
+chosen = (ROOT / "packaging" / "dconf" / "grassfield.d" / "50-text-editor.conf").read_text()
+check("--source-styles" in pkgbuild and "/usr/share/gtksourceview-5/styles/" in pkgbuild and "[org/gnome/TextEditor]\nstyle-scheme='grassfield'\n" in chosen,
+      "the package installs them and the session's dconf defaults choose them")
+
 sys.exit(1 if failures else 0)

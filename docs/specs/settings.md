@@ -627,7 +627,10 @@ then Open Documents With (Other… opens Main's application picker). Text
 opens in a graphical editor in the Grassfield session until the person chooses otherwise (owner decision Q-63, usage audit U9):
 `packaging/xdg-config/mimeapps.list`, read through the session's `XDG_CONFIG_DIRS` below every list of `~/.config`, names Omarchy's
 Plain, then GNOME Text Editor; Neovim stays in Open With. An Omarchy installed before 4.6 has Neovim written in the person's own
-`~/.config/mimeapps.list` by its update (migration 1794341736), which then wins like any choice: Text here changes it. Every setting and key is kept; Settings' search finds the new
+`~/.config/mimeapps.list` by its update (migration 1794341736), which then wins like any choice: Text here changes it. The editor's page has
+Grassfield's grounds and text in both appearances: two GtkSourceView styles generated from the tokens (`ui/tools/gen-gtk-themes.py
+--source-styles`), chosen by the session's dconf defaults (`packaging/dconf/grassfield.d/50-text-editor.conf`), never over a style the
+person picked. Every setting and key is kept; Settings' search finds the new
 panes by their words (the tiling words now find Windows). Desktop & Dock's symbol is the desktop with its horizon line
 (`desktop`). Tests: `tst_settingsdesktop.qml` (`test_dockRows`, `test_windowRows`, `test_windowsRows`,
 `test_searchWordsFindTiling`, the default apps cases on `DefaultAppsPage`). The shell's Search reads
