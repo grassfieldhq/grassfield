@@ -306,6 +306,12 @@ each one).
 the passphrase on its standard output to udiskie, its parent (never to a terminal).
 
 ## Lock coverage: restart, Omarchy's sleep-lock, failing inhibitor (GF-030, D-12)
+- **Nothing connected to a locked session is opened before the unlock.** A USB stick or a card plugged in while the screen is
+  locked is not mounted (whoever walks by could otherwise have the kernel read a file system of their choice):
+  `grassfield-automount` holds udiskie (SIGSTOP) while logind says the session is locked (`LockedHint`, kept by
+  `grassfield-security`: true once the lock holds, false once the session is unlocked) and lets it go on at the unlock, when what
+  is still connected is mounted. What was mounted before stays; what the person ejected does not come back. udisks' own polkit
+  rules are unchanged, and no answer from logind means udiskie runs.
 macOS model: the screen always locks before sleep, and the lock never silently goes away.
 - Since ADR-0041 S2 the lock, idle and the sleep inhibitor run in `grassfield-security.service` (`Restart=always`,
   `RestartSec=1`, 5 starts in 300 s): its `OnFailure=omarchy-sleep-lock.service` arms Omarchy's sleep lock after every

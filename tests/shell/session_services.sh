@@ -288,7 +288,32 @@ check bash -c 'grep -qx "export GRASSFIELD_SESSION=1" "$1" && grep -qx "After=gr
 # udiskie's password command (ADR-0035 D-9, step 9c): grassfield-askpass, built and installed with the bridge, where the
 # automount unit runs it, the disk's name one argument of udiskie's own formatting.
 desc="grassfield-automount.service runs udiskie with grassfield-askpass as its password command; the helper is built and installed to /usr/lib/grassfield"
-check bash -c 'grep -qxF "ExecStart=/usr/bin/udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\"" "$1" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt"
+check bash -c 'grep -qx "ExecStart=/usr/lib/grassfield/grassfield-automount" "$1" && grep -qxF "udiskie --automount --no-notify --no-tray --password-prompt \"/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}\" &" "$3" && grep -qF "install(TARGETS grassfield-prompter grassfield-askpass RUNTIME DESTINATION lib/grassfield)" "$2" && grep -qF "add_executable(grassfield-askpass src/askpass.cpp" "$2"' _ "$pk/systemd/grassfield-automount.service" "$root/bridges/prompter/CMakeLists.txt" "$pk/bin/grassfield-automount"
+# A10-11: a stick connected while the session is locked is opened at the unlock, not before (docs/specs/security.md, "Lock
+# coverage"). The real program on stand-ins: udiskie counts while it runs, logind's answer is a file, its signals another.
+desc="removable media: udiskie is held while logind says the session is locked, goes on at the unlock, and its end is the unit's"
+if command -v setsid >/dev/null; then
+  mkdir -p "$tmp/am"
+  printf '#!/bin/bash\necho $$ >"%s/am/pid"\nn=0\nwhile [[ ! -e %s/am/end ]]; do n=$((n + 1)); echo "$n" >"%s/am/n"; sleep 0.05; done\nexit 5\n' "$tmp" "$tmp" "$tmp" >"$tmp/am/udiskie"
+  printf '#!/bin/bash\ncase "$*" in *LockedHint*) cat "%s/am/hint" ;; *Display*) echo 7 ;; esac\n' "$tmp" >"$tmp/am/loginctl"
+  printf '#!/bin/bash\necho "The name org.freedesktop.login1 is owned by :1.2"\nexec tail -n 0 -f "%s/am/signals"\n' "$tmp" >"$tmp/am/gdbus"
+  chmod +x "$tmp/am"/{udiskie,loginctl,gdbus}
+  echo no >"$tmp/am/hint"; : >"$tmp/am/signals"
+  setsid env -u XDG_SESSION_ID PATH="$tmp/am:$PATH" bash "$pk/bin/grassfield-automount" >/dev/null 2>&1 &
+  am=$!
+  moves() { local a; sleep 0.6; a=$(cat "$tmp/am/n" 2>/dev/null); sleep 0.6; [[ $(cat "$tmp/am/n" 2>/dev/null) != "$a" ]] && echo runs || echo held; }
+  hint() { echo "$1" >"$tmp/am/hint"; echo "/org/freedesktop/login1/session/_37: org.freedesktop.DBus.Properties.PropertiesChanged ('org.freedesktop.login1.Session', {'LockedHint': <true>}, @as [])" >>"$tmp/am/signals"; }
+  a=$(moves); hint yes; b=$(moves); hint no; c=$(moves)
+  hint yes; sleep 0.6; : >"$tmp/am/end"; d=$(moves); hint no
+  rc=0; wait "$am" || rc=$?
+  pkill -f "tail -n 0 -f $tmp/am/signals" || true
+  pkill -s "$am" || true
+  check test "$a $b $c $d $rc" = "runs held runs held 5"
+else
+  echo "SKIP: $desc (no setsid)"
+fi
+desc="one program killed for memory does not end the session: the compositor's unit (uwsm's) goes on without it (OOMPolicy)"
+check bash -c 'grep -qx "\[Service\]" "$1" && grep -qx "OOMPolicy=continue" "$1" && grep -q "bt-agent owed wayland-wm@; do" "$2"' _ "$pk/systemd/wayland-wm@.service.d/10-grassfield.conf" "$pk/arch/PKGBUILD"
 for unit in omarchy-crash-watch omarchy-migrate-notify omarchy-update-user-notify bt-agent owed; do
   desc="drop-in keeps Omarchy's $unit.service out of the Grassfield session only"
   d=$pk/systemd/$unit.service.d/10-grassfield.conf

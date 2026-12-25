@@ -684,7 +684,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   request in flight when the shell disconnects is answered "no" (gcr: cancelled; NetworkManager: `NoSecrets`; KIO: its
   AuthInfo unmodified, then `org.kde.kpasswdserver6` is released 1 s later, step 9e, decisions 9-36, 9-37).
 - SC7 udiskie (built in step 9c: `bridges/prompter/src/askpass.cpp`, decisions 9-25, 9-26): `grassfield-automount.service`
-  runs udiskie with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
+  runs udiskie (through `packaging/bin/grassfield-automount`, which holds it while the session is locked) with `--password-prompt "/usr/lib/grassfield/grassfield-askpass udiskie {device_presentation}"`;
   `grassfield-askpass udiskie <device>` opens a gcr prompt (title "Encrypted Disk", message "Enter a password to unlock the
   disk “%1”." with the device flattened; French with the system catalog), prints the password and a newline on stdout
   straight from gcr's secure memory, exit 0; cancel or a prompt that ends without an answer: no output, exit 1 (udiskie then
