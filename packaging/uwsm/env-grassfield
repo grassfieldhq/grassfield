@@ -19,6 +19,16 @@
 # it again at the end of the session; the Omarchy session never sources this file.
 export GRASSFIELD_SESSION=1
 
+# A new account's first login (audit 2, A1-07): the language chosen for it in Settings > Users, before anything of the session starts
+# (its folders are named in that language). It prints nothing for an account that has its own (packaging/bin/grassfield-language-seed).
+if [ -x /usr/lib/grassfield/grassfield-language-seed ]; then
+    GRASSFIELD_SEED_LANG=$(/usr/lib/grassfield/grassfield-language-seed 2>/dev/null) || GRASSFIELD_SEED_LANG=
+    if [ -n "$GRASSFIELD_SEED_LANG" ]; then
+        export LANG="$GRASSFIELD_SEED_LANG"
+    fi
+    unset GRASSFIELD_SEED_LANG
+fi
+
 # ADR-0035 D-6 (step 7a): xdg-desktop-portal-hyprland, which the systemd user manager starts, runs its screen-sharing picker
 # by name through PATH (`hyprland-share-picker`, or Omarchy's `hyprland-preview-share-picker` from xdph.conf); the session's
 # stand-ins come first so that the Grassfield picker shows. The directory also holds hyprland-dialog, which only Hyprland runs

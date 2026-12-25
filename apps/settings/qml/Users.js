@@ -136,6 +136,29 @@ function loginFor(fullName, state) {
     return "";
 }
 
+// The fewest characters a new password may have: the system's rule (libpwquality's minlen in /etc/security/pwquality.conf, 8 when it
+// says nothing; the Backend's own rule without libpwquality is 8 too).
+function minPassword(pwqualityConf) {
+    var m = /^[ \t]*minlen[ \t]*=[ \t]*([0-9]{1,3})[ \t]*$/m.exec(String(pwqualityConf || ""));
+    var n = m ? Number(m[1]) : 8;
+    return n >= 6 && n <= 128 ? n : n < 6 ? 6 : 8;
+}
+
+// The languages a new account can start in, from `locale -a` (the locales this computer has): ["fr_FR.UTF-8", ...], `own` (the
+// session's locale name, "fr_FR") first; [] when it is not a list.
+function accountLanguages(localeList, own) {
+    var out = [];
+    String(localeList || "").split("\n").forEach(function (line) {
+        var m = /^([a-z]{2,3}_[A-Z]{2})\.utf-?8$/i.exec(line.trim());
+        if (m && out.indexOf(m[1] + ".UTF-8") < 0)
+            out.push(m[1] + ".UTF-8");
+    });
+    return out.sort(function (a, b) {
+        var first = own + ".UTF-8";
+        return a === first ? -1 : b === first ? 1 : a < b ? -1 : 1;
+    });
+}
+
 // The two new passwords are typed and the same.
 function passwordsReady(password, verify) {
     return password !== "" && password === verify;

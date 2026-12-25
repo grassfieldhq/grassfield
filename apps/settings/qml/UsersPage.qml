@@ -32,6 +32,11 @@ SettingsPage {
     // One's own password changed (ADR-0077 section 1b) and what became of the Vault when it did not follow (review of the Users
     // pane, LOW-3): "own" (it has a password of its own) or "failed" (it still opens with the old one); "" otherwise.
     property string vaultNote: ""
+    // What was just done (an account made, a password changed), said once its sheet closed; until the next change.
+    property string done: ""
+    readonly property bool working: root.busy
+    onWorkingChanged: if (root.working)
+        root.done = ""
 
     function refresh(): void {
         root.system.queryBus("accounts.state", "accounts.state");
@@ -123,6 +128,15 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "accounts.act"
+    }
+
+    StateMessage {
+        objectName: "accountsDone"
+        visible: root.done !== "" && root.vaultNote === ""
+        x: Tokens.spacingMd
+        width: parent ? parent.width - 2 * Tokens.spacingMd : implicitWidth
+        leading: true
+        text: root.done
     }
 
     StateMessage {

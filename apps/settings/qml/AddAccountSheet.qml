@@ -5,11 +5,14 @@ import "Users.js" as Users
 
 // Users > Add Account… (ADR-0077): the full name, the account name (proposed from the full name until it is typed, Users.loginFor),
 // the password twice and the kind (Standard, the default, or Administrator). Create Account acts once every field holds a
-// usable value (Users.loginProblem, fullNameProblem, passwordsReady); AccountsService then asks for an administrator's password.
+// usable value (Users.loginProblem, fullNameProblem, passwordsReady); AccountsService then asks for an administrator's password. The
+// new account starts in the language chosen here, the session's by default (AccountsService keeps it, and the account's first session
+// takes it: packaging/bin/grassfield-language-seed).
 // The Backend refuses a name the system already has and a password libpwquality finds too easy, and removes the new account
 // again when its password cannot be set (nothing is left half made). The passwords live only in the two fields and the one
 // request: the fields are emptied when the request goes, and on Cancel, Esc, success and the window closing (Main.qml
-// endPrivateSheets). A refusal keeps the sheet open with the reason.
+// endPrivateSheets). A refusal keeps the sheet open with the reason and the cursor in the first password's field; while the account
+// is made (it can take a minute) the sheet says so.
 Sheet {
     id: root
 
@@ -21,6 +24,15 @@ Sheet {
     readonly property Form form: root.bodyItem as Form
     // The account name follows the full name until it is typed in.
     property bool loginTyped: false
+    // The locales this computer has (Users.accountLanguages), read when the sheet opens, and the one chosen ("" until then).
+    property var languages: []
+    property string language: ""
+    // The system's rule for a password's length.
+    property int minPassword: 8
+
+    // The account was made: its full name, for the page to say.
+    signal created(string name)
+
     readonly property string loginProblem: root.form !== null ? Users.loginProblem(root.form.loginField.text, root.accountsState) : "invalid"
     readonly property string fullNameProblem: root.form !== null ? Users.fullNameProblem(root.form.fullNameField.text) : "empty"
 
@@ -34,8 +46,13 @@ Sheet {
         const form = root.form;
         if (form === null)
             return false;
+        // Known before asking anybody: nothing typed is lost.
+        if (form.passwordField.text.length < root.minPassword)
+            return qsTr("The password is too short: use at least %n characters.", "", root.minPassword);
+        // The refusal of the first try goes when the second one starts (audit 2, A2a-25).
+        root.errorText = "";
         const started = root.system.act("add account", {op: "account.create", name: form.loginField.text, fullName: form.fullNameField.text.trim(),
-            password: form.passwordField.text, admin: form.adminChoice.checked}, root.tag);
+            password: form.passwordField.text, admin: form.adminChoice.checked, language: root.language}, root.tag);
         root.clearPasswords();
         if (!started)
             return root.system.dev ? qsTr("Not applied in a dev session.") : qsTr("The account cannot be created now.");
@@ -58,6 +75,8 @@ Sheet {
             root.form.standardChoice.checked = true;
         }
         root.clearPasswords();
+        root.minPassword = Users.minPassword(root.system.backend.readText("/etc/security/pwquality.conf").text);
+        root.system.query(["locale", "-a"], "accounts.languages");
         root.open();
         root.form?.fullNameField.forceActiveFocus();
     }
@@ -78,8 +97,21 @@ Sheet {
         }
 
         function onFinished(tag: string, ok: bool, output: string): void {
-            if (tag === root.tag && ok)
+            if (tag === "accounts.languages") {
+                root.languages = Users.accountLanguages(ok ? output : "", Qt.locale().name);
+                root.language = root.languages.length > 0 ? root.languages[0] : "";
+            }
+            if (tag !== root.tag)
+                return;
+            // The sheet says why: the page behind it does not say it again.
+            root.system.clearError(root.tag);
+            if (ok) {
+                root.created(root.form.fullNameField.text.trim());
                 root.close();
+            } else {
+                // The first field that was emptied.
+                root.form?.passwordField.forceActiveFocus();
+            }
         }
     }
 
@@ -139,6 +171,12 @@ Sheet {
             echoMode: TextInput.Password
             inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             accessibleName: qsTr("Password")
+            onTextChanged: if (password.text !== "")
+                root.errorText = ""
+        }
+
+        Caption {
+            text: qsTr("At least %n characters. Avoid a name, a common word or a series such as 12345678.", "", root.minPassword)
         }
 
         TextField {
@@ -168,6 +206,55 @@ Sheet {
             RadioButton {
                 id: admin
                 text: qsTr("Administrator")
+            }
+        }
+
+        Row {
+            visible: root.languages.length > 0
+            spacing: Tokens.spacingSm
+
+            Text {
+                height: Tokens.controlFieldHeight
+                verticalAlignment: Text.AlignVCenter
+                textFormat: Text.PlainText
+                text: qsTr("Language")
+                color: Appearance.colors.text
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+            }
+
+            ComboBox {
+                objectName: "accountLanguage"
+                anchors.verticalCenter: parent.verticalCenter
+                accessibleName: qsTr("Language")
+                model: root.languages.map(l => {
+                    const locale = Qt.locale(l.split(".")[0]);
+                    const name = locale.nativeLanguageName;
+                    return {id: l, text: name.charAt(0).toLocaleUpperCase() + name.slice(1) + (root.languages.filter(o => o.slice(0, 2) === l.slice(0, 2)).length > 1 ? " (" + locale.nativeTerritoryName + ")" : "")};
+                })
+                value: root.language
+                onPicked: id => root.language = id
+            }
+        }
+
+        Row {
+            objectName: "accountWorking"
+            visible: root.busy
+            spacing: Tokens.spacingSm
+
+            Spinner {
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: qsTr("Creating the account… This can take a minute.")
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
 

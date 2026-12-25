@@ -601,6 +601,7 @@
  {"path": "tests/shell/display_use.sh", "layer": "logic"},
  {"path": "tests/shell/text_editor_default.sh", "layer": "logic"},
  {"path": "tests/shell/login_session.sh", "layer": "logic"},
+ {"path": "tests/shell/language_seed.sh", "layer": "logic"},
  {"path": "tests/shell/greetd_start.sh", "layer": "logic"},
  {"path": "tests/shell/make_signing_key.sh", "layer": "logic"},
  {"path": "tests/shell/renew_signing_key.sh", "layer": "logic"},
