@@ -42,7 +42,7 @@ fail=0
 step() { printf '\n== %s\n' "$*"; }
 
 step "tools (a whole upgrade, never -Sy alone)"
-pacman -Syu --noconfirm --needed qt6-base gtest gcc pkgconf gnupg zlib git python openssl libarchive >/tmp/pacman.log 2>&1 || { tail -5 /tmp/pacman.log; exit 1; }
+pacman -Syu --noconfirm --needed qt6-base qt6-declarative gtest gcc pkgconf gnupg zlib git python openssl libarchive >/tmp/pacman.log 2>&1 || { tail -5 /tmp/pacman.log; exit 1; }
 pacman -Q qt6-base gtest gnupg pacman libarchive | sed 's/^/  /'
 cp -r /src /work && cd /work
 

@@ -42,7 +42,7 @@ fi
 step() { printf '\n== %s\n' "$*"; }
 
 step "tools (a whole upgrade, never -Sy alone)"
-pacman -Syu --noconfirm --needed flatpak qt6-base gtest gcc pkgconf zlib git python >/tmp/pacman.log 2>&1 || { tail -5 /tmp/pacman.log; exit 1; }
+pacman -Syu --noconfirm --needed flatpak qt6-base qt6-declarative gtest gcc pkgconf zlib git python >/tmp/pacman.log 2>&1 || { tail -5 /tmp/pacman.log; exit 1; }
 pacman -Q flatpak qt6-base gtest | sed 's/^/  /'
 cp -r /src /work && cd /work || exit 1
 # From here on nothing leaves the container: the repository is on 127.0.0.1.
