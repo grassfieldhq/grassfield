@@ -4153,6 +4153,85 @@ QtObject {
     // estimate: the in-memo Delete alert's Cancel button, the memo ink at this opacity on the paper (the paper is light in both appearances, so the system's button fill and label, white in the dark appearance, would be unreadable on it) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property real memosAlertButtonFillOpacity: 0.12
 
+    // Terminal: the default window width, px: a hundred and twenty columns of the default text and their margins, inside 1366 x 768 (design system section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalWindowWidth: 1040
+    // Terminal: the default window height, px: thirty lines of the default text under the toolbar, between the menu bar and the Dock at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalWindowHeight: 640
+    // Terminal: the smallest window width, px: the capsule, a title cut short and the toolbar's groups; a third of 1366 [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalWindowMinWidth: 400
+    // Terminal: the smallest window height, px: the toolbar, the tabs and eight lines [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalWindowMinHeight: 240
+    // Terminal: the space round the text of a pane, px: a step of the spacing scale; it does not follow Density, which is for controls [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPadding: 12
+    // Terminal: the size of the text, px, until a person chooses another: the body size, so a command line reads like the rest of the desktop; Text Size multiplies it in the app [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property int terminalTextSize: 13
+    // Terminal: the height of a line over the font's own: air between lines of code, and borders still meet because they are drawn on the cell [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property real terminalLineHeight: 1.1
+    // Terminal: the stroke of a bar or underline cursor and of the hollow cursor of a pane without the keyboard, px: the horizon line's weight [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalCursorThickness: 2
+    // Terminal: a pane without the keyboard is shaded by the fill colour at this opacity, beside its hollow cursor (R-8.4); its text keeps 4.5:1, measured by tests/visual/test_contrast_tokens.py [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property real terminalVeilOpacity: opacityO05
+    // Terminal: text a program asks to be faint, over its ground; raised by Increase Contrast (R-8.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property real terminalFaintOpacity: Appearance.increaseContrast ? 0.85 : opacityO60
+    // Terminal: the least contrast of a text and its ground when a program chose both by name, white on blue for one: A2; 7:1 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property real terminalNamedContrast: Appearance.increaseContrast ? 7.0 : 4.5
+    // Terminal: the least contrast of colours a program gave by value: left alone (1), and A2 under Increase Contrast [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property real terminalGivenContrast: Appearance.increaseContrast ? 4.5 : 1.0
+    // Terminal: the strip over the hairline between two panes that takes the pointer, px: twice the 4 px grid, so that a hairline can be caught [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalDividerGrab: 8
+    // Terminal: a pane is not split nor resized under this width, px: twenty columns of the default text [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaneMinWidth: 160
+    // Terminal: a pane is not split nor resized under this height, px: four lines [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaneMinHeight: 80
+    // Terminal: how far a press of the resize keys moves a divider, px: four columns, two lines [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaneResizeStep: 32
+    // Terminal: the open Find field, px: Files' search field [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSearchWidth: filesSearchWidth
+    // Terminal: the open Find field never narrower than this, px: Files' search field [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSearchMinWidth: filesSearchMinWidth
+    // Terminal: the tabs' track and the + button, px: one tab strip for the family, Files' [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabHeight: filesTabHeight
+    // Terminal: the strip under the toolbar that holds the tabs, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabBarHeight: filesTabBarHeight
+    // Terminal: the tabs' track from the window's edges, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabBarInset: filesTabBarInset
+    // Terminal: between the tabs' track and the + button, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabPlusGap: filesTabPlusGap
+    // Terminal: the selected tab's pill inside the track, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabPillInset: filesTabPillInset
+    // Terminal: the tabs' track in the light appearance: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property real terminalTabTrackOpacityLight: filesTabTrackOpacityLight
+    // Terminal: the selected tab's pill in the light appearance: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property real terminalTabPillOpacityLight: filesTabPillOpacityLight
+    // Terminal: the + button's glyph box, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabPlusGlyph: filesTabPlusGlyph
+    // Terminal: the close button of a tab, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabCloseSize: filesTabCloseSize
+    // Terminal: under this width, px, a tab shows no close button and keeps its title: about twelve letters [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabMinWidth: 96
+    // Terminal: the command palette, px: the longest French command with its two keys on one line [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaletteWidth: 480
+    // Terminal: the rows the command palette shows before it scrolls: an odd count under ten, read at a glance [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaletteRows: 9
+    // Terminal: a row of the command palette, px: a comfortable target (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaletteRowHeight: controlToolButtonSize
+    // Terminal: the command palette under the toolbar, px: a step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalPaletteTop: 24
+    // Terminal: how long a word on what was just done stays over the pane, ms: read twice at a calm pace [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalNoticeTime: 2400
+    // Terminal: the settings window's width, px: a label and its control on one line in French (+30 %) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSettingsWidth: 560
+    // Terminal: the settings window's height, px: inside 1366 x 768 between the menu bar and the Dock [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSettingsHeight: 620
+    // Terminal: a menu or a field of the settings window, px: the shared default width of a control [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSettingsControlWidth: controlSliderDefaultWidth
+    // Terminal: a colour of a theme shown in the settings, px: the compact glyph's box [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalSwatchSize: controlToolIconCompactSize
+    // Terminal: the sixteen colours programs name, light appearance, in their order (black, red, green, yellow, blue, magenta, cyan, white, then the bright ones): the family's hues; 4.5:1 on the window's ground, veil included, except the two whites, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property var terminalLightAnsi: ["#0C1A15", "#9B4A35", "#27723F", "#836431", "#2F5878", "#7C4569", "#2B6A6C", "#DFDDD7", "#68756D", "#B4553C", "#388050", "#8A6A20", "#3E6F96", "#95557F", "#3A7C7D", "#F8F5F0"]
+    // Terminal: the sixteen colours programs name, dark appearance, in the same order: 4.5:1 on the window's ground, veil included, except black, which programs use as a fill; D1a dE 9 or more, moved by the nudge method (section 2.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md; ADR-0078]
+    readonly property var terminalDarkAnsi: ["#3A4640", "#DD8A72", "#52AE71", "#E7C87A", "#7FAECB", "#C795B8", "#79BDB4", "#DFDDD7", "#8FA096", "#EDA793", "#8FCB9B", "#F2DDA4", "#A6C9DF", "#DDB6D1", "#A2D6CF", "#F8F5F0"]
+
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string mistTintLight: "#E8F1E6"
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
