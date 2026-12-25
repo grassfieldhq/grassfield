@@ -713,6 +713,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   takes the progress. Combined PR 3–5: the copy window takes KIO's jobs; the status bar still shows itself for a notice and
   while Compress or Expand runs (bsdtar's jobs are no KIO jobs). Since 2026-12-24 these have their row, and their Stop, in
   the progress window too, and the status bar shows itself only until that window lists them.
+- **The progress window never opens over a question**: while KIO's question waits in a browser window the work waits too, so the
+  delay (`files.progressShowDelay`) starts again once it is answered (`Main.qml` `progressDelay`).
 - **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
   deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
   once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come

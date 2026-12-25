@@ -1236,6 +1236,23 @@ TestCase {
         compare(files.promptWindow, null);
     }
 
+    // The progress window never opens over a question (seen on screen: it took the keyboard, and Return went to it instead of Keep
+    // Both); it waits its delay again once the question is answered.
+    function test_noProgressWindowOverAQuestion() {
+        fakePrompts.current = ({});
+        fakePrompts.replies = [];
+        const files = test.openFiles(false);
+        fakeApp.jobs = [{id: 3, title: "Copying “a.txt”", detail: "", percent: 10}];
+        fakePrompts.current = {id: 6, kind: "notice", title: "A question", text: "Text."};
+        verify(files.promptWindow === files.windows[0]);
+        wait(Tokens.filesProgressShowDelay + 400);
+        verify(files.progressWindow === null || !files.progressWindow.visible, "nothing over the question");
+        fakePrompts.current = ({});
+        tryVerify(() => files.progressWindow !== null && files.progressWindow.visible, Tokens.filesProgressShowDelay + 2000, "the work goes on: its progress shows");
+        fakeApp.jobs = [];
+        tryVerify(() => !files.progressWindow.visible, 2000);
+    }
+
     // With no browser window left, a question gets its safe answer at once ("stop": Stop, Cancel, Don't Delete).
     function test_kioQuestionWithNoWindow() {
         fakePrompts.current = ({});

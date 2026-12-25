@@ -100,6 +100,8 @@ QtObject {
         if (id < 0) {
             root.promptId = -1;
             root.promptWindow = null;
+            if (root.jobsRunning && !(root.progressWindow && root.progressWindow.visible))
+                root.progressDelay.restart();
             Qt.callLater(root.endProgress);
             return;
         }
@@ -366,8 +368,10 @@ QtObject {
     onWorkingChanged: root.endProgress()
     property Timer progressDelay: Timer {
         interval: Tokens.filesProgressShowDelay
+        // Not over a question: the work waits for the answer, and the window took the keyboard from it (seen on screen: Return went
+        // to the progress window instead of Keep Both). The wait starts again once it is answered.
         onTriggered: {
-            if (root.jobsRunning)
+            if (root.jobsRunning && !root.promptWindow)
                 root.showProgress();
         }
     }
