@@ -523,7 +523,7 @@ QString rollbackNote(const BatchOps::Steps &stayed)
 
 bool FilesApp::canUndo() const
 {
-    return !m_undoCustom.isEmpty() || KIO::FileUndoManager::self()->isUndoAvailable();
+    return m_turning == 0 && (!m_undoCustom.isEmpty() || KIO::FileUndoManager::self()->isUndoAvailable());
 }
 
 QString FilesApp::undoText() const
@@ -537,7 +537,7 @@ bool FilesApp::canRedo() const
 {
     // The redo history is the undone commands of Files (m_redoKinds): a command made after an undo ends it, whatever KIO
     // still keeps on its own redo stack.
-    if (m_redoKinds.isEmpty())
+    if (m_redoKinds.isEmpty() || m_turning > 0)
         return false;
     return m_redoKinds.last() ? !m_redoCustom.isEmpty() : KIO::FileUndoManager::self()->isRedoAvailable();
 }
@@ -553,12 +553,17 @@ QString FilesApp::redoText() const
 
 void FilesApp::recordCustom(const QString &text, const BatchOps::Steps &steps)
 {
-    if (steps.isEmpty())
-        return;
+    if (!steps.isEmpty())
+        recordCustom(CustomCommand{0, text, steps});
+}
+
+void FilesApp::recordCustom(CustomCommand command)
+{
     // A new command ends the redo history; KIO's own redo stack stays but is never reached again (m_redoKinds is empty).
     m_redoCustom.clear();
     m_redoKinds.clear();
-    m_undoCustom.append({KIO::FileUndoManager::self()->newCommandSerialNumber(), text, steps});
+    command.serial = KIO::FileUndoManager::self()->newCommandSerialNumber();
+    m_undoCustom.append(command);
     emit undoChanged();
 }
 
@@ -785,30 +790,69 @@ QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
 
 void FilesApp::rotateImages(const QList<QUrl> &urls, bool clockwise)
 {
-    const QList<QUrl> todo = rotatableImages(urls);
-    if (todo.isEmpty())
+    QStringList paths;
+    for (const QUrl &url : rotatableImages(urls))
+        paths.append(url.toLocalFile());
+    turn(paths, clockwise, [this, clockwise](const QStringList &turned) {
+        if (!turned.isEmpty())
+            recordCustom(CustomCommand{0, clockwise ? tr("Rotate Right") : tr("Rotate Left"), {}, turned, clockwise});
+    });
+}
+
+void FilesApp::turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done)
+{
+    if (paths.isEmpty())
         return;
+    ++m_turning;
+    emit undoChanged();
     // A large picture or a slow disk must not stop the windows: the files are read and written on m_rotations' thread.
-    m_rotations.start([this, todo, clockwise] {
+    m_rotations.start([this, paths, clockwise, done] {
         const QMimeDatabase mimes;
         QStringList failures;
-        QList<QUrl> changed;
-        for (const QUrl &url : todo) {
-            const QString path = url.toLocalFile();
+        QStringList turned;
+        for (const QString &path : paths) {
             const QString error = ImageRotate::rotate(path, mimes.mimeTypeForFile(path).name().toLatin1(), clockwise);
             if (error.isEmpty())
-                changed.append(url);
+                turned.append(path);
             else
                 failures.append(tr("“%1” couldn’t be turned: %2.").arg(FileLogic::displayName(QFileInfo(path).fileName()), error));
         }
-        QMetaObject::invokeMethod(this, [this, failures, changed] {
+        QMetaObject::invokeMethod(this, [this, failures, turned, done] {
+            --m_turning;
             for (const QString &failure : failures)
                 emit operationFailed(failure);
             // Listings and thumbnails follow (KDirLister refreshes the items, the thumbnails are made again).
+            QList<QUrl> changed;
+            for (const QString &path : turned)
+                changed.append(QUrl::fromLocalFile(path));
             if (!changed.isEmpty())
                 org::kde::KDirNotify::emitFilesChanged(changed);
+            done(turned);
+            emit undoChanged();
         }, Qt::QueuedConnection);
     });
+}
+
+void FilesApp::keepTurned(quint64 serial, const QStringList &paths)
+{
+    const auto is = [serial](const CustomCommand &command) { return command.serial == serial; };
+    const auto undo = std::find_if(m_undoCustom.begin(), m_undoCustom.end(), is);
+    if (undo != m_undoCustom.end()) {
+        if (paths.isEmpty())
+            m_undoCustom.erase(undo);
+        else
+            undo->turned = paths;
+        return;
+    }
+    // Nothing else was undone meanwhile (canUndo): the command is the last of the redo history, unless a new one has ended it.
+    if (m_redoCustom.isEmpty() || !is(m_redoCustom.constLast()))
+        return;
+    if (paths.isEmpty()) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+    } else {
+        m_redoCustom.last().turned = paths;
+    }
 }
 
 int FilesApp::windowWidth() const
@@ -3693,6 +3737,8 @@ void FilesApp::startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::Keybo
 
 void FilesApp::undo()
 {
+    if (m_turning > 0)
+        return;
     auto *kio = KIO::FileUndoManager::self();
     if (!customUndoIsNext()) {
         if (kio->isUndoAvailable()) {
@@ -3703,6 +3749,13 @@ void FilesApp::undo()
     }
     // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection, a tag, a comment): all its steps revert, or none.
     const CustomCommand command = m_undoCustom.last();
+    if (!command.turned.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.append(command);
+        m_redoKinds.append(true);
+        turn(command.turned, !command.clockwise, [this, serial = command.serial](const QStringList &turned) { keepTurned(serial, turned); });
+        return;
+    }
     BatchOps::Failure failure;
     if (!BatchOps::apply(BatchOps::inverse(command.steps), &failure)) {
         // The command stays on the stack. When a revert failed too, part of it is undone: what is still done stays its steps.
@@ -3726,7 +3779,7 @@ void FilesApp::undo()
 
 void FilesApp::redo()
 {
-    if (m_redoKinds.isEmpty())
+    if (m_redoKinds.isEmpty() || m_turning > 0)
         return;
     auto *kio = KIO::FileUndoManager::self();
     if (!m_redoKinds.last()) {
@@ -3742,6 +3795,13 @@ void FilesApp::redo()
         return;
     }
     const CustomCommand command = m_redoCustom.last();
+    if (!command.turned.isEmpty()) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+        m_undoCustom.append(command);
+        turn(command.turned, command.clockwise, [this, serial = command.serial](const QStringList &turned) { keepTurned(serial, turned); });
+        return;
+    }
     BatchOps::Failure failure;
     if (!BatchOps::apply(command.steps, &failure)) {
         QString note = tr("Nothing was changed.");

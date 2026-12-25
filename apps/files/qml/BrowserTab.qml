@@ -1263,7 +1263,10 @@ FocusScope {
     // Context menus ------------------------------------------------------------------------------
 
     function contextMenuForKeyboard(model: var): void {
-        const row = model.currentRow;
+        // The menu is about the selection: Select All in a folder just opened has no current item, and one taken out of the selection
+        // with Ctrl may still be the current one.
+        const rows = model.selectedRows();
+        const row = rows.length > 0 && !rows.includes(model.currentRow) ? rows[0] : model.currentRow;
         const p = root.view && root.view.rowPosition ? root.view.rowPosition(model, row) : Qt.point(root.width / 2, root.height / 3);
         root.contextMenu(model, row, p.x, p.y, true);
     }
@@ -1282,6 +1285,19 @@ FocusScope {
 
     // Whether the last item menu was opened from the keyboard (Share… then opens the Share menu with a row selected).
     property bool menuByKeyboard: false
+
+    // What can be done to the selected pictures without opening them (docs/specs/files.md "Quick actions"): the item menu's submenu, the
+    // preview pane's strip and the File menu. Empty for anything else, and in an Open or Save panel, which changes no file.
+    function quickActions(model: var): var {
+        if (root.chooser || !model || model.isTrash || model.isApplications || model.selectedCount === 0)
+            return [];
+        if (root.app.rotatableImages(model.selectedUrls()).length !== model.selectedCount)
+            return [];
+        return [
+            {id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")},
+            {id: "rotateRight", text: qsTr("Rotate Right")}
+        ];
+    }
 
     function itemMenu(model: var): var {
         const rows = model.selectedRows();
@@ -1365,6 +1381,9 @@ FocusScope {
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
+        const quick = root.quickActions(model);
+        if (quick.length > 0)
+            items.push({id: "quickActions", text: qsTr("Quick Actions"), submenu: quick.map(action => ({id: action.id, text: action.text}))});
         if (count > 1 && model.writable && !model.isSearch)
             items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
         items.push({separator: true});
@@ -1645,6 +1664,10 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "rotateLeft":
+        case "rotateRight":
+            root.app.rotateImages(model.selectedUrls(), id === "rotateRight");
             break;
         case "alias":
             root.app.makeAlias(model.selectedUrls(), model);

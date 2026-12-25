@@ -3476,6 +3476,14 @@
         <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
     </message>
     <message>
+        <source>Rotate Left</source>
+        <translation>Pivoter à gauche</translation>
+    </message>
+    <message>
+        <source>Rotate Right</source>
+        <translation>Pivoter à droite</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -3546,6 +3554,10 @@
             <numerusform>Regard sur %n élément</numerusform>
             <numerusform>Regard sur %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Quick Actions</source>
+        <translation>Actions rapides</translation>
     </message>
     <message numerus="yes">
         <source>New Folder with Selection (%n Items)</source>
@@ -7270,6 +7282,14 @@
         </translation>
     </message>
     <message>
+        <source>Rotate Right</source>
+        <translation>Pivoter à droite</translation>
+    </message>
+    <message>
+        <source>Rotate Left</source>
+        <translation>Pivoter à gauche</translation>
+    </message>
+    <message>
         <source>Home</source>
         <translation>Dossier personnel</translation>
     </message>
@@ -8876,6 +8896,10 @@
     <message>
         <source>Unmount</source>
         <translation>Démonter</translation>
+    </message>
+    <message>
+        <source>Quick Actions</source>
+        <translation>Actions rapides</translation>
     </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
@@ -13653,16 +13677,8 @@
         <translation>Ajouter des tags…</translation>
     </message>
     <message>
-        <source>Rotate Left</source>
-        <translation>Faire pivoter à gauche</translation>
-    </message>
-    <message>
         <source>More…</source>
         <translation>Plus…</translation>
-    </message>
-    <message>
-        <source>Rotate Right</source>
-        <translation>Faire pivoter à droite</translation>
     </message>
 </context>
 <context>

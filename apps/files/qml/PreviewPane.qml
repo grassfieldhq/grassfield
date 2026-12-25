@@ -60,14 +60,12 @@ Item {
         void root.tab.app.factsRevision;
         return root.info && !root.info.isDir ? root.tab.app.factsOf(root.info.url, root.info.stamp ?? "").filter(fact => fact.key !== "dimensions" || root.dimensions === "") : [];
     }
-    // The selection's quick actions (FilesApp.rotatableImages): local pictures Files can rotate. None in an Open or Save
-    // panel, which changes no file.
-    readonly property var rotatable: {
+    // The selection's quick actions (BrowserTab.quickActions): the first of them in the strip, the others under More….
+    readonly property var actionList: {
         void root.revision;
-        const m = root.model;
-        return m && root.selectedCount > 0 && !root.tab.chooser ? root.tab.app.rotatableImages(m.selectedUrls()) : [];
+        return root.tab.quickActions(root.model);
     }
-    readonly property bool hasActions: root.rotatable.length > 0 && root.rotatable.length === root.selectedCount
+    readonly property bool hasActions: root.actionList.length > 0
     // What the Tags field tags: the selection, else the shown folder.
     readonly property var tagUrls: {
         void root.revision;
@@ -494,8 +492,7 @@ Item {
         }
     }
 
-    // Quick actions of the selection (Rotate Left, More…). Markup needs an annotation editor that
-    // Grassfield does not have (docs/specs/preview.md non-goals), so it is not offered.
+    // Quick actions of the selection: the first one, and More….
     Rectangle {
         id: actions
         visible: root.hasActions
@@ -509,10 +506,7 @@ Item {
             y: Tokens.filesPreviewActionTop
 
             Repeater {
-                model: [
-                    {id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")},
-                    {id: "more", icon: "more-circle", text: qsTr("More…")}
-                ]
+                model: root.actionList.slice(0, 1).concat([{id: "more", icon: "more-circle", text: qsTr("More…")}])
 
                 delegate: Item {
                     id: action
@@ -577,14 +571,12 @@ Item {
     }
 
     function runAction(id: string, anchor: Item): void {
-        if (id === "rotateLeft") {
-            root.tab.app.rotateImages(root.rotatable, false);
+        if (id !== "more") {
+            root.tab.runAction(id, root.model);
             return;
         }
         const p = anchor.mapToItem(null, 0, -Tokens.spacingXs);
-        root.tab.win.menuLayer.open([{id: "rotateRight", text: qsTr("Rotate Right")}], p.x, p.y, chosen => {
-            if (chosen === "rotateRight")
-                root.tab.app.rotateImages(root.rotatable, true);
-        }, root.tab.view, false);
+        root.tab.win.menuLayer.open(root.actionList.slice(1).map(action => ({id: action.id, text: action.text})), p.x, p.y,
+                                    chosen => root.tab.runAction(chosen, root.model), root.tab.view, false);
     }
 }
