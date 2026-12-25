@@ -61,7 +61,7 @@ Checker (`grassfield-update-check`, a one-shot child of the shell, ADR-0033 d)
   - `repair`: the file is there, the `[grassfield]` lines are not; or the lines are there twice, or without their file
     (every pacman command fails then);
   - `blocking`: two `[grassfield]`-only syncs in a row (15 minutes apart) failed while the network works, so every
-    `omarchy update` fails (U22);
+    `omarchy update` fails (U22); it still lists the system's updates when they can be read without `[grassfield]` (U47);
   - `up-to-date`, `available`;
   - `failed`, with `offline` or `unavailable` and the time of the last success;
   - `update-running`: Omarchy's update lock is held (U4).
@@ -157,7 +157,12 @@ Actions (never in a dev session)
        pinned one is trusted too (R3);
     4. the file from the packaged template (to `.new`, then a rename);
     5. the two lines if missing (temporary file in `/etc`, rename, mode kept);
-    6. drop pacman's synced `[grassfield]` files.
+    6. fetch `[grassfield]`'s database from the lines just written (pacman's own sync, of that repository alone: a copy of
+       `pacman.conf` cut to `[options]` and `[grassfield]`; at most 90 s). A repository pacman's configuration names and that
+       has no database makes every `pacman -S` fail, whatever the package: right after an installation nobody could install
+       an app. The files already there get the epoch as their time first, so another channel's database is never kept as
+       current (P7). A failure is said and does not undo the change: the next check or update fetches it. `restore` does the
+       same when the database is missing.
   - `off` and the scriptlet's `remove`: the two lines, then the file, then the synced files, then `pacman-key --delete` of every key
     in `grassfield-trusted` and of the pinned key (ADR-0033 b.8, Q6), skipping any empty fingerprint (an empty pin in
     `repository.conf` or an empty trusted list, as with the keyless keyring of U23).
@@ -165,14 +170,15 @@ Actions (never in a dev session)
     and drops the synced files; otherwise it does nothing (ADR-0033 h.3).
   - A step that fails stops the helper and leaves `pacman.conf` valid: the `[grassfield]` lines are never present without
     their file.
-  - It installs no package (`grassfield-keyring` comes as a dependency of `grassfield-desktop`), uses no network, reads no
-    environment variable and writes nothing in a user's home.
+  - It installs no package (`grassfield-keyring` comes as a dependency of `grassfield-desktop`), uses no network but pacman's
+    sync of step 6, reads no environment variable and writes nothing in a user's home.
 - U17. The hook `pre-refresh-pacman` (linked by `grassfield-channel-set`, owner decision O4) adds the two lines with `sudo tee
   -a` (Omarchy's warm sudo cache) when the file exists and `pacman.conf` has no `[grassfield]` line; otherwise it does
   nothing. It never writes the file.
 - U22. `blocking` (owner decision O18), only after two failures in a row (U3):
-  - the pane says that Grassfield's repository cannot be used and that this stops every system update, and offers "Turn Off
-    Grassfield Updates…" (U13);
+  - the pane says that Grassfield's repository cannot be used, and offers "Update Without Grassfield" when the system's
+    updates could be read without it (U47), with "Turn Off Grassfield Updates…" (U13) beside it; when they could not, it says
+    that this stops every system update and offers Turn Off… alone;
   - one notification per episode says the same, and its action opens the pane;
   - nothing is turned off without the user;
   - after "Turn Off…", `omarchy update` works again (ADR-0033 a2, Q1).
@@ -212,12 +218,16 @@ Pane (step 2; recomposed in Grassfield's form by owner decision Q-40 and the UI 
   No info buttons and no "More Info…" link. The primary action is Turn Off Grassfield Updates… while `blocking` (drawn
   destructive, never as the default), else Update Now when there is something to install and the runner is there, else the
   fix (Set Up…, Repair…); the fix stands beside Update Now as the other action. Up to date, the status's line gives the
-  installed versions. With Grassfield updates off (`not-set-up`), Omarchy's release and the other updates are listed with
+  installed versions. Updates that are neither Grassfield's nor Omarchy's count for no badge and no notice (owner decision O3),
+  but are never hidden: the sentence is then "System updates are available", they are listed ("Fixes and improvements for the
+  rest of the system.") and Update Now installs them. After a check that failed, "Check Now" is the primary action and Update
+  Now waits for a check that works (offline it could only ask for a password and fail); what was found stays listed. With
+  Grassfield updates off (`not-set-up`), Omarchy's release and the other updates are listed with
   Update Now, Set Up… beside it, and the badge counts Omarchy's release.
 
 Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
 - U24. "Update Now" starts exactly `/usr/lib/grassfield/grassfield-update-run`, detached, with no argument (Settings'
-  `isLaunch`; never in a dev session). It runs only when the runner, `grassfield-update-helper` and `/usr/bin/pkexec` are
+  `isLaunch`; never in a dev session); its two other forms are `--without-grassfield` (U47) and `--startup-files` (U48). It runs only when the runner, `grassfield-update-helper` and `/usr/bin/pkexec` are
   installed; otherwise U11 applies. The runner (as the user) takes Omarchy's update lock for the whole run, lists the
   migrations already pending (`omarchy-migrate --pending`) and runs `pkexec /usr/lib/grassfield/grassfield-update-helper run
   <op-id> [<migration>...]`: Grassfield's own polkit dialog (`org.grassfield.packages.update-system`, an administrator's
@@ -248,6 +258,16 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   again right before `pacman -Su`, the helper re-hashes the system's sync databases against the checked copies (sha256):
   another `pacman -Sy` that replaced them after the swap ends the run with exit 9, nothing installed (`synced`), and the pane
   says "Another update is running." (the runner's `busy`): the transaction never installs a plan that was not checked.
+  - To read them, the helper downloads the new `grassfield-desktop` (U27) and `omarchy` (U28) alone, their dependencies left
+    aside (`-Sw --nodeps --nodeps`; signature and file checked as always): pacman otherwise asks what installing that package
+    alone would break, and Grassfield's compositor, Store and login themes need the desktop of exactly their own version, so
+    every new Grassfield was refused there. The transaction's plan keeps every dependency check. The published betas up to
+    1.0.0-rc15 have a helper without this: `grassfield-desktop` therefore also `provides` each version published before it,
+    which that helper's step accepts, and `conflicts` with an older compositor, Store or login themes, so that a partial
+    upgrade stays refused (`packaging/arch/PKGBUILD`, `tests/shell/update_own_release.sh`).
+  - With nothing to install, the checked databases still take the place of the system's when they differ or one is missing
+    (under pacman's lock, as `pacman -Sy` would leave them; no installed package is behind them): an app can then be
+    installed, by the Store or a terminal. "Update, then install" was no way out before.
 - U27. Compatibility (ADR-0033 s3.4). grassfield-desktop records the toolkit it was built with
   (`/usr/share/grassfield/BUILD-DEPS`: `qt6-base`, `quickshell`, `hyprland`, `aquamarine`, `kcoreaddons`). When the plan
   changes grassfield-desktop or one of them, every one installed after the transaction must match the record of the
@@ -273,8 +293,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `reboot-required` or a `restart-*-required` marker ask for a restart; grassfield-desktop alone asks for a log out. When the
   run ends while the window watches it, a sheet asks once: "Restart your computer to finish updating" with "Restart Later" and
   "Restart" (or "Log out to finish updating Grassfield" with "Log Out Later" and "Log Out"); Later keeps the pane's row.
-  Nothing restarts by itself. When the update could not prepare the startup files (Omarchy's initramfs check), the pane says
-  "Don't restart this computer yet" and offers no restart. While a run goes on, the pane's Restart… and Log Out… wait for
+  Nothing restarts by itself. When the update could not prepare the startup files (Omarchy's initramfs check), the status says
+  so and offers no restart (U48). While a run goes on, the pane's Restart… and Log Out… wait for
   its end (step 4).
 - U39. The update hold (ADR-0041 step 2a, SQ-3 option A, owner decision of 2026-11-08). `grassfield-desktop` depends on
   `grassfield-hold`: `depends` only, `quickshell=<the version BUILD-DEPS records, without its pkgrel>`, `qt6-base>=<major.minor>`
@@ -283,7 +303,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   Now), a transaction that moves either past them, unless the plan carries the `grassfield-desktop` built for the new toolkit.
   `grassfield-unhold` is its empty twin (`provides` and `conflicts` `grassfield-hold`, no `depends`). In Settings > Software Update
   a row "System updates Grassfield hasn't tested" shows the state `grassfield-channel-set hold-state` prints (read-only: `held`,
-  `allowed`, `allowed-moved`, `none`; `none` or an unreadable answer hides the row): held, "Allow…" runs `grassfield-channel-set
+  `allowed`, `allowed-moved`, `none`; `none` hides the row; no answer in time keeps the last one and is asked once more): held, "Allow…" runs `grassfield-channel-set
   unhold`; allowed, "Hold Again" runs `grassfield-channel-set hold`; allowed-moved (the installed Qt or Quickshell is no longer what
   the installed Grassfield was built for, the same comparison as U27 on the build's own BUILD-DEPS), "Hold Again" is disabled and
   the row says "Your system already moved past the versions this Grassfield was built for. Holding comes back with the next
@@ -335,7 +355,31 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   download, a plan pacman refuses or that cannot be read), with the sentence of its kind (U44); once the checked sync
   databases became the system's, it says "The update could not be installed." instead (and the terminal answer of U28 says
   "The updates were not installed."); one during the transaction "The update stopped before it finished.", and names the
-  snapshot only when one was taken. Update Now stays available to try again after every outcome.
+  snapshot only when one was taken. Update Now stays available to try again after every outcome. What the package manager
+  itself refused (`plan`, `config`, `pacman`) is not blamed on the connection and offers "Update in Terminal…", where its own
+  words show.
+- U47. Grassfield's server down holds back neither Omarchy's release nor a security fix.
+  - The checker's `blocking` answer reads the system with a copy of `pacman.conf` less its `[grassfield]` section, as
+    checkupdates does (its own databases, `fakeroot`), and lists what it finds (`systemListed`).
+  - "Update Without Grassfield" runs `grassfield-update-run --without-grassfield`, the helper's `run-without-grassfield`: the
+    same run, password, plan, checks and transaction, with pacman reading that copy instead. Grassfield's packages stay as they
+    are, and U27 compares with their record. Offered while `blocking`, and after an Update Now that found only that server gone
+    (`reason grassfield`: the copy's sync failed, then worked without it): "Only Grassfield's own server could not be reached.
+    The rest can be installed without it."
+  - Nothing is turned off: the next run uses the repository again.
+- U48. Startup files the update could not prepare are the gravest end of all: the computer may not start again.
+  - The status itself says it: "Don't restart this computer yet" with the warning symbol, Show Details, and "Try Again", which
+    runs `grassfield-update-run --startup-files` (the helper's `startup-files`: Omarchy's `omarchy-boot-rebuild` when it is
+    root's alone, else `limine-mkinitcpio`, else `mkinitcpio -P`; no package changes). It ends in "Restart to finish updating"
+    or in the same sentence.
+  - It is said until the files are ready or the computer restarts, through a log out and through a later run that installs
+    nothing (the helper's end of the newest run, `/run/grassfield-update/last`).
+  - Meanwhile the shell's confirmations of Restart and Shut Down say so and do not count down (`Popups.confirm`).
+- U49. An end that was dealt with another way is not said any more: a later check that worked and found nothing left (every
+  end but an installed update's and U48's); the lock an earlier pacman had left, gone; Omarchy's pending migrations at zero
+  (`grassfield-migrate-notify --pending`, asked when the pane opens, when a check ends and when the window comes back to the
+  front); the apps from the AUR after an update in Omarchy's terminal (`software-update-settled` beside the run's state names
+  that run).
 - U41. Update Now never waits without end (rc11 field report: "it spins but nothing happens"). Each wait has a bound, and
   each bound ends in a sentence with a next step; the run's state (`result`, `step`) and its log say which step stalled.
   Nothing installed and the order of the steps are unchanged; the run keeps Omarchy's update lock throughout.
@@ -611,7 +655,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 | A5 | Omarchy's `omarchy-refresh-pacman` (v4.0.4 script) overwrites `pacman.conf`: with the hook `[grassfield]` survives; without, the checker says `repair` and `grassfield-channel-set` repairs | container test | L0 |
 | A6 | `grassfield-channel-set off` leaves a working pacman (no Include without its file) | container test | L0 |
 | A6b | the helper, run as root in the container: every verb, the refusals (verb, `db.lck`, missing or mismatching key file), atomic writes; `grassfield-channel-set` on a recording pkexec stand-in | container test | L0 |
-| A7 | channel switch drops the synced database (P7 case passes) | container test | L0 |
+| A7 | channel switch fetches the new channel's database and never keeps the other one (P7 case passes) | container test; `tests/shell/channel_sync.sh` | L0 |
 | A7b | layout against Omarchy's rewrites: the 3.x→4 awk, migrations 1787589206, 1788112314 (4.0.4) and 1791403252 (4.0.6) keep `[grassfield]` last (Q4, Q5) | container test | L0 |
 | A7c | `blocking`: an offline or badly signed `[grassfield]` is detected by the `[grassfield]`-only sync; "Turn Off" (`off`) makes `pacman -Syu` work again; a mirror covers an offline primary (Q1, Q3) | container test | L0 |
 | A7d | `off` and `pacman -Rns`: no `[grassfield]` line, no Grassfield key left, pacman works (Q6) | container test | L0 |

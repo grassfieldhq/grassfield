@@ -30,6 +30,14 @@ if [[ -n ${GRASSFIELD_PKGREL:-} && ! $GRASSFIELD_PKGREL =~ ^[1-9][0-9]*$ ]]; the
   exit 1
 fi
 pkgrel=${GRASSFIELD_PKGREL:-1}
+# The versions published before this one, in pacman's form (each has its release notes in packaging/release-notes): what
+# grassfield-desktop also provides, below.
+_published=()
+for _notes in "$_here"/../release-notes/*.en.txt; do
+  _notes=${_notes##*/} _notes=${_notes%.en.txt}
+  [[ $_notes == [0-9]* && $_notes != "$_ver" ]] && _published+=("${_notes//-/}")
+done
+unset _notes
 pkgdesc="Grassfield Desktop: a polished desktop session for Omarchy (built for Omarchy, based on Arch Linux)"
 arch=(x86_64)
 url="https://github.com/grassfieldhq/grassfield"
@@ -314,6 +322,16 @@ package_grassfield-desktop() {
   # fixed upstream in 18c95fae, shipped from 0.3.2.r7): the lock would not be taken again (fail-open). That exact version is
   # refused; 0.3.1 and the 0.3.2 snapshots from r7 on are not matched by `=0.3.2`.
   conflicts=('quickshell=0.3.2')
+  # The way through for a computer that runs a published beta: its grassfield-update-helper downloads the new grassfield-desktop
+  # alone to read it, and pacman refuses that while the installed compositor, Store and login themes need the desktop of
+  # exactly their own version. Declaring the earlier versions as provided satisfies them for that step (no pkgrel: libalpm
+  # then takes any). This release's helper no longer needs it, but the helper that installs an update is the installed one: the
+  # lines stay for as long as a computer may still run a beta of 1.0 (tests/shell/update_own_release.sh plays both).
+  provides=("${_published[@]/#/grassfield-desktop=}")
+  # What the exact dependency alone guaranteed and the line above would loosen: the desktop never runs beside an older
+  # compositor, Store or login themes (one release, one protocol: ADR-0007). `pacman -Su` replaces them together; a partial
+  # upgrade stops on the conflict.
+  conflicts+=("grassfield-compositor<$pkgver-$pkgrel" "grassfield-store<$pkgver-$pkgrel" "grassfield-login-themes<$pkgver-$pkgrel")
   # Own code MIT; own art (symbolic icons, cursor templates) CC-BY-SA-4.0, except the Grassfield logo (branding/icons/symbolic/grassfield-logo*.svg:
   # all rights reserved, the owner's mark, owner decision 2026-10-27: LicenseRef-Grassfield-logo-all-rights-reserved); Unicode-derived grapheme tables Unicode-3.0; the
   # clipboard helper's code generated from hyprland-lock-notify-v1.xml BSD-3-Clause (packaging/licenses/clipboard-protocols-notices.txt); the bundled Fraunces face OFL-1.1 (ADR-0069, its OFL.txt beside it in the Ui module).

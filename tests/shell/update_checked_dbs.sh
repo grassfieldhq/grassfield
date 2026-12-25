@@ -53,6 +53,37 @@ expect "a database gone: changed" "$(check)" changed
 reset; rm "$tmp/db/sync/extra.db"; ln -s "$tmp/tmpdb/sync/extra.db" "$tmp/db/sync/extra.db"
 expect "a link in place of the database: changed" "$(check)" changed
 
+echo "== 1b. nothing to install: the checked copies still take the system's place"
+# The branch of a plan with no package, and the functions it calls, cut out of the helper: a missing or older database is
+# renewed (every pacman -S failed on a missing one, and the update that installs nothing left it so), under pacman's lock.
+for fn in take_db_lock drop_db_lock swap_databases; do
+  awk -v name="$fn" 'index($0, name "() {") == 1 { on = 1 } on { print } on && (/^}/ || /; }$/) { exit }' "$helper" >>"$tmp/fn.sh"
+done
+awk '/^if \(\(count == 0\)\); then$/ { on = 1 } on { print } on && /^fi$/ { exit }' "$helper" >"$tmp/none.sh"
+grep -q 'finish 0 "up to date"' "$tmp/none.sh" && pass "the branch exists in the helper" || fail "the branch is missing from the helper"
+none() {
+  ( repos=(core extra) tmpdb=$tmp/tmpdb dbpath=$tmp/db own_db_lock="" changing=0 count=0 outcome=()
+    say() { echo "$*" >>"$tmp/said"; }
+    finish() { echo "$1 ${outcome[*]}"; exit 0; }
+    : >"$tmp/said"
+    . "$tmp/fn.sh"
+    . "$tmp/none.sh" )
+}
+same() { [[ $(check) == same && ! -e $tmp/db/db.lck && -z $(ls -A "$tmp/db/sync" | grep '^\.') ]] && echo same || echo changed; }
+reset
+expect "the same databases: up to date" "$(none)" "0 packages 0"
+expect "nothing was written" "$(cat "$tmp/said")" ""
+reset; rm "$tmp/db/sync/extra.db"
+expect "a database missing: up to date" "$(none)" "0 packages 0"
+expect "it is there again, no lock and no temporary file left" "$(same)" same
+reset; printf 'older\n' >"$tmp/db/sync/core.db"; rm "$tmp/db/sync/core.db.sig"
+none >/dev/null
+expect "an older database and its missing signature: renewed" "$(same)" same
+reset; rm "$tmp/db/sync/extra.db"; : >"$tmp/db/db.lck"
+expect "pacman's lock is there: still up to date" "$(none)" "0 packages 0"
+[[ ! -e $tmp/db/sync/extra.db && -e $tmp/db/db.lck ]] && pass "nothing was changed under another pacman" || fail "changed under another pacman's lock"
+rm -f "$tmp/db/db.lck"
+
 echo "== 2. the transaction asks it first"
 # Each pacman_run of the transaction (the keyring and -Su) is preceded, after no_db_lock, by checked_dbs || finish 9.
 n_runs=$(grep -c '^ *pacman_run [01] ' "$helper")
