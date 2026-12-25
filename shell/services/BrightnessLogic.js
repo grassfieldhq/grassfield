@@ -107,6 +107,32 @@ function stepPercent(level, direction) {
     return base;
 }
 
+// ---- The built-in panel's backlight, in the device's own units (Brightness.qml sets them with brightnessctl) ----
+// At 0 some panels turn their backlight off and the person sees nothing any more: neither a key nor a slider goes below 1 %, as
+// the external displays' command does.
+function backlightFloor(max) {
+    return Math.max(1, Math.round(max * MIN_SET / 100));
+}
+
+// A slider's place 0..1 as a level of the device.
+function backlightRaw(fraction, max) {
+    const f = typeof fraction === "number" && isFinite(fraction) ? Math.max(0, Math.min(1, fraction)) : 0;
+    return Math.max(backlightFloor(max), Math.min(max, Math.round(f * max)));
+}
+
+// The level after one key press from `raw`: 5 points, or 1 point below 5 % (down from 5 % too), where 5 would be most of what is
+// left. A device with few levels moves by one of them at least. An unknown direction leaves it.
+function backlightStep(raw, max, direction) {
+    if (direction !== "up" && direction !== "down")
+        return raw;
+    const up = direction === "up";
+    const percent = Math.round(raw / max * 100);
+    const step = (up ? percent < STEP : percent <= STEP) ? 1 : STEP;
+    const next = Math.round((percent + (up ? step : -step)) / 100 * max);
+    const moved = up ? Math.max(raw + 1, next) : Math.min(raw - 1, next);
+    return Math.max(backlightFloor(max), Math.min(max, moved));
+}
+
 // What the shell knows of one external display, as a plain object the queue functions copy:
 //   status   "unknown" (not asked yet), "probing" (the first query runs), "ok" (it answered), "none" (no DDC/CI)
 //   level    its level once what runs and what waits are applied: the last printed one moved by the requests made since

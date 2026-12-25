@@ -16,7 +16,9 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 
 ## Functional requirements
 1. O1 The OSD shows on a change of the default sink volume or mute (Quickshell Pipewire through `qs.services.Audio`), on a change
-   of the backlight (`/sys/class/backlight/<first>/actual_brightness`, watched by FileView plus a 1.5 s poll fallback), and on a
+   of the display's backlight (`/sys/class/backlight/<device>/actual_brightness`, watched by FileView; the device is the one
+   Omarchy's `omarchy-hw-display` names, else the first of `gmux_backlight`, `amdgpu_bl*`, `intel_backlight`, `acpi_video*`, any
+   other, never a Touch Bar: `tests/shell/backlight_device.sh`), and on a
    brightness key that changed an external display over DDC/CI (requirement 10).
 2. O2 Layout (`shell/osd/OsdWindow.qml`): a card `osd.width` x `osd.height` (344 x 60; the width refers to
    `notification.bannerWidth`) at `menubarHeight + osd.topInset` from the top and `osd.topInset` from the display's right edge
@@ -41,7 +43,8 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 5. O5 Without a backlight device, brightness never shows and the brightness IPC does nothing (logged "no backlight device"), unless
    the active display is an external display that answers DDC/CI (requirement 10).
 6. O6 Real changes by IPC (for key bindings): `volume up|down|mute` runs `wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+` /
-   `5%-` / `set-mute ... toggle`, `brightness up|down` runs `brightnessctl -d <dev> set 5%+|-` on the built-in panel, or
+   `5%-` / `set-mute ... toggle`, `brightness up|down` runs `brightnessctl -d <dev> set <n>` on the built-in panel (5 points a press,
+   1 point below 5 %, never below 1 %, where some panels go black: `BrightnessLogic.backlightStep`; the sliders stop at 1 % too), or
    `omarchy-brightness-display-ddc <output> +5%|5%-` on an external display (requirement 10); the OSD is shown afterwards even if
    the value did not change (limits).
 7. O7 In a `GRASSFIELD_DEV=1` session brightness is never changed (the nested shell controls the owner's hardware): the IPC only logs and
@@ -140,7 +143,7 @@ Per-display brightness: `tests/unit/tst_brightnesslogic.qml` (O10). Otherwise to
 `osd-volume-real.png`, `osd-brightness.png` (not committed); the card is not yet captured on a compositor.
 
 ## Performance · Accessibility · i18n
-Idle cost: one 1.5 s file read while a backlight exists; one DDC/CI query per external display when it appears, nothing while idle. The card exposes `Accessible.ProgressBar` with name "Volume N%" /
+Idle cost: one DDC/CI query per external display when it appears, nothing while idle. The card exposes `Accessible.ProgressBar` with name "Volume N%" /
 "Brightness N%" / "Keyboard brightness N%" / "Input source <name>" (translated through `qsTr`). Contrast: the kind's name is
 primary text on the Mist, the level in words secondary text on the Mist (A2 roles), the line holds 3.5:1 by its colour rule.
 Reduce Motion shortens the fades, and the level jumps instead of gliding (ADR-0039 step 5). Checked for French (+30 %): "Luminosité

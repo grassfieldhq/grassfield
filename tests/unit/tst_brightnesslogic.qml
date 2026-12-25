@@ -50,6 +50,39 @@ TestCase {
         compare(Logic.stepPercent(NaN, "up"), 5);
     }
 
+    // The built-in panel's backlight (S1-20 of the audit of 2026-12-25): a key held down stopped at 0 %, where some panels go black.
+    function test_backlightStep() {
+        const held = (raw, max, direction, times) => {
+            const seen = [];
+            for (let i = 0; i < times; i++) {
+                raw = Logic.backlightStep(raw, max, direction);
+                seen.push(raw);
+            }
+            return seen;
+        };
+        compare(held(12, 100, "down", 5), [7, 2, 1, 1, 1]);
+        compare(held(5, 100, "down", 5), [4, 3, 2, 1, 1]);
+        compare(held(1, 100, "up", 6), [2, 3, 4, 5, 10, 15]);
+        compare(held(96, 100, "up", 2), [100, 100]);
+        compare(held(0, 100, "up", 1), [1]);
+        // A device of many levels moves by whole percentages, one of few levels by one level at least, and never to 0.
+        compare(held(48000, 96000, "down", 2), [43200, 38400]);
+        compare(held(1000, 96000, "down", 2), [960, 960]);
+        compare(held(3, 15, "down", 4), [2, 1, 1, 1]);
+        compare(held(1, 15, "up", 2), [2, 3]);
+        compare(Logic.backlightStep(40, 100, "mute"), 40);
+    }
+
+    function test_backlightRaw() {
+        compare(Logic.backlightRaw(0, 100), 1);
+        compare(Logic.backlightRaw(0, 96000), 960);
+        compare(Logic.backlightRaw(0, 7), 1);
+        compare(Logic.backlightRaw(0.5, 96000), 48000);
+        compare(Logic.backlightRaw(1, 15), 15);
+        compare(Logic.backlightRaw(3, 15), 15);
+        compare(Logic.backlightRaw(NaN, 100), 1);
+    }
+
     function test_argv() {
         compare(Logic.argvFor("DP-1", {kind: "query"}), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1"]);
         compare(Logic.argvFor("DP-1", {kind: "set", percent: 40}), ["timeout", "-k", "2", "12", "omarchy-brightness-display-ddc", "DP-1", "40%"]);

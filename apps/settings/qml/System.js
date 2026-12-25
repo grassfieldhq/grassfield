@@ -596,11 +596,12 @@ function setMute(id, muted) {
     return validId(id) ? ["wpctl", "set-mute", String(id), muted ? "1" : "0"] : null;
 }
 
-// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage.
+// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage, never below 1 %: at 0 some
+// panels go black (docs/specs/osd.md O6).
 function setBrightness(device, level) {
     if (typeof device !== "string" || !/^[A-Za-z0-9_.:][A-Za-z0-9_.:-]{0,63}$/.test(device) || typeof level !== "number" || isNaN(level))
         return null;
-    return ["brightnessctl", "-q", "-d", device, "set", Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"];
+    return ["brightnessctl", "-q", "-d", device, "set", Math.max(1, Math.round(Math.min(1, level) * 100)) + "%"];
 }
 
 // Displays > Brightness of an external display (ADR-0045 OC-4): Omarchy's DDC/CI command, as the shell runs it
