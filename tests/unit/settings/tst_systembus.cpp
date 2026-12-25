@@ -849,6 +849,7 @@ TEST(SystemBusNetwork, AVpnIsRenamedSignedInAndRemoved)
     const QString wired = QStringLiteral("11111111-2222-3333-4444-555555555555");
     FakeBus bus;
     QList<ConnectionSettings> written;
+    bool up = false;
     bus.handler = [&](const Call &c) {
         if (c.member == QLatin1String("ListConnections"))
             return ok({paths({QStringLiteral("/conn/vpn"), QStringLiteral("/conn/wired")})});
@@ -866,13 +867,28 @@ TEST(SystemBusNetwork, AVpnIsRenamedSignedInAndRemoved)
         }
         if (c.member == QLatin1String("Delete"))
             return ok();
+        if (c.member == QLatin1String("Get") && c.args.value(1).toString() == QLatin1String("ActiveConnections"))
+            return ok({variant(paths(up ? QStringList{QStringLiteral("/active/vpn")} : QStringList()))});
+        if (c.member == QLatin1String("GetAll") && c.path == QLatin1String("/active/vpn"))
+            return ok({QVariant::fromValue(QVariantMap{{"Uuid", office}, {"State", u32(2)}})});
+        if (c.member == QLatin1String("DeactivateConnection") && qvariant_cast<QDBusObjectPath>(c.args.value(0)).path() == QLatin1String("/active/vpn")) {
+            up = false;
+            return ok();
+        }
         return err(QStringLiteral("org.freedesktop.DBus.Error.UnknownMethod: ") + c.member);
     };
     EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", " Bureau de Douala "}, {"imported", true}}), QString());
     EXPECT_EQ(written.last().value(QStringLiteral("connection")).value(QStringLiteral("id")).toString(), QStringLiteral("Bureau de Douala"));
     EXPECT_EQ(written.last().value(QStringLiteral("connection")).value(QStringLiteral("autoconnect")), QVariant(false));
+    // NetworkManager starts what nmcli imported at once: it is put off, for the person to switch on.
+    up = true;
+    EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", "Bureau"}, {"imported", true}}), QString());
+    EXPECT_FALSE(up);
+    // A name changed later leaves a VPN that is on as it is.
+    up = true;
     EXPECT_EQ(runAction(bus, {{"op", "vpn.rename"}, {"uuid", office}, {"name", "Bureau"}, {"imported", false}}), QString());
     EXPECT_FALSE(written.last().value(QStringLiteral("connection")).contains(QStringLiteral("autoconnect")));
+    EXPECT_TRUE(up);
     EXPECT_EQ(runAction(bus, {{"op", "vpn.account"}, {"uuid", office}, {"user", "awa"}, {"password", "s3cret"}}), QString());
     const QVariantMap vpn = written.last().value(QStringLiteral("vpn"));
     const auto data = qvariant_cast<QMap<QString, QString>>(vpn.value(QStringLiteral("data")));

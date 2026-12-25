@@ -1889,6 +1889,16 @@ QString joinOther(BusCaller &bus, const QString &devicePath, const QVariantMap &
 namespace {
 // One change of a saved VPN's settings: read, changed by `edit`, written back. NetworkManager keeps the secrets it has when none
 // comes with the settings.
+// A saved profile's connection put off; nothing to do when it is off already.
+QString switchOffProfile(BusCaller &bus, const QString &uuid)
+{
+    const QString active = activeConnections(bus).value(uuid.toLower()).first;
+    if (active.isEmpty())
+        return QString();
+    const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("DeactivateConnection"), {QVariant::fromValue(QDBusObjectPath(active))}, kActMs);
+    return r.ok ? QString() : fail(r.error);
+}
+
 QString editVpn(BusCaller &bus, const QString &uuid, const std::function<void(ConnectionSettings &)> &edit)
 {
     for (const AnyProfile &p : allProfiles(bus)) {
@@ -2198,16 +2208,21 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     }
     if (name == QLatin1String("net.configure"))
         return configureNetwork(bus, op, nullptr, kJoinPollMs);
-    // A VPN's own menu: its name (and, right after an import, no start of its own: it is switched on here, never by the computer), the
-    // name and password it signs in with, kept by NetworkManager as a Wi-Fi password is, and its removal.
-    if (name == QLatin1String("vpn.rename"))
-        return editVpn(bus, op.value(QStringLiteral("uuid")).toString(), [&op](ConnectionSettings &s) {
+    // A VPN's own menu: its name (and, right after an import, no start of its own: it is switched on here, never by the computer;
+    // NetworkManager starts what nmcli imported at once, so a VPN that is up by then is put off), the name and password it signs in
+    // with, kept by NetworkManager as a Wi-Fi password is, and its removal.
+    if (name == QLatin1String("vpn.rename")) {
+        const QString uuid = op.value(QStringLiteral("uuid")).toString();
+        const bool imported = op.value(QStringLiteral("imported")).toBool();
+        const QString error = editVpn(bus, uuid, [&op, imported](ConnectionSettings &s) {
             QVariantMap c = s.value(QStringLiteral("connection"));
             c.insert(QStringLiteral("id"), op.value(QStringLiteral("name")).toString().trimmed());
-            if (op.value(QStringLiteral("imported")).toBool())
+            if (imported)
                 c.insert(QStringLiteral("autoconnect"), false);
             s.insert(QStringLiteral("connection"), c);
         });
+        return error.isEmpty() && imported ? switchOffProfile(bus, uuid) : error;
+    }
     if (name == QLatin1String("vpn.account"))
         return editVpn(bus, op.value(QStringLiteral("uuid")).toString(), [&op](ConnectionSettings &s) {
             QVariantMap v = s.value(QStringLiteral("vpn"));
@@ -2248,12 +2263,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
                 return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(0)).path(), QString(), QString(), p.type == QLatin1String("vpn")},
                                        kActMs, kJoinPollMs);
             }
-            const QString activePath = activeConnections(bus).value(p.uuid.toLower()).first;
-            if (activePath.isEmpty())
-                return QString(); // already off
-            const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("DeactivateConnection"),
-                                        {QVariant::fromValue(QDBusObjectPath(activePath))}, kActMs);
-            return r.ok ? QString() : fail(r.error);
+            return switchOffProfile(bus, p.uuid);
         }
         return QCoreApplication::translate("SystemBus", "that VPN is no longer saved");
     }
