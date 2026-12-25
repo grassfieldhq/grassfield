@@ -330,6 +330,8 @@ selection").
   path bar and Go to Folder; never passed to KIO).
 - Recents location `grassfield-recents:/` (Files-internal, like a tag search); it reads `$XDG_DATA_HOME/recently-used.xbel`
   (`~/.local/share` without it) and never writes it (decision F-5; KIO's open jobs add the files Files opens).
+- `grassfield-files --select -- PATH...` opens the folder of each path with it selected (one window per folder, `navlogic.h`
+  `startWindows`); one that is not there, or hidden, is said by its name in the window's banner. Settings' diagnostic report uses it.
 - Desktop entry `org.grassfield.Files.desktop`: `Exec=grassfield-files %U`, `Icon=org.grassfield.Files` (own icon, branding/icons/apps, hicolor),
   `MimeType=inode/directory;`.
 - Environment: `GRASSFIELD_FILES_QML` (dev QML dir, read in a dev session only), `GRASSFIELD_FILES_NO_LAUNCH=1` (scripted tests: opening
