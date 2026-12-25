@@ -1531,7 +1531,7 @@ void FilesApp::withLocalCopies(const QList<QUrl> &urls, std::function<void(const
         }
         withLocalCopies(urls.mid(at + 1), then, done + urls.first(at) + QList<QUrl>{local});
     });
-    track(copy, tr("Opening “%1”…").arg(shown));
+    track(copy, tr("Opening “%1”…").arg(FileLogic::displayName(shown)));
     copy->start();
 }
 
