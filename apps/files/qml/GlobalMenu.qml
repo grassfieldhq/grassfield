@@ -524,6 +524,12 @@ Platform.MenuBar {
             onChosen: bar.tab.setViewMode("gallery")
         }
         Platform.MenuSeparator {}
+        // The window of the copies and moves (ProgressWindow), closed meanwhile.
+        Platform.MenuItem {
+            text: qsTr("Show Transfers")
+            enabled: bar.app.jobs !== undefined && bar.app.jobs.length > 0
+            onTriggered: bar.win.manager.showTransfers()
+        }
         // Two folders face to face (BrowserWindow.toggleTwoFolders).
         MenuCheckItem {
             text: qsTr("Two Folders")

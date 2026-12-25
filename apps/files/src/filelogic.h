@@ -103,6 +103,8 @@ QString remainingText(qulonglong seconds);
 // while the job tells no amount yet (it is still looking through the folders to copy), else "" (a job that only counts:
 // `percent` of 0..100, -1 when none).
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent);
+// A paused copy or move (docs/specs/files.md, "Transfers").
+QString pausedDetail(qulonglong processed, qulonglong total);
 
 // The bar's fill in percent: the bytes when the total is known, else the job's own percent; -1 when neither (the bar then
 // has no fill but a sweep: indeterminate).

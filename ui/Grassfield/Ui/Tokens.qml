@@ -2643,8 +2643,10 @@ QtObject {
     readonly property int filesConnectHistoryWidth: 24
     // Files' toolbar: the Tags button's glyph, px: the tool glyph size (control.toolIconSize, owner decision Q-49), one glyph size for every app's toolbar [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
     readonly property int filesTagGlyphSize: controlToolIconSize
-    // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail and the stop button; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
-    readonly property int filesProgressWindowWidth: 404
+    // Files' copy and move progress window: its width, px: the document icon, the title, the bar, the detail with its amounts, its speed and its time on one line in French, and the buttons (R-6.13.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressWindowWidth: 480
+    // Files' copy and move progress window: the line of the One at a time choice under the operations, px: a control's height with the spacing scale's 8 above and below, on the 4 px grid (R-6.13.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § Transfers]
+    readonly property int filesProgressFooterHeight: 40
     // Files' copy and move progress window: an operation's row below the titlebar, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.20 States; docs/specs/files.md § File operations]
     readonly property int filesProgressRowHeight: 56
     // Files' copy and move progress window: the document's icon, px (docs/design-system.md section 12.11's app icon size, 32) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § File operations]

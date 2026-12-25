@@ -588,9 +588,16 @@ TEST(FileLogicCopyWindow, TheTimeLeftIsRoundedLikeTheFinder)
 
 TEST(FileLogicCopyWindow, TheDetailLineShowsTheBytesAndTheTimeLeft)
 {
-    EXPECT_EQ(copyDetail(41900000, 111600000, 6970000, 37).toStdString(), "41.9 MB of 112 MB – About 10 seconds");
+    EXPECT_EQ(copyDetail(41900000, 111600000, 6970000, 37).toStdString(), "41.9 MB of 112 MB – 6.97 MB/s – About 10 seconds");
     EXPECT_EQ(copyDetail(41900000, 111600000, 0, 37).toStdString(), "41.9 MB of 112 MB") << "no estimate while the speed is unknown";
     EXPECT_EQ(copyDetail(111600000, 111600000, 6970000, 100).toStdString(), "112 MB of 112 MB") << "nothing left, nothing to wait for";
+}
+
+TEST(FileLogicCopyWindow, APausedCopySaysThatItEndsItsFile)
+{
+    EXPECT_EQ(pausedDetail(41900000, 111600000).toStdString(), "Paused after the current file – 41.9 MB of 112 MB");
+    EXPECT_EQ(pausedDetail(0, 111600000).toStdString(), "Paused") << "it had not begun";
+    EXPECT_EQ(pausedDetail(0, 0).toStdString(), "Paused");
 }
 
 TEST(FileLogicCopyWindow, AJobThatTellsNoAmountYetIsPreparing)

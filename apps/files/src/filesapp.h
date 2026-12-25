@@ -25,6 +25,7 @@
 #include "folderstylestore.h"
 #include "folderviews.h"
 #include "templates.h"
+#include "transferqueue.h"
 #include "windowsstore.h"
 #include "glancelink.h"
 #include "savedsearches.h"
@@ -132,6 +133,8 @@ class FilesApp : public QObject
     // The person's templates, for New File: [{file, name}]; and whether the session has a folder for them.
     Q_PROPERTY(QVariantList templates READ templates NOTIFY templatesChanged)
     Q_PROPERTY(bool hasTemplatesFolder READ hasTemplatesFolder CONSTANT)
+    // Copies and moves one after the other (transfers/oneAtATime), or together.
+    Q_PROPERTY(bool oneTransferAtATime READ oneTransferAtATime WRITE setOneTransferAtATime NOTIFY prefsChanged)
     // The share of a window's width the left one of two folders has (view/leftFolderShare); 0: a half.
     Q_PROPERTY(double leftFolderShare READ leftFolderShare WRITE setLeftFolderShare NOTIFY prefsChanged)
     // The widths chosen for the sidebar and the preview pane of every window (view/sidebarWidth, view/previewWidth); 0: the usual one.
@@ -225,6 +228,14 @@ public:
     int activityPercent() const { return m_activityPercent; }
     QVariantList jobs() const { return m_jobList; }
     Q_INVOKABLE void cancelJob(int id);
+    // A copy or a move of `jobs` (docs/specs/files.md, "Transfers"): paused; goes on, or starts before the others when it waits; one place
+    // earlier. And every paused one goes on: no window is left to show them.
+    Q_INVOKABLE void pauseJob(int id);
+    Q_INVOKABLE void resumeJob(int id);
+    Q_INVOKABLE void moveJobUp(int id);
+    Q_INVOKABLE void resumeJobs();
+    bool oneTransferAtATime() const { return m_transfers.oneAtATime(); }
+    void setOneTransferAtATime(bool on);
     // The Copy window's rows wait this long before they are published (the Finder shows the window for copies that last).
     static constexpr int kProgressDelayMs = 250;
     // Tests only: a shorter wait (0 restores the default), so a copy that ends within 250 ms on a fast disk still publishes.
@@ -770,6 +781,12 @@ private:
     };
     QHash<KJob *, JobProgress> m_progress;
     quint64 m_nextJobId = 1;
+    // The copies and moves among them, and their order.
+    TransferQueue m_transfers;
+    // `job`, just tracked, is a copy or a move the person can pause and order.
+    void enqueueTransfer(KJob *job);
+    // Each one runs or stops as the queue says.
+    void applyTransfers();
     QTimer m_progressTimer;
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).
     grassfield::apps::OngoingPublisher *m_ongoing = nullptr;

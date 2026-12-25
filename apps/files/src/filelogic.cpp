@@ -369,8 +369,16 @@ QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSe
         return percent > 0 ? QString() : tr("Preparing…");
     QString detail = tr("%1 of %2").arg(formatSize(qint64(processed)), formatSize(qint64(total)));
     if (bytesPerSecond > 0 && total > processed)
-        detail += QStringLiteral(" – ") + remainingText((total - processed) / bytesPerSecond);
+        detail += QStringLiteral(" – ") + tr("%1/s").arg(formatSize(qint64(bytesPerSecond))) + QStringLiteral(" – ") + remainingText((total - processed) / bytesPerSecond);
     return detail;
+}
+
+QString pausedDetail(qulonglong processed, qulonglong total)
+{
+    // KIO ends the file it copies, then stops: said, or the disk would be thought free at once.
+    if (processed > 0 && total > processed)
+        return tr("Paused after the current file – %1 of %2").arg(formatSize(qint64(processed)), formatSize(qint64(total)));
+    return tr("Paused");
 }
 
 int copyPercent(qulonglong processed, qulonglong total, int percent)
