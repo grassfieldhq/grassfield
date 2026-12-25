@@ -544,7 +544,13 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-remove-dictation-voxtype"),
                                         // Windows > Compositor Extension: what grassfield-compositor-rebuild builds with (the
                                         // package's optional dependencies), installed by Omarchy's own command.
-                                        QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols")}; // i18n-ignore: a command
+                                        QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols"), // i18n-ignore: a command
+                                        // Omarchy 4.6 renamed the security setups into one command with flags (Setups.js picks the installed form).
+                                        QStringLiteral("omarchy-security-fingerprint --terminal"),
+                                        QStringLiteral("omarchy-security-fingerprint --disable"),
+                                        QStringLiteral("omarchy-security-fido2"),
+                                        QStringLiteral("omarchy-security-fido2 --disable"),
+                                        QStringLiteral("omarchy-security-sshd")};
     return argv == QStringList{QStringLiteral("/usr/lib/grassfield/grassfield-update-run")}
         || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation") && inTerminal.contains(argv.at(1)))
         // Dictation's Language Model… (ADR-0045 OC-5): Omarchy's command opens its floating terminal itself (`voxtype setup model`).

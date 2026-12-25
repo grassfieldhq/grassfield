@@ -11,6 +11,7 @@ import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
 import "KeyedRows.js" as KeyedRows
+import "PointerGate.js" as PointerGate
 
 // Search window, one per screen, mapped only on the controller's screen while open. Full-screen
 // transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. Search is Grassfield's (cahier des
@@ -145,11 +146,24 @@ Variants {
             acceptedButtons: Qt.AllButtons
         }
 
+        // Where the pointer was last seen over a row, in the window; null until it is seen after the panel opens.
+        property var pointerAt: null
+
+        // The pointer moved over `item` (PointerGate.js): false for a row that came under a pointer at rest, which keeps the
+        // selection where the keyboard put it.
+        function pointerMoved(item: Item, x: real, y: real): bool {
+            const at = item.mapToItem(win.contentItem, x, y);
+            const moved = PointerGate.moved(win.pointerAt, at.x, at.y);
+            win.pointerAt = {x: at.x, y: at.y};
+            return moved;
+        }
+
         onShownChanged: {
             closeMenu();
             if (!shown)
                 win.actionsPlaced = false;
             if (shown) {
+                win.pointerAt = null;
                 field.text = root.controller.query;
                 field.forceActiveFocus();
                 firstFrame.done = false;
@@ -1131,7 +1145,11 @@ Variants {
                             hoverEnabled: true
                             // A secondary click opens a clipboard row's menu; Search's other rows take the primary button only.
                             acceptedButtons: row.entry !== null ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
-                            onPositionChanged: root.controller.selected = row.itemIndex
+                            // The selection follows the pointer when it moves, not a row that comes under it at rest.
+                            onPositionChanged: mouse => {
+                                if (win.pointerMoved(rowMouse, mouse.x, mouse.y))
+                                    root.controller.selected = row.itemIndex;
+                            }
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton) {
                                     root.controller.selected = row.itemIndex;

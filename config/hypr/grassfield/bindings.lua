@@ -276,7 +276,8 @@ end
 -- the key is pressed, by the command the key starts (so it needs no reload when it changes, and nothing is read on the
 -- compositor's thread): a regular file only, through `timeout` (a FIFO in its place never blocks it), matched on the key
 -- `"dictation": true` (the contract names no other key dictation, and a JSON string cannot hold that text unescaped). While
--- voxtype is installed the key is Grassfield's even with the switch off; it then does nothing.
+-- voxtype is installed the key is Grassfield's even with the switch off; it then does nothing. The command starts with `test`,
+-- never `[`: Hyprland's exec reads a leading `[...]` as window rules and would drop the check (tests/shell/exec_rules_prefix.sh).
 -- Looked up on PATH by Lua alone (grassfield.probe.on_path, CIO-10): no `command -v` shell on Hyprland's main thread at each parse.
 local function command_present(name)
   local ok, probe = pcall(require, "grassfield.probe")
@@ -295,7 +296,7 @@ if not dev_session and command_present("voxtype") then
   local file = settings_file()
   if not file:find("%c") then
     local q = "'" .. file:gsub("'", "'\\''") .. "'"
-    bind("SUPER + CTRL + X", "Start or stop dictation", hl.dsp.exec_cmd("[ -f " .. q .. " ] && timeout 2 grep -Eq '\"dictation\"[[:space:]]*:[[:space:]]*true' -- "
+    bind("SUPER + CTRL + X", "Start or stop dictation", hl.dsp.exec_cmd("test -f " .. q .. " && timeout 2 grep -Eq '\"dictation\"[[:space:]]*:[[:space:]]*true' -- "
       .. q .. " && { if command -v omarchy-dictation >/dev/null 2>&1 && omarchy-default-dictation >/dev/null 2>&1; then"
       .. " exec omarchy-dictation toggle; else exec voxtype record toggle; fi; }"))
   end

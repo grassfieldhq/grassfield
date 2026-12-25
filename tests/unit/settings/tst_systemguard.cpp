@@ -664,7 +664,9 @@ TEST(LaunchGuard, OmarchysSetupsInItsTerminalExactly)
     for (const char *command : {"omarchy-setup-security-fingerprint", "omarchy-remove-security-fingerprint", "omarchy-setup-security-fido2",
                                 "omarchy-remove-security-fido2", "omarchy-setup-security-sshd", "omarchy-drive-password", "omarchy-hibernation-setup",
                                 "omarchy-hibernation-remove", "omarchy-voxtype-install", "omarchy-voxtype-remove",
-                                "omarchy-install-dictation-voxtype", "omarchy-remove-dictation-voxtype"}) {
+                                "omarchy-install-dictation-voxtype", "omarchy-remove-dictation-voxtype",
+                                "omarchy-security-fingerprint --terminal", "omarchy-security-fingerprint --disable",
+                                "omarchy-security-fido2", "omarchy-security-fido2 --disable", "omarchy-security-sshd"}) {
         const QString c = QString::fromLatin1(command);
         EXPECT_TRUE(isLaunch({launcher, c})) << command;
         // Never with an argument, never outside the terminal, never as an action or a query.
@@ -680,6 +682,8 @@ TEST(LaunchGuard, OmarchysSetupsInItsTerminalExactly)
     // Remote Login's switch is systemd's (systembus.h ssh.enable); Omarchy's removal of the server, a hibernation setup with
     // --force, the voxtype configuration and a password change for another user are not Settings' to start.
     EXPECT_FALSE(isLaunch({launcher, QStringLiteral("omarchy-remove-security-sshd")}));
+    EXPECT_FALSE(isLaunch({launcher, QStringLiteral("omarchy-security-sshd --disable")}));
+    EXPECT_FALSE(isLaunch({launcher, QStringLiteral("omarchy-security-fingerprint")}));
     EXPECT_FALSE(isLaunch({launcher, QStringLiteral("omarchy-hibernation-setup --force")}));
     EXPECT_FALSE(isLaunch({launcher, QStringLiteral("omarchy-voxtype-config")}));
     EXPECT_FALSE(isLaunch({launcher, QStringLiteral("passwd")}));
