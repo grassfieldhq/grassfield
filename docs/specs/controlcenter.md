@@ -3,8 +3,9 @@
 UI naming: the user sees "Quick Settings" (fr « Réglages rapides »). The words are the lexicon's (cahier des charges R-4.8.5,
 docs/design-system.md section 13): the do-not-disturb toggle is **Calm** (fr « Calme »), the one mode of cahier des charges
 section 13, Q-42; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long tile name wraps to a second line inside its
-tile (two lines at most) at its own size; a name never shrinks (a single word wider than the tile ends in an ellipsis, none of
-today's names does in English or French, GF-097); the state line wraps to two lines too and only a device or network name
+tile (two lines at most) at its own size; only a single word wider than the tile, which a larger Text Size makes ("Apparence" at
+1.3), is drawn smaller, as large as the tile lets it and never under its size at Text Size 1 (`RadioRow.fittedSize`), and past that ends in
+an ellipsis (GF-097); the state line follows the same rule and wraps to two lines too: only a device or network name
 longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
 
 Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the old name: `shell/overlay/QuickSettings.qml`
