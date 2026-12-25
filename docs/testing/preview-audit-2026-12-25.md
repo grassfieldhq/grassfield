@@ -230,7 +230,7 @@ Taille : **S** (quelques fichiers), **M** (un composant ou un module), **L** (pl
 | D3 | Le texte d'une pièce donné après sa création ; `WrapAnywhere` pour une ligne de plus de 10 000 caractères ; une pièce coupée même dans une ligne. | `TextView.qml`, `previewlogic.cpp` | une ligne de 64 Ko et de 1 Mo sous un délai fixé | S |
 | D4 | Marque d'ordre des octets d'abord, puis `KEncodingProber`, puis UTF-8. | `previewapp.cpp`, `previewlogic.cpp` | un fichier par encodage | S |
 | D5 | Les 2 premiers Mio d'un long texte, avec une ligne qui le dit ; une grande image décodée réduite. | `previewapp.cpp`, `previewlogic.h` | texte de 5 Mo, JPEG de 108 Mpx | M |
-| D6 | Une fiche : icône, type, taille, date, « Ouvrir avec » l'app par défaut, « Afficher dans Fichiers ». | `Message.qml`, `Glance.qml`, `previewapp.cpp` | `tst_previewglance` | S |
+| D6 | Une fiche : icône, type, taille, date, « Ouvrir avec » l'app par défaut, par le contrôle de Fichiers (`launchguard.cpp`), « Afficher dans Fichiers ». | `Message.qml`, `Glance.qml`, `previewapp.cpp` | `tst_previewglance` | S |
 | D7, D8 | Fenêtre recalculée par fichier ; MXF et CAF classés ; `.mpp` écarté ; heures dans la durée. | `Glance.qml`, `previewlogic.cpp`, `MediaView.qml` | `tst_previewlogic`, `tst_previewglance` | S |
 | C1 | `libheif` parmi les dépendances. | `PKGBUILD` | un HEIC dans les tests de l'app | S |
 | § 4.5 | Les trois textes. | specs, `PKGBUILD` | — | S |
@@ -247,7 +247,7 @@ Taille : **S** (quelques fichiers), **M** (un composant ou un module), **L** (pl
 | F7 | librsvg à la place de QtSvg, par le même chemin que les icônes du shell. | `previewapp.cpp` | les 14 fichiers | S |
 | F8, F9 | Pochette, titre, artiste, album ; volume, vitesse, sous-titres, plein écran ; fenêtre au rapport de la vidéo. | `MediaView.qml`, `Glance.qml` | métadonnées, clavier | M |
 
-**Lot 3. Décoder à part** (ADR-0078, préalable à tout nouveau décodeur)
+**Lot 3. Décoder à part** (un ADR d'abord ; préalable à tout nouveau décodeur)
 
 Un processus de décodage sous bubblewrap : pas de réseau, pas de dossier personnel, le fichier seul en lecture, mémoire
 et temps limités. Chaque format ajouté élargit ce que l'app doit croire ; ce lot vient donc avant les documents.
@@ -281,19 +281,28 @@ trancher avant tout code.
 **Ordre conseillé** : 1, 2, 3, 4, 5, 6. Les lots 1 et 2 ne dépendent de rien et changent le plus l'impression au
 quotidien.
 
+### 6.4 Ce que d'autres chantiers font déjà
+
+État au 25 décembre 2026, 9 h UTC. À relire avant chaque lot : ces branches avancent.
+
+| Chantier | Ce qu'il touche ici | Partage proposé |
+|---|---|---|
+| Audit de Fichiers (PR n° 138), règles et décisions (PR n° 139) | R-6.13.5 et R-6.13.6 donnent à Regard ses premières règles. Son plan contient E1.3 (Regard sans impasse), E1.9 (dépendances des vignettes), E2.3 (Regard au complet), E3.5 (contenu des archives). | E1.3, E2.3 et la part « Regard » de E3.5 reviennent à ce chantier (D6, C3, C5, I1, I6). E1.9 reste à Fichiers. |
+| Branche `claude/adoring-goldberg-mzvdoy` | Recherche dans un texte (Ctrl+F) et menu du texte, dans `TextView.qml`, `Content.qml` et `Viewer.qml`. | Partir de cette version pour F1 ; ne pas réécrire la recherche. |
+
 ## 7. Décisions du propriétaire
 
-Le cahier des charges ne dit rien des formats à lire (seul l'aperçu avec la barre d'espace y est, § 1). Il faut donc des
-décisions :
+Deux sont déjà prises dans la PR n° 139 : LibreOffice pour les documents, dans un processus isolé et sans réseau (Q-69) ;
+`kimageformats` comme dépendance ferme (Q-71), ce qui règle une partie de C2. Il en reste cinq. Elles prendront les
+numéros libres au moment de les écrire : d'autres branches utilisent déjà Q-60 à Q-71, et les ADR 0078 à 0081.
 
-| N° proposé | Question | Recommandation |
+| | Question | Recommandation |
 |---|---|---|
-| Q-60 | Quelle cible de couverture ? | Écrire la liste du § 6.2 jusqu'au lot 5 dans le cahier, comme règle vérifiable. |
-| Q-61 | `libheif` comme dépendance ? | Oui, dès le lot 1. |
-| Q-62 | Un processus de décodage isolé (ADR-0078) ? | Oui, avant tout nouveau décodeur. |
-| Q-63 | LibreOffice obligatoire ou facultatif ? | Facultatif : Omarchy l'installe, la fiche le propose s'il manque. |
-| Q-64 | Une vue web pour le HTML et les livres ? | Oui, sans script ni réseau, dans un processus à part. |
-| Q-65 | La 3D ? | Plus tard, après l'examen des licences. |
+| A | Quelle cible de couverture ? | Écrire la liste du § 6.2, jusqu'au lot 5, dans le cahier, comme règle vérifiable. |
+| B | `libheif` comme dépendance ? | Oui, dès le lot 1. |
+| C | Un processus de décodage isolé pour tous les formats, pas seulement les documents ? | Oui, avant tout nouveau décodeur. |
+| D | Une vue web pour le HTML et les livres ? | Oui, sans script ni réseau, dans un processus à part. |
+| E | La 3D ? | Plus tard, après l'examen des licences. |
 
 ## 8. Ce que l'audit n'a pas couvert
 
@@ -320,3 +329,30 @@ décisions :
   [QuickLook](https://github.com/QL-Win/QuickLook) et [ses
   formats](https://github.com/QL-Win/QuickLook/blob/master/SUPPORTED_FORMATS.md).
 - [Licences de Qt Quick 3D](https://doc.qt.io/qt-6/qtquick3d-index.html).
+
+## Annexe A. Les 170 formats essayés
+
+Installation officielle, Omarchy 4.6.3. C'est la liste à rejouer pour mesurer un progrès.
+
+| Famille | Affichés | Source brute | Refusés |
+|---|---|---|---|
+| Images courantes | png, jpg, gif, webp, bmp, tif, ico, cur, pbm, pgm, ppm, wbmp, xbm, xpm, svg | | |
+| Images récentes | avif, jxl, jp2, j2k, exr, hdr, dds, qoi | | heic, tga |
+| Images de métier et anciennes | psd, psb, pcx, icns, sgi, ras, pfm, farbfeld, eps | | dcx, dpx, cin, pict, xwd, miff, palm, pam, avs, fits, bpg, jb2, djvu, wmf, emf |
+| Photos RAW | cr3, raf, rw2, arw, nef, dng | | |
+| PDF | pdf | | |
+| Vidéo | mp4, mov, mkv, webm, avi, ts, m2ts, mpg, ogv, wmv, flv, 3gp | | mxf |
+| Audio | mp3, m4a, aac, flac, wav, ogg, opus, wma, aiff, au, ac3, amr, mka, mid, mp2, tta, wv | | caf |
+| Bureautique | | rtf, fodt | doc, docx, dotx, odt, xls, xlsx, xlsb, ods, ppt, pptx, ppsx, odp, odg, pages, numbers, key, hwp, wpd, wps, pub, vsd, vsdx, one, mpp |
+| Livres et pages web | | fb2, html, ipynb | epub, ibooks, xps, chm, mhtml, webarchive |
+| Archives et images disque | | | zip, 7z, rar, cab, tar, tar.gz, tar.bz2, tar.xz, tar.zst, cpio, iso, dmg, jar, apk, cbz, txt.gz |
+| Polices | | | ttf, woff, woff2 |
+| 3D et CAO | | obj, ply, gltf, dae, x3d | stl, glb, 3mf, 3ds, fbx, e57, dwg, dxf, dwf |
+| Messages, agenda, contacts | | eml, mbox, ics, vcs, vcf | msg, pst |
+| Données | | csv, tsv, json, plist | sqlite, mdb, dbf, sas7bdat |
+
+**Comment c'est mesuré.** Un petit programme, lié aux sources de l'app, appelle `PreviewApp::inspect()` puis
+`PreviewImageProvider::requestImage()` pour une image, `QPdfDocument` pour un PDF, `QMediaPlayer` jusqu'à la première
+image ou au premier son pour un média. Un processus par fichier, quatre à la fois, 25 secondes au plus. Un format compte
+comme affiché dès qu'un de ses fichiers s'affiche. Le banc de l'annexe A de l'audit de Fichiers
+(`docs/testing/files-audit-2026-12-25.md`, PR n° 138) suffit pour le compiler.
