@@ -125,7 +125,7 @@ TEST(PreviewLogic, RoutesByType)
     for (const char *name : {"a.docx", "a.doc", "a.odt", "a.rtf", "a.fodt", "a.xlsx", "a.xls", "a.ods", "a.pptx", "a.ppt", "a.odp", "a.odg"})
         EXPECT_EQ(classify(QStringLiteral("/x/") + QLatin1String(name)), Kind::Office) << name;
     EXPECT_EQ(classify(QStringLiteral("/x/a.csv")), Kind::Text);
-    EXPECT_EQ(classify(QStringLiteral("/x/a.zip")), Kind::Unsupported);
+    EXPECT_EQ(classify(QStringLiteral("/x/a.zip")), Kind::Archive); // what it holds (P19)
     EXPECT_EQ(classify(QStringLiteral("/x/a.exe")), Kind::Unsupported);
     EXPECT_EQ(classify(QStringLiteral("/x/a.m3u")), Kind::Text);
     EXPECT_EQ(classify(QStringLiteral("/x/a.m3u8")), Kind::Text);

@@ -171,6 +171,9 @@ TestCase {
         backendItem.files = [{name: "a.png", path: "/x/a.png", url: "file:///x/a.png", kind: "image"}, {name: name, path: "/x/" + name, url: "file:///x/" + name, kind: card ? card.kind : "image"}];
         glance.current = 0;
         glance.current = 1;
+        // The keys go to this window, not to the test's own.
+        glance.requestActivate();
+        tryVerify(() => glance.contentItem.activeFocus);
     }
 
     function cardOf(): var {

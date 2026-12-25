@@ -474,6 +474,7 @@ Window {
 
         Button {
             id: openButton
+            focusPolicy: Qt.TabFocus // a click leaves the keyboard with the content
             objectName: "glanceOpenButton"
             anchors {
                 right: parent.right

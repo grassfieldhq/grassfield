@@ -107,7 +107,7 @@ FocusScope {
             width: list.width
             height: Tokens.previewSidebarItemHeight
             Accessible.role: Accessible.ListItem
-            Accessible.name: row.modelData.folder ? qsTr("%1, folder").arg(row.name) : qsTr("%1, %2", "a file's name, then its size").arg(row.name).arg(row.modelData.size)
+            Accessible.name: row.modelData.folder ? qsTr("%1, folder").arg(row.name) : qsTr("%1, %2", "a file's name, then its size").arg(row.name).arg(row.modelData.size) // raw-name-ok: row.name is DisplayName.text's
 
             ItemPicture {
                 id: picture
