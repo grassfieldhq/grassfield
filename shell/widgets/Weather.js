@@ -67,7 +67,7 @@ function reportUrl(base, query) {
 
 // curl's argument vector for a report URL (one run, no shell): `-q` first, so no ~/.curlrc is read (a user's rc could turn
 // off certificate checks, add a proxy or write the answer elsewhere; curl honours -q only as its first argument), failures as
-// an exit code (-f), quiet but for errors, only the URL's own protocol (https; http for the loopback test server) for the
+// an exit code with the service's own words kept (--fail-with-body: unknownPlace reads them), quiet but for errors, only the URL's own protocol (https; http for the loopback test server) for the
 // request and any redirect, at most `seconds` and `maxBytes`. null for any other URL.
 function fetchArgs(url, seconds, maxBytes) {
     const u = String(url || "");
@@ -78,7 +78,7 @@ function fetchArgs(url, seconds, maxBytes) {
         proto = "=http";
     else
         return null;
-    return ["curl", "-q", "-fsS", "--proto", proto, "--proto-redir", proto, "--max-redirs", "3", "--max-time", String(seconds),
+    return ["curl", "-q", "-sS", "--fail-with-body", "--proto", proto, "--proto-redir", proto, "--max-redirs", "3", "--max-time", String(seconds),
             "--max-filesize", String(maxBytes), "-H", "Accept: application/json", "--", u];
 }
 
@@ -128,6 +128,54 @@ function observed(text) {
     return minutes === null ? null : {date: m[1], minutes: minutes};
 }
 
+// The local date and time now at the place of a j1 answer that does not give it (wttr.in stopped sending localObsDateTime; audit of
+// 2026-12-25: the widget then showed the hours of the past night all day long). `now`: ms since the epoch; `ownOffset`: this
+// computer's minutes ahead of UTC. The place's offset is read from its own sun: the middle between its sunrise and its sunset, in its
+// clock, is its solar noon, whose UTC time its longitude and the day of the year give (the equation of time included), to the nearest
+// quarter of an hour, which is what time zones are made of. Without a sun or a longitude (a polar day), this computer's clock.
+function placeClock(day, longitude, now, ownOffset) {
+    let offset = ownOffset;
+    const sun = sunOf(day);
+    const lon = num(longitude);
+    if (sun !== null && lon !== null && lon >= -180 && lon <= 180) {
+        const start = Date.UTC(new Date(now).getUTCFullYear(), 0, 0);
+        const b = 2 * Math.PI * (Math.floor((now - start) / 86400000) - 81) / 364;
+        const equation = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+        let minutes = (sun.rise + sun.set) / 2 - (720 - 4 * lon - equation);
+        // Zones run from 12 hours behind UTC to 14 ahead.
+        while (minutes < -12.25 * 60)
+            minutes += 1440;
+        while (minutes > 14.25 * 60)
+            minutes -= 1440;
+        offset = Math.round(minutes / 15) * 15;
+    }
+    const local = new Date(now + offset * 60000);
+    return {date: local.toISOString().slice(0, 10), minutes: local.getUTCHours() * 60 + local.getUTCMinutes()};
+}
+
+// The next days of the report, at most two: [{date, high, low, code}], the condition that of the middle of the day.
+function nextDays(days, today) {
+    const out = [];
+    for (const d of days) {
+        if (today && d.date <= today.date || d === today || out.length >= 2)
+            continue;
+        const hiC = num(d.maxtempC), hiF = num(d.maxtempF), loC = num(d.mintempC), loF = num(d.mintempF);
+        const hourly = (Array.isArray(d.hourly) ? d.hourly : []).filter(h => h !== null && typeof h === "object" && slotMinutes(h.time) !== null);
+        const noon = hourly.sort((a, b) => Math.abs(slotMinutes(a.time) - 720) - Math.abs(slotMinutes(b.time) - 720))[0];
+        const code = noon ? parseInt(noon.weatherCode, 10) : NaN;
+        if (hiC === null || hiF === null || loC === null || loF === null || !isFinite(code))
+            continue;
+        out.push({date: d.date, high: {c: hiC, f: hiF}, low: {c: loC, f: loF}, code: code});
+    }
+    return out;
+}
+
+// The service answered that it does not know the place asked for ("location not found", "Unknown location; please try ~…"), which is
+// a name to correct, not a service that is down.
+function unknownPlace(text) {
+    return typeof text === "string" && text.length < 4096 && /location not found|unknown location/i.test(text);
+}
+
 // Sunrise and sunset of a j1 day, in the place's minutes; null when either is missing (no astronomy, or a polar day or night
 // that j1 writes as "No sunrise" / "No sunset"): the hour decides then (nightByHour).
 function sunOf(day) {
@@ -161,10 +209,12 @@ function slotMinutes(time) {
 // A wttr.in j1 answer reduced to what the widget shows, or null when it is not one (not JSON, larger than maxBytes, no
 // current temperature or code):
 //   {area, observed: {date, minutes} | null, current: {tempC, tempF, code, night, windKmph, windMph},
-//    high: {c, f} | null, low: {c, f} | null, hours: [{date, minutes, tempC, tempF, code, night}, ...]}
+//    high: {c, f} | null, low: {c, f} | null, hours: [{date, minutes, tempC, tempF, code, night}, ...],
+//    days: [{date, high, low, code}, ...]}
 // `hours` are the forecast slots after the observation, in order (j1 has one every three hours, for three days), at most
-// `maxHours`. Times are the place's own, as wttr.in gives them.
-function parseReport(text, maxBytes, maxHours) {
+// `maxHours`; `days` tomorrow and the day after (nextDays). Times are the place's own, as wttr.in gives them, or as placeClock finds
+// them (`now`, `ownOffset`) when it does not.
+function parseReport(text, maxBytes, maxHours, now, ownOffset) {
     if (typeof text !== "string" || text.length === 0 || text.length > maxBytes)
         return null;
     let data = null;
@@ -183,8 +233,10 @@ function parseReport(text, maxBytes, maxHours) {
     const code = parseInt(cur.weatherCode, 10);
     if (tempC === null || tempF === null || !isFinite(code))
         return null;
-    const obs = observed(cur.localObsDateTime);
     const days = (Array.isArray(data.weather) ? data.weather : []).filter(d => d !== null && typeof d === "object" && typeof d.date === "string");
+    const area = first(data.nearest_area);
+    const obs = observed(cur.localObsDateTime) || (typeof now === "number" && days.length > 0
+        ? placeClock(days[0], area ? area.longitude : null, now, typeof ownOffset === "number" ? ownOffset : 0) : null);
     const today = (obs ? days.find(d => d.date === obs.date) : null) || days[0] || null;
     const hiC = today ? num(today.maxtempC) : null;
     const hiF = today ? num(today.maxtempF) : null;
@@ -210,7 +262,6 @@ function parseReport(text, maxBytes, maxHours) {
             hours.push({date: d.date, minutes: s.minutes, tempC: c, tempF: f, code: k, night: isNight(s.minutes, sun)});
         }
     }
-    const area = first(data.nearest_area);
     return {
         area: area ? valueOf(area.areaName) : "",
         observed: obs,
@@ -224,7 +275,8 @@ function parseReport(text, maxBytes, maxHours) {
         },
         high: hiC !== null && hiF !== null ? {c: hiC, f: hiF} : null,
         low: loC !== null && loF !== null ? {c: loC, f: loF} : null,
-        hours: hours
+        hours: hours,
+        days: nextDays(days, today)
     };
 }
 
@@ -258,7 +310,6 @@ function condition(code, night) {
     return {key: "unknown", symbol: "cloud"};
 }
 
-// °F for the formats of the United States, Liberia and Myanmar (Omarchy's localeUsesImperial), °C everywhere else.
 // The unit shown: with formats chosen in Settings (`regionFormats`, a locale name) their rule (useFahrenheit); with "auto",
 // the system's measurement locale (`measurementLocale`, POSIX order LC_ALL, LC_MEASUREMENT, LANG) under the same rule: a
 // session in US English that measures in Canadian or British units shows °C, as the person chose. Not Qt.locale(): with
@@ -277,6 +328,7 @@ function measurementLocale(lcAll, lcMeasurement, lang) {
     return "";
 }
 
+// °F for the formats of the United States, Liberia and Myanmar (Omarchy's localeUsesImperial), °C everywhere else.
 function useFahrenheit(localeName) {
     const name = String(localeName || "").replace(".", "_");
     return /^en[_-]US($|[_.@-])/.test(name) || /^en[_-]LR($|[_.@-])/.test(name) || /^my($|[_.@-])/.test(name);

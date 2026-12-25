@@ -64,7 +64,7 @@ TestCase {
         compare(args.indexOf("-q"), 1, "once");
         compare(args[args.length - 1], "https://wttr.in/Lyon?format=j1", "the URL last");
         compare(args[args.length - 2], "--", "after --");
-        verify(args.indexOf("-fsS") > 0, "fail on HTTP errors, quiet");
+        verify(args.indexOf("--fail-with-body") > 0 && args.indexOf("-sS") > 0, "fail on HTTP errors with their words, quiet");
         compare(args[args.indexOf("--proto") + 1], "=https", "https only");
         compare(args[args.indexOf("--proto-redir") + 1], "=https", "redirects too");
         compare(args[args.indexOf("--max-time") + 1], "10");
@@ -106,6 +106,62 @@ TestCase {
         compare(r.hours.map(h => h.tempC), [11, 9, 7, 5, 3]);
         compare(Weather.parseReport(fixture(), maxBytes, 9).hours[5].night, false, "9 AM tomorrow is day");
         compare(Weather.parseReport(fixture(), maxBytes, 100).hours.length, 18, "every slot left of the three days, the unknown code too");
+    }
+
+    // A4-30: wttr.in no longer says the local time of the observation: the hours after now, at the place, all the same.
+    function test_theNextHoursWithoutTheObservationTime() {
+        const text = fixtureWith(d => delete d.current_condition[0].localObsDateTime);
+        // Paris (longitude 2.333, sun 7:58 to 17:16), 4 November 2026, 13:40 UTC: 14:40 there, whatever this computer's zone.
+        const now = Date.UTC(2026, 10, 4, 13, 40);
+        for (const own of [0, 60, -300, 840]) {
+            const r = Weather.parseReport(text, maxBytes, 5, now, own);
+            compare(r.observed.date, "2026-11-04");
+            compare(r.observed.minutes, 14 * 60 + 40, "this computer's own offset " + own + " is not read");
+            compare(r.hours[0].minutes, 15 * 60, "the first slot is the next one");
+            compare(r.hours[0].date, "2026-11-04");
+        }
+        // No sun and no longitude: this computer's clock.
+        const bare = fixtureWith(d => {
+            delete d.current_condition[0].localObsDateTime;
+            d.nearest_area = null;
+        });
+        compare(Weather.parseReport(bare, maxBytes, 5, now, 60).observed.minutes, 14 * 60 + 40);
+        compare(Weather.parseReport(bare, maxBytes, 5, now, 0).observed.minutes, 13 * 60 + 40);
+    }
+
+    // The place's clock from its sun, over the year and the world, half-hour zones and summer time included.
+    function test_placeClock_data() {
+        return [
+            {tag: "Douala, December", lon: "9.70", rise: "06:23 AM", set: "06:12 PM", utc: [2026, 11, 25, 7, 13], want: "2026-12-25 08:13"},
+            {tag: "Paris, July", lon: "2.35", rise: "05:58 AM", set: "09:52 PM", utc: [2026, 6, 10, 22, 30], want: "2026-07-11 00:30"},
+            {tag: "New York, February", lon: "-74.0", rise: "06:56 AM", set: "05:25 PM", utc: [2026, 1, 10, 3, 0], want: "2026-02-09 22:00"},
+            {tag: "Mumbai, May", lon: "72.88", rise: "06:04 AM", set: "07:05 PM", utc: [2026, 4, 15, 12, 0], want: "2026-05-15 17:30"},
+            {tag: "Auckland, January", lon: "174.76", rise: "06:10 AM", set: "08:43 PM", utc: [2026, 0, 5, 12, 0], want: "2026-01-06 01:00"}
+        ];
+    }
+    function test_placeClock(data) {
+        const at = Weather.placeClock({astronomy: [{sunrise: data.rise, sunset: data.set}]}, data.lon, Date.UTC(...data.utc), 0);
+        const two = n => (n < 10 ? "0" : "") + n;
+        compare(at.date + " " + two(Math.floor(at.minutes / 60)) + ":" + two(at.minutes % 60), data.want);
+    }
+
+    // A11-55: tomorrow and the day after, for the large size.
+    function test_nextDays() {
+        const r = Weather.parseReport(fixture(), maxBytes, 5);
+        compare(r.days.length, 2);
+        compare(r.days.map(d => d.date).join(), "2026-11-05,2026-11-06");
+        verify(r.days.every(d => d.high.c >= d.low.c && d.code > 0));
+        compare(Weather.parseReport(fixtureWith(d => d.weather.length = 1), maxBytes, 5).days.length, 0);
+    }
+
+    // S1-24: a name the service does not know is not a service that is down.
+    function test_unknownPlace() {
+        verify(Weather.unknownPlace('{"data":{"error":[{"msg":"location not found: location not found"}]}}'));
+        verify(Weather.unknownPlace("Unknown location; please try ~48.85,2.35"));
+        verify(!Weather.unknownPlace("<html>502 Bad Gateway</html>"));
+        verify(!Weather.unknownPlace(""));
+        verify(!Weather.unknownPlace(undefined));
+        verify(!Weather.unknownPlace(fixture()), "a whole report is an answer");
     }
 
     function test_parseReportNight() {
@@ -280,7 +336,7 @@ TestCase {
     function test_registry() {
         const m = Registry.find("weather");
         verify(m !== null, "registered");
-        compare(m.sizes, ["small", "medium"]);
+        compare(m.sizes, ["small", "medium", "large"]);
         compare(m.permissions, ["weather"]);
         compare(Registry.validateManifest(m), "");
         compare(Registry.validateManifest(Object.assign({}, m, {permissions: ["network"]})), "unknown permission network", "network is still no permission");
