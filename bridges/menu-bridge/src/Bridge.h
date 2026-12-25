@@ -26,17 +26,24 @@
 // - Ongoing activities (ADR-0052, OngoingObject.h): while it runs, org.grassfield.Ongoing1 is served (owned when free, never
 //   taken over); every change is an "ongoing" or "ongoing-end" line, redacted until the connected shell reports the session
 //   unlocked; the shell's clicks on an activity's buttons come back as "ongoing-action". Replayed when a shell connects.
+// - Pictures (ADR-0008 amendment 2026-12-25): the raw pixels applications send with a notification or as a status item's icon are
+//   checked here and given to the shell as small PNG files (Pixels.h); the list of the status items is kept here (TrayWatcher.h).
 
 #include "DBusObjects.h"
 #include "LauncherWatcher.h"
 #include "MenuClient.h"
 #include "OngoingObject.h"
 #include "Penalties.h"
+#include "NotifyWatch.h"
+#include "PictureStore.h"
 #include "Protocol.h"
 #include "ScreenSaver.h"
+#include "TrayPictures.h"
+#include "TrayWatcher.h"
 
 #include <QByteArray>
 #include <QDBusConnection>
+#include <QDBusServiceWatcher>
 #include <QHash>
 #include <QLocalServer>
 #include <QObject>
@@ -52,6 +59,8 @@ class QLocalSocket;
 namespace gf::menubridge {
 
     class Bridge : public QObject {
+        Q_OBJECT
+
       public:
         Bridge(const QDBusConnection& bus, QString socketPath, QObject* parent = nullptr);
         ~Bridge() override;
@@ -65,6 +74,9 @@ namespace gf::menubridge {
         void        stop();
 
         QVariantMap status() const;
+
+      private Q_SLOTS:
+        void onItemsChanged();
 
       private:
         // A window whose menu comes through the registrar: its process and, for an X11 window, its X11 id.
@@ -149,6 +161,19 @@ namespace gf::menubridge {
         ongoing::OngoingObject      m_ongoing; // ADR-0052: applications' ongoing activities
         bool                        m_ongoingOwned = false;
         void                        setOngoing(bool wanted);
+        // The pictures applications send as raw pixels (ADR-0008 amendment 2026-12-25, Pixels.h): of their notifications, and of their
+        // status items, whose list the bridge keeps when nobody else does (TrayWatcher.h).
+        pictures::Store             m_notifyPictures;
+        pictures::Store             m_trayPictures;
+        pictures::NotifyWatch       m_notifications;
+        tray::TrayPictures          m_tray;
+        tray::WatcherObject         m_watcher;
+        bool                        m_watcherOwned = false;
+        QDBusServiceWatcher         m_names; // the notification server and the status items' watcher come and go
+        void                        setTrayWatcher(bool wanted);
+        void                        onOwner(const QString& service, const QString& owner);
+        // The items of a watcher that is another process.
+        void                        readItems();
         struct Calls {
             int     count     = 0;
             qint64  startedMs = 0; // monotonic clock, start of the oldest call in flight

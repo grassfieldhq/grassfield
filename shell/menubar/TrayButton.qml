@@ -62,13 +62,13 @@ BarButton {
             anchors.fill: parent
             // A symbolic icon is drawn by the effect below in the bar's text colour, not as the app shipped it; the stand-in for an
             // icon that is not found keeps its colours (flattened, it would be a blank shape).
-            readonly property bool symbolic: trayIcon.own !== "" && Logic.symbolicIcon(root.item ? root.item.icon : "")
+            readonly property var shown: TrayHost.iconOf(root.item)
+            readonly property bool symbolic: trayIcon.shown.symbolic
             visible: !trayIcon.symbolic
             // The item can already be gone while its delegate is being removed. Never the item's icon URL as such: an app's
-            // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); ThemeIcons
-            // keeps the pixels the app sent and plain theme names (a copy the shell made when the file is the app's).
-            readonly property string own: ThemeIcons.trayIcon(root.item ? root.item.icon : "")
-            source: own !== "" ? own : ThemeIcons.source("application-x-executable")
+            // IconThemePath or a path-like IconName would have Quickshell read any file (review of 423766f); TrayHost.iconOf
+            // gives a plain theme name (a copy the shell made when the file is the app's) or the bridge's picture of its pixels.
+            source: trayIcon.shown.source !== "" ? trayIcon.shown.source : ThemeIcons.source("application-x-executable")
             sourceSize: Qt.size(width * 2, height * 2)
             fillMode: Image.PreserveAspectFit
             asynchronous: true

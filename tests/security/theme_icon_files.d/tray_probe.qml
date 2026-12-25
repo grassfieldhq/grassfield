@@ -15,7 +15,7 @@ import qs.services
 //   iconname-abs-fifo   image://icon/$S/outside/evil.png
 //   iconname-traversal  image://icon/../../../../../../..$S/outside/evil
 //   iconname-abs-reg    image://icon/$S/outside/good.png
-//   pixmap              image://qspixmap/0/0                    (the IconPixmap pixels: passed as they are)
+//   pixmap              image://qspixmap/0/0                    (the IconPixmap pixels: never loaded)
 //   plain-user          image://icon/trayctl                    (a user-installed icon name)
 // For each it prints the class of the source the button's Image got: "copy" (a PNG the shell made), "pixmap", "generic"
 // (refused: the fallback icon), or "other:" and the source itself (a failure), and the Image's status once

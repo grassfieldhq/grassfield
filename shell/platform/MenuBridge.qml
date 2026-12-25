@@ -93,6 +93,13 @@ Singleton {
         }
     }
 
+    // The pictures applications send as raw pixels, as small files the bridge made and checked (ADR-0008 amendment 2026-12-25;
+    // docs/specs/security-images.md): the shell never loads the pixels themselves. Notification id -> file ("" refused), and
+    // the status items drawn from pixels ([{id, picture, name, path}], in the order they registered). Empty without a bridge: a
+    // notification then shows its app's icon, a status item the stand-in one.
+    property var notificationPictures: ({})
+    property var trayItems: []
+
     // Applications' ongoing activities (ADR-0052): Ongoing.js state built from the bridge's ongoing lines, drawn by the menu
     // bar (one item each) and its "ongoing" popover. Empty without a bridge. The bridge sends them redacted (no app, text or
     // button) until this shell reports the session unlocked, and the menu bar redacts them again while locked.
@@ -400,6 +407,12 @@ Singleton {
         case "screensaver":
             root.applyScreensaver(msg);
             break;
+        case "picture":
+            root.notificationPictures = Logic.withPicture(root.notificationPictures, msg.notification, msg.file);
+            break;
+        case "tray":
+            root.trayItems = msg.items;
+            break;
         case "ongoing": {
             const item = Ongoing.parse(msg.msg);
             if (item)
@@ -465,6 +478,8 @@ Singleton {
             root.registrar = false;
             // The bridge is gone: what the applications set is unknown (it is replayed when a bridge connects).
             root.launcher = {};
+            root.notificationPictures = {};
+            root.trayItems = [];
             // ... and their idle inhibitors no longer count: the idle lock works again (fail closed).
             root.screenSaverInhibited = false;
             screensaverWatch.stop();

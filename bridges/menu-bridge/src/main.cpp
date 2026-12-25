@@ -33,6 +33,7 @@
 #include <csignal>
 #include <cstdio>
 #include <sys/signalfd.h>
+#include <systemd/sd-daemon.h>
 #include <unistd.h>
 
 using namespace gf::menubridge;
@@ -131,6 +132,9 @@ int main(int argc, char** argv) {
         bus.interface()->unregisterService(QLatin1String(kDiagnosticsService));
         return envError(error);
     }
+    // The names are owned and the socket listens: the session starts the shell after this (Type=notify), which then finds the list of
+    // the status items here (TrayWatcher.h).
+    sd_notify(0, "READY=1");
 
     if (signalFd >= 0) {
         auto* notifier = new QSocketNotifier(signalFd, QSocketNotifier::Read, &app);

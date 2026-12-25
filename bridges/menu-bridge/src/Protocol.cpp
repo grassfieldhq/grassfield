@@ -275,4 +275,8 @@ namespace gf::menubridge {
         });
     }
 
+    QByteArray pictureMessage(quint32 notification, const QString& file) {
+        return line({{QStringLiteral("type"), QStringLiteral("picture")}, {QStringLiteral("notification"), static_cast<qint64>(notification)}, {QStringLiteral("file"), file}});
+    }
+
 } // namespace gf::menubridge

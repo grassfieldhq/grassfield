@@ -33,6 +33,10 @@
 //   {"type":"ongoing-end","id":"<16 hex>"}
 //       (additive, ADR-0052, Ongoing.h: applications' ongoing activities over org.grassfield.Ongoing1; replayed when a shell
 //        connects; redacted (no app, text or action) while the shell reports the session locked)
+//   {"type":"picture","notification":N,"file":"<path>.png"|""}
+//   {"type":"tray","items":[{"id":"<Id>","picture":"<path>.png"|"","name":"<icon name>"|"","path":"<its theme directory>"|""}]}
+//       (additive, ADR-0008 amendment 2026-12-25, Pixels.h: the pictures applications send as raw pixels, as files the bridge
+//        made; the status items that are drawn from pixels, in the watcher's order, sent on every change and when a shell connects)
 //
 // Everything the shell sends is untrusted: every field is type- and range-checked, unknown types are refused.
 
@@ -113,5 +117,8 @@ namespace gf::menubridge {
     // {"type":"screensaver","inhibited":true|false,"count":N} (additive, GF-016, ScreenSaver.h): applications hold
     // org.freedesktop.ScreenSaver idle inhibitors (N cookies, capped at 1024 in the line).
     QByteArray screensaverMessage(bool inhibited, int count);
+    // {"type":"picture","notification":N,"file":"/...png"|""} (additive, ADR-0008 amendment 2026-12-25, NotifyWatch.h): the picture
+    // attached to notification N, made by the bridge; "" for one that is refused.
+    QByteArray pictureMessage(quint32 notification, const QString& file);
 
 } // namespace gf::menubridge

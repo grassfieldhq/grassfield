@@ -293,6 +293,31 @@ top-level menus (Left/Right).
       activity's connection as the unicast signal `ActionInvoked(id, action)`, never while locked (`error` `locked`,
       `unknown-activity`, `unknown-action` otherwise).
 
+- **MB19 Pictures applications send as raw pixels** (ADR-0008 amendment 2026-12-25; docs/specs/security-images.md). The shell never
+  loads the pixels of a notification's `image-data` or of a status item's `IconPixmap` as they came (A10-10). The bridge takes the same
+  pixels, checks the size (1 to 4096 px a side), the format and the length of the data, makes the picture small
+  (256 px a side for a notification, 64 for a status item: each pixel the mean of the ones it stands for) and writes a PNG of its own
+  (`Pixels.h`) in `<socket>.notifications/` and `<socket>.tray/` (0700, emptied by the first picture, at most 256 files and 24 MiB
+  each, removed at the end; `PictureStore.h`). The shell shows that file.
+  - Notifications (`NotifyWatch.h`): Quickshell keeps the hint to itself, so a second connection to the session bus is a monitor
+    (`org.freedesktop.DBus.Monitoring`, sd-bus) of the `Notify` calls and of the notification server's answers. It can send nothing.
+    Of a call only the picture is read, never the texts, and nothing of it is logged or kept but the file. The answer gives the id:
+    `{"type":"picture","notification":N,"file":"<path>"|""}` ("" for one that is refused). When the server's name changes hands (the
+    shell started again) the monitor starts again with the new one.
+  - Status items (`TrayPictures.h`): the watcher's items (MB20) are asked for their properties when they register and when they say
+    that their icon or status changed, at most every 100 ms each. `{"type":"tray","items":[{"id","picture","name","path"}]}` lists the
+    ones Quickshell would draw from pixels, in the watcher's order, on every change and when a shell connects. The shell tells two
+    items of one Id apart by that order (`MenuBridge.js` `trayEntry`). An icon by its name with an overlay beside it is shown without
+    the overlay.
+  - Without the bridge a notification shows its application's icon and a status item of pixels the stand-in icon.
+- **MB20 The list of the status items** (A4-40). While it runs the bridge owns `org.kde.StatusNotifierWatcher` when nobody else does
+  (never taken over; `TrayWatcher.h`) and Quickshell's host reads it there: `RegisterStatusNotifierItem`, `RegisterStatusNotifierHost`,
+  the three properties and the four signals. An application that leaves the bus takes its items, every one announced, and no other's:
+  Quickshell's own watcher took each item whose name begins like the one that left (":1.7" and ":1.73") off its list and announced the
+  last one only, so the others stayed in the menu bar until the session ended. The unit starts before the shell, so that the bridge has
+  the name first; when Quickshell's watcher has it (the bridge was started again), that defect is back until the next login, and the
+  bridge reads the items there.
+
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)
 | Req | Test | Level | Status |
 |---|---|---|---|
@@ -312,6 +337,8 @@ top-level menus (Left/Right).
 | MB11, MB12, MB17 (shell) | `tests/unit/tst_menubridge.qml` (pid-only appmenu events, the open-registered line, `foreign-namespace` as a lost menu, the keyboard-focus event) | L0 | 2026-10-26: 17/17 PASS |
 | MB12, MB17 (nested) | `tests/integration/electron_menus.sh [ROUNDS]` (bare; Obsidian offline on the private bus: RegisterWindow kept, its menus in the bar, File > New Window, Close Window and Quit clicked with the pointer, no layout failure; ROUNDS fresh Obsidians in one session) | L1 | After the review of 9ba1d40 (the action waits for the keyboard-focus event): `electron_menus.sh 10` PASS, 10/10 rounds, twice in a row (runs `.dev/electron-menus/run-20261026-052820` and, after merging main, `run-20261026-054024`; Hyprland 0.56.2 efb50993); in 5 of the 20 rounds File first showed Obsidian's short startup menu and showed New Window at the second opening (logged); `global_menus.sh` PASS on the same build (Qt menu-demo, Chromium, Qt Linguist, Preview, T0, phase B). An earlier 10-round run failed 1 round on that short menu (the test then opened File once only). Before: 2026-10-26 PASS, 17/17 checks (Hyprland 0.56.2 efb50993, Obsidian 1.13.7 / Electron 43.6.0, run `.dev/electron-menus/run-20261026-012602`: menus File, Edit, View, Window, Help; New Window opened a second window through the popup, which showed its own menu (File: Open Vault..., Close, Quit) with no layout failure; Close Window and Quit worked; no process left). Earlier manual nested probe 2026-10-25 (before the settle delay): RegisterWindow kept, the bar showed File, Edit, View, Window, Help (vault window: File, Edit, Insert, Format, View, Window, Help); File > Quit closed the app; with the popup open a DBusMenu Event for File > New Window did nothing and after Escape the same Event opened a window; with the action sent after the close, File > New Window (2 -> 3 windows) and File > Close (3 -> 2) worked through the popup; a new window's GetLayout right after RegisterWindow answered UnknownMethod (what the settle delay addresses) |
 | MB5 refusal, MB4 errors, MB3 cleanup | throwaway private bus, `open` naming the bridge's own name with a wrong pid → `pid-mismatch`; right pid → accepted; invalid lines → `bad-request`; SIGTERM removes the socket | L1 | 2026-10-17 verified manually (session log) |
+| MB19, MB20 (logic) | `tests/unit/menu-bridge/tst_pictures.cpp` (sizes, strides, lengths and formats that do not hold; the mean, the overlay, the PNG; the store's caps and links; the items of the one that left and of no other; the watcher's interface), `tests/unit/tst_menubridge.qml` `test_pictures` | L0 | 2026-12-25: PASS |
+| MB19, MB20 (D-Bus) | `tests/shell/app_pictures.sh` (private bus: a notification server, applications and a shell of its own; pictures that hold and pictures that do not, a replaced notification, a server that starts again; two connections whose names begin alike) | L1 | 2026-12-25: PASS |
 | MB10 | bridge started with `GRASSFIELD_DEV=1` and the owner's bus address, no address, no session variables, no socket → exit 3 before connecting | L0 | 2026-10-17 verified |
 | MB10 run mode (M7) | the rule against the shared vectors (`tests/unit/menu-bridge`, `Safety.RunMode*`); the built bridge on a private bus (`tests/shell/menu_bridge_run_mode.sh`): `GRASSFIELD_DEV=1` with `GRASSFIELD_SESSION=1` starts as a session bridge on the session socket; a development run without its socket is refused; with it, starts as one; neither, refused; a `GRASSFIELD_MENU_BRIDGE_SOCKET` leaked into a session is ignored (logged) and the session socket used (case E, review of e0a3734) | L0 | 2026-10-25 verified (A-E PASS) |
 | Unit hardening | `systemd-analyze --user verify packaging/systemd/grassfield-menu-bridge.service` | L0 | only finding: `/usr/bin/grassfield-menu-bridge` not installed; runtime under systemd NOT VERIFIED (owner L2) |
@@ -333,6 +360,7 @@ top-level menus (Left/Right).
   "progress":P|null,"urgent":bool|null}`; `count` 0 hides the badge, `progress` -1 hides the bar, all three `null`
   forgets the app. Input: the `com.canonical.Unity.LauncherEntry` `Update(s, a{sv})` signal on the bridge's bus.
 - **menu/1 `screensaver`** (bridge → shell, additive, MB16): `{"type":"screensaver","inhibited":bool,"count":N}`.
+- **menu/1 `picture` and `tray`** (bridge → shell, additive, MB19).
 - **menu/1 ongoing activities** (additive, MB18, ADR-0052 D5): bridge → shell `{"type":"ongoing","id":"<16 hex>","app":s,
   "kind":s,"title":s,"subtitle":s,"progress":P|null,"started":ms|null,"ends":ms|null,"actions":[{"id":s,"label":s}],
   "redacted":bool}` and `{"type":"ongoing-end","id":"<16 hex>"}`; shell → bridge `{"type":"lock","locked":bool}` and
@@ -343,7 +371,8 @@ top-level menus (Left/Right).
 - **D-Bus**: `org.grassfield.MenuBridge1` (MB9; `Status` also reports `screensaver` (name owned), `inhibitors` and
   `registrations` (MB2)),
   `com.canonical.AppMenu.Registrar` (MB1, MB2), `org.freedesktop.ScreenSaver` (MB16), `org.grassfield.Ongoing1` (MB18;
-  `Status` reports `ongoing` (name owned) and `activities`).
+  `Status` reports `ongoing` (name owned) and `activities`), `org.kde.StatusNotifierWatcher` (MB20; `Status` reports `watcher`
+  (name owned), `items`, and `notifications` (the monitor of MB19 runs)).
 - **Test hook**: `qs ipc call menubar bridgeState <output>` → JSON (shown window, bridge state, left titles and the
   open bridge menu's rows in output coordinates).
 

@@ -13,6 +13,40 @@ TestCase {
     }
 
     // The plugin's keyboard-focus event (feature keyboard-focus): a chosen item's action waits for its window (MB12).
+    // A10-10: the pictures the bridge made of the pixels applications send.
+    function test_pictures() {
+        const line = o => Bridge.parseBridgeLine(JSON.stringify(o));
+        const dir = "/run/user/1000/grassfield/menu-bridge.sock.tray/";
+        compare(line({type: "picture", notification: 12, file: dir + "3.png"}), {type: "picture", notification: 12, file: dir + "3.png"});
+        compare(line({type: "picture", notification: 12, file: ""}).file, "", "refused");
+        for (const file of ["3.png", "/3.jpg", dir + "../3.png", "/a/x.png", "/a%2f/3.png", "/a#/3.png", "/a?/3.png", "http://a/3.png", "/a\n/3.png", null, 5])
+            compare(line({type: "picture", notification: 12, file: file}), null, String(file));
+        for (const id of [0, -1, 1.5, "1", 4294967296])
+            compare(line({type: "picture", notification: id, file: ""}), null, String(id));
+        let pictures = {};
+        for (let id = 1; id <= 300; id++)
+            pictures = Bridge.withPicture(pictures, id, "/a/" + id + ".png");
+        compare(Object.keys(pictures).length, 256, "bounded");
+        compare(pictures[300], "/a/300.png");
+        verify(!(1 in pictures), "the oldest go");
+
+        const entry = (id, picture) => ({id: id, picture: picture, name: "", path: ""});
+        const tray = line({type: "tray", items: [entry("chrome", dir + "1.png"), entry("vlc", dir + "2.png"), entry("chrome", "")]}).items;
+        compare(tray.length, 3);
+        compare(line({type: "tray", items: [entry("a", "/etc/passwd")]}), null);
+        compare(line({type: "tray", items: [null]}), null);
+        // Two apps with one Id: told apart by the order they came in, whatever the shell's own order is.
+        const first = {id: "chrome", icon: "image://qspixmap/9/4"}, second = {id: "chrome", icon: "image://qspixmap/10/1"};
+        const named = {id: "chrome", icon: "image://icon/chrome"}, vlc = {id: "vlc", icon: "image://qspixmap/2/0"};
+        const all = [second, vlc, named, first];
+        compare(Bridge.trayEntry(tray, all, first).picture, dir + "1.png");
+        compare(Bridge.trayEntry(tray, all, second).picture, "", "the malformed one of the two shows nothing");
+        compare(Bridge.trayEntry(tray, all, vlc).picture, dir + "2.png");
+        compare(Bridge.trayEntry(tray, all, named), null, "an icon by its name");
+        compare(Bridge.trayEntry([], all, vlc), null, "no bridge yet");
+        compare(Bridge.trayEntry(tray, all, null), null);
+    }
+
     function test_keyboardFocusEvents() {
         const focus = fields => JSON.stringify(Object.assign({v: "gfc/1", type: "keyboard-focus"}, fields));
         compare(Bridge.parseKeyboardFocusEvent(focus({address: "55D3C2A0B1F0"})), "55d3c2a0b1f0");

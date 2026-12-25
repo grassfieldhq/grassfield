@@ -24,6 +24,7 @@ namespace gf::menubridge {
         constexpr int       kDBusTimeoutMs   = 2000;
         constexpr qsizetype kMaxPendingWrite = 16 * 1024 * 1024; // a shell that stops reading is dropped
         constexpr int       kCallTimeoutMs   = 3000;             // MenuClient::kCallTimeoutMs (+ slack below)
+        constexpr char      kNotifications[] = "org.freedesktop.Notifications";
 
         qint64 monotonicMs() {
             timespec ts{};
@@ -63,11 +64,23 @@ namespace gf::menubridge {
                   log(QStringLiteral("idle no longer inhibited over org.freedesktop.ScreenSaver"));
               send(screensaverMessage(active, count));
           }),
-          m_ongoing([this](const QByteArray& line) { send(line); }) {
+          m_ongoing([this](const QByteArray& line) { send(line); }), m_notifyPictures(m_socketPath + QStringLiteral(".notifications")),
+          m_trayPictures(m_socketPath + QStringLiteral(".tray")),
+          m_notifications([this](quint32 id, const std::optional<pictures::Pixels>& pixels) {
+              if (!pixels)
+                  log(QStringLiteral("notification %1: its picture is refused (its size and its data do not agree)").arg(id));
+              send(pictureMessage(id, pixels ? m_notifyPictures.put(pictures::png(*pixels)) : QString()));
+          }),
+          m_tray(bus, &m_trayPictures, [this](const QByteArray& line) { send(line); }), m_watcher([this](const QStringList& items) { m_tray.setItems(items); }) {
         connect(&m_launcher, &LauncherWatcher::line, this, [this](const QByteArray& line) { send(line); });
         m_registrarObject.setConnection(m_bus);
         m_screensaver.setConnection(m_bus);
         m_ongoing.setConnection(m_bus);
+        m_watcher.setConnection(m_bus);
+        m_names.setConnection(m_bus);
+        m_names.setWatchMode(QDBusServiceWatcher::WatchForOwnerChange);
+        m_names.setWatchedServices({QLatin1String(kNotifications), QLatin1String(tray::kService)});
+        connect(&m_names, &QDBusServiceWatcher::serviceOwnerChanged, this, [this](const QString& service, const QString&, const QString& owner) { onOwner(service, owner); });
         m_screensaverHeartbeat.setInterval(screensaver::kHeartbeatMs);
         connect(&m_screensaverHeartbeat, &QTimer::timeout, this,
                 [this] { send(screensaverMessage(m_screensaver.book().active(), m_screensaver.book().count())); });
@@ -116,6 +129,11 @@ namespace gf::menubridge {
         m_launcher.start();
         setScreenSaver(true);
         setOngoing(true);
+        setTrayWatcher(true);
+        for (const char* service : {kNotifications, tray::kService}) {
+            const QDBusReply<QString> owner = m_bus.interface() ? m_bus.interface()->serviceOwner(QLatin1String(service)) : QDBusReply<QString>();
+            onOwner(QLatin1String(service), owner.isValid() ? owner.value() : QString());
+        }
         log(QStringLiteral("listening on %1 (standby until the shell says hello with appmenu)").arg(m_socketPath));
         return true;
     }
@@ -124,6 +142,8 @@ namespace gf::menubridge {
         m_launcher.stop();
         setScreenSaver(false);
         setOngoing(false);
+        setTrayWatcher(false);
+        m_notifications.watch(QString());
         setRegistrar(false);
         dropAll();
         m_calls.clear(); // a clean stop leaves nothing in flight
@@ -154,6 +174,9 @@ namespace gf::menubridge {
             {QStringLiteral("inhibitors"), static_cast<uint>(m_screensaver.book().count())},
             {QStringLiteral("ongoing"), m_ongoingOwned},
             {QStringLiteral("activities"), static_cast<uint>(m_ongoing.book().count())},
+            {QStringLiteral("watcher"), m_watcherOwned},
+            {QStringLiteral("items"), static_cast<uint>(m_watcher.items().items().size())},
+            {QStringLiteral("notifications"), m_notifications.watching()},
         };
     }
 
@@ -191,6 +214,7 @@ namespace gf::menubridge {
             m_screensaverHeartbeat.start();
             // Ongoing activities published meanwhile, redacted until this shell reports the session unlocked (ADR-0052).
             m_ongoing.resetLock();
+            send(m_tray.line());
             for (const QByteArray& ongoingLine : m_ongoing.snapshot())
                 send(ongoingLine);
         }
@@ -684,6 +708,81 @@ namespace gf::menubridge {
         }
         m_ongoingOwned = true;
         log(QStringLiteral("owning %1").arg(service));
+    }
+
+    // org.kde.StatusNotifierWatcher (TrayWatcher.h): owned while the bridge runs when nobody else owns it; never taken over.
+    void Bridge::setTrayWatcher(bool wanted) {
+        if (wanted == m_watcherOwned)
+            return;
+        const QString service = QLatin1String(tray::kService);
+        const QString path    = QLatin1String(tray::kPath);
+        if (!wanted) {
+            m_watcherOwned = false;
+            if (m_bus.interface())
+                m_bus.interface()->unregisterService(service);
+            m_bus.unregisterObject(path);
+            m_watcher.clear();
+            return;
+        }
+        if (!m_bus.interface())
+            return;
+        // The object first: an application may register as soon as the name is there.
+        if (!m_bus.registerVirtualObject(path, &m_watcher, QDBusConnection::SingleNode)) {
+            log(QStringLiteral("cannot export %1: the status items' list is not kept here").arg(path));
+            return;
+        }
+        const auto reply = m_bus.interface()->registerService(service, QDBusConnectionInterface::DontQueueService, QDBusConnectionInterface::DontAllowReplacement);
+        if (!reply.isValid() || reply.value() != QDBusConnectionInterface::ServiceRegistered) {
+            m_bus.unregisterObject(path);
+            log(QStringLiteral("%1 is owned by another process: its list of status items is read").arg(service));
+            return;
+        }
+        m_watcherOwned = true;
+        log(QStringLiteral("owning %1").arg(service));
+    }
+
+    // The notification server or the status items' watcher is now `owner` ("" for none).
+    void Bridge::onOwner(const QString& service, const QString& owner) {
+        if (!m_running)
+            return;
+        if (service == QLatin1String(kNotifications)) {
+            m_notifications.watch(owner);
+            return;
+        }
+        for (const char* name : {"StatusNotifierItemRegistered", "StatusNotifierItemUnregistered"})
+            m_bus.disconnect(service, QLatin1String(tray::kPath), QLatin1String(tray::kInterface), QLatin1String(name), this, SLOT(onItemsChanged()));
+        if (owner == m_bus.baseService())
+            return;
+        if (owner.isEmpty()) {
+            m_tray.setItems({});
+            setTrayWatcher(true);
+            return;
+        }
+        for (const char* name : {"StatusNotifierItemRegistered", "StatusNotifierItemUnregistered"})
+            m_bus.connect(service, QLatin1String(tray::kPath), QLatin1String(tray::kInterface), QLatin1String(name), this, SLOT(onItemsChanged()));
+        readItems();
+    }
+
+    void Bridge::onItemsChanged() {
+        readItems();
+    }
+
+    void Bridge::readItems() {
+        QDBusMessage call = QDBusMessage::createMethodCall(QLatin1String(tray::kService), QLatin1String(tray::kPath), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+        call << QLatin1String(tray::kInterface) << QStringLiteral("RegisteredStatusNotifierItems");
+        auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(call, kDBusTimeoutMs), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* reply) {
+            reply->deleteLater();
+            const QDBusMessage m = reply->reply();
+            if (m_watcherOwned || m.type() != QDBusMessage::ReplyMessage || m.arguments().isEmpty())
+                return;
+            QStringList items;
+            for (const QString& item : m.arguments().at(0).value<QDBusVariant>().variant().toStringList()) {
+                if (const QString q = tray::Items::qualified(item, QString()); !q.isEmpty())
+                    items.append(q);
+            }
+            m_tray.setItems(items);
+        });
     }
 
     void Bridge::send(const QByteArray& line) {

@@ -199,13 +199,21 @@ Singleton {
         return kind === "attached" || kind === "file" ? iconSource(image, "") : "";
     }
 
+    // Quickshell's name of an attached picture -> the id of its notification. Mutated in place, before the entry that names it shows.
+    readonly property var attachedTo: ({})
+
     // Image (hint) first, then the app icon (theme name or path); "" when none resolves, so the
     // UI falls back to the bell tile without asking Qt for a missing icon. Only local files, the image data the app sent
     // and theme names are ever loaded (History.imageRef, GF-114): never a URL.
     function iconSource(image: string, appIcon: string): string {
         const ref = History.imageRef(image);
-        if (ref.kind === "attached")
-            return ref.source;
+        // The pixels the app sent: never themselves (docs/specs/security-images.md), the checked file the
+        // bridge made of them, once made.
+        if (ref.kind === "attached") {
+            const file = MenuBridge.notificationPictures[root.attachedTo[ref.source]];
+            if (file)
+                return "file://" + file;
+        }
         // A local file: never its own path, only the shell's private copy of it, once made (copySourceOf).
         if (ref.kind === "file") {
             const copy = copySourceOf(History.localPathOf(ref.source));
@@ -1366,8 +1374,10 @@ Singleton {
 
     // The notification's image hint as kept: "" when it is not a local file, image data the app sent or a theme name
     // (History.imageRef, GF-114: a URL is never fetched). Logged with its scheme only, never the reference.
-    function keptImage(image: string, sender: string): string {
+    function keptImage(image: string, sender: string, id: int): string {
         const ref = History.imageRef(image);
+        if (ref.kind === "attached")
+            attachedTo[ref.source] = id;
         if (ref.kind === "file")
             requestCopy(History.localPathOf(ref.source), true, sender); // shown as a private copy once made (copySourceOf)
         else if (ref.kind === "themed")
@@ -1404,7 +1414,7 @@ Singleton {
             appName: appName,
             appIcon: sameIcon ? old.appIcon : checkedAppIcon(n.appIcon, appName),
             desktop: History.desktopId(n.desktopEntry),
-            image: sameImage ? old.image : keptImage(n.image, appName),
+            image: sameImage ? old.image : keptImage(n.image, appName, n.id),
             summary: History.bounded(n.summary, History.MAX_LINE),
             body: History.bounded(n.body, History.MAX_BODY),
             bodyHtml: Sanitizer.sanitize(n.body),

@@ -33,7 +33,7 @@ PopupMenu {
     }
 
     function pictureOf(tray: var): string {
-        const own = ThemeIcons.trayIcon(tray ? tray.icon : "");
+        const own = TrayHost.iconOf(tray).source;
         return own !== "" ? own : ThemeIcons.source("application-x-executable");
     }
 
