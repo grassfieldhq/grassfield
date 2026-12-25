@@ -102,7 +102,7 @@ TestCase {
         property var manager: fakeManager
         property bool tabBarVisible: false
         property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [],
-            listShown: false, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
+            listShown: false, iconsShown: true, canEnlargeIcons: true, canReduceIcons: true, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
             toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
         property string toggled: ""
         property var folder: folderItem
