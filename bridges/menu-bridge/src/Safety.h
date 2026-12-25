@@ -27,9 +27,21 @@ namespace gf::menubridge {
 
     // A process the bridge may serve a registrar menu for (ADR-0008 amendment 2026-10-25): it is in the bridge's own pid
     // namespace, the same namespace and not merely one as deep (/proc/<pid>/ns/pid and /proc/self/ns/pid name the same
-    // inode; review of 9ba1d40). A Flatpak app or any other sandbox with its own pid namespace is refused, and so is a
-    // process whose link cannot be read (gone, or not the user's).
+    // inode; review of 9ba1d40). A sandbox with its own pid namespace is refused, and so is a process whose link cannot be read
+    // (gone, or not the user's); a Flatpak application is served through its own proxy only (speaksFor).
     bool inBridgePidNamespace(qint64 pid);
+
+    // Whether the process behind a bus name may speak for a window's process: it is that process, or the D-Bus proxy of the same
+    // Flatpak application. A sandboxed application reaches the bus through its own xdg-dbus-proxy, so the bus knows the proxy's
+    // pid and the compositor the application's: Flatpak puts both in the one transient scope of that run
+    // ("app-flatpak-<id>-<instance>.scope"), which nothing outside it can enter. Any other pair is refused.
+    bool speaksFor(qint64 busPid, qint64 windowPid);
+    // The process runs in the scope Flatpak made for it (its proxy may register a menu later).
+    bool inFlatpakRun(qint64 pid);
+    // The path of the Flatpak scope a /proc/<pid>/cgroup text names; empty for any other process.
+    QByteArray flatpakScope(const QByteArray& cgroup);
+    // Pure part of speaksFor: the proxy's executable, and the two processes' cgroup texts.
+    bool sameFlatpakRun(const QString& busExe, const QByteArray& busCgroup, const QByteArray& windowCgroup);
 
     // True when DBUS_SESSION_BUS_ADDRESS `address` is (or falls back to) the user's default session bus: empty
     // (libdbus then uses $XDG_RUNTIME_DIR/bus), any "unix:" entry with path=/run/user/<uid>/bus or runtime=yes,

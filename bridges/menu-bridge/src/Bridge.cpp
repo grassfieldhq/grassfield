@@ -319,13 +319,13 @@ namespace gf::menubridge {
                     return;
                 }
                 const qint64 pid = reply.arguments().at(0).toLongLong();
-                if (pid != msg.pid) {
+                if (!speaksFor(pid, msg.pid)) {
                     m_pending.remove(msg.window);
                     log(QStringLiteral("window %1: refused %2 %3: bus name owned by pid %4, window client is pid %5").arg(msg.window, msg.service, msg.path).arg(pid).arg(msg.pid));
                     sendError(msg.window, QStringLiteral("pid-mismatch"), QStringLiteral("the bus name does not belong to the window's process"));
                     return;
                 }
-                verified(msg, token, owner);
+                verified(msg, token, owner, pid);
             });
         };
 
@@ -364,8 +364,10 @@ namespace gf::menubridge {
             sendError(msg.window, QStringLiteral("no-owner"), QStringLiteral("the window's process is gone"));
             return;
         }
-        // A sandbox (a Flatpak app, any other pid namespace) is never served a registrar menu.
-        if (!inBridgePidNamespace(msg.pid)) {
+        const Registered wanted{.pid = msg.pid, .x11 = msg.x11};
+        const auto       registration = registrationFor(wanted);
+        // A sandbox (any other pid namespace) is served only what its own Flatpak proxy registered.
+        if (!registration && !inBridgePidNamespace(msg.pid) && !inFlatpakRun(msg.pid)) {
             m_waiting.remove(msg.window);
             m_viaRegistrar.remove(msg.window);
             close(msg.window);
@@ -373,60 +375,63 @@ namespace gf::menubridge {
             sendError(msg.window, QStringLiteral("foreign-namespace"), QStringLiteral("the window's process is in another pid namespace"));
             return;
         }
-        const auto registration = m_registrarObject.book().latestFor(msg.pid);
         if (!registration) {
             // The process has not registered (yet, or not at all): its registration, when it comes, opens the window.
-            if (m_viaRegistrar.value(msg.window) != msg.pid) {
+            if (m_viaRegistrar.value(msg.window) != wanted) {
                 m_viaRegistrar.remove(msg.window);
                 close(msg.window);
             }
-            m_waiting.insert(msg.window, msg.pid);
+            m_waiting.insert(msg.window, wanted);
             return;
         }
         m_waiting.remove(msg.window);
-        openFromRegistration(msg.window, msg.pid, *registration);
+        openFromRegistration(msg.window, wanted, *registration);
     }
 
-    void Bridge::openFromRegistration(const QString& window, qint64 pid, const registrar::Registration& registration) {
+    std::optional<registrar::Registration> Bridge::registrationFor(const Registered& wanted) const {
+        return m_registrarObject.book().latestFor([&wanted](qint64 sender) { return speaksFor(sender, wanted.pid); }, wanted.x11);
+    }
+
+    void Bridge::openFromRegistration(const QString& window, const Registered& wanted, const registrar::Registration& registration) {
         ShellMessage msg;
         msg.type    = ShellMessage::Type::Open;
         msg.window  = window;
         msg.service = registration.sender;
         msg.path    = registration.path;
-        msg.pid     = pid;
-        m_viaRegistrar.insert(window, pid);
+        msg.pid     = wanted.pid;
+        m_viaRegistrar.insert(window, wanted);
         m_registrarObject.markServed(registration.sender);
         open(msg); // the sender's process is checked again (GetConnectionUnixProcessID): a reused pid gets nothing
     }
 
     void Bridge::onRegistrations() {
-        const auto& book = m_registrarObject.book();
         for (auto it = m_waiting.begin(); it != m_waiting.end();) {
-            if (const auto registration = book.latestFor(it.value())) {
-                const QString window = it.key();
-                const qint64  pid    = it.value();
-                it                   = m_waiting.erase(it);
-                log(QStringLiteral("window %1: pid %2 registered %3 %4 with the registrar").arg(window).arg(pid).arg(registration->sender, registration->path));
-                openFromRegistration(window, pid, *registration);
+            if (const auto registration = registrationFor(it.value())) {
+                const QString    window = it.key();
+                const Registered wanted = it.value();
+                it                      = m_waiting.erase(it);
+                log(QStringLiteral("window %1: pid %2 registered %3 %4 with the registrar").arg(window).arg(wanted.pid).arg(registration->sender, registration->path));
+                openFromRegistration(window, wanted, *registration);
             } else
                 ++it;
         }
         const QStringList opened = m_viaRegistrar.keys();
         for (const QString& window : opened) {
-            const qint64 pid          = m_viaRegistrar.value(window);
-            const auto   registration = book.latestFor(pid);
-            const auto   current      = m_opened.constFind(window);
+            const Registered wanted       = m_viaRegistrar.value(window);
+            const auto       registration = registrationFor(wanted);
+            const auto       current      = m_opened.constFind(window);
             if (registration && current != m_opened.constEnd() && (current->service != registration->sender || current->path != registration->path))
-                openFromRegistration(window, pid, *registration);
+                openFromRegistration(window, wanted, *registration);
         }
     }
 
-    void Bridge::verified(const ShellMessage& msg, quint64 token, const QString& owner) {
+    void Bridge::verified(const ShellMessage& msg, quint64 token, const QString& owner, qint64 ownerPid) {
         if (m_pending.value(msg.window) != token)
             return;
         close(msg.window); // a previous menu of this window
-        // The application's identity as the bridge observes it (the pid was checked against the bus name's owner).
-        const QString key = appIdentity(msg.pid);
+        // The application's identity as the bridge observes it (the pid was checked against the bus name's owner). A sandboxed one
+        // is known by its proxy, in the same Flatpak scope: its own /proc entry cannot be read from here.
+        const QString key = appIdentity(ownerPid);
         if (QString why; m_penalties.refused(key, &why)) {
             m_pending.remove(msg.window);
             log(QStringLiteral("window %1: %2 %3 (pid %4, %5) refused: %6").arg(msg.window, owner, msg.path).arg(msg.pid).arg(key, why));

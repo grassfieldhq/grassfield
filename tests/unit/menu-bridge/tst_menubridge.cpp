@@ -112,6 +112,13 @@ TEST(ShellMessages, OpenRegisteredParses) {
     EXPECT_EQ(errorOf(R"({"type":"open-registered","window":"1a","pid":-4})"), QStringLiteral("field:pid"));
     EXPECT_EQ(errorOf(R"({"type":"open-registered","window":"1a","pid":"4242"})"), QStringLiteral("field:pid"));
     EXPECT_EQ(errorOf(R"({"type":"open-registered","window":"zz","pid":42})"), QStringLiteral("field:window"));
+    // An X11 window's id (absent for a Wayland one).
+    EXPECT_EQ(open->x11, 0u);
+    open = parse(R"({"type":"open-registered","window":"ab","pid":7,"x11":35651591})");
+    ASSERT_TRUE(open.has_value());
+    EXPECT_EQ(open->x11, 35651591u);
+    for (const char* bad : {"0", "-1", "4294967296", "1.5", "\"7\"", "null"})
+        EXPECT_EQ(errorOf((QByteArray(R"({"type":"open-registered","window":"ab","pid":7,"x11":)") + bad + "}").constData()), QStringLiteral("field:x11")) << bad;
 }
 
 TEST(ShellMessages, MalformedInputIsRefused) {
@@ -347,6 +354,7 @@ namespace {
         RawItem     layout;
         // GetLayout calls still to answer with an error (an application busy past the timeout: NoReply).
         int         busyGetLayouts = 0;
+        QString     busyError      = QStringLiteral("org.freedesktop.DBus.Error.NoReply");
         // GetLayout answered with a reply of the wrong signature (a string).
         bool        wrongSignature = false;
         // When each GetLayout came (ms on one clock).
@@ -368,7 +376,7 @@ namespace {
                 conn.send(msg.createReply(QVariant(QStringLiteral("not a layout"))));
             } else if (msg.member() == QLatin1String("GetLayout") && busyGetLayouts > 0) {
                 --busyGetLayouts;
-                conn.send(msg.createErrorReply(QStringLiteral("org.freedesktop.DBus.Error.NoReply"), QStringLiteral("busy")));
+                conn.send(msg.createErrorReply(busyError, QStringLiteral("busy")));
             } else if (msg.member() == QLatin1String("GetLayout"))
                 conn.send(msg.createReply(QVariantList{QVariant::fromValue<uint>(7), QVariant::fromValue(marshal(layout))}));
             else if (msg.member() == QLatin1String("AboutToShow"))
@@ -635,29 +643,45 @@ TEST(MenuClientRetry, AFirstReadThatFailsIsTriedAgain) {
     EXPECT_EQ(client.items().at(0).toObject().value(QStringLiteral("label")).toString(), QStringLiteral("File"));
 }
 
-// A first read that keeps failing is given up after four tries (layout-failed: the Bridge's short back-off), and nothing is
-// read after that however many signals come.
-TEST(MenuClientRetry, AFirstReadThatKeepsFailingIsGivenUpAfterFourTries) {
+// A first read is never given up while the application does not answer (A5-49: a document of 400 pages on a loaded machine: the
+// menu was given up after four tries, about 12 s, and never came although the application answered later): nothing is reported
+// as failed, the tries go on, and the menu comes.
+TEST(MenuClientRetry, AFirstReadGoesOnUntilTheApplicationAnswers) {
     PeerMenu peer(QStringLiteral("menu-bridge-test-failing"));
     if (!peer.ok())
         GTEST_SKIP() << "cannot create a private D-Bus peer socket here";
     peer.menu.layout = item(0, {{QStringLiteral("children-display"), QStringLiteral("submenu")}}, {item(1, {{QStringLiteral("label"), QStringLiteral("File")}})});
-    peer.menu.busyGetLayouts = 1000;
+    peer.menu.busyGetLayouts = 4;
     MenuClient client(peer.client, QStringLiteral("5"), QString(), QStringLiteral("/MenuBar/1"));
     QString    code;
     QObject::connect(&client, &MenuClient::failed, [&](const QString&, const QString& c, const QString&) { code = c; });
     client.start();
     QElapsedTimer timer;
     timer.start();
-    while (code.isEmpty() && timer.elapsed() < 8000)
+    while (!client.ready() && code.isEmpty() && timer.elapsed() < 14000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-    EXPECT_EQ(code, QStringLiteral("layout-failed"));
-    EXPECT_EQ(peer.getLayoutCalls(), 4) << "the first read and three tries again";
-    EXPECT_FALSE(client.ready());
-    for (int i = 0; i < 20; ++i)
-        QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
-    pump(300);
-    EXPECT_EQ(peer.getLayoutCalls(), 4) << "nothing is read after it was given up";
+    EXPECT_EQ(code, QString());
+    EXPECT_TRUE(client.ready());
+    EXPECT_EQ(peer.getLayoutCalls(), 5);
+}
+
+// A signal of the application is read at once, whatever the wait before the next try.
+TEST(MenuClientRetry, AWaitingFirstReadFollowsTheApplicationsSignal) {
+    PeerMenu peer(QStringLiteral("menu-bridge-test-signal"));
+    if (!peer.ok())
+        GTEST_SKIP() << "cannot create a private D-Bus peer socket here";
+    peer.menu.layout = item(0, {{QStringLiteral("children-display"), QStringLiteral("submenu")}}, {item(1, {{QStringLiteral("label"), QStringLiteral("File")}})});
+    peer.menu.busyGetLayouts = 3;
+    MenuClient client(peer.client, QStringLiteral("5"), QString(), QStringLiteral("/MenuBar/1"));
+    client.start();
+    QElapsedTimer timer;
+    timer.start();
+    while (peer.getLayoutCalls() < 3 && timer.elapsed() < 5000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+    pump(100);
+    QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
+    pump(500);
+    EXPECT_TRUE(client.ready()) << "the next try was 2 s away";
 }
 
 // A menu shown before keeps its last good layout when a re-read fails (an application busy past the timeout after a
@@ -678,11 +702,20 @@ TEST(MenuClientRetry, AShownMenuKeepsItsLayoutWhenARefreshFails) {
     while (!client.ready() && timer.elapsed() < 5000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
     ASSERT_TRUE(client.ready());
+    // No answer at all, however often, keeps the menu.
+    peer.menu.busyGetLayouts = 5;
+    for (int n = 0; n < 5; ++n) {
+        QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
+        pump(200);
+    }
+    EXPECT_EQ(code, QString()) << "a busy application keeps its menus";
+    ASSERT_EQ(peer.getLayoutCalls(), 6);
+    peer.menu.busyError = QStringLiteral("org.freedesktop.DBus.Error.UnknownObject");
     peer.menu.busyGetLayouts = 1000;
     QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
     pump(4000);
     EXPECT_EQ(code, QString()) << "the menu stays";
-    EXPECT_EQ(peer.getLayoutCalls(), 2) << "no read of the bridge's own after a failed refresh";
+    EXPECT_EQ(peer.getLayoutCalls(), 7) << "no read of the bridge's own after a failed refresh";
     ASSERT_EQ(client.items().size(), 1);
     EXPECT_EQ(client.items().at(0).toObject().value(QStringLiteral("label")).toString(), QStringLiteral("File"));
     QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
@@ -691,7 +724,7 @@ TEST(MenuClientRetry, AShownMenuKeepsItsLayoutWhenARefreshFails) {
     QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
     pump(300);
     EXPECT_EQ(code, QStringLiteral("layout-failed")) << "the third failed re-read in a row gives it up";
-    EXPECT_EQ(peer.getLayoutCalls(), 4);
+    EXPECT_EQ(peer.getLayoutCalls(), 9);
 }
 
 // A first read answered with a reply of the wrong shape is not tried again (review of fac5bff3, NIT): only a read the
@@ -754,6 +787,7 @@ TEST(MenuClientRetry, AShownMenuCountsOnlyItsOwnFailedReReads) {
     while (!client.ready() && timer.elapsed() < 6000)
         QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
     ASSERT_TRUE(client.ready());
+    peer.menu.busyError = QStringLiteral("org.freedesktop.DBus.Error.UnknownObject");
     peer.menu.busyGetLayouts = 2;
     QMetaObject::invokeMethod(&client, "onMenuSignal", Q_ARG(QDBusMessage, QDBusMessage()));
     pump(300);
@@ -1554,6 +1588,38 @@ TEST(Registrar, TheNewestRegistrationOfTheWindowsProcessIsServed) {
 
 // Electron registers a window before its menu object answers (a GetLayout then fails with UnknownMethod and backs the app
 // off): a registration is served once settled, the window keeping the previous settled menu of its process meanwhile.
+// An X11 application registers the X11 id of each of its windows: a window gets the menu made for it, never another one's.
+TEST(Registrar, AnX11WindowGetsTheMenuOfItsOwnId) {
+    registrar::Book book;
+    addSettled(book, ":1.98", 0x2200007, "/MenuBar/1");
+    addSettled(book, ":1.98", 0x2200009, "/MenuBar/2");
+    book.setPid(QStringLiteral(":1.98"), 4242);
+    ASSERT_TRUE(book.latestFor(4242, 0x2200007).has_value());
+    EXPECT_EQ(book.latestFor(4242, 0x2200007)->path, QStringLiteral("/MenuBar/1"));
+    EXPECT_EQ(book.latestFor(4242, 0x2200009)->path, QStringLiteral("/MenuBar/2"));
+    EXPECT_FALSE(book.latestFor(4242, 0x2200008).has_value()) << "no menu was registered for that window";
+    EXPECT_FALSE(book.latestFor(4243, 0x2200007).has_value()) << "another process cannot name its menu";
+}
+
+// A Flatpak application talks through its own xdg-dbus-proxy, in the same scope; nobody else speaks for a window.
+TEST(Registrar, AFlatpakProxySpeaksForItsOwnRunOnly) {
+    const QString    proxy = QStringLiteral("/usr/bin/xdg-dbus-proxy");
+    const QByteArray slice = "0::/user.slice/user-1000.slice/user@1000.service/app.slice/";
+    const QByteArray kate  = slice + "app-flatpak-org.kde.kate-4242.scope\n";
+    EXPECT_TRUE(sameFlatpakRun(proxy, kate, kate));
+    EXPECT_FALSE(sameFlatpakRun(proxy, kate, slice + "app-flatpak-org.kde.kate-4243.scope\n")) << "another run";
+    EXPECT_FALSE(sameFlatpakRun(proxy, slice + "app-flatpak-org.evil.App-1.scope\n", kate));
+    EXPECT_FALSE(sameFlatpakRun(QStringLiteral("/tmp/xdg-dbus-proxy"), kate, kate));
+    EXPECT_FALSE(sameFlatpakRun(QStringLiteral("/usr/bin/python3"), kate, kate));
+    const QByteArray plain = slice + "app-org.kde.kate-77.scope\n";
+    EXPECT_FALSE(sameFlatpakRun(proxy, plain, plain)) << "no Flatpak scope";
+    EXPECT_FALSE(sameFlatpakRun(proxy, "", ""));
+    const qint64 self = QCoreApplication::applicationPid();
+    EXPECT_TRUE(speaksFor(self, self));
+    EXPECT_FALSE(speaksFor(self, 1));
+    EXPECT_FALSE(speaksFor(0, 0));
+}
+
 TEST(Registrar, ARegistrationIsServedOnceSettled) {
     registrar::Book book;
     const quint64   first = book.add(QStringLiteral(":1.98"), 1, QStringLiteral("/com/canonical/menu/1"));

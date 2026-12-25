@@ -94,6 +94,7 @@ namespace gf::menubridge {
         QString service;         // open
         QString path;            // open
         qint64  pid = 0;         // open, open-registered: > 0
+        quint32 x11 = 0;         // open-registered: the window's X11 id (0: a Wayland window)
         int     id  = 0;         // about-to-show, activate: >= 0
         bool    locked = true;   // lock
         QString ongoing;         // ongoing-action: the activity's key (16 lowercase hex digits)

@@ -45,6 +45,8 @@
 #include <QTimer>
 #include <QVariantMap>
 
+#include <optional>
+
 class QLocalSocket;
 
 namespace gf::menubridge {
@@ -65,6 +67,12 @@ namespace gf::menubridge {
         QVariantMap status() const;
 
       private:
+        // A window whose menu comes through the registrar: its process and, for an X11 window, its X11 id.
+        struct Registered {
+            qint64  pid = 0;
+            quint32 x11 = 0;
+            bool    operator==(const Registered&) const = default;
+        };
         void    onNewConnection();
         void    onReadyRead();
         void    onClientGone();
@@ -73,11 +81,14 @@ namespace gf::menubridge {
         void    open(const ShellMessage& msg);
         void    openRegistered(const ShellMessage& msg);
         // Opens `window` with `registration` (a sender of process `pid`) as an ordinary open of (sender, path, pid).
-        void    openFromRegistration(const QString& window, qint64 pid, const registrar::Registration& registration);
+        void    openFromRegistration(const QString& window, const Registered& wanted, const registrar::Registration& registration);
+        // The newest registration a window may have: one of its own process, or of its Flatpak run's proxy (speaksFor); for an
+        // X11 window the one made for its X11 id.
+        std::optional<registrar::Registration> registrationFor(const Registered& wanted) const;
         // The registrar's book changed: waiting windows whose process registered meanwhile are opened, and windows
         // opened through the registrar follow their process's newest registration.
         void    onRegistrations();
-        void    verified(const ShellMessage& msg, quint64 token, const QString& owner);
+        void    verified(const ShellMessage& msg, quint64 token, const QString& owner, qint64 ownerPid);
         void    close(const QString& window);
         // Hostile or broken applications (Penalties.h): refusals are keyed by the application's identity (app scope,
         // executable, script). Every call sent to an application is recorded as in flight in the state file until its
@@ -110,8 +121,8 @@ namespace gf::menubridge {
         bool                           m_registrar = false;
         bool                           m_registrarBusy = false;
         RegistrarObject                m_registrarObject;
-        QHash<QString, qint64>         m_waiting;      // window -> pid: open-registered before the process registered
-        QHash<QString, qint64>         m_viaRegistrar; // window -> pid: opened through the registrar (follows newer ones)
+        QHash<QString, Registered>     m_waiting;      // open-registered before the process registered
+        QHash<QString, Registered>     m_viaRegistrar; // opened through the registrar (follows newer ones)
 
         struct SOpened {
             QString service; // as requested by the shell

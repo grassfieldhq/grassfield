@@ -29,11 +29,11 @@ TestCase {
 
     function test_appmenuEvents() {
         compare(Bridge.parseAppmenuEvent(event({address: "55D3C2A0B1F0", service: ":1.42", path: "/MenuBar/1", pid: 4242})),
-                {address: "55d3c2a0b1f0", service: ":1.42", path: "/MenuBar/1", pid: 4242});
+                {address: "55d3c2a0b1f0", service: ":1.42", path: "/MenuBar/1", pid: 4242, x11: 0});
         // A clear: no menu for the window.
-        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 0})), {address: "1a", service: "", path: "", pid: 0});
+        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 0})), {address: "1a", service: "", path: "", pid: 0, x11: 0});
         // A Wayland window without a set_address menu: its client's pid (ADR-0008 amendment 2026-10-25, Electron).
-        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 4242})), {address: "1a", service: "", path: "", pid: 4242});
+        compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: 4242})), {address: "1a", service: "", path: "", pid: 4242, x11: 0});
         compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: -1})).pid, 0);
         compare(Bridge.parseAppmenuEvent(event({address: "1a", service: "", path: "", pid: "4242"})).pid, 0);
         // A plugin without the pid field: accepted, pid 0 (the bridge is then never asked to open it).
@@ -64,6 +64,14 @@ TestCase {
         compare(Bridge.openLine("no", {service: ":1.42", path: "/MenuBar/1", pid: 7}), "");
         compare(Bridge.openRegisteredLine("0x1A", 4242), JSON.stringify({type: "open-registered", window: "1a", pid: 4242}) + "\n");
         compare(Bridge.openRegisteredLine("1a", 0), "");
+        // An X11 window's id goes with it (A11-15: a Qt app through X11 registers its menu for that id).
+        compare(Bridge.openRegisteredLine("1a", 7, 35651591), JSON.stringify({type: "open-registered", window: "1a", pid: 7, x11: 35651591}) + "\n");
+        for (const none of [0, -1, 1.5, "7", 4294967296, undefined])
+            compare(Bridge.openRegisteredLine("1a", 7, none), JSON.stringify({type: "open-registered", window: "1a", pid: 7}) + "\n");
+        const x11 = Bridge.parseAppmenuEvent('{"v":"gfc/1","type":"appmenu","address":"1a","service":"","path":"","pid":7,"x11":35651591}');
+        compare(x11.pid, 7);
+        compare(x11.x11, 35651591);
+        compare(Bridge.parseAppmenuEvent('{"v":"gfc/1","type":"appmenu","address":"1a","service":"","path":"","pid":7,"x11":"x"}').x11, 0);
         compare(Bridge.openRegisteredLine("1a", 1.5), "");
         compare(Bridge.openRegisteredLine("no", 7), "");
         verify(Bridge.menuLost("foreign-namespace"));

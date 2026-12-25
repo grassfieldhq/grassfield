@@ -45,7 +45,7 @@ top-level menus (Left/Right).
   32 invalid lines or an over-long line closes the connection.
 - **MB5 Ownership check (spoofing).** `open` carries the pid the plugin reported for the Wayland client that called
   `set_address` (gfc/1 `appmenu` field `pid`, `wl_client_get_credentials`). The bridge resolves a well-known name to
-  its unique owner (`GetNameOwner`) and accepts the pair only if `GetConnectionUnixProcessID(owner)` equals that pid;
+  its unique owner (`GetNameOwner`) and accepts the pair only if `GetConnectionUnixProcessID(owner)` equals that pid (or is the proxy of the same Flatpak run, MB17a);
   otherwise `pid-mismatch` (`no-owner` when the name or its process is gone). Afterwards it talks to the unique name only.
   A registrar menu (MB17) goes through the same check with its sender and the window's pid, at every open.
 - **MB6 DBusMenu client.** Explicit signatures (Chromium has no introspection data): `GetLayout(int32 0, int32 -1,
@@ -58,11 +58,13 @@ top-level menus (Left/Right).
   bucket never doubles). A re-read that maps to the same items is not sent to the shell. The
   menu is dropped (`gone`) when the unique name leaves the bus (NameOwnerChanged) and on `close`. Calls time out after
   3 s; at most 16 windows have an open menu (least recently opened dropped). A failed first `GetLayout` is read again
-  after 0.5, 1 and 2 s, and the fourth failure is `layout-failed`: an application busy past the timeout (Files drawing the
-  Applications location on a loaded machine answered NoReply and its window kept T0, website captures of 2026-10-30) gets
-  its menus once it answers. A menu shown before keeps its last good layout when a re-read fails (a busy
-  application keeps its menus usable): the bridge reads it again only at the application's next signal and gives it up after three failed
-  re-reads in a row.
+  after 0.5, 1, 2 and 4 s, then every 5 s while the application does not answer at all (NoReply: it is busy) and at the slowest every
+  30 s after another error, at once on a signal of the application, for as long as the window is shown (a reply of the wrong shape is
+  `layout-failed` at once): an application busy past the timeout (Files drawing the Applications location on a loaded machine,
+  website captures of 2026-10-30; the Viewer opening a document of 400 pages, audit of 2026-12-25: its menus were given up after
+  four tries and never came) gets its menus once it answers. A menu shown before keeps its last good layout when a re-read fails (a busy
+  application keeps its menus usable): the bridge reads it again only at the application's next signal and gives it up after three
+  re-reads in a row answered by an error (no answer at all is a busy application and never counts).
 - **MB7 Mapping (untrusted application).** Only known properties are read (`label`, `enabled`, `visible`, `type`,
   `toggle-type`, `toggle-state`, `children-display`, `icon-name`, `shortcut`); wrong types fall back to the DBusMenu
   defaults. Labels: `_x` mnemonic markers removed (`__` → `_`), control and bidirectional formatting characters
@@ -254,18 +256,28 @@ top-level menus (Left/Right).
   `org_kde_kwin_appmenu_manager`, but never calls `set_address`: it calls `RegisterWindow(windowId,
   "/com/canonical/menu/<windowId hex>")` on window Show and `UnregisterWindow` on Hide, `windowId` being a per-process
   counter on Wayland that nothing outside the process can map to a window. So:
-    - the plugin's `appmenu` event for a Wayland window without a `set_address` registration carries the window's client
-      pid (compositor FR20; 0 for X11/XWayland windows and for a window that is gone);
-    - the shell sends `{"type":"open-registered","window":"<hex>","pid":N}` when such a window is shown;
+    - the plugin's `appmenu` event for a window without a `set_address` registration carries the window's client pid
+      (compositor FR20; 0 for a window that is gone) and, for an X11 window, its X11 id (`x11`);
+    - the shell sends `{"type":"open-registered","window":"<hex>","pid":N}` when such a window is shown, with `"x11":N` for an X11
+      window;
     - the bridge answers `no-owner` for a process that is gone (a window address Hyprland reused, a late line), refuses a
       pid outside its own pid namespace (`/proc/<pid>/ns/pid` names another inode than `/proc/self/ns/pid`, or cannot be
-      read: Flatpak, any sandbox with its own pid namespace) with `foreign-namespace`, answers `backoff` while degraded
-      (MB14), else opens the newest settled registration (MB2) of a sender whose process is that pid, through `open`
+      read: any sandbox with its own pid namespace but a Flatpak application's, below) with `foreign-namespace`, answers `backoff`
+      while degraded (MB14), else opens the newest settled registration (MB2) of a sender whose process is that pid (MB17a), through `open`
       (MB5's check again: a pid reused after the registering process exited gets nothing). Without one the window waits:
       a registration that settles later opens it, and an open window follows a newer settled registration of its
       process; `close`, another `open` or the registrar's release ends the wait;
-    - every Wayland window of the process shows the process's newest menu; a registration from an X11 client is kept and
-      never served (its windows carry no pid).
+    - every Wayland window of the process shows the process's newest menu.
+- **MB17a X11 windows and Flatpak applications** (audit of 2026-12-25: their menus were shown nowhere, since the registrar's name
+  makes Qt and Electron hide the menu bar of their windows). An X11 application (Qt, Electron through XWayland) calls
+  `RegisterWindow` with the window's own X11 id: its window gets exactly the registration made for that id by a sender of the
+  window's process (XRes gives the plugin the pid the kernel knows), never another window's. A Flatpak application reaches the
+  bus through its own `xdg-dbus-proxy`, whose pid the bus knows while the compositor knows the application's: the two count as
+  one process when the bus name belongs to `/usr/bin/xdg-dbus-proxy` and both are in the same `app-flatpak-<id>-<n>.scope`, the one
+  scope Flatpak makes for a run and starts the proxy in (`Safety.cpp` `speaksFor`, `sameFlatpakRun`); any other pair is refused as
+  before. It holds for a menu given by `set_address` (KDE's applications: MB5) and for one registered (MB17). The penalties know such
+  an application by its proxy, in its scope. Tests: `Registrar.AnX11WindowGetsTheMenuOfItsOwnId`,
+  `Registrar.AFlatpakProxySpeaksForItsOwnRunOnly`.
 - **MB18 Ongoing activities** (ADR-0052). While it runs the bridge owns `org.grassfield.Ongoing1` (never taken over) and
   serves `Publish(s id, a{sv} state)`, `End(s id)` and `Version()` at `/org/grassfield/Ongoing1` (`src/Ongoing.h`,
   `src/OngoingObject.h`, XML in `dbus/org.grassfield.Ongoing1.xml`):
@@ -375,18 +387,16 @@ Event-driven: no timer runs while idle (one coalescing timer per menu signal bur
 application localized them; Grassfield strings use `qsTr()`.
 
 ## Known limitations (honest, user-visible gaps vs macOS)
-- X11/XWayland apps that call `RegisterWindow` (Qt or Electron under XWayland) are kept but never served (MB17) and,
-  with the registrar present at their start, Qt hides its in-window menu bar anyway: their menus are then shown nowhere.
-  Grassfield's Qt apps run on Wayland; mapping X11 window ids to windows is future work.
+- An X11 application whose window belongs to another process than the one that registers its menu keeps T0 menus while its own
+  menu bar is hidden (none known: Qt and Electron register from the process that owns the window).
 - Electron (MB17): every window of an app shows the menu of its newest registered window (Electron's window id cannot be
   mapped to a Wayland window), so with two Obsidian windows the second one's menu shows over the first as well, until
   one of them registers again. A new window shows T0 for the 300 ms a registration takes to settle; a menu object slower
-  than that is read again (MB6) and shows once exported; one that never answers is `layout-failed` after about 15 s (T0,
-  the app refused 2 s, its menus back at the window's next focus).
+  than that is read again (MB6) and shows once exported; one that never answers leaves T0 and is read again (MB6).
 - An item's action reaches the application once its window has the keyboard back after the menu closed, about 30 ms
   later, 300 ms at most (MB12; macOS blinks the chosen item, then runs the action); the item does not blink.
-- Sandboxed apps behind a D-Bus proxy (Flatpak) fail the pid check (`pid-mismatch`) and keep T0: a later rule is
-  needed.
+- A Flatpak application started where systemd made no scope for it, and any other sandbox behind a D-Bus proxy, fails the pid check
+  (`pid-mismatch`) and keeps T0.
 - Only first-level submenus get `AboutToShow` from the shell (deeper ones are shown as the layout has them).
 - Shortcut text follows Grassfield's "Ctrl+N" style, not macOS glyphs; icons in application menus are not drawn.
 - The registrar check of apps happens once at their start: apps started while the shell or bridge was down keep

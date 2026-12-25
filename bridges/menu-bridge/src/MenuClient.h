@@ -109,6 +109,7 @@ namespace gf::menubridge {
         bool                m_gone     = false;
         bool                m_stopped  = false; // gave up (failure or oversized layout): no further GetLayout
         int                 m_failures = 0;     // consecutive failed reads (first reads, or re-reads once shown)
+        int                 m_retryDelay = 0;   // the wait before the last try of the first read (one log line each)
         int                 m_outstanding = 0;
         std::function<qint64()> m_gate;
     };

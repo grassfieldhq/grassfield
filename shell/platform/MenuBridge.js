@@ -49,6 +49,10 @@ function isPid(pid) {
     return Number.isInteger(pid) && pid > 0 && pid <= 2147483647;
 }
 
+function isX11Id(value) {
+    return Number.isInteger(value) && value > 0 && value <= 4294967295;
+}
+
 // gfc/1 keyboard-focus event data (feature keyboard-focus: the seat's keyboard entered a mapped window) -> the window's
 // normalized address, or null when it is not a valid keyboard-focus event. A chosen item's action waits for it (MB12).
 function parseKeyboardFocusEvent(data) {
@@ -64,10 +68,10 @@ function parseKeyboardFocusEvent(data) {
     return address === "" ? null : address;
 }
 
-// gfc/1 appmenu event data -> {address, service, path, pid}, or null when it is not a valid appmenu event.
-// An empty service and path means the window has no (more) set_address menu; its pid is then the window's Wayland
-// client (0 for an X11/XWayland window or a clear): the bridge may serve it a menu that process registered with
-// com.canonical.AppMenu.Registrar (Electron, ADR-0008 amendment 2026-10-25).
+// gfc/1 appmenu event data -> {address, service, path, pid, x11}, or null when it is not a valid appmenu event.
+// An empty service and path means the window has no (more) set_address menu; its pid is then the window's client
+// (0 for a clear), and `x11` the id of an X11 window (0 for a Wayland one): the bridge may serve it a menu that process
+// registered with com.canonical.AppMenu.Registrar (Electron, Qt through X11; ADR-0008 amendment 2026-10-25).
 function parseAppmenuEvent(data) {
     let msg = null;
     try {
@@ -81,10 +85,10 @@ function parseAppmenuEvent(data) {
     if (address === "" || typeof msg.service !== "string" || typeof msg.path !== "string")
         return null;
     if (msg.service === "" && msg.path === "")
-        return {address: address, service: "", path: "", pid: isPid(msg.pid) ? msg.pid : 0};
+        return {address: address, service: "", path: "", pid: isPid(msg.pid) ? msg.pid : 0, x11: isX11Id(msg.x11) ? msg.x11 : 0};
     if (!isBusName(msg.service) || !isObjectPath(msg.path))
         return null;
-    return {address: address, service: msg.service, path: msg.path, pid: isPid(msg.pid) ? msg.pid : 0};
+    return {address: address, service: msg.service, path: msg.path, pid: isPid(msg.pid) ? msg.pid : 0, x11: 0};
 }
 
 // ---- shell -> bridge lines ("" when an argument is invalid: nothing is sent) ----
@@ -103,11 +107,12 @@ function openLine(address, reg) {
 
 // A window without a set_address menu whose Wayland client is pid `pid`: the menu that process registered with the
 // registrar (ADR-0008 amendment 2026-10-25).
-function openRegisteredLine(address, pid) {
+// `x11`: the id of an X11 window, which its application registered the menu with (0: a Wayland window).
+function openRegisteredLine(address, pid, x11) {
     const window = normalizeAddress(address);
     if (window === "" || !isPid(pid))
         return "";
-    return JSON.stringify({type: "open-registered", window: window, pid: pid}) + "\n";
+    return JSON.stringify(Object.assign({type: "open-registered", window: window, pid: pid}, isX11Id(x11) ? {x11: x11} : {})) + "\n";
 }
 
 function itemLine(type, address, id) {
