@@ -41,6 +41,16 @@ TestCase {
         compare(Logic.clickAction(null, "left"), "none");
     }
 
+    function test_hoverTracks() {
+        verify(Logic.hoverTracks("system"), "the Grassfield menu tracks the pointer");
+        verify(Logic.hoverTracks("network") && Logic.hoverTracks("volume") && Logic.hoverTracks("battery"), "status menus track");
+        verify(Logic.hoverTracks("tray") && Logic.hoverTracks("input") && Logic.hoverTracks("screenshare"), "tray, input and screen share menus track");
+        verify(!Logic.hoverTracks("controlcenter"), "Quick Settings stays open");
+        verify(!Logic.hoverTracks("nowplaying"), "Now Playing stays open");
+        verify(!Logic.hoverTracks("ongoing"), "the In Progress popover stays open");
+        verify(!Logic.hoverTracks("") && !Logic.hoverTracks(undefined), "no popup, no tracking");
+    }
+
     function test_opensMenu() {
         verify(Logic.opensMenu(item()));
         verify(!Logic.opensMenu(item({hasMenu: false})));
