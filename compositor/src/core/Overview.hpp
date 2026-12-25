@@ -57,6 +57,10 @@ namespace gf::overview {
         double                    durationMs = 0;
         Curve                     curve;
         std::vector<WindowTarget> windows;
+        // Follow mode (a three-finger swipe driving an open overview): 0 = windows at their real place, 1 = at the
+        // layout. When set with on:true the windows are drawn at that progress at once (no animation), the shell
+        // feeding the fingers' progress; the next on:false or on:true without it animates from there.
+        std::optional<double>     progress;
     };
 
     // Parses and validates {"on":bool,"durationMs":int,"windows":[{"address":"0x…","x":…,"y":…,"w":…,"h":…,"delayMs":int}…],
@@ -64,7 +68,8 @@ namespace gf::overview {
     // 0..kMaxDurationMs) are required, `windows` is required when `on` is true (at most kMaxWindows objects, each with
     // a valid address string and four finite numbers, w and h >= 1, no address twice, and an optional `delayMs`, an integer
     // in 0..kMaxDurationMs, default 0), `curve` is optional (4 finite
-    // numbers, x in [0, 1], y in [kMinCurveY, kMaxCurveY]). Unknown keys are skipped (additive gfc/1 fields), a key
+    // numbers, x in [0, 1], y in [kMinCurveY, kMaxCurveY]), `progress` is optional (a number in [0, 1], follow mode; when
+    // given, `windows` may be omitted). Unknown keys are skipped (additive gfc/1 fields), a key
     // given twice is an error. Whether a window exists, may be transformed and fits its monitor is checked by the glue.
     std::expected<Request, std::string> parseRequest(std::string_view json);
 

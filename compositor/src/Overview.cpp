@@ -59,6 +59,7 @@ namespace {
         gf::motion::Track     track;
         bool                  moving = false;        // its track had not settled at the last step
         ov::Box               rect;                  // layout rect the surface box is fitted into, at the last tick
+        ov::Box               layout;                // the shell's layout rect for this window (follow mode draws towards it)
         ov::Box               damaged;               // last damaged visual box (layout, with every decoration)
         bool                  kept = false;          // retarget bookkeeping
         Time::steady_tp       boxChangedAt{};        // last change of the drawn box while open (resized surface)
@@ -583,6 +584,27 @@ namespace gf::overviewer {
             post(ov::Phase::Closed, 0, ov::Reason::Unavailable);
             return;
         }
+        // Follow mode (a swipe down driving an open overview): each window is drawn at the fingers' progress at once,
+        // between its real place (0) and its layout rect (1), so the swipe follows the fingers; no animation, no event.
+        if (r.on && r.progress && s.phase != ov::Phase::Closed && !s.entries.empty()) {
+            const double prog = std::clamp(*r.progress, 0.0, 1.0);
+            s.curve = r.curve;
+            for (auto& e : s.entries) {
+                const auto w = e.window.lock();
+                if (!w) continue;
+                if (!r.windows.empty()) {
+                    const auto t = std::ranges::find_if(r.windows, [&e](const auto& x) { return x.address == e.address; });
+                    if (t != r.windows.end()) e.layout = t->rect;
+                }
+                const ov::Box nb = ov::interpolate(std::nullopt, e.layout, surfaceBox(w), ov::eased(r.curve, prog));
+                e.track  = gf::motion::start(std::nullopt, nb, 0, 0, r.curve);
+                e.moving = false;
+                e.rect   = nb;
+                damage(e, w);
+            }
+            s.phase = ov::Phase::Open;
+            return;
+        }
         if (!r.on) {
             startClosing(r.durationMs, r.curve, ov::Reason::None);
             return;
@@ -614,6 +636,7 @@ namespace gf::overviewer {
                      .track        = gf::motion::start(std::nullopt, target.rect, now + target.delayMs, r.durationMs, r.curve),
                      .moving       = true,
                      .rect         = {},
+                     .layout       = target.rect,
                      .damaged      = {},
                      .kept         = false,
                      .boxChangedAt = {}};
@@ -622,6 +645,7 @@ namespace gf::overviewer {
             const auto old = std::ranges::find_if(s.entries, [&w](const SEntry& o) { return !o.kept && o.window.lock() == w; });
             if (old != s.entries.end()) {
                 e.track       = old->track;
+                e.layout      = target.rect;
                 e.moving      = gf::motion::retarget(e.track, target.rect, surfaceBox(w), now, r.durationMs, r.curve) || old->moving;
                 e.rect        = old->rect;
                 e.transformer = old->transformer;

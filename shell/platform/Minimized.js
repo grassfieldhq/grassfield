@@ -172,19 +172,27 @@ function overviewCall(request) {
             return "";
         body.curve = c.map(n => Math.round(n * 1000) / 1000);
     }
+    if (request.progress !== undefined && request.progress !== null) {
+        const p = Number(request.progress);
+        if (!Number.isFinite(p) || p < 0 || p > 1)
+            return "";
+        body.progress = Math.round(p * 10000) / 10000;
+    }
     if (request.on) {
         const list = request.windows;
-        if (!Array.isArray(list) || list.length === 0 || list.length > 64)
-            return "";
-        const seen = {};
-        body.windows = [];
-        for (const w of list) {
-            const hex = w ? normalizeAddress(w.address) : "";
-            const r = finiteRect(w);
-            if (hex === "" || !r || seen[hex])
+        if (list !== undefined || body.progress === undefined) {
+            if (!Array.isArray(list) || list.length === 0 || list.length > 64)
                 return "";
-            seen[hex] = true;
-            body.windows.push({address: "0x" + hex, x: Math.round(r.x), y: Math.round(r.y), w: Math.max(1, Math.round(r.w)), h: Math.max(1, Math.round(r.h))});
+            const seen = {};
+            body.windows = [];
+            for (const w of list) {
+                const hex = w ? normalizeAddress(w.address) : "";
+                const r = finiteRect(w);
+                if (hex === "" || !r || seen[hex])
+                    return "";
+                seen[hex] = true;
+                body.windows.push({address: "0x" + hex, x: Math.round(r.x), y: Math.round(r.y), w: Math.max(1, Math.round(r.w)), h: Math.max(1, Math.round(r.h))});
+            }
         }
     }
     const json = JSON.stringify(body);

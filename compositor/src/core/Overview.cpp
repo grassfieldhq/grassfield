@@ -126,7 +126,7 @@ namespace gf::overview {
             return Error{std::format("payload larger than {} bytes", kMaxPayloadBytes)};
         CJsonReader in{json, kMaxStringBytes, kMaxDepth};
         Request     request;
-        bool        haveOn = false, haveDuration = false, haveWindows = false, haveCurve = false;
+        bool        haveOn = false, haveDuration = false, haveWindows = false, haveCurve = false, haveProgress = false;
         if (!in.take('{'))
             return Error{"not a JSON object"};
         if (!in.take('}')) {
@@ -167,6 +167,13 @@ namespace gf::overview {
                     if (!curve)
                         return Error{curve.error()};
                     request.curve = *curve;
+                } else if (*key == "progress") {
+                    if (!once(haveProgress))
+                        return Error{"progress given twice"};
+                    const auto p = in.number();
+                    if (!p || !std::isfinite(*p) || *p < 0 || *p > 1)
+                        return Error{"progress is not a number in 0..1"};
+                    request.progress = *p;
                 } else if (!in.skipValue())
                     return Error{std::format("malformed value of {}", *key)};
             } while (in.take(','));
@@ -177,7 +184,7 @@ namespace gf::overview {
             return Error{"trailing characters after the object"};
         if (!haveOn || !haveDuration)
             return Error{"on and durationMs are required"};
-        if (request.on && !haveWindows)
+        if (request.on && !haveWindows && !request.progress)
             return Error{"windows is required when on is true"};
         return request;
     }

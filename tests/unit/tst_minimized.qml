@@ -339,6 +339,12 @@ TestCase {
         compare(call, ovHead + "\"{\\\"on\\\":true,\\\"durationMs\\\":350,\\\"curve\\\":[0.2,0,0,1],\\\"windows\\\":[{\\\"address\\\":\\\"0x55ab\\\",\\\"x\\\":10,\\\"y\\\":21,\\\"w\\\":300,\\\"h\\\":201}]}\"" + ovTail);
     }
 
+    function test_overviewCallFollowCarriesProgress() {
+        const call = Minimized.overviewCall({on: true, durationMs: 0, curve: [0.32, 0.72, 0, 1], progress: 0.43219, windows: [{address: "0x55AB", x: 10, y: 20, w: 300, h: 200}]});
+        verify(call.indexOf("\\\"progress\\\":0.4322") >= 0);
+        compare(Minimized.overviewCall({on: true, durationMs: 0, progress: 1.5, windows: [{address: "0x55AB", x: 10, y: 20, w: 300, h: 200}]}), "");
+    }
+
     function test_overviewCallCloseNeedsNoWindows() {
         compare(Minimized.overviewCall({on: false, durationMs: 0}), ovHead + "\"{\\\"on\\\":false,\\\"durationMs\\\":0}\"" + ovTail);
         verify(Minimized.overviewCall({on: false, durationMs: 350, curve: [0.2, 0, 0, 1]}) !== "");

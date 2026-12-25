@@ -249,6 +249,31 @@ Scope {
         onShow: root.show()
         onClose: root.requestClose()
     }
+    // A swipe down closes the Overview: the compositor plugin's real windows follow the fingers too (follow mode,
+    // progress 0 at their real place, 1 laid out). Gone back (no commit), the open layout retargets from where they are.
+    property real lastFollow: -1
+    Connections {
+        target: root.gesture
+
+        function onProgressChanged() {
+            const p = root.gesture.progress;
+            if (!root.open || root.stage !== "open")
+                return;
+            if (root.live && root.gesture.active && !root.gesture.opening && p >= 0) {
+                root.lastFollow = p;
+                Compositor.overview({
+                    on: true,
+                    durationMs: 0,
+                    curve: root.curve(),
+                    progress: p,
+                    windows: root.layoutWindows(false)
+                });
+            } else if (root.live && !root.gesture.active && p < 0 && root.lastFollow >= 0) {
+                root.lastFollow = -1;
+                root.sendLayout();
+            }
+        }
+    }
     readonly property bool layoutHeld: gesture.opening
     onLayoutHeldChanged: {
         if (!layoutHeld && stage === "open" && !thumbnailMode && !live) {

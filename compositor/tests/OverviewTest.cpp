@@ -71,6 +71,19 @@ TEST(OverviewRequest, CurveIsOptionalAndValidated) {
     EXPECT_NE(errorOf(R"({"on":false,"durationMs":300,"curve":"ease"})"), "");
 }
 
+TEST(OverviewRequest, FollowProgressIsOptionalAndValidated) {
+    // Follow mode (the swipe down from an open overview): progress 0..1, windows optional.
+    const auto r = parseRequest(R"({"on":true,"durationMs":0,"curve":[0.32,0.72,0,1],"progress":0.25})");
+    ASSERT_TRUE(r) << r.error();
+    EXPECT_EQ(r->progress, 0.25);
+    EXPECT_EQ(r->curve, (Curve{0.32, 0.72, 0, 1}));
+    EXPECT_TRUE(parseRequest(R"({"on":true,"durationMs":0,"progress":1})"));
+    EXPECT_NE(errorOf(R"({"on":true,"durationMs":0,"progress":1.5})"), "");
+    EXPECT_NE(errorOf(R"({"on":true,"durationMs":0,"progress":-0.1})"), "");
+    EXPECT_NE(errorOf(R"({"on":true,"durationMs":0,"progress":"half"})"), "");
+    EXPECT_NE(errorOf(R"({"on":true,"durationMs":0,"progress":0.5,"progress":0.6})"), "");
+}
+
 TEST(OverviewRequest, AWindowsDelayIsOptionalAndValidated) {
     // The opening's stagger (docs/design-system.md section 8): each window may start later, by a whole number of ms.
     const auto r = parseRequest(R"({"on":true,"durationMs":300,"windows":[{"address":"0x1","x":0,"y":0,"w":10,"h":10,"delayMs":70},)"
