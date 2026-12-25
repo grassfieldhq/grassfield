@@ -294,14 +294,15 @@ function motionCall(reduced) {
 // tests/compositor/blur_events.sh): the request socket answers a dispatch with "ok", or with "error: ...: unknown config key
 // '...'" when hl.config does not know a key (also when the call is wrapped in pcall); Hyprland emits NO socket2 event for a
 // push, and exactly one "configreloaded" for a config reload (the push that follows it emits none). blurAnswer() reads that
-// answer. "" for anything but integers in range (callers must not dispatch it).
+// answer. "" for anything but integers in range (callers must not dispatch it). `off`: no blur at all (a computer without a graphics
+// card at the Opaque level, services/Drawing.qml: nothing would show through, and the processor draws it at each frame).
 var blurLimits = {sizeMin: 1, sizeMax: 64, passesMin: 1, passesMax: 6};
 
-function blurCall(size, passes) {
+function blurCall(size, passes, off) {
     const ok = (v, lo, hi) => typeof v === "number" && isFinite(v) && Math.floor(v) === v && v >= lo && v <= hi;
     if (!ok(size, blurLimits.sizeMin, blurLimits.sizeMax) || !ok(passes, blurLimits.passesMin, blurLimits.passesMax))
         return "";
-    return "function() hl.config({ decoration = { blur = { size = " + size + ", passes = " + passes + " } } }) end";
+    return "function() hl.config({ decoration = { blur = { enabled = " + (off === true ? "false" : "true") + ", size = " + size + ", passes = " + passes + " } } }) end";
 }
 
 // The session's ground (ADR-0040 ID-2): the compositor's background colour, sent as one Lua call like the blur. "" for anything

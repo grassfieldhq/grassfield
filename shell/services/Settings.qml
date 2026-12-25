@@ -24,6 +24,7 @@ Singleton {
     readonly property real transparency: store.transparency
     readonly property string materialProfile: store.materialProfile
     readonly property string mistLevel: store.mistLevel
+    readonly property bool materialLowered: store.materialLowered
     readonly property bool reduceTransparency: store.reduceTransparency
     readonly property bool reduceMotion: store.reduceMotion
     readonly property bool increaseContrast: store.increaseContrast
@@ -278,6 +279,10 @@ Singleton {
 
     function setReduceMotion(value: bool): void {
         store.setReduceMotion(value);
+    }
+
+    function applyDrawing(changes: var): void {
+        store.applyDrawing(changes);
     }
 
     function setIncreaseContrast(value: bool): void {
