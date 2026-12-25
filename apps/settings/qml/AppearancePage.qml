@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "TerminalThemes.js" as TerminalThemes
 
 // Settings > Appearance: Light / Dark / Auto thumbnails; the Mist (Material: Opaque, Mist or Light Mist, cahier des charges Q-8,
-// docs/design-system.md section 4.2; Transparency: a preview over the Grassfield artwork and a slider from clear to tinted);
+// docs/design-system.md section 4.2; Transparency: a preview over the Grassfield artwork and a slider from tinted to clear, with the figure Quick Settings gives);
 // Theme: the accent colours and the text highlight colour; the icon style (and its tint colour when Tinted) and the folder
 // colour. Then Live previews (material.profile: how live the window previews and moving wallpapers are) and Density, and
 // Terminal and Developer Apps (ADR-0045 OC-11: Omarchy's theme follows the appearance; the shell applies it,
@@ -141,6 +141,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Transparency")
+            valueText: qsTr("%1%").arg(Math.round(root.store.value("material.transparency") * 100))
 
             // Opaque has no transparency to set: the slider rests, dimmed, until a Mist level is chosen again.
             GlassPreview {

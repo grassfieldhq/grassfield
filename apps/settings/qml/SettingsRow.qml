@@ -18,8 +18,8 @@ import Grassfield.Ui
 //     page's own (`leading`) before the title.
 // Heights come from one scale (settings.rowHeight, settings.rowHeightTall; both follow density, R-5.4.2) and grow with the
 // text (Text Size). The layout is fluid (R-8.5): when the title cannot keep the label column (settings.groupLabelWidth, or its
-// own width when shorter) beside the controls, the controls go under it; the title wraps to two lines, then ends in an ellipsis
-// with the whole title in a tooltip.
+// own width when shorter) beside the controls, or would need more than its three lines there, the controls go under it; past three
+// lines it ends in an ellipsis with the whole title in a tooltip.
 T.AbstractButton {
     id: root
 
@@ -28,6 +28,10 @@ T.AbstractButton {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property string title: ""
     property string subtitle: ""
+    // The row's name for the searches that lead straight to it (SearchIndex.places, "<page>#<place>"), "" for none; and the moment it
+    // is marked once it was found (SettingsPage.showPlace).
+    property string place: ""
+    property bool marked: false
     // Read-only value shown before the controls (About, Keyboard), or before the chevron of a navigation row.
     property string valueText: ""
     // A monochrome symbol of the shared set before the title, in `symbolColor` (the window's secondary ink; About's and
@@ -101,7 +105,11 @@ T.AbstractButton {
     readonly property real titleNatural: Math.ceil(titleMetrics.advanceWidth)
     // Stacked: the controls go under the labels when the title cannot keep its column beside them (R-8.5).
     readonly property bool stacked: root.hasControls && (root.wide ? root.sideControlWidth < Tokens.settingsRowWideControlMinWidth
-        : root.sideLabelWidth < Math.min(root.titleNatural, Tokens.settingsGroupLabelWidth))
+        : root.sideLabelWidth < Math.min(root.titleNatural, Tokens.settingsGroupLabelWidth) || root.titleNatural * root.wrapSlack > root.titleLines * root.sideLabelWidth)
+    // The title takes three lines at most (R-8.5: at the largest Text Size two cut the longer French ones), and a wrapped line leaves up
+    // to a fifth of its width empty at its end.
+    readonly property int titleLines: 3
+    readonly property real wrapSlack: 1.2
     readonly property real labelWidth: Math.max(0, root.stacked ? root.trailEnd - root.badgeWidth - root.labelX
         - (root.valueNatural > 0 ? Math.min(root.valueNatural, root.maxValueWidth) + Tokens.spacingSm : 0) : root.sideLabelWidth)
     readonly property real minHeight: root.subtitle !== "" || root.hasPicture ? Tokens.settingsRowHeightTall : Tokens.settingsRowHeight
@@ -170,6 +178,30 @@ T.AbstractButton {
             color: root.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
         }
 
+        // Found by a search: the hover ink behind the row, there at once and gone a moment later in a fade (motion.normal; Reduce Motion:
+        // at most 100 ms). The title above it says what was found; nothing is told by the colour alone.
+        Rectangle {
+            objectName: "rowMark"
+            anchors.fill: parent
+            anchors.topMargin: root.separator + Tokens.settingsRowPlateInset
+            anchors.leftMargin: Tokens.settingsRowPlateInset
+            anchors.rightMargin: Tokens.settingsRowPlateInset
+            anchors.bottomMargin: Tokens.settingsRowPlateInset
+            radius: Tokens.settingsRowPlateRadius
+            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
+            opacity: root.marked ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: !root.marked
+                NumberAnimation {
+                    duration: Appearance.duration(Tokens.motionNormal)
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.curve
+                }
+            }
+        }
+
         // Keyboard focus only (never after a click): the ring inside the group's edge.
         Item {
             anchors.fill: parent
@@ -223,6 +255,7 @@ T.AbstractButton {
             width: Tokens.settingsRowPictureSize
             height: width
             icon: root.appIcon
+            symbolColor: root.selected ? Appearance.colors.selectionText : Appearance.windowSecondary
         }
 
         Item {
@@ -242,7 +275,7 @@ T.AbstractButton {
             spacing: 0
             opacity: root.dimmed ? Tokens.materialDisabledOpacity : 1
 
-            // Two lines, then an ellipsis with the whole title in the shared tooltip over the row (or while the row holds the
+            // Three lines, then an ellipsis with the whole title in the shared tooltip over the row (or while the row holds the
             // keyboard's focus): the one text that may be cut (ElidedText, R-8.5).
             ElidedText {
                 id: titleText
@@ -253,7 +286,7 @@ T.AbstractButton {
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyBodyLineHeight
-                maximumLineCount: 2
+                maximumLineCount: root.titleLines
                 color: root.selected ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
