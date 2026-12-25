@@ -145,9 +145,14 @@ TestCase {
         compare(opened, ["accessibility-zoom", "accessibility-display", "accessibility-motion", "accessibility-alerts", "accessibility-keyboard"]);
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     // Accessibility > Keyboard leads to what helps typing; what the compositor cannot do is one line, not a switch.
     function test_keyboardPageLeadsSomewhere() {
-        const page = createTemporaryObject(keyboardComponent, testCase, {backend: keyboardBackend.createObject(testCase)});
+        const page = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
         const opened = [];
         page.open.connect(id => opened.push(id));
         for (const t of ["Key repeat and delay", "Zoom from the keyboard"])
@@ -159,10 +164,10 @@ TestCase {
     // A8-18 (ADR-0083): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
     // pane chose there.
     function test_stickyKeys() {
-        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: keyboardBackend.createObject(testCase)});
+        const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {})});
         verify(!find(bare.contentItem, i => i.title === "Sticky Keys").visible, "no switch that would do nothing");
         const files = {"/usr/share/xkeyboard-config.d/grassfield/compat/grassfield": "x", "/cfg/keyboard.lua": Keyboard.serialize({rate: 25})};
-        const backend = keyboardBackend.createObject(testCase, {files: files});
+        const backend = testCase.made(keyboardBackend, {files: files});
         const page = createTemporaryObject(keyboardComponent, testCase, {backend: backend});
         const toggle = find(page.contentItem, i => i.objectName === "stickyKeys");
         verify(toggle.visible && !toggle.checked);

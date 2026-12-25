@@ -39,6 +39,11 @@ TestCase {
         return null;
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     function test_whatCanBeChanged() {
         for (const name of ["Search", "Terminal", "Lock screen", "Show Desktop", "Files", "Previous Space", "Close window"])
             verify(Bindings.editable(entry(name)), name);
@@ -139,7 +144,7 @@ TestCase {
         Item {
             id: host
             property alias list: list
-            property alias change: change
+            property alias change: changeSheet
             property var backend
             width: 720
             height: 640
@@ -147,14 +152,14 @@ TestCase {
             SettingsQml.KeyboardShortcutsSheet {
                 id: list
                 backend: host.backend
-                onChangeRequested: (shortcuts, changes, entry, title) => change.openFor(shortcuts, changes, entry, title)
+                onChangeRequested: (shortcuts, changes, entry, title) => changeSheet.openFor(shortcuts, changes, entry, title)
             }
             SettingsQml.ShortcutChangeSheet {
-                id: change
+                id: changeSheet
                 onChosen: raw => {
-                    const failure = list.change(change.entry, raw);
+                    const failure = list.change(changeSheet.entry, raw);
                     if (failure !== "")
-                        change.errorText = failure;
+                        changeSheet.errorText = failure;
                 }
             }
         }
@@ -162,7 +167,7 @@ TestCase {
 
     // From beginning to end: Change…, the held keys ticked, the last one typed, the conflict said, kept, then all put back.
     function test_sheets() {
-        const backend = backendComponent.createObject(testCase);
+        const backend = testCase.made(backendComponent, {});
         const host = createTemporaryObject(hostComponent, testCase, {backend: backend});
         host.list.openWith(all, "bindings.lua");
         compare(host.list.extraButtons, []);

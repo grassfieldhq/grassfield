@@ -33,6 +33,11 @@ TestCase {
         }
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     function test_defaults() {
         compare(MT.parse("").sensitivity, 0);
         compare(MT.parse("").natural_scroll, true);
@@ -89,7 +94,7 @@ TestCase {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, store: fakeStore.createObject(testCase), width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.path, "/cfg/mouse-trackpad.lua");
         compare(page.title, "Mouse");
         compare(page.settings.tap_to_click, true);
@@ -114,7 +119,8 @@ TestCase {
                 return data[key] !== undefined ? data[key] : SettingsContract.DEFAULTS[key];
             }
             function set(key: string, v: var): bool {
-                compare(SettingsContract.validate(key, v), "");
+                if (SettingsContract.validate(key, v) !== "")
+                    return false;
                 data = Object.assign({}, data, {[key]: v});
                 return true;
             }
@@ -142,7 +148,7 @@ TestCase {
         compare(MT.clickPair(5000, 5401, 400), "slow");
         compare(MT.clickPair(5000, 6300, 400), "first");
         const backend = createTemporaryObject(fakeBackend, testCase);
-        const store = fakeStore.createObject(testCase);
+        const store = testCase.made(fakeStore, {});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
         const page = createTemporaryObject(comp, testCase, {backend: backend, store: store, width: 700, height: 900});
         const main = find(page, i => i.objectName === "mainButton");
@@ -189,7 +195,7 @@ TestCase {
     function test_page_reads_an_existing_file() {
         const backend = createTemporaryObject(fakeBackend, testCase, {files: {"/cfg/mouse-trackpad.lua": MT.serialize({sensitivity: 0.25, secondary_click: "corner"})}});
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/MousePage.qml"));
-        const page = createTemporaryObject(comp, testCase, {backend: backend, store: fakeStore.createObject(testCase), width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.settings.sensitivity, 0.25);
         compare(page.settings.secondary_click, "corner");
     }
@@ -288,7 +294,7 @@ TestCase {
         const backend = createTemporaryObject(fakeBackend, testCase);
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/TrackpadPage.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const page = createTemporaryObject(comp, testCase, {backend: backend, store: fakeStore.createObject(testCase), width: 700, height: 900});
+        const page = createTemporaryObject(comp, testCase, {backend: backend, store: testCase.made(fakeStore, {}), width: 700, height: 900});
         compare(page.title, "Trackpad");
         // Each tab shows its first row's gesture until a row is under the pointer or holds the focus.
         compare(page.gesture, "tracking");

@@ -302,8 +302,13 @@ TestCase {
         }
     }
 
+    // An object that lives as long as the test case (a page reads it until it is gone).
+    function made(component: Component, properties: var): var {
+        return component.createObject(testCase, properties);
+    }
+
     function test_inputMethods() {
-        const backend = methodBackend.createObject(testCase);
+        const backend = testCase.made(methodBackend, {});
         const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputSourcesSheet.qml")), testCase, {width: 700, height: 900, backend: backend, system: backend});
         const layouts = {names: {fr: "French"}, all: [{layout: "jp", variant: "", name: "Japonais", english: "Japanese"}, {layout: "jp", variant: "kana", name: "Japonais (Kana)", english: "Japanese (Kana)"}]};
         let asked = null;
