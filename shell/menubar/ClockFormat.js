@@ -39,8 +39,18 @@ function flash(timeText, off) {
     return off ? String(timeText).replace(/:/g, " ") : String(timeText);
 }
 
+// The forms the clock may take, the widest first: the setting "always" and "never" have one; "auto" ("When Space Allows") drops the
+// day of the week before the date, whose number is what people look for (A4-04), then the whole date.
+function forms(mode, showDay) {
+    if (mode === "always")
+        return [dateKind(true, showDay)];
+    if (mode === "never")
+        return [dateKind(false, showDay)];
+    return showDay ? ["both", "date", "none"] : ["date", "none"];
+}
+
 // Which date pattern the clock uses: "both" (day of the week and date), "day", "date" or "none". `showDate` is the
-// resolved date setting: true to show the day and month (the setting "always", or "auto" when there is room).
+// date setting: true to show the day and month.
 function dateKind(showDate, showDay) {
     if (showDate && showDay)
         return "both";
@@ -49,13 +59,14 @@ function dateKind(showDate, showDay) {
     return showDate ? "date" : "none";
 }
 
-// Whether the region writes the month before the day: the first unquoted d or M of its short date format ("M/d/yy" in
-// the US, "dd/MM/yyyy" in the UK and France).
-function monthFirst(localeShortDate) {
-    const bare = String(localeShortDate || "").replace(/'[^']*'/g, "");
-    const m = bare.indexOf("M");
-    const d = bare.indexOf("d");
-    return m >= 0 && (d < 0 || m < d);
+// Whether the region writes the month before the day: the order in its LONG date format ("dddd, MMMM d, yyyy" in the US,
+// "dddd d MMMM yyyy" in the UK, France and Canada in French), its unquoted runs of d (one or two: the day's number, not its name)
+// and M. The short format does not say it: Canada in French and Sweden write "2026-12-25" and say "25 décembre" (A12-10).
+function monthFirst(localeLongDate) {
+    const runs = String(localeLongDate || "").replace(/'[^']*'/g, "").match(/d+|M+/g) || [];
+    const m = runs.findIndex(r => r[0] === "M");
+    const d = runs.findIndex(r => r[0] === "d" && r.length <= 2);
+    return m >= 0 && d >= 0 && m < d;
 }
 
 // A day-month pattern ("ddd MMM d", "MMM d", or their day-first forms) in the region's order: the day number goes after
@@ -74,7 +85,7 @@ function join(dateText, timeText, gap) {
     return dateText !== "" ? dateText + (gap === undefined ? " " : gap) + timeText : timeText;
 }
 
-// "When Space Allows": the date is shown when the whole status area fits with it. `fullHidden` = the optional items
+// "When Space Allows": a form of the clock is taken when the whole status area fits with it. `fullHidden` = the optional items
 // hidden with the long clock (StatusLogic.hiddenItems) as a map, `total` the width of every item with it, `available`
 // the room: any hidden item, or a total that does not fit, means no room.
 function dateFits(mode, fullHidden, total, available) {

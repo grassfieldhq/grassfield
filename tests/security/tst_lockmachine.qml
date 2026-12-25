@@ -389,14 +389,15 @@ TestCase {
 
     // UI audit 2026-11-05 U24: the month first where the region writes it first, else the pattern as translated.
     function test_datePattern() {
-        compare(Face.datePattern("dddd d MMMM", "M/d/yy"), "dddd, MMMM d");
-        compare(Face.datePattern("dddd d MMMM", "dd/MM/yyyy"), "dddd d MMMM");
-        compare(Face.datePattern("dddd d MMMM", "yyyy-MM-dd"), "dddd, MMMM d");
-        compare(Face.datePattern("dddd d MMMM", "'d' M/d"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "dddd, MMMM d, yyyy"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "dddd d MMMM yyyy"), "dddd d MMMM");
+        compare(Face.datePattern("dddd d MMMM", Qt.locale("fr_CA").dateFormat(Locale.LongFormat)), "dddd d MMMM", "Canada in French (A12-10)");
+        compare(Face.datePattern("dddd d MMMM", Qt.locale("en_US").dateFormat(Locale.LongFormat)), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "'d' M d"), "dddd, MMMM d");
         compare(Face.datePattern("dddd d MMMM", ""), "dddd d MMMM");
         compare(Face.datePattern("dddd d MMMM", undefined), "dddd d MMMM");
         // A translated pattern of another shape is left alone.
-        compare(Face.datePattern("dddd, d. MMMM", "M/d/yy"), "dddd, d. MMMM");
+        compare(Face.datePattern("dddd, d. MMMM", "dddd, MMMM d, yyyy"), "dddd, d. MMMM");
     }
 
     // Lock.currentlySecure() (Omarchy 4.0.6 port): only locked/authenticating hold a lock; anything else waits.
