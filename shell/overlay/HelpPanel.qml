@@ -139,8 +139,8 @@ Dialog {
 
                 readonly property real rowHeight: Tokens.sidebarRowHeight
 
-                // Room round the rows for the focus ring, which the list would cut.
-                x: -Tokens.spacingSm
+                // Room round the rows for the focus ring, which the list would cut; the glyphs stand under the title's first letter.
+                x: -2 * Tokens.spacingSm
                 width: Tokens.panelHelpTopicsWidth + 2 * Tokens.spacingSm
                 height: parent.height
                 topMargin: Tokens.spacingSm
@@ -180,8 +180,8 @@ Dialog {
                     required property int index
                     readonly property bool current: topic.index === root.index
 
-                    x: Tokens.spacingSm
-                    width: Tokens.panelHelpTopicsWidth
+                    // The list places its rows at its own edge: the inset is inside them.
+                    width: topics.width
                     height: topics.rowHeight
                     Accessible.role: Accessible.ListItem
                     Accessible.name: topic.modelData.title
@@ -189,7 +189,9 @@ Dialog {
                     Accessible.onPressAction: root.choose(topic.index)
 
                     Rectangle {
-                        anchors.fill: parent
+                        x: Tokens.spacingSm
+                        width: Tokens.panelHelpTopicsWidth
+                        height: parent.height
                         radius: Tokens.radiusHighlight
                         color: topic.current ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
                         visible: topic.current || rowMouse.containsMouse
@@ -201,7 +203,7 @@ Dialog {
 
                     Icon {
                         id: glyph
-                        x: Tokens.spacingSm
+                        x: 2 * Tokens.spacingSm
                         anchors.verticalCenter: parent.verticalCenter
                         size: Tokens.menuIconSize
                         name: topic.modelData.icon
@@ -211,7 +213,7 @@ Dialog {
 
                     ElidedText {
                         x: glyph.x + glyph.width + Tokens.spacingSm
-                        width: parent.width - x - Tokens.spacingSm
+                        width: parent.width - x - 2 * Tokens.spacingSm
                         anchors.verticalCenter: parent.verticalCenter
                         text: topic.modelData.title
                         color: topic.current ? Appearance.colors.selectionText : Appearance.colors.text
