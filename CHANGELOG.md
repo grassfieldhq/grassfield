@@ -4,7 +4,7 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## Unreleased
+## 1.0.0-rc15 (release candidate, 2026-12-25)
 
 The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
 
@@ -44,6 +44,12 @@ What you see:
 - Every text has its context menu; a menu taller than its window scrolls; every Quick Settings toggle has its name; the menu bar's Desktop
   menu does something.
 - Settings' segmented choices keep their selection; sidebars fit the names, at every text size; the focus ring is whole.
+- **Sanaga and Notes wear Grassfield's look**: the window capsule, the font, the symbols, and their menus in the menu bar.
+
+Security (an independent review of these changes, no critical or high finding; its five points and the three of its counter-review are fixed):
+
+- A laptop undocked with its lid closed always asks for the lock, even while Hyprland does not answer; the lid of Apple Silicon, Chromebook
+  and Snapdragon laptops asks for it too.
 
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
