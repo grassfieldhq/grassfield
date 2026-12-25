@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
+import "LayerWait.js" as LayerWait
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -253,7 +254,7 @@ Singleton {
     // Activate once a shell layer surface is gone. Hyprland refuses to focus a window while an Exclusive layer surface exists
     // (the switcher waits for `closelayer` for the same reason), and a popup menu that is closing still has its surface for a
     // moment: a window chosen from a menu is activated, its tile group coming forward with it (TL29), when the compositor
-    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes. One pending request at a
+    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes and the surface is not known to be mapped. One pending request at a
     // time (the latest wins). `unlessFront`: nothing when a window of that application is in front by then (a notification's own
     // action opened the one it is about).
     property var pendingActivation: null
@@ -304,11 +305,26 @@ Singleton {
             activateWithGroup(p.toplevel);
     }
 
+    // The surfaces mapped now, by namespace (openlayer and closelayer events). Whether something that waits for one of them to go
+    // waits once more when its timer fires for the `round`th time (LayerWait.js).
+    property var openLayers: Object.create(null)
+    function waitsForLayer(namespace: string, round: int): bool {
+        return LayerWait.waitsMore(root.openLayers, namespace, round);
+    }
+
     Timer {
         id: layerWaitTimer
+        property int round: 0
         interval: Tokens.dockMenuLayerWait
-        onTriggered: root.runPendingActivation()
+        onTriggered: {
+            if (root.waitsForLayer(root.pendingActivation ? root.pendingActivation.namespace : "", ++layerWaitTimer.round))
+                layerWaitTimer.start();
+            else
+                root.runPendingActivation();
+        }
     }
+
+    onPendingActivationChanged: layerWaitTimer.round = 0
 
     onLayerClosed: namespace => {
         if (pendingActivation && pendingActivation.namespace === namespace)
@@ -1644,6 +1660,8 @@ Singleton {
             }
             if (root.interruptingEvents.indexOf(event.name) >= 0)
                 root.interrupted(event.name);
+            if (event.name === "openlayer" || event.name === "closelayer")
+                root.openLayers = LayerWait.track(root.openLayers, event.name, event.data);
             if (event.name === "closelayer") {
                 root.layerClosed(event.data);
                 return;
