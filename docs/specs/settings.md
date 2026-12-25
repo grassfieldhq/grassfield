@@ -677,6 +677,16 @@ For the R12 review: `keyboard.lua` gains two words out of a list of four; anythi
 file reaches the options. Tests: `tests/shell/modifier_keys.sh` (the vectors, the order in the whole `session.lua`, the keymaps xkb
 makes of them on QWERTY and AZERTY), `tst_settingskeyboard.qml`, `tst_systemguard.cpp`.
 
+### Accents
+
+- **Which key.** The session has a Compose key already: `compose:caps` with Omarchy 4.0 (Caps Lock), `omarchy:shift_caps_compose` with 4.5
+  (Shift+Caps Lock), or what the person's own configuration says; a choice of Modifier Keys can move it. The pane reads it in the
+  options in effect (the query above) and names the key; "None" when no option sets one. Until Hyprland has answered the group is not
+  there. Nothing here changes the key: it is an option of the person's Hyprland configuration.
+- **Examples**: é É à ç œ ñ ü € « —, each with the characters to type after Compose. They are lines of
+  `/usr/share/X11/locale/en_US.UTF-8/Compose`, which `tst_settingskeyboard.qml` checks. A person's `~/.XCompose` may change them.
+- Refused: a menu of accents on a held key, which needs an input method between every app and its keyboard (ADR-0079 section 6).
+
 ### Keyboard Shortcuts…
 
 - **One table.** Every shortcut of the session is one line of `config/hypr/grassfield/bindings.lua`, `system.lua` or

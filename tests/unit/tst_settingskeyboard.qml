@@ -203,6 +203,56 @@ TestCase {
         verify(caps.enabled && swap.enabled);
     }
 
+    // Accents (R-6.14.12): the key is the one of the options in effect, and follows them; every example is a line of the system's own
+    // Compose table.
+    function test_accents() {
+        compare(Keyboard.composeKeys("shift:both_capslock_cancel, compose:caps"), ["caps"]);
+        compare(Keyboard.composeKeys("omarchy:shift_caps_compose,compose:menu-altgr,compose:menu-altgr"), ["shift-caps", "menu-altgr"]);
+        compare(Keyboard.composeKeys("compose:nowhere,ctrl:nocaps"), []);
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        const shown = () => {
+            const row = rowTitled(page, "Compose key");
+            return row.visible ? row.valueText : "";
+        };
+        compare(shown(), "", "nothing is said before Hyprland has answered");
+        for (const [options, name] of [["compose:caps,shift:both_capslock_cancel", "Caps Lock"], ["omarchy:shift_caps_compose", "Shift+Caps Lock"],
+                ["ctrl:nocaps,compose:lctrl", "Left Ctrl"], ["caps:escape,compose:rctrl", "Right Ctrl"], ["compose:ralt,compose:menu-altgr", "Right Alt, AltGr+Menu"], ["", "None"]]) {
+            backend.finished("keyboard.options", true, JSON.stringify({str: options}));
+            compare(shown(), name, options);
+            compare(rowTitled(page, "Examples").visible, options !== "", options);
+        }
+    }
+
+    function test_accentExamples() {
+        const request = new XMLHttpRequest();
+        request.open("GET", "file:///usr/share/X11/locale/en_US.UTF-8/Compose", false);
+        request.send();
+        if (request.responseText === "")
+            skip("libX11's Compose table is not installed");
+        const names = {"'": "apostrophe", "`": "grave", ",": "comma", "~": "asciitilde", "\"": "quotedbl", "=": "equal", "<": "less", "-": "minus"};
+        const table = {};
+        for (const line of request.responseText.split("\n")) {
+            const m = /^<Multi_key>((?:\s*<\w+>)+)\s*:\s*"([^"]+)"/.exec(line);
+            if (m)
+                table[m[1].replace(/\s/g, "")] = m[2];
+        }
+        for (const e of Keyboard.COMPOSE_EXAMPLES)
+            compare(table[e.keys.map(k => "<" + (names[k] ?? k) + ">").join("")], e.result);
+    }
+
+    function rowTitled(item: var, title: string): var {
+        if (item.title === title && item.valueText !== undefined)
+            return item;
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = rowTitled(item.children[i], title);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     // The control of a page with this accessible name and this signal; every text under an item.
     function named(item: var, name: string, signal: string): var {
         if (item.accessibleName === name && typeof item[signal] === "function")

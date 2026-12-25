@@ -171,6 +171,30 @@ function withoutChoices(options, caps, superKey) {
     return kept.join(",");
 }
 
+// ---- Accents (R-6.14.12, ADR-0079 section 6) ----
+
+// The Compose key of the options in effect: xkb's names of the keys ("caps", "rctrl", "menu-altgr"…), and "shift-caps", Omarchy 4.5's own.
+var COMPOSE_KEYS = ["ralt", "lwin", "rwin", "menu", "lctrl", "rctrl", "caps", "102", "paus", "ins", "prsc", "sclk"];
+
+function composeKeys(options) {
+    const out = [];
+    for (const token of optionTokens(options)) {
+        const key = token === "omarchy:shift_caps_compose" ? "shift-caps" : token.startsWith("compose:") ? token.slice(8) : "";
+        if ((key === "shift-caps" || COMPOSE_KEYS.indexOf(key.replace(/-altgr$/, "")) >= 0) && out.indexOf(key) < 0)
+            out.push(key);
+    }
+    return out;
+}
+
+// What the pane shows, from /usr/share/X11/locale/en_US.UTF-8/Compose, which every UTF-8 locale of Western Europe uses.
+var COMPOSE_EXAMPLES = [
+    {result: "é", keys: ["'", "e"]}, {result: "É", keys: ["'", "E"]},
+    {result: "à", keys: ["`", "a"]}, {result: "ç", keys: [",", "c"]},
+    {result: "œ", keys: ["o", "e"]}, {result: "ñ", keys: ["~", "n"]},
+    {result: "ü", keys: ["\"", "u"]}, {result: "€", keys: ["=", "e"]},
+    {result: "«", keys: ["<", "<"]}, {result: "—", keys: ["-", "-", "-"]}
+];
+
 // The session's layout without keyboard.lua: XKBLAYOUT and XKBVARIANT of /etc/vconsole.conf (what Omarchy reads), else "us".
 function sessionSources(vconsole) {
     let layout = "us", variant = "";
