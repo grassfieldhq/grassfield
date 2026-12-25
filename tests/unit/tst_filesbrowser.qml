@@ -284,13 +284,15 @@ TestCase {
             fakeApp.folderViews = all;
             fakeApp.folderViewChanged();
         }
+        property int sidebarWidth: 0
+        property int previewWidth: 0
         // The default options (View Options > Use as Default).
         property var defaultView: ({})
         function setDefaultView(view: var): void {
             fakeApp.viewMode = view.mode;
             fakeApp.sortKey = view.sortKey;
             fakeApp.sortDescending = view.sortDescending;
-            fakeApp.defaultView = {groupBy: view.groupBy, iconSize: view.iconSize, columns: view.columns};
+            fakeApp.defaultView = {groupBy: view.groupBy, iconSize: view.iconSize, columns: view.columns, columnWidth: view.columnWidth};
         }
         function pathSegments(target: url): var {
             return [{label: "sandbox", url: target}];
@@ -914,6 +916,7 @@ TestCase {
         verify(!find("optionsSize").visible);
         find("optionsColumn-tags").click();
         verify(tab.hasListColumn("tags"));
+        fakeApp.setFolderView(tab.url, {columnWidth: Tokens.filesColumnWidth + 40});
 
         // Use as Default: a folder without its own opens this way. The button has nothing left to do then.
         const make = find("optionsDefault");
@@ -924,10 +927,11 @@ TestCase {
         compare(fakeApp.defaultView.groupBy, 2);
         compare(fakeApp.defaultView.iconSize, Tokens.filesIconSizes[4]);
         compare(fakeApp.defaultView.columns.map(c => c.id), ["modified", "size", "kind", "tags"]);
+        compare(fakeApp.defaultView.columnWidth, Tokens.filesColumnWidth + 40);
         verify(!make.enabled);
         tab.navigate("file:///sandbox/other");
         tryVerify(() => String(tab.url) === "file:///sandbox/other");
-        compare([tab.sortKey, tab.groupBy, tab.iconSize], [3, 2, Tokens.filesIconSizes[4]]);
+        compare([tab.sortKey, tab.groupBy, tab.iconSize, tab.columnWidth], [3, 2, Tokens.filesIconSizes[4], Tokens.filesColumnWidth + 40]);
         verify(tab.hasListColumn("tags"));
 
         // Follow the Default drops what this folder had of its own.
@@ -948,6 +952,59 @@ TestCase {
         fakeApp.setDefaultView({mode: "icons", sortKey: 0, sortDescending: false, groupBy: 0, iconSize: Tokens.filesIconSize, columns: undefined});
         fakeApp.defaultView = {};
         fakeApp.folderViews = {};
+    }
+
+    // E2.9 (files.md, "Widths"): the edges of the sidebar and of the preview, with the pointer and with the keyboard; what is chosen is
+    // for every window and stays the choice in a window too narrow for it.
+    function test_widths() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const edge = findChild(browser.contentItem, "sidebarEdge");
+        const usual = Tokens.filesSidebarWidth;
+        compare(edge.x, usual);
+        mousePress(edge, 2, 200);
+        mouseMove(edge, 52, 200);
+        compare(edge.x, usual + 50, "it follows the pointer");
+        compare(fakeApp.sidebarWidth, 0, "nothing is kept while it moves");
+        mouseRelease(edge, 2, 200);
+        compare(fakeApp.sidebarWidth, usual + 50);
+        compare(edge.x, usual + 50);
+        browser.width = Tokens.filesWindowMinWidth;
+        tryCompare(edge, "x", usual, 2000, "the files keep their room");
+        compare(fakeApp.sidebarWidth, usual + 50);
+        browser.width = Tokens.filesWindowWidth;
+        tryCompare(edge, "x", usual + 50);
+
+        edge.forceActiveFocus();
+        test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, usual + 50 - Tokens.filesPaneEdgeStep);
+        for (let i = 0; i < 40; i++)
+            test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, Tokens.filesSidebarMinWidth);
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.sidebarWidth, 0);
+        compare(edge.x, usual);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => tab.view.activeFocus, 2000, "back to the files");
+
+        const paneEdge = findChild(browser.contentItem, "previewPaneEdge");
+        verify(!paneEdge.visible);
+        fakeApp.previewPane = true;
+        tryVerify(() => paneEdge.visible);
+        const x = paneEdge.x;
+        compare(x, tab.width - Tokens.filesPreviewPaneWidth);
+        mousePress(paneEdge, 2, 200);
+        mouseMove(paneEdge, -58, 200);
+        mouseRelease(paneEdge, 2, 200);
+        compare(fakeApp.previewWidth, Tokens.filesPreviewPaneWidth + 60, "it grows to the left");
+        compare(tab.view.width, tab.width - fakeApp.previewWidth, "the view gives the room");
+        paneEdge.forceActiveFocus();
+        test.type(Qt.Key_Left, Qt.NoModifier);
+        compare(fakeApp.previewWidth, Tokens.filesPreviewPaneWidth + 60 + Tokens.filesPaneEdgeStep);
+        mouseDoubleClickSequence(paneEdge, 2, 200);
+        compare(fakeApp.previewWidth, 0);
+        fakeApp.previewPane = false;
     }
 
     // A press outside closes it; one on the panel does not reach the files under it.

@@ -128,6 +128,9 @@ class FilesApp : public QObject
     // (view/columnPreview); the gallery's is galleryInfo.
     Q_PROPERTY(bool previewPane READ previewPane WRITE setPreviewPane NOTIFY prefsChanged)
     Q_PROPERTY(bool columnPreview READ columnPreview WRITE setColumnPreview NOTIFY prefsChanged)
+    // The widths chosen for the sidebar and the preview pane of every window (view/sidebarWidth, view/previewWidth); 0: the usual one.
+    Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY prefsChanged)
+    Q_PROPERTY(int previewWidth READ previewWidth WRITE setPreviewWidth NOTIFY prefsChanged)
     // View > Show Tab Bar (Finder, Shift+Cmd+T): the tab bar stays visible with one tab (view/tabBar, every window).
     Q_PROPERTY(bool tabBarShown READ tabBarShown WRITE setTabBarShown NOTIFY prefsChanged)
     // View > Show Path Bar (Alt+Cmd+P), Show Status Bar (Cmd+/), Show Sidebar (Ctrl+Cmd+S): hidden, hidden and shown by
@@ -260,6 +263,10 @@ public:
     bool previewPane() const;
     void setPreviewPane(bool on);
     bool columnPreview() const;
+    int sidebarWidth() const { return keptWidth(QStringLiteral("view/sidebarWidth")); }
+    void setSidebarWidth(int width) { keepWidth(QStringLiteral("view/sidebarWidth"), width); }
+    int previewWidth() const { return keptWidth(QStringLiteral("view/previewWidth")); }
+    void setPreviewWidth(int width) { keepWidth(QStringLiteral("view/previewWidth"), width); }
     void setColumnPreview(bool on);
     int windowWidth() const;
     bool restoresWindows() const;
@@ -790,6 +797,8 @@ private:
     // After a FolderViews write: Busy schedules another try (growing pause), Refused is logged.
     void folderViewsWritten(FolderViews::WriteResult result, const QString &error);
     void writeFolderViewsSoon();
+    int keptWidth(const QString &key) const;
+    void keepWidth(const QString &key, int width);
 
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;

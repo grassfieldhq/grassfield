@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: drag the edge of the sidebar, of the preview pane or of a column to set its width; a double-click gives the usual width back, or fits a column
+  to its names. With the keyboard: Tab to the edge, then Left and Right.
 - New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
   Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
 - New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.

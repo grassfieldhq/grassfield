@@ -24,6 +24,8 @@ FocusScope {
     // names it (the location a panel starts in: the binding stayed null, so the panel read another listing's selection;
     // integrator nested pass of f9a25ce, follow-up 1).
     property int columnsMade: 0
+    // An edge is held (PaneEdge).
+    property bool sizing: false
     readonly property Item activeItem: {
         // columnsMade is read inside the expression: a bare `void x;` statement may be dropped by the engine and the
         // binding then never re-evaluates (FilesColumns failed on Qt 6.12.1 in CI).
@@ -198,7 +200,8 @@ FocusScope {
         // The preview column a file selection opens is scrolled into view, as Finder does: selecting a file keeps the
         // location, so no sync (which scrolls to the end) follows, and in a narrow window the column stayed past the right
         // edge (nested pass of 2026-10-31). The strip widens once its Row has laid the column out.
-        onContentWidthChanged: if (previewColumn.active) root.scrollToEnd()
+        // Not while an edge moves: it would run away from the pointer.
+        onContentWidthChanged: if (previewColumn.active && !root.sizing) root.scrollToEnd()
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
         acceptedButtons: Qt.NoButton
@@ -221,12 +224,29 @@ FocusScope {
             Loader {
                 id: previewColumn
                 active: root.previewInfo !== null && root.tab.app.columnPreview
-                width: active ? Tokens.filesPreviewPaneWidth : 0
+                width: active ? root.tab.paneWidth : 0
                 height: strip.height
                 sourceComponent: PreviewPane {
                     tab: root.tab
                     model: root.activeModel
                     filled: false
+                }
+
+                // At its right, as every column: the strip starts at the left, so it grows that way.
+                PaneEdge {
+                    objectName: "previewColumnEdge"
+                    visible: previewColumn.active
+                    x: parent.width - width
+                    height: parent.height
+                    name: qsTr("Width of the preview")
+                    value: root.tab.paneWidth
+                    from: Tokens.filesPreviewPaneMinWidth
+                    to: root.tab.paneRoom
+                    onSizingChanged: root.sizing = sizing
+                    onMoved: width => root.tab.draggedPaneWidth = width
+                    onChosen: width => root.tab.keepPaneWidth(width)
+                    onReset: root.tab.keepPaneWidth(0)
+                    onDismissed: root.focusView()
                 }
             }
         }
@@ -240,8 +260,30 @@ FocusScope {
         property var model: null
         readonly property bool active: root.activeColumn === col.index
 
-        width: Tokens.filesColumnWidth
+        // The folder's own width (files.md, "Widths"), or the one its edge has while it moves; never wider than the view.
+        readonly property real ownWidth: root.tab.viewsRevision >= 0 ? root.tab.columnWidthOf(col.url) : 0
+        property real draggedWidth: 0
+
+        function keepWidth(width: real): void {
+            root.tab.app.setFolderView(col.url, {columnWidth: Math.round(width)});
+            col.draggedWidth = 0;
+        }
+
+        // As wide as the names in view.
+        function fitWidth(): void {
+            let width = Tokens.filesColumnMinWidth;
+            for (let i = 0; i < lv.count; i++) {
+                const row = lv.itemAtIndex(i);
+                if (row)
+                    width = Math.max(width, row.neededWidth);
+            }
+            col.keepWidth(Math.min(flick.width, Math.ceil(width)));
+        }
+
+        width: Math.max(Tokens.filesColumnMinWidth, Math.min(col.draggedWidth || col.ownWidth, flick.width))
         height: strip.height
+        // Its edge lies over the next column.
+        z: columnsModel.count - col.index
         Accessible.role: Accessible.List
         Accessible.name: col.model ? col.model.title : ""
 
@@ -440,6 +482,9 @@ FocusScope {
                     canPreview: entry.canPreview && entry.isPicture
                 }
 
+                // What the row needs to show its whole name.
+                readonly property real neededWidth: entryName.x + entryName.implicitWidth + Tokens.spacingXs + entry.width - (entryDots.visible ? entryDots.x : chevron.x)
+
                 width: lv.width
                 height: Tokens.filesColumnRowHeight
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
@@ -493,6 +538,7 @@ FocusScope {
                 }
 
                 ElidedText {
+                    id: entryName
                     textFormat: Text.PlainText
                     visible: !entry.renaming
                     anchors.left: entryIcon.right
@@ -676,6 +722,23 @@ FocusScope {
                 busy: colLoading.visible
                 text: col.model && col.model.isSearch ? qsTr("Searching…") : qsTr("Loading…")
             }
+        }
+
+        // Its edge is a stop of Tab in the column the keyboard works in.
+        PaneEdge {
+            objectName: "columnEdge"
+            x: col.width
+            height: col.height
+            activeFocusOnTab: col.active
+            name: qsTr("Width of the column %1").arg(DisplayName.text(col.model ? col.model.title : ""))
+            value: col.width
+            from: Tokens.filesColumnMinWidth
+            to: flick.width
+            onSizingChanged: root.sizing = sizing
+            onMoved: width => col.draggedWidth = width
+            onChosen: width => col.keepWidth(width)
+            onReset: col.fitWidth()
+            onDismissed: col.focusList()
         }
 
         // A column that could not be listed says why, centred in it, in the views' shared state form (FolderState, U33).

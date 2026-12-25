@@ -632,6 +632,28 @@ TEST(SidebarFavorites, AddToSidebarKeepsFoldersAndRemoveHidesStandardPlaces)
     EXPECT_EQ(places->pinnedCount(), 0) << "listed again in its own place, not as a folder of the user's";
 }
 
+// The widths of the sidebar and of the preview (files.md, "Widths"): kept for the next Files, forgotten when they are the usual ones again.
+TEST(FilesSettings, TheWidthsAreKept)
+{
+    FilesApp app(QList<QUrl>{});
+    EXPECT_EQ(app.sidebarWidth(), 0);
+    int told = 0;
+    QObject::connect(&app, &FilesApp::prefsChanged, &app, [&told] { ++told; });
+    app.setSidebarWidth(230);
+    app.setPreviewWidth(320);
+    app.setPreviewWidth(320);
+    EXPECT_EQ(told, 2);
+    FilesApp another(QList<QUrl>{});
+    EXPECT_EQ(another.sidebarWidth(), 230);
+    EXPECT_EQ(another.previewWidth(), 320);
+    app.setSidebarWidth(0);
+    app.setPreviewWidth(0);
+    EXPECT_FALSE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).contains(QStringLiteral("view/sidebarWidth")));
+    QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).setValue(QStringLiteral("view/previewWidth"), -5);
+    EXPECT_EQ(FilesApp(QList<QUrl>{}).previewWidth(), 0) << "damage";
+    QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).remove(QStringLiteral("view/previewWidth"));
+}
+
 // Files' settings (files.md, "Settings"; FP-27, FP-31): the places Files lists itself are shown or not, and stay in the list of places to
 // show; what is chosen is kept, and read again by another Files.
 TEST(FilesSettings, EveryPlaceOfItsOwnCanLeaveTheSidebar)

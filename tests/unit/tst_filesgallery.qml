@@ -107,6 +107,7 @@ TestCase {
         function runAction(id: string, model: var): void {
             tabItem.ran = tabItem.ran.concat([id]);
         }
+        property real paneWidth: Tokens.filesPreviewPaneWidth
         property var app: QtObject {
             property bool galleryInfo: true
             property var typedTags: []

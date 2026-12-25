@@ -43,13 +43,14 @@ public:
         int descending = -1; // 0 or 1; -1: unset
         int groupBy = -1;    // FileLogic::GroupBy (0: no groups); -1: unset
         int iconSize = -1;   // the icon view's, in logical pixels; -1: unset
+        int columnWidth = -1; // of the folder in the column view, in logical pixels; -1: unset
         std::optional<QList<Column>> columns; // the list view's, in order (none: Name alone); not set: unset
 
-        bool isEmpty() const { return mode.isEmpty() && sortKey < 0 && descending < 0 && groupBy < 0 && iconSize < 0 && !columns; }
+        bool isEmpty() const { return mode.isEmpty() && sortKey < 0 && descending < 0 && groupBy < 0 && iconSize < 0 && columnWidth < 0 && !columns; }
         bool operator==(const Entry &o) const
         {
             return mode == o.mode && sortKey == o.sortKey && descending == o.descending && groupBy == o.groupBy && iconSize == o.iconSize
-                && columns == o.columns;
+                && columnWidth == o.columnWidth && columns == o.columns;
         }
     };
 

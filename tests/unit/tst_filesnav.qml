@@ -304,6 +304,19 @@ TestCase {
         compare(Nav.iconSizeFor({iconSize: 100}, chosen, sizes, 64), 96, "a size that is not offered any more: the nearest");
     }
 
+    // The widths (files.md, "Widths").
+    function test_widths() {
+        compare(Nav.columnWidthFor({}, {}, 245, 120), 245);
+        compare(Nav.columnWidthFor({}, {columnWidth: 300}, 245, 120), 300, "the default one");
+        compare(Nav.columnWidthFor({columnWidth: 180}, {columnWidth: 300}, 245, 120), 180, "the folder's own");
+        compare(Nav.columnWidthFor({columnWidth: 4}, {}, 245, 120), 120);
+        compare(Nav.paneWidth(0, 250, 200, 600), 250, "never chosen: the usual one");
+        compare(Nav.paneWidth(undefined, 250, 200, 600), 250);
+        compare(Nav.paneWidth(400, 250, 200, 600), 400);
+        compare(Nav.paneWidth(400, 250, 200, 320.6), 320, "a narrower window, in whole pixels");
+        compare(Nav.paneWidth(400, 250, 200, 100), 200);
+    }
+
     function test_nextIconSize() {
         const sizes = [32, 48, 64, 96, 128, 192, 256];
         compare(Nav.nextIconSize(sizes, 64, 1), 96);

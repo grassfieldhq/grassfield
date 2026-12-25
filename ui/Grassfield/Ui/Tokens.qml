@@ -2303,6 +2303,18 @@ QtObject {
     readonly property int filesListColumnGrip: 8
     // Files: the list view's alternate rows: the fill colour at this opacity, quiet enough that the selection stays the one strong fill [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property real filesStripeOpacity: 0.04
+    // Files: the zone that holds the edge of the sidebar, of the preview pane or of a column, px, beside the edge: as wide as the list headers' (files.listColumnGrip), the 8 px step of the scale (docs/design-system.md section 3) (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPaneEdgeGrip: 8
+    // Files: what Left and Right add to a width whose edge has the keyboard, px: the step of the list view's columns (R-6.13.9) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPaneEdgeStep: spacingSm
+    // Files: the narrowest the sidebar gets, px: the symbol and about twelve letters of a place, and the window's controls whole above them (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesSidebarMinWidth: 140
+    // Files: the narrowest the preview pane gets, px: a label of the facts beside a short value (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesPreviewPaneMinWidth: 200
+    // Files: what the view keeps beside the preview pane, px: a cell of the icon view (files.iconCellWidth) and its margins; the pane as it opens leaves as much in the smallest window (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesViewMinWidth: 160
+    // Files: the narrowest a column of the column view gets, px: the icon, about eight letters and the chevron (R-6.13.10) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Widths]
+    readonly property int filesColumnMinWidth: 120
     // Files: a column of the column view, px: a name and its chevron; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesColumnWidth: 245
     // Files' Show Card window (docs/design-system.md section 13: Show Card): its width, px: the icon, the name and a label column (files.infoLabelWidth) with its values; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Functional requirements]

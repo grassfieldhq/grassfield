@@ -148,6 +148,17 @@ function iconSizeFor(stored, chosen, sizes, usual) {
     return sizes[iconStep(sizes, kept)];
 }
 
+// The width of a folder's column in the column view, the same way, never narrower than `min`.
+function columnWidthFor(stored, chosen, usual, min) {
+    const kept = stored && stored.columnWidth !== undefined ? stored.columnWidth : chosen && chosen.columnWidth !== undefined ? chosen.columnWidth : usual;
+    return Math.max(min, kept);
+}
+
+// The width of a pane: the one chosen (`usual` when none was, 0), in the `room` there is, never narrower than `min`.
+function paneWidth(chosen, usual, min, room) {
+    return Math.max(min, Math.min(chosen > 0 ? chosen : usual, Math.floor(room)));
+}
+
 // The place in `sizes` of the size nearest to `size`.
 function iconStep(sizes, size) {
     let best = 0;

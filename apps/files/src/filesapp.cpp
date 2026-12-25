@@ -774,6 +774,23 @@ void FilesApp::setColumnPreview(bool on)
     emit prefsChanged();
 }
 
+int FilesApp::keptWidth(const QString &key) const
+{
+    const int width = m_settings.value(key).toInt();
+    return width > 0 && width <= FolderViews::kMaxColumnWidth ? width : 0;
+}
+
+void FilesApp::keepWidth(const QString &key, int width)
+{
+    if (width == keptWidth(key))
+        return;
+    if (width > 0)
+        m_settings.setValue(key, width);
+    else
+        m_settings.remove(key);
+    emit prefsChanged();
+}
+
 QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
 {
     QList<QUrl> out;
@@ -1094,6 +1111,8 @@ QVariantMap viewMap(const FolderViews::Entry &e)
         out.insert(QStringLiteral("groupBy"), e.groupBy);
     if (e.iconSize >= 0)
         out.insert(QStringLiteral("iconSize"), e.iconSize);
+    if (e.columnWidth >= 0)
+        out.insert(QStringLiteral("columnWidth"), e.columnWidth);
     if (e.columns)
         out.insert(QStringLiteral("columns"), FolderViews::columnsTo(*e.columns));
     return out;
@@ -1112,6 +1131,8 @@ FolderViews::Entry viewEntry(const QVariantMap &fields)
         e.groupBy = fields.value(QStringLiteral("groupBy")).toInt();
     if (fields.contains(QStringLiteral("iconSize")))
         e.iconSize = fields.value(QStringLiteral("iconSize")).toInt();
+    if (fields.contains(QStringLiteral("columnWidth")))
+        e.columnWidth = fields.value(QStringLiteral("columnWidth")).toInt();
     if (fields.contains(QStringLiteral("columns")))
         e.columns = FolderViews::columnsFrom(fields.value(QStringLiteral("columns")).toList());
     return e;
