@@ -115,6 +115,9 @@ bool isPrinterUri(const QString &uri);
 // Create Diagnostic Report…, ADR-0053: read-only commands, one private file in the user's Downloads folder) no argument at all.
 bool isAllowedAction(const QStringList &argv);
 
+// `argv` asks the person's fcitx5 to keep its input methods, or gives it the ones to have (Keyboard > Input Sources).
+bool isInputMethodCall(const QStringList &argv);
+
 // An allowed action that may wait for a password (omarchy-language: Omarchy's own pkexec prompt; grassfield-channel-set: the
 // polkit dialog of its helper). Backend::act runs one per tag at a time (busjobs.h InFlight), as busAct does for the polkit
 // actions of ADR-0030 (privilegedAction).

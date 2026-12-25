@@ -40,7 +40,8 @@ const requests = {
     stages: {activate: ["int"], newStage: [], keyboard: []},
     volume: {up: [], down: [], mute: []},
     brightness: {up: [], down: []},
-    keyboard: {up: [], down: []}
+    keyboard: {up: [], down: []},
+    input: {previous: [], next: []}
 };
 
 const gestureKinds = ["overview-open", "overview-close", "apps-open", "apps-close"];

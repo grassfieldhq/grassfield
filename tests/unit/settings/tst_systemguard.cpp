@@ -66,6 +66,33 @@ QStringList thumb(const QString &tool, const QString &width, const QString &out,
 
 } // namespace
 
+// Keyboard > Input Sources (ADR-0083): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
+TEST(SystemGuard, InputMethodCalls)
+{
+    const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),
+                                 QStringLiteral("/controller"), QStringLiteral("org.fcitx.Fcitx.Controller1")};
+    const auto call = [&](std::initializer_list<const char *> rest) {
+        QStringList argv = controller;
+        for (const char *word : rest)
+            argv << QString::fromUtf8(word);
+        return argv;
+    };
+    EXPECT_TRUE(isAllowedAction(call({"Save"})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", ""})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Mon groupe", "fr-bepo", "2", "keyboard-fr", "", "hangul", "us"})));
+    EXPECT_FALSE(isAllowedAction(call({"Exit"})));
+    EXPECT_FALSE(isAllowedAction(call({"Save", "x"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "0"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "2", "keyboard-fr", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", "", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "--host=x", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "--host=x", "fr", "1", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("list")}));
+    QStringList system = call({"Save"});
+    system[1] = QStringLiteral("--system");
+    EXPECT_FALSE(isAllowedAction(system));
+}
+
 TEST(WallpaperGuard, AcceptsTheVectorsThePageUses)
 {
     EXPECT_TRUE(isWallpaperQuery({kTool, QStringLiteral("formats")}, installed()));

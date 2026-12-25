@@ -275,6 +275,79 @@ TestCase {
         verify(Keyboard.sameSources([{layout: "us"}], [{layout: "us", variant: ""}]));
     }
 
+    // A12-01 (ADR-0083): Omarchy's input methods stand beside the layouts: offered first, added in Omarchy's terminal, listed from fcitx5's
+    // profile and taken out through it.
+    Component {
+        id: methodBackend
+        QtObject {
+            property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            property bool omarchy: true
+            property string profile: "[Groups/0]\nName=Default\nDefault Layout=fr\n[Groups/0/Items/0]\nName=keyboard-fr\nLayout=\n[Groups/0/Items/1]\nName=hangul\nLayout=us\n"
+            property var ops: []
+            signal finished(string tag, bool ok, string output)
+            signal failed(string tag, string reason)
+            function readText(path: string): var {
+                return path === "/home/u/.config/fcitx5/profile" ? {ok: true, exists: true, text: profile} : {ok: false, exists: false, text: ""};
+            }
+            function hasCommand(name: string): bool {
+                return omarchy && name === "omarchy-setup-input";
+            }
+            function act(what: string, op: var, tag: string): bool {
+                ops.push(op);
+                return true;
+            }
+            function busy(tag: string): bool {
+                return false;
+            }
+        }
+    }
+
+    function test_inputMethods() {
+        const backend = methodBackend.createObject(testCase);
+        const sheet = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputSourcesSheet.qml")), testCase, {width: 700, height: 900, backend: backend, system: backend});
+        const layouts = {names: {fr: "French"}, all: [{layout: "jp", variant: "", name: "Japonais", english: "Japanese"}, {layout: "jp", variant: "kana", name: "Japonais (Kana)", english: "Japanese (Kana)"}]};
+        let asked = null;
+        const setups = [];
+        sheet.addRequested.connect((l, used, offered) => asked = {layouts: l, used: used, offered: offered});
+        sheet.methodRequested.connect(id => setups.push(id));
+        sheet.openWith([{layout: "fr", variant: ""}], layouts);
+        compare(sheet.methods, ["hangul"]);
+        verify(findChild(sheet, "inputMethods").visible);
+        verify(sheet.message.indexOf("Ctrl+Space") > 0);
+        compare(sheet.offered().map(m => m.method), ["mozc", "pinyin", "chewing", "cangjie5"], "the one in use is not offered again");
+        sheet.addRequested(layouts, sheet.sources, sheet.offered());
+        // The picker: the method first for "japan" in either language, then the layouts of that name.
+        const picker = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/LayoutPickerSheet.qml")), testCase, {width: 700, height: 900});
+        const picked = [];
+        picker.picked.connect(s => picked.push(s));
+        picker.openWith(asked.layouts, asked.used, asked.offered);
+        picker.setField("japan");
+        compare(picker.matches.map(m => m.method ?? m.layout + m.variant), ["mozc", "jp", "jpkana"]);
+        picker.setField("日本");
+        compare(picker.matches.map(m => m.method), ["mozc"]);
+        compare(picker.confirmHandler(""), "");
+        compare(picked, [{method: "mozc"}]);
+        sheet.add(picked[0]);
+        compare(setups, ["input-mozc"]);
+        verify(!sheet.shown, "Omarchy's sheet follows");
+        compare(sheet.sources.length, 1, "no layout was added");
+        // Taken out: fcitx5 is given the rest, then asked to keep it.
+        sheet.openWith([{layout: "fr", variant: ""}], layouts);
+        sheet.removeMethod("hangul");
+        compare(backend.ops[0].slice(6), ["SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", ""]);
+        backend.finished("input-method.act", true, "");
+        compare(backend.ops[1].slice(6), ["Save"]);
+        backend.profile = backend.profile.replace(/\[Groups\/0\/Items\/1\][^]*$/, "");
+        backend.finished("input-method-save.act", true, "");
+        compare(sheet.methods, []);
+        verify(!findChild(sheet, "inputMethods").visible);
+        sheet.removeMethod("hangul");
+        verify(sheet.errorText !== "");
+        // Without Omarchy's command nothing is offered.
+        backend.omarchy = false;
+        compare(sheet.offered(), []);
+    }
+
     function test_inputSourcesDrag() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/InputSourcesSheet.qml"));
         compare(comp.status, Component.Ready, comp.errorString());

@@ -123,6 +123,7 @@ add Bindings
 add ShortcutList
 add TextMenu
 add SearchIndex
+add InputMethods
 ```
 
 ## Property changes of public types

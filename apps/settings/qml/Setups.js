@@ -27,7 +27,14 @@ var TERMINAL = {
     "dictation-remove": "omarchy-voxtype-remove",
     // VPN: NetworkManager's OpenVPN plug-in. Network > Firewall: ufw, which Omarchy installs and only root starts.
     "openvpn-setup": "omarchy-pkg-add networkmanager-openvpn",
-    "firewall-on": "sudo ufw enable"
+    "firewall-on": "sudo ufw enable",
+    // Keyboard > Input Sources: Omarchy's input methods (Grassfield.Ui InputMethods.METHODS; its command installs the engine, adds it to
+    // fcitx5 and the fonts that go with it).
+    "input-mozc": "omarchy-setup-input mozc",
+    "input-pinyin": "omarchy-setup-input pinyin",
+    "input-chewing": "omarchy-setup-input chewing",
+    "input-cangjie5": "omarchy-setup-input cangjie5",
+    "input-hangul": "omarchy-setup-input hangul"
 };
 
 // Omarchy 4.5 renamed the two dictation commands (omarchy-install-dictation-voxtype, omarchy-remove-dictation-voxtype: the old

@@ -5,26 +5,31 @@ import "Keyboard.js" as Keyboard
 
 // Input Sources > +: choose an xkb layout or variant (Keyboard.parseLayouts of base.lst, by name); the field filters them. Add (or
 // Return, or a double-click) hands the choice back (`chosen`); the ones already in use are left out.
+// The input methods Omarchy has for Japanese, Chinese and Korean come first (`methods`): a keyboard layout named "Japanese" writes no
+// kanji, and their row says what they are for.
 Sheet {
     id: root
 
     property var layouts: ({names: {}, all: []})
     property var used: []
+    // [{method: "mozc", name, english, also}] (InputSourcesSheet.offered).
+    property var methods: []
     property int chosen: -1
     readonly property string filter: root.fieldText.trim().toLowerCase()
     // The best answers first: Return takes the first one (Keyboard.searchLayouts).
-    readonly property var matches: Keyboard.searchLayouts(root.layouts.all.filter(l => !root.used.some(u => u.layout === l.layout && u.variant === l.variant)), root.filter)
+    readonly property var matches: Keyboard.searchLayouts(root.methods.concat(root.layouts.all.filter(l => !root.used.some(u => u.layout === l.layout && u.variant === l.variant))), root.filter)
 
     signal picked(var source)
 
     title: qsTr("Add an Input Source")
-    message: qsTr("Choose a keyboard layout.")
+    message: root.methods.length > 0 ? qsTr("Choose a keyboard layout, or an input method to write Japanese, Chinese or Korean.") : qsTr("Choose a keyboard layout.")
     confirmText: qsTr("Add")
     withField: true
     placeholder: qsTr("Search")
 
-    function openWith(layouts: var, used: var): void {
+    function openWith(layouts: var, used: var, methods: var): void {
         root.layouts = layouts;
+        root.methods = methods ?? [];
         root.used = used;
         root.chosen = -1;
         root.setField("");
@@ -48,7 +53,7 @@ Sheet {
         const l = root.chosen >= 0 ? root.matches[root.chosen] : (root.matches.length === 1 ? root.matches[0] : null);
         if (!l)
             return qsTr("Choose a keyboard layout.");
-        root.picked({layout: l.layout, variant: l.variant});
+        root.picked(l.method !== undefined ? {method: l.method} : {layout: l.layout, variant: l.variant});
         return "";
     }
 
@@ -90,7 +95,7 @@ Sheet {
                         width: ListView.view.width
                         height: Tokens.settingsRowHeight
                         Accessible.role: Accessible.ListItem
-                        Accessible.name: entry.modelData.name
+                        Accessible.name: entry.modelData.method !== undefined ? entry.modelData.name + ", " + kind.text : entry.modelData.name
                         Accessible.selected: entry.isChosen
 
                         // The one row rule (SidebarRow, docs/design-system.md section 12.9; UI audit of 2026-12-12, K1): the
@@ -101,10 +106,23 @@ Sheet {
                             selected: entry.isChosen
                         }
 
+                        Text {
+                            id: kind
+                            visible: entry.modelData.method !== undefined
+                            anchors.right: parent.right
+                            anchors.rightMargin: Tokens.settingsRowInset
+                            anchors.verticalCenter: parent.verticalCenter
+                            textFormat: Text.PlainText
+                            text: qsTr("Input method")
+                            color: plate.selected ? plate.textColor : Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+
                         ElidedText {
                             textFormat: Text.PlainText
                             x: Tokens.settingsRowInset
-                            width: parent.width - 2 * Tokens.settingsRowInset
+                            width: parent.width - 2 * Tokens.settingsRowInset - (kind.visible ? kind.width + Tokens.spacingMd : 0)
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.name
                             color: plate.textColor

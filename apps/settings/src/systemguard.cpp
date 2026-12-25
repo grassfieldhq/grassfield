@@ -476,7 +476,8 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("lp") || program == QLatin1String("cancel") || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
-        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio");
+        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio")
+        || program == QLatin1String("busctl");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -634,6 +635,12 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add networkmanager-openvpn"), // i18n-ignore: a command
                                         // Network > Firewall > Turn On…: ufw is installed by Omarchy, and only root starts it.
                                         QStringLiteral("sudo ufw enable"), // i18n-ignore: a command
+                                        // Keyboard > Input Sources: Omarchy's Japanese, Chinese and Korean input methods.
+                                        QStringLiteral("omarchy-setup-input mozc"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-setup-input pinyin"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-setup-input chewing"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-setup-input cangjie5"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-setup-input hangul"), // i18n-ignore: a command
                                         // Omarchy 4.6 renamed the security setups into one command with flags (Setups.js picks the installed form).
                                         QStringLiteral("omarchy-security-fingerprint --terminal"),
                                         QStringLiteral("omarchy-security-fingerprint --disable"),
@@ -647,6 +654,36 @@ bool isLaunch(const QStringList &argv)
         || argv == QStringList{sessionEnd, QStringLiteral("logout")} || argv == QStringList{sessionEnd, QStringLiteral("restart")};
 }
 
+// busctl to the person's own fcitx5, two methods of its controller: Save, and SetInputMethodGroupInfo with the group's name, its layout
+// and one to eight items (a name and a layout, the layout often empty).
+bool isInputMethodCall(const QStringList &argv)
+{
+    static const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),
+                                        QStringLiteral("/controller"), QStringLiteral("org.fcitx.Fcitx.Controller1")};
+    static const QRegularExpression name(QRegularExpression::anchoredPattern(QStringLiteral("[A-Za-z0-9][A-Za-z0-9_@.-]{0,63}")));
+    if (argv.mid(0, controller.size()) != controller)
+        return false;
+    const QStringList rest = argv.mid(controller.size());
+    if (rest == QStringList{QStringLiteral("Save")})
+        return true;
+    if (rest.size() < 7 || rest.at(0) != QLatin1String("SetInputMethodGroupInfo") || rest.at(1) != QLatin1String("ssa(ss)"))
+        return false;
+    // A group is named by the person: any text without control characters, and no option.
+    const QString group = rest.at(2);
+    if (group.isEmpty() || group.size() > 64 || group.startsWith(QLatin1Char('-'))
+        || std::any_of(group.begin(), group.end(), [](QChar c) { return c.category() == QChar::Other_Control || c.category() == QChar::Other_Format; }))
+        return false;
+    bool number = false;
+    const int count = rest.at(4).toInt(&number);
+    if (!name.match(rest.at(3)).hasMatch() || !number || count < 1 || count > 8 || rest.at(4) != QString::number(count) || rest.size() != 5 + 2 * count)
+        return false;
+    for (qsizetype i = 5; i < rest.size(); i += 2) {
+        if (!name.match(rest.at(i)).hasMatch() || (!rest.at(i + 1).isEmpty() && !name.match(rest.at(i + 1)).hasMatch()))
+            return false;
+    }
+    return true;
+}
+
 bool isAllowedAction(const QStringList &argv)
 {
     if (isExtensionRepair(argv))
@@ -658,6 +695,9 @@ bool isAllowedAction(const QStringList &argv)
     // Storage > Trash > Empty…, after its sheet.
     if (argv.first() == QLatin1String("gio"))
         return argv == QStringList{QStringLiteral("gio"), QStringLiteral("trash"), QStringLiteral("--empty")};
+    // Keyboard > Input Sources: an input method taken out of fcitx5's group, then the group kept (ui/Grassfield/Ui/InputMethods.js).
+    if (argv.first() == QLatin1String("busctl"))
+        return isInputMethodCall(argv);
     // Displays > Night Light: on or off, what Quick Settings' tile runs.
     if (argv.first() == QLatin1String("grassfield-nightshift"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));

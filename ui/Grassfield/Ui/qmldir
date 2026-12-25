@@ -111,6 +111,7 @@ IconDecodePrewarm 1.0 IconDecodePrewarm.qml
 TypeAhead 1.0 TypeAhead.js
 MistPhase 1.0 MistPhase.js
 Bindings 1.0 Bindings.js
+InputMethods 1.0 InputMethods.js
 ShortcutList 1.0 ShortcutList.qml
 TextMenu 1.0 TextMenu.qml
 SearchIndex 1.0 SearchIndex.js

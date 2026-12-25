@@ -17,6 +17,22 @@ TestCase {
         compare(InputSource.parse("k," + "a".repeat(200)), null);
     }
 
+    // ADR-0083: the layouts, then the input methods; the method that is on is the one in use, else the layout.
+    function test_layoutsThenMethods() {
+        const list = [{layout: "fr", variant: "", index: 0}, {layout: "us", variant: "", index: 1}];
+        compare(InputSource.entries(list, ["mozc"]), [{kind: "layout", at: 0}, {kind: "layout", at: 1}, {kind: "method", id: "mozc"}]);
+        compare(InputSource.entries(list, []).length, 2);
+        compare(InputSource.activeEntry(list, ["mozc", "hangul"], 1, "hangul"), 3);
+        compare(InputSource.activeEntry(list, ["mozc"], 1, ""), 1);
+        compare(InputSource.activeEntry(list, ["mozc"], 1, "pinyin"), 1);
+        // Ctrl+Space from the first layout with one method: around the end.
+        compare(InputSource.stepIndex(0, 3, -1), 2);
+        compare(InputSource.parseMethodState('{"methods": ["keyboard-fr", "mozc"], "current": "mozc", "name": "Mozc", "label": "あ", "language": "ja"}'), {current: "mozc", label: "あ"});
+        compare(InputSource.parseMethodState('{"methods": [], "current": "", "name": "", "language": ""}'), {current: "", label: ""});
+        for (const bad of ["", "x", "[]", '{"current": "mozc"}', '{"methods": [], "current": 3}'])
+            compare(InputSource.parseMethodState(bad), null, bad);
+    }
+
     function test_firstLayoutIsRememberedWithoutAHud() {
         const r = InputSource.step({last: {}}, {keyboard: "k", layout: "English (US)"});
         verify(!r.show);
