@@ -492,6 +492,11 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   lock), the window (mapped, on a shown Desktop, takes input) gets it through the shared focus, reason `FOCUS_REASON_NEW_WINDOW`.
   Left as they are: the Glance (`org.grassfield.Preview.Glance`: the desktop keeps the arrows, Space and Escape under it), a window
   with a `no_initial_focus` rule, a dialog of another window. Nested case 9 of `tests/compositor/desktop_focus.sh`.
+  The pointer usually still rests on the icon that was opened, so on the desktop, which asks for the keyboard on demand: the pointer pass
+  Hyprland makes while it focuses the window gave the keys back to the desktop at once (0.57.2, 2026-12-25, GNOME Text Editor opening
+  beside the pointer; a window that opens under the pointer hid it). When Hyprland names the window as its focused one, so its own rules
+  accepted it, and the desktop holds the keys, the window's surface gets them with no pointer pass; for `kOpenedHold` (1 s) after the
+  opening it gets them again if the desktop takes them back without a press. A press, a lock or an Exclusive layer ends it.
   Decision logic pure (`core/DesktopFocus.*`: press table, target source, pending grant, unlock step).
 - **FR31** `desktop-focus` is advertised only when its listeners registered. `PLUGIN_EXIT` removes the button, layer,
   commit and focus listeners and any pending grant before the other teardown steps; the keyboard stays where it is.

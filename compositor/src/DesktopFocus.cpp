@@ -52,6 +52,7 @@ namespace {
         gf::deferredFocus::CLater        unlockAttempt; // its attempt from the event loop (code of this library)
         PHLWINDOWREF                     opened;        // the last window that opened while the desktop held the keyboard
         gf::deferredFocus::CLater        openedAttempt; // its focus, from the event loop (after Hyprland's own handling of the map)
+        df::COpenedHold                  openedHold;    // while the desktop may still take the keyboard back without a press
         SP<CEventLoopTimer>              unlockRetry;   // retries while the lock surface holds the keyboard; removed in stop()
     };
 
@@ -308,12 +309,20 @@ namespace {
     // Hyprland maps a window without initial focus while a layer surface that takes the keyboard holds it (CWindow::onMap): the
     // desktop, clicked or having opened a file, kept the keys and the new window was in front without them. From the event loop:
     // a window that Hyprland focused after all, or that closed, needs nothing.
+    //
+    // The pointer usually rests on the icon that was opened, so on the desktop, which still asks for the keyboard on demand: the
+    // pointer pass Hyprland makes while it focuses the window gives the keys back to it at once (0.57.2, seen with GNOME Text Editor
+    // beside the pointer; a window that opens under the pointer hid it). Hyprland counts the window as its focused one by then, so
+    // its own rules accepted it: only then its surface gets the keys last, with no pointer pass. The desktop sees that it lost
+    // them and asks for none; a real motion in the meantime is answered by the hold (keyboard.focus, below).
     void attemptOpenedFocus() {
         auto&           s = st();
         const PHLWINDOW w = s.opened.lock();
-        s.opened.reset();
-        if (!w)
+        if (!w || !s.openedHold.armed(df::Clock::now())) {
+            s.opened.reset();
+            s.openedHold.cancel();
             return;
+        }
         df::NewWindow window;
         window.focusable        = windowFocusable(w) && w->m_workspace && gf::compat::workspaceVisible(w->m_workspace) && w->acceptsInput();
         window.noInitialFocus   = w->m_ruleApplicator && w->m_ruleApplicator->static_.noInitialFocus.value_or(false);
@@ -323,9 +332,20 @@ namespace {
         const df::Seat seat     = seatNow(keyboard);
         if (!df::newWindowTakesKeyboard(seat, window))
             return;
-        const bool granted = gf::deferredFocus::focusWindow(w, Desktop::FOCUS_REASON_NEW_WINDOW);
-        gf::logRequest(granted ? Log::DEBUG : Log::INFO, "desktop-focus: window {:x} opened while the desktop held the keyboard -> {}", reinterpret_cast<uintptr_t>(w.get()),
-                       granted ? "keyboard to the window" : "refused by Hyprland (no_focus rule or another focus rule)");
+        const auto fs      = Desktop::focusState();
+        bool       granted = fs && fs->window() != w && gf::deferredFocus::focusWindow(w, Desktop::FOCUS_REASON_NEW_WINDOW);
+        bool       kept    = false;
+        if (!granted && fs && fs->window() == w && !gf::deferredFocus::windowFocusRefused() && w->wlSurface()) {
+            fs->rawSurfaceFocus(w->wlSurface()->resource(), w);
+            granted = kept = gf::deferredFocus::windowHoldsKeyboard(w);
+        }
+        gf::logRequest(granted ? Log::DEBUG : Log::INFO, "desktop-focus: window {:x} opened while the desktop held the keyboard -> {}{}", reinterpret_cast<uintptr_t>(w.get()),
+                       granted ? "keyboard to the window" : "refused by Hyprland (no_focus rule or another focus rule)",
+                       kept ? " (the desktop under the pointer had taken it back)" : "");
+    }
+
+    void scheduleOpenedFocus() {
+        st().openedAttempt.schedule([] { gf::guarded("desktop-focus opened window", [] { attemptOpenedFocus(); }); });
     }
 
     void onWindowOpened(const PHLWINDOW& w) {
@@ -333,7 +353,8 @@ namespace {
         if (!w || resolve(keyboardSurface()).kind != df::SurfaceKind::Desktop)
             return;
         st().opened = w;
-        st().openedAttempt.schedule([] { gf::guarded("desktop-focus opened window", [] { attemptOpenedFocus(); }); });
+        st().openedHold.arm(df::Clock::now());
+        scheduleOpenedFocus();
     }
 
     void onPress(const IPointer::SButtonEvent& e) {
@@ -341,6 +362,7 @@ namespace {
             return;
         auto& s = st();
         s.pending.cancel(); // any press decides afresh
+        s.openedHold.cancel(); // and a press on the desktop keeps the desktop's keys
         s.unlock.cancel();  // after an unlock too: the press is the user's choice
         retryUnlockRefocus(false);
 
@@ -468,6 +490,8 @@ namespace gf::desktopFocus {
         l.push_back(ev.input.keyboard.focus.listen([](const SP<CWLSurfaceResource>& surface) {
             gf::guarded("desktop-focus keyboard.focus", [&] {
                 onFocusEvent(df::FocusEvent::KeyboardFocus, keyboardLayerId(surface));
+                if (st().openedHold.armed(df::Clock::now()) && resolve(surface).kind == df::SurfaceKind::Desktop)
+                    scheduleOpenedFocus(); // the pointer on the desktop took it back from the window that just opened
                 if (st().unlock.armed(df::Clock::now()))
                     scheduleUnlockRefocus(); // the lock surface let go of the keyboard, or something else took it
             });
@@ -505,6 +529,7 @@ namespace gf::desktopFocus {
         s.unlock.cancel();
         s.unlockAttempt.cancel(); // its callback is code of this library
         s.openedAttempt.cancel();
+        s.openedHold.cancel();
         s.opened.reset();
         if (s.unlockRetry) {      // so is the timer's
             if (g_pEventLoopManager)

@@ -391,6 +391,19 @@ TEST(DesktopFocusNewWindow, GlanceRulesAndDialogsKeepTheirOwnWay) {
     EXPECT_FALSE(newWindowTakesKeyboard(seat, NewWindow{.focusable = true, .isChild = true}));
 }
 
+TEST(DesktopFocusOpenedHold, LastsUntilAPressOrItsTime) {
+    const TimePoint start{};
+    COpenedHold     hold;
+    EXPECT_FALSE(hold.armed(start)) << "no window opened";
+    hold.arm(start);
+    EXPECT_TRUE(hold.armed(start));
+    EXPECT_TRUE(hold.armed(start + kOpenedHold)) << "the pointer that rests on the desktop took the keys back: the window gets them again";
+    EXPECT_FALSE(hold.armed(start + kOpenedHold + std::chrono::milliseconds{1}));
+    hold.arm(start);
+    hold.cancel(); // a press
+    EXPECT_FALSE(hold.armed(start)) << "a click on the desktop keeps the desktop's keys";
+}
+
 TEST(DesktopFocusNames, AreStable) {
     EXPECT_EQ(grantUpdateName(GrantUpdate::Cancelled), "cancelled");
     EXPECT_EQ(grantUpdateName(GrantUpdate::Fulfilled), "fulfilled");

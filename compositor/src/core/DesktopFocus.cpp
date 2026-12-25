@@ -173,6 +173,18 @@ namespace gf::desktopfocus {
         return window.focusable && !window.noInitialFocus && !window.quickLook && !window.isChild;
     }
 
+    void COpenedHold::arm(TimePoint now) {
+        m_deadline = now + kOpenedHold;
+    }
+
+    void COpenedHold::cancel() {
+        m_deadline.reset();
+    }
+
+    bool COpenedHold::armed(TimePoint now) const {
+        return m_deadline.has_value() && now <= *m_deadline;
+    }
+
     UnlockStep unlockStep(const UnlockSeat& seat) {
         if (seat.locked || seat.windowFocusRefused)
             return UnlockStep::Done;

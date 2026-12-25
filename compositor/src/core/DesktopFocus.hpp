@@ -20,7 +20,9 @@
 //     modal child, ...), the keyboard stays where it is;
 //   - a window that opens while the desktop holds the keyboard gets it (audit of 2026-12-24, T2): Hyprland gives a new window no
 //     initial focus while a layer surface that takes the keyboard has it, so a file opened from the desktop came up without the
-//     keys and what was typed was lost. The Glance and a window with a no_initial_focus rule are left as they are;
+//     keys and what was typed was lost. The Glance and a window with a no_initial_focus rule are left as they are. The pointer
+//     usually still rests on the icon that was opened: Hyprland gives an on_demand surface under it the keys back at its next
+//     pointer pass, so for kOpenedHold after the opening the window gets them again, unless a press chose otherwise;
 //   - presses on other Grassfield layers (Dock, menu bar, widgets), on popups (the desktop's context menu included) and
 //     anything while a keyboard grab, an Exclusive layer or the session lock is active change nothing.
 
@@ -161,6 +163,21 @@ namespace gf::desktopfocus {
     // The new window gets the keyboard now: the desktop itself holds it (not its menu, not a rename's grab), and nothing refuses
     // a window focus (lock, grab, Exclusive layer).
     bool newWindowTakesKeyboard(const Seat& seat, const NewWindow& window);
+
+    // How long after its opening that window gets the keyboard back when the desktop took it without a press. The desktop asks
+    // for no keyboard a frame or two after it lost it; from then on the pointer that rests on it changes nothing.
+    inline constexpr std::chrono::milliseconds kOpenedHold{1000};
+
+    // The hold of the window that opened last, until a press, another window or kOpenedHold ends it.
+    class COpenedHold {
+      public:
+        void arm(TimePoint now);
+        void cancel();
+        bool armed(TimePoint now) const;
+
+      private:
+        std::optional<TimePoint> m_deadline;
+    };
 
     // ---- The keyboard back after an unlock (the window that was key has the keys again, no click) ----
     // Hyprland 0.56.2 refocuses at the cursor after an unlock: with the pointer off the windows (desktop, menu bar) its last
