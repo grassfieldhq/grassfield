@@ -64,6 +64,12 @@ core+=("$out/qrc_terminal$suffix.cpp")
 
 case ${1:-} in
   --tests)
+    # A test file with an object of its own includes the moc of itself.
+    for src in $(grep -lE '^#include "tst_[a-z]+\.moc"' "$root"/tests/unit/terminal/tst_*.cpp); do
+      mkdir -p "$out/terminal-moc$suffix"
+      "$moc" "$src" -o "$out/terminal-moc$suffix/$(basename "${src%.cpp}").moc"
+    done
+    cflags+=(-I"$out/terminal-moc$suffix")
     compile "$out/terminal-obj$suffix" "${core[@]}" "$root"/tests/unit/terminal/tst_*.cpp
     g++ "${cxxflags[@]}" "${objs[@]}" "${libs[@]}" -lgtest -pthread -o "$out/terminal-unit-tests$suffix"
     echo "built $out/terminal-unit-tests$suffix"
