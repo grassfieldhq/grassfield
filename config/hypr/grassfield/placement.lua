@@ -193,7 +193,8 @@ local function cascade(window)
   end
   local taken = {}
   for _, other in ipairs(hl.get_windows({ mapped = true }) or {}) do
-    if other.address ~= window.address and not other.hidden and other.workspace and window.workspace and other.workspace.id == window.workspace.id then
+    -- A window of another plateau (Stages) stands in the strip, whatever box Hyprland keeps for it: it takes no input.
+    if other.address ~= window.address and not other.hidden and other.accepts_input ~= false and other.workspace and window.workspace and other.workspace.id == window.workspace.id then
       taken[#taken + 1] = { xy(other.at) }
     end
   end

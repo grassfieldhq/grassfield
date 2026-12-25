@@ -72,9 +72,13 @@ windows = {}
 open({ at = { 290, 85 }, size = { 700, 500 } })
 print("other desktop " .. box(open({ at = { 290, 85 }, size = { 700, 500 }, workspace = { id = 2 } })))
 windows = {}
-open({ class = "google-chrome", at = { 100, 100 }, size = { 900, 500 }, pid = 77 })
+open({ at = { 290, 85 }, size = { 700, 500 }, accepts_input = false })
+print("plateau " .. box(open({ at = { 290, 85 }, size = { 700, 500 } })))
+windows = {}
+local chrome = open({ class = "google-chrome", at = { 100, 100 }, size = { 900, 500 }, pid = 77 })
 print("video " .. select(2, open({ class = "", title = "Mode PIP (Picture-in-Picture)", at = { 500, 300 }, size = { 320, 180 }, pid = 77 })))
-print("bar " .. select(2, open({ class = "", title = "Votre écran est partagé", at = { 277, 329 }, size = { 726, 62 }, pid = 77 })))
+local bar = select(2, open({ class = "", title = "Votre écran est partagé", at = { 277, 329 }, size = { 726, 62 }, pid = 77 })):gsub(chrome.address, "chrome")
+print("bar " .. bar)
 print("stranger " .. select(2, open({ class = "", title = "Votre écran est partagé", at = { 277, 329 }, size = { 726, 62 }, pid = 78 })))
 -- A display went away.
 local function unplug()
@@ -124,8 +128,9 @@ expect "a window with the plugin's bar: 32 px above it, the margins at the sides
 expect "a window that fits may stand at the screen's edge" "$(of small)" "0,300 400x300"
 expect "windows opened at the same place go down and to the right, then start again at the top left" "$(of cascade)" "290,85 322,117 8,56 40,88 72,120 40,56"
 expect "a window on another Desktop is not in the way" "$(of 'other desktop')" "290,85 700x500"
+expect "nor one of another plateau, which stands in the strip" "$(of plateau)" "290,85 700x500"
 expect "Chrome's video keeps its proportions and stays above" "$(of video)" "set_prop keep_aspect_ratio 1; pin enable"
-expect "Chrome's bar: bare, at the foot in the middle, above, and the front goes back" "$(of bar)" "tag +grassfield-bare; move 277 578; pin enable; focus @0x12"
+expect "Chrome's bar: bare, at the foot in the middle, above, and the front goes back" "$(of bar)" "tag +grassfield-bare; move 277 578; pin enable; focus @chrome"
 expect "a window without an app id of another program is left alone" "$(of stranger)" ""
 expect "a display goes away: the Desktop of the active window is shown, and it keeps the keyboard" "$(of unplugged)" "focus 2; focus @0xaa"
 expect "nothing to do when it is in sight, on a special workspace, or when there is none" "$(of 'in sight')$(of special)$(of nothing)" "[][][]"
