@@ -1245,8 +1245,10 @@ Singleton {
             root.minimize(top.wayland);
     }
 
+    // Hide: the windows of the app that are on show. Its minimized ones stay in the Dock, as Hide Others leaves them (docs/specs/dock.md
+    // requirement 11: a minimized window keeps its tile until it is opened), so they do not come back with the app.
     function hideApp(appId: string): void {
-        toplevelsFor(appId).forEach(t => hide(t));
+        toplevelsFor(appId).filter(t => !isMinimized(t)).forEach(t => hide(t));
     }
 
     // Windows parked on special:hidden by hide(): [{address, toplevel}].
@@ -1283,7 +1285,7 @@ Singleton {
     function toplevelData(): var {
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
         return all.map(t => {
-            const at = t.lastIpcObject && Array.isArray(t.lastIpcObject.at) ? t.lastIpcObject.at : [0, 0];
+            const at = Minimized.listOf(t.lastIpcObject ? t.lastIpcObject.at : null, [0, 0]);
             return {
                 address: t.address,
                 workspace: t.workspace ? t.workspace.id : 0,
@@ -1329,8 +1331,12 @@ Singleton {
         return showDesktopFlow.endForActivation();
     }
 
-    // Super+F3.
+    // Super+F3. With Plateaus on the press moves nothing (a plateau cannot be rebuilt window by window): it is said, in the
+    // on-screen card (Osd), since a key that is listed and stays silent looks broken (audit of 2026-12-25).
+    signal showDesktopRefused
     function showDesktop(): void {
+        if (Settings.windowsStages && showDesktopFlow.records.length === 0)
+            root.showDesktopRefused();
         showDesktopFlow.press();
     }
 
@@ -1757,7 +1763,7 @@ Singleton {
                 workspaceId: data.workspace.id,
                 fullscreen: data.fullscreen === 2,
                 // Hyprland's window tags (rule-set ones print with a trailing "*"): Overview reads grassfield-client-chrome.
-                tags: Array.isArray(data.tags) ? data.tags : []
+                tags: Minimized.listOf(data.tags, [])
             });
         }
         return out;
@@ -2025,8 +2031,8 @@ Singleton {
         const parkedList = minimizedAddresses().map(a => Minimized.normalizeAddress(a));
         const windows = all.map(t => {
             const d = t.lastIpcObject || {};
-            const at = Array.isArray(d.at) ? d.at : [NaN, NaN];
-            const size = Array.isArray(d.size) ? d.size : [NaN, NaN];
+            const at = Minimized.listOf(d.at, [NaN, NaN]);
+            const size = Minimized.listOf(d.size, [NaN, NaN]);
             const address = Minimized.normalizeAddress(t.address);
             return {
                 address: address,
