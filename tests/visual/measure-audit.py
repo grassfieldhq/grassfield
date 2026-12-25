@@ -58,7 +58,7 @@ def bbox(png, box, label, thresh=60):
 
 text_ratio("files.en.png", [1250, 254, 50, 14], "Files toolbar search placeholder (textSecondary on 14 % fill)")
 bbox("settings.en.png", [30, 2, 40, 20], "menu bar: app name left ink")
-bbox("settings.en.png", [14, 2, 28, 20], "menu bar: system mark")
+bbox("settings.en.png", [8, 2, 28, 20], "menu bar: system mark")
 bbox("settings.en.png", [1672, 2, 28, 20], "menu bar: volume glyph")
 bbox("settings.en.png", [1636, 2, 30, 20], "menu bar: Wi-Fi glyph")
 bbox("search.en.png", [700, 150, 560, 120], "search panel: first rows ink (see sizes below)")
@@ -79,7 +79,7 @@ def bright(png, box, label, level=170):
 
 
 print("--- bright ink of the menu bar (white text on the dark wallpaper) ---")
-bright("settings.en.png", [14, 1, 36, 22], "system mark")
+bright("settings.en.png", [8, 1, 36, 22], "system mark")
 bright("settings.en.png", [40, 1, 40, 22], "app name (left edge)")
 bright("settings.en.png", [1672, 1, 28, 22], "volume glyph")
 bright("settings.en.png", [1636, 1, 32, 22], "Wi-Fi glyph")
