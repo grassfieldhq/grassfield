@@ -31,3 +31,4 @@ resize-nesw     16    16    1     nesw-resize,ne-resize,sw-resize,bd_double_arro
 resize-nwse     16    16    1     nwse-resize,nw-resize,se-resize,fd_double_arrow,size_fdiag,top_left_corner,bottom_right_corner
 zoom-in         13    13    1     zoom-in
 zoom-out        13    13    1     zoom-out
+camera          16    16    1     grassfield-camera

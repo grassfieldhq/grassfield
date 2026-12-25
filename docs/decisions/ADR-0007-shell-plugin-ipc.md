@@ -305,7 +305,7 @@ feature decorations minimize config appmenu overview desktop-focus desktop-focus
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply capture_pointer
 ```
 
 ## Evidence
@@ -395,3 +395,11 @@ the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` |
 `accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
 field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
 docs/specs/compositor.md FR4 to FR4c.
+
+## Amendment 2026-12-13: the capture pointer (additive)
+A verb for the capture toolbar's window pick (owner report 2026-12-13: the pick showed the plain arrow):
+`hl.plugin.grassfield.capture_pointer(on)` shows the camera of Grassfield's cursor theme (`grassfield-camera`) while `on` is
+true and a toolbar surface (layer `grassfield-capture`) is mapped, through Hyprland's shape override at its lowest group;
+`false`, or the close of a toolbar surface, gives the pointer back. A client cannot ask for it itself: a Wayland pointer shape
+comes from a fixed list. No feature, event or reply: the shell sends it guarded, and without the plugin the pick keeps the
+crosshair. Contract: docs/specs/compositor.md FR63, docs/specs/capture-suite.md C2b.

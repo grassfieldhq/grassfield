@@ -951,6 +951,11 @@ Singleton {
         return dispatchRequest(Minimized.groupFrontCall(address)) ? "sent" : "failed";
     }
 
+    // The camera pointer of the capture toolbar's window pick on or off (capture-suite.md C2b; a no-op without the plugin).
+    function capturePointer(on: bool): void {
+        root.dispatchRequest(Minimized.capturePointerCall(on));
+    }
+
     // Activate (activate) a window, its tile group coming forward with it.
     function activateWithGroup(toplevel: var): void {
         if (!toplevel)

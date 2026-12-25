@@ -27,7 +27,8 @@ import "../platform/WindowTiling.js" as WindowTiling
 //   the display's last frame (capture.lastSelection) or centred; a drag on a handle resizes it, inside moves it, outside draws a
 //   new one, with the size readout beside the pointer; Capture/Record and Return act on its geometry.
 // - One window: the window under the pointer is tinted with the accent (every display's surface takes input then); a click
-//   captures it. Grassfield's cursor theme has no camera pointer: the arrow shows.
+//   captures it. The pointer is the camera of Grassfield's cursor theme, drawn by the plugin (capture-suite.md C2b; the
+//   crosshair without it); the bar keeps the arrow.
 // - The whole screen: a click on a display captures or records that display; Capture keeps every display, Record this one.
 // The geometry goes to grassfield-capture (--geometry, --output); its crosshair stays the fallback (Return on One Window with no
 // window known).
@@ -42,6 +43,20 @@ Variants {
     onIsOpenChanged: {
         if (!isOpen)
             holder = "";
+    }
+
+    // The display whose pointer shows the camera of the window pick ("" none): the camera follows the pointer between
+    // displays, so a display that lets go after another took it changes nothing.
+    property string cameraHolder: ""
+    function camera(name: string, on: bool): void {
+        if (on) {
+            if (root.cameraHolder !== name) // also after a display that held it went away
+                Compositor.capturePointer(true);
+            root.cameraHolder = name;
+        } else if (root.cameraHolder === name) {
+            root.cameraHolder = "";
+            Compositor.capturePointer(false);
+        }
     }
 
     model: Screens.list
@@ -140,6 +155,9 @@ Variants {
         onWidthChanged: win.keepFrame()
         onHeightChanged: win.keepFrame()
         onWindowModeChanged: win.hovered = null
+        // The camera pointer (capture-suite.md C2b): the window pick, the pointer on this display, not on the bar or a menu.
+        readonly property bool camera: win.windowMode && surface.containsMouse && !barHover.hovered && !win.menuOpen
+        onCameraChanged: root.camera(win.name, win.camera)
 
         // The display changed size (a new mode or scale): the frame stays on it.
         function keepFrame(): void {
@@ -365,7 +383,9 @@ Variants {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
             hoverEnabled: win.covered
-            cursorShape: win.framing ? win.cursorShapeOf(Model.cursorFor(win.dragging ? win.part : win.hoverPart)) : Qt.ArrowCursor
+            // The upright plus over the display in every mode (Shift-Super-4's pointer): the frame's handles and its inside take
+            // their own in the Selected Portion modes.
+            cursorShape: win.framing ? win.cursorShapeOf(Model.cursorFor(win.dragging ? win.part : win.hoverPart)) : Qt.CrossCursor
             onPressed: mouse => {
                 win.part = "";
                 if (mouse.button !== Qt.LeftButton)
@@ -645,10 +665,16 @@ Variants {
             Accessible.role: Accessible.ToolBar
             Accessible.name: qsTr("Capture")
 
+            // The pointer over the bar keeps the arrow, never the window pick's camera.
+            HoverHandler {
+                id: barHover
+            }
+
             // Swallows presses on the bar itself (between its groups).
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.AllButtons
+                cursorShape: Qt.ArrowCursor // the bar keeps the arrow over the display's plus
                 onPressed: win.closeMenu()
             }
 
