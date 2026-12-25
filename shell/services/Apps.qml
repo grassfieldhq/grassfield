@@ -91,6 +91,9 @@ Singleton {
     function displayName(entry: var): string {
         if (!entry)
             return "";
+        const given = Model.sessionName(entry.id, entry.name);
+        if (given !== "")
+            return given;
         const v = root.localized[entry.id];
         return v ? v.name : String(entry.name);
     }

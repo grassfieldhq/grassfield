@@ -1998,6 +1998,8 @@ Scope {
                                 readonly property bool running: isApp && modelData.windows.length > 0
                                 // An app's name in the shell's language (Apps.displayName), whatever DockModel copied.
                                 readonly property string label: isTrash ? qsTr("Trash") : isAppsTile ? qsTr("Apps") : isApp && modelData.entry ? DisplayName.text(Apps.displayName(modelData.entry)) : (isApp || isMinimized || isFolder ? DisplayName.text(modelData.name) : "")
+                                // What an app that is not open is for (its GenericName: "Sanaga · Web Browser"), "" when its name says it (A13-17).
+                                readonly property string trade: isApp && !running && !!modelData.entry ? Indicators.trade(label, DisplayName.text(Apps.displayGenericName(modelData.entry))) : ""
                                 // The icon's top-left in the tile (a function: only the drag's release and the test hooks read it).
                                 function iconPos(): point {
                                     const o = Geometry.iconOrigin(win.edge, win.indicatorArea);
@@ -2174,6 +2176,7 @@ Scope {
                                     const counter = badge <= 0 ? "" : updatesBadge ? (badge === 1 ? qsTr("1 update") : qsTr("%n updates", "", badge)) : (badge === 1 ? qsTr("1 notification") : qsTr("%n notifications", "", badge));
                                     return Indicators.spoken(base, [counter, tile.progressText, attentive ? qsTr("needs attention") : ""], qsTr("%1, %2", "a Dock item's name and state, then one more thing it says"));
                                 }
+                                Accessible.description: trade
                                 Accessible.focusable: !isSeparator
                                 Accessible.ignored: isSeparator
                                 Accessible.onPressAction: root.activateItem(modelData)
@@ -2715,7 +2718,7 @@ Scope {
                                     // The name and, for an app, how many windows it has (R-4.2.1), as one sentence (R-0.6). Never wider than
                                     // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
                                     // A progress the app shows on its tile follows, in words (Q-53).
-                                    readonly property string appLabel: tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
+                                    readonly property string appLabel: tile.trade !== "" ? qsTr("%1 · %2", "an app's name, then what kind of app it is").arg(tile.label).arg(tile.trade) : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
                                     text: tile.dragging ? qsTr("Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
                                     maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
