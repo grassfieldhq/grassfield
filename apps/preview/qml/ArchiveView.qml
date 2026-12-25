@@ -103,11 +103,11 @@ FocusScope {
             id: row
             required property int index
             required property var modelData
-            readonly property string name: DisplayName.text(row.modelData.name)
+            readonly property string shownName: DisplayName.text(row.modelData.name)
             width: list.width
             height: Tokens.previewSidebarItemHeight
             Accessible.role: Accessible.ListItem
-            Accessible.name: row.modelData.folder ? qsTr("%1, folder").arg(row.name) : qsTr("%1, %2", "a file's name, then its size").arg(row.name).arg(row.modelData.size) // raw-name-ok: row.name is DisplayName.text's
+            Accessible.name: row.modelData.folder ? qsTr("%1, folder").arg(row.shownName) : qsTr("%1, %2", "a file's name, then its size").arg(row.shownName).arg(row.modelData.size)
 
             ItemPicture {
                 id: picture
@@ -130,7 +130,7 @@ FocusScope {
                 }
                 elide: Text.ElideMiddle
                 textFormat: Text.PlainText
-                text: row.name
+                text: row.shownName
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
