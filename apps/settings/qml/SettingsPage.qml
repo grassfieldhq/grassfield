@@ -32,6 +32,57 @@ Flickable {
     // Where the first group starts: under the heading, or at the content top when the pane shows none.
     readonly property real groupsTop: column.y
 
+    // Scrolls just enough for `item`, one of the pane's own, to show whole (a note that says why an action failed); nothing when it
+    // already does.
+    function reveal(item: Item): void {
+        const top = item.mapToItem(root.contentItem, 0, 0).y;
+        const bottom = top + item.height + Tokens.spacingMd;
+        if (bottom > root.contentY + root.height)
+            root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, bottom - root.height));
+        if (top < root.contentY)
+            root.contentY = Math.max(0, top - Tokens.spacingMd);
+    }
+
+    // The row a search asked for (SettingsRow.place): scrolled to and marked for a moment. False when the pane has none of that name to
+    // show (a row this computer does not have, or not yet).
+    function showPlace(place: string): bool {
+        const row = root.rowOf(column, place);
+        if (row === null)
+            return false;
+        root.reveal(row);
+        if (markTimer.row !== null)
+            markTimer.row.marked = false;
+        row.marked = true;
+        markTimer.row = row;
+        markTimer.restart();
+        return true;
+    }
+
+    function rowOf(item: Item, place: string): SettingsRow {
+        for (const child of item.children) {
+            if (!child.visible)
+                continue;
+            const row = child as SettingsRow;
+            if (row !== null && row.place === place)
+                return row;
+            const inside = root.rowOf(child, place);
+            if (inside !== null)
+                return inside;
+        }
+        return null;
+    }
+
+    Timer {
+        id: markTimer
+        property SettingsRow row: null
+        interval: Tokens.settingsRowMarkMs
+        onTriggered: {
+            if (markTimer.row !== null)
+                markTimer.row.marked = false;
+            markTimer.row = null;
+        }
+    }
+
     contentWidth: width
     contentHeight: column.y + column.height + Tokens.settingsContentMargin
     clip: true

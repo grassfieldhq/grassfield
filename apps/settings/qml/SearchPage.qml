@@ -109,6 +109,7 @@ SettingsPage {
     // 8 hours or 7 days (M-9). The pinned items stay while the history is off, so Clear stays available.
     SettingsGroup {
         SettingsRow {
+            place: "clipboard"
             title: qsTr("Results from Clipboard")
             subtitle: qsTr("Allows Search to find and show items you copied. Personal and sensitive information may appear in the results. Turning it off deletes the items you did not pin.")
 
