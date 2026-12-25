@@ -146,6 +146,47 @@ TestCase {
         verify(capture.indexOf('if (SessionState.refuses("capture"))') >= 0, "never over the lock screen");
     }
 
+    // A11-45: as soon as an item is hidden the overflow item that holds it takes its own room.
+    function test_theOverflowTakesItsRoom() {
+        const items = [{key: "a", width: 30, optional: true}, {key: "b", width: 30, optional: true}, {key: "c", width: 30, optional: true}, {key: "sys", width: 50, optional: false}];
+        compare(Logic.hiddenItems(140, items, 0, 30), {}, "all fit: no overflow item, no room for it");
+        compare(Logic.hiddenItems(130, items, 0, 30), {a: true, b: true}, "one too many: two go, the overflow item comes");
+        compare(Logic.hiddenItems(130, items, 0), {a: true});
+        compare(Logic.hiddenItems(10, items, 0, 30), {a: true, b: true, c: true}, "the system's own stay");
+    }
+
+    // L-12: the app's own Window menu, whatever its language; the last one of that name; none for an app without.
+    function test_windowMenuAt() {
+        compare(Logic.windowMenuAt(["File", "Edit", "Tools", "Window", "Help"], "Window"), 3);
+        compare(Logic.windowMenuAt(["Fichier", "Fenêtre", "Aide"], "Window"), 1);
+        compare(Logic.windowMenuAt(["Datei", " Fenster "], "Fenêtre"), 1);
+        compare(Logic.windowMenuAt(["File", "Edit", "Help"], "Window"), -1);
+        compare(Logic.windowMenuAt([], "Window"), -1);
+        compare(Logic.windowMenuAt(undefined, ""), -1);
+    }
+
+    // S1-07: a touchpad's small amounts add up to a notch, a wheel's notch is one, and turning back starts from nothing.
+    function test_wheelNotches() {
+        const gesture = deltas => {
+            const out = [];
+            let rest = 0;
+            for (const d of deltas) {
+                const n = Logic.wheelNotches(rest, d);
+                rest = n.rest;
+                if (n.delta !== 0)
+                    out.push(n.delta);
+            }
+            return out;
+        };
+        compare(gesture([120]), [120]);
+        compare(gesture([-120, -120]), [-120, -120]);
+        compare(gesture(Array(20).fill(12)), [120, 120], "twenty small events are two steps, not twenty");
+        compare(gesture([15, 15, 15]), []);
+        compare(gesture([100, -30, -90]), [-120]);
+        compare(gesture([300]), [240]);
+        compare(gesture([0, 0]), []);
+    }
+
     // A symbolic theme icon follows the bar's text colour; an app's pixels and coloured icons stay as they are.
     function test_symbolicIcon() {
         verify(Logic.symbolicIcon("image://icon/pods-buds-symbolic"));

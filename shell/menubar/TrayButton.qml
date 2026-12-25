@@ -53,8 +53,8 @@ BarButton {
     }
 
     Item {
-        width: Tokens.menubarIconSize
-        height: Tokens.menubarIconSize
+        width: root.bar.glyphSize
+        height: root.bar.glyphSize
 
         Image {
             id: trayIcon
@@ -69,7 +69,7 @@ BarButton {
             // keeps the pixels the app sent and plain theme names (a copy the shell made when the file is the app's).
             readonly property string own: ThemeIcons.trayIcon(root.item ? root.item.icon : "")
             source: own !== "" ? own : ThemeIcons.source("application-x-executable")
-            sourceSize: Qt.size(Tokens.menubarIconSize * 2, Tokens.menubarIconSize * 2)
+            sourceSize: Qt.size(width * 2, height * 2)
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             smooth: true
@@ -89,7 +89,7 @@ BarButton {
         // Needs attention (SNI NeedsAttention): a dot at the corner.
         Rectangle {
             visible: Logic.needsAttention(root.item)
-            width: Tokens.menubarIconSize / 3
+            width: parent.width / 3
             height: width
             radius: width / 2
             anchors {

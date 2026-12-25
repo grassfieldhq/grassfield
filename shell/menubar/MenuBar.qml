@@ -44,7 +44,8 @@ Scope {
         function open(kind: string, screen: string): void {
             const all = bars.instances;
             let bar = all.length > 0 ? all[0] : null;
-            const wanted = screen !== "" ? screen : Compositor.focusedScreenName;
+            // The active display (Q-22: the active window's, else the pointer's), as every surface.
+            const wanted = screen !== "" ? screen : Compositor.activeScreenName;
             for (let i = 0; i < all.length; i++) {
                 if (all[i].screen.name === wanted)
                     bar = all[i];
@@ -490,6 +491,11 @@ Scope {
             readonly property var bridgeMenus: MenuBridge.menus.length > 0 && hasApp && MenuBridge.windowAppId.toLowerCase() === shownAppId.toLowerCase() ? MenuBridge.menus : []
             // T0 File (desktop entry actions) gives way to the app's own menus; the actions stay in the Dock menu.
             readonly property bool hasFileMenu: hasApp && bridgeMenus.length === 0 && AppMenus.model.hasFileMenu(AppMenus.context(shownAppId))
+            // The app's own Window menu, when it exports one (LibreOffice, KDE's apps), by its place among its menus (-1: none):
+            // Grassfield's commands stand at its end (BridgeMenu) and the bar has no second title of that name.
+            readonly property int ownWindowAt: Logic.windowMenuAt(bridgeMenus.map(m => m.title), qsTr("Window"))
+            readonly property int ownWindowId: ownWindowAt >= 0 ? bridgeMenus[ownWindowAt].dbusId : -1
+            readonly property bool showWindowTitle: hasApp && ownWindowAt < 0
             // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
             // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: until the
             // wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone
@@ -525,6 +531,8 @@ Scope {
             // Screen sharing (ADR-0035 D-6, step 7b): while an app shares the screen through the portal (xdph's streams). Never
             // optional: a privacy indicator does not give way when the status area is crowded.
             readonly property bool showScreenShare: SharePicker.sharing
+            // A program listens to the microphone or looks through the camera (InputUse): the same rule, the same place.
+            readonly property bool showInputUse: InputUse.active
             // A screen recording runs (ADR-0045 OC-1, grassfield-capture's state through CaptureState): its stop item with the
             // elapsed time. Never optional either: the screen being recorded, and how to stop it, always show.
             readonly property bool showRecording: CaptureState.recording
@@ -633,6 +641,15 @@ Scope {
                 const text = win.ongoingText(item);
                 return statusIconWidth + (text !== "" ? Tokens.spacingXs + ongoingDigits.advanceWidth * text.length : 0);
             }
+            // "Microphone in use: Firefox", as the tooltip and assistive technologies say it.
+            readonly property string inputUseText: {
+                const said = [];
+                if (InputUse.microphone.length > 0)
+                    said.push(qsTr("Microphone in use: %1").arg(InputUse.microphone.join(", ")));
+                if (InputUse.camera.length > 0)
+                    said.push(qsTr("Camera in use: %1").arg(InputUse.camera.join(", ")));
+                return said.join(". ");
+            }
             // The desktop this display shows, by its name (cahier des charges § 6.4; docs/design-system.md section 12.5): its own
             // name, "Desktop N" by its position, or a full-screen pair's apps (Desktops.labelOf); "" when the display shows none.
             // It follows the display's desktop as it changes (Hyprland's active workspace of the output).
@@ -644,20 +661,22 @@ Scope {
             // between the application menus and the right inset; optional items (third-party, Now Playing, Search) give way
             // leftmost first, never the system items, Quick Settings or the clock (StatusLogic.hiddenItems). Implicit widths
             // only: a hidden item never changes the decision.
-            readonly property real statusIconWidth: Tokens.menubarIconSize + 2 * Tokens.menubarStatusItemPadding
-            // The clock's text: date part by the setting (the date setting resolves to `withDate`), time part by the hour format,
-            // seconds and AM/PM options; `off` is the dark beat of the flashing separators.
-            function clockString(withDate: bool, off: bool): string {
-                const parts = clockParts(withDate);
+            readonly property real statusIconWidth: glyphSize + 2 * Tokens.menubarStatusItemPadding
+            // The bar's glyphs follow Text Size with the words beside them (docs/specs/ui.md 6), as far as the item's plate has room:
+            // the bar keeps its height.
+            readonly property real glyphSize: Math.min(Appearance.symbolSize(Tokens.menubarIconSize), Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom)
+            // The clock's text: date part by its form (ClockFormat.forms, dateKind), time part by the hour format, seconds and AM/PM
+            // options; `off` is the dark beat of the flashing separators.
+            function clockString(kind: string, off: bool): string {
+                const parts = clockParts(kind);
                 return ClockFormat.join(parts.date, ClockFormat.flash(parts.time, off), Tokens.menubarClockGap);
             }
             // The clock's date part ("" for none) and time part, as clockString joins them.
-            function clockParts(withDate: bool): var {
-                const kind = ClockFormat.dateKind(withDate, Settings.menubarClockShowDayOfWeek);
+            function clockParts(kind: string): var {
                 const d = FixedTime.date(clock.date);
                 let dateText = "";
                 // Day and month in the region's order ("Mon Oct 26" in the US, "Mon 26 Oct" in the UK).
-                const monthFirst = ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.ShortFormat));
+                const monthFirst = ClockFormat.monthFirst(Qt.locale().dateFormat(Locale.LongFormat));
                 if (kind === "both")
                     dateText = Qt.locale().toString(d, ClockFormat.orderDate(qsTr("ddd MMM d"), monthFirst));
                 else if (kind === "day")
@@ -667,30 +686,36 @@ Scope {
                 const t = Qt.formatTime(d, ClockFormat.timePattern(Qt.locale().timeFormat(Locale.ShortFormat), Settings.menubarClockHours, Settings.menubarClockShowSeconds, Settings.menubarClockShowAmPm));
                 return {date: dateText, time: t};
             }
-            readonly property var clockShownParts: clockParts(clockDateShown)
+            readonly property var clockShownParts: clockParts(clockForm)
+            // The whole date in the region's words, for the tooltip and assistive technologies: the bar may not have the room for it.
+            readonly property string clockLong: Qt.locale().toString(FixedTime.date(clock.date), Qt.locale().dateFormat(Locale.LongFormat))
             readonly property bool clockFlashOff: Settings.menubarClockFlashSeparators && clock.date.getSeconds() % 2 === 1
-            // Widths of the clock with and without the date (never of what is drawn now, so the choice cannot feed back).
-            readonly property real clockFullWidth: clockFullMetrics.width
-            readonly property real clockShortWidth: clockShortMetrics.width
-            // The button's own padding, not its implicit width minus the text's: that read the text, which follows clockDateShown
+            // The forms the clock may take, the widest first, and the width of each (never of what is drawn now, so the choice cannot
+            // feed back).
+            readonly property var clockForms: ClockFormat.forms(Settings.menubarClockDate, Settings.menubarClockShowDayOfWeek)
+            readonly property var clockWidths: [clockMetrics0.width, clockMetrics1.width, clockMetrics2.width].slice(0, win.clockForms.length)
+            readonly property real clockShortWidth: win.clockWidths[win.clockWidths.length - 1]
+            // The button's own padding, not its implicit width minus the text's: that read the text, which follows clockForm
             // (a binding loop).
             readonly property real clockPadding: 2 * clockButton.padding
             // The bell before the clock (the control that opens the Feed): notifications came and went unseen since the Feed was
             // last open (audit of 2026-12-24, U5: nothing on screen said so).
             readonly property bool showMissed: Notifications.missedCount > 0
-            readonly property real missedWidth: showMissed ? Tokens.menubarIconSize + Tokens.spacingXs : 0
-            // "When Space Allows": the date stays while the whole status area fits with it.
-            readonly property bool clockDateShown: {
-                const mode = Settings.menubarClockDate;
-                if (mode !== "auto")
-                    return mode === "always";
-                const items = statusList(clockFullWidth);
-                let total = 0;
-                for (const it of items)
-                    total += it.width;
-                return ClockFormat.dateFits(mode, Logic.hiddenItems(statusAvailable, items, 0), total, statusAvailable);
+            readonly property real missedWidth: showMissed ? glyphSize + Tokens.spacingXs : 0
+            // "When Space Allows": the widest form with which the whole status area fits; the last one, the time alone, always does.
+            readonly property int clockFormAt: {
+                for (let i = 0; i < clockForms.length - 1; i++) {
+                    const items = statusList(clockWidths[i]);
+                    let total = 0;
+                    for (const it of items)
+                        total += it.width;
+                    if (ClockFormat.dateFits(Settings.menubarClockDate, Logic.hiddenItems(statusAvailable, items, 0, statusIconWidth), total, statusAvailable))
+                        return i;
+                }
+                return clockForms.length - 1;
             }
-            readonly property var statusItems: statusList(clockDateShown ? clockFullWidth : clockShortWidth)
+            readonly property string clockForm: clockForms[clockFormAt]
+            readonly property var statusItems: statusList(clockWidths[clockFormAt])
             function statusList(clockWidth: real): var {
                 const list = [];
                 // The named desktop, leftmost: it gives way first when the bar is crowded (the app's menus keep their room).
@@ -709,6 +734,8 @@ Scope {
                     list.push({key: "recording", width: recordingButton.implicitWidth, optional: false});
                 if (showScreenShare)
                     list.push({key: "screenshare", width: statusIconWidth, optional: false});
+                if (showInputUse)
+                    list.push({key: "inputuse", width: inputUseButton.implicitWidth, optional: false});
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
                 if (Settings.menubarShowSearch)
                     list.push({key: "search", width: statusIconWidth, optional: true});
@@ -729,7 +756,7 @@ Scope {
             // Room for the application name and the app's own menus: the bar minus the insets, the fixed titles and the
             // mandatory status items.
             readonly property real titlesRoom: Math.max(0, win.width - (Tokens.menubarInsetLeft - Tokens.menubarItemPadding) - (Tokens.menubarInsetRight - Tokens.menubarItemPadding)
-                - systemButton.implicitWidth - (hasFileMenu ? fileButton.implicitWidth : 0) - (hasApp ? windowButton.implicitWidth : 0)
+                - systemButton.implicitWidth - (hasFileMenu ? fileButton.implicitWidth : 0) - (showWindowTitle ? windowButton.implicitWidth : 0)
                 - 2 * Tokens.menubarItemPadding - statusMandatoryShortWidth - 2 * Tokens.menubarItemPadding)
             // The widths of the app's own menu titles, in the app's order.
             readonly property var bridgeWidths: {
@@ -753,7 +780,35 @@ Scope {
             // The titles the overflow menu holds: [{dbusId, title, enabled}].
             readonly property var bridgeHidden: bridgeLayout.overflow ? bridgeMenus.slice(bridgeShown) : []
             readonly property real statusAvailable: win.width - (Tokens.menubarInsetRight - Tokens.menubarItemPadding) - (leftRow.x + leftRow.width) - Tokens.menubarItemPadding
-            readonly property var hiddenStatus: Logic.hiddenItems(statusAvailable, statusItems, 0)
+            readonly property var hiddenStatus: Logic.hiddenItems(statusAvailable, statusItems, 0, statusIconWidth)
+            // The status items that have no room (A11-45: they vanished with no way back): the overflow item at the left of the status
+            // area holds them, in the bar's order, each with its picture, its name and what a click on it does (StatusMoreMenu).
+            readonly property var moreStatus: {
+                const out = [];
+                const hidden = hiddenStatus;
+                if (hidden.desktop)
+                    out.push({text: win.desktopLabel, iconName: "desktop", run: () => Shortcuts.deliver({target: "overview", fn: "toggle", args: []})});
+                const trays = Settings.menubarShowTrayItems ? TrayHost.items : [];
+                for (let i = 0; i < trays.length; i++) {
+                    if (hidden["tray" + i])
+                        out.push({text: Logic.accessibleName(trays[i]), tray: trays[i]});
+                }
+                for (const it of ongoingItems) {
+                    if (hidden["ongoing" + it.id])
+                        out.push({text: win.ongoingName(it), detail: win.ongoingText(it), iconName: OngoingLogic.symbolOf(it.kind), run: () => win.openOngoingAt(moreButton, it.id)});
+                }
+                if (hidden.capture)
+                    out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
+                if (hidden.nowplaying)
+                    out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.search)
+                    out.push({text: qsTr("Search"), iconName: "search", run: () => root.searchRequested()});
+                return out;
+            }
+            onMoreStatusChanged: {
+                if (moreStatus.length === 0 && isOpen("statusmore"))
+                    Qt.callLater(Popups.close);
+            }
             // The overflow menu has something to open: one of the hidden titles is enabled.
             readonly property bool overflowEnabled: bridgeHidden.some(m => m.enabled)
             readonly property bool hasBattery: !VisualFixtures.active && battery !== null && battery.isPresent && battery.isLaptopBattery
@@ -832,10 +887,10 @@ Scope {
             // R-7.3; it was cut at once), as the Dock does.
             readonly property real slideY: Appearance.reduceMotion ? (hideMachine.visible > 0 ? 0 : -Tokens.menubarHeight) : BarHide.slideOffset(Tokens.menubarHeight, AutoHide.ease(hideMachine.visible))
             readonly property real hideFade: Appearance.reduceMotion ? AutoHide.ease(hideMachine.visible) : 1
-            // The screen-sharing indicator stays in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
+            // The screen-sharing, microphone and camera indicators stay in view when the bar goes (ADR-0035 7-14): over a full-screen window, or on the
             // desktop with a bar that hides there, its own piece of the band at the bar's right end comes as the bar leaves and
             // goes as it comes back with its status item, so the privacy indicator stays in view over a full-screen app.
-            readonly property real pinnedShareOpacity: BarHide.pinnedIndicatorOpacity(showScreenShare, AutoHide.ease(hideMachine.visible))
+            readonly property real pinnedShareOpacity: BarHide.pinnedIndicatorOpacity(showScreenShare || showInputUse, AutoHide.ease(hideMachine.visible))
 
             // The Now Playing item went away (player closed, switched off in Settings): its open popover would act on nothing.
             onShowNowPlayingChanged: {
@@ -846,6 +901,11 @@ Scope {
             // The input sources went down to one (Settings, or the keyboard list changed): the open Input menu would list one.
             onShowInputChanged: {
                 if (!showInput && isOpen("input"))
+                    Qt.callLater(Popups.close);
+            }
+
+            onShowInputUseChanged: {
+                if (!showInputUse && isOpen("inputuse"))
                     Qt.callLater(Popups.close);
             }
 
@@ -861,7 +921,7 @@ Scope {
 
             // Menu tracking: while one of this bar's menus is open, moving onto another title or status item opens
             // its menu without a click. The clock (the Feed) and Calm's indicator are not menus.
-            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "input"]
+            readonly property var trackedKinds: ["system", "app", "appfile", "appwindow", "appbridge", "network", "volume", "battery", "controlcenter", "tray", "ongoing", "nowplaying", "screenshare", "inputuse", "statusmore", "input"]
             // A popup of this bar's kinds is open on this output. Menus follow the pointer across the bar (tracking);
             // panels stay open until a click outside, Esc or a click on another item (StatusLogic.hoverTracks).
             readonly property bool barPopup: Popups.active && Popups.screenName === win.outputName && trackedKinds.indexOf(Popups.kind) >= 0
@@ -891,13 +951,17 @@ Scope {
             // tail's height under the bar: the popover's tail (Popover, docs/design-system.md section 12.10) rises from its top
             // edge to the bar's foot under the item's centre (`tipX`).
             function openOngoing(button: Item): void {
-                if (isOpen("ongoing") && Popups.data.id === button.ongoingId) {
+                if (isOpen("ongoing") && Popups.data.id === button.ongoingId)
                     Popups.close();
-                    return;
-                }
+                else
+                    win.openOngoingAt(button, button.ongoingId);
+            }
+
+            // The popover of activity `id` under `button`: its own item, or the status overflow that holds it.
+            function openOngoingAt(button: Item, id: string): void {
                 const x = button.mapToItem(null, button.width, 0).x;
                 const tipX = button.mapToItem(null, button.width / 2, 0).x;
-                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight + Tokens.popoverTailHeight, "right", {id: button.ongoingId, tipX: tipX});
+                Popups.open("ongoing", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight + Tokens.popoverTailHeight, "right", {id: id, tipX: tipX});
             }
 
             function hoverSwitchTray(button: Item, item: var): void {
@@ -1040,7 +1104,7 @@ Scope {
             function openFirstStatus(): void {
                 const all = win.navEntries();
                 for (let i = 0; i < all.length; i++) {
-                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "screenshare", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
+                    if (["input", "network", "volume", "battery", "controlcenter", "nowplaying", "screenshare", "inputuse", "statusmore", "tray", "ongoing"].indexOf(all[i].kind) >= 0) {
                         win.openEntry(all[i]);
                         return;
                     }
@@ -1177,8 +1241,17 @@ Scope {
                     return;
                 }
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title, source: win.sourceOf(button)});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: menu.dbusId, window: MenuBridge.window, title: menu.title, source: win.sourceOf(button), windowMenuId: win.ownWindowId, appId: win.shownAppId});
                 MenuBridge.aboutToShow(menu.dbusId);
+            }
+
+            // The app's own Window menu, under its title or among the overflow's.
+            function openOwnWindowMenu(): void {
+                const button = win.ownWindowAt >= 0 && win.ownWindowAt < win.bridgeShown ? bridgeRepeater.itemAt(win.ownWindowAt) as Item : null;
+                if (button)
+                    win.openBridge(button, win.bridgeMenus[win.ownWindowAt]);
+                else if (win.ownWindowAt >= 0)
+                    win.openOverflow(overflowButton);
             }
 
             // The overflow menu (UI audit 2026-12-09 § 10.2): opens (or closes, if it is open) under the » title, with the titles the
@@ -1193,7 +1266,7 @@ Scope {
                 if (hidden.length === 0)
                     return;
                 const x = button.mapToItem(null, 0, 0).x;
-                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden, source: win.sourceOf(button)});
+                Popups.open("appbridge", (win.screen ? win.screen.name : ""), x, Tokens.menubarHeight, "left", {dbusId: -1, overflow: true, window: MenuBridge.window, title: "", menus: hidden, source: win.sourceOf(button), windowMenuId: win.ownWindowId, appId: win.shownAppId});
                 for (let i = 0; i < hidden.length; i++) {
                     if (hidden[i].enabled)
                         MenuBridge.aboutToShow(hidden[i].dbusId);
@@ -1252,7 +1325,10 @@ Scope {
                     openFor("appfile", fileButton, "left", {appId: win.shownAppId});
                     break;
                 case "appwindow":
-                    openFor("appwindow", windowButton, "left", {appId: win.shownAppId});
+                    if (win.showWindowTitle)
+                        openFor("appwindow", windowButton, "left", {appId: win.shownAppId});
+                    else
+                        win.openOwnWindowMenu();
                     break;
                 case "network":
                     if (Settings.menubarShowWifi)
@@ -1276,6 +1352,14 @@ Scope {
                 case "screenshare":
                     if (win.showScreenShare)
                         openFor("screenshare", screenShareButton, "right", {});
+                    break;
+                case "statusmore":
+                    if (win.moreStatus.length > 0)
+                        openFor("statusmore", moreButton, "right", {items: win.moreStatus});
+                    break;
+                case "inputuse":
+                    if (win.showInputUse)
+                        openFor("inputuse", inputUseButton, "right", {});
                     break;
                 case "input":
                     if (win.showInput)
@@ -1424,24 +1508,36 @@ Scope {
                 seconds: (Settings.menubarClockShowSeconds || Settings.menubarClockFlashSeparators) && !win.away
             }
 
-            // The clock's widths for the crowding, from its text with every digit a 0 (ClockFormat.layoutText, tabular figures): the
-            // text, and so the widths and the whole status layout, stay the same from one tick to the next (audit A-21).
-            TextMetrics {
-                id: clockFullMetrics
-                font: clockText.font
-                text: ClockFormat.layoutText(win.clockString(true, false))
+            // The clock's widths for the crowding, one for each of its forms, from its text with every digit a 0 (ClockFormat.layoutText,
+            // tabular figures): the text, and so the widths and the whole status layout, stay the same from one tick to the next
+            // (audit A-21).
+            function clockMeasure(at: int): string {
+                return at < win.clockForms.length ? ClockFormat.layoutText(win.clockString(win.clockForms[at], false)) : "";
             }
 
             TextMetrics {
-                id: clockShortMetrics
+                id: clockMetrics0
                 font: clockText.font
-                text: ClockFormat.layoutText(win.clockString(false, false))
+                text: win.clockMeasure(0)
             }
 
-            // With several displays the menu bar of the one that is not active is dimmed (band and content). A single
-            // output, no focused output known, or a bar with one of its menus open (the user is using it, whatever output
-            // Hyprland counts as focused) is never dimmed.
-            readonly property bool dimmed: Screens.list.length > 1 && Compositor.focusedScreenName !== "" && Compositor.focusedScreenName !== win.outputName
+            TextMetrics {
+                id: clockMetrics1
+                font: clockText.font
+                text: win.clockMeasure(1)
+            }
+
+            TextMetrics {
+                id: clockMetrics2
+                font: clockText.font
+                text: win.clockMeasure(2)
+            }
+
+            // With several displays the menu bar of the one that is not active is dimmed (band and content): the active one is the
+            // active window's, else the pointer's (owner decision Q-22, Compositor.activeScreenName), never the one a pointer left
+            // elsewhere makes Hyprland's focused output. A single output, no active output known, or a bar with one of its menus
+            // open (the user is using it) is never dimmed.
+            readonly property bool dimmed: Screens.list.length > 1 && Compositor.activeScreenName !== "" && Compositor.activeScreenName !== win.outputName
                 && !(Popups.active && Popups.screenName === (win.screen ? win.screen.name : ""))
             property real dimOpacity: win.dimmed ? Tokens.menubarInactiveOpacity : 1
 
@@ -1519,7 +1615,7 @@ Scope {
                             onEntered: win.hoverSwitch("system")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "grassfield-logo"
@@ -1642,7 +1738,7 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             objectName: "menubar-window"
-                            visible: win.hasApp
+                            visible: win.showWindowTitle
                             accessibleName: qsTr("Window menu")
                             active: win.isOpen("appwindow")
                             onActivated: win.popup("appwindow")
@@ -1670,6 +1766,30 @@ Scope {
                         }
                         spacing: 0
 
+                        // The status items that have no room: leftmost, where they were.
+                        BarButton {
+                            id: moreButton
+                            menuKind: "statusmore"
+                            objectName: "menubar-statusmore"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.moreStatus.length > 0
+                            accessibleName: qsTr("More status items")
+                            active: win.isOpen("statusmore")
+                            onActivated: win.popup("statusmore")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("statusmore")
+
+                            Icon {
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "more-circle"
+                            }
+                        }
+
                         // The named desktop this display shows (cahier des charges § 6.4; docs/design-system.md section 12.5): a small
                         // desktop glyph and the name in Inter 13, elided past menubar.desktopMaxWidth with the full name in a tooltip
                         // (R-8.5). Not a menu: a click opens the Overview, where desktops are named and chosen.
@@ -1686,13 +1806,15 @@ Scope {
                             onActivated: Shortcuts.deliver({target: "overview", fn: "toggle", args: []})
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "desktop"
                             }
 
                             ElidedText {
+                                anchors.verticalCenter: parent.verticalCenter
                                 id: desktopText
                                 // The bar's own tooltip shows the whole name (barTipWanted).
                                 tipEnabled: false
@@ -1765,13 +1887,15 @@ Scope {
                                 }
 
                                 Icon {
-                                    size: Tokens.menubarIconSize
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    size: win.glyphSize
                                     heavy: true
                                     color: win.barText
                                     name: ongoingButton.modelData.ended === true && ongoingButton.modelData.outcome === "done" ? "checkmark" : OngoingLogic.symbolOf(ongoingButton.modelData.kind)
                                 }
 
                                 Text {
+                                    anchors.verticalCenter: parent.verticalCenter
                                     visible: text !== ""
                                     textFormat: Text.PlainText
                                     text: ongoingButton.compactText
@@ -1808,13 +1932,15 @@ Scope {
                             onActivated: CaptureState.stop()
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "record-stop"
                             }
 
                             Text {
+                                anchors.verticalCenter: parent.verticalCenter
                                 textFormat: Text.PlainText
                                 text: CaptureState.elapsedText
                                 color: win.barText
@@ -1843,10 +1969,43 @@ Scope {
                             onEntered: win.hoverSwitch("screenshare")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "screen-share"
+                            }
+                        }
+
+                        // The microphone or the camera while a program uses it: its menu names the programs.
+                        BarButton {
+                            id: inputUseButton
+                            menuKind: "inputuse"
+                            objectName: "menubar-inputuse"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showInputUse
+                            accessibleName: win.inputUseText
+                            active: win.isOpen("inputuse")
+                            onActivated: win.popup("inputuse")
+                            opensMenu: true
+                            onEntered: win.hoverSwitch("inputuse")
+
+                            Icon {
+                                visible: InputUse.microphone.length > 0
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "microphone"
+                            }
+
+                            Icon {
+                                visible: InputUse.camera.length > 0
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "camera"
                             }
                         }
 
@@ -1868,7 +2027,7 @@ Scope {
                             onActivated: root.captureRequested(win.screen ? win.screen.name : "")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "capture-selection"
@@ -1892,7 +2051,7 @@ Scope {
                             onEntered: win.hoverSwitch("nowplaying")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "now-playing"
@@ -1911,7 +2070,7 @@ Scope {
                             onActivated: Notifications.setCalm(false)
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "moon"
@@ -1959,7 +2118,7 @@ Scope {
                             onEntered: win.hoverSwitch("network")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: Connectivity.iconName
@@ -1979,10 +2138,10 @@ Scope {
                             onActivated: win.popup("volume")
                             opensMenu: true
                             onEntered: win.hoverSwitch("volume")
-                            onScrolled: delta => Audio.adjust(delta > 0 ? 0.05 : -0.05)
+                            onScrolled: delta => Audio.adjust(delta / Logic.NOTCH * 0.05)
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: Audio.iconName
@@ -2005,7 +2164,8 @@ Scope {
                             onEntered: win.hoverSwitch("battery")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 // Filled to the level; an exclamation beside the body when low or critical; the charging shape
@@ -2014,6 +2174,7 @@ Scope {
                             }
 
                             Text {
+                                anchors.verticalCenter: parent.verticalCenter
                                 textFormat: Text.PlainText
                                 visible: Settings.menubarShowBatteryPercentage
                                 text: Battery.percentText
@@ -2040,7 +2201,7 @@ Scope {
                             onActivated: root.searchRequested()
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "search"
@@ -2061,7 +2222,7 @@ Scope {
                             onEntered: win.hoverSwitch("controlcenter")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "control-center"
@@ -2074,7 +2235,7 @@ Scope {
                             shadowed: !win.showBackground
                             shadowColor: win.barShadow
                             leftPadding: Tokens.menubarStatusItemPadding
-                            accessibleName: (win.showMissed ? qsTr("Date and time: %1. Notifications you have not seen. Open the Feed") : qsTr("Date and time: %1. Open the Feed")).arg(win.clockString(win.clockDateShown, false))
+                            accessibleName: (win.showMissed ? qsTr("Date and time: %1. Notifications you have not seen. Open the Feed") : qsTr("Date and time: %1. Open the Feed")).arg(win.clockLong + ", " + win.clockParts("none").time)
                             active: Notifications.centerOpen && Notifications.centerScreen === (win.screen ? win.screen.name : "")
                             onActivated: Notifications.toggleCenter(win.screen.name)
 
@@ -2091,7 +2252,7 @@ Scope {
 
                                     Icon {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        size: Tokens.menubarIconSize
+                                        size: win.glyphSize
                                         heavy: true
                                         color: win.barText
                                         name: "bell"
@@ -2133,11 +2294,23 @@ Scope {
                     }
             }
 
-            // The full text of a cut bar item, the named desktop or the app's name, under it while the pointer rests on it or the
+            // The full text of a cut bar item, the named desktop, the app's name or the clock's date (and, for the microphone and the camera,
+            // who uses them), under it while the pointer rests on it or the
             // keyboard's ring is on it (R-8.5): a popup of the bar's surface (the bar is one row high), without a grab, after the
             // tooltip's delay (at once for the keyboard); gone with the pointer or the ring. Not over an open menu.
-            readonly property Item tipButton: desktopButton.visible && desktopText.truncated && (desktopButton.hovered || desktopButton.navFocused) ? desktopButton : appButton.visible && appTitle.truncated && (appButton.hovered || appButton.navFocused) ? appButton : null
-            readonly property string tipText: win.tipButton === appButton ? win.appName : win.desktopLabel
+            readonly property Item tipButton: {
+                const on = b => b.visible && (b.hovered || b.navFocused);
+                if (on(desktopButton) && desktopText.truncated)
+                    return desktopButton;
+                if (on(appButton) && appTitle.truncated)
+                    return appButton;
+                if (on(inputUseButton))
+                    return inputUseButton;
+                // The date as the clock shows it, or not, for want of room or by the settings.
+                return on(clockButton) && win.clockForm !== "both" && !Notifications.centerOpen ? clockButton : null;
+            }
+            readonly property string tipText: win.tipButton === appButton ? win.appName : win.tipButton === clockButton ? win.clockLong
+                : win.tipButton === inputUseButton ? win.inputUseText : win.desktopLabel
             readonly property bool barTipWanted: win.tipButton !== null && (!Popups.active || win.navButton !== null) && win.entered
             onBarTipWantedChanged: win.placeBarTip()
             onTipButtonChanged: win.placeBarTip()
@@ -2226,7 +2399,7 @@ Scope {
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.menubarInsetRight - Tokens.menubarStatusItemPadding
                 y: Tokens.menubarHoverInsetTop
-                width: win.statusIconWidth
+                width: pinnedRow.implicitWidth + 2 * Tokens.menubarStatusItemPadding
                 height: Tokens.menubarHeight - Tokens.menubarHoverInsetTop - Tokens.menubarHoverInsetBottom
                 radius: Tokens.radiusHighlight
                 opacity: win.pinnedShareOpacity
@@ -2237,15 +2410,37 @@ Scope {
                 tintColor: win.band ? win.band.tint : Appearance.mistTintOn(win.outputName, Appearance.dark)
                 shadowEnabled: false
                 Accessible.role: Accessible.Indicator
-                Accessible.name: qsTr("Screen Sharing")
+                Accessible.name: [win.showScreenShare ? qsTr("Screen Sharing") : "", win.inputUseText].filter(t => t !== "").join(". ")
                 Accessible.ignored: !visible
 
-                Icon {
+                Row {
+                    id: pinnedRow
                     anchors.centerIn: parent
-                    size: Tokens.menubarIconSize
-                    heavy: true
-                    color: win.barText
-                    name: "screen-share"
+                    spacing: Tokens.spacingXs
+
+                    Icon {
+                        visible: win.showScreenShare
+                        size: win.glyphSize
+                        heavy: true
+                        color: win.barText
+                        name: "screen-share"
+                    }
+
+                    Icon {
+                        visible: InputUse.microphone.length > 0
+                        size: win.glyphSize
+                        heavy: true
+                        color: win.barText
+                        name: "microphone"
+                    }
+
+                    Icon {
+                        visible: InputUse.camera.length > 0
+                        size: win.glyphSize
+                        heavy: true
+                        color: win.barText
+                        name: "camera"
+                    }
                 }
             }
         }

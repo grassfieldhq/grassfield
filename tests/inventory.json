@@ -75,6 +75,7 @@
  {"path": "tests/unit/tst_brightnesslogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_increasecontrast.qml", "layer": "headless"},
  {"path": "tests/unit/tst_inputsource.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_inputuse.qml", "layer": "headless"},
  {"path": "tests/unit/tst_navhistory.qml", "layer": "headless"},
  {"path": "tests/unit/tst_qsfocus.qml", "layer": "headless"},
  {"path": "tests/unit/tst_quicksettings.qml", "layer": "headless"},

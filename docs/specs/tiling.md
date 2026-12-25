@@ -352,11 +352,11 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   Screen) leave it alone the same way: `bindings.lua` asks the plugin's `window_size(mode)` at each press, which returns
   Hyprland's own dispatcher or a no-op (core `sizeKeyActs`; Hyprland's dispatcher as before without the plugin;
   `tests/compositor/size_keys.sh`, case `fixed keys`).
-- **TL25** Window menu (T0, `AppMenuModel.qml`, M26-M28): Minimize, Zoom, Fill, Center, —, Move & Resize ›, Full Screen
+- **TL25** Window menu (T0, `AppMenuModel.qml`, M26-M28): Minimize, Fill the Screen (one row for Zoom and Fill, which do the same since D78: audit of 2026-12-25, A4-06; Return to Previous Size on a filled window; the keys of both stay), Center, —, Move & Resize ›, Full Screen
   Tile › (T4), —, Enter Full Screen, —, Move to Desktop ›, —, Bring All to Front, —, the windows. Move & Resize › has the
   headed sections Halves, Quarters, Arrange (with Quarters), then Return to Previous Size; each row has its glyph; Alt
   shows the "& Quarters" alternates in place. Shortcut texts come from the one table that mirrors `bindings.lua`.
-  Step 3 as built: Minimize, Zoom, Fill, Center, —, Move & Resize ›, one Move to <display> row per other output (D21), —,
+  Step 3 as built: Minimize, Zoom, Fill (one row now), Center, —, Move & Resize ›, one Move to <display> row per other output (D21), —,
   Enter Full Screen, …; Full Screen Tile › waits for step 6 (D17; step 6a as built: after Enter Full Screen, TL33). PopupMenu gained section headers, glyph rows and Alt
   alternates (`alternate`, also in a submenu opened by the pointer: it follows the Alt of the menu that opened it). Arrange
   needs `tiling-arrange`. A window of fixed size (the reply's `fixed`, read again when the menu opens): Zoom, Enter Full
@@ -631,7 +631,7 @@ the top (M04, Overview) and a Desktop change on a held edge (M05, Desktops); res
   ADR-0015 amendment 2026-11-03): while `window-tiling` is advertised its own maximize request (its green light, its
   toolbar double-click) is this Zoom, Hyprland told to ignore it. A window moved to another output since it was filled
   (move_to) unzooms on that output and its Desktop; a window at the Fill frame whose record a plugin reload forgot unzooms to
-  the Center place's frame (TL4), Free. The Window menu says Unzoom for a filled window. Unchanged:
+  the Center place's frame (TL4), Free. The Window menu says Return to Previous Size for a filled window. Unchanged:
   Alt+zoom light is true full screen (ADR-0015 P6); a window in full screen and a Split View member (D50) keep Hyprland's
   maximized toggle; a window that cannot be tiled (TL9: Fill refused) gets Hyprland's maximized mode; a window of fixed size
   that is not zoomed gets nothing (TL24). Without the plugin's `window-tiling` (no plugin, a degraded one) and while the

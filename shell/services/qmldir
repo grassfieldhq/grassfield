@@ -24,6 +24,7 @@ singleton TerminalTheme 1.0 TerminalTheme.qml
 singleton Brightness 1.0 Brightness.qml
 singleton BluetoothState 1.0 BluetoothState.qml
 singleton Media 1.0 Media.qml
+singleton InputUse 1.0 InputUse.qml
 singleton PointerTracker 1.0 PointerTracker.qml
 singleton SettingsApp 1.0 SettingsApp.qml
 singleton GlanceApp 1.0 GlanceApp.qml

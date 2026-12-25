@@ -14,9 +14,9 @@ Item {
     property real size: Tokens.menubarIconSize
     // Symbols follow Text Size with the text they accompany (docs/design-system.md section 10; finish plan J3): a row's, a
     // menu's or a sidebar's symbol is drawn at its optical size (16, 20, 24) times Appearance.textScale, rounded to whole device
-    // pixels below. A symbol larger than the largest optical size (control.textSymbolMax) is a picture and keeps its size. Fixed chrome whose box does not follow Text Size (a tool button, a check box, the Dock, the menu bar's
-    // status items, a preview at a fixed scale) sets it false and keeps `size`; the menu bar's bold status glyphs are fixed by
-    // default (the bar is 24 px at every Text Size).
+    // pixels below. A symbol larger than the largest optical size (control.textSymbolMax) is a picture and keeps its size. Fixed chrome whose box does not follow Text Size (a tool button, a check box, the Dock,
+    // a preview at a fixed scale) sets it false and keeps `size`; the menu bar's bold glyphs are given the size that has room in the
+    // bar, which is 24 px at every Text Size (MenuBar.qml, glyphSize).
     property bool followsText: !root.heavy
     // The size asked for, after Text Size: `size`, or `size` times the text scale.
     readonly property real scaledSize: root.followsText ? Appearance.symbolSize(root.size) : root.size

@@ -584,6 +584,10 @@ Variants {
                     return batteryMenu;
                 case "screenshare":
                     return screenShareMenu;
+                case "inputuse":
+                    return inputUseMenu;
+                case "statusmore":
+                    return statusMoreMenu;
                 case "input":
                     return inputMenu;
                 case "controlcenter":
@@ -692,6 +696,18 @@ Variants {
         Component {
             id: screenShareMenu
             ScreenShareMenu {}
+        }
+
+        // Who uses the microphone and the camera now.
+        Component {
+            id: inputUseMenu
+            InputUseMenu {}
+        }
+
+        // The status items the bar has no room for.
+        Component {
+            id: statusMoreMenu
+            StatusMoreMenu {}
         }
 
         Component {

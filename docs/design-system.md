@@ -679,7 +679,7 @@ capsules' 28). A refused password reads "Incorrect password. Try again." everywh
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
 schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
-All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time; Undo stands beside the
+All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
 name of the Feed for a while after a clear; a bell before the menu bar's clock says that something came and went unseen. The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
 name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).

@@ -5,7 +5,7 @@ import "MenuPlace.js" as MenuPlace
 import "TypeAhead.js" as TypeAhead
 
 // Menu on the frosted material. The host window supplies the blur region (see Material).
-// model: [{id, text, name?, shortcut?, detail?, iconName?, glyph?, enabled?, checked?, destructive?, separator?, header?,
+// model: [{id, text, name?, shortcut?, detail?, iconName?, imageSource?, glyph?, enabled?, checked?, destructive?, separator?, header?,
 //          submenu?: [...], alternate?: {...}}]
 // name: an item's name put in place of text's "%1", shortened in its middle to menu.nameMaxWidth (MenuItem.name).
 // glyph: a tiling glyph ({zones, own}, MenuItem) in the icon's place. header: a section title row (text only, never selected).
@@ -536,6 +536,7 @@ FocusScope {
                             shortcut: row.modelData.shortcut !== undefined ? row.modelData.shortcut : ""
                             detail: row.modelData.detail !== undefined ? row.modelData.detail : ""
                             iconName: row.modelData.iconName !== undefined ? row.modelData.iconName : ""
+                            imageSource: row.modelData.imageSource !== undefined ? row.modelData.imageSource : ""
                             glyph: row.modelData.glyph !== undefined ? row.modelData.glyph : null
                             checked: row.modelData.checked === true
                             destructive: row.modelData.destructive === true
