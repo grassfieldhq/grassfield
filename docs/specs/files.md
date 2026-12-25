@@ -1359,6 +1359,21 @@ those of Files, in the item menu, in the preview pane's strip and in File, for t
   failure says the last five lines it wrote. What it did is not in Undo.
 - **Not there** for items on a server, in the Trash or in Applications, nor in an Open or Save panel.
 
+## Archives as folders
+
+R-6.13.3, R-6.13.5, R-6.13.6 (audit of 2026-12-25, E3.5; ADR-0089). Opening an archive expands it next to itself (F-8). **Open as Folder**, in its menu and in File, shows what it holds
+instead: its folders are gone through as any other, in every view, and nothing is written on the disk.
+
+- **Files Settings > Archives**: opening an archive expands it (as delivered), or shows what it holds. The menu then offers the other one.
+- **Read, never changed**: what would write in an archive is dimmed. Its items are copied or dragged to a folder. The path bar follows from the folder the archive
+  is in; going up from its first folder comes back there, the archive selected.
+- **Opening an item** opens a copy of it, read-only, in `~/.cache/grassfield/files-copies`, for the person alone; copies of more than a day go when Files starts. A
+  program, or an archive in the archive, is not opened from there: Files says to copy it first.
+- **An archive that came from the Internet** gives its mark to what is copied or opened out of it, as Expand does.
+- **Looked at first** (`ArchiveFolder::look`), away from the interface: KIO's worker writes a compressed tar, unpacked, in the temporary folder. More than 2 GiB, or than there is
+  room for, and it isn't opened. Nor is one under a password, nor a damaged one. Each time the view says which, and what to do.
+- The kinds: zip, 7z, tar and its compressed forms, those Files expands.
+
 ## New files
 
 R-6.13.7, R-6.13.9 (audit of 2026-12-25, E2.10). New File, in the menu of a folder's background, the toolbar's Action menu and File, makes a file in the

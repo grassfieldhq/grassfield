@@ -453,6 +453,10 @@ TestCase {
         property var rotatable: []
         property var turned: []
         // The person's own actions, and those that were run.
+        property int expanded: 0
+        function expand(url: url, folder: var): void {
+            fakeApp.expanded++;
+        }
         property var ownActions: []
         property var ranActions: []
         function userActions(urls: var, folder: var): var {
@@ -491,6 +495,15 @@ TestCase {
         }
         function createPdf(urls: var, folder: var): void {
             fakeApp.copied = fakeApp.copied.concat([[urls.map(String), "pdf", 0]]);
+        }
+        property bool archivesAsFolders: false
+        // The folder of the selected archive ("": it is no archive).
+        property string archive: ""
+        function archiveFolder(url: url): url {
+            return fakeApp.archive;
+        }
+        function itemOf(folder: url): url {
+            return folder;
         }
         function applicationsFor(urls: var): var {
             return fakeApp.openWithApps;
@@ -1639,6 +1652,41 @@ TestCase {
     }
 
     // Quick Actions, in the item menu of pictures Files can turn: all of the selection, or none.
+    // An archive opens as a folder from its menu, or when it is opened if the settings say so; its menu then has Expand (ADR-0089).
+    function test_anArchiveOpensAsAFolder() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        const own = () => tab.itemMenu(folder).filter(i => i.id === "openAsFolder" || i.id === "expand").map(i => i.text);
+        const start = String(tab.url);
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        compare(own(), [], "no archive");
+        fakeApp.archive = "zip:/docs/Trip.zip";
+        compare(own(), ["Open as Folder"]);
+        tab.runAction("openAsFolder", folder);
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        tab.back();
+        fakeApp.opened = [];
+        tab.activate(0, folder, 0);
+        compare(fakeApp.opened.length, 1, "opened: Files expands it");
+        fakeApp.archivesAsFolders = true;
+        compare(own(), ["Expand"]);
+        tab.activate(0, folder, 0);
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        tab.back();
+        compare(String(tab.url), start);
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.openSelection();
+        compare(String(tab.url), "zip:/docs/Trip.zip");
+        compare(fakeApp.opened.length, 1);
+        tab.runAction("expand", folder);
+        compare(fakeApp.expanded, 1);
+        fakeApp.archivesAsFolders = false;
+        fakeApp.archive = "";
+    }
+
     // The person's own actions come after Files' own, with their folder; they run with the whole selection (ADR-0088).
     function test_theActionsOfThePerson() {
         const files = test.openFiles(false);

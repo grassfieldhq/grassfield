@@ -22,6 +22,7 @@
 
 #include <KFileItem>
 
+#include <atomic>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -500,6 +501,7 @@ private:
     qint64 m_freeSpace = -1;
     QString m_error;
     QString m_errorDetail;
+    std::shared_ptr<std::atomic_bool> m_archiveCheck;
     QSet<QUrl> m_selected;
     // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.
     mutable std::optional<QString> m_selectedSize;
@@ -545,6 +547,9 @@ private:
     bool onDisk(const KFileItem &item) const;
     void probeAnswered(const QString &dir);
     void refuseStaging();
+    // An archive opened as a folder is looked at first (ArchiveGate), then listed.
+    void enterArchive();
+    void lookAtArchive();
     void revalidateStyles();
     mutable QTimer m_seenTimer;
 

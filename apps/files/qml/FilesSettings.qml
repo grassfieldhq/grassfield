@@ -220,6 +220,18 @@ Window {
                 }
             }
 
+            Group {
+                text: qsTr("Archives")
+
+                ChoiceRow {
+                    label: qsTr("Opening an archive")
+                    boxName: "settingsArchives"
+                    model: [{id: "expand", text: qsTr("Expands It")}, {id: "folder", text: qsTr("Shows What It Holds")}]
+                    value: root.app.archivesAsFolders ? "folder" : "expand"
+                    onPicked: id => root.app.archivesAsFolders = id === "folder"
+                }
+            }
+
             // A dev session never touches the Trash (ADR-0011).
             Group {
                 visible: !root.app.devSession

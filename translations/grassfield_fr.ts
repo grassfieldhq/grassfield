@@ -3535,6 +3535,14 @@
         <translation>F2</translation>
     </message>
     <message>
+        <source>Expand</source>
+        <translation>Décompresser</translation>
+    </message>
+    <message>
+        <source>Open as Folder</source>
+        <translation>Ouvrir comme un dossier</translation>
+    </message>
+    <message>
         <source>Other…</source>
         <translation>Autre…</translation>
     </message>
@@ -7423,6 +7431,10 @@
         <translation>Dossier personnel</translation>
     </message>
     <message>
+        <source>Opening “%1”…</source>
+        <translation>Ouverture de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
         <source>Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.</source>
         <translation>Regard ne peut pas montrer «&#xa0;%1&#xa0;» là où il est. Copiez-le d’abord dans un dossier de cet ordinateur.</translation>
     </message>
@@ -8055,6 +8067,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Demander avant de changer l’extension d’un fichier</translation>
     </message>
     <message>
+        <source>Archives</source>
+        <translation>Archives</translation>
+    </message>
+    <message>
+        <source>Opening an archive</source>
+        <translation>Ouvrir une archive</translation>
+    </message>
+    <message>
+        <source>Expands It</source>
+        <translation>La décompresse</translation>
+    </message>
+    <message>
+        <source>Shows What It Holds</source>
+        <translation>Montre son contenu</translation>
+    </message>
+    <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
     </message>
@@ -8429,6 +8457,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Applications</translation>
     </message>
     <message>
+        <source>This archive can’t be read: it may be damaged, or protected by a password.</source>
+        <translation>Cette archive ne peut pas être lue&#xa0;: elle est peut-être endommagée, ou protégée par un mot de passe.</translation>
+    </message>
+    <message>
         <source>Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.</source>
         <translation>Les fichiers texte peuvent être cherchés dans un dossier. Dans tout le dossier personnel, il faut l’index de recherche (localsearch), qui n’est pas disponible.</translation>
     </message>
@@ -8553,6 +8585,26 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>This folder can’t be shown.</source>
         <translation>Ce dossier ne peut pas être affiché.</translation>
+    </message>
+    <message>
+        <source>This archive can’t be found, or you don’t have permission to read it.</source>
+        <translation>Cette archive est introuvable, ou vous n’avez pas l’autorisation de la lire.</translation>
+    </message>
+    <message>
+        <source>This archive can’t be read to its end: it may be damaged.</source>
+        <translation>Cette archive ne peut pas être lue jusqu’au bout&#xa0;: elle est peut-être endommagée.</translation>
+    </message>
+    <message>
+        <source>This archive is protected by a password: it can’t be opened as a folder. Expand it instead.</source>
+        <translation>Cette archive est protégée par un mot de passe&#xa0;: elle ne peut pas être ouverte comme un dossier. Décompressez-la plutôt.</translation>
+    </message>
+    <message>
+        <source>This archive holds too much to be opened as a folder. Expand it instead.</source>
+        <translation>Cette archive contient trop de données pour être ouverte comme un dossier. Décompressez-la plutôt.</translation>
+    </message>
+    <message>
+        <source>There isn’t enough room for this archive to be opened as a folder. Expand it instead.</source>
+        <translation>Il n’y a pas assez de place pour ouvrir cette archive comme un dossier. Décompressez-la plutôt.</translation>
     </message>
 </context>
 <context>
@@ -9140,6 +9192,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>New File</source>
         <translation>Nouveau fichier</translation>
+    </message>
+    <message>
+        <source>Open as Folder</source>
+        <translation>Ouvrir comme un dossier</translation>
     </message>
     <message>
         <source>Open in New Tab</source>
@@ -11061,6 +11117,21 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>No layouts</source>
         <translation>Aucune disposition</translation>
+    </message>
+</context>
+<context>
+    <name>LocalCopy</name>
+    <message>
+        <source>There isn’t enough space on the disk to open “%1”.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour ouvrir «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” can’t be opened from here. Copy it to a folder on this computer first.</source>
+        <translation>«&#xa0;%1&#xa0;» ne peut pas être ouvert depuis cet emplacement. Copiez-le d’abord dans un dossier de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>“%1” wasn’t opened: Files couldn’t keep the mark that says it came from the Internet.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été ouvert&#xa0;: Fichiers n’a pas pu garder la marque qui dit qu’il vient d’Internet.</translation>
     </message>
 </context>
 <context>

@@ -1,6 +1,7 @@
 #include "filesapp.h"
 #include "actionjob.h"
 #include "applicationslogic.h"
+#include "archivefolder.h"
 #include "archivelogic.h"
 #include "appscope.h"
 #include "chromecaps.h"
@@ -11,6 +12,7 @@
 #include "filelogic.h"
 #include "ongoing.h"
 #include "launchguard.h"
+#include "localcopy.h"
 #include "navlogic.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
@@ -281,6 +283,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     QThreadPool::globalInstance()->start([] {
         ArchiveJob::sweepStaleStaging();
     });
+    LocalCopy::sweep();
     // What KIO moves, for Files (an undo too) or another application, is said on the session bus.
     auto *notify = new OrgKdeKDirNotifyInterface(QString(), QString(), QDBusConnection::sessionBus(), this);
     connect(notify, &OrgKdeKDirNotifyInterface::FileRenamedWithLocalPath, this, [this](const QString &from, const QString &to, const QString &) {
@@ -1122,6 +1125,19 @@ void FilesApp::setWarnsExtension(bool on)
     emit prefsChanged();
 }
 
+bool FilesApp::archivesAsFolders() const
+{
+    return m_settings.value(QStringLiteral("archives/asFolders"), false).toBool();
+}
+
+void FilesApp::setArchivesAsFolders(bool on)
+{
+    if (on == archivesAsFolders())
+        return;
+    m_settings.setValue(QStringLiteral("archives/asFolders"), on);
+    emit prefsChanged();
+}
+
 bool FilesApp::searchesFolder() const
 {
     return m_settings.value(QStringLiteral("search/inFolder"), false).toBool();
@@ -1303,6 +1319,19 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
         out.append(QVariantMap{{QStringLiteral("label"), tr("Searching “%1”").arg(FileLogic::displayName(scope))}, {QStringLiteral("url"), url}});
         return out;
     }
+    // In an archive: the folders the archive is in, then its own.
+    if (const QString archive = ArchiveFolder::archiveOf(url); !archive.isEmpty()) {
+        out = pathSegments(QUrl::fromLocalFile(QFileInfo(archive).path()));
+        QString path = archive;
+        out.append(QVariantMap{{QStringLiteral("label"), QFileInfo(archive).fileName()}, {QStringLiteral("url"), ArchiveFolder::urlOf(archive)}});
+        for (const QString &name : url.path(QUrl::FullyDecoded).mid(archive.size()).split(QLatin1Char('/'), Qt::SkipEmptyParts)) {
+            path += QLatin1Char('/') + name;
+            QUrl folder = url;
+            folder.setPath(path, QUrl::DecodedMode);
+            out.append(QVariantMap{{QStringLiteral("label"), name}, {QStringLiteral("url"), folder}});
+        }
+        return out;
+    }
     // A tag search: the segments of its folder, then the tag.
     const bool search = TagLogic::isSearchUrl(url);
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
@@ -1474,8 +1503,44 @@ QString javaRunner(const LaunchGuard::Facts &facts)
 }
 } // namespace
 
+void FilesApp::withLocalCopies(const QList<QUrl> &urls, std::function<void(const QList<QUrl> &)> then, const QList<QUrl> &done)
+{
+    const auto next = std::find_if(urls.cbegin(), urls.cend(), ArchiveFolder::isInside);
+    if (next == urls.cend()) {
+        then(done + urls);
+        return;
+    }
+    const QUrl url = *next;
+    const qsizetype at = next - urls.cbegin();
+    const QString shown = FileLogic::displayName(url.fileName());
+    const auto refuse = [this, shown] { emit operationFailed(tr("“%1” can’t be opened from here. Copy it to a folder on this computer first.").arg(FileLogic::displayName(shown))); };
+    // Its name says enough: nothing is fetched to be refused after. An archive in an archive would be expanded where the copies are.
+    if (LaunchGuard::verdict(LaunchGuard::inspect(url)) == LaunchGuard::Verdict::RefuseRemoteProgram || ArchiveLogic::isArchive(url.fileName())) {
+        refuse();
+        return;
+    }
+    auto *copy = new LocalCopy(url, this);
+    connect(copy, &KJob::result, this, [this, copy, urls, at, done, then = std::move(then), refuse] {
+        if (copy->error())
+            return; // said by track()
+        const QUrl local = QUrl::fromLocalFile(copy->path());
+        const LaunchGuard::Verdict verdict = LaunchGuard::verdict(LaunchGuard::inspect(local));
+        if (verdict != LaunchGuard::Verdict::Open && verdict != LaunchGuard::Verdict::OpenScript && verdict != LaunchGuard::Verdict::OpenWebLinkInBrowser) {
+            refuse();
+            return;
+        }
+        withLocalCopies(urls.mid(at + 1), then, done + urls.first(at) + QList<QUrl>{local});
+    });
+    track(copy, tr("Opening “%1”…").arg(shown));
+    copy->start();
+}
+
 void FilesApp::open(const QList<QUrl> &urls)
 {
+    if (std::any_of(urls.cbegin(), urls.cend(), ArchiveFolder::isInside)) {
+        withLocalCopies(urls, [this](const QList<QUrl> &copies) { open(copies); });
+        return;
+    }
     // The Gatekeeper model (ADR-0011 amendment 2026-11-08; GF-070, DT-10 as amended): LaunchGuard decides every item, by its
     // content and its execute bit, before KIO sees it and before the test switch below, so a scripted test sees the decision.
     QList<QUrl> allowed;
@@ -2001,6 +2066,10 @@ void FilesApp::openWithChecked(const QString &storageId, const QList<QUrl> &urls
     const KService::Ptr service = KService::serviceByStorageId(storageId);
     if (!service) {
         emit operationFailed(tr("The application is no longer installed."));
+        return;
+    }
+    if (std::any_of(urls.cbegin(), urls.cend(), ArchiveFolder::isInside)) {
+        withLocalCopies(urls, [this, storageId, consented](const QList<QUrl> &copies) { openWithChecked(storageId, copies, consented); });
         return;
     }
     if (launchingBlocked()) {
@@ -3207,6 +3276,17 @@ QString FilesApp::renameTo(const QList<QUrl> &urls, const QStringList &next, QOb
 bool FilesApp::isArchive(const QUrl &url) const
 {
     return url.isLocalFile() && ArchiveLogic::isArchive(url.fileName());
+}
+
+QUrl FilesApp::itemOf(const QUrl &folder) const
+{
+    const QString archive = ArchiveFolder::archiveOf(folder);
+    return !archive.isEmpty() && sameUrl(folder, ArchiveFolder::urlOf(archive)) ? QUrl::fromLocalFile(archive) : folder;
+}
+
+QUrl FilesApp::archiveFolder(const QUrl &url) const
+{
+    return isArchive(url) ? ArchiveFolder::urlOf(url.toLocalFile()) : QUrl();
 }
 
 void FilesApp::startArchiveJob(ArchiveJob *job, const QString &activity, QObject *folder)
@@ -5635,10 +5715,19 @@ void FilesApp::markRemoteCopies(KJob *job)
 {
     // A copy or move from a server, a phone or the web lands with the server's permissions and no browser's mark: the copy gets
     // the source's address (without user name or password) as its download mark, so a program among them asks before it runs.
+    // Out of an archive (ADR-0089) it gets the archive's own marks, as what Expand makes does.
     auto follow = [](KIO::CopyJob *copy) {
-        QObject::connect(copy, &KIO::CopyJob::copyingDone, copy, [](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool) {
+        const auto archives = std::make_shared<QHash<QString, LaunchGuard::DownloadMarks>>();
+        QObject::connect(copy, &KIO::CopyJob::copyingDone, copy, [archives](KIO::Job *, const QUrl &from, const QUrl &to, const QDateTime &, bool directory, bool) {
             if (directory || !to.isLocalFile())
                 return;
+            if (const QString archive = ArchiveFolder::archiveOf(from); !archive.isEmpty()) {
+                if (!archives->contains(archive))
+                    archives->insert(archive, LaunchGuard::downloadMarks(archive));
+                if (archives->value(archive).any())
+                    LaunchGuard::markFile(to.toLocalFile(), archives->value(archive));
+                return;
+            }
             const QByteArray origin = LaunchGuard::remoteOrigin(from);
             if (!origin.isEmpty())
                 LaunchGuard::markFile(to.toLocalFile(), LaunchGuard::DownloadMarks{origin, QByteArray()});

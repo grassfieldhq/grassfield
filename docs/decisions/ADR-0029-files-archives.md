@@ -45,6 +45,9 @@ Archive Utility, as described above; Compress never asks for a format.
   headless test, with a hostile archive (`../x`, an absolute member, a link out) that must not write outside the folder.
 - Known limitation: password-protected archives, and multi-part archives.
 
+## Amended (2026-12-25)
+- An archive can also be opened as a folder, without being expanded: ADR-0089. What Expand does is unchanged.
+
 ## Applied (combined Files PR 3–5, 2026-11-01)
 - `archivelogic.{h,cpp}` (names, argv, listing) and `archivejob.{h,cpp}` (the child process) as decided; temporary names
   `.grassfield-compress-<hex>.zip` and `.grassfield-expand-<hex>` next to the items, removed on every failure and cancel.

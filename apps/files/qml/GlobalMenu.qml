@@ -57,6 +57,10 @@ Platform.MenuBar {
         const f = bar.folder;
         return f && f.selectedCount === 1 && !f.isTrash && f.isDirAt(f.selectedRows()[0]);
     }
+    readonly property bool oneArchive: {
+        const f = bar.folder;
+        return f && f.selectedCount === 1 && !f.isTrash && !f.isApplications && !f.isDirAt(f.selectedRows()[0]) && String(bar.app.archiveFolder(f.selectedUrls()[0])) !== "";
+    }
     // Open With: for a selection of files (re-read when the selection changes), the applications for them and Other…, the
     // Choose Application panel (ADR-0035 5c-1).
     readonly property bool openWithFiles: {
@@ -210,6 +214,12 @@ Platform.MenuBar {
             shortcut: "Ctrl+O"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.tab.openSelection()
+        }
+        // An archive: what Open does not do.
+        Platform.MenuItem {
+            text: bar.app.archivesAsFolders ? qsTr("Expand") : qsTr("Open as Folder")
+            enabled: bar.keysHere && bar.oneArchive
+            onTriggered: bar.tab.runAction(bar.app.archivesAsFolders ? "expand" : "openAsFolder", bar.folder)
         }
         Platform.MenuItem {
             text: qsTr("Open in New Tab")

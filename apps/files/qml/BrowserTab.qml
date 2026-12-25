@@ -433,8 +433,9 @@ FocusScope {
 
     // After going up or back, select the folder we came from, so the keyboard carries on from there.
     function selectChild(previous: url): void {
-        if (root.app.isDirectChild(root.url, previous))
-            root.folder.expect(previous, false);
+        const item = root.app.itemOf(previous);
+        if (root.app.isDirectChild(root.url, item))
+            root.folder.expect(item, false);
     }
 
     function back(): void {
@@ -662,6 +663,12 @@ FocusScope {
     // Opening ------------------------------------------------------------------------------------
 
     // A double-click. Cmd-double-click on a folder opens it in a new tab (Finder).
+    // What a row opens as a folder: a folder, or an archive when the settings ask for it (ADR-0089); "" for a file.
+    function folderAt(model: var, row: int): string {
+        const url = model.urlAt(row);
+        return model.isDirAt(row) ? String(url) : !root.chooser && root.app.archivesAsFolders ? String(root.app.archiveFolder(url)) : "";
+    }
+
     function activate(row: int, model: var, modifiers: int): void {
         if (row < 0)
             return;
@@ -684,10 +691,11 @@ FocusScope {
             root.app.launchApplication(model.urlAt(row));
             return;
         }
-        if (model.isDirAt(row) && (modifiers & Qt.ControlModifier))
-            root.win.newTab(model.urlAt(row), null);
-        else if (model.isDirAt(row))
-            root.navigate(model.urlAt(row), true);
+        const folder = root.folderAt(model, row);
+        if (folder !== "" && (modifiers & Qt.ControlModifier))
+            root.win.newTab(folder, null);
+        else if (folder !== "")
+            root.navigate(folder, true);
         else
             root.app.open([model.urlAt(row)]);
     }
@@ -714,11 +722,12 @@ FocusScope {
         const files = [];
         let firstDir = null;
         for (let i = 0; i < rows.length; i++) {
-            if (m.isDirAt(rows[i])) {
+            const folder = root.folderAt(m, rows[i]);
+            if (folder !== "") {
                 if (firstDir === null)
-                    firstDir = m.urlAt(rows[i]);
+                    firstDir = folder;
                 else
-                    root.win.newTab(m.urlAt(rows[i]), null);
+                    root.win.newTab(folder, null);
             } else {
                 files.push(m.urlAt(rows[i]));
             }
@@ -1433,6 +1442,9 @@ FocusScope {
         }
         const items = [];
         items.push({id: "open", text: qsTr("Open")});
+        // An archive: what Open does not do (Files Settings > Archives).
+        if (count === 1 && String(root.app.archiveFolder(model.selectedUrls()[0])) !== "")
+            items.push(root.app.archivesAsFolders ? {id: "expand", text: qsTr("Expand")} : {id: "openAsFolder", text: qsTr("Open as Folder")});
         const allFiles = rows.every(r => !model.isDirAt(r));
         if (allFiles) {
             // Finder's submenu: the default application first, "(default)", then the type's other applications, then Other…, the
@@ -1816,6 +1828,12 @@ FocusScope {
             break;
         case "compress":
             root.app.compress(model.selectedUrls(), model);
+            break;
+        case "expand":
+            root.app.expand(model.selectedUrls()[0], model);
+            break;
+        case "openAsFolder":
+            root.navigate(root.app.archiveFolder(model.selectedUrls()[0]), true);
             break;
         case "rotateLeft":
         case "rotateRight":
