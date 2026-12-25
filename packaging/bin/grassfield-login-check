@@ -3,7 +3,7 @@
 #
 #   grassfield-login-check [--strict]
 #
-# Prints one line per check, "ok:" or "WARN:". Exit status 0 unless --strict and a check warned. The package runs it after
+# Prints one line per check, "ok:" or "WARN:" (in French, "ok:" or "ATTENTION :"). Exit status 0 unless --strict and a check warned. The package runs it after
 # install and upgrade (grassfield-desktop.install); the owner can run it any time, for example after an Omarchy update.
 #
 # Test hooks: GRASSFIELD_LOGIN_ROOT (prefix of /usr and /etc), GRASSFIELD_LOGIN_GREETD_ARGS (the command line of the greetd
@@ -18,8 +18,11 @@ if [ "$(id -u)" = 0 ] || [ "${GRASSFIELD_DEV:-}" != 1 ] || [ "${GRASSFIELD_SESSI
 fi
 root=${GRASSFIELD_LOGIN_ROOT:-}
 warned=0
-ok() { echo "ok: $*"; }
-warn() { echo "WARN: $*"; warned=1; }
+# Each line in English and in French, by the language of whoever runs it (sudo and pkexec keep it for pacman's scriptlets).
+case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in fr*) french=1 ;; *) french=0 ;; esac
+t() { if [ "$french" = 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+ok() { printf 'ok: %s\n' "$(t "$1" "$2")"; }                                         # <English> <French>
+warn() { printf '%s %s\n' "$(t 'WARN:' 'ATTENTION :')" "$(t "$1" "$2")"; warned=1; } # <English> <French>
 
 # The login manager: the unit enabled as display-manager.service (Omarchy 4.6 and later: greetd).
 target=$(readlink "$root/etc/systemd/system/display-manager.service" 2>/dev/null)
@@ -29,17 +32,17 @@ case $target in
 esac
 
 # 1. The session entries and the launcher.
-[ -r "$root/usr/share/wayland-sessions/grassfield.desktop" ] && ok "session file grassfield.desktop" ||
-  warn "/usr/share/wayland-sessions/grassfield.desktop is missing"
-[ -x "$root/usr/lib/grassfield/grassfield-login" ] && ok "launcher grassfield-login" || warn "/usr/lib/grassfield/grassfield-login is missing"
-command -v uwsm >/dev/null 2>&1 && ok "uwsm installed" || warn "uwsm is not installed (both sessions start through it)"
+[ -r "$root/usr/share/wayland-sessions/grassfield.desktop" ] && ok "session file grassfield.desktop" "fichier de session grassfield.desktop" ||
+  warn "/usr/share/wayland-sessions/grassfield.desktop is missing" "/usr/share/wayland-sessions/grassfield.desktop manque"
+[ -x "$root/usr/lib/grassfield/grassfield-login" ] && ok "launcher grassfield-login" "lanceur grassfield-login" || warn "/usr/lib/grassfield/grassfield-login is missing" "/usr/lib/grassfield/grassfield-login manque"
+command -v uwsm >/dev/null 2>&1 && ok "uwsm installed" "uwsm installé" || warn "uwsm is not installed (both sessions start through it)" "uwsm n’est pas installé (les deux sessions démarrent par lui)"
 
 # 2. Not greetd: SDDM (an Omarchy from before 4.6) or another login manager. Grassfield ships no login theme or session entry
 # for them any more (owner decision Q-30, ADR-0071 A-13): their login screen starts Omarchy, never Grassfield.
 other_dm() {
   name=${target##*/}
   name=${name%.service}
-  warn "the login manager is ${name:-not set} (display-manager.service), not greetd: Grassfield's login screen runs on greetd only, so this login screen starts Omarchy. Omarchy 4.6 and later moves its login screen to greetd (its own update; on 4.6 and later still on SDDM: sudo omarchy-system-login --from-sddm), then restart"
+  warn "the login manager is ${name:-not set} (display-manager.service), not greetd: Grassfield's login screen runs on greetd only, so this login screen starts Omarchy. Omarchy 4.6 and later moves its login screen to greetd (its own update; on 4.6 and later still on SDDM: sudo omarchy-system-login --from-sddm), then restart" "le gestionnaire de connexion est ${name:-non défini} (display-manager.service), pas greetd : l’écran de connexion de Grassfield ne marche qu’avec greetd, donc cet écran-ci démarre Omarchy. Depuis la version 4.6, Omarchy fait passer son écran de connexion à greetd (par sa propre mise à jour ; si une 4.6 ou plus est encore sur SDDM : sudo omarchy-system-login --from-sddm) ; redémarrez ensuite"
 }
 
 # 2g. greetd (Omarchy 4.6 and later, ADR-0071): the packaged drop-in starts greetd through grassfield-greetd-start, which
@@ -47,14 +50,14 @@ other_dm() {
 greetd_checks() {
   ours=/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf
   if [ -r "$root$ours" ]; then
-    ok "greetd drop-in $ours present"
+    ok "greetd drop-in $ours present" "complément de greetd $ours présent"
   else
-    warn "$ours is missing: the login screen is Omarchy's and starts Omarchy (reinstall grassfield-desktop)"
+    warn "$ours is missing: the login screen is Omarchy's and starts Omarchy (reinstall grassfield-desktop)" "$ours manque : l’écran de connexion est celui d’Omarchy et démarre Omarchy (réinstallez grassfield-desktop)"
   fi
   for d in /etc/systemd/system /run/systemd/system; do
     f=$root$d/greetd.service.d/zz-grassfield.conf
     if [ -L "$f" ] || { [ -e "$f" ] && [ ! -s "$f" ]; }; then
-      warn "$d/greetd.service.d/zz-grassfield.conf masks Grassfield's login screen: greetd shows Omarchy's, which starts Omarchy"
+      warn "$d/greetd.service.d/zz-grassfield.conf masks Grassfield's login screen: greetd shows Omarchy's, which starts Omarchy" "$d/greetd.service.d/zz-grassfield.conf masque l’écran de connexion de Grassfield : greetd affiche celui d’Omarchy, qui démarre Omarchy"
     fi
   done
   # A drop-in that sorts after ours and sets ExecStart takes greetd's start back.
@@ -64,29 +67,29 @@ greetd_checks() {
     name=${f##*/}
     [ "$name" = zz-grassfield.conf ] && continue
     if [ "$(printf '%s\n%s\n' "$name" zz-grassfield.conf | LC_ALL=C sort | tail -n 1)" = "$name" ] && grep -q '^ExecStart=' "$f"; then
-      warn "${f#"$root"} sets greetd's ExecStart after Grassfield's drop-in: the login screen may not be Grassfield's"
+      warn "${f#"$root"} sets greetd's ExecStart after Grassfield's drop-in: the login screen may not be Grassfield's" "${f#"$root"} change la commande de greetd (ExecStart) après Grassfield : l’écran de connexion n’est peut-être pas celui de Grassfield"
     fi
   done
   for f in /usr/lib/grassfield/greetd/grassfield-greetd-start /usr/lib/grassfield/greetd/greeter /usr/lib/grassfield/greetd/login-session; do
-    [ -x "$root$f" ] || warn "$f is missing: greetd shows Omarchy's login screen"
+    [ -x "$root$f" ] || warn "$f is missing: greetd shows Omarchy's login screen" "$f manque : greetd affiche l’écran de connexion d’Omarchy"
   done
   for f in /usr/share/grassfield/greeter/greeter.lua /usr/share/grassfield/greeter/ui/shell.qml; do
-    [ -r "$root$f" ] || warn "$f is missing: greetd shows Omarchy's login screen"
+    [ -r "$root$f" ] || warn "$f is missing: greetd shows Omarchy's login screen" "$f manque : greetd affiche l’écran de connexion d’Omarchy"
   done
   conf=$root/etc/greetd/config.toml
   [ -r "$root/etc/greetd/greetd.conf" ] && conf=$root/etc/greetd/greetd.conf
   if derived=$(sh "$root/usr/lib/grassfield/greetd/grassfield-greetd-start" derive "$conf" 2>&1); then
-    ok "greetd's configuration (${conf#"$root"}) is Omarchy's: the login screen is Grassfield's and starts grassfield-login"
+    ok "greetd's configuration (${conf#"$root"}) is Omarchy's: the login screen is Grassfield's and starts grassfield-login" "la configuration de greetd (${conf#"$root"}) est celle d’Omarchy : l’écran de connexion est celui de Grassfield et démarre grassfield-login"
     if printf '%s\n' "$derived" | grep -q '^\[initial_session\]'; then
-      ok "a boot (autologin) starts grassfield-login"
+      ok "a boot (autologin) starts grassfield-login" "un démarrage (connexion automatique) lance grassfield-login"
     else
-      ok "no autologin: a boot shows the login screen"
+      ok "no autologin: a boot shows the login screen" "pas de connexion automatique : un démarrage montre l’écran de connexion"
     fi
   else
-    warn "greetd's configuration (${conf#"$root"}) is not one Omarchy wrote ($(printf '%s' "$derived" | head -n 1)): greetd runs it unchanged, without Grassfield's login screen (Omarchy writes its own with omarchy-system-login)"
+    warn "greetd's configuration (${conf#"$root"}) is not one Omarchy wrote ($(printf '%s' "$derived" | head -n 1)): greetd runs it unchanged, without Grassfield's login screen (Omarchy writes its own with omarchy-system-login)" "la configuration de greetd (${conf#"$root"}) n’a pas été écrite par Omarchy ($(printf '%s' "$derived" | head -n 1)) : greetd la suit telle quelle, sans l’écran de connexion de Grassfield (Omarchy écrit la sienne avec omarchy-system-login)"
   fi
   if [ -e "$root/run/grassfield-greetd/fallback" ]; then
-    warn "this boot fell back to Omarchy's login screen: Grassfield's did not come up (journalctl -b -u greetd -t grassfield-greeter)"
+    warn "this boot fell back to Omarchy's login screen: Grassfield's did not come up (journalctl -b -u greetd -t grassfield-greeter)" "ce démarrage est revenu à l’écran de connexion d’Omarchy : celui de Grassfield ne s’est pas affiché (journalctl -b -u greetd -t grassfield-greeter)"
   fi
   # greetd reads its unit once, at its start: one started before the drop-in was installed still shows Omarchy's login screen.
   # The one that runs says it itself: grassfield-greetd-start gives it the configuration it derived (--config). The date of the
@@ -99,7 +102,7 @@ greetd_checks() {
   case $args in
     '' | *"/run/grassfield-greetd/config.toml"*) ;;
     # Its own reason is said above: the configuration is not Omarchy's, or this boot fell back.
-    *) [ "$warned" = 1 ] || warn "greetd has been running since before Grassfield's login screen was installed: restart the computer once to apply it (until then the login screen is Omarchy's)" ;;
+    *) [ "$warned" = 1 ] || warn "greetd has been running since before Grassfield's login screen was installed: restart the computer once to apply it (until then the login screen is Omarchy's)" "greetd tourne depuis avant l’installation de l’écran de connexion de Grassfield : redémarrez une fois l’ordinateur pour l’appliquer (d’ici là, l’écran de connexion est celui d’Omarchy)" ;;
   esac
 }
 
@@ -122,11 +125,11 @@ if [ -r "$btconf" ]; then
     group == "General" && /^[ \t]*AlwaysPairable[ \t]*=/ { v = $0; sub(/^[^=]*=[ \t]*/, "", v); sub(/[ \t\r]+$/, "", v); value = v }
     END { print value }' "$btconf")
   case $pairable in
-    true | 1) warn "/etc/bluetooth/main.conf sets AlwaysPairable=$pairable: while Grassfield's shell is not running, this computer accepts Bluetooth pairing requests that need no code without asking (BlueZ's default, false, refuses them)" ;;
-    *) ok "Bluetooth: AlwaysPairable is not set (BlueZ refuses to pair without an agent to ask)" ;;
+    true | 1) warn "/etc/bluetooth/main.conf sets AlwaysPairable=$pairable: while Grassfield's shell is not running, this computer accepts Bluetooth pairing requests that need no code without asking (BlueZ's default, false, refuses them)" "/etc/bluetooth/main.conf contient AlwaysPairable=$pairable : quand le shell de Grassfield ne tourne pas, cet ordinateur accepte sans rien demander les jumelages Bluetooth qui n’ont pas de code (par défaut, false, BlueZ les refuse)" ;;
+    *) ok "Bluetooth: AlwaysPairable is not set (BlueZ refuses to pair without an agent to ask)" "Bluetooth : AlwaysPairable n’est pas réglé (BlueZ refuse un jumelage quand personne ne peut répondre)" ;;
   esac
 else
-  ok "Bluetooth: no /etc/bluetooth/main.conf (BlueZ's defaults: no pairing without an agent to ask)"
+  ok "Bluetooth: no /etc/bluetooth/main.conf (BlueZ's defaults: no pairing without an agent to ask)" "Bluetooth : pas de /etc/bluetooth/main.conf (réglages d’origine de BlueZ : pas de jumelage quand personne ne peut répondre)"
 fi
 
 [ "$warned" = 1 ] && [ "${1:-}" = --strict ] && exit 1

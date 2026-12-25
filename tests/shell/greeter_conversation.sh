@@ -15,7 +15,7 @@ cleanup() { [[ -n $fake ]] && kill "$fake" 2>/dev/null; rm -rf "$tmp"; }
 trap cleanup EXIT
 fails=0
 check() { if [[ $2 == "$3" ]]; then echo "PASS: greeter conversation: $1"; else echo "FAIL: greeter conversation: $1: got '$2', want '$3'"; fails=1; fi; }
-mkdir -p -m 700 "$tmp/rt" "$tmp/shell"
+mkdir -m 700 "$tmp/rt" "$tmp/shell"
 sed 's#"GREETER_UI"#"ui"#' "$root/tests/shell/greeter_conversation.d/probe.qml" >"$tmp/shell/shell.qml"
 ln -s "$root/packaging/greetd/ui" "$tmp/shell/ui"
 run() { # fake greetd's options...: the screen's lines
