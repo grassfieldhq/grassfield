@@ -10,6 +10,8 @@ Format: one section per version, newest first.
   middle of it. Space alone still opens Glance.
 - New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
   "4.2 MB without the folders": the content of a folder is not measured).
+- New, Files: a drag of several items shows how many it carries, in every view, and a listing scrolls while files are held at
+  its edge, so a drag reaches a folder that is not on screen.
 
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not

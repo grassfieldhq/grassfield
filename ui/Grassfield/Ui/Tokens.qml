@@ -2323,6 +2323,14 @@ QtObject {
     readonly property int filesNoticeTimeout: 3000
     // Files: px a press must move before it becomes a drag, so a click with a shaky hand stays a click (as desktopIcon.dragThreshold) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Views and selection]
     readonly property int filesDragThreshold: 6
+    // Files: the number of items on a drag's picture, px: the one counter's height and smallest width (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragCountSize: dockBadgeSize
+    // Files: how far the number stands out of the dragged picture's top right corner, px: as the Dock's counter on its icon (docs/design-system.md section 12.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragCountOverhang: dockBadgeOverhang
+    // Files: a drag held this near the edge of a listing scrolls it, px: two rows of the list, so the last row that shows is reached before the listing moves fast; at most a quarter of the listing; on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragScrollZone: 40
+    // Files: how fast a listing scrolls under a drag held at its very edge, px per second: 48 rows of the list, about two of its default windows, and slower the farther from the edge, so the hand sets the speed [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.19 Drop target; docs/specs/files.md § Views and selection]
+    readonly property int filesDragScrollSpeed: 960
     // Files: the emblem on a link's icon, px: at most the symbol grid's smallest optical size (16, docs/design-system.md section 10), half the icon on smaller ones [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Views and selection]
     readonly property int filesEmblemSize: 16
     // Files: the chevron of a folder row (column view, path bar, list header), px: the one chevron's small size (control.chevronSize) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography; docs/testing/ui-audit-2026-12-12.md § 10.4 Étape 3 : typographie et symboles]

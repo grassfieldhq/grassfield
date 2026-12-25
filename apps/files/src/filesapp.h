@@ -550,6 +550,9 @@ signals:
     // A drag from another application ended over `window`: it left or was canceled (`dropped` false: what it
     // spring-loaded goes back) or was dropped there (it stays, whichever view took the drop).
     void outsideDragEnded(QObject *window, bool dropped);
+    // A drag of files is over `window` at (x, y); it left it or was dropped there (DragScroll.qml).
+    void dragMoved(QObject *window, qreal x, qreal y);
+    void dragGone(QObject *window);
     void savedSearchesChanged();
     void folderCompletions(const QString &text, const QVariantList &matches);
     void recentFoldersChanged();
