@@ -3,6 +3,7 @@
 // must write nothing outside its folder.
 #include "archivejob.h"
 #include "archivelogic.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -442,6 +443,7 @@ TEST(ArchiveJobs, OutlivesTheLastWindow)
     QTimer::singleShot(0, job, [] { const QEventLoopLocker window; });
     QTimer::singleShot(20000, qApp, [] { QCoreApplication::exit(1); });
     EXPECT_EQ(QCoreApplication::exec(), 0) << "it ends by itself once the job is gone";
+    Workers::startAgainForTests(); // they stop with the application: not for the next tests
     EXPECT_TRUE(made);
     EXPECT_TRUE(QFileInfo::exists(dir->path() + QStringLiteral("/a.zip")));
 }
