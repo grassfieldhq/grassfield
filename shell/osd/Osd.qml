@@ -21,7 +21,8 @@ Singleton {
     property real level: 0
     property bool muted: false
     property bool shown: false
-    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level.
+    // kind "inputsource": the name of the keyboard layout now active (O9), kind "layout": the desktop's active window layout (TL38): the
+    // card shows it instead of a level.
     property string label: ""
     // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
@@ -29,7 +30,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "layout" ? "overview" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -86,6 +87,20 @@ Singleton {
         level = 0;
         muted = false;
         output = "";
+        shown = true;
+        lastEventMs = clock.elapsedMs();
+        hideTimer.restart();
+    }
+
+    // The desktop's active layout was changed from the keys (docs/specs/tiling.md TL38): its name, on the display it changed on.
+    function showLayout(screenName: string, name: string): void {
+        if (name === "")
+            return;
+        kind = "layout";
+        label = name;
+        level = 0;
+        muted = false;
+        output = screenName;
         shown = true;
         lastEventMs = clock.elapsedMs();
         hideTimer.restart();

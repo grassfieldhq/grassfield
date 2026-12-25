@@ -33,6 +33,14 @@ TestCase {
         verify(!WindowTiling.parseHover('{"v":"gfc/1","type":"tile-hover","address":"1","state":"leave","splittable":true}').splittable, "leave carries nothing");
     }
 
+    // What the hover event and the state reply say of the same window, together (TL36: the event leaves the own layouts' zones out).
+    function test_bothFitsJoinsTwoAnswers() {
+        compare(WindowTiling.bothFits({zones: ["0,0,4,12"], places: ["left-third"]}, {zones: ["0,0,4,12", "0,0,4.8,12"], places: []}),
+            {zones: ["0,0,4,12", "0,0,4.8,12"], places: ["left-third"]});
+        compare(WindowTiling.bothFits(null, null), WindowTiling.noFit());
+        compare(WindowTiling.bothFits(null, {zones: ["0,0,4,12"], places: []}), {zones: ["0,0,4,12"], places: []});
+    }
+
     function test_parseHoverRefusesAnythingElse() {
         const bad = [
             "", "not json", "null", "[]",

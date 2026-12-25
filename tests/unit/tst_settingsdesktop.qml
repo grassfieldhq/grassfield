@@ -86,6 +86,36 @@ TestCase {
         return {store: store, page: page};
     }
 
+    Component {
+        id: layoutBackend
+        QtObject {
+            property var asked: []
+            signal finished(string tag, bool ok, string output)
+            function askShellForLayoutEditor(tag: string): void {
+                asked = asked.concat([tag]);
+            }
+        }
+    }
+
+    // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the editor; the row says why when it does not.
+    function test_editLayoutsAsksTheShell() {
+        const t = make(true);
+        const backend = createTemporaryObject(layoutBackend, testCase);
+        t.page.backend = backend;
+        const button = find(t.page, i => i.text === "Edit Layouts…" && typeof i.clicked === "function");
+        verify(button, "the button is there");
+        button.clicked();
+        compare(backend.asked, ["windows.layouts"]);
+        backend.finished("windows.layouts", true, "ok\n");
+        compare(t.page.editorProblem, "");
+        backend.finished("windows.layouts", true, "unavailable\n");
+        verify(t.page.editorProblem.indexOf("extension") > 0);
+        backend.finished("windows.layouts", false, "");
+        verify(t.page.editorProblem !== "" && t.page.editorProblem.indexOf("extension") < 0);
+        button.clicked();
+        compare(t.page.editorProblem, "", "asked again: the last answer goes");
+    }
+
     function find(item, pred) {
         if (!item)
             return null;

@@ -76,6 +76,8 @@ Scope {
                 "quarters": qsTr("Quarters"), "left-quarters": qsTr("Left & Quarters"), "right-quarters": qsTr("Right & Quarters"),
                 "top-quarters": qsTr("Top & Quarters"), "bottom-quarters": qsTr("Bottom & Quarters")
             },
+            activeLayout: qsTr("Active Layout"),
+            nextLayout: qsTr("Next Layout"), editLayouts: qsTr("Edit Layouts…"), layoutWords: [qsTr("layouts"), qsTr("zones"), qsTr("tiling")],
             nextDisplay: qsTr("Move Window to Next Display"), previousDisplay: qsTr("Move Window to Previous Display"),
             displayWords: [qsTr("monitor"), qsTr("screen")],
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
@@ -118,6 +120,7 @@ Scope {
             hasTarget: top !== null && hyprTop !== null,
             canTile: Compositor.canTile && !inFull,
             canArrange: Compositor.canArrange && !inFull,
+            ownLayouts: Layouts.own,
             canMoveOutput: Compositor.canTileHover && top !== null && Compositor.otherOutputs(top).length > 0,
             canMinimize: top !== null && !inFull && !Compositor.inSplit(top),
             fullscreen: inFull
@@ -125,6 +128,7 @@ Scope {
         const actWindow = {
             tile: place => root.withWindow(w => Compositor.tile(w, place)),
             arrange: layout => root.withWindow(w => Compositor.arrange(w, layout)),
+            arrangeActive: () => root.withWindow(w => Layouts.arrangeActive(w)),
             nextOutput: direction => root.withWindow(w => Compositor.moveToNextOutput(w, direction)),
             minimize: () => root.withWindow(w => Compositor.minimize(w)),
             fullscreen: () => root.withWindow(w => Compositor.toggleFullscreen(w))
@@ -147,6 +151,10 @@ Scope {
         };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
             .concat(Builtin.windowCommands(t, ctx, actWindow, refuses))
+            .concat(Builtin.layoutCommands(t, {canArrange: Compositor.canArrange, canEditLayouts: Layouts.canEdit}, {
+                nextLayout: () => Layouts.cycle(root.screenName !== "" ? root.screenName : Compositor.activeScreenName, false),
+                editLayouts: () => Layouts.edit(root.screenName, "")
+            }, refuses))
             .concat(Builtin.toggleCommands(t, stateToggles, actToggles, refuses));
     }
 }

@@ -207,6 +207,7 @@ TestCase {
         const hosts = {
             switcher: ["switcher/Switcher.qml"],
             windows: ["platform/Compositor.qml"],
+            layouts: ["shell.qml"],
             search: ["shell.qml", "search/Search.qml"],
             emoji: ["services/Emoji.qml"],
             apps: ["shell.qml", "apps/AppsController.qml"],

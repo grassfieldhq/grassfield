@@ -22,6 +22,8 @@ const NAMES = {
     // The U, I, J and K keys of the tiling quarters, by keycode (the same place on QWERTY and AZERTY).
     "code:30": QT_TRANSLATE_NOOP("Bindings", "U"), "code:31": QT_TRANSLATE_NOOP("Bindings", "I"),
     "code:44": QT_TRANSLATE_NOOP("Bindings", "J"), "code:45": QT_TRANSLATE_NOOP("Bindings", "K"),
+    // The O and P keys of the active layout, by keycode likewise.
+    "code:32": QT_TRANSLATE_NOOP("Bindings", "O"), "code:33": QT_TRANSLATE_NOOP("Bindings", "P"),
     // The L key of the tiling popover, by keycode likewise.
     "code:46": QT_TRANSLATE_NOOP("Bindings", "L"),
     // The 5 key of the capture toolbar (Shift-Super-5), by keycode likewise.
@@ -61,6 +63,9 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the left"),
     QT_TRANSLATE_NOOP("Bindings", "Move the window to the display on the right"),
     QT_TRANSLATE_NOOP("Bindings", "Show the tiling options of the window"),
+    QT_TRANSLATE_NOOP("Bindings", "Arrange the windows in the active layout"),
+    QT_TRANSLATE_NOOP("Bindings", "Use the next layout on this desktop"),
+    QT_TRANSLATE_NOOP("Bindings", "Use the previous layout on this desktop"),
     QT_TRANSLATE_NOOP("Bindings", "Minimize window"),
     QT_TRANSLATE_NOOP("Bindings", "Hide app"),
     QT_TRANSLATE_NOOP("Bindings", "Next window"),

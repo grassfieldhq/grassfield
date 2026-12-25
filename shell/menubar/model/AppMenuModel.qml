@@ -1,5 +1,6 @@
 import QtQml
 import Grassfield.Ui
+import "../../lib/layouts"
 import "../../platform/WindowTiling.js" as WindowTiling
 
 // Application menu models (T0, docs/specs/menubar.md). Pure: builds menu item arrays from a
@@ -14,7 +15,9 @@ import "../../platform/WindowTiling.js" as WindowTiling
 //       canLayouts?: bool (plugin "tiling-layouts"), outputClass?: string (WindowTiling.outputClass, the popover's Layouts section),
 //       fixedSize?: bool (the window is of fixed size, the plugin's "fixed": Zoom, Enter Full Screen and tiling greyed),
 //       fit?: {zones, places} (ADR-0036 D69, WindowTiling.fitOf / parseHover: the places, arrangements and Layouts zones the
-//       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses)}
+//       window does not fit are greyed, never hidden; absent: everything fits, the plugin still refuses),
+//       layouts?: {own: [{id, name, zones}] (the person's, zones in twelfths), offered: [{id, name, zones}] (theirs, then the
+//       output class's), active: id, desktop: int, screenName, canEdit: bool} (services/Layouts.qml, docs/specs/tiling.md TL36-TL38)}
 // Items: {id, text, shortcut?, glyph?, enabled?, checked?, separator?, header?, alternate?, submenu?, ...payload}; AppMenus.run()
 // performs them. The tiling popover's model (tilingPopover) shares the tiling rows (docs/specs/tiling.md TL23, TL25).
 QtObject {
@@ -45,36 +48,18 @@ QtObject {
         arrangeLeftQuarters: qsTr("Super+Ctrl+Alt+Shift+Left"),
         arrangeRightQuarters: qsTr("Super+Ctrl+Alt+Shift+Right"),
         arrangeTopQuarters: qsTr("Super+Ctrl+Alt+Shift+Up"),
-        arrangeBottomQuarters: qsTr("Super+Ctrl+Alt+Shift+Down")
+        arrangeBottomQuarters: qsTr("Super+Ctrl+Alt+Shift+Down"),
+        arrangeActive: qsTr("Super+Ctrl+O"),
+        nextLayout: qsTr("Super+Ctrl+P")
     })
 
     // ---- Window tiling rows (docs/specs/tiling.md TL23, TL25): glyphs from the tiling.* tokens ----
 
-    // The zones of a layout of the catalogue (the tiling.layout* tokens: [x, y, w, h] in twelfths).
-    readonly property var layoutZones: ({
-            "left-right": Tokens.tilingLayoutLeftRight,
-            "right-left": Tokens.tilingLayoutRightLeft,
-            "top-bottom": Tokens.tilingLayoutTopBottom,
-            "bottom-top": Tokens.tilingLayoutBottomTop,
-            "quarters": Tokens.tilingLayoutQuarters,
-            "left-quarters": Tokens.tilingLayoutLeftQuarters,
-            "right-quarters": Tokens.tilingLayoutRightQuarters,
-            "top-quarters": Tokens.tilingLayoutTopQuarters,
-            "bottom-quarters": Tokens.tilingLayoutBottomQuarters,
-            "wide-left": Tokens.tilingLayoutWideLeft,
-            "thirds": Tokens.tilingLayoutThirds,
-            "wide-center": Tokens.tilingLayoutWideCenter,
-            "four-columns": Tokens.tilingLayoutFourColumns,
-            "stacked-thirds": Tokens.tilingLayoutStackedThirds
-        })
-
-    // The Layouts section of an output class (owner decision T1f, the tiling.class* tokens; WindowTiling.outputClass).
-    readonly property var classLayouts: ({
-            "small": Tokens.tilingClassSmall,
-            "large": Tokens.tilingClassLarge,
-            "ultrawide": Tokens.tilingClassUltraWide,
-            "portrait": Tokens.tilingClassPortrait
-        })
+    // The built-in layouts: their zones, the ones of each output class and their names (lib/LayoutCatalogue).
+    readonly property LayoutCatalogue catalogue: LayoutCatalogue {}
+    readonly property var layoutZones: root.catalogue.zones
+    readonly property var classLayouts: root.catalogue.classes
+    readonly property var layoutNames: root.catalogue.names
 
     // A place's glyph: its zone alone (the halves and quarters are zones of the catalogue; Fill the whole screen).
     function placeGlyph(place: string): var {
@@ -113,23 +98,6 @@ QtObject {
             "fill": qsTr("Fill"),
             "center": qsTr("Center"),
             "previous": qsTr("Return to Previous Size")
-        })
-
-    readonly property var layoutNames: ({
-            "left-right": qsTr("Left & Right"),
-            "right-left": qsTr("Right & Left"),
-            "top-bottom": qsTr("Top & Bottom"),
-            "bottom-top": qsTr("Bottom & Top"),
-            "quarters": qsTr("Quarters"),
-            "left-quarters": qsTr("Left & Quarters"),
-            "right-quarters": qsTr("Right & Quarters"),
-            "top-quarters": qsTr("Top & Quarters"),
-            "bottom-quarters": qsTr("Bottom & Quarters"),
-            "wide-left": qsTr("Two Thirds & One Third"),
-            "thirds": qsTr("Thirds"),
-            "wide-center": qsTr("Quarter, Half & Quarter"),
-            "four-columns": qsTr("Four Columns"),
-            "stacked-thirds": qsTr("Stacked Thirds")
         })
 
     readonly property var placeShortcuts: ({
@@ -180,17 +148,41 @@ QtObject {
         return (outputs || []).map(o => ({id: "moveToOutput", output: o.name, text: qsTr("Move to %1").arg(root.outputLabel(o)), iconName: "display", enabled: enabled}));
     }
 
-    // The Layouts section (TL27, owner decisions T1a, T1f): the layouts of an output class, each a miniature screen whose zones
-    // the window can take; greyed when it cannot be tiled now. `fit` {zones, places} (ADR-0036 D69): the zones the window does
-    // not fit are listed in `disabledZones` (indices, greyed in the glyph and refused), and a layout none of whose zones fits is
-    // greyed whole. [{id, text, zones, disabledZones, enabled}]; [] for an unknown class.
-    function layoutsSection(outputClass: string, enabled: bool, fit: var): var {
-        const ids = root.classLayouts[outputClass] || [];
-        return ids.filter(id => root.layoutZones[id] !== undefined).map(id => {
-            const zones = root.layoutZones[id];
-            const disabledZones = zones.map((z, i) => WindowTiling.zoneFits(fit, z) ? -1 : i).filter(i => i >= 0);
-            return {id: id, text: root.layoutNames[id], zones: zones, disabledZones: disabledZones, enabled: enabled && disabledZones.length < zones.length};
+    // The Layouts section (TL27, TL36, owner decisions T1a, T1f): the person's own layouts (`own`, [{id, name, zones}]), then the
+    // built-in ones of an output class, each a miniature screen whose zones the window can take; greyed when it cannot be tiled
+    // now. `fit` {zones, places} (ADR-0036 D69): the zones the window does not fit are listed in `disabledZones` (indices, greyed in
+    // the glyph and refused), and a layout none of whose zones fits is greyed whole. [{id, text, zones, disabledZones, enabled}];
+    // no built-in one for an unknown class.
+    function layoutsSection(outputClass: string, enabled: bool, fit: var, own: var): var {
+        const builtIns = (root.classLayouts[outputClass] || []).filter(id => root.layoutZones[id] !== undefined).map(id => ({id: id, name: root.layoutNames[id], zones: root.layoutZones[id]}));
+        return (own || []).concat(builtIns).map(layout => {
+            const disabledZones = layout.zones.map((z, i) => WindowTiling.zoneFits(fit, z) ? -1 : i).filter(i => i >= 0);
+            return {id: layout.id, text: layout.name, zones: layout.zones, disabledZones: disabledZones, enabled: enabled && disabledZones.length < layout.zones.length};
         });
+    }
+
+    // The active layout of the window's desktop (TL38) and the way to the editor (TL37), for the layout menu and the Window menu:
+    // Active Layout › the layouts, the active one checked, then Arrange Windows (into it), Next Layout and Use on All Desktops of
+    // This Display; Edit Layouts…. None without `layouts` in ctx.
+    function layoutRows(layouts: var, enabled: bool, canArrange: bool): var {
+        if (!layouts || layouts.offered.length === 0)
+            return [];
+        const glyph = {zones: [], own: -1};
+        const submenu = layouts.offered.map(l => ({
+                    id: "activeLayout",
+                    layout: l.id,
+                    text: l.name,
+                    glyph: {zones: l.zones, own: -1},
+                    checked: l.id === layouts.active,
+                    enabled: layouts.desktop > 0
+                })).concat([
+            {separator: true},
+            {id: "arrangeActive", text: qsTr("Arrange Windows"), shortcut: root.shortcuts.arrangeActive, glyph: glyph, enabled: enabled && canArrange},
+            {id: "nextLayout", text: qsTr("Next Layout"), shortcut: root.shortcuts.nextLayout, glyph: glyph, enabled: layouts.desktop > 0},
+            {id: "layoutForDisplay", layout: layouts.active, text: qsTr("Use on All Desktops of This Display"), glyph: glyph, enabled: true}
+        ]);
+        return [{id: "activeLayoutMenu", text: qsTr("Active Layout"), glyph: glyph, enabled: true, submenu: submenu}]
+            .concat(layouts.canEdit ? [{id: "editLayouts", layout: layouts.active, text: qsTr("Edit Layouts…"), glyph: glyph, enabled: true}] : []);
     }
 
     // ADR-0036 D69: a place the window fits (Fill and Center always), and an arrangement whose first zone (the window's own) it
@@ -226,7 +218,8 @@ QtObject {
     // the places, arrangements and Layouts zones it does not fit, greyed: ADR-0036 D69).
     // {sections: [{title, items}], layouts, rows}: the glyph sections Move & Resize and Fill & Arrange (with
     // Alt: the quarters, Center, Right & Left and Right & Quarters), the Layouts section of the window's output class (with the
-    // plugin's tiling-layouts, layoutsSection), then Full Screen (fullScreenRow) and one Move to <display> row per other output;
+    // plugin's tiling-layouts, layoutsSection), then Active Layout › and Edit Layouts… (layoutRows), Full Screen (fullScreenRow) and
+    // one Move to <display> row per other output;
     // in full screen or on a Split View Desktop only the ways out (exitRows). The glyphs of a window that cannot be tiled now
     // are greyed. ctx also takes canSplitRows and splitPair (step 6d, D71).
     function tilingPopover(ctx: var): var {
@@ -247,8 +240,9 @@ QtObject {
                         arranged("quarters")
                     ]}
             ],
-            layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit) : [],
-            rows: [root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)]
+            layouts: ctx.canLayouts === true ? root.layoutsSection(ctx.outputClass, can, fit, ctx.layouts ? ctx.layouts.own : []) : [],
+            rows: root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, can, ctx.canArrange === true)
+                .concat([root.fullScreenRow(ctx.canSplit === true, can && ctx.splitBlocked !== true && ctx.splittable !== false), root.floatingRow(can)])
                 .concat(root.sendToDesktopRows(ctx)).concat(root.moveToOutputItems(ctx.outputs, can))
         };
     }
@@ -409,7 +403,7 @@ QtObject {
                     {separator: true},
                     root.tileItem("previous", canTile)
                 ])}
-        ].concat(root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
+        ].concat(root.layoutRows(ctx.canLayouts === true ? ctx.layouts : null, canTile, ctx.canArrange === true), root.moveToOutputItems(ctx.outputs, canTile), [{separator: true}]) : [];
 
         // Full Screen (TL33): on a Split View Desktop Exit Full Screen sends the window back (Compositor.unsplit); else Enter or Exit
         // Full Screen, then with the plugin's tiling-split Full Screen Tile › Left of Screen, Right of Screen (M29), greyed with

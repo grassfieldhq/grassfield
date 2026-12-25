@@ -405,3 +405,47 @@ function unionOf(zones, indices) {
     const h = Math.max.apply(null, list.map(z => z[1] + z[3])) - y;
     return list.reduce((sum, z) => sum + z[2] * z[3], 0) === w * h ? [x, y, w, h] : null;
 }
+
+// ---- where the zones lie (the compositor plugin's own arithmetic: core gridStep, gridMargin, zoneEdge, zoneFrame) ----
+
+// The step of an output's grid: the least number of whole logical pixels that is a whole number of device pixels at `scale`.
+function gridStep(scale) {
+    if (!(scale > 0) || !Number.isFinite(scale))
+        return 1;
+    let a = Math.round(scale * 120);
+    let b = 120;
+    while (b !== 0) {
+        const r = a % b;
+        a = b;
+        b = r;
+    }
+    const step = a > 0 ? 120 / a : 1;
+    return step <= 4 ? step : 1; // core kMaxGridStep
+}
+
+function gridMargin(margin, step) {
+    return margin > 0 ? step * Math.max(1, Math.round(margin / step)) : 0;
+}
+
+// The frame {x, y, w, h} of a zone ([x, y, w, h] in 1/120) in the work area `area` ({x, y, w, h} on an output whose top-left corner
+// is the origin): one margin at the outer edges and between two zones, every edge on the grid of `step`.
+function frameOf(zone, area, margin, step) {
+    const slack = 1e-6;
+    const m = gridMargin(margin, step);
+    const edge = (k, start, lo, hi) => {
+        const outer0 = step * Math.ceil((lo + m) / step - slack);
+        const outer1 = step * Math.floor((hi - m) / step + slack);
+        if (k <= 0)
+            return outer0;
+        if (k >= GRID)
+            return outer1;
+        const boundary = step * Math.round((outer0 + (outer1 - outer0) * k / GRID) / step);
+        const before = step * Math.floor(m / step / 2);
+        return start ? boundary + (m - before) : boundary - before;
+    };
+    const left = edge(zone[0], true, area.x, area.x + area.w);
+    const right = edge(zone[0] + zone[2], false, area.x, area.x + area.w);
+    const top = edge(zone[1], true, area.y, area.y + area.h);
+    const bottom = edge(zone[1] + zone[3], false, area.y, area.y + area.h);
+    return {x: left, y: top, w: Math.max(1, right - left), h: Math.max(1, bottom - top)};
+}

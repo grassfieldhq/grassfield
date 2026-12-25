@@ -9,8 +9,22 @@ SettingsPage {
     id: root
 
     required property var store
+    // The system backend (Backend, src/backend.h); null in the pane's own tests.
+    property var backend: null
+    // Why the Layout Editor did not open, "" otherwise.
+    property string editorProblem: ""
 
     title: qsTr("Windows")
+
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag === "windows.layouts" && (!ok || output.trim() !== "ok"))
+                root.editorProblem = output.trim() === "unavailable" ? qsTr("The Layout Editor needs the Grassfield compositor extension.") : qsTr("The Layout Editor could not open.");
+        }
+    }
 
     SettingsGroup {
         SettingsRow {
@@ -101,6 +115,20 @@ SettingsPage {
                 accessibleName: qsTr("Show layouts when hovering over the zoom button")
                 checked: root.store.value("windows.tilingLayouts")
                 onToggled: c => root.store.set("windows.tilingLayouts", c)
+            }
+        }
+
+        // The person's own layouts are drawn on the display itself, by the shell (docs/specs/tiling.md TL37).
+        SettingsRow {
+            title: qsTr("Window layouts")
+            subtitle: root.editorProblem !== "" ? root.editorProblem : qsTr("Draw your own zones, up to eight in a layout. They come first in the layout menu.")
+            Button {
+                text: qsTr("Edit Layouts…")
+                onClicked: {
+                    root.editorProblem = "";
+                    if (root.backend)
+                        root.backend.askShellForLayoutEditor("windows.layouts");
+                }
             }
         }
 

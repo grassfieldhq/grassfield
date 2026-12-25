@@ -1,0 +1,4 @@
+module qs.layouts
+LayoutEditor 1.0 LayoutEditor.qml
+LayoutEditorHost 1.0 LayoutEditorHost.qml
+LayoutEditorWindow 1.0 LayoutEditorWindow.qml

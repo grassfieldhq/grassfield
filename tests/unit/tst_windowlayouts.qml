@@ -259,4 +259,21 @@ TestCase {
         compare(WindowLayouts.unionOf(fifths, []), null);
         compare(WindowLayouts.unionOf(fifths, [7]), null);
     }
+
+    // Where a zone lies, as the plugin places a window there (compositor/tests/TilingTest.cpp holds the same frames).
+    function test_framesAreTheCompositors() {
+        compare([1, 1.25, 1.5, 1.6, 2, 0, NaN].map(s => WindowLayouts.gridStep(s)), [1, 4, 2, 1, 1, 1, 1]);
+        const area = {x: 0, y: 28, w: 1920, h: 968};
+        const fill = [0, 0, 120, 120];
+        compare(WindowLayouts.frameOf(fill, area, 0, 1), {x: 0, y: 28, w: 1920, h: 968});
+        const halvesHere = halves.map(z => WindowLayouts.frameOf(z, area, 8, 1));
+        compare(halvesHere, [{x: 8, y: 36, w: 948, h: 952}, {x: 964, y: 36, w: 948, h: 952}]);
+        compare(halvesHere[1].x - halvesHere[0].x - halvesHere[0].w, 8, "one margin between two zones");
+        // At 1.25 every edge is a whole number of device pixels.
+        for (const z of fifths) {
+            const f = WindowLayouts.frameOf(z, area, 8, 4);
+            for (const edge of [f.x, f.y, f.x + f.w, f.y + f.h])
+                compare(edge % 4, 0, JSON.stringify(f));
+        }
+    }
 }

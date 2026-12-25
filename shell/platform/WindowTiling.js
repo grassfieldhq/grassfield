@@ -101,6 +101,13 @@ function fitOf(unfitZones, address) {
     return a !== "" && unfitZones && unfitZones[a] ? unfitZones[a] : noFit();
 }
 
+// What two answers say of the same window together: what either lists as not fitting (the tile-hover event, which leaves the
+// zones of the person's own layouts out: it is bounded; and the state reply, which has them and comes a moment later; TL36).
+function bothFits(a, b) {
+    const union = key => (a && a[key] || []).concat((b && b[key] || []).filter(n => (a && a[key] || []).indexOf(n) < 0));
+    return {zones: union("zones"), places: union("places")};
+}
+
 // What a click on the green light does while its tiling popover is open (ADR-0036 D64: the overlay takes that click, the
 // plugin never sees it), as the plugin's own light (Titlebar.cpp zoomLight, core zoomAction): a Split View member leaves the
 // Split View ("unsplit"), a full-screen window leaves full screen ("leaveFullscreen"), with Alt a window enters it

@@ -28,6 +28,7 @@ TestCase {
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
+            activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
             minimize: "Minimize Window", minimizeWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
@@ -169,6 +170,26 @@ TestCase {
         compare(calls, ["nextOutput:right", "nextOutput:left", "minimize", "fullscreen"]);
         compare(Commands.find(r, "win.tile.left").title, "Move Window: Left");
         compare(Commands.find(r, "win.tile.previous").title, "Return to Previous Size");
+    }
+
+    // The person's own layouts come with the built-in ones, then the active one; the layout commands need no window
+    // (docs/specs/tiling.md TL37, TL38).
+    function test_ownLayoutsAndTheActiveOne() {
+        const act = Object.assign({arrangeActive: () => calls.push("arrangeActive")}, winAct());
+        const texts = words();
+        const r = reg(Builtin.windowCommands(texts, ctx({ownLayouts: [{id: "user-1", name: "Desk"}]}), act, refuses)
+            .concat(Builtin.layoutCommands(texts, {canArrange: true, canEditLayouts: true}, {
+                nextLayout: () => calls.push("next"), editLayouts: () => calls.push("edit")}, refuses)));
+        calls = [];
+        for (const id of ["win.arrange.user-1", "win.arrange.active", "layout.next", "layout.edit"])
+            verify(runId(r, id), id);
+        compare(calls, ["arrange:user-1", "arrangeActive", "next", "edit"]);
+        verify(Commands.match(r, "desk").some(h => h.cmd.id === "win.arrange.user-1"));
+        verify(Commands.match(r, "edit layouts").some(h => h.cmd.id === "layout.edit"));
+        const none = reg(Builtin.layoutCommands(texts, {canArrange: true, canEditLayouts: false}, {nextLayout: () => {}, editLayouts: () => calls.push("edit")}, refuses));
+        calls = [];
+        verify(!runId(none, "layout.edit"));
+        compare(calls, []);
     }
 
     function test_windowCommandsUnavailableWithoutFeatures() {

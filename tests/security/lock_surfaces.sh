@@ -209,6 +209,15 @@ compositor = read("shell/platform/Compositor.qml")
 windows = ipc(compositor, "windows")
 for name in ("minimize", "tile", "arrange", "tilePopover", "nextOutput", "hide", "cycleApp"):
     first_decision("shell/platform/Compositor.qml", f"windows.{name}", R) if windows is None else first_decision("shell/platform/Compositor.qml", name, R, text=windows, lines=2)
+# The Layout Editor and the active layout's keys (docs/specs/tiling.md TL37, TL38, lot 8).
+layouts = ipc(shell, "layouts")
+for name in ("arrange", "next", "previous", "edit"):
+    first_decision("shell/shell.qml", f"layouts.{name}", R) if layouts is None else first_decision("shell/shell.qml", name, R, text=layouts, lines=1)
+first_decision("shell/layouts/LayoutEditorHost.qml", "show", R, lines=1)
+editor = read("shell/layouts/LayoutEditorHost.qml")
+expect("shell.qml gives the Layout Editor the lock state", re.search(r"LayoutEditorHost\s*\{[^}]*locked:\s*SessionState\.locked\s", shell, re.S) is not None)
+expect("LayoutEditorHost.qml closes when the session locks", re.search(r"onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", editor) is not None)
+expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(SessionState\.securityKeyboard\)\s*return;", code(function(editor, "show") or "")) is not None)
 # The plugin's minimize-request event (the titlebar button and, since GF-056 P8, a tagged window's own minimize button)
 # moves nothing behind the lock either.
 first_decision("shell/platform/Compositor.qml", "minimizeByAddress", R, text=compositor, lines=2)
@@ -843,7 +852,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -880,6 +889,10 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows tilePopover")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows nextOutput")#false' \
   'shell/services/TilingHover.qml#SessionState.refuses("tiling popover")#false' \
+  'shell/shell.qml#SessionState.refuses("layouts edit")#false' \
+  'shell/shell.qml#SessionState.refuses("layouts next")#false' \
+  'shell/layouts/LayoutEditorHost.qml#SessionState.refuses("layouts")#false' \
+  'shell/layouts/LayoutEditorHost.qml#        if (root.locked)\n            root.hide();#        if (root.locked)\n            return;' \
   'shell/services/TilingSuggest.qml#SessionState.refuses("tiling suggestions")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("tile group forward")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows split")#false' \

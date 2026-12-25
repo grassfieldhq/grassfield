@@ -555,6 +555,22 @@ TEST_F(BackendTest, TheShellIsAskedToCheckByItsDirectory)
     EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call update check user|unset|"))) << calls.at(0).toStdString();
 }
 
+// Windows › Edit Layouts… asks the same shell to open the Layout Editor (docs/specs/tiling.md TL37).
+TEST_F(BackendTest, TheLayoutEditorIsAskedOfTheRunningShell)
+{
+    writeRecorder(QStringLiteral("qs"), "unavailable");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("windows.layouts");
+    backend.askShellForLayoutEditor(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("unavailable"));
+    const QStringList calls = recorded(QStringLiteral("qs"));
+    ASSERT_EQ(calls.size(), 1);
+    EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call layouts edit|"))) << calls.at(0).toStdString();
+}
+
 // A dev session asks the shell GRASSFIELD_SHELL_DIR names, and no shell at all without it (never the installed one).
 TEST_F(BackendTest, ADevSessionAsksOnlyItsOwnShell)
 {

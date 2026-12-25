@@ -27,6 +27,9 @@ FocusScope {
     readonly property bool fullscreen: root.toplevel ? root.toplevel.fullscreen : false
     readonly property bool inSplit: root.toplevel ? Compositor.inSplit(root.toplevel) : false
 
+    // The layouts of the window's display and its desktop's active one (docs/specs/tiling.md TL36-TL38).
+    readonly property var layouts: Layouts.menuOf(Popups.screenName, root.toplevel ? Compositor.spaceOf(root.toplevel) : 0)
+
     readonly property var content: AppMenus.model.tilingPopover({
         alt: root.altHeld,
         tileable: Popups.data.tileable === true,
@@ -35,8 +38,9 @@ FocusScope {
         canSplit: Compositor.canSplit,
         splitBlocked: Compositor.splitBlocked,
         splittable: Popups.data.splittable === true,
-        fit: Popups.data.fit !== undefined ? Popups.data.fit : WindowTiling.noFit(),
+        fit: WindowTiling.bothFits(Popups.data.fit !== undefined ? Popups.data.fit : null, root.toplevel ? Compositor.fitOf(root.toplevel) : null),
         outputClass: Compositor.outputClassOf(Popups.screenName),
+        layouts: root.layouts,
         fullscreen: root.fullscreen,
         inSplit: root.inSplit,
         canSplitRows: Compositor.canSplitRows,
@@ -72,7 +76,7 @@ FocusScope {
     readonly property string currentKey: root.current >= 0 && root.current < root.entries.length ? root.entries[root.current].key : ""
     // The layout a number key picked (TL26): its zones show their numbers until a second number picks one; -1 for none.
     property int pickedLayout: -1
-    // The row whose submenu is open (Full Screen ›, docs/specs/tiling.md TL33), -1 for none: opened by the pointer on the row, a
+    // The row whose submenu is open (Active Layout ›, Full Screen ›; docs/specs/tiling.md TL33, TL38), -1 for none: opened by the pointer on the row, a
     // click, Right or Return; Left or Esc in it closes it.
     property int subRow: -1
     readonly property var subModel: root.subRow >= 0 && root.subRow < root.content.rows.length ? (root.content.rows[root.subRow].submenu || []) : []
@@ -109,7 +113,12 @@ FocusScope {
         if (o !== null && o.address === root.address && (o.fullscreen !== root.fullscreen || o.inSplit !== root.inSplit))
             Qt.callLater(root.closeIfOpen);
     }
-    Component.onCompleted: Qt.callLater(root.settle)
+    Component.onCompleted: {
+        Qt.callLater(root.settle);
+        // The zones of the person's own layouts the window does not fit are in the plugin's reply only.
+        if (root.layouts.own.length > 0)
+            TilingLink.refresh();
+    }
     onAddressChanged: {
         root.openedIn = null; // another window's popover: its own state, once settled
         Qt.callLater(root.settle);
@@ -185,6 +194,9 @@ FocusScope {
             break;
         case "zone":
             Compositor.placeInZone(window, item.layout, item.zone);
+            break;
+        default:
+            Layouts.runMenu(item, root.layouts, window);
             break;
         }
         Popups.close();
@@ -557,13 +569,13 @@ FocusScope {
         }
     }
 
-    // Full Screen ›'s submenu (TL33): beside its row, the frosted menu of the menu bar's submenus (the overlay blurs it too).
+    // The open row's submenu (Active Layout ›, TL38; Full Screen ›, TL33; Send to Desktop ›): beside its row, the frosted menu of the menu bar's submenus (the overlay blurs it too).
     PopupMenu {
         id: subMenu
         visible: root.subRow >= 0
         isSubmenu: true
         model: root.subModel
-        accessibleName: qsTr("Full Screen")
+        accessibleName: root.subRow >= 0 && root.subRow < root.content.rows.length ? root.content.rows[root.subRow].text : ""
         onActivated: item => root.run(item)
         onCloseRequested: root.closeSub()
     }

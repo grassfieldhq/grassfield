@@ -464,7 +464,18 @@ QString Backend::softwareUpdateFile() const
 void Backend::askShellToCheck(const QString &tag)
 {
     const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
-    if (ipc.isEmpty()) {
+    askShell(ipc.isEmpty() ? ipc : ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag);
+}
+
+void Backend::askShellForLayoutEditor(const QString &tag)
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    askShell(ipc.isEmpty() ? ipc : ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag);
+}
+
+void Backend::askShell(const QStringList &call, const QString &tag)
+{
+    if (call.isEmpty()) {
         // Answered on the next turn of the event loop, like a run: the pane asks while it is being built (its Component.onCompleted),
         // before its connections to this signal exist, and a refusal emitted at once was lost and left it on "Checking" for good.
         const QString refusal = grassfield::apps::runmode::shellIpcRefusal().left(kMaxReason);
@@ -480,8 +491,7 @@ void Backend::askShellToCheck(const QString &tag)
         if (key.startsWith(QLatin1String("QS_")))
             env.remove(key);
     }
-    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
-          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+    start(QStringList{QStringLiteral("qs")} + call, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
 QString Backend::updateCheckerProgram()

@@ -16,6 +16,7 @@ import Grassfield.Ui
 import qs.capture
 import qs.desktop
 import qs.dock
+import qs.layouts
 import qs.lib
 import qs.apps
 import qs.menubar
@@ -786,10 +787,55 @@ ShellRoot {
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
             locked: SessionState.locked
             // The floating thumbnail steps aside for the other full-attention surfaces.
-            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open
+            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open || layoutEditor.open
         }
     }
     readonly property var captureSurface: captureLoader.item
+
+    // The Layout Editor (docs/specs/tiling.md TL37): its host is this small, its surfaces are built only while it is open.
+    LayoutEditorHost {
+        id: layoutEditor
+        locked: SessionState.locked
+    }
+    // The active layout's keys (TL38: bindings.lua), and the Settings app's Edit Layouts… button. The layout chosen by a key shows on
+    // the OSD's card.
+    IpcHandler {
+        target: "layouts"
+        // A key binding calls it: it answers the key in-process (platform/shortcuts, CIO-01).
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function arrange(): void {
+            if (!SessionState.refuses("layouts arrange"))
+                Layouts.arrangeActive(Compositor.focusedToplevel);
+        }
+
+        function next(): void {
+            if (!SessionState.refuses("layouts next"))
+                Layouts.cycle(Compositor.activeScreenName, false);
+        }
+
+        function previous(): void {
+            if (!SessionState.refuses("layouts previous"))
+                Layouts.cycle(Compositor.activeScreenName, true);
+        }
+
+        // "ok", or why not: "locked", or "unavailable" (no compositor extension that takes the person's layouts).
+        function edit(): string {
+            if (SessionState.refuses("layouts edit"))
+                return "locked";
+            if (!Layouts.canEdit)
+                return "unavailable";
+            Layouts.edit("", "");
+            return "ok";
+        }
+    }
+    Connections {
+        target: Layouts
+
+        function onAnnounced(screenName: string, name: string): void {
+            Osd.showLayout(screenName, name);
+        }
+    }
 
     // Development only (GRASSFIELD_DEFER_HOLD=1 in a dev session, ADR-0019 table): the deferred surfaces are not built until
     // `qs ipc call deferred release`, so tests/shell/deferred_early.sh can send requests while they do not exist.
@@ -943,6 +989,14 @@ ShellRoot {
 
         function onOpenChanged(): void {
             if (root.captureSurface.open)
+                early.opened();
+        }
+    }
+    Connections {
+        target: layoutEditor
+
+        function onOpenChanged(): void {
+            if (layoutEditor.open)
                 early.opened();
         }
     }
@@ -1121,7 +1175,7 @@ ShellRoot {
         }
     }
 
-    // Opening Overview, Apps, Search, the app switcher or the capture toolbar closes the others: the keyboard follows the visible
+    // Opening Overview, Apps, Search, the app switcher, the capture toolbar or the Layout Editor closes the others: the keyboard follows the visible
     // top surface.
     ExclusiveSurfaces {
         surfaces: [
@@ -1129,7 +1183,8 @@ ShellRoot {
             {target: root.appsSurface, close: () => root.appsSurface.hide()},
             {target: root.searchSurface, close: () => root.searchSurface.hide()},
             {target: switcher, close: () => switcher.cancel()},
-            {target: root.captureSurface, close: () => root.captureSurface.hide()}
+            {target: root.captureSurface, close: () => root.captureSurface.hide()},
+            {target: layoutEditor, close: () => layoutEditor.hide()}
         ]
     }
 

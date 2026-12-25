@@ -95,6 +95,8 @@ Singleton {
             newSpaceId: Compositor.nextSpaceId(),
             canTile: Compositor.canTile,
             canArrange: Compositor.canArrange,
+            canLayouts: Compositor.canLayouts,
+            layouts: Layouts.menuOf(Compositor.focusedScreenName, focusedHere ? Compositor.spaceOf(focusedHere) : 0),
             canSplit: Compositor.canSplit,
             splitBlocked: Compositor.splitBlocked,
             splittable: focusedHere ? Compositor.fitsHalf(focusedHere) : true,
@@ -176,6 +178,9 @@ Singleton {
         case "window":
             FocusReturn.skip();
             Compositor.activateWithGroup(item.ref);
+            break;
+        default:
+            Layouts.runMenu(item, ctx.layouts, ctx.focusedWindow);
             break;
         }
         Popups.close();

@@ -27,6 +27,7 @@ const requests = {
         cycleApp: [],
         showDesktop: []
     },
+    layouts: {arrange: [], next: [], previous: []},
     search: {toggle: [], clipboard: []},
     emoji: {toggle: []},
     apps: {toggle: [], open: [], close: []},
