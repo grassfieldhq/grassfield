@@ -102,6 +102,7 @@ TestCase {
         property var tabs: []
         property int currentIndex: 0
         property bool canEject: false
+        property bool ejectUnmounts: false
         property int ejected: 0
         function ejectVolume(): bool {
             fakeWin.ejected++;
@@ -287,6 +288,9 @@ TestCase {
         compare(item.enabled, true);
         item.triggered();
         compare(fakeWin.ejected, 1);
+        fakeWin.ejectUnmounts = true;
+        compare(item.text, "Unmount", "a volume that does not leave its drive");
+        fakeWin.ejectUnmounts = false;
         fakeWin.canEject = false;
     }
 

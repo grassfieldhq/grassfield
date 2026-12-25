@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: every mounted volume but the system's can be unmounted (its menu in the sidebar, File > Unmount, Ctrl+E); an
+  encrypted one is locked again. A volume in use is named, with what to do, in place of udisks2's English message.
 - Fixed, Files: "Show in folder" from a browser, a mail or chat application opens Files with the file selected, in the Grassfield
   session (it opened Folio). The file is shown, never opened; one that is no longer there is said. Folio stays installed and keeps
   the Omarchy session. Search (Ctrl+Return) and the capture card's Show in Files select the file too.

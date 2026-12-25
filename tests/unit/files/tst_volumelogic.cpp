@@ -116,6 +116,20 @@ TEST(VolumeLogic, MountStateAndIcons)
     EXPECT_EQ(v[0].path, "/org/freedesktop/UDisks2/block_devices/sda1");
 }
 
+// An unlocked volume knows what it came from, so an unmount can lock it again.
+TEST(VolumeLogic, AnUnlockedVolumeNamesItsContainer)
+{
+    ObjectMap t;
+    add(t, QStringLiteral("dm_2d1"), {.device = QStringLiteral("/dev/dm-1"), .label = QStringLiteral("Vault"), .mounts = {QStringLiteral("/run/media/u/Vault")}});
+    const QString locked = QStringLiteral("/org/freedesktop/UDisks2/block_devices/sdb1");
+    QVariantMap &block = t[QDBusObjectPath(QStringLiteral("/org/freedesktop/UDisks2/block_devices/dm_2d1"))][kBlock];
+    EXPECT_EQ(volumes(t).value(0).container, QString());
+    block[QStringLiteral("CryptoBackingDevice")] = QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")));
+    EXPECT_EQ(volumes(t).value(0).container, QString()) << "udisks2 writes / for none";
+    block[QStringLiteral("CryptoBackingDevice")] = QVariant::fromValue(QDBusObjectPath(locked));
+    EXPECT_EQ(volumes(t).value(0).container, locked);
+}
+
 TEST(VolumeLogic, SizeNames)
 {
     EXPECT_EQ(sizeText(500'000'000'000ULL), "500 GB");

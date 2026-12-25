@@ -93,7 +93,10 @@ selection").
    or not; `VolumeLogic::volumes`: no swap, EFI, boot, reserved or recovery partition, no hint-ignored or hidden one, none
    mounted on the system's own paths such as `/`, `/boot`, `/home`, `/var`), named by label else by size ("500 GB Volume"),
    mounted on click by udisks2's `Filesystem.Mount` (polkit through the session's own agent; never a format, a
-   partition or a write; internal volumes have no Eject), the list kept by udisks2's ObjectManager signals, Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
+   partition or a write), the list kept by udisks2's ObjectManager signals. A removable volume is ejected (the row's button, its
+   menu, File > Eject, Ctrl+E); any other mounted one but the system's is unmounted by the same paths, without a button
+   (`Filesystem.Unmount`, never forced; R-6.13.11), and the encrypted container it came from is then locked when that asks
+   nothing (`volumeactions.h`). Network (`remote:/`) only when a KIO `smb` or `sftp` worker exists (its
    listing hides kio-extras' "Apple Devices" `afc:` entry, an Apple trademark in the UI, master-prompt §14:
    `FileLogic::hiddenNetworkEntry`),
    Trash (`trash:/`, full/empty icon from the trash folders, see below). Items accept drops.
@@ -282,7 +285,8 @@ selection").
 | The card of several items (F9, R-6.13.8): one window for twelve items; count, total with measured folders, an unreadable folder, first and last dates, shared and mixed permissions and tags, a change to every item and to nothing inside a folder, items of others and links refused, remote items | `tests/unit/files/tst_sharedlogic.cpp`, `tst_folderchooser.cpp` (`SharedInfo.*`), `tst_fileops.cpp` (`SeveralItemsAreReadAndChangedTogether`), `tests/unit/tst_filesinfoapp.qml`, `tst_filesbrowser.qml` (`test_severalItemsHaveOneCard`) | L0 |
 | Drag: the number of items on the drag's picture (none for one item, afresh at each press), the edge zones, scrolling under a resting pointer to the last row and back, another window's drag ignored, sideways, Reduce Motion by pages | `tests/unit/tst_filesdrag.qml` (11 cases) | L0 |
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
-| Sidebar: Eject target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` (8 cases) | L0 |
+| Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
+| Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | Key window: Get Info (opened with Ctrl+I) and Customize Folder take the keys; Ctrl+W (Escape in Get Info) closes them alone and the browser window stays with its tab, with and without the global menu; none of the browser's Shortcuts or keyed global menu items is live meanwhile, all are again after; with Get Info or Customize Folder open and the browser the key window, Ctrl+T, Ctrl+W (every press) and Escape act on the browser only. A drag keeps its view on a real tab until its handlers have returned | `tests/unit/tst_filesbrowser.qml` (9 cases: the real windows offscreen over a stand-in FilesApp) | L0 |
@@ -387,6 +391,8 @@ installed (not built here).
   `Button`, its + and − compact `ToolButton`s; a copy's Stop is the compact icon button with the close symbol (K3, K14).
 - No thumbnailer for a type: the theme icon for the MIME type.
 - No udisks2/Solid backend: only Computer under Locations.
+- A volume in use is not unmounted or ejected, and never forced: the banner names it and says to close what uses it. An
+  authorization the person closes is not an error.
 - No KIO network worker: no Network entry.
 - No job-tracker service (kuiserver): progress shows in the status bar (jobs run with `HideProgressInfo`).
 - Compositor plugin absent (nested dev): no titlebar; the window still works (title in the toolbar).
@@ -626,7 +632,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-26 | Sidebar macOS 27: Recents at the top without a header; Favorites (Applications, Desktop, Documents, Downloads); Locations (the home folder by user name, the system disk, volumes, Network, Trash); Tags | done: Recents at the top without a header (PR 2); Favorites lists Home, Applications (the virtual `grassfield-apps:/` location), Desktop, Documents, Downloads, Pictures, Music, Videos; Locations has Computer, volumes, Network, Trash | Finder-Home, Finder-Gallery | KIO places, Solid | iCloud Drive, Shared and AirDrop: no equivalent (never) | 2 |
 | FP-27 | Sidebar editing: drag a folder in to add it, Remove from Sidebar, reorder, Add to Sidebar ⌃⌘T; collapse a section on hover; Settings > Sidebar choices | partial (owner report 2026-11-07, decision F-17): Add to Sidebar ⌃⌘T (Ctrl+Super+T) in File and a folder's item menu, folders dragged between Favorites rows (insertion line), a folder of the user's moved or dragged out, Remove from Sidebar on every Favorites folder place (right click, the Menu key); tags: Remove from Sidebar, Show Hidden Tag. Not done: collapsing a section, Settings > Sidebar, files and apps in the sidebar | none | QSettings `sidebar/favorites`, `sidebar/hidden` (decision F-17) | — | owner fix |
 | FP-28 | Sidebar icons in the accent colour, neutral selection with a bold label | done (lot 2) | Finder-Home | — | — | — |
-| FP-29 | Eject button on volumes, Eject ⌘E | done, never exercised | Finder-Eject-Warning | Solid `StorageAccess::teardown` | — | 5 (tests) |
+| FP-29 | Eject button on volumes, Eject ⌘E; Unmount for the volumes that stay in the computer (R-6.13.11) | done, never exercised on hardware | Finder-Eject-Warning | Solid `StorageAccess::teardown` | — | 5 (tests) |
 | FP-30 | Folder banner ("Folder shared with File Sharing") | n/a | Finder-Home | — | no File Sharing state to show | never |
 | FP-31 | Finder Settings ⌘, (new windows show, open folders in tabs, sidebar items, show all extensions, warn before emptying the Trash, remove items from the Trash after 30 days, keep folders on top, default search scope) | missing (some exist as menu toggles) | Finder-Menu | QSettings; KIO trash `ktrashrc` limits | the app menu is the shell's T0 menu: Settings… needs a menubar change (decision F-10) | later |
 

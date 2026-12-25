@@ -50,6 +50,7 @@ public:
         UdiRole,
         MountedRole,
         EjectableRole,
+        UnmountableRole,
         BusyRole,
         // Tag entries: the stored tag and its palette index (-1 for a tag without a colour).
         TagRole,
@@ -75,7 +76,8 @@ public:
     Q_INVOKABLE int rowForUrl(const QUrl &url) const;
     // Mount an unmounted volume; mounted(url) follows on success, error(message) on failure.
     Q_INVOKABLE void mount(int row);
-    // Unmount (and eject when the drive supports it) a removable volume.
+    // Unmount a mounted volume (ejectable: a removable one, which also leaves its drive when that supports it; unmountable: any
+    // other but the system's, R-6.13.11).
     Q_INVOKABLE void eject(int row);
     // Files trashed items (KIO): the full or empty state is read again (the first item trashed on a volume makes a trash
     // folder nothing watched yet).
@@ -142,6 +144,7 @@ private:
         QString udi;
         bool mounted = true;
         bool ejectable = false;
+        bool unmountable = false;
         bool busy = false;
         QString tag;
         int tagColor = -1;
@@ -150,7 +153,7 @@ private:
         bool operator==(const Place &o) const
         {
             return section == o.section && name == o.name && url == o.url && iconName == o.iconName && kind == o.kind && udi == o.udi
-                && mounted == o.mounted && ejectable == o.ejectable && busy == o.busy && tag == o.tag && tagColor == o.tagColor
+                && mounted == o.mounted && ejectable == o.ejectable && unmountable == o.unmountable && busy == o.busy && tag == o.tag && tagColor == o.tagColor
                 && unavailable == o.unavailable && udisks == o.udisks;
         }
     };
@@ -174,6 +177,8 @@ private:
     // Asks udisks2 for its objects (asynchronously; no udisks2 on the bus leaves the list as it is) and relists; then `then`.
     void refreshUdisks(std::function<void()> then = {});
     void mountUdisks(const QString &path);
+    void unmountUdisks(const QString &path, const QString &name);
+    static QString inUseText(const QString &name);
     QList<Place> devicePlaces();
 
     QList<Place> m_places;

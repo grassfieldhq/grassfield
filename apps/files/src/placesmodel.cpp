@@ -1,11 +1,13 @@
 #include "placesmodel.h"
 
 #include "applicationslogic.h"
+#include "filelogic.h"
 #include "navlogic.h"
 #include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
 #include "taglogic.h"
+#include "volumeactions.h"
 #include "workers.h"
 
 #include <QDBusConnection>
@@ -653,6 +655,7 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.iconName = PlaceSymbols::forDevice(device.icon());
         p.kind = QStringLiteral("volume");
         p.ejectable = p.mounted && drive && (drive->isRemovable() || drive->isHotpluggable());
+        p.unmountable = p.mounted && !p.ejectable && !VolumeLogic::isSystemMountPoint(access->filePath());
         out.append(p);
         listed.insert(p.udi);
         // Follow mounts and unmounts done elsewhere.
@@ -670,6 +673,7 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         p.url = p.mounted ? QUrl::fromLocalFile(volume.mountPoint) : QUrl();
         p.iconName = PlaceSymbols::forDevice(volume.icon);
         p.kind = QStringLiteral("volume");
+        p.unmountable = p.mounted; // VolumeLogic leaves the system's out
         p.udisks = true;
         out.append(p);
     }
@@ -805,12 +809,33 @@ void PlacesModel::mountUdisks(const QString &path)
                 });
                 return;
             }
-            emit error(tr("The volume could not be mounted."));
+            if (VolumeActions::outcomeOf(reply.error().name()) != VolumeActions::Outcome::Dismissed)
+                emit error(tr("The volume could not be mounted."));
             return;
         }
         refreshUdisks();
         emit mounted(QUrl::fromLocalFile(reply.value()));
     });
+}
+
+QString PlacesModel::inUseText(const QString &name)
+{
+    return tr("“%1” is in use. Close what uses it, then try again.").arg(FileLogic::displayName(name));
+}
+
+void PlacesModel::unmountUdisks(const QString &path, const QString &name)
+{
+    const auto volume = std::find_if(m_udisks.cbegin(), m_udisks.cend(), [&path](const VolumeLogic::Volume &v) { return v.path == path; });
+    setBusy(path, true);
+    VolumeActions::unmount(QDBusConnection::systemBus(), path, volume == m_udisks.cend() ? QString() : volume->container, this,
+                           [this, path, name](VolumeActions::Outcome outcome) {
+                               setBusy(path, false);
+                               refreshUdisks();
+                               if (outcome == VolumeActions::Outcome::InUse)
+                                   emit error(inUseText(name));
+                               else if (outcome == VolumeActions::Outcome::Failed)
+                                   emit error(tr("The volume could not be unmounted."));
+                           });
 }
 
 int PlacesModel::rowCount(const QModelIndex &parent) const
@@ -841,6 +866,8 @@ QVariant PlacesModel::data(const QModelIndex &index, int role) const
         return p.mounted;
     case EjectableRole:
         return p.ejectable;
+    case UnmountableRole:
+        return p.unmountable;
     case BusyRole:
         return p.busy;
     case TagRole:
@@ -857,7 +884,7 @@ QHash<int, QByteArray> PlacesModel::roleNames() const
 {
     return {{SectionRole, "section"}, {NameRole, "name"},       {UrlRole, "url"},
             {IconNameRole, "iconName"}, {KindRole, "kind"},     {UdiRole, "udi"},
-            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {BusyRole, "busy"},
+            {MountedRole, "mounted"},   {EjectableRole, "ejectable"}, {UnmountableRole, "unmountable"}, {BusyRole, "busy"},
             {TagRole, "tag"},           {TagColorRole, "tagColor"},   {UnavailableRole, "unavailable"}};
 }
 
@@ -955,19 +982,27 @@ void PlacesModel::eject(int row)
 {
     if (row < 0 || row >= m_places.size() || m_places[row].udi.isEmpty())
         return;
-    if (m_places[row].udisks)
+    if (m_places[row].unmountable) {
+        if (!m_udisksFake)
+            unmountUdisks(m_places[row].udi, m_places[row].name);
+        return;
+    }
+    if (!m_places[row].ejectable)
         return;
     const QString udi = m_places[row].udi;
+    const QString name = m_places[row].name;
     Solid::Device device(udi);
     auto *access = device.as<Solid::StorageAccess>();
     if (!access)
         return;
     connect(
         access, &Solid::StorageAccess::teardownDone, this,
-        [this, udi](Solid::ErrorType error, const QVariant &errorData, const QString &) {
+        [this, udi, name](Solid::ErrorType error, const QVariant &errorData, const QString &) {
             setBusy(udi, false);
+            if (error == Solid::UserCanceled)
+                return;
             if (error != Solid::NoError) {
-                emit this->error(errorData.toString().isEmpty() ? tr("The volume could not be ejected.") : errorData.toString());
+                emit this->error(error == Solid::DeviceBusy ? inUseText(name) : errorData.toString().isEmpty() ? tr("The volume could not be ejected.") : errorData.toString());
                 return;
             }
             // Optical media also leave the drive.

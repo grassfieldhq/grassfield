@@ -25,9 +25,11 @@ struct Volume {
     QString icon; // "drive-harddisk" | "drive-removable-media" (theme names without -symbolic)
     quint64 size = 0;
     QString mountPoint; // the first mount point; empty while unmounted
+    QString container; // the encrypted volume it was unlocked from (its udisks2 object path), else empty
     bool operator==(const Volume &o) const
     {
-        return path == o.path && device == o.device && name == o.name && icon == o.icon && size == o.size && mountPoint == o.mountPoint;
+        return path == o.path && device == o.device && name == o.name && icon == o.icon && size == o.size && mountPoint == o.mountPoint
+            && container == o.container;
     }
 };
 

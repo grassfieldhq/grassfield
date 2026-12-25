@@ -751,6 +751,7 @@ Window {
 
     // File > Eject (Ctrl+E): the volume the sidebar points at (Sidebar.ejectRow).
     readonly property bool canEject: sidebar.ejectRow >= 0
+    readonly property bool ejectUnmounts: sidebar.ejectUnmounts
 
     function ejectVolume(): bool {
         return sidebar.eject();

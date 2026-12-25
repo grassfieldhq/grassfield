@@ -173,6 +173,9 @@ QList<Volume> volumes(const ObjectMap &objects)
         v.name = volumeName(block.value(QStringLiteral("IdLabel")).toString(), v.size);
         v.icon = removable ? QStringLiteral("drive-removable-media") : QStringLiteral("drive-harddisk");
         v.mountPoint = mounts.value(0);
+        // udisks2 writes "/" for "none".
+        const QString container = block.value(QStringLiteral("CryptoBackingDevice")).value<QDBusObjectPath>().path();
+        v.container = container == QLatin1String("/") ? QString() : container;
         out.append(v);
     }
     // Device order, numbers as numbers (nvme0n1p2 before nvme0n1p10).

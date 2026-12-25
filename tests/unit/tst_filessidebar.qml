@@ -32,6 +32,7 @@ TestCase {
             kind: "folder"
             mounted: true
             ejectable: false
+            unmountable: false
             busy: false
             tag: ""
             tagColor: -1
@@ -46,6 +47,7 @@ TestCase {
             kind: "volume"
             mounted: true
             ejectable: true
+            unmountable: false
             busy: false
             tag: ""
             tagColor: -1
@@ -60,6 +62,7 @@ TestCase {
             kind: "volume"
             mounted: true
             ejectable: true
+            unmountable: false
             busy: true
             tag: ""
             tagColor: -1
@@ -75,6 +78,7 @@ TestCase {
             kind: "applications"
             mounted: true
             ejectable: false
+            unmountable: false
             busy: false
             tag: ""
             tagColor: -1
@@ -89,6 +93,7 @@ TestCase {
             kind: "recents"
             mounted: true
             ejectable: false
+            unmountable: false
             busy: false
             tag: ""
             tagColor: -1
@@ -104,6 +109,23 @@ TestCase {
             kind: "pinned"
             mounted: true
             ejectable: false
+            unmountable: false
+            busy: false
+            tag: ""
+            tagColor: -1
+            unavailable: false
+        }
+
+        // An internal disk's volume: unmounted, never ejected (row 6).
+        ListElement {
+            section: "locations"
+            name: "Data"
+            url: "file:///run/media/u/Data"
+            iconName: "drive-internal"
+            kind: "volume"
+            mounted: true
+            ejectable: false
+            unmountable: true
             busy: false
             tag: ""
             tagColor: -1
@@ -323,6 +345,25 @@ TestCase {
         // A busy volume row has no menu.
         mouseClick(listView.itemAtIndex(2), 20, 8, Qt.RightButton);
         compare(tc.menus.length, 1);
+    }
+
+    // Any mounted volume but the system's can be unmounted (R-6.13.11), by the same paths: its menu, File > Unmount and Ctrl+E. It
+    // has no eject button: it does not leave its drive.
+    function test_anInternalVolumeIsUnmounted() {
+        fakeTab.url = "file:///run/media/u/Data";
+        tryCompare(sidebar, "ejectRow", 6);
+        verify(sidebar.ejectUnmounts, "the File menu says Unmount");
+        const listView = findList(sidebar);
+        const item = listView.itemAtIndex(6);
+        verify(item !== null);
+        mouseClick(item, 20, item.height / 2, Qt.RightButton);
+        compare(tc.menus.length, 1);
+        compare(tc.menus[0].items.map(i => i.text), ["Unmount"]);
+        tc.menus[0].cb("eject");
+        compare(tc.ejected, [6]);
+        fakeTab.url = "file:///media/usb";
+        tryCompare(sidebar, "ejectRow", 1);
+        verify(!sidebar.ejectUnmounts, "a stick is ejected");
     }
 
     // The spring delay of a place under a resting drag shows as the horizon line filling along the place's bottom (owner

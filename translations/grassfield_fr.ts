@@ -8418,6 +8418,10 @@
             <numerusform>Couper %n éléments</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Unmount</source>
+        <translation>Démonter</translation>
+    </message>
     <message numerus="yes">
         <source>Copy %n Items</source>
         <translation>
@@ -12734,6 +12738,14 @@
         <translation>Le volume n’a pas pu être monté.</translation>
     </message>
     <message>
+        <source>“%1” is in use. Close what uses it, then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» est utilisé. Fermez ce qui l’utilise, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The volume could not be unmounted.</source>
+        <translation>Le volume n’a pas pu être démonté.</translation>
+    </message>
+    <message>
         <source>The volume could not be ejected.</source>
         <translation>Le volume n’a pas pu être éjecté.</translation>
     </message>
@@ -16494,6 +16506,10 @@
     <message>
         <source>Tags</source>
         <translation>Tags</translation>
+    </message>
+    <message>
+        <source>Unmount</source>
+        <translation>Démonter</translation>
     </message>
     <message>
         <source>Eject %1</source>
