@@ -139,7 +139,7 @@
  {"path": "tests/unit/tst_fileshistorybuttons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesnav.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesprogress.qml", "layer": "headless"},
- {"path": "tests/unit/tst_filesrename.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_filesrenamesheet.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filessettings.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filesshare.qml", "layer": "headless"},
  {"path": "tests/unit/tst_filestabs.qml", "layer": "headless"},
