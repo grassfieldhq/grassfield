@@ -703,11 +703,19 @@ ShellRoot {
         EdgeFlashWindow {}
     }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
-    // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
-    // within a tick of the first frame, long before a person can end the session.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): nothing asks for it at login, and its
+    // IPC target "session" is there within a tick of the first frame, long before a person can end the session.
     LazyLoader {
-        activeAsync: true
+        activeAsync: root.desktopShown
         ExitCover {}
+    }
+    // The menu bar and the Dock are on the screen (Usable, gate P5): what nobody asks for at login is built from then on, so that it
+    // takes no time from them. A session that never says so (no Dock, no output yet) builds it all the same after a while.
+    property bool desktopShown: Usable.announced
+    Timer {
+        interval: 10000 // logic, not a design value: far past a slow login
+        running: !root.desktopShown
+        onTriggered: root.desktopShown = true
     }
     SurfaceDemand {
         id: searchDemand
@@ -798,11 +806,11 @@ ShellRoot {
         }
     }
     // The capture toolbar (Shift-Super-5, ADR-0045 OC-1) and the countdown of its timer.
-    // Built right after "started", not before (ADR-0056, R1): the toolbar is opened by a key press, never at login. A press in
-    // the first tick (the loader's item is null) does nothing, as a press before the shell has started does.
+    // Built once the desktop is there (root.desktopShown), not before (ADR-0056, R1; A11-04): the toolbar is opened by a key press,
+    // never at login. A press before that (the loader's item is null) does nothing, as a press before the shell has started does.
     LazyLoader {
         id: captureLoader
-        activeAsync: true
+        activeAsync: root.desktopShown
         Capture {
             id: captureSurface
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.

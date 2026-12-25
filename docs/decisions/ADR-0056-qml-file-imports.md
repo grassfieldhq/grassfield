@@ -270,3 +270,6 @@ Consequences. About 9 MB more on the disk. `qmlcachegen` writes no date into the
 installed tree: remove the compiled file beside it (nothing in Grassfield edits an installed file; `scripts/dev` never compiles). The
 security process loads by `qs:` (D-5) and does not use them for its own files. Test: `tests/shell/qml_precompiled.sh` (the whole
 migrated tree compiles; Qt loads the compiled files with an empty cache and writes none).
+
+The exit cover and the capture toolbar (D-6, amendment 2) are built once the menu bar and the Dock are on the screen (`Usable`), no longer
+right after "started": that moment is before the first frame, and building them there delayed it.

@@ -8,7 +8,7 @@ hl.on("hyprland.start", function()
   vars = vars .. " XCURSOR_THEME XCURSOR_SIZE HYPRCURSOR_THEME HYPRCURSOR_SIZE"
   local import_env = "if command -v uwsm >/dev/null; then uwsm finalize " .. vars .. "; else dbus-update-activation-environment --systemd " .. vars .. "; fi"
 
-  -- Then everything at once: one import, one `systemctl start --no-block` for every unit of the session. They used to start one after
+  -- Then everything the person sees at once: one import, one `systemctl start --no-block` for its units. They used to start one after
   -- the other, each `systemctl` waiting for the one before, and the shell, which draws the menu bar and the Dock, came last but one:
   -- the person looked at an empty screen meanwhile (usage audit of 24 December, A11-04; the times are in docs/testing/gates.md, P5).
   -- systemd keeps the few orders that matter, written in the units (After=). Every unit has
@@ -26,20 +26,22 @@ hl.on("hyprland.start", function()
   --   `systemctl --user start` then returns once it has let go of org.freedesktop.secrets (at most 10 s), so no app the person opens
   --   from the Dock can reach KWallet there. Without one there is nothing to wait for, and it does its work beside the others.
   -- - The Settings portal backend (ADR-0035 D-8): an app that reads the portal before it is up starts it by D-Bus activation.
-  -- - Session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
-  --   notifications, the pending-migrations notice, removable media (udiskie). Each skips itself where it does not apply (no battery).
-  -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31) watches pacman's local database and asks the shell for a check once a
-  --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check.
-  -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A) starts one long-lived probe that reads the beats the shell and the
-  --   security process write, and restarts either one that stopped beating (ADR-0041, amendment of 2026-11-30).
-  -- - grassfield-login-language (its .path, and the service once at each login) tells AccountsService the language this person chose,
-  --   which the login screen reads: it runs before anyone has logged in, as another user.
   local units = "grassfield-shell.service grassfield-security.service grassfield-menu-bridge.service grassfield-prompter.service"
-    .. " grassfield-secrets-handover.service grassfield-portal-settings.service grassfield-crash-watch.service grassfield-battery-watch.service"
-    .. " grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer"
-    .. " grassfield-login-language.path grassfield-login-language.service"
+    .. " grassfield-secrets-handover.service grassfield-portal-settings.service"
+  -- What nobody looks at as they log in comes a few seconds later, so that it takes no processor time from the menu bar and the Dock:
+  -- - session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
+  --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
+  --   where it does not apply (no battery);
+  -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31): watches pacman's local database and asks the shell for a check once a
+  --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check;
+  -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A): starts one long-lived probe that reads the beats the shell and the
+  --   security process write, and restarts either one that stopped beating (ADR-0041, amendment of 2026-11-30);
+  -- - grassfield-login-language (its .path, and the service once at each login): tells AccountsService the language this person chose,
+  --   which the login screen reads: it runs before anyone has logged in, as another user.
+  local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service"
+    .. " grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
   hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
-    .. "systemctl --user start --no-block " .. units)
+    .. "systemctl --user start --no-block " .. units .. "; sleep 5; systemctl --user start --no-block " .. later)
 
   -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
   -- pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry

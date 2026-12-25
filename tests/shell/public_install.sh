@@ -853,6 +853,13 @@ has 'a Grassfield from before --sudo: the channel is set' 'grassfield-channel-se
 # A11-23: the data to read text in a picture, in the session's language (English comes with Omarchy).
 fresh; TLANG=de_DE.UTF-8 run '' --yes
 has 'German session: German text recognition' 'grassfield-login-themes tesseract-data-deu' "$S/calls"
+hasnt 'no LibreOffice: no language pack of its' 'libreoffice' <(grep '^pacman -S ' "$S/calls")
+fresh; echo libreoffice-fresh >>"$S/installed"; TLANG=fr_FR.UTF-8 run '' --yes
+has 'LibreOffice in a French session: its French pack' 'tesseract-data-fra libreoffice-fresh-fr' "$S/calls"
+fresh; echo libreoffice-fresh >>"$S/installed"; TLANG=pt_BR.UTF-8 run '' --yes
+has 'LibreOffice in Brazil: its own pack' 'tesseract-data-por libreoffice-fresh-pt-br' "$S/calls"
+fresh; echo libreoffice-fresh >>"$S/installed"; run '' --yes
+hasnt 'LibreOffice in English: nothing to add' 'libreoffice-fresh-' "$S/calls"
 fresh; TLANG=fr_FR.UTF-8 run $'o\n'
 expect 'French: "o" is yes' "$rc" 0
 has 'French session: French text recognition' 'grassfield-login-themes tesseract-data-fra' "$S/calls"

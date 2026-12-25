@@ -974,13 +974,26 @@ text_data_pkg() {
   esac
 }
 
+# LibreOffice's words in the session's language: Omarchy installs it in English only (libreoffice-fresh-fr, -de, -pt-br...).
+office_language_pkg() {
+  local lang=${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}
+  pacman -Q libreoffice-fresh >/dev/null 2>&1 || return 0
+  lang=${lang%%[.@]*}
+  case $lang in
+    en* | C | POSIX | '') ;;
+    pt_BR | zh_CN | zh_TW) lang=${lang,,}; echo "libreoffice-fresh-${lang/_/-}" ;;
+    [a-z][a-z] | [a-z][a-z]_*) echo "libreoffice-fresh-${lang%%_*}" ;;
+  esac
+}
+
 do_install() {
   step 'Sync and install' 'Synchronisation et installation'
-  local pkgs pending text
+  local pkgs pending extra
   read -r -a pkgs <<<"$(pkg_list)"
   as_root pacman -Sy
-  text=$(text_data_pkg)
-  if [[ -n $text ]] && pacman -Si "$text" >/dev/null 2>&1; then pkgs+=("$text"); fi
+  for extra in "$(text_data_pkg)" "$(office_language_pkg)"; do
+    if [[ -n $extra ]] && pacman -Si "$extra" >/dev/null 2>&1; then pkgs+=("$extra"); fi
+  done
   pending=$(pacman -Qu 2>/dev/null | grep -v '^grassfield-' || true)
   if [[ -n $pending ]]; then
     die 'after the sync, other updates are pending (the repositories changed since the check): installing now would be a partial upgrade. Everything was put back. The package lists were synced, so run the Omarchy update BEFORE any pacman -S, then run this script again.' \
