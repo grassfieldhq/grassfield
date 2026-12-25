@@ -315,7 +315,10 @@ FocusScope {
         anchors.fill: parent
         hoverEnabled: true
         enabled: !root.asking
-        cursorShape: root.hoveredDivider < 0 ? Qt.ArrowCursor : root.dividers[root.hoveredDivider].vertical ? Qt.SplitHCursor : Qt.SplitVCursor
+        cursorShape: {
+            const over = root.dividers[root.hoveredDivider]; // none once an undo or a merge took it away
+            return over === undefined ? Qt.ArrowCursor : over.vertical ? Qt.SplitHCursor : Qt.SplitVCursor;
+        }
 
         function toward(mouse: var): int {
             return Math.round(root.divider.vertical ? mouse.x * WindowLayouts.GRID / root.width : mouse.y * WindowLayouts.GRID / root.height);

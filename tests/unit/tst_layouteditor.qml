@@ -116,6 +116,18 @@ TestCase {
         verify(!findChild(e, "undoButton").enabled);
     }
 
+    // The pointer rests where the divider was: nothing reads one that is not there any more.
+    function test_undoUnderThePointerTakesItsDividerAway() {
+        failOnWarning(/TypeError/);
+        const e = editor(mine, "user-4");
+        keyClick(Qt.Key_C);
+        mouseMove(e, 600, 350);
+        mouseMove(e, 683, 350);
+        compare(e.hoveredDivider, 0);
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        compare(shownZones(e).length, 1);
+    }
+
     function test_aDraggedDividerStopsOnThirdsAndOneUndoTakesTheDragBack() {
         const e = editor(mine, "user-1");
         const at = 683;
