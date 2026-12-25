@@ -122,9 +122,13 @@ bool isReadOnlyQuery(const QStringList &argv)
                 && (args.at(1) == QLatin1String("hyprland") || args.at(1) == QLatin1String("quickshell") || args.at(1) == QLatin1String("quickshell-git")));
     if (program == QLatin1String("lspci"))
         return args.isEmpty();
-    // Keyboard: the shortcuts the session has.
+    // Keyboard: the shortcuts the session has. Keyboard, Mouse, Trackpad: the input options in force (InputOverride.js QUERY, word for word).
     if (program == QLatin1String("hyprctl"))
-        return args == QStringList{QStringLiteral("binds"), QStringLiteral("-j")};
+        return args == QStringList{QStringLiteral("binds"), QStringLiteral("-j")}
+            || args == QStringList{QStringLiteral("-j"), QStringLiteral("--batch"),
+                                   QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;"
+                                                  "getoption input:sensitivity;getoption input:natural_scroll;getoption input:touchpad:natural_scroll;"
+                                                  "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior")};
     // Desktop & Dock > Default Apps > Terminal: the terminal the session opens (xdg-terminal-exec prints the desktop id it would
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))

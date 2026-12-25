@@ -191,6 +191,20 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
 }
 
+// Keyboard, Mouse and Trackpad read the session's own keys and input options, with these very words and no others.
+TEST(SystemGuard, TheKeysAndTheInputOptionsOfTheSessionAreQueries)
+{
+    const QString options = QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;"
+                                           "getoption input:sensitivity;getoption input:natural_scroll;getoption input:touchpad:natural_scroll;"
+                                           "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior");
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), options + QStringLiteral(";dispatch exit")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("-j"), QStringLiteral("--batch"), QStringLiteral("dispatch exit")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
+}
+
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
 TEST(QueryGuard, NoNetworkOrBluetoothCommandIsAQuery)
 {

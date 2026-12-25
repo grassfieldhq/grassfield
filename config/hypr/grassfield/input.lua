@@ -27,6 +27,8 @@
 --   kb_variant           ",bepo"            one field per layout, each empty or an xkb variant
 --   desktop_keys         "control"          Ctrl+Left/Right and Ctrl+1..9 change Desktop too (bindings.lua; else they are the apps')
 --   super_alone          "off"              Super alone does nothing (bindings.lua; else it opens Apps)
+--   wins                 true               (in either file) these values also come after the user's own input.lua: Settings > Keyboard, Mouse and
+--                                           Trackpad, "Use This Page", offered when the two differ (apply_last)
 --   windows_keys         true               Super+L, D, E, I, P, V, Shift+S and the arrows as on Windows (bindings.lua)
 -- A Latin layout always comes first (M.latin_first, Omarchy's guard: the bindings resolve against the first layout).
 -- With two layouts or more, bindings.lua binds Ctrl+Space (previous input source) and Ctrl+Option+Space (next) for ALL keyboards;
@@ -230,6 +232,27 @@ function M.settings(path)
   return out
 end
 
+-- The options of the Mouse and Trackpad choices.
+local function pointer(s)
+  return {
+    sensitivity = s.sensitivity,
+    natural_scroll = s.mouse_natural_scroll,
+    touchpad = {
+      natural_scroll = s.natural_scroll,
+      clickfinger_behavior = s.secondary_click == "two_finger",
+      tap_to_click = s.tap_to_click,
+    },
+  }
+end
+
+-- Once the user's own input.lua was read (omarchy.lua): the choices whose file says that they come last (A11-60).
+function M.apply_last(path, keyboard_path)
+  local saved = read_table(path or M.path())
+  if saved and saved.wins == true then hl.config({ input = pointer(M.settings(path)) }) end
+  local keyboard = read_table(keyboard_path or M.keyboard_path())
+  if keyboard and keyboard.wins == true then hl.config({ input = M.keyboard(keyboard_path) }) end
+end
+
 function M.apply(path, keyboard_path)
   local s = M.settings(path)
   local k = M.keyboard(keyboard_path)
@@ -241,16 +264,10 @@ function M.apply(path, keyboard_path)
       follow_mouse = 2,
       float_switch_override_focus = 0,
       mouse_refocus = false,
-      sensitivity = s.sensitivity,
-      natural_scroll = s.mouse_natural_scroll,
-      touchpad = {
-        natural_scroll = s.natural_scroll,
-        clickfinger_behavior = s.secondary_click == "two_finger",
-        tap_to_click = s.tap_to_click,
-        scroll_factor = 0.5,
-      },
+      touchpad = { scroll_factor = 0.5 },
     },
   })
+  hl.config({ input = pointer(s) })
   return s
 end
 

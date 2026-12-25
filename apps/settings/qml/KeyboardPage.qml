@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "InputOverride.js" as InputOverride
 import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
@@ -8,7 +9,7 @@ import "Keyboard.js" as Keyboard
 // read-only, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
 // keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
 // 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has Hyprland read its configuration again when
-// the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins.
+// the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins, and OverrideNote says so when it does.
 SettingsPage {
     id: root
 
@@ -69,12 +70,32 @@ SettingsPage {
             root.choices = next;
     }
 
+    // The last word to this page or to the person's input.lua. The values shown are written with it: a file that holds none of them would
+    // give the page nothing to put first.
+    function setWins(wins: bool): void {
+        const next = Object.assign({}, root.choices, {wins: wins ? true : undefined});
+        if (wins)
+            Object.assign(next, {rate: root.choices.rate ?? Keyboard.SESSION_RATE, delay: root.choices.delay ?? Keyboard.SESSION_DELAY, sources: root.sources});
+        const failure = root.backend.writeText(root.path, Keyboard.serialize(next));
+        root.writeError = failure;
+        if (failure === "")
+            root.choices = next;
+    }
+
     // InputSourcesSheet's answer: the new list, the first is the one in use at login.
     function setSources(list: var): void {
         root.change("sources", list.slice(0, Keyboard.MAX_LAYOUTS));
     }
 
     Component.onCompleted: root.reload()
+
+    OverrideNote {
+        backend: root.backend
+        tag: "keyboard.options"
+        wins: root.choices.wins === true
+        shown: InputOverride.keyboard(root.choices.rate ?? Keyboard.SESSION_RATE, root.choices.delay ?? Keyboard.SESSION_DELAY, Keyboard.latinFirst(root.sources))
+        onPicked: wins => root.setWins(wins)
+    }
 
     SettingsGroup {
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""

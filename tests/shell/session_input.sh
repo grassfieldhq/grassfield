@@ -123,6 +123,22 @@ elseif case == "pointer-order" then
     if c.input and c.input.sensitivity == 0.9 then idx.user = i end
   end
   say("order grassfield-before-user", tostring(idx.gf ~= nil and idx.user ~= nil and idx.gf < idx.user))
+elseif case == "choices-win" then
+  -- A11-60: "Use This Page" in Settings: the choices come once more after the user's input.lua; each file speaks for itself.
+  local d = os.getenv("TMPCASE")
+  fixture(d .. "/omarchy", 'hl.config({ input = { kb_layout = "fr" } })\n')
+  os.execute("mkdir -p " .. d .. "/home/.config/hypr " .. d .. "/cfg")
+  local function put(path, body) local f = io.open(d .. path, "w"); f:write(body); f:close() end
+  put("/home/.config/hypr/input.lua", 'hl.config({ input = { kb_layout = "de", repeat_rate = 60, follow_mouse = 1, sensitivity = 0.9, touchpad = { natural_scroll = true } } })\n')
+  put("/cfg/keyboard.lua", 'return { repeat_rate = 15, kb_layout = "us,fr", wins = true }\n')
+  put("/cfg/mouse-trackpad.lua", 'return { sensitivity = 0.4, natural_scroll = false }\n')
+  local function touch(key) local v; for _, c in ipairs(log.config) do if c.input and c.input.touchpad and c.input.touchpad[key] ~= nil then v = c.input.touchpad[key] end end return v end
+  local m = dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
+  say("keyboard-wins", tostring(flat("kb_layout")), tostring(flat("repeat_rate")), "pointer-theirs", tostring(flat("sensitivity")), tostring(touch("natural_scroll")), "problems", #m.problems)
+  put("/cfg/mouse-trackpad.lua", 'return { sensitivity = 0.4, natural_scroll = false, wins = true }\n')
+  package.loaded["grassfield.input"], package.loaded["hypr.input"], log.config = nil, nil, {}
+  dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
+  say("pointer-wins", tostring(flat("sensitivity")), tostring(touch("natural_scroll")), "follow_mouse", tostring(flat("follow_mouse")))
 elseif case == "pointer-file" then
   -- The Settings file alone (no user input.lua), and invalid files: defaults stay for the bad entries.
   local d = os.getenv("TMPCASE")
@@ -328,6 +344,11 @@ desc="GF-066: the user's input.lua wins over Grassfield's defaults and over the 
 check grep -q "^user-wins sensitivity 0.9 natural_scroll true$" <<<"$out"
 desc="GF-066: Settings' Mouse & Trackpad file is applied (tap to click off, corner secondary click), invalid keys ignored"
 check grep -q "^settings-file tap false clickfinger false follow_mouse 2$" <<<"$out"
+out=$(run choices-win OMARCHY_PATH="$tmp/choices-win/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/choices-win/cfg")
+desc="A11-60: with wins, the keyboard's choices come after the user's input.lua; the pointer's, without it, stay theirs"
+check grep -q "^keyboard-wins us,fr 15 pointer-theirs 0.9 true problems 0$" <<<"$out"
+desc="A11-60: the pointer's choices win too, and nothing Settings does not show is taken from the user's file"
+check grep -q "^pointer-wins 0.4 false follow_mouse 1$" <<<"$out"
 out=$(run pointer-file)
 desc="GF-066: out-of-range, mistyped and unknown entries of the Settings file keep the defaults"
 check grep -q "^invalid 0 true false two_finger$" <<<"$out"

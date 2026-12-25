@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "InputOverride.js" as InputOverride
 import "MouseTrackpad.js" as MT
 
 // Mouse (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad), shown while a mouse is
@@ -8,7 +9,7 @@ import "MouseTrackpad.js" as MT
 // gestures). The row under the pointer, or holding the focus, shows its gesture on the device card. The choices go to the
 // Grassfield-owned mouse-trackpad.lua next to grassfield.json (MouseTrackpad.js, GF-066), which Trackpad writes too: the tracking
 // speed is one for every pointer (Hyprland's input:sensitivity). The shell has Hyprland read its configuration again when the
-// file changes (ADR-0031 amendment), so a choice applies at once; the user's own ~/.config/hypr/input.lua still wins.
+// file changes (ADR-0031 amendment), so a choice applies at once; the user's own ~/.config/hypr/input.lua still wins, and OverrideNote says so when it does.
 SettingsPage {
     id: root
 
@@ -50,6 +51,14 @@ SettingsPage {
     GestureHeader {
         device: "mouse"
         gesture: root.shown !== "" ? root.shown : "mouse-tracking"
+    }
+
+    OverrideNote {
+        backend: root.backend
+        tag: "mouse.options"
+        wins: root.settings.wins === true
+        shown: InputOverride.mouse(root.settings)
+        onPicked: wins => root.change("wins", wins)
     }
 
     SettingsGroup {
