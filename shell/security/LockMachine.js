@@ -193,6 +193,14 @@ function markerRead(missing, failed, text) {
     return String(text === undefined || text === null ? "" : text);
 }
 
+// Whether the lock's password file is there, from FileView's result (the same three readings as the marker's): false only when it does
+// not exist or is empty. Any other failure to read it (no descriptor left, an I/O error) says nothing about the file: the session
+// locks, and PAM reads the file itself (R12 review of 2026-12-25: such a failure left the session open).
+function passwordFileThere(missing, failed, text) {
+    const read = markerRead(missing, failed, text);
+    return read !== null && (failed !== false || read !== "");
+}
+
 // Lock to restore when a shell instance starts (crash restart, reload or session start), from
 // what it can read synchronously. Fail closed:
 //   - intent: the previous instance's lock intent carried over a soft reload (PersistentProperties);

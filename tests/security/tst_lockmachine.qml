@@ -180,6 +180,17 @@ TestCase {
         verify(!Machine.markerSaysLocked(Machine.markerRead(true, true, "")));
     }
 
+    // R12 review of 2026-12-25: only a password file that is not there, or is empty, refuses a lock; one that could not be read now does
+    // not (the session locks, PAM reads the file itself).
+    function test_passwordFileThere() {
+        verify(Machine.passwordFileThere(false, false, "#%PAM-1.0\n"));
+        verify(!Machine.passwordFileThere(true, true, ""), "no such file");
+        verify(!Machine.passwordFileThere(true, true, "the former text"), "removed since: the text of before counts for nothing");
+        verify(!Machine.passwordFileThere(false, false, ""), "an empty file: PAM would refuse every password");
+        verify(Machine.passwordFileThere(false, true, ""), "an error that says nothing about the file");
+        verify(Machine.passwordFileThere(undefined, undefined, undefined), "anything odd locks");
+    }
+
     // Lock watchdog (R12 re-review): a session found unlocked under a lock still reported secure is
     // re-locked after a confirming answer; a locked session (ours or a foreign locker's) is left alone.
     function test_ownershipAction() {

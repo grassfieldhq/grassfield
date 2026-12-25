@@ -190,6 +190,10 @@ QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &
     static const QRegularExpression word(QStringLiteral(R"((?<![\w.-])omarchy-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w.-]))"));
     static const QRegularExpression named(QStringLiteral(R"((?:\$\{?OMARCHY_PATH\}?|/usr/share/omarchy)/([A-Za-z0-9_.+/-]+))"));
     static const QRegularExpression sibling(QStringLiteral(R"(^\s*(?:source|\.)\s.*/([A-Za-z0-9_.+-]+\.sh)["']?\s*$)"));
+    // Any other way to name Omarchy's folder ("$OMARCHY_PATH"/x, ${OMARCHY_PATH:-…}/x, cd "$OMARCHY_PATH"), but for a line that only
+    // sets the variable: what the script runs from it is not known, so every pin counts (R12 review of 2026-12-25).
+    static const QRegularExpression mention(QStringLiteral(R"(OMARCHY_PATH|/usr/share/omarchy(?![\w-]))"));
+    static const QRegularExpression sets(QStringLiteral(R"(^\s*(?:export\s+)?OMARCHY_PATH(?:=[^\s;&|$`]*)?\s*$)"));
     QHash<QString, QString> digests;
     for (const auto &[path, digest] : pins)
         digests.insert(path, digest);
@@ -224,6 +228,8 @@ QList<std::pair<QString, QString>> usedPins(const QString &root, const QString &
                     }
                 }
             }
+            if (QString(line).remove(named).contains(mention) && !sets.match(line).hasMatch())
+                return pins;
             if (const auto m = sibling.match(line); m.hasMatch())
                 todo.append(path.section(QLatin1Char('/'), 0, -2) + QLatin1Char('/') + m.captured(1));
         }

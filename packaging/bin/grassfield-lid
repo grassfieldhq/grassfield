@@ -149,8 +149,12 @@ decide() {
   local internal
   (
     # Wait for the call that holds the lock instead of leaving (SS-04): it decided on the earlier lid and display state, so
-    # the last caller must look again (a lid closed then opened quickly left the panel off). Bounded: a stuck hyprctl.
-    flock -w 10 9 || exit 0
+    # the last caller must look again (a lid closed then opened quickly left the panel off). Bounded: a stuck hyprctl. Giving
+    # up on the panel never gives up on the lock: a lid closed with no external display is asked for all the same.
+    flock -w 10 9 || {
+      lid_closed && ! external_connected && lock_on_close
+      exit 0
+    }
     if lid_closed && external_connected && internal=$(internal_connector); then
       panel_off "$internal"
     elif internal=$(marked_panel); then
@@ -162,10 +166,15 @@ decide() {
     else
       rm -f "$MARKER"
     fi
-    # Bounded: a stuck Hyprland never holds the next decision (the lock was asked for before this).
-    [[ -x $USE ]] && timeout -k 1 15 "$USE" 9>&-
-    :
   ) 9>"$LOCKFILE"
+  # Out of the decision, with a lock file of its own: a stuck Hyprland (up to 15 s here) must not hold the next one, which may
+  # have to lock (R12 review of 2026-12-25: a dock unplugged meanwhile left the session unlocked under a closed lid).
+  [[ -x $USE ]] || return 0
+  (
+    flock -w 20 8 || exit 0
+    timeout -k 1 15 "$USE" 8>&-
+    :
+  ) 8>"$LOCKFILE.use"
 }
 
 # Monitor events come in bursts (a dock waking, a resume, a configuration reload): each call leaves its stamp and waits SETTLE

@@ -576,7 +576,7 @@ Singleton {
     function pamServiceInstalled(): bool {
         passwordFile.reload();
         passwordFile.waitForJob();
-        return passwordFile.text().length > 0;
+        return Machine.passwordFileThere(passwordFile.loadError === FileViewError.FileNotFound, passwordFile.loadError !== FileViewError.Success, passwordFile.text());
     }
 
     function pamResultName(result: int): string {
@@ -1021,9 +1021,15 @@ Singleton {
 
     FileView {
         id: passwordFile
+
+        // Result of the last read: tells a missing file from one that could not be read now.
+        property int loadError: FileViewError.Success
+
         path: "/etc/pam.d/omarchy-lock-password"
         blockLoading: true
         printErrors: false
+        onLoaded: loadError = FileViewError.Success
+        onLoadFailed: error => loadError = error
     }
 
     FileView {

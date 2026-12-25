@@ -263,7 +263,7 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   a name the helper refuses); Omarchy's key missing; a package conflict or files no
   package owns (pacman stops before changing a package; a conflict pacman finds while it plans, too, Q-40). The scans read code:
   a line that is only a comment does not count (`GU_CODE_ONLY`; the first line's `#!`, Omarchy's `requires-sudo` header, a line
-  after a backslash and a comment behind code do). The update stops with nothing installed and the pane's terminal note (U46) says "This update
+  after a backslash, a line with a `$(` and a comment behind code do). The update stops with nothing installed and the pane's terminal note (U46) says "This update
   runs in Omarchy's terminal." with why, and "Update in Terminal…" (U11's command). A migration that fails anyway leaves
   the update installed and says "Some of Omarchy's last steps need its terminal." with "Finish in Terminal…"
   (`omarchy-launch-floating-terminal-with-presentation omarchy-migrate`). When apps from the AUR are installed, the end says

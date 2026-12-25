@@ -107,6 +107,12 @@ omarchy-note'
 mig 1110 'echo a \\
 #; gum confirm x'
 mig 1120 'echo b # then gum'
+# Inside a string or a here-document over several lines a # starts no comment, and its $( runs (R12 review of 2026-12-25); after a
+# carriage return it is a word.
+mig 1160 'cat <<END
+# $(gum confirm x)
+END'
+mig 1170 "$(printf 'echo c\n\r# gum confirm x')"
 mig 1130 'omarchy-snake'
 # exec with redirections alone runs nothing (1140); with a command behind them it does (1150).
 mig 1140 'exec 9>"/run/x.lock"
@@ -131,10 +137,12 @@ omarchy-cmd-$app'
 mig 1070 'source /etc/passwd'
 out=$(bash "$tmp/run.sh" "$tmp/scan.sh" "$f/migrations" "$f/bin")
 echo "$out" | sed 's/^/    /'
+desc="a line of a here-document that runs a command (1160) and a # after a carriage return (1170) count"
+check bash -c 'grep -qw 1160.sh <<<"$(grep "^needs" <<<"$1")" && grep -qw 1170.sh <<<"$(grep "^needs" <<<"$1")"' _ "$out"
 desc="a line that is only a comment does not count, in a migration (1100) or in the command it calls; a line after a backslash (1110), a comment behind code (1120) and a command's #! line (1130) do"
 check bash -c '! grep -qw 1100.sh <<<"$(grep -v ^unlisted <<<"$1")" && grep -q "^needs .*1110.sh 1120.sh" <<<"$1" && grep -q "^usercode .*1130.sh" <<<"$1"' _ "$out"
 desc="the person and root classes stay as they were (gum needs a person; sudo, directly or through a command, needs root)"
-check grep -qx "needs 1110.sh 1120.sh 950.sh" <<<"$out"
+check grep -qx "needs 1110.sh 1120.sh 1160.sh 1170.sh 950.sh" <<<"$out"
 check grep -qx "rooted 100.sh 200.sh" <<<"$out"
 desc="code the person can change: omarchy-hook (directly or through a command), python (python3.13, a path), a home script sourced or run, git, npm, npx, mise"
 check grep -qx "usercode 1130.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh" <<<"$out"
@@ -150,7 +158,7 @@ check bash -c 'for n in 1010 1020 1030 1040 1060 1150; do grep -qx "exclude [0-9
   grep -qx "exclude [0-9a-f]\{64\} 1050.sh 9.9.9-1 home-code" "$1" &&
   grep -qx "allow [0-9a-f]\{64\} 1055.sh 9.9.9-1 usr/share/omarchy/install/x.sh usr/share/omarchy/migrations/1055.sh" "$1" &&
   grep -qx "allow [0-9a-f]\{64\} 1070.sh 9.9.9-1 etc/passwd usr/share/omarchy/migrations/1070.sh" "$1"' _ "$list"
-others="1010.sh 1020.sh 1030.sh 1040.sh 1050.sh 1060.sh 1110.sh 1120.sh 1130.sh 1150.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh 900.sh 950.sh 980.sh"
+others="1010.sh 1020.sh 1030.sh 1040.sh 1050.sh 1060.sh 1110.sh 1120.sh 1130.sh 1150.sh 1160.sh 1170.sh 200.sh 300.sh 400.sh 410.sh 420.sh 500.sh 510.sh 520.sh 600.sh 700.sh 710.sh 800.sh 900.sh 950.sh 980.sh"
 unlisted_of() { TEST_ROOT=$tmp/root bash "$tmp/run.sh" "$tmp/scan.sh" "$f/migrations" "$f/bin" | sed -n "s/^$1 //p"; }
 desc="the helper: the listed migrations pass for their release; every other one is unlisted, an exclude line too"
 check test "$(TEST_ALLOW=$list unlisted_of allow_ok):$(TEST_ALLOW=$list unlisted_of unlisted)" == "1:$others"

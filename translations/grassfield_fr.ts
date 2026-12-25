@@ -9932,6 +9932,10 @@
         <translation>N’importe qui à proximité peut créer un réseau de ce nom et recevoir votre mot de passe. À n’utiliser que si l’administrateur dit qu’il n’y a pas d’autre moyen.</translation>
     </message>
     <message>
+        <source>The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is. Give the server’s name too: without it, your password can go to any server with a certificate of the same authority.</source>
+        <translation>Le certificat donné par l’administrateur, un fichier .pem, .crt ou .cer. Laissez-le où il est. Indiquez aussi le nom du serveur&#xa0;: sans lui, votre mot de passe peut partir vers n’importe quel serveur certifié par la même autorité.</translation>
+    </message>
+    <message>
         <source>The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is: this computer reads it each time it joins.</source>
         <translation>Le certificat que donne l’administrateur, un fichier .pem, .crt ou .cer. Laissez-le où il est&#xa0;: cet ordinateur le lit à chaque connexion.</translation>
     </message>

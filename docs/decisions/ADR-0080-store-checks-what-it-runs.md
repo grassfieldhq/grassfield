@@ -24,7 +24,8 @@ On Omarchy 4.6.3, the Store installed next to nothing:
      tree after a person read those files; `tests/shell/omarchy_setup_pins.sh` fails when a supported release is missing. The
      first release whose files all match is used: the files decide, never a version number;
    - the catalog's own pins (unchanged, in grassfield-packages), narrowed to what the command reaches: from its own file, each
-     pinned script that matches its pin is read, and the pinned files it names are added (`usedPins`). A script that does not
+     pinned script that matches its pin is read, and the pinned files it names are added (`usedPins`); a script that names
+     Omarchy's folder in any other way (`"$OMARCHY_PATH"/x`, `cd "$OMARCHY_PATH"`) keeps every pin (R12 review of 2026-12-25). A script that does not
      match is kept in the list, so it refuses.
    A command neither source names, or with a file that differs from both, is refused as before (SD19's and SD21's words, exit 5).
    This replaces SD19's "the whole set": its reason was that no one had written which file a setup reaches; the list says it now.

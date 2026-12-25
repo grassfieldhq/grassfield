@@ -251,6 +251,7 @@ Sheet {
         Caption {
             visible: root.enterprise
             text: root.check === "none" ? qsTr("Anyone nearby can make a network with this name and receive your password. Use it only if the administrator says there is no other way.")
+                : root.check === "file" && server.text.trim() === "" ? qsTr("The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is. Give the server’s name too: without it, your password can go to any server with a certificate of the same authority.")
                 : root.check === "file" ? qsTr("The certificate the administrator gives, a .pem, .crt or .cer file. Keep it where it is: this computer reads it each time it joins.")
                 : qsTr("Your password is sent only to a server of this name that this computer’s certificates vouch for.")
         }

@@ -36,7 +36,7 @@ setup() { # setup <lid open|closed> <DP-3 connected|disconnected>
 lid() {
   env -u GRASSFIELD_SESSION GRASSFIELD_DEV=1 GRASSFIELD_LID_SETTLE="${SETTLE:-0}" \
   FAKE_DIR=$tmp PATH="$tmp/bin:$PATH" XDG_RUNTIME_DIR=$tmp/run GRASSFIELD_LID_PROC=$tmp/proc GRASSFIELD_DRM=$tmp/drm \
-    GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
+    GRASSFIELD_LID_USE="${USE:-/nonexistent}" GRASSFIELD_LID_LOCK="$tmp/bin/lock" GRASSFIELD_LID_FALLBACK="$tmp/bin/fallback" bash "$root/packaging/bin/grassfield-lid" "$@"
 }
 off_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = true })'
 on_line='hyprctl eval hl.monitor({ output = "eDP-1", disabled = false }); local d = package.loaded["grassfield.displays"]; if type(d) == "table" and type(d.apply) == "function" then d.apply(grassfield_dev == true, os.time()) end'
@@ -82,6 +82,26 @@ check bash -c '[[ $(head -n 1 "$1/calls.log") == lock ]]' _ "$tmp"
 desc="SS-02: the lid opened in clamshell mode: no lock request, the panel comes back"
 reset; setup closed connected; lid closed; reset; setup open connected; lid opened
 check bash -c '! grep -q lock "$1/calls.log" && grep -qxF "$2" "$1/calls.log"' _ "$tmp" "$on_line"
+
+# R12 review of 2026-12-25: a decision that cannot have its turn (the one before it is stuck) still asks for the lock, and the displays
+# turned off in Settings are applied outside the decision, so that a stuck Hyprland there never holds the next one.
+desc="a decision held up by another one still asks to lock a lid closed with no external display"
+reset; setup closed disconnected; printf 'eDP-1\n' >"$tmp/run/grassfield-lid-internal-off"
+flock "$tmp/run/grassfield-lid.lock" sleep 14 &
+holder=$!; sleep 0.3; lid reconcile
+check bash -c 'grep -qx lock "$1/calls.log" && ! grep -q hyprctl "$1/calls.log"' _ "$tmp"
+wait "$holder"
+desc="held up with the lid open, or with an external display: no lock request"
+flock "$tmp/run/grassfield-lid.lock" sleep 14 &
+holder=$!; sleep 0.3; reset; setup closed connected; lid reconcile
+check bash -c '! grep -q lock "$1/calls.log"' _ "$tmp"
+wait "$holder"; rm -f "$tmp/run/grassfield-lid-internal-off"
+desc="the displays of Settings are applied after the decision let go of its lock file, one at a time"
+printf '#!/bin/sh\nflock -n "$XDG_RUNTIME_DIR/grassfield-lid.lock" echo "use free" >>"$FAKE_DIR/calls.log" || echo "use held" >>"$FAKE_DIR/calls.log"\nflock -n "$XDG_RUNTIME_DIR/grassfield-lid.lock.use" echo "alone no" >>"$FAKE_DIR/calls.log" || echo "alone yes" >>"$FAKE_DIR/calls.log"\n' >"$tmp/bin/use"
+chmod +x "$tmp/bin/use"
+reset; setup closed connected; USE=$tmp/bin/use lid reconcile
+check bash -c 'grep -qx "use free" "$1/calls.log" && grep -qx "alone yes" "$1/calls.log" && [[ $(tail -n 2 "$1/calls.log" | head -n 1) == "use free" ]]' _ "$tmp"
+rm -f "$tmp/run/grassfield-lid-internal-off"
 
 desc="lid open with an external display: nothing to do"
 reset; setup open connected; lid reconcile

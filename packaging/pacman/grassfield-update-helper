@@ -162,10 +162,12 @@ GU_USER_WORDS='omarchy-hook|python3?(\.[0-9]+)?|git|npm|npx|mise'
 GU_USER_EXTRA='(^|[^[:alnum:]_.-])(source|\.|bash|sh|zsh)[[:space:]]+["'"'"']?(~|\$HOME|\$\{HOME\}|\$XDG_CONFIG_HOME|\$\{XDG_CONFIG_HOME)'
 # What the scans read of a file: its lines, without those that are only a comment (usage audit of 2026-12-24, T4: "never prompts
 # through gum" in a comment sent a whole update to the terminal). Kept: the first line's #! (it names the interpreter), Omarchy's
-# own requires-sudo header (it says what the command needs), a line after a backslash (it is not the start of one), and a comment
-# behind code on the same line (telling them apart needs a parser: it counts, as before). awk -v out=FOLDER, the files named
+# own requires-sudo header (it says what the command needs), a line after a backslash (it is not the start of one), a line with a
+# $( in it (inside a string or a here-document over several lines, a # starts no comment and the $( runs: R12 review of 2026-12-25), and
+# a comment behind code on the same line (telling them apart needs a parser: it counts, as before). Only spaces and tabs may stand
+# before the #: after any other character it is a word. awk -v out=FOLDER, the files named
 # relative to where it runs: each file's lines go to FOLDER/<name>.
-GU_CODE_ONLY='FNR == 1 { if (f != "") close(f); f = out "/" FILENAME; joined = 0; printf "" >f } { c = !joined && /^[[:space:]]*#/ && !(FNR == 1 && /^#!/) && !/omarchy:requires-sudo=true/; joined = !c && /\\$/; if (!c) print >f }'
+GU_CODE_ONLY='FNR == 1 { if (f != "") close(f); f = out "/" FILENAME; joined = 0; printf "" >f } { c = !joined && /^[ \t]*#/ && !/\$\(/ && !(FNR == 1 && /^#!/) && !/omarchy:requires-sudo=true/; joined = !c && /\\$/; if (!c) print >f }'
 # s5 (SU-M2): the migrations' unit, its primary group (sysusers.d, no member: the kernel lets a process open another's /proc
 # entries, descriptors included, or attach to it, only when all its uids AND gids match), its sudo, the polkit rule that
 # lets that unit alone start root units, and the group of the administrators (Arch's polkit rule, Omarchy's sudoers).

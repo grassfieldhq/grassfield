@@ -468,6 +468,23 @@ TEST(PlanCheck, RecipePins)
     };
     const QString browser = QStringLiteral("omarchy-install-browser");
     EXPECT_EQ(paths(usedPins(root, browser, catalog)), reached);
+    // Omarchy's folder named in a way that is not followed: what runs from it is not known, so every pin counts (R12 review of
+    // 2026-12-25). A line that only sets the variable runs nothing.
+    const auto withLine = [&](const char *line) {
+        storetest::script(root + QStringLiteral("/bin/omarchy-pkg-missing"), line);
+        QList<std::pair<QString, QString>> pins = catalog;
+        for (auto &pin : pins) {
+            if (pin.first == QLatin1String("bin/omarchy-pkg-missing"))
+                pin.second = sha(pin.first);
+        }
+        return usedPins(root, browser, pins).size();
+    };
+    for (const char *line : {"bash \"$OMARCHY_PATH\"/shell/x.sh", "bash ${OMARCHY_PATH:-/usr/share/omarchy}/shell/x.sh", "cd \"$OMARCHY_PATH\" && ./shell/x.sh",
+                             "cd /usr/share/omarchy; ./x", "OMARCHY_PATH=/usr/share/omarchy; $(cat $OMARCHY_PATH)"})
+        EXPECT_EQ(withLine(line), catalog.size()) << line;
+    for (const char *line : {"export OMARCHY_PATH", "OMARCHY_PATH=/usr/share/omarchy", "# cd \"$OMARCHY_PATH\"", "cat /usr/share/omarchy-other/x"})
+        EXPECT_EQ(withLine(line), reached.size()) << line;
+    storetest::script(root + QStringLiteral("/bin/omarchy-pkg-missing"), "PATH=$OMARCHY_PATH/bin:$PATH; exit 0");
     RecipePins r = recipePins(root, browser, catalog, {});
     EXPECT_TRUE(r.known);
     EXPECT_EQ(r.differs, QString());

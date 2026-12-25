@@ -19,7 +19,8 @@ configuration again, which a change in Settings does.
    `#use <TAB> off <TAB> <key>` and `#use <TAB> mirror <TAB> <key> <TAB> <source key>`, a display having at most one, beside its line
    of size and place, which waits for it. `config/hypr/grassfield/displays.lua` reads a line that starts with `#` as a comment: it is
    unchanged. The built-in panel is always named by its connector, so its row still says "Built-in Display" once it is off.
-2. **`grassfield-display-use` applies them**, run by `grassfield-lid` after its own decision: a display added or removed, the
+2. **`grassfield-display-use` applies them**, run by `grassfield-lid` after its own decision, once that decision let go of its lock
+   file (a stuck Hyprland here must not hold the next decision, which may have to lock: R12 review of 2026-12-25): a display added or removed, the
    configuration read again, the lid. Those are the moments when what is off may have to change, and the lid helper decides first
    whether the panel is lit. It asks Hyprland for its displays and gives the rules through `hyprctl eval`, as the lid helper does:
    - a display goes off, or mirrors, only while another one is lit on its own. A laptop's panel that was turned off comes back when the

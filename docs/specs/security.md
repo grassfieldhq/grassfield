@@ -2363,7 +2363,8 @@ Decisions:
 - `PamContext.user` is left unset: PAM authenticates the uid running the shell, not `$USER`.
 - Prompts are counted per `pamMessage` (one answer, a second prompt aborts): `responseRequired` stays true after
   `respond()` until PAM's next message (found in nested L2).
-- Missing `/etc/pam.d/omarchy-lock-password`: new locks are refused (`refused: missing-pam`, logged); a lock being
+- Missing (or empty) `/etc/pam.d/omarchy-lock-password`: new locks are refused (`refused: missing-pam`, logged; any other failure to
+  read it locks, `LockMachine.passwordFileThere`, and PAM reads the file itself); a lock being
   restored proceeds with a persistent "Authentication service unavailable" message (never fail open). A refusal is said on screen
   (audit of 2026-12-24, T6: Super+Ctrl+Q did nothing and said nothing): the security process counts its refusals in the lock state
   file (`refused`, a count that never changes what reads locked, `LockState.format`), and the UI, seeing the same writer's count go

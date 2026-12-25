@@ -1699,7 +1699,8 @@ Status: proposed (usage audit of 2026-12-24, T4; R12 review required: the helper
 ## Decision
 - The word scans of s3.6 and s5 read code: a line that is only a comment does not count (`GU_CODE_ONLY`, one awk program that
   copies each file without those lines into the run's folder; a file it cannot read ends the run, nothing changed). Kept: the
-  first line's `#!`, Omarchy's `requires-sudo` header, a line after a backslash, a comment behind code on the same line. Before,
+  first line's `#!`, Omarchy's `requires-sudo` header, a line after a backslash, a line with a `$(` (in a string or a here-document over several lines a `#` starts no comment; R12 review of
+  2026-12-25), a comment behind code on the same line. Before,
   "never prompts through gum" in a comment sent a whole update to the terminal. The guarantee is unchanged: a migration runs with
   root only when the reviewed list names it for the release being installed and every file it reaches has the reviewed bytes.
 - The generator applies the same rule and reads `exec` with redirections alone (`exec 9>"$lock"`) as what it is, opening a file.
