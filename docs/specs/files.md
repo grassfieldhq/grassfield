@@ -7,7 +7,12 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 "Open in Viewer". Where this spec still says Get Info or alias, it names that command and window. Kept identifiers (R-4.8.3):
 `InfoWindow.qml`, `getInfo()`, `makeAlias()`, the menu ids `info` and `alias`, `--info`, `FolderModel::info`, `glance()`.
 
-## macOS reference behavior (described in words; macOS 27 captures and the parity matrix: "Finder parity matrix" below)
+Goal (cahier des charges § 6.13, R-6.13.1 to R-6.13.14, owner decision Q-66): Files and Glance hold their own against the best
+file managers in daily use, in a form of Grassfield's own. Other file managers measure the gap; they justify no form (R-0.4).
+Where Files stands, its open defects and the plan with its follow-up are in the audit of 2026-12-25,
+`docs/testing/files-audit-2026-12-25.md` (lines E0.1 to E3.9); a pull request of that plan cites its line.
+
+## macOS reference behavior (described in words; history, not a reason: ADR-0068)
 - The file manager is one opaque window: a sidebar on the left (Favorites with the standard user folders,
   Locations with volumes and the network, Tags), a unified toolbar (back/forward, folder title, view switcher for
   icons/list/columns/gallery, action menu, search field), the folder contents, and optional path and status bars
@@ -282,7 +287,7 @@ selection").
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
-| Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
+| Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
 | Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of This Computer, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | F5 mount/eject, removable media | not testable without a removable device | L2 (owner) |
@@ -475,7 +480,9 @@ installed (not built here).
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
   (F-14). Recents lists what `recently-used.xbel` holds (files
   opened by applications that write it), not every file opened; a recent file renamed while no Recents view is open
-  leaves it (the list keeps the old path). Group By has no Date Added (no such time on Linux files); the grouped layouts
+  leaves it (the list keeps the old path). Group By has no Date Added: Linux keeps no such date. The Dock's
+  folders show the nearest one, the inode change time (docs/specs/dock.md, Known limitations); Files does not offer it yet (audit
+  of 2026-12-25, E2.1). The grouped layouts
   have no reference capture (visual NOT verified).
 - Tags: colour tags from the menus and named tags from Tags… (tags of other applications are shown in Get Info and the
   gallery panel, kept, searchable from the sidebar and droppable onto). Tag changes are
@@ -489,12 +496,11 @@ installed (not built here).
   of Undo; the gallery's preview changes in place without the macOS slide.
 - Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
-  conflicts, skips, certificates, a worker's messages; a document with no application gets a notice until the Choose
-  Application sheet of ADR-0035 D-5; Undo keeps a copy changed since it was made and says so. Paste takes items only
+  conflicts, skips, certificates, a worker's messages; a document with no application opens the Choose Application panel
+  (ADR-0035 D-5, `FilesApp::chooseApplication`); Undo keeps a copy changed since it was made and says so. Paste takes items only
   (text or an image on the clipboard is not pasted, as the Finder).
-- Terminal applications (for example `nvim.desktop`, the default for text files here) fail to open: KIO starts them
-  through `kdeglobals` `[General] TerminalApplication` (default konsole, not installed on Omarchy). Observed in a
-  nested run as the banner "Terminal konsole not found…". Workaround: set `TerminalApplication` (owner config).
+- Terminal applications (for example `nvim.desktop`) open behind `xdg-terminal-exec`, in the session's terminal (decision F-7,
+  FP-80); without it the banner says that the terminal couldn’t be started.
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
   Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
@@ -529,15 +535,13 @@ installed (not built here).
   paste (KIO::PasteJob forwards none); Empty Trash is never run by an automated test (KIO's empty-trash job empties every
   volume's trash).
 
-## Finder parity matrix (step 0, 2026-10-26)
+## Finder grid (step 0, 2026-10-26; a measure since ADR-0068)
 
-Owner goal (2026-10-26): Grassfield Files is the macOS 27 Finder on Linux: same layout, behaviours, shortcuts and finish,
-with the power of Linux shown the macOS way, never as a "Linux-style" extra interface. This matrix lists every Finder
-function, what Files does today (main c687708), the reference capture, the Linux backend (KIO first) and what cannot be
-done. It starts from "Known limitations" above; each later PR updates its rows and the limitations. UI target: F1 strict
-(ADR-0024): no visible difference on a careful look, outside the accepted limits by name (Inter for SF Pro, own symbols,
-no lensing before phase 4, 1x displays, own colours). Geometry ±1 pt (±0.5 pt on a 2x source), tints ±0.1, hover,
-selection and keyboard focus measured, A2 in both appearances.
+This grid is a measure, not a goal. It was drawn up on 2026-10-26, when the goal was parity with the Finder; ADR-0068 abolished
+that goal and the cahier des charges § 6.13 replaced it (owner decision Q-66). It lists every Finder function, what Files does
+today, the reference capture of the time, the Linux backend (KIO first) and what cannot be done. A row that is still open is
+taken up by the plan of the audit of 2026-12-25 (its § 8.6 says by which line), for the habit it serves and in Grassfield's own
+form, never for its likeness to the capture. Rows keep the words of their time; a change that settles a row updates it.
 
 **State**: **done** (behaves like the Finder), **partial** (exists, differs), **missing**, **n/a** (no meaning on this system).
 **PR**: 1 windows and tabs, 2 views and selection, 3 search, 4 Linux power, 5 finish and debts, "later" (not in the five
@@ -602,7 +606,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-32 | Icon view with thumbnails, selection backdrop and name pill | done | Finder-Home | KIO thumbnails | — | — |
 | FP-33 | List view: Name, Date Modified, Size, Kind; relative dates; sortable headers | done | none | — | — | — |
-| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | missing (PR 2 moved it: a tree model under the sorted, grouped listing is its own change) | none | KDirModel children; KFileItem times | Date Added: no such time on Linux files (never; shown for the Trash's deletion date only) | later |
+| FP-34 | List view: disclosure triangles (expand folders in place, ⌘→ ⌘←), resizable and reorderable columns, more columns (Date Created, Last Opened, Date Added, Tags, Comments) | missing (PR 2 moved it: a tree model under the sorted, grouped listing is its own change) | none | KDirModel children; KFileItem times | Date Added: Linux keeps no such date; the nearest is the inode change time the Dock's folders show (E2.1) | later |
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
@@ -623,7 +627,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-49 | Copy, Paste, Undo/Redo, Select All | done | — | KIO, FileUndoManager | — | — |
-| FP-50 | Move: Copy then ⌥⌘V (Move Item Here); no Cut for files | done (combined PR 3–5): no Cut for files, Edit > Move Item Here ⌥⌘V; a cut made in another file manager still pastes as a move | none | `KIO::paste` | decision F-6 | 5 |
+| FP-50 | Move: Copy then ⌥⌘V (Move Item Here) | done (combined PR 3–5): Edit > Move Item Here ⌥⌘V; Cut ⌘X too (decision F-18); a cut made in another file manager pastes as a move | none | `KIO::paste` | decisions F-6, F-18 | 5 |
 | FP-51 | Move to Trash ⌘⌫, Put Back, Empty Trash ⇧⌘⌫ with the confirmation | done (combined PR 3–5): ⇧⌘⌫ from any folder, confirmed, never in a dev session; never run by tests (KIO empties the trash of every mounted volume, the owner's too) | Finder-Empty-Trash | KIO trash | — | 5 |
 | FP-52 | Delete Immediately ⌥⌘⌫ on any item (confirmed) | done (combined PR 3–5): ⌥⌘⌫ on any item, confirmed | none | `KIO::del` | — | 5 |
 | FP-53 | Duplicate ⌘D | done | — | `KIO::copyAs` | — | — |
@@ -663,7 +667,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): ⇧⌘. (Ctrl+H stays) | none | KDirLister | — | 4 |
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
-| FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a) but the Open With chooser (a notice until ADR-0035 D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
+| FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a; the Choose Application panel with D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
 | FP-82 | Network browsing | partial: `remote:/` (smb, sftp) | Finder-Network | kio-extras, avahi | SMB discovery needs wsdd or avahi on the network | 4 |
 
 ### Desktop, accessibility and look
@@ -673,7 +677,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-84 | VoiceOver | Accessible roles and names set | — | AT-SPI | screen reader not verified (no AT-SPI bus in nested) | later |
 | FP-85 | Window corner, shadow, traffic lights | compositor (C-1, C-3) and grassfield-ui (ADR-0015) | Finder-Home | Hyprland, plugin | — | — |
 
-### Decisions (integrator, owner delegation D-5; macOS model first)
+### Decisions (integrator, owner delegation D-5; those before 2026-12-01 took the macOS model first, a rule ADR-0068 abolished)
 - **F-1 Command key**: the mapping above; Finder's ⌃⌘ chords become Ctrl+Super chords when `bindings.lua` leaves them free
   (⌃⌘A, ⌃⌘N, ⌃⌘S, ⌃⌘0 are free on main c687708).
 - **F-2 Tabs**: ⇧⌘T shows or hides the tab bar (Finder). Reopen Closed Tab (no Finder equivalent, asked by the owner) is
@@ -947,7 +951,8 @@ PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43
 Finder-Home and Finder-Search (toolbar), the macOS
 27 Finder's behaviour where the library has no capture (grouped layouts: visual NOT verified).
 - **Sort By** (View, the background menu, the Group By button; per folder, F-3): Name, Kind, Application, Date Last
-  Opened, Date Modified, Date Created, Size, Tags. Date Added has no source on Linux files and is not offered. Date Last
+  Opened, Date Modified, Date Created, Size, Tags. Date Added is not offered yet: Linux keeps no such date, and
+  the nearest one is the inode change time the Dock's folders use (docs/specs/dock.md). Date Last
   Opened is the file system's access time (coarse under `relatime`, absent under `noatime`); Date Created is the birth
   time where the file system keeps one (statx), else unknown. Items without the key's value (no tag, no default
   application, an unknown date) come last in both directions; ties go by name. `FileLogic::SortKey`, `compareEntries`.

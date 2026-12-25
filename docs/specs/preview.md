@@ -7,7 +7,10 @@ is **Glance** (fr « Regard », « Regard sur « %1 » »). The desktop entry ke
 identifiers (R-4.8.3): the app id and desktop file `org.grassfield.Preview`, the binary `grassfield-preview`, `apps/preview/`,
 `PreviewApp`, and the menu ids `quickLook`.
 
-## macOS reference behavior (described in words)
+Goal: the cahier des charges § 6.13 (R-6.13.5: Glance answers for every item; R-6.13.6: a received file is not trusted). What is
+missing, and the plan, are in the audit of 2026-12-25, `docs/testing/files-audit-2026-12-25.md` (E1.3, E2.3, E3.5, E3.6).
+
+## macOS reference behavior (described in words; history, not a reason: ADR-0068)
 - Preview is one window with a toolbar (sidebar toggle, zoom out/in, fit, rotate, page navigation, search), a
   sidebar (page thumbnails of a document, the list of files when several were opened) and the document. The title is
   the file name. Zoom, rotation and page are properties of the view only.
