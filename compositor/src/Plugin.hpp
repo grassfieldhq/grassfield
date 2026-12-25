@@ -9,6 +9,7 @@
 #include "core/Theme.hpp"
 #include "core/TitlebarLayout.hpp"
 #include "core/Tiling.hpp"
+#include "core/Typing.hpp"
 
 #include <hyprland/src/debug/log/Logger.hpp>
 #include <hyprland/src/helpers/memory/Memory.hpp>
@@ -68,6 +69,7 @@ namespace gf {
         bool                               luaUnsplitRegistered       = false;
         bool                               luaWindowSizeRegistered    = false;
         bool                               luaKeyboardHolderRegistered = false;
+        bool                               luaTypingRegistered         = false;
         bool                               luaFileIdentityRegistered   = false;
         bool                               luaReadFileRegistered       = false;
         bool                               luaListFilesRegistered      = false;
@@ -106,11 +108,18 @@ namespace gf {
         // titlebar. Owned by their windows; each removes itself in its destructor.
         std::vector<CGrassfieldShadow*> shadows;
 
+        // Whether the person is typing (main.cpp's key and press listeners; hl.plugin.grassfield.typing).
+        typing::CTyping typing;
+
         // Log lines that requests trigger (see logRequest).
         events::CLogLimiter requestLog{20, std::chrono::seconds(1)};
     };
 
     SPluginState& state();
+
+    inline uint64_t monotonicMs() {
+        return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
 
     // Removes a decoration that is being destroyed from this plugin's CPlugin::m_registeredDecorations.
     // Hyprland 0.56.2 never prunes that list, and after PLUGIN_EXIT CPluginSystem::unloadPlugin calls

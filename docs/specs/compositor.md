@@ -1855,6 +1855,17 @@ client's recent input, as other compositors do) and exposing the result, e.g. a 
 the window, the source (xdg-activation, X11, foreign toplevel) and the validity; the plugin decision would then be a small pure
 rule (valid and recent: focus; else `urgent` only) with graceful degradation (no event: Hyprland's behaviour).
 
+### Activation requests while the person types (2026-12-25, A11-09)
+
+Hyprland 0.57 gives the front only to a request whose token carries the serial of an input its application received, and marks the others
+urgent (the Dock shows it). It keeps the last few hundred serials, however old, and an X11 application's request carries none, so a message
+that arrives or a page that has loaded could still take the keyboard in the middle of a sentence. `hl.plugin.grassfield.typing()`
+(core/Typing.hpp `CTyping`: at least two typed keys within three seconds, no click, Return, Escape, function key or shortcut since) says whether the person types, and
+`config/hypr/grassfield/attention.lua` uses it: Hyprland emits `window.urgent` before it reads the window's own `focus_on_activate`, so the property is
+set there, and taken back once the person has stopped. The window keeps its mark; it takes the front by a click on its tile, as any other. A link
+followed or a file opened (a click, Return) brings its window forward as before. No key is stored: the class keeps two times.
+Tests: `compositor/tests/TypingTest.cpp`, `tests/shell/placement_windows.sh`.
+
 ## Plugin work item: client chrome (ADR-0015)
 Grassfield apps draw their own lights and toolbar (grassfield-ui `WindowControls` / `UnifiedToolbar`) and tag their window
 with an xdg-toplevel tag (`browser`, `settings`, `viewer`, `info`; apps/windowchrome.h). The plugin steps aside for those
@@ -1923,8 +1934,8 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
 
 ## Known limitations (honest, user-visible gaps vs macOS)
 
-- Activation (spike above): every activation request focuses its window (`focus_on_activate = true`); macOS lets only an
-  activation that follows user input take the focus. Not doable with Hyprland 0.56.2's plugin surface.
+- Activation: a request with an old serial, or of an X11 application, still takes the front when the person is not typing (Activation requests
+  above): Hyprland does not tell how old the input is.
 
 - Titlebar join (FR3): a thin 1-px arc remains on XWayland windows and translucent windows show lighter corner squares.
 - Capture privacy (FR59): macOS leaves a window hidden from captures as it is on screen; here, while a capture of the

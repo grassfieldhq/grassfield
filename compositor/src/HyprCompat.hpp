@@ -498,11 +498,13 @@ namespace gf::compat {
     inline constexpr uint32_t kModShift = std::to_underlying(Input::HL_MODIFIER_SHIFT);
     inline constexpr uint32_t kModCtrl  = std::to_underlying(Input::HL_MODIFIER_CTRL);
     inline constexpr uint32_t kModAlt   = std::to_underlying(Input::HL_MODIFIER_ALT);
+    inline constexpr uint32_t kModSuper = std::to_underlying(Input::HL_MODIFIER_META);
     inline constexpr uint32_t kModMeta  = std::to_underlying(Input::HL_MODIFIER_META);
 #else
     inline constexpr uint32_t kModShift = HL_MODIFIER_SHIFT;
     inline constexpr uint32_t kModCtrl  = HL_MODIFIER_CTRL;
     inline constexpr uint32_t kModAlt   = HL_MODIFIER_ALT;
+    inline constexpr uint32_t kModSuper = HL_MODIFIER_META;
     inline constexpr uint32_t kModMeta  = HL_MODIFIER_META;
 #endif
 

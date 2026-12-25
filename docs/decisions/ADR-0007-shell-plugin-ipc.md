@@ -299,13 +299,13 @@ enum overview-focus.outcome: pending focused fallback timeout refused superseded
 enum overview-focus.target: window workspace remembered none press
 enum overview-focus.reason: gone hidden minimized not-shown no-workspace none no-window locked exclusive-layer press user-focus unloading invalid refused-by-hyprland
 enum stages.reason: invalid disabled no-strip unknown unavailable interrupted
-enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid locked unavailable
+enum tiling.reason: placed moved resized suspended restored forgotten relaid invalid unfit locked unavailable
 enum tile-hover.state: enter leave open
 feature decorations minimize config appmenu overview desktop-focus desktop-focus-v2 stages-available stages
 feature cursor-refresh overview-focus minimize-effect window-tiling layer-pointer appearance client-chrome frame-times
 feature keyboard-focus tiling-arrange tiling-layouts tile-hover tiling-groups tiling-shared-edge tiling-split tiling-split-rows
 feature tiling-split-titles zoom-fill toplevel-drag monitor-reapply monitor-presented capsule
-verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply
+verb hello minimize restore config appmenu overview stages cursor_refresh overview_focus tile arrange tile_popover move_to group_front split unsplit window_size keyboard_holder file_identity read_file list_files settle monitors_reapply typing
 ```
 
 ## Evidence
@@ -395,3 +395,10 @@ the existing `hl.plugin.grassfield.config(key, value)`, `controlsSide` (`left` |
 `accentColors` (`#rrggbb,#rrggbb,#rrggbb`: the accent, its text colour and the horizon line's colour). No new event, reply or
 field. A plugin without it keeps its defaults (left, Vert Grassfield); the shell sends neither key. Contract and mechanism:
 docs/specs/compositor.md FR4 to FR4c.
+
+## Amendment 2026-12-25: typing, and a place refused for its size (additive)
+- `typing()`: a plain Lua function for the session's configuration (config/hypr/grassfield/attention.lua, under `pcall`), never called by the
+  shell: a boolean, whether the person types right now (docs/specs/compositor.md "Activation requests while the person types"). No key is
+  kept nor told. Nothing in the feature list: without it the configuration holds nothing back.
+- The `tiling` notice has the reason `unfit`: a key, a request or a drag asked for a place the window is larger than, and nothing changed. `gen`
+  does not grow. The shell's OSD says it (docs/specs/osd.md O12); an older shell reads a reason it does not know, as a change without one.
