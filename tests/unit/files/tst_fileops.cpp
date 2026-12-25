@@ -22,6 +22,7 @@
 #include <QJSEngine>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -967,30 +968,41 @@ TEST_F(FileOps, ANewFileIsAFreeNameAndOneUndoStep)
     Told told(app);
     ASSERT_TRUE(waitFor([&] { return !app.templates().isEmpty(); }));
     EXPECT_EQ(app.templates().constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Letter.v2"));
-    const QUrl folder = url(d("new"));
-    ASSERT_TRUE(QDir().mkpath(d("new")));
-    const auto entries = [&] { return QDir(d("new")).entryList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name); };
+    // On the disk of the scratch home: KIO has no Trash for a file in memory (tmpfs).
+    const QTemporaryDir made(QDir::homePath() + QStringLiteral("/new-XXXXXX"));
+    ASSERT_TRUE(made.isValid());
+    const QUrl folder = url(made.path());
+    const QString letter = made.filePath(QStringLiteral("Letter.v2.odt"));
+    const auto entries = [&] { return QDir(made.path()).entryList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name); };
     app.newFile(folder, {}, nullptr);
     app.newFile(folder, {}, nullptr);
     ASSERT_TRUE(waitFor([&] { return entries().size() == 2; })) << entries().join(QLatin1Char(' ')).toStdString();
     EXPECT_EQ(entries(), QStringList({QStringLiteral("untitled 2.txt"), QStringLiteral("untitled.txt")}));
-    EXPECT_EQ(read(d("new/untitled.txt")), QByteArray());
+    EXPECT_EQ(read(made.filePath(QStringLiteral("untitled.txt"))), QByteArray());
+    const quint64 before = KIO::FileUndoManager::self()->currentCommandSerialNumber();
     app.newFile(folder, QStringLiteral("Letter.v2.odt"), nullptr);
-    ASSERT_TRUE(waitFor([&] { return read(d("new/Letter.v2.odt")) == QByteArray("Dear") && app.canUndo(); }));
-    EXPECT_TRUE(QFileInfo(d("new/Letter.v2.odt")).isWritable()) << "a read-only template gives a file that can be written";
-    // Written in, then Undo: in the Trash, not lost.
-    write(d("new/Letter.v2.odt"), "Dear Ada");
-    app.undo();
-    ASSERT_TRUE(waitFor([&] { return entries().size() == 2; }));
-    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
-    app.redo();
-    ASSERT_TRUE(waitFor([&] { return read(d("new/Letter.v2.odt")) == QByteArray("Dear Ada"); }));
+    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->currentCommandSerialNumber() != before; }));
+    EXPECT_EQ(read(letter), QByteArray("Dear"));
+    EXPECT_TRUE(QFileInfo(letter).isWritable()) << "a read-only template gives a file that can be written";
     EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('\n')).toStdString();
     // A template that went away meanwhile: said, nothing made.
     app.newFile(folder, QStringLiteral("Gone.odt"), nullptr);
     EXPECT_EQ(told.messages.size(), 1);
     EXPECT_EQ(entries().size(), 3);
     QDir(templates).removeRecursively();
+    if (QStorageInfo(made.path()).fileSystemType() == "tmpfs")
+        GTEST_SKIP() << "no Trash in memory: set GRASSFIELD_TEST_TMP to a folder on a disk";
+    // Written in, then Undo: in the Trash, not lost.
+    write(letter, "Dear Ada");
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return entries().size() == 2 && app.canRedo(); }));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return read(letter) == QByteArray("Dear Ada"); }));
+    // Moved out of the Trash: the next tests find it as it was.
+    const QDir trash(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files"));
+    EXPECT_TRUE(waitFor([&] { return !app.canRedo() && trash.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty(); }))
+        << trash.entryList(QDir::AllEntries | QDir::NoDotAndDotDot).join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(told.messages.size(), 1);
 }
 
 // Duplicate twice in a row: the second run does not take the name the first one chose while that copy is not made yet (it
