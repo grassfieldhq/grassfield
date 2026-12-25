@@ -9,6 +9,10 @@
 # suites in four shards (scripts/dev/test.sh --gtest-shard I/N: together exactly the suites of the logic layer, balanced by
 # measured time; tests/shell/ci_workflow.sh checks that the matrix is complete). A last job, named as the single job was,
 # needs every part and is the one status of the run.
+# The image is named by its digest and the two actions by their commit, with the version beside them: what runs is what was
+# reviewed, not what a tag says today. To renew them, take the digest of archlinux:latest (docker buildx imagetools inspect) and
+# the commit of the new release, and change them here in a pull request of their own; the packages are current all the same
+# (pacman -Syu, first step). Renew the image when its first step no longer trusts Arch's keys.
 # Container rules (tests/ci/no_privileged_containers.py, ADR-0057): the job adds no container options, no device, no host
 # /dev or /run/systemd mount; the runner's defaults only. Replay locally: docs/testing/README.md "CI".
 name: CI
@@ -48,7 +52,7 @@ jobs:
           - part: gtest-3
             args: --gtest-shard 3/4
     container:
-      image: archlinux:latest
+      image: archlinux:latest@sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
     env:
       # The commit the changes are compared with: the pull request's base, or the previous tip of main.
       BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -60,7 +64,7 @@ jobs:
           pacman-key --populate archlinux
           pacman -Syu --noconfirm --needed git python
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           # No token left in .git/config: setup copies the checkout into the build user's home, where the suites run.
@@ -99,7 +103,7 @@ jobs:
 
       - name: Upload the test summary and logs
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ci-summary-${{ github.run_id }}-${{ matrix.part }}
           path: |
