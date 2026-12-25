@@ -957,7 +957,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   New tabs go last.
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
   that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
-  stops (R-6.13.7).
+  stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
 - **At the next start** (ADR-0086 B, `qml/WindowsMemory.qml`, `src/windowsstore.h`; R-6.13.10): started without a place, Files opens the
   windows it had when it stopped, with their tabs, the one shown, their views and their size. Started for a place, it shows that place; the
   windows of last time come with the first start without one. What is open is written down `files.windowsKeepDelay` (2 s) after a change, and

@@ -18,6 +18,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QWindow>
 
 #include <KFileUtils>
 #include <KIO/CopyJob>
@@ -759,6 +760,15 @@ TEST_F(KioDialogsTest, UndoKeepsACopyChangedSince)
     EXPECT_TRUE(s_reported.first().contains(QStringLiteral("a.txt"))) << s_reported.first().toStdString();
     EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("new"));
     EXPECT_NE(dynamic_cast<GrassfieldUndoUi *>(KIO::FileUndoManager::self()->uiInterface()), nullptr);
+    // The undo is over: it no longer keeps the application running once its last window is closed.
+    QWindow window;
+    window.show();
+    QTimer::singleShot(0, &window, &QWindow::close);
+    QTimer tooLong;
+    tooLong.setSingleShot(true);
+    QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
+    tooLong.start(5000);
+    EXPECT_EQ(QCoreApplication::exec(), 0);
 }
 
 TEST_F(KioDialogsTest, UndoOfALinkOpensNoProgressWindow)
