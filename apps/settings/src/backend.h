@@ -17,6 +17,7 @@
 
 #include "chromecaps.h"
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
