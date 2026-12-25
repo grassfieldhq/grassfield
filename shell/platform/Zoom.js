@@ -26,9 +26,9 @@ function step(level, direction) {
     return clampLevel(clampLevel(level) + (direction > 0 ? STEP : -STEP));
 }
 
-// Hyprland's picture follows the pointer at its border only: the pointer can stand anywhere in it, up to this share of what is shown from
-// an edge. So what is further than that from the pointer may be out of sight.
-const EDGE = 0.05;
+// Hyprland's picture follows the pointer at its border only: the pointer can stand anywhere in it, at the border too. So what is further
+// from the pointer than a hair, this share of what is shown, may be out of sight.
+const EDGE = 0.01;
 // The longest part of a wide field brought into the picture with the pointer, as a share of what is shown.
 const WIDE = 0.8;
 

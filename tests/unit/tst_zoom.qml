@@ -65,10 +65,10 @@ TestCase {
         compare(place(2, {x: 640, y: 570}, field), "null", "the pointer is on it: left alone");
         // A wide field: the end it is entered by stays in the picture.
         compare(place(2, {x: 5, y: 300}, {x: 100, y: 290, w: 1000, h: 20}), at(100 + 0.8 * 640, 300));
-        // The text cursor: a letter further moves nothing, a few do, before it can leave the picture (5 % of what is shown).
-        compare(place(2, {x: 400, y: 300}, {x: 409, y: 292, w: 1, h: 17}), "null");
-        compare(place(2, {x: 400, y: 300}, {x: 440, y: 292, w: 1, h: 17}), at(440, 300));
-        compare(place(5, {x: 400, y: 300}, {x: 415, y: 292, w: 1, h: 17}), at(415, 300), "a stronger zoom shows less");
+        // The text cursor: the pointer may stand at the picture's border, so a letter further is followed.
+        compare(place(2, {x: 400, y: 300}, {x: 404, y: 292, w: 1, h: 17}), "null", "a hair moves nothing");
+        compare(place(2, {x: 400, y: 300}, {x: 409, y: 292, w: 1, h: 17}), at(409, 300));
+        compare(place(5, {x: 400, y: 300}, {x: 404, y: 292, w: 1, h: 17}), at(404, 300), "a stronger zoom shows less");
         compare(Zoom.moveRequest(640.4, 575.6), "hl.dsp.cursor.move({ x = 640, y = 576 })");
         compare(Zoom.moveRequest(NaN, 3), "");
     }

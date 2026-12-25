@@ -78,8 +78,9 @@ Singleton {
         onTriggered: {
             const screen = Screens.list.find(s => s.name === Compositor.activeScreenName) ?? null;
             root.at = null;
+            // The pointer may be anywhere: it goes under the field (the middle of three times its height), so that the whole field shows.
             if (screen !== null)
-                root.show(screen, {x: (screen.width - Tokens.lockFieldWidth) / 2, y: screen.height - Tokens.lockBottomMargin - 2 * Tokens.lockFieldHeight, w: Tokens.lockFieldWidth, h: Tokens.lockFieldHeight}, null);
+                root.show(screen, {x: (screen.width - Tokens.lockFieldWidth) / 2, y: screen.height - Tokens.lockBottomMargin - 2 * Tokens.lockFieldHeight, w: Tokens.lockFieldWidth, h: 3 * Tokens.lockFieldHeight}, null);
         }
     }
 
