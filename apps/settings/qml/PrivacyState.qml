@@ -31,9 +31,9 @@ QtObject {
     }
 
     function describe(app: string): var {
-        // An app the portal could not name (a saved selection only, Privacy.parse).
+        // An app the portal could not name (Privacy.parse): one of the host's (xdg-desktop-portal's xdp-app-info-host.c).
         if (app === "")
-            return {name: qsTr("Other Apps"), icon: "", host: false, devices: false};
+            return {name: qsTr("Other Apps"), icon: "", host: true, devices: false};
         let found = {name: app, icon: "", host: false};
         let named = false;
         const entries = [];

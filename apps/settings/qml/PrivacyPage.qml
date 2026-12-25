@@ -4,12 +4,12 @@ import Grassfield.Ui
 import "Privacy.js" as Privacy
 import "Setups.js" as Setups
 
-// Privacy & Security (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): a header card,
-// Location Services with the number of applications allowed, then the categories, each with how many applications hold it.
-// A row opens the category's sub-pane (open, Main.qml: PrivacyCategoryPage). Grassfield's categories are those the
-// xdg-desktop-portal permission store keeps (ADR-0030): location, running in the background, the camera, and the screens chosen
-// once for remote desktop and screen sharing. The store answers only the requests made to the portals: the footnote says whom
-// it does not limit (apps that are not sandboxed, sandboxed apps given direct access to devices). Then Disk Encryption
+// Privacy & Security (docs/audits/settings-parity-2026-10-26.md § Privacy & Security): the categories, each with how many
+// applications hold it, in one form ("No apps", "1 app", "3 apps"). A row opens the category's sub-pane (open, Main.qml:
+// PrivacyCategoryPage). Grassfield's categories are those the xdg-desktop-portal permission store keeps (ADR-0030): location, the
+// camera, screenshots at any time, the wallpaper, running in the background, and the screens chosen once for screen sharing and
+// remote desktop. A category no app can ask for on this system is not shown (audit 2, A2b-33). The store answers only the requests
+// made to the portals: the footnote says whom it does not limit (apps that are not sandboxed). Then Disk Encryption
 // (ADR-0045 OC-8, below). Not built: app categories, Full Disk Access and the rest of
 // the security section.
 SettingsPage {
@@ -26,7 +26,7 @@ SettingsPage {
 
     title: qsTr("Privacy & Security")
     // What the pane holds, under its heading (the one pane header form; UI audit of 2026-12-09, 5.10).
-    headingDetail: qsTr("Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.")
+    headingDetail: qsTr("Choose which apps may use your location and your camera, capture or share your screen, or stay open in the background.")
 
     // lsblk's answer (Setups.rootEncryption) and UDisks2's (disk.state: null when it did not answer).
     property var encryption: ({known: false, encrypted: false, device: ""})
@@ -50,14 +50,12 @@ SettingsPage {
         }
     }
 
-    // "None", "1 app", "3 apps"; nothing until the store has answered.
+    // "No apps", "1 app", "3 apps"; nothing until the store has answered.
     function countText(key: string): string {
         if (!grants.loaded || grants.error !== "")
             return "";
-        if (Privacy.portalMissing(grants.state, key))
-            return qsTr("Not used on this system");
         const n = Privacy.count(grants.state, key);
-        return n === 0 ? qsTr("None") : n === 1 ? qsTr("1 app") : qsTr("%n apps", "", n);
+        return n === 0 ? qsTr("No apps") : n === 1 ? qsTr("1 app") : qsTr("%n apps", "", n);
     }
 
     PrivacyState {
@@ -68,30 +66,24 @@ SettingsPage {
 
 
     SettingsGroup {
-        SettingsRow {
-            navigation: true
-            title: qsTr("Location Services")
-            symbol: "location"
-            valueText: grants.loaded && grants.error === "" ? String(Privacy.count(grants.state, "location")) : ""
-            onClicked: root.open("privacy-location")
-        }
-    }
-
-    SettingsGroup {
-        footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error) : qsTr("These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.")
+        footnote: grants.error !== "" ? qsTr("The permissions cannot be read: %1.").arg(grants.error) : qsTr("Isolated apps (Flatpak, Snap) must ask before they do any of this. The other apps do not have to ask: these settings do not limit them.")
 
         Repeater {
-            model: [{key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background"},
+            model: [{key: "location", section: "privacy-location", text: qsTr("Location Services"), glyph: "location"},
                 {key: "camera", section: "privacy-camera", text: qsTr("Camera"), glyph: "camera"},
+                {key: "screenshot", section: "privacy-screenshots", text: qsTr("Screenshots"), glyph: "capture-screen"},
+                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share"},
                 {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop"},
-                {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share"}]
+                {key: "wallpaper", section: "privacy-wallpaper", text: qsTr("Wallpaper Changes"), glyph: "wallpaper"},
+                {key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background"}]
+                .filter(c => !Privacy.portalMissing(grants.state, c.key))
 
             SettingsRow {
                 id: category
                 navigation: true
                 required property var modelData
                 title: category.modelData.text
-                subtitle: root.countText(category.modelData.key)
+                valueText: root.countText(category.modelData.key)
                 symbol: category.modelData.glyph
                 onClicked: root.open(category.modelData.section)
             }

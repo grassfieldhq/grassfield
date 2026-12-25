@@ -106,8 +106,19 @@ const QList<PrivacyGrant> &privacyGrants()
          {QStringLiteral("NONE"), QStringLiteral("0")}},
         {QStringLiteral("camera"), QStringLiteral("devices"), QStringLiteral("camera"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
         {QStringLiteral("background"), QStringLiteral("background"), QStringLiteral("background"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
+        // "Take screenshots at any time" and "set backgrounds" (screenshot.c, wallpaper.c): asked once, then kept like the camera's.
+        {QStringLiteral("screenshot"), QStringLiteral("screenshot"), QStringLiteral("screenshot"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
+        {QStringLiteral("wallpaper"), QStringLiteral("wallpaper"), QStringLiteral("wallpaper"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
     };
     return grants;
+}
+// Whether a category may have a grant for this application id: the portal's own ids, and "", an application it could not name, where
+// the portal keeps such a grant and goes by it (camera.c, screenshot.c, wallpaper.c: "Allow Apps to …"). It must be shown and taken back
+// like any other.
+bool isGrantee(const QString &category, const QString &app)
+{
+    static const QStringList unnamed{QStringLiteral("camera"), QStringLiteral("screenshot"), QStringLiteral("wallpaper")};
+    return app.isEmpty() ? unnamed.contains(category) : isPortalAppId(app);
 }
 // The desktop portal (session bus): whether it exports the portals the background and remote desktop grants are for. A
 // portal that no backend implements is not exported at all (xdg-desktop-portal background.c, remote-desktop.c), and
@@ -1183,7 +1194,7 @@ StateResult privacyState(BusCaller &bus)
         QJsonArray apps;
         const PermissionTable table = reply.ok ? cast<PermissionTable>(reply.args.value(0)) : PermissionTable{};
         for (auto it = table.cbegin(); it != table.cend(); ++it) {
-            if (isPortalAppId(it.key()))
+            if (isGrantee(g.category, it.key()))
                 apps.append(QJsonObject{{QStringLiteral("app"), it.key()}, {QStringLiteral("allowed"), privacyAllowed(g.category, it.value())}});
         }
         json.insert(g.category, apps);
@@ -1449,7 +1460,7 @@ bool validAction(const QVariantMap &op)
     if (name == QLatin1String("privacy.allow")) {
         const QString category = op.value(QStringLiteral("category")).toString();
         const bool known = std::any_of(privacyGrants().cbegin(), privacyGrants().cend(), [&](const PrivacyGrant &g) { return g.category == category; });
-        return known && op.value(QStringLiteral("app")).metaType() == QMetaType::fromType<QString>() && isPortalAppId(op.value(QStringLiteral("app")).toString())
+        return known && op.value(QStringLiteral("app")).metaType() == QMetaType::fromType<QString>() && isGrantee(category, op.value(QStringLiteral("app")).toString())
             && isBool(op.value(QStringLiteral("on")));
     }
     if (name == QLatin1String("privacy.forget")) {
