@@ -496,6 +496,11 @@ if want logic; then
   python3 -I tests/ci/plain_theme.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/plain_theme.py "$rc" PASS
+  # Files, Settings and the Viewer have Grassfield's own app tiles (R-4.9.1, R-4.9.3).
+  rc=0
+  python3 -I tests/ci/app_tiles.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/app_tiles.py "$rc" PASS
   # Token source pointers (GF-095): the lint on samples, then every token of tokens.json.
   rc=0
   python3 -I tests/ci/token_sources.py || rc=1

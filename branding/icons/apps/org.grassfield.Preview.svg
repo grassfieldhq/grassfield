@@ -1,17 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="4.571 4.571 118.857 118.857">
-  <!-- Grassfield Preview: an original picture card with a sun and green hills. CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <!-- Grassfield Viewer: a picture of two hills under the sun, in its frame, on terre.
+       The app tile of cahier des charges R-4.9.1: one 104 px rounded square of radius 23.4 on the 128 grid, a ground of the brand
+       palette, one light from the top, two planes of Mist (the nearer over the farther), a white glyph that holds 3:1 over all of it
+       (R-4.9.3; tests/ci/app_tiles.py). CC-BY-SA-4.0, see branding/LICENSES.md. -->
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8FD0F2"/>
-      <stop offset="1" stop-color="#D8F0FA"/>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9B4A35"/>
+      <stop offset="1" stop-color="#9B4A35"/>
     </linearGradient>
-    <clipPath id="card"><rect x="14" y="22" width="100" height="84" rx="12"/></clipPath>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".12"/>
+      <stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="12" y="12" width="104" height="104" rx="23.4"/></clipPath>
+    <clipPath id="picture"><rect x="35" y="41" width="58" height="46" rx="5"/></clipPath>
   </defs>
-  <rect x="14" y="22" width="100" height="84" rx="12" fill="url(#sky)"/>
-  <g clip-path="url(#card)">
-    <circle cx="90" cy="48" r="11" fill="#FFD64D"/>
-    <path d="M14 94c18-24 38-26 56-8 14-12 30-12 44 2v18H14z" fill="#4FB36B"/>
-    <path d="M14 104c20-14 40-14 60-2 14-6 28-6 40 2v6H14z" fill="#26763F"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#ground)"/>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#light)"/>
+  <g clip-path="url(#tile)" fill="#FFFFFF" fill-opacity=".1">
+    <path d="M12 84C30 68 48 70 66 78C84 86 100 78 116 66V116H12Z"/>
+    <path d="M12 102C32 90 52 94 72 98C90 101 104 96 116 90V116H12Z"/>
   </g>
-  <rect x="14" y="22" width="100" height="84" rx="12" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="34" y="40" width="60" height="48" rx="7"/>
+    <path d="M36 78C46 64 56 64 65 73C73 64 83 63 92 72" clip-path="url(#picture)"/>
+  </g>
+  <circle cx="78" cy="54" r="5" fill="#FFFFFF"/>
 </svg>
