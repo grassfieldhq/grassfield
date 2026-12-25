@@ -483,12 +483,12 @@ Scope {
                     // Space shows them all in the Overview.
                     Material {
                         id: more
+                        mistClass: "panel"
 
                         readonly property var place: win.geo.more ?? ({x: 0, y: 0, w: 0, h: 0})
 
                         objectName: "moreGroups"
                         visible: win.geo.more !== null && win.moreCount > 0
-                        mistClass: "panel"
                         x: more.place.x
                         y: more.place.y
                         width: more.place.w
