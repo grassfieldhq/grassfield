@@ -382,6 +382,23 @@ namespace gf::tiling {
     bool strayFrame(const Rect& frame, std::span<const Rect> outputs);
     Rect gatheredFrame(const Rect& frame, const Rect& area);
 
+    // ---- a display that returns (TL41) ----
+
+    // A display under the name of its connector and with what tells it from another one whatever the connector.
+    struct Display {
+        std::string name;
+        std::string identity;
+
+        bool        operator==(const Display&) const = default;
+    };
+    // The identity of a display from what its EDID says, the rule of the shell (ui/Grassfield/Ui/DisplayRole.js): make, model and
+    // serial when it has a serial (the same panel on any port); else make and model with its connector; else the connector alone.
+    std::string displayIdentity(std::string_view name, std::string_view make, std::string_view model, std::string_view serial);
+    // Which of the displays that went away (`gone`) comes back as `now` under another connector name: the one of its identity. Hyprland
+    // itself gives a display that returns on its own connector its Desktops. nullopt when none does, or when two displays share that
+    // identity (a placeholder serial): among `gone`, or with a display of `connected` other than `now`.
+    std::optional<size_t> returnsAs(std::span<const Display> gone, const Display& now, std::span<const Display> connected);
+
     // The frame (titlebar included) of a surface box: what the preview draws; and back.
     Rect frameOf(const Rect& surface, double titlebar);
     Rect surfaceOf(const Rect& frame, double titlebar);

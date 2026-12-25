@@ -78,6 +78,18 @@ namespace gf::tiler {
             bool                             stripTold = false; // the shell was told it is open
         };
 
+        // TL41: an output that came back on another connector (`from`: its former name, still written on its Desktops).
+        struct SReturn {
+            std::string from;
+            std::string to;
+        };
+
+        // An output just connected: its work area is not known before the shell's menu bar is on it, or `due` passed (no shell).
+        struct SFreshOutput {
+            std::string name;
+            uint64_t    due = 0;
+        };
+
         // The release of one of Hyprland's moves, handled once Hyprland ended the drag (TL16).
         struct SMoveRelease {
             PHLWINDOWREF        window;
@@ -186,6 +198,10 @@ namespace gf::tiler {
             bool                             ready = false;
             bool                             relayoutPending = false;
             bool                             gatherPending   = false; // an output went away: windows left off every output come back (D67)
+            std::vector<tiling::Display>     gone;      // the outputs that went away, the latest last (TL41)
+            std::vector<SReturn>             returns;   // outputs back under another connector: their Desktops follow (TL41)
+            std::vector<SFreshOutput>        fresh;     // outputs just connected: nothing is placed on them before their menu bar (TL41)
+            SP<CEventLoopTimer>              freshTimer; // their deadline (code of this library: removed in stop())
             bool                             recheck = false;  // a key may have changed Alt or Shift: the drag's place is read again
             bool                             escOwed = false;  // the release of the Esc that sent the Layout Strip up is cancelled too
             uint32_t                         pressMs = 0;
@@ -590,6 +606,11 @@ namespace gf::tiler {
             CatchUp,    // the deferred ones that can be placed now; the others keep waiting
         };
 
+        // `m` was just connected and its menu bar is not up yet: its work area is not the one its windows will have.
+        bool awaitsMenuBar(const PHLMONITOR& m) {
+            return m && std::ranges::any_of(st().fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; });
+        }
+
         // Places Tiled windows again from their placement on the work area now. Groups of an arrangement are fitted
         // together; halves come last (TL7 reads the others' new frames).
         void relayout(ERelayout why) {
@@ -632,6 +653,8 @@ namespace gf::tiler {
                         waiting.push_back(r.id);
                     continue;
                 }
+                if (why == ERelayout::OutputGone && awaitsMenuBar(m))
+                    continue; // still marked: placed with the others of that output once its menu bar is there (TL41)
                 items.push_back(SItem{.id = r.id, .w = w, .m = m, .where = r.where, .group = r.group, .workspace = gf::compat::workspaceId(w->m_workspace)});
             }
             for (const auto id : suspended)
@@ -914,6 +937,8 @@ namespace gf::tiler {
 
         void scheduleAfter();     // below: its callback is afterEvents
         void gatherStrays();      // below, with onMonitorRemoved
+        void giveBack(const SReturn& r);
+        void armFreshTimer();
         void holdUnderMenuBars(); // below, with scheduleAfter
 
         uint64_t nowMs() {
@@ -1462,6 +1487,8 @@ namespace gf::tiler {
                 return;
             if (s.resizing.lock() && !hyprlandDragging())
                 finishResize();
+            for (const auto& r : std::exchange(s.returns, {}))
+                giveBack(r); // its Desktops' events mark what they hold (onWorkspaceToMonitor)
             if (std::exchange(s.relayoutPending, false))
                 relayout(ERelayout::OutputGone);
             if (s.gatherPending && !gf::deferredFocus::sessionLocked()) { // behind the lock screen: at the unlock (D55, D67)
@@ -1638,6 +1665,15 @@ namespace gf::tiler {
             }
         }
 
+        // How many outputs that went away are remembered, and how long a connected one waits for its menu bar.
+        constexpr size_t   kMaxGone       = 16;
+        constexpr uint64_t kMenuBarWaitMs = 3000;
+
+        tiling::Display displayOf(const PHLMONITOR& m) {
+            const auto& o = m->m_output;
+            return tiling::Display{.name = m->m_name, .identity = o ? tiling::displayIdentity(m->m_name, o->make, o->model, o->serial) : tiling::displayIdentity(m->m_name, {}, {}, {})};
+        }
+
         // TL11: Hyprland moves the windows of a removed output to another one (its workspaces); the tiled ones are placed
         // into the same zone there once it did. Not checked meanwhile (markRelayout). D67: then the floating windows left
         // off every output are gathered (gatherStrays).
@@ -1656,7 +1692,115 @@ namespace gf::tiler {
             }
             if (any)
                 s.relayoutPending = true;
+            // TL41: what it was, for when it returns.
+            const auto gone = displayOf(m);
+            std::erase_if(s.gone, [&gone](const tiling::Display& d) { return d.name == gone.name; });
+            s.gone.push_back(gone);
+            if (s.gone.size() > kMaxGone)
+                s.gone.erase(s.gone.begin());
+            std::erase_if(s.fresh, [&gone](const SFreshOutput& f) { return f.name == gone.name; });
+            std::erase_if(s.returns, [&gone](const SReturn& r) { return r.to == gone.name; });
         }
+
+        // ---- a display that returns (TL41) ----
+
+        // The deadline of a menu bar that does not come (no shell running) passed: what waits is placed without it.
+        void freshDue() {
+            auto&      s   = st();
+            const auto now = nowMs();
+            std::erase_if(s.fresh, [now](const SFreshOutput& f) { return f.due <= now; });
+            s.relayoutPending = true;
+            scheduleAfter();
+            armFreshTimer();
+        }
+
+        void armFreshTimer() {
+            auto& s = st();
+            if (!g_pEventLoopManager || (s.fresh.empty() && !s.freshTimer))
+                return;
+            if (!s.freshTimer) {
+                s.freshTimer = makeShared<CEventLoopTimer>(
+                    std::nullopt, [](const SP<CEventLoopTimer>& /*self*/, void* /*data*/) { gf::guarded("tiling returned output", [] { freshDue(); }); }, nullptr);
+                g_pEventLoopManager->addTimer(s.freshTimer);
+            }
+            if (s.fresh.empty()) {
+                s.freshTimer->updateTimeout(std::nullopt);
+                return;
+            }
+            const auto next = std::ranges::min(s.fresh, {}, &SFreshOutput::due).due;
+            const auto now  = nowMs();
+            s.freshTimer->updateTimeout(std::chrono::milliseconds(next > now ? next - now : 1));
+        }
+
+        // An output is connected. Hyprland already gave it back the Desktops of an output of its name; the same display on another
+        // connector gets its own after this event (giveBack). What was tiled on them is placed again once its menu bar is up.
+        void onMonitorAdded(const PHLMONITOR& m) {
+            auto& s = st();
+            if (!m)
+                return;
+            std::erase_if(s.fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; });
+            s.fresh.push_back(SFreshOutput{.name = m->m_name, .due = nowMs() + kMenuBarWaitMs});
+            armFreshTimer();
+            const auto                   now = displayOf(m);
+            std::vector<tiling::Display> connected;
+            for (const auto& other : monitors())
+                connected.push_back(displayOf(other));
+            if (const auto i = tiling::returnsAs(s.gone, now, connected)) {
+                s.returns.push_back(SReturn{.from = s.gone[*i].name, .to = now.name});
+                s.gone.erase(s.gone.begin() + static_cast<std::ptrdiff_t>(*i));
+                scheduleAfter();
+            }
+            std::erase_if(s.gone, [&now](const tiling::Display& d) { return d.name == now.name; });
+        }
+
+        // The Desktops still written as those of `r.from` follow their display onto `r.to`, which shows the one it showed. A Desktop
+        // that has its display again, by the person's hand or Hyprland's, stays there.
+        void giveBack(const SReturn& r) {
+            const auto m = monitorByName(r.to);
+            if (!m || !m->m_enabled || !State::workspaceState())
+                return;
+            const auto shown = gf::compat::rememberedWorkspace(r.from);
+            size_t     count = 0;
+            bool       show  = false;
+            for (const auto& ws : State::workspaceState()->workspacesCopy()) {
+                if (!ws || gf::compat::isSpecial(ws) || ws->m_monitor.lock() == m || gf::compat::lastMonitorOf(ws) != r.from)
+                    continue;
+                if (!gf::compat::giveBackWorkspace(ws, m))
+                    return;
+                ++count;
+                show = show || ws == shown;
+            }
+            if (show)
+                m->changeWorkspace(shown, false, true, true);
+            if (count > 0)
+                logRequest(Log::INFO, "{} is the display that left {}: {} Desktop(s) given back", r.to, r.from, count);
+        }
+
+        // A Desktop changed output, with its windows moved by the offset between the two (Hyprland, for an output that went away or
+        // came back, or the person): its tiled windows take their zones there.
+        void onWorkspaceToMonitor(const PHLWORKSPACE& ws, const PHLMONITOR& m) {
+            auto& s = st();
+            if (!ws || !m || gf::compat::isSpecial(ws))
+                return;
+            const auto id = gf::compat::workspaceId(ws);
+            for (auto& [window, desk] : s.lastDesk) {
+                const auto w = windowById(window);
+                if (w && w->m_workspace == ws)
+                    desk = tiling::DeskPlace{.output = m->m_name, .special = false};
+            }
+            bool any = false;
+            for (const auto& r : s.book.records()) {
+                if (r.workspace == id && r.output != m->m_name) {
+                    s.book.markRelayout(r.id, true);
+                    any = true;
+                }
+            }
+            if (!any)
+                return;
+            s.relayoutPending = true;
+            scheduleAfter();
+        }
+
         // ---- shared edge (TL30) ----
 
         // A record the shared edge looks at on `m` (a Tiled group member on the Desktop `m` shows), with what it reads of
@@ -2083,10 +2227,17 @@ namespace gf::tiler {
         l.push_back(ev.window.moveToWorkspace.listen(
             [](const PHLWINDOW& w, const PHLWORKSPACE& ws) { gf::guarded("tiling window.moveToWorkspace", [&] { onMoveToWorkspace(w, ws); }); }));
         l.push_back(ev.monitor.removed.listen([](const PHLMONITOR& m) { gf::guarded("tiling monitor.removed", [&] { onMonitorRemoved(m); }); }));
+        l.push_back(ev.monitor.added.listen([](const PHLMONITOR& m) { gf::guarded("tiling monitor.added", [&] { onMonitorAdded(m); }); }));
+        l.push_back(ev.workspace.moveToMonitor.listen(
+            [](const PHLWORKSPACE& ws, const PHLMONITOR& m) { gf::guarded("tiling workspace.moveToMonitor", [&] { onWorkspaceToMonitor(ws, m); }); }));
         l.push_back(ev.layer.opened.listen([](const PHLLS& ls) {
             gf::guarded("tiling layer.opened", [&] {
                 if (ls && ls->m_namespace == kMenuBarNamespace) {
                     st().holdPending = true; // read once Hyprland gave the output its reserved area (after events)
+                    if (const auto m = ls->m_monitor.lock(); m && std::erase_if(st().fresh, [&m](const SFreshOutput& f) { return f.name == m->m_name; }) > 0) {
+                        st().relayoutPending = true; // TL41: what waited for it
+                        armFreshTimer();
+                    }
                     scheduleAfter();
                 }
             });
@@ -2135,6 +2286,14 @@ namespace gf::tiler {
         s.resizing.reset();
         s.relayoutPending = false;
         s.gatherPending   = false;
+        s.gone.clear();
+        s.returns.clear();
+        s.fresh.clear();
+        if (s.freshTimer) {
+            if (g_pEventLoopManager)
+                g_pEventLoopManager->removeTimer(s.freshTimer);
+            s.freshTimer.reset();
+        }
         s.resuming.clear();
         // Step 6e (D73, D75; the review of #99): the unload ends every Split View. A member dragged by its revealed bar goes back
         // in its half first (the titlebars drop their gesture after this stop, when the tiler places nothing any more); then

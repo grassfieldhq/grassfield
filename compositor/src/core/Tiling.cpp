@@ -658,6 +658,28 @@ namespace gf::tiling {
         return Rect{std::round(area.x + ((area.w - w) / 2)), std::round(area.y + ((area.h - h) / 2)), w, h};
     }
 
+    std::string displayIdentity(std::string_view name, std::string_view make, std::string_view model, std::string_view serial) {
+        if (!model.empty() && !serial.empty())
+            return std::format("s:{}|{}|{}", make, model, serial);
+        if (!model.empty())
+            return std::format("m:{}|{}|{}", make, model, name);
+        return std::format("n:{}", name);
+    }
+
+    std::optional<size_t> returnsAs(std::span<const Display> gone, const Display& now, std::span<const Display> connected) {
+        if (std::ranges::any_of(connected, [&now](const Display& d) { return d.name != now.name && d.identity == now.identity; }))
+            return std::nullopt;
+        std::optional<size_t> found;
+        for (size_t i = 0; i < gone.size(); ++i) {
+            if (gone[i].identity != now.identity)
+                continue;
+            if (found)
+                return std::nullopt;
+            found = i;
+        }
+        return found && gone[*found].name != now.name ? found : std::nullopt;
+    }
+
     Rect frameOf(const Rect& surface, double titlebar) {
         return Rect{surface.x, surface.y - titlebar, surface.w, surface.h + titlebar};
     }

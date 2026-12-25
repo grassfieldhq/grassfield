@@ -11,7 +11,8 @@ Format: one section per version, newest first.
   zoom button, the Window menu, Search and Settings › Windows. Your layouts come first wherever layouts are offered. Each desktop has
   an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one. While you drag a window, hold Shift to
   see that layout's zones and drop the window in one, or in two neighbours at once; or rest it under the menu bar to bring down a
-  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows.
+  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows. When a display comes back, on the
+  same port or another one, its desktops return to it and their tiled windows take their places again.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
