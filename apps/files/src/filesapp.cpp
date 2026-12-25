@@ -25,6 +25,7 @@
 #include "searchlogic.h"
 #include "taglogic.h"
 #include "tagstore.h"
+#include "usedby.h"
 #include "workers.h"
 
 #include <QClipboard>
@@ -299,6 +300,10 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, &FilesApp::operationFailed);
+    connect(m_places, &PlacesModel::ejectFailed, this, [this](const QString &message, const QUrl &volume, bool busy) {
+        emit operationFailed(message);
+        offerUsedBy(message, {volume}, busy);
+    });
     m_savedSearches = new SavedSearches(QString(), this);
     connect(m_savedSearches, &SavedSearches::changed, this, &FilesApp::publishSavedSearches);
     publishSavedSearches();
@@ -2108,6 +2113,7 @@ void FilesApp::trash(const QList<QUrl> &urls)
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
 }
 
 void FilesApp::restore(const QList<QUrl> &urls)
@@ -2151,6 +2157,7 @@ void FilesApp::deletePermanently(const QList<QUrl> &urls)
     KIO::DeleteJob *job = KIO::del(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     track(job, countText(tr("Deleting 1 item…"), tr("Deleting %n items…", "", int(urls.size())), urls.size()));
+    offerUsedByAfter(job, urls);
 }
 
 namespace {
@@ -2192,6 +2199,86 @@ void FilesApp::emptyTrash()
     // Emptied: the same sound as the Dock's and Search's Empty Trash (ADR-0047 A-1), played by the shell, only on success.
     connect(job, &KJob::result, this, [job] {
         askShell(FileLogic::trashEmptiedCall(grassfield::apps::runmode::shellIpcArgs(), job->error() == 0));
+    });
+}
+
+void FilesApp::readUsedBy(const QUrl &url)
+{
+    if (!url.isLocalFile())
+        return;
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [path = url.toLocalFile(), found] { *found = UsedBy::holders({path}); },
+        [this, url, found] {
+            QVariantList holders;
+            for (const UsedBy::Holder &h : std::as_const(*found)) {
+                // The application's own name, with the program's when it is another one (the shell inside a terminal).
+                const KService::Ptr service = h.appId.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(h.appId);
+                const bool same = service && service->name().compare(h.process, Qt::CaseInsensitive) == 0;
+                holders << QVariantMap{{QStringLiteral("pid"), h.pid},
+                                       {QStringLiteral("name"), !service ? h.process : same ? service->name() : tr("%1 (%2)").arg(service->name(), h.process)}};
+            }
+            std::sort(holders.begin(), holders.end(), [](const QVariant &a, const QVariant &b) {
+                const QVariantMap x = a.toMap();
+                const QVariantMap y = b.toMap();
+                const int byName = QString::localeAwareCompare(x.value(QStringLiteral("name")).toString(), y.value(QStringLiteral("name")).toString());
+                return byName != 0 ? byName < 0 : x.value(QStringLiteral("pid")).toInt() < y.value(QStringLiteral("pid")).toInt();
+            });
+            emit usedByRead(url, holders);
+        });
+}
+
+QString FilesApp::openStopAnApp()
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty())
+        return grassfield::apps::runmode::shellIpcRefusal();
+    askShell(FileLogic::stopAnAppCall(ipc));
+    return {};
+}
+
+QString FilesApp::itemName(const QUrl &url) const
+{
+    const int row = m_places->rowForUrl(url);
+    return row >= 0 ? m_places->index(row).data(PlacesModel::NameRole).toString() : url.fileName();
+}
+
+void FilesApp::offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy)
+{
+    QStringList paths;
+    for (const QUrl &item : items) {
+        if (item.isLocalFile())
+            paths << item.toLocalFile();
+    }
+    if (paths.isEmpty())
+        return;
+    if (busy) {
+        emit inUse(message, QUrl::fromLocalFile(paths.first()));
+        return;
+    }
+    auto found = std::make_shared<QList<UsedBy::Holder>>();
+    Workers::run(
+        this, [paths, found] { *found = UsedBy::holders(paths); },
+        [this, message, paths, found] {
+            if (!found->isEmpty())
+                emit inUse(message, QUrl::fromLocalFile(paths.at(found->first().item)));
+        });
+}
+
+void FilesApp::offerUsedByAfter(KJob *removal, const QList<QUrl> &items)
+{
+    connect(removal, &KJob::result, this, [this, removal, items] {
+        // The failures an item in use can give (KIO keeps no more than that); a refused permission is not one of them.
+        switch (removal->error()) {
+        case KIO::ERR_CANNOT_DELETE:
+        case KIO::ERR_CANNOT_RMDIR:
+        case KIO::ERR_CANNOT_RENAME:
+        case KIO::ERR_CANNOT_DELETE_ORIGINAL:
+            offerUsedBy(removal->errorString(), items, false);
+            break;
+        default:
+            break;
+        }
     });
 }
 

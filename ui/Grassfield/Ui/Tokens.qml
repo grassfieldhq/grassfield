@@ -2591,8 +2591,8 @@ QtObject {
     readonly property int filesConnectInset: 20
     // Files' Connect to Server window: a favourite server's row, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectRowHeight: 19
-    // Files' Rename Items sheet: the list of every new name shows this many rows before it scrolls, so that the sheet keeps its buttons on screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
-    readonly property int filesRenamePreviewRows: 6
+    // a list inside a sheet of Files (Rename Items' new names, Used By's processes): it shows this many rows before it scrolls, so that the sheet keeps its buttons on screen at 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
+    readonly property int filesSheetListRows: 6
     // Files' Connect to Server window: the favourite servers list shows this many rows before it scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesConnectListRows: 4
     // Files' Connect to Server window: the history pop-up button inside the address field, px: a hit target of density.minHit (R-5.4.3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/files.md § Functional requirements]

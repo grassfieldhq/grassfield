@@ -8,6 +8,7 @@
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -15,6 +16,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -882,10 +884,11 @@ TEST_F(FileOps, NewFromTemplateIsANewFileOfItsOwn)
     EXPECT_GT(QFileInfo(made).lastModified().toSecsSinceEpoch(), QDateTime::currentSecsSinceEpoch() - 3600) << "a new file is dated now";
     EXPECT_TRUE(app.undoText().contains(QStringLiteral("New From Template"))) << app.undoText().toStdString();
     app.undo();
-    EXPECT_FALSE(present(d("here/Letter 10 3.txt")));
-    app.redo();
-    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(d("here/Letter 10 3.txt")); }));
     app.undo();
+    EXPECT_FALSE(present(made) || present(d("here/Letter 10 3.txt")));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(made); }));
+    EXPECT_TRUE(app.canRedo()) << "the other one can still be redone";
     write(made, "Dear friend");
     app.undo();
     EXPECT_EQ(read(made), "Dear friend") << "written in since: kept";
@@ -908,4 +911,43 @@ TEST_F(FileOps, NewFromTemplateIsANewFileOfItsOwn)
     EXPECT_TRUE(waitFor([&] { return app.templates() == QStringList{QStringLiteral("Sheet.ods")}; })) << "watched from then on";
     ASSERT_TRUE(QDir(QDir::homePath() + QStringLiteral("/Templates")).removeRecursively());
     ASSERT_TRUE(QFile::remove(config));
+}
+
+// Used By… (R-6.14.6): the person's processes that hold an item, by name; offered after a failure only when one is held, or when the
+// system said so.
+TEST_F(FileOps, UsedByIsReadAndOfferedOnlyForAnItemInUse)
+{
+    write(d("volume/notes.txt"));
+    write(d("free.txt"));
+    QProcess holder;
+    holder.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exec 3<\"$1\"; echo ready; exec sleep 60 >/dev/null"), QStringLiteral("sh"), d("volume/notes.txt")});
+    ASSERT_TRUE(holder.waitForReadyRead(10000));
+    FilesApp app(QList<QUrl>{});
+    QVariantList holders;
+    QUrl of;
+    QObject::connect(&app, &FilesApp::usedByRead, &app, [&](const QUrl &url, const QVariantList &h) {
+        of = url;
+        holders = h;
+    });
+    app.readUsedBy(url(d("volume")));
+    ASSERT_TRUE(waitFor([&] { return of.isValid(); }));
+    EXPECT_EQ(of, url(d("volume")));
+    ASSERT_EQ(holders.size(), 1);
+    EXPECT_EQ(holders.first().toMap().value(QStringLiteral("pid")).toLongLong(), holder.processId());
+    EXPECT_FALSE(holders.first().toMap().value(QStringLiteral("name")).toString().isEmpty());
+
+    QList<QPair<QString, QUrl>> offered;
+    QObject::connect(&app, &FilesApp::inUse, &app, [&offered](const QString &message, const QUrl &item) { offered.append({message, item}); });
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt"))}, false);
+    app.offerUsedBy(QStringLiteral("Not removed."), {url(d("free.txt")), url(d("volume"))}, false);
+    ASSERT_TRUE(waitFor([&] { return !offered.isEmpty() && Workers::running() == 0; }));
+    waitFor([] { return false; }, 100);
+    ASSERT_EQ(offered.size(), 1) << "an item no process of ours holds failed for another reason";
+    EXPECT_EQ(offered.first().second, url(d("volume"))) << "the one that is held";
+    app.offerUsedBy(QStringLiteral("In use."), {url(d("free.txt"))}, true);
+    EXPECT_EQ(offered.size(), 2) << "the system says it is in use: another account's process may hold it";
+    app.offerUsedBy(QStringLiteral("In use."), {QUrl(QStringLiteral("sftp://host/a"))}, true);
+    EXPECT_EQ(offered.size(), 2);
+    holder.kill();
+    holder.waitForFinished();
 }

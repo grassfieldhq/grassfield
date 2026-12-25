@@ -157,6 +157,8 @@ QString trashInfoOriginalPath(const QByteArray &trashinfo);
 // `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there
 // is no shell to call (a dev session without GRASSFIELD_SHELL_DIR): then nothing plays.
 QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
+// The command that opens the shell's Stop an App, on the output in use (`shellIpc` as above, not empty).
+QStringList stopAnAppCall(const QStringList &shellIpc);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

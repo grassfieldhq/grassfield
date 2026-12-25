@@ -60,6 +60,8 @@ Window {
     // compositor, whose plugin then draws no titlebar on it.
     property string gfChromeRole: "browser"
     property string bannerText: ""
+    // What the banner is about when it could be told who has it open ("" otherwise): it offers Used By….
+    property url bannerItem
     // The registrar is there: the window exports its menus to the global menu bar (GlobalMenu.qml).
     readonly property bool globalMenu: browserWin.manager.globalMenu
 
@@ -219,7 +221,7 @@ Window {
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || convertSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || convertSheet.shown || usedBySheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -311,6 +313,7 @@ Window {
 
     function showBanner(text: string): void {
         browserWin.bannerText = text;
+        browserWin.bannerItem = "";
         bannerTimer.restart();
     }
 
@@ -339,13 +342,25 @@ Window {
     // up when the window opens and each time it becomes active, so installing or removing LocalSend shows on the next visit.
     property bool shareShown: browserWin.app.localSendAvailable()
 
+    // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
+    function showsErrors(): bool {
+        const last = browserWin.manager.lastActiveWindow;
+        return browserWin.active || last === browserWin || (last && last.transientParent === browserWin);
+    }
+
     Connections {
         target: browserWin.app
         function onOperationFailed(message: string): void {
-            // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
-            const last = browserWin.manager.lastActiveWindow;
-            if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
+            if (browserWin.showsErrors())
                 browserWin.showBanner(message);
+        }
+        // An eject or a removal that failed over an item in use: the same banner, with a button. It stays until it is answered.
+        function onInUse(message: string, item: url): void {
+            if (!browserWin.showsErrors())
+                return;
+            browserWin.showBanner(message);
+            browserWin.bannerItem = item;
+            bannerTimer.stop();
         }
     }
 
@@ -1049,7 +1064,7 @@ Window {
                 id: bannerLabel
                 textFormat: Text.PlainText
                 anchors.left: parent.left
-                anchors.right: bannerClose.left
+                anchors.right: bannerUsedBy.visible ? bannerUsedBy.left : bannerClose.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Tokens.spacingSm
                 text: banner.text
@@ -1059,6 +1074,24 @@ Window {
                 color: Appearance.colors.destructiveText
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
+            }
+
+            Button {
+                id: bannerUsedBy
+                visible: String(browserWin.bannerItem) !== "" && browserWin.bannerText !== ""
+                anchors.right: bannerClose.left
+                anchors.verticalCenter: parent.verticalCenter
+                push: true
+                text: qsTr("Used By…")
+                // The banner's own pair, turned round.
+                fillColor: Appearance.colors.destructiveText
+                labelColor: Appearance.colors.destructive
+                focusRingColor: Appearance.colors.destructiveText
+                onClicked: {
+                    const item = browserWin.bannerItem;
+                    browserWin.bannerText = "";
+                    usedBySheet.show(item, browserWin.app.itemName(item));
+                }
             }
 
             ToolButton {
@@ -1372,7 +1405,7 @@ Window {
                 textFormat: Text.PlainText
                 visible: renameMode.value === "0" && renamePattern.checked
                 width: parent.width
-                text: qsTr("Find is a regular expression. In the replacement, \\1 is its first group, \\2 its second.")
+                text: qsTr("Find is a regular expression. In the replacement, %1 is its first group, %2 its second.").arg("\\1").arg("\\2")
                 wrapMode: Text.Wrap
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyCaptionLineHeight
@@ -1455,83 +1488,59 @@ Window {
                 Accessible.name: text
             }
 
-            // Every name and what it becomes. The arrows scroll it once it has the keyboard.
-            Item {
+            // Every name and what it becomes.
+            SheetList {
+                id: renameList
                 visible: renameSheet.preview.error === ""
                 width: parent.width
-                height: Math.min(renameList.count, Tokens.filesRenamePreviewRows) * Tokens.filesGoRowHeight
+                accessibleName: qsTr("New names")
+                model: browserWin.renameEntries
 
-                FocusRing {
-                    visible: renameListFocus.active
-                    shapeRadius: Tokens.radiusSmall
-                }
-                KeyFocus {
-                    id: renameListFocus
-                    target: renameList
-                }
+                delegate: Item {
+                    id: renamed
+                    required property var modelData
+                    required property int index
+                    readonly property string before: DisplayName.text(renamed.modelData.name)
+                    readonly property string after: DisplayName.text(renameSheet.preview.names[renamed.index] ?? renamed.modelData.name)
+                    readonly property bool changes: renamed.after !== renamed.before
+                    readonly property real column: (width - renameArrow.width - 2 * Tokens.spacingSm) / 2
+                    width: renameList.rowWidth
+                    height: Tokens.filesGoRowHeight
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: renamed.changes ? qsTr("%1 becomes %2").arg(renamed.before).arg(renamed.after) : qsTr("%1 stays the same").arg(renamed.before)
 
-                ListView {
-                    id: renameList
-                    anchors.fill: parent
-                    clip: true
-                    interactive: contentHeight > height
-                    activeFocusOnTab: interactive
-                    keyNavigationEnabled: false
-                    Keys.onUpPressed: contentY = Math.max(0, contentY - Tokens.filesGoRowHeight)
-                    Keys.onDownPressed: contentY = Math.min(contentHeight - height, contentY + Tokens.filesGoRowHeight)
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: browserWin.renameEntries
-                    Accessible.role: Accessible.List
-                    Accessible.name: qsTr("New names")
-
-                    ScrollBar.vertical: ScrollBar {}
-
-                    delegate: Item {
-                        id: renamed
-                        required property var modelData
-                        required property int index
-                        readonly property string before: DisplayName.text(renamed.modelData.name)
-                        readonly property string after: DisplayName.text(renameSheet.preview.names[renamed.index] ?? renamed.modelData.name)
-                        readonly property bool changes: renamed.after !== renamed.before
-                        readonly property real column: (width - renameArrow.width - 2 * Tokens.spacingSm) / 2
-                        width: renameList.width - (renameList.interactive ? Tokens.spacingMd : 0)
-                        height: Tokens.filesGoRowHeight
-                        Accessible.role: Accessible.ListItem
-                        Accessible.name: renamed.changes ? qsTr("%1 becomes %2").arg(renamed.before).arg(renamed.after) : qsTr("%1 stays the same").arg(renamed.before)
-
-                        ElidedText {
-                            textFormat: Text.PlainText
-                            width: renamed.column
-                            anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideMiddle
-                            text: renamed.before
-                            color: Appearance.windowSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                        }
-                        Text {
-                            id: renameArrow
-                            textFormat: Text.PlainText
-                            x: renamed.column + Tokens.spacingSm
-                            anchors.verticalCenter: parent.verticalCenter
-                            opacity: renamed.changes ? 1 : 0
-                            text: "→"
-                            color: Appearance.windowSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                            Accessible.ignored: true
-                        }
-                        ElidedText {
-                            textFormat: Text.PlainText
-                            anchors.right: parent.right
-                            width: renamed.column
-                            anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideMiddle
-                            text: renamed.after
-                            color: renamed.changes ? Appearance.colors.text : Appearance.windowSecondary
-                            font.family: Appearance.fontFamily
-                            font.pixelSize: Tokens.typographyBodySize
-                        }
+                    ElidedText {
+                        textFormat: Text.PlainText
+                        width: renamed.column
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideMiddle
+                        text: renamed.before
+                        color: Appearance.windowSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
+                    }
+                    Text {
+                        id: renameArrow
+                        textFormat: Text.PlainText
+                        x: renamed.column + Tokens.spacingSm
+                        anchors.verticalCenter: parent.verticalCenter
+                        opacity: renamed.changes ? 1 : 0
+                        text: "→"
+                        color: Appearance.windowSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
+                        Accessible.ignored: true
+                    }
+                    ElidedText {
+                        textFormat: Text.PlainText
+                        anchors.right: parent.right
+                        width: renamed.column
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideMiddle
+                        text: renamed.after
+                        color: renamed.changes ? Appearance.colors.text : Appearance.windowSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
                     }
                 }
             }
@@ -1544,6 +1553,12 @@ Window {
 
     ConvertSheet {
         id: convertSheet
+        app: browserWin.app
+        focusBack: browserWin.tab ? browserWin.tab.view : null
+    }
+
+    UsedBySheet {
+        id: usedBySheet
         app: browserWin.app
         focusBack: browserWin.tab ? browserWin.tab.view : null
     }
@@ -1595,7 +1610,7 @@ Window {
         // inside it the sheet's z only orders it among its own children.
         z: 900
         prompts: browserWin.app.prompts ?? null
-        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !convertSheet.shown && !tagsSheet.shown && !menuLayer.visible
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !convertSheet.shown && !usedBySheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
     }
 

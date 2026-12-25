@@ -378,6 +378,15 @@ public:
     // originals stay; the new pictures are one undo step, which removes those unchanged since, and Redo makes them again.
     Q_INVOKABLE bool convertibleImages(const QList<QUrl> &urls) const;
     Q_INVOKABLE void convertImages(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Used By… (R-6.14.6; UsedBy): the person's own processes that hold the item open, read on a worker thread; usedByRead gives
+    // them, [{pid, name}] by name. Files stops none: openStopAnApp opens the shell's Stop an App and returns why it can't ("").
+    Q_INVOKABLE void readUsedBy(const QUrl &url);
+    Q_INVOKABLE QString openStopAnApp();
+    // The name of an item, or of the volume mounted there.
+    Q_INVOKABLE QString itemName(const QUrl &url) const;
+    // An eject or a removal of `items` failed with `message`: inUse follows when an item is said to be in use (`busy`), or when one
+    // of the person's processes holds one.
+    void offerUsedBy(const QString &message, const QList<QUrl> &items, bool busy);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
@@ -559,6 +568,9 @@ signals:
     void focusWindowChanged();
     void activityChanged();
     void operationFailed(const QString &message);
+    // The failure operationFailed just told is about `item`, which is in use: the window offers Used By….
+    void inUse(const QString &message, const QUrl &item);
+    void usedByRead(const QUrl &url, const QVariantList &holders);
     // Files wrote the tags of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
@@ -711,11 +723,12 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
-        // Files the command made from others (Convert Images): Undo removes them, and Redo runs the command again.
-        QList<BatchOps::Made> made;
-        std::function<void()> again;
+        // Files the command made from others (Convert Images, New From Template): Undo removes them, and Redo runs the command again.
+        QList<BatchOps::Made> made = {};
+        std::function<void()> again = {};
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
+    void offerUsedByAfter(KJob *removal, const QList<QUrl> &items);
     // The commands that make files from others (`made`, `again` above). `redone`: this is the command Redo ran again, so the
     // commands undone before it stay to be redone.
     void startConvert(const QStringList &paths, const ImageConvert::Options &options, QObject *folder, bool redone);

@@ -73,6 +73,18 @@ TestCase {
         }
         function directorySize(url: url, done: var): void {
         }
+        // Used By… (FilesApp.readUsedBy, usedByRead, openStopAnApp).
+        signal usedByRead(url url, var holders)
+        property var usedByAsked: []
+        property int stopsAsked: 0
+        property string stopRefusal: ""
+        function readUsedBy(target: url): void {
+            fakeApp.usedByAsked = fakeApp.usedByAsked.concat([String(target)]);
+        }
+        function openStopAnApp(): string {
+            fakeApp.stopsAsked++;
+            return fakeApp.stopRefusal;
+        }
         function formatSize(bytes: real): string {
             return "";
         }
@@ -257,5 +269,47 @@ TestCase {
         verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
         compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
         fakeApp.otherAnswer = null;
+    }
+
+    function find(item: var, accept: var): var {
+        if (accept(item))
+            return item;
+        for (const child of item.children) {
+            const found = test.find(child, accept);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    // Used By… (R-6.14.6): in the card of an item on this computer; the processes that hold it, other accounts' said to be
+    // unreadable, and Stop an App for the rest: Files stops nothing.
+    function test_usedByTellsWhoHoldsTheItem() {
+        const app = createTemporaryObject(windowComponent, test);
+        const named = (win, name) => test.find(win.contentItem, i => i.visible && i.Accessible.name === name);
+        verify(!named(app, "Used By…"), "an application's card has none");
+        const win = createTemporaryObject(fileComponent, test);
+        fakeApp.usedByAsked = [];
+        fakeApp.stopsAsked = 0;
+        const button = named(win, "Used By…");
+        verify(button);
+        button.clicked();
+        compare(fakeApp.usedByAsked, ["file:///tmp/report.txt"]);
+        verify(!named(win, "Stop an App…"), "nothing to stop while it looks");
+        fakeApp.usedByRead("file:///tmp/other.txt", [{pid: 7, name: "other"}]);
+        verify(!named(win, "other, Process 7"), "another item's answer");
+        fakeApp.usedByRead("file:///tmp/report.txt", [{pid: 41, name: "Text Editor"}, {pid: 1042, name: "Foot (less)"}]);
+        tryVerify(() => named(win, "Text Editor, Process 41") && named(win, "Foot (less), Process 1042"));
+        verify(test.find(win.contentItem, i => i.visible && i.text === "What other accounts and the system have open can’t be read."));
+        const stop = named(win, "Stop an App…");
+        verify(stop);
+        fakeApp.stopRefusal = "No shell here.";
+        stop.clicked();
+        compare(fakeApp.stopsAsked, 1);
+        verify(named(win, "No shell here."), "why Stop an App can't open");
+        fakeApp.stopRefusal = "";
+        fakeApp.usedByRead("file:///tmp/report.txt", []);
+        verify(!named(win, "Stop an App…"), "closed meanwhile: nothing left to stop");
+        verify(test.find(win.contentItem, i => i.visible && i.text === "None of your apps and processes has “report.txt” open."));
     }
 }

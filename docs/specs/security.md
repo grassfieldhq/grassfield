@@ -242,7 +242,7 @@ does not check its gate.
 | notifications | calm, status | dev | `calm` (Calm, Q-42; was `dnd`) would let another process silence notices (security notices too) |
 | notifications | invoke, clearAll, dismissAll | fixtures | runs another app's action / removes history |
 | sounds | trashEmptied | action | Files' Empty Trash (`apps/files/src/filelogic.h` trashEmptiedCall) plays the trash sound from the shell, as the Dock and Search do; it only plays that one sound, under the sound settings (`SoundEffects.allowed`) |
-| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE |
+| menubar | open, panel | action | CTRL+F2, SUPER+ALT+ESCAPE; `panel forcequit` also from Files' Used By… (`apps/files/src/filelogic.h` stopAnAppCall): it opens Stop an App, where the person chooses the app and confirms |
 | menubar | close, openKind, keyboardWait, keyboardHolder, statusState, autohide, bridgeState, shown, band, ongoingTest, ongoingTestEnd, capsuleState | dev | `bridgeState` returns the focused app's menu titles; `shown` the app the bar names and its app-menu count; `band` an output's band state (shown, blurred, the wallpaper luminance range under it, its tint alpha: no content); `ongoingTest` and `ongoingTestEnd` publish and end a test activity of the In Progress capsule, `capsuleState` returns its state (ADR-0074; the visual scenario `tests/visual/scenarios/ongoing-capsule.sh`) |
 | widgets | status, addDesktop, clearDesktop | dev | `tests/visual/widgets-blur.sh`; `addDesktop`/`clearDesktop` change the saved placements |
 | controlcenter | transparency, appearance, reduceTransparency, reduceMotion | dev | persisted settings changes |
@@ -985,6 +985,10 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   RLIMIT_DATA 3 GiB, 120 s of processor time, 150 s in all, no core file, no new privilege, no environment but `LC_ALL=C`, no
   other descriptor than the picture and the new file, killed with Files. The child has no system call or file system sandbox, as
   the icon's has none. The parent never decodes the result. Tests: `tests/unit/files/tst_imageconvert.cpp`.
+- Used By… (docs/specs/files.md "The Files tools of lot 9") reads `/proc` for the processes of the account that hold an item open
+  (`UsedBy::holders`): their links (`cwd`, `root`, `exe`, `fd`), `maps`, `comm` and `cgroup`. It opens none of the files, asks for no privilege,
+  shows only a program's name and its number, never what else it has open, and sends no signal: stopping goes through the
+  shell's Stop an App. Tests: `tests/unit/files/tst_usedby.cpp`.
 - The desktop already never runs `.desktop` files (`DesktopFiles.qml`, DT-11). The shell's `gio open` / `xdg-open` paths
   (Search results, Dock stacks) hand files to their MIME handler; not changed here.
 Tests: `tests/unit/files/tst_launchguard.cpp` (verdicts and plans; DT-10 on real files as amended: `t.desktop` executable

@@ -52,6 +52,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/imagesize.cpp ${GF_FILES_SRC}/imagesize.h
     ${GF_FILES_SRC}/imageconvert.cpp ${GF_FILES_SRC}/imageconvert.h
     ${GF_FILES_SRC}/convertjob.cpp ${GF_FILES_SRC}/convertjob.h
+    ${GF_FILES_SRC}/usedby.cpp ${GF_FILES_SRC}/usedby.h
     ${GF_FILES_SRC}/recents.cpp ${GF_FILES_SRC}/recents.h
     ${GF_FILES_SRC}/kioprompts.cpp ${GF_FILES_SRC}/kioprompts.h
     ${GF_FILES_SRC}/applicationchooser.cpp ${GF_FILES_SRC}/applicationchooser.h
