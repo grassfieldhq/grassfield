@@ -27,14 +27,14 @@ hl.on("hyprland.start", function()
   -- The Settings portal backend (ADR-0035 D-8) is started next, without waiting for it (--no-block): the shell never waits
   -- on it, and an app that reads the portal before it is up starts it by D-Bus activation and gets its values.
   --
+  -- "Show in folder" from other applications (ADR-0082, owner decision Q-67: grassfield-file-manager.service owns
+  -- org.freedesktop.FileManager1 for the session, so Files answers and not Folio) is started next, without waiting for
+  -- it (--no-block): no application is open yet, and an open Folio window would take the name.
+  --
   -- The security process (ADR-0041 step 1, S2: grassfield-security.service, a second Quickshell process beside the UI
   -- that hosts the lock, idle and the sleep inhibitor; the polkit agent moves into it at S3) is started just before the
   -- shell, without waiting for it (--no-block): the shell never waits on it, and reads the session as locked until the
   -- security process has published its first state.
-  --
-  -- "Show in folder" from other applications (ADR-0082, owner decision Q-67: grassfield-file-manager.service owns
-  -- org.freedesktop.FileManager1 for the session, so Files answers and not Folio) is started before the shell too, without
-  -- waiting for it (--no-block): no application is open yet, and an open Folio window would take the name.
   --
   -- grassfield-shell runs as a systemd user service so it restarts on crash (gate R1). It starts even when the
   -- import, the bridge, the prompter, the handover, the portal backend or the security process failed (";"): the bar then
@@ -49,7 +49,7 @@ hl.on("hyprland.start", function()
   -- the beats the shell and the security process write, and restarts either one that stopped beating (ADR-0041, amendment
   -- of 2026-11-30).
   local services = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-pacman-watch.path grassfield-shell-watchdog.timer"
-  hl.exec_cmd("{ " .. import_env .. "; } && systemctl --user start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start --no-block grassfield-file-manager.service; systemctl --user start grassfield-shell.service; systemctl --user start " .. services)
+  hl.exec_cmd("{ " .. import_env .. "; } && systemctl --user start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-file-manager.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service; systemctl --user start " .. services)
 
   -- Default applications (decision F-19 of docs/specs/files.md, owner report 2026-11-07): Grassfield's own apps (Preview for
   -- pictures and PDF, Files for folders) become this session's defaults where the user's grassfield-mimeapps.list has no entry
