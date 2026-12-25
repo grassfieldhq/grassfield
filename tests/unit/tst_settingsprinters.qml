@@ -93,10 +93,105 @@ TestCase {
         compare(Printers.QUERY.printers, ["lpstat", "-l", "-p"]);
     }
 
+    // `lpq -l -P <queue>` as CUPS 2.4 prints it: a stopped queue, one's own test page, a long title cut at 39 bytes (inside a
+    // letter of two bytes: the replacement character goes), another person's document, whose name cupsd keeps.
+    readonly property string queueText: "GF_Office is not ready\n\n\nawa: active                            [job 1 localhost]\n"
+        + "        testprint                               1024 bytes\n\n\nawa: 1st                               [job 12 localhost]\n"
+        + "        A very long title of a document that go 20480 bytes\n\n\nunknown: 2nd                               [job 13 localhost]\n"
+        + "        unknown                                 1024 bytes\n"
+
+    function test_jobs() {
+        const jobs = Printers.parseJobs(testCase.queueText);
+        compare(jobs.map(j => j.id), [1, 12, 13]);
+        compare(jobs.map(j => j.user), ["awa", "awa", "unknown"]);
+        compare(jobs.map(j => j.active), [true, false, false]);
+        compare(jobs.map(j => j.title), ["testprint", "A very long title of a document that go…", ""]);
+        compare(Printers.parseJobs("awa: 1st   [job 3 localhost]\n        A very long title of a document that é\uFFFD 20480 bytes\n")[0].title,
+            "A very long title of a document that é…");
+        compare(Printers.parseJobs("GF_Office is ready\nno entries\n"), []);
+        compare(Printers.parseJobs(""), []);
+        compare(Printers.jobsQuery("GF_Office"), ["lpq", "-l", "-P", "GF_Office"]);
+        compare(Printers.jobsQuery("-a"), null);
+        compare(Printers.cancelJob("GF-Office", 12), ["cancel", "GF-Office-12"]);
+        compare(Printers.cancelJob("GF_Office", 0), null);
+        compare(Printers.cancelJob("GF_Office", "12"), null);
+        compare(Printers.testPage("GF_Office"), ["lp", "-d", "GF_Office", "/usr/share/cups/data/testprint"]);
+        compare(Printers.testPage("a b"), null);
+    }
+
+    // What walks a sheet's tree: every item under it.
+    function under(item, test) {
+        const out = [];
+        const walk = i => {
+            for (const c of i.children) {
+                if (test(c))
+                    out.push(c);
+                walk(c);
+            }
+        };
+        walk(item);
+        return out;
+    }
+
+    // A printer's sheet: a test page, the waiting documents, Cancel on one's own, and the printer as it is now.
+    function test_sheetPrintsATestPageAndCancels() {
+        const t = makePage(false);
+        t.backend.userName = "awa";
+        t.backend.finished("printers.list", true, testCase.listing);
+        const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/PrinterSheet.qml"));
+        compare(comp.status, Component.Ready, comp.errorString());
+        const sheet = createTemporaryObject(comp, testCase, {backend: t.backend, system: t.page.system});
+        sheet.openFor(t.page.details(t.page.printers[0]));
+        compare(t.backend.queries[t.backend.queries.length - 1].argv, ["lpq", "-l", "-P", "GF_Office"]);
+        const said = () => under(sheet, i => i.visible && i.text !== undefined).map(i => i.text);
+        verify(said().indexOf("Reading the queue…") >= 0);
+        t.backend.finished("printers.jobs:GF_Office", true, "GF_Office is ready\nno entries\n");
+        verify(said().indexOf("Nothing is waiting to be printed") >= 0);
+        const button = text => under(sheet, i => i.visible && i.text === text && typeof i.clicked === "function")[0];
+        button("Print Test Page").clicked();
+        compare(t.backend.actions, [["lp", "-d", "GF_Office", "/usr/share/cups/data/testprint"]]);
+        verify(!sheet.testSent);
+        const asked = t.backend.queries.length;
+        t.backend.finished("printers.test.act", true, "request id is GF_Office-1 (1 file(s))\n");
+        verify(sheet.testSent);
+        // The queue is read again at once.
+        compare(t.backend.queries.length, asked + 1);
+        t.backend.finished("printers.jobs:GF_Office", true, testCase.queueText);
+        verify(said().indexOf("Test page") >= 0);
+        verify(said().indexOf("A document of another person") >= 0);
+        // Cancel for one's own two documents only.
+        const cancels = under(sheet, i => i.visible && i.text === "Cancel Printing" && typeof i.clicked === "function");
+        compare(cancels.length, 2);
+        cancels[1].clicked();
+        compare(t.backend.actions[1], ["cancel", "GF_Office-12"]);
+        // The same answer again changes nothing (a focused button stays).
+        const before = sheet.jobs;
+        t.backend.finished("printers.jobs:GF_Office", true, testCase.queueText);
+        verify(sheet.jobs === before);
+        // The printer stops while the sheet is open: the sheet says so and offers Resume.
+        verify(button("Resume") === undefined);
+        sheet.live = Object.assign({}, sheet.printer, {status: "Stopped", needsResume: true});
+        verify(button("Resume") !== undefined);
+        compare(t.page.detailsOf("GF_Office").name, "GF_Office");
+        compare(t.page.detailsOf("Gone"), null);
+    }
+
+    // A computer without a printer yet (CUPS answers with nothing, Backend's empty answer): No printers and Add Printer….
+    function test_firstPrinter() {
+        const t = makePage(false);
+        t.backend.finished("printers.list", true, "");
+        verify(t.page.available);
+        const said = under(t.page, i => i.visible && i.text !== undefined).map(i => i.text);
+        verify(said.indexOf("No printers") >= 0);
+        verify(said.indexOf("Add Printer…") >= 0);
+        verify(said.indexOf("Printing is not available: the printing service does not answer.") < 0);
+    }
+
     Component {
         id: fakeBackend
         QtObject {
             property bool devSession: false
+            property string userName: "awa"
             property var queries: []
             property var actions: []
             property var busActions: []
@@ -195,7 +290,8 @@ TestCase {
     function test_sheetStatus() {
         const comp = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/PrinterSheet.qml"));
         compare(comp.status, Component.Ready, comp.errorString());
-        const sheet = createTemporaryObject(comp, testCase);
+        const t = makePage(false);
+        const sheet = createTemporaryObject(comp, testCase, {backend: t.backend, system: t.page.system});
         const status = p => {
             sheet.openFor(p);
             const kids = [];

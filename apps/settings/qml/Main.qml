@@ -135,6 +135,9 @@ Window {
         if (joinNetwork.shown)
             joinNetwork.cancel();
         joinNetwork.clearSecrets();
+        if (vpnAccount.shown)
+            vpnAccount.cancel();
+        vpnAccount.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
             addAccount.cancel();
@@ -948,6 +951,14 @@ Window {
             onAccountRequested: net => joinNetwork.openFor(net)
             onForgetRequested: net => forgetNetwork.openFor(net)
             onDetailsRequested: (net, device) => networkDetails.openFor(net, device)
+            // The form asks again, filled in, with the reason in it: the page need not repeat it.
+            onJoinFailed: (net, reason) => {
+                if (root.sheetShown())
+                    return;
+                joinNetwork.reopen(net, reason);
+                if (joinNetwork.shown)
+                    sys.clearError("wifi.act");
+            }
         }
     }
 
@@ -958,6 +969,8 @@ Window {
             system: sys
             onOpenRequested: id => root.select(id)
             onDetailsRequested: (name, device) => networkDetails.openForService(name, device)
+            onProxyRequested: proxy => proxySheet.openFor(proxy)
+            onSetupRequested: id => terminalSetup.openFor(id)
         }
     }
 
@@ -966,6 +979,48 @@ Window {
         VpnPage {
             backend: root.backend
             system: sys
+            onSetupRequested: id => terminalSetup.openFor(id)
+            onAccountRequested: vpn => vpnAccount.openFor(vpn)
+            onRenameRequested: vpn => vpnRename.openFor(vpn)
+            onRemoveRequested: vpn => vpnRemove.openFor(vpn)
+        }
+    }
+
+    // VPN: the (…) menu of one: the name and password it signs in with, its name, and its removal, asked first.
+    VpnAccountSheet {
+        id: vpnAccount
+        onAnswered: (uuid, user, password) => (root.pageItem as VpnPage)?.signIn(uuid, user, password)
+    }
+
+    Sheet {
+        id: vpnRename
+        property var vpn: null
+        title: vpnRename.vpn ? qsTr("Rename “%1”").arg(vpnRename.vpn.name) : ""
+        withField: true
+        placeholder: qsTr("Name")
+        confirmText: qsTr("Rename")
+        confirmHandler: text => text.trim() === "" ? qsTr("Type a name.") : ""
+        onAccepted: (root.pageItem as VpnPage)?.rename(vpnRename.vpn.uuid, vpnRename.fieldText)
+
+        function openFor(vpn: var): void {
+            vpnRename.vpn = vpn;
+            vpnRename.setField(vpn.name);
+            vpnRename.open();
+        }
+    }
+
+    Sheet {
+        id: vpnRemove
+        property var vpn: null
+        title: vpnRemove.vpn ? qsTr("Remove the VPN “%1”?").arg(vpnRemove.vpn.name) : ""
+        message: qsTr("Its settings and passwords are removed from this computer. To use it again, add its file again.")
+        confirmText: qsTr("Remove")
+        destructive: true
+        onAccepted: (root.pageItem as VpnPage)?.remove(vpnRemove.vpn.uuid)
+
+        function openFor(vpn: var): void {
+            vpnRemove.vpn = vpn;
+            vpnRemove.open();
         }
     }
 
@@ -1023,6 +1078,7 @@ Window {
         onDisconnectRequested: (root.pageItem as WifiPage)?.disconnect()
         onForgetRequested: net => forgetNetwork.openFor(net)
         onShareRequested: net => shareNetwork.openFor(net)
+        onAddressesRequested: (name, device) => networkAddress.openFor(name, device)
         // Share Network… where Omarchy's omarchy-network-qr is installed, looked for when the sheet opens (ADR-0045 OC-10); never
         // in a dev session, whose Wi-Fi pane shows the owner's real network (its code would draw the owner's password into the
         // evidence screenshots; the Backend refuses the query there too: security review of ADR-0045, M-2).
@@ -1030,6 +1086,20 @@ Window {
             if (networkDetails.shown)
                 networkDetails.canShare = !sys.dev && root.backend.hasCommand("omarchy-network-qr");
         }
+    }
+
+    // Network > a connection > Address and DNS…, and Network > Proxy.
+    NetworkAddressSheet {
+        id: networkAddress
+        backend: root.backend
+        system: sys
+    }
+
+    ProxySheet {
+        id: proxySheet
+        backend: root.backend
+        system: sys
+        onApplied: (root.pageItem as NetworkPage)?.readProxy()
     }
 
     // Wi-Fi > Details > Share Network…: the current network's QR code (ADR-0045 OC-10).
@@ -1099,6 +1169,7 @@ Window {
 
     ArrangeSheet {
         id: displayArrange
+        live: (root.pageItem as DisplaysPage)?.monitors ?? []
         onArranged: positions => (root.pageItem as DisplaysPage)?.arrange(positions)
         // The menu bar dragged to another display (ADR-0044): that display becomes the main one, at once.
         onMainChosen: name => (root.pageItem as DisplaysPage)?.makeMain(name)
@@ -1331,11 +1402,21 @@ Window {
         id: addAccount
         system: sys
         accountsState: root.usersState
+        onCreated: name => {
+            const page = root.pageItem as UsersPage;
+            if (page)
+                page.done = qsTr("The account of %1 is ready.").arg(name);
+        }
     }
 
     AccountPasswordSheet {
         id: accountPassword
         system: sys
+        onChanged: name => {
+            const page = root.pageItem as UsersPage;
+            if (page)
+                page.done = name === "" ? qsTr("Your password was changed.") : qsTr("The password of %1 was changed.").arg(name);
+        }
     }
 
     RemoveAccountSheet {
@@ -1449,6 +1530,9 @@ Window {
     // Printers: a printer's sheet, Remove Printer…'s confirmation and Add Printer…; the page acts on the answers.
     PrinterSheet {
         id: printerSheet
+        backend: root.backend
+        system: sys
+        live: (root.pageItem as PrintersPage)?.detailsOf(printerSheet.printer?.name ?? "") ?? null
         onRemoveRequested: printer => removePrinter.openFor(printer)
         onResumeRequested: name => (root.pageItem as PrintersPage)?.resume(name)
     }
@@ -1714,7 +1798,7 @@ Window {
 
     // Every sheet of the window. Each gives the keyboard focus back, when it closes, to what had it as the sheet appeared (the
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
-    readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
+    readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,

@@ -32,6 +32,17 @@ Flickable {
     // Where the first group starts: under the heading, or at the content top when the pane shows none.
     readonly property real groupsTop: column.y
 
+    // Scrolls just enough for `item`, one of the pane's own, to show whole (a note that says why an action failed); nothing when it
+    // already does.
+    function reveal(item: Item): void {
+        const top = item.mapToItem(root.contentItem, 0, 0).y;
+        const bottom = top + item.height + Tokens.spacingMd;
+        if (bottom > root.contentY + root.height)
+            root.contentY = Math.max(0, Math.min(root.contentHeight - root.height, bottom - root.height));
+        if (top < root.contentY)
+            root.contentY = Math.max(0, top - Tokens.spacingMd);
+    }
+
     contentWidth: width
     contentHeight: column.y + column.height + Tokens.settingsContentMargin
     clip: true

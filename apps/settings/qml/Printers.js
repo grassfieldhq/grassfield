@@ -172,6 +172,46 @@ function resumeOp(name) {
     return validName(name) ? {op: "printer.resume", name: name} : null;
 }
 
+// CUPS's own test page, printed as the person (no administrator's password).
+var TEST_PAGE = "/usr/share/cups/data/testprint";
+
+function testPage(name) {
+    return validName(name) ? ["lp", "-d", name, TEST_PAGE] : null;
+}
+
+function jobsQuery(name) {
+    return validName(name) ? ["lpq", "-l", "-P", name] : null;
+}
+
+// One waiting document of the queue `name`, by its number (cupsd lets a person cancel their own only).
+function cancelJob(name, id) {
+    return validName(name) && Number.isInteger(id) && id > 0 && id < 1e9 ? ["cancel", name + "-" + id] : null;
+}
+
+// `lpq -l -P <queue>`: the documents not printed yet, in the queue's order: [{id, user, title ("" when cupsd keeps it private),
+// active (being printed)}]. Each is two lines: "<user>: <rank> [job <n> localhost]" and "        <title> <bytes> bytes", the
+// title cut by lpq at 39 bytes (an ellipsis says so).
+function parseJobs(text) {
+    const out = [];
+    let current = null;
+    for (const line of String(text || "").split("\n")) {
+        const head = /^(\S+): (.*?) *\[job (\d+) [^\]]*\]$/.exec(line);
+        if (head) {
+            current = {id: parseInt(head[3], 10), user: head[1], title: "", active: head[2] === "active"};
+            out.push(current);
+            continue;
+        }
+        const body = /^ {8}(.*) \d+ bytes$/.exec(line);
+        if (current !== null && body) {
+            const title = body[1].replace(/\uFFFD+$/, "").replace(/\s+$/, "");
+            const cut = !/ $/.test(body[1]);
+            current.title = title === "unknown" && current.user === "unknown" ? "" : cut ? title + "…" : title;
+            current = null;
+        }
+    }
+    return out;
+}
+
 function setDefault(name) {
     return validName(name) ? ["lpoptions", "-d", name] : null;
 }

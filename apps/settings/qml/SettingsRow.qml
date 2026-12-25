@@ -82,9 +82,10 @@ T.AbstractButton {
     readonly property bool hasSymbol: root.symbol !== ""
     // A picture (an app's icon, a printer) makes the row the tall step; a leading mark no wider than a symbol (Wi-Fi's check) does not.
     readonly property bool hasPicture: root.useAppIcon || root.leadingWidth > Tokens.settingsRowSymbolSize
+    readonly property bool hasMark: root.leadingWidth > 0 && !root.hasPicture
     // The leading column: the check box, then the symbol or the picture.
-    readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture) ? Tokens.spacingSm : 0)
-        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0)
+    readonly property real leadWidth: (root.check ? checkBox.width : 0) + (root.check && (root.hasSymbol || root.hasPicture || root.hasMark) ? Tokens.spacingSm : 0)
+        + (root.hasPicture ? Math.max(root.leadingWidth, root.useAppIcon ? Tokens.settingsRowPictureSize : 0) : Math.max(root.leadingWidth, root.hasSymbol ? Appearance.symbolSize(Tokens.settingsRowSymbolSize) : 0))
     readonly property real labelX: Tokens.settingsRowInset + (root.leadWidth > 0 ? root.leadWidth + Tokens.spacingMd : 0)
     // The trailing column: the chevron, the count and the value, then the controls before them.
     readonly property real trailEnd: root.width - (root.navigation ? Tokens.settingsNavChevronInset + Appearance.symbolSize(Tokens.settingsNavChevronSize) + Tokens.settingsNavValueGap : Tokens.settingsRowInset)

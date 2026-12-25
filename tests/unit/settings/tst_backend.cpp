@@ -261,6 +261,97 @@ TEST_F(BackendTest, AReadOnlyQueryTakesOnlyTheAllowListInARealSession)
     EXPECT_EQ(runs(QStringLiteral("gf-fake-query")), 1);
 }
 
+// A2a-32: a computer without a printer. lpstat ends with 1 and "No destinations added.": an empty answer that worked, without a
+// reason; CUPS that does not run stays a failure with its reason.
+TEST_F(BackendTest, NoPrinterYetIsAnEmptyListNotAFailure)
+{
+    const auto lpstat = [this](const char *says) {
+        QFile f(scratch(QStringLiteral("lpstat")));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(QByteArray("#!/bin/sh\necho 'lpstat: ") + says + "' >&2\nexit 1\n");
+        f.close();
+        ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    };
+    const QString tag = QStringLiteral("printers.list");
+    const QStringList argv{QStringLiteral("lpstat"), QStringLiteral("-l"), QStringLiteral("-p")};
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    lpstat("No destinations added.");
+    backend.query(argv, tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag), QString());
+    EXPECT_FALSE(seen.reason.contains(tag));
+    lpstat("Scheduler is not running.");
+    backend.query(argv, tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    EXPECT_FALSE(seen.ok.value(tag));
+    EXPECT_TRUE(seen.reason.contains(tag));
+}
+
+// VPN > Add from File… (A2a-09): NetworkManager's own import gets the file, under a name that can name a network interface when the
+// file's cannot; the answer is the new profile's uuid; a file that is no configuration starts nothing.
+TEST_F(BackendTest, AVpnFileIsHandedToNetworkManagersImport)
+{
+    EnvGuard env{"XDG_RUNTIME_DIR"};
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(scratch(QString())));
+    writeRecorder(QStringLiteral("nmcli"), "Connection (0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0) successfully added.");
+    const auto file = [this](const QString &name, const QByteArray &text) {
+        QFile f(scratch(name));
+        EXPECT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(text);
+        return f.fileName();
+    };
+    const QByteArray wg("[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\n");
+    const QString tag = QStringLiteral("vpn.import");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    EXPECT_FALSE(backend.importVpn(file(QStringLiteral("photo.conf"), "hello"), tag).isEmpty());
+    EXPECT_FALSE(backend.importVpn(scratch(QStringLiteral("missing.conf")), tag).isEmpty());
+    EXPECT_TRUE(backend.pendingActions().isEmpty());
+
+    const QString plain = file(QStringLiteral("wg0.conf"), wg);
+    EXPECT_EQ(backend.importVpn(plain, tag), QString());
+    EXPECT_FALSE(backend.importVpn(plain, tag).isEmpty()) << "one at a time";
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag), QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"));
+    EXPECT_EQ(recorded(QStringLiteral("nmcli")).last().section(QLatin1Char('|'), 0, 0), QStringLiteral("connection import type wireguard file ") + plain);
+
+    EXPECT_EQ(backend.importVpn(file(QStringLiteral("Bureau de Douala.conf"), wg), tag), QString());
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    const QString given = recorded(QStringLiteral("nmcli")).last().section(QLatin1Char('|'), 0, 0).section(QStringLiteral(" file "), 1);
+    EXPECT_TRUE(given.endsWith(QStringLiteral("/Bureau-de-Doual.conf"))) << given.toStdString();
+    ASSERT_TRUE(spinUntil([&] { return !QFileInfo::exists(given); })) << "the copy, which holds the key, went with the import";
+
+    const QString ovpn = file(QStringLiteral("Office.ovpn"), "client\nremote vpn.example.org 1194\n");
+    EXPECT_EQ(backend.importVpn(ovpn, tag), QString());
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 3; }));
+    EXPECT_EQ(recorded(QStringLiteral("nmcli")).last().section(QLatin1Char('|'), 0, 0), QStringLiteral("connection import type openvpn file ") + ovpn);
+}
+
+// Network > Proxy (A2a-10): the two texts, and none for a value that could end the quote it stands in.
+TEST(BackendProxy, TheTwoTexts)
+{
+    const auto texts = [](const QVariantMap &m) { return Backend::proxyTexts(m); };
+    const auto [dconf, env] = texts({{"mode", "manual"}, {"host", "proxy.example.org"}, {"port", 3128}, {"script", ""}, {"exceptions", QVariantList{"localhost", "*.example.org"}}});
+    EXPECT_EQ(dconf, QStringLiteral("[/]\nmode='manual'\nignore-hosts=['localhost', '*.example.org']\n\n[http]\nhost='proxy.example.org'\nport=3128\n\n[https]\nhost='proxy.example.org'\nport=3128\n"));
+    EXPECT_TRUE(env.contains(QStringLiteral("export https_proxy='http://proxy.example.org:3128/'\n")));
+    EXPECT_TRUE(env.contains(QStringLiteral("export no_proxy='localhost,.example.org'\n")));
+    const auto none = texts({{"mode", "none"}});
+    EXPECT_EQ(none.first, QStringLiteral("[/]\nmode='none'\n"));
+    EXPECT_EQ(none.second, QString());
+    const auto script = texts({{"mode", "auto"}, {"script", "http://wpad.example.org/proxy.pac"}});
+    EXPECT_EQ(script.first, QStringLiteral("[/]\nmode='auto'\nautoconfig-url='http://wpad.example.org/proxy.pac'\n"));
+    EXPECT_EQ(script.second, QStringLiteral("export auto_proxy='http://wpad.example.org/proxy.pac'\n"));
+    EXPECT_EQ(texts({{"mode", "manual"}, {"host", "a'; id; '"}, {"port", 3128}}).first, QString());
+    EXPECT_EQ(texts({{"mode", "manual"}, {"host", "proxy"}, {"port", 0}}).first, QString());
+    EXPECT_EQ(texts({{"mode", "manual"}, {"host", "proxy"}, {"port", 1}, {"exceptions", QVariantList{"$(id)"}}}).first, QString());
+    EXPECT_EQ(texts({{"mode", "other"}}).first, QString());
+}
+
 // Share Network's QR code (ADR-0045 OC-10) encodes the Wi-Fi password: readOnlyQuery runs it in a real session only, a dev
 // session (whose Wi-Fi pane reads the owner's real NetworkManager) never (security review of ADR-0045, M-2), and run() never.
 TEST_F(BackendTest, TheWifiCodeRunsInARealSessionOnly)
@@ -949,6 +1040,20 @@ TEST_F(BackendTest, AKeptTrialIsSavedByTheBackendEvenWhenThePageIsGone)
         ASSERT_TRUE(spinUntil([&] { return !settled.isEmpty(); }));
         EXPECT_EQ(settled, QStringList{QStringLiteral("d1d2d3d4 silent ")});
         EXPECT_FALSE(QFile::exists(conf));
+        // A2a-16: the answer comes after all (a busy computer): the display keeps the change, so displays.conf gets it too.
+        publish(QStringLiteral("d1d2d3d4"), QStringLiteral("kept"));
+        ASSERT_TRUE(spinUntil([&] { return settled.size() >= 2; }));
+        EXPECT_EQ(settled.last(), QStringLiteral("d1d2d3d4 kept "));
+        EXPECT_TRUE(read(conf).contains(line));
+        QFile::remove(conf);
+        // Another change is not refused because an old one never got its answer.
+        EXPECT_EQ(backend.keepDisplayTrial(QStringLiteral("e1e2e3e4"), {line}, 50), QString());
+        ASSERT_TRUE(spinUntil([&] { return settled.size() >= 3; }));
+        EXPECT_EQ(backend.keepDisplayTrial(QStringLiteral("e5e6e7e8"), {line}, 5000), QString());
+        publish(QStringLiteral("e5e6e7e8"), QStringLiteral("kept"));
+        ASSERT_TRUE(spinUntil([&] { return settled.size() >= 4; }));
+        EXPECT_EQ(settled.last(), QStringLiteral("e5e6e7e8 kept "));
+        QFile::remove(conf);
 
         // A malformed line is refused before anything is marked.
         EXPECT_FALSE(backend.keepDisplayTrial(QStringLiteral("f1f2f3f4"), {QStringLiteral("v1\tbad")}, 5000).isEmpty());

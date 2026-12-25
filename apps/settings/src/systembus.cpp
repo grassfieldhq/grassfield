@@ -19,11 +19,16 @@
 
 #include <algorithm>
 
+#include <arpa/inet.h>
+
 namespace grassfield::settings {
 
 namespace {
 using ConnectionSettings = QMap<QString, QVariantMap>;
 using ManagedObjects = QMap<QDBusObjectPath, ConnectionSettings>;
+// NetworkManager's address-data (aa{sv}), and a VPN's data and secrets (a{ss}).
+using MapList = QList<QVariantMap>;
+using StringMap = QMap<QString, QString>;
 // The permission store's grants of one entry: application id -> its values (a{sas}).
 using PermissionTable = QMap<QString, QStringList>;
 
@@ -271,6 +276,7 @@ struct Profile {
     QString path;
     QString uuid;
     QByteArray ssid;
+    bool account = false; // it signs in with an account (802.1X)
 };
 
 QList<Profile> wifiProfiles(BusCaller &bus)
@@ -287,6 +293,7 @@ QList<Profile> wifiProfiles(BusCaller &bus)
         profile.path = p.path();
         profile.uuid = s.value(QStringLiteral("connection")).value(QStringLiteral("uuid")).toString();
         profile.ssid = cast<QByteArray>(s.value(QStringLiteral("802-11-wireless")).value(QStringLiteral("ssid")));
+        profile.account = s.contains(QStringLiteral("802-1x"));
         out.append(profile);
     }
     return out;
@@ -368,6 +375,44 @@ bool validJoinOther(const QVariantMap &op)
         && field("certificate").metaType() == QMetaType::fromType<QString>()
         && ((check == QLatin1String("system") && file.isEmpty() && !server.isEmpty()) || (check == QLatin1String("file") && file.startsWith(QLatin1Char('/')) && isLine(file, 2, 1024))
             || (check == QLatin1String("none") && file.isEmpty() && server.isEmpty()));
+}
+
+bool isBool(const QVariant &v);
+
+// An IPv4 address in four decimal numbers, or an IPv6 one, as inet_pton reads them.
+bool isIp(const QString &s, int family)
+{
+    unsigned char bytes[sizeof(in6_addr)];
+    return s.size() <= 45 && ::inet_pton(family, s.toLatin1().constData(), bytes) == 1;
+}
+
+// net.configure (systembus.h): an address of one's own whole (address, prefix, router; the router may be missing), or none of it;
+// the name servers, IPv4 or IPv6, at most four (none: those the network gives).
+bool validConfigure(const QVariantMap &op)
+{
+    const auto text = [&op](const char *key) { return op.value(QLatin1String(key)); };
+    if (op.size() != 7 || !isUuid(text("uuid").toString()) || !isBool(op.value(QStringLiteral("manual"))))
+        return false;
+    for (const char *key : {"address", "router"}) {
+        if (text(key).metaType() != QMetaType::fromType<QString>())
+            return false;
+    }
+    const QStringList dns = op.value(QStringLiteral("dns")).toStringList();
+    if (dns.size() > 4 || !std::all_of(dns.cbegin(), dns.cend(), [](const QString &d) { return isIp(d, AF_INET) || isIp(d, AF_INET6); }))
+        return false;
+    const QString address = text("address").toString();
+    const QString router = text("router").toString();
+    bool ok = false;
+    const int prefix = op.value(QStringLiteral("prefix")).toInt(&ok);
+    if (!op.value(QStringLiteral("manual")).toBool())
+        return address.isEmpty() && router.isEmpty() && ok && prefix == 0;
+    return isIp(address, AF_INET) && ok && prefix >= 1 && prefix <= 32 && (router.isEmpty() || isIp(router, AF_INET));
+}
+
+// A connection's name as the person types it: one line, 1 to 64 characters.
+bool isProfileName(const QVariant &v)
+{
+    return isLine(v, 1, 64) && !v.toString().trimmed().isEmpty();
 }
 
 // keyboard.login: 1 to 4 xkb layouts and one variant for each ("us,fr", ",bepo"), the rule of Keyboard.js and input.lua.
@@ -572,6 +617,8 @@ void registerBusTypes()
         qDBusRegisterMetaType<ConnectionSettings>();
         qDBusRegisterMetaType<ManagedObjects>();
         qDBusRegisterMetaType<PermissionTable>();
+        qDBusRegisterMetaType<MapList>();
+        qDBusRegisterMetaType<StringMap>();
         return true;
     }();
     Q_UNUSED(once)
@@ -795,9 +842,36 @@ QString connectionState(uint state)
     return state == 2 ? QStringLiteral("connected") : state == 1 ? QStringLiteral("connecting") : QStringLiteral("disconnected"); // i18n-ignore: states the page reads, not shown
 }
 
-// A saved profile of any type: its object path, uuid, name and type.
+// A profile's settings (GetSettings: without its secrets), empty when it is gone.
+ConnectionSettings profileSettings(BusCaller &bus, const QString &path)
+{
+    const BusReply r = bus.call(kNmService, path, kNmConnection, QStringLiteral("GetSettings"), {}, kReadMs);
+    return r.ok && !r.args.isEmpty() ? cast<ConnectionSettings>(r.args.first()) : ConnectionSettings();
+}
+
+// What the person chose for a connection, not what the network gave: {"manual", "address", "prefix", "router", "dns": [...]}.
+QJsonObject ownAddresses(BusCaller &bus, const QString &profile)
+{
+    if (profile.isEmpty() || profile == QLatin1String("/"))
+        return {};
+    const ConnectionSettings s = profileSettings(bus, profile);
+    const QVariantMap v4 = s.value(QStringLiteral("ipv4"));
+    const QList<QVariantMap> addresses = mapList(v4.value(QStringLiteral("address-data")));
+    const bool manual = v4.value(QStringLiteral("method")).toString() == QLatin1String("manual") && !addresses.isEmpty(); // i18n-ignore: a NetworkManager value
+    const QVariantMap first = manual ? addresses.first() : QVariantMap();
+    return {{QStringLiteral("manual"), manual},
+            {QStringLiteral("address"), clean(first.value(QStringLiteral("address")))},
+            {QStringLiteral("prefix"), static_cast<int>(unwrap(first.value(QStringLiteral("prefix"))).toUInt())},
+            {QStringLiteral("router"), manual ? clean(v4.value(QStringLiteral("gateway"))) : QString()},
+            {QStringLiteral("dns"), jsonStrings(strings(v4.value(QStringLiteral("dns-data"))) + strings(s.value(QStringLiteral("ipv6")).value(QStringLiteral("dns-data"))))}};
+}
+
+// A saved profile of any type: its object path, uuid, name and type; for a VPN that signs in with a name and a password (OpenVPN),
+// that name, and whether it has one at all.
 struct AnyProfile {
     QString path, uuid, id, type;
+    bool account = false;
+    QString user;
 };
 
 QList<AnyProfile> allProfiles(BusCaller &bus)
@@ -807,8 +881,15 @@ QList<AnyProfile> allProfiles(BusCaller &bus)
         const BusReply r = bus.call(kNmService, p.path(), kNmConnection, QStringLiteral("GetSettings"), {}, kReadMs);
         if (!r.ok || r.args.isEmpty())
             continue;
-        const QVariantMap c = cast<ConnectionSettings>(r.args.first()).value(QStringLiteral("connection"));
-        out.append({p.path(), c.value(QStringLiteral("uuid")).toString(), clean(c.value(QStringLiteral("id"))), c.value(QStringLiteral("type")).toString()});
+        const ConnectionSettings s = cast<ConnectionSettings>(r.args.first());
+        const QVariantMap c = s.value(QStringLiteral("connection"));
+        AnyProfile profile{p.path(), c.value(QStringLiteral("uuid")).toString(), clean(c.value(QStringLiteral("id"))), c.value(QStringLiteral("type")).toString()};
+        if (profile.type == QLatin1String("vpn")) {
+            const StringMap data = cast<StringMap>(s.value(QStringLiteral("vpn")).value(QStringLiteral("data")));
+            profile.account = data.value(QStringLiteral("connection-type")).startsWith(QLatin1String("password")); // i18n-ignore: OpenVPN's "password", "password-tls"
+            profile.user = clean(data.value(QStringLiteral("username")));
+        }
+        out.append(profile);
     }
     return out;
 }
@@ -870,6 +951,7 @@ StateResult networkState(BusCaller &bus)
             if (a.ok) {
                 dev.insert(QStringLiteral("connection"), clean(a.map.value(QStringLiteral("Id"))));
                 dev.insert(QStringLiteral("uuid"), clean(a.map.value(QStringLiteral("Uuid"))));
+                dev.insert(QStringLiteral("own"), ownAddresses(bus, cast<QDBusObjectPath>(a.map.value(QStringLiteral("Connection"))).path()));
             }
         }
         if (type == kDeviceTypeEthernet) {
@@ -900,7 +982,7 @@ StateResult networkState(BusCaller &bus)
         if (p.type != QLatin1String("vpn") && p.type != QLatin1String("wireguard"))
             continue;
         const auto a = active.constFind(p.uuid.toLower());
-        vpns.append(QJsonObject{{QStringLiteral("uuid"), p.uuid}, {QStringLiteral("name"), p.id},
+        vpns.append(QJsonObject{{QStringLiteral("uuid"), p.uuid}, {QStringLiteral("name"), p.id}, {QStringLiteral("account"), p.account}, {QStringLiteral("user"), p.user},
                                 {QStringLiteral("kind"), p.type}, {QStringLiteral("state"), a == active.cend() ? QStringLiteral("disconnected") : connectionState(a->second)}}); // i18n-ignore: a state the page reads
     }
     r.json = QJsonObject{{QStringLiteral("devices"), devices}, {QStringLiteral("vpns"), vpns}, {QStringLiteral("firewall"), firewallState(bus)}};
@@ -1397,7 +1479,8 @@ bool privilegedAction(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("keyboard.login")
-        || name == QLatin1String("wifi.forget")
+        || name == QLatin1String("wifi.forget") || name == QLatin1String("net.configure") || name == QLatin1String("vpn.rename")
+        || name == QLatin1String("vpn.account") || name == QLatin1String("vpn.remove")
         || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("wifi.joinOther")
         || name == QLatin1String("bt.pair")
         || name == QLatin1String("power.chargeLimit") || name.startsWith(QLatin1String("printer.")) || name == QLatin1String("ssh.enable")
@@ -1435,6 +1518,16 @@ bool validAction(const QVariantMap &op)
         return isUuid(op.value(QStringLiteral("uuid")).toString());
     if (name == QLatin1String("vpn.connect"))
         return isUuid(op.value(QStringLiteral("uuid")).toString()) && isBool(op.value(QStringLiteral("on")));
+    if (name == QLatin1String("vpn.remove"))
+        return isUuid(op.value(QStringLiteral("uuid")).toString()) && op.size() == 2;
+    if (name == QLatin1String("vpn.rename"))
+        return isUuid(op.value(QStringLiteral("uuid")).toString()) && isProfileName(op.value(QStringLiteral("name"))) && isBool(op.value(QStringLiteral("imported")))
+            && op.size() == 4;
+    if (name == QLatin1String("vpn.account"))
+        return isUuid(op.value(QStringLiteral("uuid")).toString()) && isLine(op.value(QStringLiteral("user")), 1, 256) && isLine(op.value(QStringLiteral("password")), 1, 256)
+            && op.size() == 4;
+    if (name == QLatin1String("net.configure"))
+        return validConfigure(op);
     if (name == QLatin1String("bt.connect"))
         return isMac(op.value(QStringLiteral("mac")).toString()) && isBool(op.value(QStringLiteral("connect")));
     if (name == QLatin1String("bt.discover") || name == QLatin1String("power.chargeLimit"))
@@ -1516,23 +1609,38 @@ uint reasonCode(const QVariant &v)
     return v.toList().value(1).toUInt();
 }
 
-// Why an activation on `device` failed, in words: what NetworkManager's device says (its StateReason), "" when it says nothing
-// this page can name.
-QString failureOf(BusCaller &bus, const QString &device)
+// What the device said while its activation was followed: the reason of its failure (its StateChanged signal, NM_DEVICE_STATE_FAILED;
+// 0 when none was heard) and whether an authentication was refused (it asked for new secrets after the supplicant had given up).
+struct Heard {
+    uint reason = 0;
+    bool refused = false;
+};
+constexpr uint kDeviceFailed = 120;
+
+// Why an activation failed, in words: what NetworkManager's device says, "" when it says nothing this page can name. The reason
+// comes with the device's change to "failed", which NetworkManager leaves for "disconnected" (reason "none") within a tenth of a
+// second (audit 2, A2a-01): the change that was heard decides, StateReason read afterwards only without one.
+QString failureOf(BusCaller &bus, const Activation &a, const Heard &heard)
 {
-    if (device.isEmpty())
+    if (a.device.isEmpty())
         return QString();
-    const Result r = property(bus, kNmService, device, kNmDevice, QStringLiteral("StateReason"));
-    if (!r.ok)
-        return QString();
-    switch (reasonCode(r.value)) {
+    // An account and a server that did not agree: a certificate this computer does not accept, or an account the server refuses.
+    // NetworkManager does not say which.
+    const QString account = QCoreApplication::translate("SystemBus", "the network’s server could not be verified, or it refused the account");
+    uint code = heard.reason;
+    if (code == 0) {
+        const Result r = property(bus, kNmService, a.device, kNmDevice, QStringLiteral("StateReason"));
+        if (r.ok)
+            code = reasonCode(r.value);
+    }
+    switch (code) {
     case 7: // NO_SECRETS: the password was refused, and no new one was given (the sheet was cancelled, or no agent asked)
-        return QCoreApplication::translate("SystemBus", "the password was not accepted");
+        return a.account ? account : QCoreApplication::translate("SystemBus", "the password was not accepted");
     case 8: // SUPPLICANT_DISCONNECT
     case 9: // SUPPLICANT_CONFIG_FAILED
     case 10: // SUPPLICANT_FAILED
     case 11: // SUPPLICANT_TIMEOUT
-        return QCoreApplication::translate("SystemBus", "the network did not accept the connection");
+        return a.account ? account : QCoreApplication::translate("SystemBus", "the network did not accept the connection");
     case 5: // IP_CONFIG_UNAVAILABLE
     case 6: // IP_CONFIG_EXPIRED
     case 15: // DHCP_START_FAILED
@@ -1540,16 +1648,19 @@ QString failureOf(BusCaller &bus, const QString &device)
     case 17: // DHCP_FAILED
         return QCoreApplication::translate("SystemBus", "the network gave this computer no address");
     case 53: // SSID_NOT_FOUND
-        return QCoreApplication::translate("SystemBus", "that network is no longer in range");
+        return a.hidden ? QCoreApplication::translate("SystemBus", "no network of that name was found nearby")
+                        : QCoreApplication::translate("SystemBus", "that network is no longer in range");
     }
+    if (heard.refused)
+        return a.account ? account : QCoreApplication::translate("SystemBus", "the password was not accepted");
     return QString();
 }
 
 // A join that failed leaves no saved network behind, as nmcli does: a profile made for it, one of the whole system, is deleted
 // (NetworkManager may ask polkit first), and a Delete that fails is said. A saved profile (`profile` "") stays.
-QString failedActivation(BusCaller &bus, const Activation &a)
+QString failedActivation(BusCaller &bus, const Activation &a, const Heard &heard)
 {
-    const QString why = failureOf(bus, a.device);
+    const QString why = failureOf(bus, a, heard);
     const QString failure = !why.isEmpty() ? why
         : a.vpn ? QCoreApplication::translate("SystemBus", "the VPN could not be connected")
                 : QCoreApplication::translate("SystemBus", "the network could not be joined");
@@ -1589,6 +1700,21 @@ QString awaitActivation(BusCaller &bus, const Activation &a, int deadlineMs, int
     clock.start();
     QElapsedTimer asking;
     bool known = false;
+    // The device's own changes (StateChanged: new state, old state, reason), kept while they come; without them (no signal could be
+    // followed) the state is only polled.
+    const bool listens = !a.device.isEmpty() && bus.listen(kNmService, a.device, kNmDevice, QStringLiteral("StateChanged"));
+    Heard heard;
+    const auto hear = [&bus, &heard](int waitMs) {
+        for (BusReply s = bus.nextSignal(waitMs); s.ok; s = bus.nextSignal(0)) {
+            const uint state = s.args.value(0).toUInt();
+            const uint reason = s.args.value(2).toUInt();
+            if (state == kDeviceFailed && reason != 0)
+                heard.reason = reason;
+            // Asked again after the supplicant disconnected or failed (reasons 8 to 11): the secrets were tried, and refused.
+            if (state == kDeviceNeedAuth && reason >= 8 && reason <= 11)
+                heard.refused = true;
+        }
+    };
     while (true) {
         const Result state = property(bus, kNmService, a.active, kNmActive, QStringLiteral("State"));
         bool secrets = false;
@@ -1597,27 +1723,39 @@ QString awaitActivation(BusCaller &bus, const Activation &a, int deadlineMs, int
             const uint value = state.value.toUInt();
             if (value == 2)
                 return QString();
-            if (value >= 3)
-                return failedActivation(bus, a);
+            if (value >= 3) {
+                if (listens)
+                    hear(pollMs);
+                return failedActivation(bus, a, heard);
+            }
+            // A new network with an account: the form that made it asks again, filled in, and says why (WifiPage); the session's
+            // password sheet, which could only repeat the same password, goes with the new profile.
+            if (heard.refused && a.account && !a.newProfile.isEmpty())
+                return failedActivation(bus, a, heard);
             secrets = waitsForSecrets(bus, a);
         } else if (objectGone(state.error)) {
-            return failedActivation(bus, a);
+            if (listens)
+                hear(pollMs);
+            return failedActivation(bus, a, heard);
         }
         if (secrets) {
             if (!asking.isValid())
                 asking.start();
             if (asking.elapsed() + pollMs > secretsWaitMs)
-                return failedActivation(bus, a);
+                return failedActivation(bus, a, heard);
             clock.restart();
         } else {
             asking.invalidate();
             if (clock.elapsed() + pollMs > deadlineMs)
                 break;
         }
-        QThread::msleep(static_cast<unsigned long>(pollMs));
+        if (listens)
+            hear(pollMs);
+        else
+            QThread::msleep(static_cast<unsigned long>(pollMs));
     }
     if (known)
-        return failedActivation(bus, a);
+        return failedActivation(bus, a, heard);
     return a.vpn ? QCoreApplication::translate("SystemBus", "the VPN's state could not be read: it may still be connecting")
                  : QCoreApplication::translate("SystemBus", "the network's state could not be read: it may still be joining");
 }
@@ -1631,7 +1769,7 @@ bool followsActivation(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     return name == QLatin1String("wifi.connectKnown") || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure")
-        || name == QLatin1String("wifi.joinOther") || (name == QLatin1String("vpn.connect") && op.value(QStringLiteral("on")).toBool());
+        || name == QLatin1String("wifi.joinOther") || name == QLatin1String("net.configure") || (name == QLatin1String("vpn.connect") && op.value(QStringLiteral("on")).toBool());
 }
 
 namespace {
@@ -1741,10 +1879,139 @@ QString joinOther(BusCaller &bus, const QString &devicePath, const QVariantMap &
         return fail(r.error);
     if (r.args.size() < 2)
         return QString();
-    return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(1)).path(), devicePath, cast<QDBusObjectPath>(r.args.value(0)).path(), false}, kActMs,
+    return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(1)).path(), devicePath, cast<QDBusObjectPath>(r.args.value(0)).path(), false,
+                                           security == QLatin1String("enterprise"), hidden}, kActMs,
                            kJoinPollMs);
 }
 } // namespace
+
+namespace {
+// One change of a saved VPN's settings: read, changed by `edit`, written back. NetworkManager keeps the secrets it has when none
+// comes with the settings.
+QString editVpn(BusCaller &bus, const QString &uuid, const std::function<void(ConnectionSettings &)> &edit)
+{
+    for (const AnyProfile &p : allProfiles(bus)) {
+        if ((p.type != QLatin1String("vpn") && p.type != QLatin1String("wireguard")) || p.uuid.compare(uuid, Qt::CaseInsensitive) != 0)
+            continue;
+        ConnectionSettings s = profileSettings(bus, p.path);
+        if (s.isEmpty())
+            break;
+        edit(s);
+        const BusReply r = bus.call(kNmService, p.path, kNmConnection, QStringLiteral("Update"), {QVariant::fromValue(s)}, kPrivilegedMs);
+        return r.ok ? QString() : fail(r.error);
+    }
+    return QCoreApplication::translate("SystemBus", "that VPN is no longer saved");
+}
+
+constexpr uint kConnectivityFull = 4;
+constexpr int kConnectivityTries = 4;
+
+// NetworkManager's own check of the internet, asked now: whether it gets through. A computer that cannot check (0) is not said cut off.
+bool reachesInternet(BusCaller &bus, int waitMs)
+{
+    for (int i = 0; i < kConnectivityTries; ++i) {
+        const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("CheckConnectivity"), {}, kActMs);
+        const uint state = r.ok && !r.args.isEmpty() ? r.args.first().toUInt() : 0;
+        if (state == 0 || state == kConnectivityFull)
+            return true;
+        // The name servers and the routes come a moment after the connection is up.
+        QThread::msleep(static_cast<unsigned long>(waitMs));
+    }
+    return false;
+}
+} // namespace
+
+QString configureNetwork(BusCaller &bus, const QVariantMap &op, QString *output, int pollMs)
+{
+    if (op.value(QStringLiteral("op")).toString() != QLatin1String("net.configure") || !validAction(op))
+        return QCoreApplication::translate("SystemBus", "invalid request");
+    const QString uuid = op.value(QStringLiteral("uuid")).toString();
+    QString path;
+    for (const AnyProfile &p : allProfiles(bus)) {
+        if ((p.type == QLatin1String("802-3-ethernet") || p.type == QLatin1String("802-11-wireless")) && p.uuid.compare(uuid, Qt::CaseInsensitive) == 0)
+            path = p.path;
+    }
+    // Read twice: the first reading is sent back as it is when the network does not take the new settings (a value of the bus can be
+    // sent once only).
+    const ConnectionSettings before = path.isEmpty() ? ConnectionSettings() : profileSettings(bus, path);
+    ConnectionSettings s = path.isEmpty() ? ConnectionSettings() : profileSettings(bus, path);
+    if (before.isEmpty() || s.isEmpty())
+        return QCoreApplication::translate("SystemBus", "that connection is no longer saved");
+
+    QStringList dns4, dns6;
+    for (const QString &d : op.value(QStringLiteral("dns")).toStringList())
+        (isIp(d, AF_INET) ? dns4 : dns6) << d;
+    QVariantMap v4 = s.value(QStringLiteral("ipv4"));
+    QVariantMap v6 = s.value(QStringLiteral("ipv6"));
+    const QString method6 = v6.value(QStringLiteral("method")).toString();
+    const bool has6 = method6 != QLatin1String("ignore") && method6 != QLatin1String("disabled"); // i18n-ignore: NetworkManager values
+    if (!dns6.isEmpty() && !has6)
+        return QCoreApplication::translate("SystemBus", "this connection does not use IPv6, so its DNS servers must be IPv4 addresses");
+    // The old forms of the same values ("addresses", "dns") go too: NetworkManager reads the new ones.
+    for (const char *key : {"addresses", "address-data", "gateway", "dns", "dns-data", "ignore-auto-dns"})
+        v4.remove(QLatin1String(key));
+    for (const char *key : {"dns", "dns-data", "ignore-auto-dns"})
+        v6.remove(QLatin1String(key));
+    if (op.value(QStringLiteral("manual")).toBool()) {
+        v4.insert(QStringLiteral("method"), QStringLiteral("manual")); // i18n-ignore: a NetworkManager value
+        const MapList addresses{QVariantMap{{QStringLiteral("address"), op.value(QStringLiteral("address")).toString()}, {QStringLiteral("prefix"), op.value(QStringLiteral("prefix")).toUInt()}}};
+        v4.insert(QStringLiteral("address-data"), QVariant::fromValue(addresses));
+        if (const QString router = op.value(QStringLiteral("router")).toString(); !router.isEmpty())
+            v4.insert(QStringLiteral("gateway"), router);
+    } else {
+        v4.insert(QStringLiteral("method"), QStringLiteral("auto")); // i18n-ignore: a NetworkManager value
+    }
+    if (!dns4.isEmpty() || !dns6.isEmpty()) {
+        v4.insert(QStringLiteral("dns-data"), dns4);
+        v4.insert(QStringLiteral("ignore-auto-dns"), true);
+        if (has6) {
+            v6.insert(QStringLiteral("dns-data"), dns6);
+            v6.insert(QStringLiteral("ignore-auto-dns"), true);
+        }
+    }
+    s.insert(QStringLiteral("ipv4"), v4);
+    if (!v6.isEmpty())
+        s.insert(QStringLiteral("ipv6"), v6);
+
+    // The device it is up on ("" when it is not): only there is there something to try.
+    QString device;
+    const Result active = property(bus, kNmService, kNmPath, kNmIface, QStringLiteral("ActiveConnections"));
+    for (const QDBusObjectPath &p : active.ok ? cast<QList<QDBusObjectPath>>(active.value) : QList<QDBusObjectPath>()) {
+        const Props a = allProperties(bus, kNmService, p.path(), kNmActive);
+        const QList<QDBusObjectPath> on = cast<QList<QDBusObjectPath>>(a.map.value(QStringLiteral("Devices")));
+        if (a.ok && a.map.value(QStringLiteral("Uuid")).toString().compare(uuid, Qt::CaseInsensitive) == 0 && !on.isEmpty())
+            device = on.first().path();
+    }
+    const Result connectivity = property(bus, kNmService, kNmPath, kNmIface, QStringLiteral("Connectivity"));
+    const bool wasOnline = connectivity.ok && connectivity.value.toUInt() == kConnectivityFull;
+
+    const auto write = [&bus, &path](const ConnectionSettings &settings) {
+        const BusReply r = bus.call(kNmService, path, kNmConnection, QStringLiteral("Update"), {QVariant::fromValue(settings)}, kPrivilegedMs);
+        return r.ok ? QString() : fail(r.error);
+    };
+    const auto apply = [&bus, &path, &device, pollMs] {
+        const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("ActivateConnection"),
+                                    {QVariant::fromValue(QDBusObjectPath(path)), QVariant::fromValue(QDBusObjectPath(device)), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")))},
+                                    kActMs);
+        if (!r.ok)
+            return fail(r.error);
+        return r.args.isEmpty() ? QString() : awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(0)).path(), device, QString()}, kActMs, pollMs);
+    };
+    const QString refused = write(s);
+    if (!refused.isEmpty() || device.isEmpty())
+        return refused;
+    const QString failure = apply();
+    if (!failure.isEmpty()) {
+        // The connection does not come up with them: the settings it had are written back and tried again.
+        if (write(before).isEmpty() && apply().isEmpty())
+            return QCoreApplication::translate("SystemBus", "%1. The settings from before are back").arg(failure);
+        return failure;
+    }
+    // It is up. When the internet answered before and no longer does, the person decides (the sheet asks).
+    if (output && wasOnline && !reachesInternet(bus, pollMs * 6))
+        *output = QStringLiteral("offline"); // i18n-ignore: a code the page words
+    return QString();
+}
 
 QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownDirs, const QString &sshSetUpFile)
 {
@@ -1928,6 +2195,38 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         }
         return QCoreApplication::translate("SystemBus", "that network is no longer saved");
     }
+    if (name == QLatin1String("net.configure"))
+        return configureNetwork(bus, op, nullptr, kJoinPollMs);
+    // A VPN's own menu: its name (and, right after an import, no start of its own: it is switched on here, never by the computer), the
+    // name and password it signs in with, kept by NetworkManager as a Wi-Fi password is, and its removal.
+    if (name == QLatin1String("vpn.rename"))
+        return editVpn(bus, op.value(QStringLiteral("uuid")).toString(), [&op](ConnectionSettings &s) {
+            QVariantMap c = s.value(QStringLiteral("connection"));
+            c.insert(QStringLiteral("id"), op.value(QStringLiteral("name")).toString().trimmed());
+            if (op.value(QStringLiteral("imported")).toBool())
+                c.insert(QStringLiteral("autoconnect"), false);
+            s.insert(QStringLiteral("connection"), c);
+        });
+    if (name == QLatin1String("vpn.account"))
+        return editVpn(bus, op.value(QStringLiteral("uuid")).toString(), [&op](ConnectionSettings &s) {
+            QVariantMap v = s.value(QStringLiteral("vpn"));
+            StringMap data = cast<StringMap>(v.value(QStringLiteral("data")));
+            data.insert(QStringLiteral("username"), op.value(QStringLiteral("user")).toString());
+            data.insert(QStringLiteral("password-flags"), QStringLiteral("0")); // i18n-ignore: kept by NetworkManager
+            v.insert(QStringLiteral("data"), QVariant::fromValue(data));
+            v.insert(QStringLiteral("secrets"), QVariant::fromValue(StringMap{{QStringLiteral("password"), op.value(QStringLiteral("password")).toString()}}));
+            s.insert(QStringLiteral("vpn"), v);
+        });
+    if (name == QLatin1String("vpn.remove")) {
+        const QString uuid = op.value(QStringLiteral("uuid")).toString();
+        for (const AnyProfile &p : allProfiles(bus)) {
+            if ((p.type != QLatin1String("vpn") && p.type != QLatin1String("wireguard")) || p.uuid.compare(uuid, Qt::CaseInsensitive) != 0)
+                continue;
+            const BusReply r = bus.call(kNmService, p.path, kNmConnection, QStringLiteral("Delete"), {}, kPrivilegedMs);
+            return r.ok ? QString() : fail(r.error);
+        }
+        return QCoreApplication::translate("SystemBus", "that VPN is no longer saved");
+    }
     // A VPN or WireGuard profile switched on (activated on no particular device) or off (its active connection deactivated).
     if (name == QLatin1String("vpn.connect")) {
         const QString uuid = op.value(QStringLiteral("uuid")).toString();
@@ -1985,7 +2284,7 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
                 // Followed until it is up or failed (out of range, a changed password, no address); the saved profile stays.
                 if (r.args.isEmpty())
                     return QString();
-                return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(0)).path(), dev.path, QString(), false}, kActMs, kJoinPollMs);
+                return awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(0)).path(), dev.path, QString(), false, p.account}, kActMs, kJoinPollMs);
             }
             return QCoreApplication::translate("SystemBus", "that network is no longer saved");
         }

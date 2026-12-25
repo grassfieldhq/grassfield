@@ -24,7 +24,10 @@ var TERMINAL = {
     "hibernation-setup": "omarchy-hibernation-setup",
     "hibernation-remove": "omarchy-hibernation-remove",
     "dictation-setup": "omarchy-voxtype-install",
-    "dictation-remove": "omarchy-voxtype-remove"
+    "dictation-remove": "omarchy-voxtype-remove",
+    // VPN: NetworkManager's OpenVPN plug-in. Network > Firewall: ufw, which Omarchy installs and only root starts.
+    "openvpn-setup": "omarchy-pkg-add networkmanager-openvpn",
+    "firewall-on": "sudo ufw enable"
 };
 
 // Omarchy 4.5 renamed the two dictation commands (omarchy-install-dictation-voxtype, omarchy-remove-dictation-voxtype: the old

@@ -20,12 +20,18 @@ bool devSession();
 //   pacman -Qi (the installed packages' sizes) and du -s -x --block-size=1 -- <1-16 folders of the home>   Storage pane
 //   /usr/lib/grassfield/grassfield-channel-set (no argument: it prints the channel)            Software Update pane
 //   omarchy-hw-fingerprint, omarchy-hibernation-available (no argument): Omarchy's read-only checks (ADR-0045 OC-6, OC-9)
+//   gsettings list-recursively org.gnome.system.proxy                                          Network > Proxy
+//   locale -a                                                                                  Users > Add Account…
 //   lsblk -J -o NAME,TYPE,FSTYPE,MOUNTPOINTS                                                    Privacy & Security > Disk Encryption
 // Never omarchy-language (Language & Region runs it only in a real session where it is installed: ADR-0030), never
 // timeout -k 2 12 omarchy-brightness-display-ddc <connector> (Displays reads an external display's level only in a real session: a dev session
 // never asks the owner's displays; it writes Omarchy's cache under $XDG_RUNTIME_DIR and probes the i2c buses, ADR-0045 OC-4),
 // never omarchy-network-qr (isPrivateQuery). Backend::query and Backend::run both use it.
 bool isReadOnlyQuery(const QStringList &argv);
+
+// A query that ended with an error although its answer is "there is nothing": `lpstat` says "No destinations added." with exit
+// status 1 on a computer without a printer, while CUPS runs well (audit 2, A2a-32). Such an answer is empty, not a failure.
+bool isEmptyAnswer(const QStringList &argv, int exitCode, const QByteArray &errors);
 
 // A query that writes nothing but answers with a secret, run only in a real session (Backend::readOnlyQuery, never in a dev
 // session, never by run()): exactly `omarchy-network-qr --meta`, Wi-Fi > Details > Share Network… (ADR-0045 OC-10), whose matrix
@@ -58,7 +64,7 @@ bool namesWallpaperTool(const QString &program);
 
 // Programs the pages may run as actions in a real session (wpctl for Sound, xdg-open for links, omarchy-language for Language
 // & Region, omarchy-powerprofiles-set for Battery, brightnessctl and timeout (around omarchy-brightness-display-ddc only) for Displays, lpoptions for
-// Printers: the user's own CUPS defaults; /usr/lib/grassfield/grassfield-channel-set for Software Update; pw-play for Sound's alert previews). Anything else is refused: Wi-Fi, Bluetooth, the General pane's system
+// Printers: the user's own CUPS defaults, lp and cancel for its test page and the waiting documents; /usr/lib/grassfield/grassfield-channel-set for Software Update; pw-play for Sound's alert previews). Anything else is refused: Wi-Fi, Bluetooth, the General pane's system
 // changes and adding or removing a printer are D-Bus calls (Backend::busAct).
 bool isActionProgram(const QString &program);
 
@@ -88,7 +94,9 @@ bool isDisplayTrialId(const QString &id);
 // (CUPS allows more; a queue named otherwise is shown but cannot be chosen); a PPD paper size keyword ("A4", "Letter",
 // "Custom.WIDTHxHEIGHT" is not one), 1 to 40 of [A-Za-z0-9._-] starting with a letter or a digit; a URI cupsd turns into an
 // IPP Everywhere queue (dnssd, ipp, ipps or ippusb), at most 1024 characters, without spaces or control characters.
+// isPrintJobId: a job as `cancel` names it, "<queue>-<number>".
 bool isPrinterName(const QString &name);
+bool isPrintJobId(const QString &id);
 bool isPaperKeyword(const QString &keyword);
 bool isPrinterUri(const QString &uri);
 
@@ -98,7 +106,9 @@ bool isPrinterUri(const QString &uri);
 // (Omarchy's DDC/CI command, an external display's brightness, ADR-0045 OC-4, which keeps the level within 1..100; coreutils'
 // timeout ends its whole process group, ddcutil included, within 14 s: security review LOW 3), for wpctl exactly `set-default <id>`, `set-volume <id> <0.00-1.00>` or
 // `set-mute <id> 0|1`, for lpoptions exactly `-d <queue>` or `-p <queue> -o PageSize=<keyword>` (the user's
-// ~/.cups/lpoptions; Settings never runs as root, where CUPS would write /etc/cups/lpoptions), for grassfield-channel-set (the
+// ~/.cups/lpoptions; Settings never runs as root, where CUPS would write /etc/cups/lpoptions), for lp exactly
+// `-d <queue> /usr/share/cups/data/testprint` (CUPS's own test page), for cancel exactly one job id (cupsd lets a person cancel
+// their own jobs only), for grassfield-channel-set (the
 // installed /usr/lib/grassfield/grassfield-channel-set, never one found on PATH) exactly one of `stable`, `beta`, `repair`,
 // `off`, `hold`, `unhold` (the swap of grassfield-hold and its twin, ADR-0041 step 2a; read-only: `hold-state`) (ADR-0033 c.3; docs/specs/updates.md U12, U13: it runs as the user and asks for the administrator's password itself,
 // through pkexec and the polkit action org.grassfield.packages.set-channel), for /usr/lib/grassfield/grassfield-report (About >
@@ -144,7 +154,8 @@ bool isRevealInFiles(const QStringList &argv, const QString &home);
 //                                                                       remove-dictation-voxtype (4.5), or omarchy-security-
 //                                                                       fingerprint --terminal|--disable, omarchy-security-
 //                                                                       fido2, omarchy-security-fido2 --disable, omarchy-
-//                                                                       security-sshd (4.6)
+//                                                                       security-sshd (4.6), omarchy-pkg-add networkmanager-
+//                                                                       openvpn (VPN), sudo ufw enable (Network > Firewall)
 //   omarchy-voxtype-model                                               Keyboard > Dictation > Language Model… (it opens Omarchy's
 //                                                                       floating terminal itself)
 // Exactly these argument vectors, nothing else.
@@ -195,6 +206,21 @@ QString mountPointOf(const QList<Mount> &mounts, const QString &path);
 
 // A NetworkManager connection UUID.
 bool isUuid(const QString &s);
+
+// VPN > Add from File… (audit 2, A2a-09): what a configuration file is by what it says, "wireguard" ([Interface] with its key),
+// "openvpn" (a remote or client line), "" for anything else; the network interface's name for a WireGuard one, made from the file's
+// name (Linux takes 1 to 15 letters, digits, "_", "." or "-"; NetworkManager's import takes the file's name as it is or refuses); and
+// the uuid in nmcli's answer ("Connection 'x' (uuid) successfully added."), "" when it has none.
+QString vpnFileKind(const QByteArray &text);
+QString vpnInterfaceName(const QString &fileName);
+QString importedUuid(const QString &nmcliOutput);
+
+// Network > Proxy (audit 2, A2a-10): a proxy server's host (a name or an IPv4 address) and port, the address of a configuration file
+// (http or https, no user, no spaces), and one entry of the servers reached without it ("localhost", "*.example.org", "10.0.0.0/8").
+bool isProxyHost(const QString &host);
+bool isProxyPort(int port);
+bool isProxyScript(const QString &url);
+bool isProxyException(const QString &entry);
 
 // Privacy & Security (the portal permission store, ADR-0030 amendment): an application id as the store keys a grant (a
 // Flatpak id such as org.example.App, snap.<name>, or a host application's desktop id), never "" (unsandboxed applications

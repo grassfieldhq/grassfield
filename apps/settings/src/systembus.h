@@ -103,9 +103,10 @@ StateResult bluetoothState(BusCaller &bus);
 // The Hardware group's network panes (Wi-Fi details, Network, VPN), NetworkManager read in one go:
 //   networkState: {"devices": [{"name", "type" ("ethernet" | "wifi"), "state" ("connected" | "connecting" | "disconnected" |
 //                  "unavailable"), "mac", "connection" (the active profile's name), "uuid", "ip4": ["a.b.c.d/n"], "router",
-//                  "dns": [...], "ip6": [...], "router6", "bitrate" (kbit/s, Wi-Fi), "frequency" (MHz, Wi-Fi), "ssid" (hex),
+//                  "dns": [...], "own" (what the person chose for that connection, not what the network gave: {"manual", "address",
+//                  "prefix", "router", "dns"}), "ip6": [...], "router6", "bitrate" (kbit/s, Wi-Fi), "frequency" (MHz, Wi-Fi), "ssid" (hex),
 //                  "speed" (Mbit/s, Ethernet)}],
-//                  "vpns": [{"uuid", "name", "kind" ("vpn" | "wireguard"), "state" ("connected" | "connecting" |
+//                  "vpns": [{"uuid", "name", "account" (it signs in with a name and a password), "user" (that name), "kind" ("vpn" | "wireguard"), "state" ("connected" | "connecting" |
 //                  "disconnected")}],
 //                  "firewall": {"name" ("ufw" | "firewalld" | ""), "active" (its systemd unit is active)}}
 // Ethernet and Wi-Fi devices only (loopback, bridges, tun and the like are not services the person chose). The firewall is
@@ -196,6 +197,12 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //   wifi.forget {uuid}          the saved Wi-Fi profile's Delete (NetworkManager may ask polkit: kPrivilegedMs, ADR-0030)
 //   vpn.connect {uuid, on}      a VPN or WireGuard profile: ActivateConnection on no device, followed until it is up or failed
 //                               (awaitActivation), or its DeactivateConnection
+//   vpn.rename {uuid, name, imported}   its name; right after an import also autoconnect off (it is switched on by the person)
+//   vpn.account {uuid, user, password}  the name and password an OpenVPN configuration signs in with, kept by NetworkManager
+//   vpn.remove {uuid}           the profile's Delete
+//   net.configure {uuid, manual, address, prefix, router, dns}   an Ethernet or Wi-Fi connection's own IPv4 address (manual) or the
+//                               network's (DHCP: address, router "" and prefix 0), and its own name servers (none: the network's):
+//                               configureNetwork
 //   printer.add {name, uri, info}   cups-pk-helper PrinterAdd (model "everywhere": cupsd builds the queue from the printer's IPP
 //                               attributes), then PrinterSetEnabled and PrinterSetAcceptJobs (polkit, kPrivilegedMs each, ADR-0030)
 //   printer.delete {name}       cups-pk-helper PrinterDelete (polkit, kPrivilegedMs)
@@ -238,20 +245,29 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
 // The wait of a join (wifi.connectKnown, wifi.connectOpen, wifi.connectSecure) or a VPN switched on for the connection
 // NetworkManager activates: `active` (the active connection it answered with), on `device` (the Wi-Fi device; "" for a VPN), with
 // `newProfile` made for this join ("" for a saved profile, which always stays). Its State is read every `pollMs`: "" once it is
-// up (2). One that went down (3, 4) or went away failed: the reason NetworkManager's device gives is said ("the password was not
-// accepted", "the network gave this computer no address", ...), and a new profile is deleted (kPrivilegedMs: NetworkManager may
+// up (2). One that went down (3, 4) or went away failed: the reason NetworkManager's device gave with its StateChanged signal is
+// said (followed during the wait: the device leaves "failed" within a tenth of a second; "the password was not accepted", "the
+// network gave this computer no address", ...), and a new profile is deleted (kPrivilegedMs: NetworkManager may
 // ask polkit; a Delete that fails is said too). While NetworkManager asks for secrets (the device in need-auth, a VPN in
 // NEED_AUTH: the session's secret agent shows its password sheet, SP-04) the user is answering: `deadlineMs` does not run then and
 // counts again from the answer, and only `secretsWaitMs` in a row ends the wait. Still activating at the deadline: failed. A
 // State that cannot be read leaves the state unknown, never a failure: still unknown at the deadline, nothing is deleted and the
-// answer says the state could not be read. runAction waits 30 s, polling every 250 ms.
+// answer says the state could not be read. A new profile with an account (802.1X) whose sign-in was refused (need-auth after the
+// supplicant gave up) ends at once: the form that made it asks again. runAction waits 30 s, polling every 250 ms.
 struct Activation {
     QString active;
     QString device;
     QString newProfile;
     bool vpn = false;
+    bool account = false; // the network asks for an account (802.1X)
+    bool hidden = false;  // a name the person typed (a network that does not show it)
 };
 QString awaitActivation(BusCaller &bus, const Activation &activation, int deadlineMs, int pollMs, int secretsWaitMs = 150000);
+
+// net.configure: the connection's settings written (Update) and tried at once (activated again on its device). One that does not come
+// up gets the settings it had back, and the reason says so. `output` is "offline" when the connection is up, the internet answered
+// before and does not any more (NetworkManager's CheckConnectivity): the sheet then asks whether to keep them.
+QString configureNetwork(BusCaller &bus, const QVariantMap &op, QString *output, int pollMs);
 
 // Whether an op follows the activation it starts (awaitActivation): it may wait for the user's password, and it is one change
 // at a time on its page (the Backend runs it under its tag's latch, with room for that wait).
