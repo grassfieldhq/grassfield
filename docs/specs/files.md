@@ -76,7 +76,8 @@ selection").
    default descending, the others ascending: `FileLogic::defaultDescending`); show hidden files; name filter (search field).
 3. F3 Selection: click, Shift (range), Ctrl (toggle), Ctrl+A, rubber band (icon, list and column views), keyboard arrows, Home/End,
    PageUp/PageDown, type-to-select (`files.typeaheadResetMs`, which refers to the one delay `control.typeAheadResetMs`, 1 s;
-   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists). The selection is keyed by URL and survives re-sorting.
+   the prefix through Grassfield.Ui's `TypeAhead.extend`, shared with the menus and Settings' lists; a space typed within that
+   delay belongs to the name, `TypeAhead.accepts`, otherwise Space is Glance: audit of 2026-12-25, E1.5). The selection is keyed by URL and survives re-sorting.
 4. F4 Views: Icon (thumbnails), List (sortable headers), Columns (miller columns + preview column), Gallery (F15);
    Ctrl+1/2/3/4, View As (item and background menus), the global View menu and the toolbar switcher. The view and the
    sort chosen in a folder are that folder's (decision F-3, `files-views.json`): a folder opens in its own view, a folder
@@ -282,6 +283,7 @@ selection").
 | F11 | nested: drag of a file onto a folder moved it (sandbox), Ctrl+Z moved it back | L1 |
 | F14 | nested, private bus with the bridge: File, Edit, View, Go in the bar; File > New Folder and Edit > Undo clicked with the pointer created and removed the folder (sandbox); Open With lists the selection's applications; `tests/integration/global_menus.sh` covers the same T1 path with Preview | L1 |
 | Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, fallback, no match vs error, Contents needs the index), superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, 16 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
