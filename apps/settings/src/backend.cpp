@@ -832,8 +832,59 @@ bool Backend::busAct(const QString &what, const QVariantMap &op, const QString &
     return true;
 }
 
+namespace {
+const QString kFingerprintHelper = QStringLiteral("/usr/bin/omarchy-setup-security-fingerprint-enroll");
+}
+
+bool Backend::fingerprintSetup() const
+{
+    return QFileInfo(kFingerprintHelper).isExecutable()
+        && QFileInfo::exists(QStringLiteral("/usr/share/polkit-1/actions/org.omarchy.setup-security-fingerprint-enroll.policy"));
+}
+
+bool Backend::setUpFingerprint(const QString &finger, const QString &tag)
+{
+    const QString what = QStringLiteral("set up the fingerprint"); // i18n-ignore: a log line
+    if (m_dev) {
+        qInfo().noquote() << "dev guard:" << what << "suppressed";
+        emit suppressed(what);
+        return false;
+    }
+    if (!grassfield::settings::isFingerName(finger) || !fingerprintSetup() || !beginAction(tag, what))
+        return false;
+    auto *p = new QProcess(this);
+    m_fingerprintSetup = p;
+    p->setProcessEnvironment(cLocaleEnvironment());
+    connect(p, &QProcess::readyReadStandardOutput, this, [this, p, tag] {
+        // One event per line; nothing the helper prints is longer than a name and a number.
+        while (p->canReadLine())
+            emit progress(tag, QString::fromLatin1(p->readLine(256)).trimmed());
+    });
+    const auto over = [this, p, tag](bool ok, const QString &reason) {
+        endAction(tag);
+        if (!ok)
+            fail(tag, reason, QString::fromUtf8(p->readAllStandardError()).trimmed().right(kMaxDetail));
+        emit finished(tag, ok, QString());
+        p->deleteLater();
+    };
+    connect(p, &QProcess::errorOccurred, this, [over](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            over(false, QCoreApplication::translate("SystemBus", "a program it needs is missing"));
+    });
+    connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
+        // 126: the password dialog was dismissed; 130: cancelled. The page's own word for a stop.
+        const bool stopped = status == QProcess::NormalExit && (code == 126 || code == 130);
+        over(status == QProcess::NormalExit && code == 0, stopped ? QStringLiteral("enroll-stopped") : QString());
+    });
+    p->start(QStringLiteral("/usr/bin/pkexec"), {kFingerprintHelper, QStringLiteral("enroll"), finger}, QIODevice::ReadWrite);
+    return true;
+}
+
 void Backend::stopEnroll()
 {
+    // Omarchy's set-up: a line on its input, or the end of it, cancels (root's process takes no signal of ours).
+    if (m_fingerprintSetup)
+        m_fingerprintSetup->closeWriteChannel();
     if (m_enrollStop)
         m_enrollStop->store(true);
 }

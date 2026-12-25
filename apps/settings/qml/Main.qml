@@ -323,6 +323,7 @@ Window {
             return {file: "FingerprintPage.qml", given: machine, on: {
                 setupRequested: setup => terminalSetup.made().openFor(setup),
                 enrollRequested: (finger, stages) => fingerprintEnroll.made().openFor(finger, stages),
+                fingerprintSetupRequested: () => fingerprintEnroll.made().openSetup(),
                 deleteRequested: finger => deleteFingerprint.made().openFor(finger, root.pageMade("FingerprintPage.qml")?.fingerText(finger) ?? finger)
             }};
         // Users (Q-59, ADR-0077): the pane, an account's sheet, Add Account…, and the steps an account's sheet hands over to.
@@ -1395,7 +1396,10 @@ Window {
         id: fingerprintEnroll
         file: "FingerprintEnrollSheet.qml"
         given: ({backend: root.backend, system: sys})
-        on: ({ended: () => root.pageMade("FingerprintPage.qml")?.refresh()})
+        on: ({
+                ended: () => root.pageMade("FingerprintPage.qml")?.refresh(),
+                terminalRequested: () => terminalSetup.made().openFor("fingerprint-setup")
+            })
     }
 
     // Delete…: asked first: a deleted fingerprint must be enrolled again.

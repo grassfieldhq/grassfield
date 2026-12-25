@@ -81,6 +81,7 @@ class Backend : public QObject
     // The diagnostic report (ADR-0053, /usr/lib/grassfield/grassfield-report) is installed (checked, not run): About shows
     // "Create Diagnostic Report…".
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
+    Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
     // one per tag, busjobs.h InFlight). A page shows its waiting state from it, also when it is opened again while the dialog
     // is up.
@@ -225,6 +226,11 @@ public:
     Q_INVOKABLE void busQuery(const QString &what, const QString &tag);
     Q_INVOKABLE bool busAct(const QString &what, const QVariantMap &op, const QString &tag);
     Q_INVOKABLE void stopEnroll();
+    // The first fingerprint set-up without a terminal (audit 2, A11-57): Omarchy's helper for a desktop, behind Omarchy's own polkit
+    // action, with one finger as fprintd names it. Each line it says comes as progress(tag, line), its end as finished(tag, ...);
+    // stopEnroll() ends it (the helper finishes the step it is in). fingerprintSetup: the helper and its action are installed.
+    Q_INVOKABLE bool setUpFingerprint(const QString &finger, const QString &tag);
+    bool fingerprintSetup() const;
     // A program of that plain name is on PATH (QStandardPaths::findExecutable: nothing runs), asked when a pane needs it, so a
     // setup done meanwhile in Omarchy's terminal counts at once (ADR-0045 OC-0.3). false for anything but 1 to 64 of
     // [A-Za-z0-9._+-] starting with a letter or a digit.
@@ -335,6 +341,8 @@ private:
     QHash<QString, QString> m_loggedFailures;
     QHash<QString, QTimer *> m_changeTimers;
     QSet<QString> m_changedMeanwhile;
+    // The fingerprint set-up under way (setUpFingerprint), null otherwise.
+    QPointer<QProcess> m_fingerprintSetup;
     // How the running shell is called (runmode.h shellIpcArgs), and the environment for it; empty when this session has none, which
     // is then said for `tag`.
     QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
