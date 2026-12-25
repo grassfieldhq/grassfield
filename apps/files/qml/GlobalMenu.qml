@@ -50,6 +50,11 @@ Platform.MenuBar {
     // Open With list, and Open With then acted on the new selection: review of 72272e4).
     // Shortened in its middle when long (BrowserWindow.menuName): the menu bar keeps its menus' width.
     readonly property string firstName: bar.folder && bar.folder.selectedCount === 1 ? bar.label(bar.win.menuName(DisplayName.text(bar.folder.nameAt(bar.folder.selectedRows()[0])))) : ""
+    // Open in New Tab and Open in New Window: one folder selected, as in the item menu.
+    readonly property bool oneFolder: {
+        const f = bar.folder;
+        return f && f.selectedCount === 1 && !f.isTrash && f.isDirAt(f.selectedRows()[0]);
+    }
     // Open With: for a selection of files (re-read when the selection changes), the applications for them and Other…, the
     // Choose Application panel (ADR-0035 5c-1).
     readonly property bool openWithFiles: {
@@ -77,6 +82,9 @@ Platform.MenuBar {
         void (f ? f.selectedCount : 0);
         return bar.tab && bar.tab.quickActions ? bar.tab.quickActions(f) : [];
     }
+
+    // File > New File, made again when the templates change.
+    readonly property var newFileItems: bar.app.templates !== undefined && bar.tab && bar.tab.newFileItems ? bar.tab.newFileItems() : []
 
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
@@ -134,6 +142,27 @@ Platform.MenuBar {
             enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
             onTriggered: bar.tab.newFolder(null)
         }
+        // New File: an empty text file, then the person's templates (BrowserTab.newFileItems).
+        Platform.Menu {
+            id: newFileMenu
+            title: qsTr("New File")
+            enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
+
+            Instantiator {
+                model: bar.newFileItems
+
+                delegate: Platform.MenuItem {
+                    required property var modelData
+
+                    separator: modelData.separator === true
+                    text: modelData.separator ? "" : bar.label(modelData.text)
+                    onTriggered: bar.tab.runAction(modelData.id, bar.tab.targetFolder)
+                }
+
+                onObjectAdded: (index, object) => newFileMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => newFileMenu.removeItem(object as Platform.MenuItem)
+            }
+        }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("New Folder with Selection (%n Items)", "", bar.count) : qsTr("New Folder with Selection")
             shortcut: "Ctrl+Meta+N"
@@ -177,6 +206,16 @@ Platform.MenuBar {
             shortcut: "Ctrl+O"
             enabled: bar.selectionKeysHere && bar.count > 0
             onTriggered: bar.tab.openSelection()
+        }
+        Platform.MenuItem {
+            text: qsTr("Open in New Tab")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("newTab", bar.folder)
+        }
+        Platform.MenuItem {
+            text: qsTr("Open in New Window")
+            enabled: bar.keysHere && bar.oneFolder
+            onTriggered: bar.tab.runAction("newWindow", bar.folder)
         }
         Platform.Menu {
             id: openWithMenu

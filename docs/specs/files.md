@@ -199,9 +199,9 @@ selection").
    Open With lists `KApplicationTrader::queryByMimeType` apps and launches with `ApplicationLauncherJob`; any application
    may run what it is given, so a downloaded program, AppImage, script, or Windows or Java program gets a sheet naming the
    application first ("… Are you sure you want to open it with <app>?").
-8. F8 Context menus (Grassfield `PopupMenu`): item menu (Open, Open With, Open in New Tab, Move to Trash, Show Card,
+8. F8 Context menus (Grassfield `PopupMenu`): item menu (Open, Open With, Open in New Tab, Open in New Window, Move to Trash, Show Card,
    Rename, Duplicate, Glance, Copy, Cut, Show in Enclosing Folder while searching), Trash item menu
-   (Put Back, Delete Immediately…, Show Card, Copy), background menu (New Folder or Empty Trash…, Show Card, Paste,
+   (Put Back, Delete Immediately…, Show Card, Copy), background menu (New Folder and New File, or Empty Trash…, Show Card, Paste,
    View As, Sort By, Show Hidden Files). The toolbar Action menu offers the same items. Submenus (Open With, View As,
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
 9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name (to be changed there, "The card's name"), kind, size (folders: `KIO::directorySize`), where, created, modified,
@@ -683,7 +683,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-9 | Drag a tab out of the window → new window; drag tabs to reorder; drop a tab on another window's tab bar | done (PR 1) | none | Qt drag with an app-internal MIME type | the new window's position is the compositor's (ADR-0026) | 1 |
 | FP-10 | Drop files on a tab: copy or move into its folder; hovering a tab during a drag switches to it (spring-loaded) | done (PR 1) | none | KIO copy/move (`FilesApp.drop`) | — | 1 |
 | FP-11 | Reopen the last closed tab | done (PR 1, this session's tabs) | none (no Finder item; Safari's ⇧⌘T) | in-app stack | ⇧⌘T is Finder's Show Tab Bar, so File > Reopen Closed Tab takes ⌥⇧⌘T (decision F-2) | 1 |
-| FP-12 | ⌘-double-click a folder opens it in a new tab; Open in New Tab in the menu | done (PR 1) | none | — | — | 1 |
+| FP-12 | ⌘-double-click a folder opens it in a new tab; Open in New Tab in the menu | done (PR 1); Open in New Window beside it (E2.10) | none | — | — | 1 |
 | FP-13 | The window remembers its size and position; new windows cascade | partial (PR 1: the size; position and cascade wait for ADR-0026 part 2) | none | size: Files (QSettings); position and cascade: compositor `placement.lua` (ADR-0026) | a Wayland client cannot place its own window | 1 (size), compositor lane (position) |
 | FP-14 | Each folder remembers its view settings (view, sort, grouping, icon size; View Options "Always open in…", "Use as Defaults") | done: view, sort, grouping, icon size and columns per folder, View Options and Use as Default (E2.2); "Always open in" is the view chosen in the folder | none | per-user store keyed by URL (decision F-3) | macOS keeps them in `.DS_Store` inside the folder; Files writes nothing into folders | 1 (view, sort), 2 (grouping), E2.2 (icon size, View Options) |
 | FP-15 | Window menu: Minimize ⌘M, Zoom, Fill, Center, Move & Resize, Full Screen, Cycle Through Windows ⌘\`, Bring All to Front, window list | partial: the shell's T0 Window menu (menubar.md); the tab items in View (PR 1) | Finder-Menu | compositor | the window list and tab items of Finder's Window menu need the app's own Window menu: Move Tab to New Window and Merge All Windows go into the exported View menu until then (decision F-10) | 1 |
@@ -856,7 +856,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   dragged to the top or bottom quarter of a Favorites row are added where the accent insertion line shows (the middle of a
   place still moves or copies the items into it); a folder of the user's is dragged to another gap (moved) or out of the
   sidebar (removed; the folder itself is never touched); Remove from Sidebar is in the menu of every Favorites folder place
-  (right click, the Menu key or Shift+F10 on the keyboard row), with Open in New Tab. The user's folders are listed after
+  (right click, the Menu key or Shift+F10 on the keyboard row), with Open in New Tab and Open in New Window. The user's folders are listed after
   the standard places, in their order (the standard places keep theirs: they cannot be reordered); a removed standard place
   (Home, Applications, a user folder) is hidden and comes back with Add to Sidebar of that folder. Only folders join
   (KIO says which items are, never a read on the GUI thread; a file is refused with "Only folders can be added to the
@@ -1273,6 +1273,24 @@ or Save panel, the Trash or Applications.
   48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.6 s for a WebP of the same size.
 - **Undo** removes the copies, Redo makes them again. A copy that was changed or tagged since stays, and so does one whose original is gone; both are said
   (R-6.13.7). One that was renamed or moved is left where it is. What a Stop, or one picture that can't be read, left made is a step too.
+
+## New files
+
+R-6.13.7, R-6.13.9 (audit of 2026-12-25, E2.10). New File, in the menu of a folder's background, the toolbar's Action menu and File, makes a file in the
+folder shown (`FilesApp::newFile`) and opens its name for editing, its extension left out:
+
+- **Text File**: an empty "untitled.txt".
+- **The person's templates**: the files of their Templates folder (`XDG_TEMPLATES_DIR` of `user-dirs.dirs`, else `~/Templates`), by name, numbers in their
+  order, without their extension unless another one has the same name; at most 100. Hidden and backup files, desktop entries and folders are left out.
+  The new file is a copy of the template, never a link to it; a template that is a link gives a copy of the file it leads to.
+- **Open Templates Folder** makes the folder when it is missing and shows it: a file put there is in the menu at once. The entry is left out where
+  `user-dirs.dirs` gives the home folder itself, the way of saying that there is none.
+
+A name that is taken gets a number ("untitled 2.txt"); nothing is replaced, even a file that took the name meanwhile. One Undo moves the file to the Trash,
+with what was written in it since, and Redo brings it back. The Templates folder is read off the GUI thread when Files starts and when it changes, and never
+when a part of its path is not on a disk of this computer (`src/templates.cpp`).
+
+**Open in New Window**, beside Open in New Tab: for one folder in the item menu and in File, and for a folder of the sidebar's Favorites.
 
 ## The card's name
 

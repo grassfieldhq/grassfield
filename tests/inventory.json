@@ -355,6 +355,7 @@
  {"path": "tests/unit/files/tst_glancelink.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_filesinstance.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_windowsstore.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_templates.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_imagesize.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_recents.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_previewqueue.cpp", "layer": "logic"},

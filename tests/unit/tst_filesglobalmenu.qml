@@ -46,6 +46,7 @@ TestCase {
         property int tagRevision: 0
         // Everything the menu binds to, so that a real binding error is never hidden among fixture warnings (GF-073).
         property bool canUndo: false
+        property var templates: []
         property bool canRedo: false
         property bool canPaste: false
         property bool galleryInfo: false
@@ -205,6 +206,48 @@ TestCase {
         compare(ran, ["rotateRight"]);
         select([], {});
         verify(!menu.enabled);
+        fakeWin.tab = tab;
+    }
+
+    // File > Open in New Tab and Open in New Window, for one folder; File > New File, an empty file and the person's templates.
+    function test_newWindowAndNewFile() {
+        const tab = fakeWin.tab;
+        const ran = [];
+        fakeWin.tab = Object.assign({}, tab, {
+            targetFolder: folderItem,
+            newFileItems: () => [{id: "newFile:", text: "Text File"}, {separator: true}].concat(fakeApp.templates.map(t => ({id: "newFile:" + t.file, text: t.name}))),
+            runAction: (id, f) => ran.push([id, f])
+        });
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        const inTab = findAny(bar, "Open in New Tab");
+        const inWindow = findAny(bar, "Open in New Window");
+        select([], {});
+        verify(!inTab.enabled && !inWindow.enabled, "nothing selected");
+        select([0], {0: false});
+        verify(!inWindow.enabled, "a file");
+        folderItem.dirs = {1: true};
+        folderItem.rows = [1];
+        folderItem.selectedCount = 0;
+        folderItem.selectedCount = 1;
+        verify(inTab.enabled && inWindow.enabled, "one folder");
+        select([1, 2], {1: true, 2: true});
+        verify(!inTab.enabled && !inWindow.enabled, "two folders");
+        select([1], {1: true});
+        inTab.triggered();
+        inWindow.triggered();
+        const menu = findMenu(bar, "New File");
+        verify(menu !== null && menu.enabled);
+        compare(Array.from(menu.items).map(i => i.separator ? "-" : i.text), ["Text File", "-"]);
+        fakeApp.templates = [{file: "Letter & Co.odt", name: "Letter & Co"}];
+        compare(Array.from(menu.items).map(i => i.separator ? "-" : i.text), ["Text File", "-", "Letter && Co"], "read again when the templates change");
+        findAny(bar, "Letter && Co").triggered();
+        compare(ran.map(r => r[0]), ["newTab", "newWindow", "newFile:Letter & Co.odt"]);
+        folderItem.writable = false;
+        verify(!menu.enabled, "a folder that can't be written in");
+        folderItem.writable = true;
+        fakeApp.templates = [];
+        select([], {});
         fakeWin.tab = tab;
     }
 

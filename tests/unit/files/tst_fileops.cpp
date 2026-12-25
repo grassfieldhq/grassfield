@@ -8,6 +8,7 @@
 #include "permissionlogic.h"
 #include "placesmodel.h"
 #include "runmode.h"
+#include "templates.h"
 #include "workers.h"
 
 #include <QCoreApplication>
@@ -951,6 +952,45 @@ TEST_F(FileOps, MoveItemHereOnTheItemsOwnPlaceMovesNothing)
     EXPECT_EQ(told.messages.size(), 1) << "into itself says so";
     EXPECT_EQ(read(d("a.txt")), QByteArray("a"));
     EXPECT_FALSE(present(d("dir/sub/dir")));
+}
+
+// New File: an empty text file or a copy of a template, under a free name, twice in a row too; one Undo moves it to the Trash with
+// what was written in it, Redo brings it back.
+TEST_F(FileOps, ANewFileIsAFreeNameAndOneUndoStep)
+{
+    const QString templates = Templates::userFolder();
+    // The scratch home of tst_kiodialogs.cpp's main(), never the person's.
+    ASSERT_EQ(templates, qEnvironmentVariable("HOME") + QStringLiteral("/Templates"));
+    write(templates + QStringLiteral("/Letter.v2.odt"), "Dear");
+    QFile::setPermissions(templates + QStringLiteral("/Letter.v2.odt"), QFile::ReadOwner);
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    ASSERT_TRUE(waitFor([&] { return !app.templates().isEmpty(); }));
+    EXPECT_EQ(app.templates().constFirst().toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Letter.v2"));
+    const QUrl folder = url(d("new"));
+    ASSERT_TRUE(QDir().mkpath(d("new")));
+    const auto entries = [&] { return QDir(d("new")).entryList(QDir::Files | QDir::NoDotAndDotDot, QDir::Name); };
+    app.newFile(folder, {}, nullptr);
+    app.newFile(folder, {}, nullptr);
+    ASSERT_TRUE(waitFor([&] { return entries().size() == 2; })) << entries().join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(entries(), QStringList({QStringLiteral("untitled 2.txt"), QStringLiteral("untitled.txt")}));
+    EXPECT_EQ(read(d("new/untitled.txt")), QByteArray());
+    app.newFile(folder, QStringLiteral("Letter.v2.odt"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return read(d("new/Letter.v2.odt")) == QByteArray("Dear") && app.canUndo(); }));
+    EXPECT_TRUE(QFileInfo(d("new/Letter.v2.odt")).isWritable()) << "a read-only template gives a file that can be written";
+    // Written in, then Undo: in the Trash, not lost.
+    write(d("new/Letter.v2.odt"), "Dear Ada");
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return entries().size() == 2; }));
+    ASSERT_TRUE(waitFor([&] { return app.canRedo(); }));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return read(d("new/Letter.v2.odt")) == QByteArray("Dear Ada"); }));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('\n')).toStdString();
+    // A template that went away meanwhile: said, nothing made.
+    app.newFile(folder, QStringLiteral("Gone.odt"), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+    EXPECT_EQ(entries().size(), 3);
+    QDir(templates).removeRecursively();
 }
 
 // Duplicate twice in a row: the second run does not take the name the first one chose while that copy is not made yet (it

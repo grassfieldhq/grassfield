@@ -259,8 +259,11 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
     , m_windowsStore(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-windows.json"))
+    , m_templates(Templates::userFolder())
 {
     m_rotations.setMaxThreadCount(1);
+    connect(&m_templates, &Templates::changed, this, &FilesApp::templatesChanged);
+    m_templates.refresh();
     // What a Files that was killed during a Compress or an Expand left in its staging names (".grassfield-expand-…", not
     // marked yet), removed off the GUI thread (second counter-review of fd5823de, m2).
     QThreadPool::globalInstance()->start([] {
@@ -2621,6 +2624,65 @@ void FilesApp::newFolder(const QUrl &directory, QObject *folder)
     });
 }
 
+void FilesApp::newFile(const QUrl &directory, const QString &file, QObject *folder)
+{
+    if (refuseApplicationItems({directory}))
+        return;
+    QString original;
+    for (const Templates::Template &one : m_templates.list()) {
+        if (one.file == file)
+            original = one.path;
+    }
+    if (original.isEmpty() && !file.isEmpty()) {
+        emit operationFailed(tr("“%1” is no longer in the Templates folder.").arg(FileLogic::displayName(file)));
+        return;
+    }
+    const QString name = file.isEmpty() ? tr("untitled.txt") : file;
+    const QString extension = name.mid(FileLogic::baseNameLength(name, false));
+    const FileLogic::NameIndex names = folderIndex(directory);
+    const QUrl url = childUrl(directory, FileLogic::uniqueName(name.chopped(extension.size()), [&](const QString &n) {
+                         // A name given to a file that is not made yet is taken too (as duplicate()).
+                         return names.taken(n + extension) || m_namesOnTheirWay.contains(childUrl(directory, n + extension));
+                     }) + extension);
+    m_namesOnTheirWay.insert(url);
+    // Neither replaces a file that took the name meanwhile.
+    KIO::Job *job = file.isEmpty() ? static_cast<KIO::Job *>(KIO::storedPut(QByteArray(), url, -1, KIO::HideProgressInfo))
+                                   : static_cast<KIO::Job *>(KIO::file_copy(QUrl::fromLocalFile(original), url, -1, KIO::HideProgressInfo));
+    attachDelegate(job);
+    // Undo moves it to the Trash, with what was written in it since; Redo brings it back.
+    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
+    connect(job, &KJob::result, this, [this, job, url, target = QPointer<QObject>(folder)] {
+        m_namesOnTheirWay.remove(url);
+        if (job->error()) {
+            if (job->error() != KIO::ERR_USER_CANCELED)
+                emit operationFailed(job->errorString());
+            return;
+        }
+        if (auto *f = asFolder(target))
+            f->expect(url, true);
+    });
+}
+
+QVariantList FilesApp::templates() const
+{
+    QVariantList out;
+    for (const Templates::Template &one : m_templates.list())
+        out.append(QVariantMap{{QStringLiteral("file"), one.file}, {QStringLiteral("name"), one.name}});
+    return out;
+}
+
+QUrl FilesApp::openTemplatesFolder()
+{
+    if (!hasTemplatesFolder())
+        return {};
+    if (!QDir().mkpath(m_templates.folder())) {
+        emit operationFailed(tr("The Templates folder can’t be created."));
+        return {};
+    }
+    m_templates.refresh();
+    return QUrl::fromLocalFile(m_templates.folder());
+}
+
 void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
 {
     if (refuseApplicationItems(urls))
@@ -3776,16 +3838,16 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
         // A name given to a duplicate whose job has not made its file yet is taken too: Duplicate twice in a row gave both
         // runs "name copy", and the second one a conflict sheet.
         const QString name = FileLogic::duplicateName(url.fileName(), isDir, tr("copy"), [this, &directory, &names](const QString &n) {
-            return names.taken(n) || m_duplicateNames.contains(childUrl(directory, n));
+            return names.taken(n) || m_namesOnTheirWay.contains(childUrl(directory, n));
         });
         names.add(name);
         const QUrl destination = childUrl(directory, name);
-        m_duplicateNames.insert(destination);
+        m_namesOnTheirWay.insert(destination);
         KIO::CopyJob *job = KIO::copyAs(url, destination, KIO::HideProgressInfo);
         attachDelegate(job);
         KIO::FileUndoManager::self()->recordCopyJob(job);
         connect(job, &KJob::result, this, [this, job, destination, target] {
-            m_duplicateNames.remove(destination);
+            m_namesOnTheirWay.remove(destination);
             if (!job->error()) {
                 if (auto *f = asFolder(target))
                     f->expect(destination, false);
