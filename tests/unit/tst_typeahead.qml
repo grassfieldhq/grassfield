@@ -46,6 +46,26 @@ TestCase {
         compare(TypeAhead.find(rows, "co", 0), 0);
     }
 
+    // Without its accents a word finds its row, as in Search and Settings' search (ADR-0080): in a menu or a list, and in Files, which
+    // looks for the same needle (FolderModel::findPrefix, tst_foldersearch in tests/unit/files).
+    function test_accentsDoNotMatter() {
+        const rows = ["Économies.ods", "Égypte", "Espagne", "États-Unis", "Œuvres"];
+        compare(TypeAhead.find(rows, "ec", -1), 0);
+        compare(TypeAhead.find(rows, "eg", -1), 1);
+        compare(TypeAhead.find(rows, "et", -1), 3);
+        compare(TypeAhead.find(rows, "É", 0), 1, "an accent typed finds the letter too");
+        compare(TypeAhead.find(rows, "e", 1), 2, "one letter steps through them all");
+        compare(TypeAhead.find(rows, "oe", -1), 4);
+    }
+
+    function test_aSpaceStaysInThePrefix() {
+        const rows = ["A", "A b", "Ac"];
+        compare(TypeAhead.needle("A "), "a ");
+        verify(!TypeAhead.stepping("a "), "a letter and a space are a prefix, not a letter typed again");
+        verify(TypeAhead.stepping("r") && TypeAhead.stepping("rr") && !TypeAhead.stepping("ra"));
+        compare(TypeAhead.find(rows, "a ", 0), 1);
+    }
+
     function test_rowsThatCannotBeSelectedAreSkipped() {
         compare(TypeAhead.find([null, undefined, "Alpha"], "a", -1), 2);
         compare(TypeAhead.find([null, null], "a", -1), -1);

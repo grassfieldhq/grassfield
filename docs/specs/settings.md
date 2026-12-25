@@ -594,7 +594,8 @@ role, the value or the count in its accessible name); activatable row (`activata
 network, connect a device); slider row (`wide`: the control takes the row's trailing half, so the sliders of a group line up;
 `LevelRow`, `LabelledSlider` for a slider with its end labels); check row (`check`); selected row (`selected`, Login Items).
 The keyboard focus ring sits inside the group's edge on an interactive row and shows for the keyboard only (a click takes it away
-even while the row keeps the focus); a held row shows the pressed plate; every control keeps its own name.
+even while the row keeps the focus); a held row shows the pressed plate; every control keeps its own name. The row of one switch or of one check box is that control's whole target (R-5.4.3): a click on
+its title, in the gap or above the switch flips it; a row with several controls keeps each click to its own.
 
 Heights come from one scale that follows density (R-5.4.2): `settings.rowHeight` (38: one line) and `settings.rowHeightTall`
 (52: a line under the title, or a picture), and grow with the text (Text Size): the text keeps `spacing.sm` above and below, a

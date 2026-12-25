@@ -364,11 +364,12 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Panel, sheet, Le Fil | Enters from its edge with a slight overshoot (a popover that hangs from the bar sprouts from its item instead); leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
 | Menus | Instant: drawn and taking input from the first frame, sprouting from their title (row above); fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | in: the sprout; out: 120 ms, standard | in: fade within 100 ms; out: same |
-| Hover (every control, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
+| Hover (every control, switches and sliders included, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
 | Tooltip (owner decision Q-56) | One delay everywhere, the Dock's names included (`control.tooltipDelay`; `dock.tooltipDelay` refers to it); within the warm window after a tooltip (`dock.tooltipWarm` 400) the next shows at once; keyboard focus shows it at once | 500 ms dwell, then the fade of 120 ms | the dwell stays; the fade within `reducedMax` |
 | Quick Settings resize (UI audit of 2026-12-12, M6) | One owner per change: opening or closing a detail glides the panel's height (its content clipped to the gliding edge, never its Mist); a Wi-Fi or Bluetooth list that gains or loses rows glides its own height and the panel follows. A list holds its order while the pointer or the keyboard is on it, never re-sorting under the pointer | 220 ms, standard | heights at once |
 | Submenu aim | A pointer leaving a submenu's row toward the open submenu crosses other rows without taking them: inside the triangle from its last place to the submenu's near edge, the submenu stays open (`MenuNav.aimsAtSubmenu`); stopped or turned away, the row under it takes the highlight | at most `menu.submenuAimMs` 300 (a delay, not a motion) | same |
-| Type to select | The first letters of a row select it in the menus, Settings' lists and Files' views; a repeated letter steps through its rows; a pause starts a new prefix (`TypeAhead`) | `control.typeAheadResetMs` 1000 (a delay) | same |
+| Type to select | The first letters of a row, without case or accents, select it in the menus, Settings' lists and Files' views; a repeated letter steps through its rows; a pause starts a new prefix (`TypeAhead`) | `control.typeAheadResetMs` 1000 (a delay) | same |
+| Pointer at rest | A pointer that rests over a list never takes the highlight the keys gave, whatever row scrolls or redraws under it; it takes it again when it moves (`PopupMenu.pointerRests`) | none | same |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
@@ -577,7 +578,18 @@ Switch, segmented control, slider, checkbox and radio keep their components (`ui
 Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-53): `horizon.thickness` in `accentLine` up to the knob
 (the inactive fill while the window is not key) over its track; the pill knob and its target are unchanged and its place carries
 the value; Increase Contrast raises the track (`horizon.trackOpacity`) and outlines the knob. The knobless level of Quick Settings
-keeps its wide track (the fill is the control there). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+is the OSD's level (12.11): the whole range is the thin line at `horizon.trackOpacity`, the level the line thickened
+(`control.sliderTrackCompact`) in `accentLine`, or the text colour where that holds under 3.5:1, so the level is the strong part in
+both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+
+**What is off can be seen** (A2; 2026-12-25). A switch that is off, an empty check box and an empty radio button have an edge at
+`control.offEdgeOpacity` of the neutral edge colour: 3:1 on every window surface and every Mist class
+(`tests/visual/test_contrast_tokens.py`), where the fills alone are 1.25:1 to 1.4:1 in light. In light the switch's white knob has
+the same edge, since its side is the state. Increase Contrast makes both stronger. A disabled menu row is dimmed whole, its shortcut
+too.
+
+**Targets** (R-5.4.3). A control drawn less than 24 px tall (a switch 16, a row's pop-up 20, a slider 22) answers in the room above and
+under it up to `density.minHit`; in Settings a click anywhere on the row of one switch or one check box is that control's.
 
 **One button per role** (UI audit of 2026-12-12, K3): a push button is `Button` (the Store's Install, Open and Update are its
 variant: the accent ink at the title weight; disabled, the whole button dims), an icon button is `ToolButton` (`menuButton` when

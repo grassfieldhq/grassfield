@@ -6,7 +6,8 @@ import QtQuick.Shapes
 // With `tail` a small pointer hangs below the capsule (the Dock label); the item's height then includes it. `tailSide`
 // "left" or "right" puts the pointer on that side of the capsule instead (a label beside the tile of a Dock on the left
 // or right edge); the item's width then includes it.
-// `maxWidth` (0: none) bounds the capsule: a longer text ends in an ellipsis, and the accessible name keeps it whole (R-8.5).
+// `maxWidth` (0: none) bounds the capsule: a longer text ends in an ellipsis, and the accessible name keeps it whole (R-8.5). With
+// `maxLines` above 1 it wraps at that width on as many lines as it needs, up to that many (ElidedText: the whole of a cut text).
 Item {
     id: root
 
@@ -16,6 +17,7 @@ Item {
     property bool tail: false
     property string tailSide: "bottom"
     property real maxWidth: 0
+    property int maxLines: 1
     readonly property bool sideTail: root.tail && (root.tailSide === "left" || root.tailSide === "right")
 
     readonly property bool visibleNow: root.shown && (delay <= 0 || delayTimer.fired)
@@ -68,7 +70,8 @@ Item {
             id: glass
             mistClass: "menu"
             anchors.fill: parent
-            radius: height / 2
+            // A capsule on one line; a text on several has the menu's corner, which leaves its lines whole.
+            radius: label.lineCount > 1 ? Math.min(height / 2, Tokens.radiusMenu) : height / 2
             highlightEnabled: false
             shadowEnabled: false
             // With a tail, capsule and tail are one silhouette: an edge round the capsule alone would cross the joint.
@@ -81,6 +84,10 @@ Item {
             anchors.centerIn: parent
             width: root.maxWidth > 0 ? Math.min(label.implicitWidth, Math.max(0, root.maxWidth - root.tailExtent - 2 * Tokens.controlTooltipPaddingX)) : label.implicitWidth
             elide: Text.ElideRight
+            wrapMode: root.maxLines > 1 ? Text.Wrap : Text.NoWrap
+            maximumLineCount: Math.max(1, root.maxLines)
+            lineHeightMode: root.maxLines > 1 ? Text.FixedHeight : Text.ProportionalHeight
+            lineHeight: root.maxLines > 1 ? Tokens.typographyBodyLineHeight : 1
             text: root.text
             color: Appearance.colors.text
             font.family: Appearance.fontFamily

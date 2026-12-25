@@ -3,7 +3,8 @@ import QtQuick.Templates as T
 
 // Check box (QtQuick.Templates CheckBox): a 16-pt box, accent when checked (check mark) or partially checked (minus,
 // `tristate`), with the caption (`text`) on its right. The box toggles itself when clicked or on Space; `toggled()` and
-// `checkStateChanged` report it. Return and Enter do not toggle (as AppKit).
+// `checkStateChanged` report it. Return and Enter do not toggle: they press the default button of the sheet
+// around it (ActivationKeys.handReturn).
 T.CheckBox {
     id: root
 
@@ -34,8 +35,13 @@ T.CheckBox {
 
     // A hidden or disabled control that still holds the focus ignores its activation keys.
     Keys.onPressed: event => {
-        if ((!root.visible || !root.enabled) && (ActivationKeys.activation(event.key)))
-            event.accepted = true;
+        if (!root.visible || !root.enabled) {
+            if (ActivationKeys.activation(event.key))
+                event.accepted = true;
+            return;
+        }
+        // Return is the default button's of the sheet around it, never the box's.
+        ActivationKeys.handReturn(root, event, null);
     }
 
     FocusGuard {}
@@ -48,7 +54,8 @@ T.CheckBox {
         radius: Tokens.controlCheckRadius
         color: root.accentFill ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
         border.width: Appearance.increaseContrast || !root.accentFill ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
-        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+        // Without the accent's fill the edge is all that says there is something to tick: 3:1 on every surface (A2, control.offEdgeOpacity).
+        border.color: Appearance.withAlpha(Appearance.colors.materialBorder, root.accentFill ? Tokens.materialBorderOpacity : Tokens.controlOffEdgeOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
         Behavior on color {

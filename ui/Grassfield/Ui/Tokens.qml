@@ -758,6 +758,8 @@ QtObject {
     readonly property real controlFocusRingMinContrast: 3.5
     // the dwell on a control before its tooltip shows, ms: long enough that a pointer crossing a toolbar shows none; a delay before a fade, not a motion of the scale (docs/design-system.md section 8) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlTooltipDelay: 500
+    // the widest tooltip of a cut text (ElidedText), px: a column of about 60 characters at the menu size, read without moving the head, instead of one line across the display; it follows Text Size, and a longer text goes on several lines (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property int controlTooltipMaxWidth: Math.round(360 * Appearance.textScale)
     // type to select: keystrokes closer than this build one prefix, a pause this long starts a new one, ms; one delay for the menus, the lists and Files (keyboard access, R-8.3; the finish plan of 2026-12-12, J5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 8. Motion; docs/design-system.md § 11. Accessibility; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property int controlTypeAheadResetMs: 1000
     // a push button's smallest width, px, so a short label (OK) still makes a button the pointer finds (docs/design-system.md section 12.7: height 24); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
@@ -770,6 +772,8 @@ QtObject {
     readonly property int controlToggleKnobHeight: 12
     // the track of a switch that is off, light appearance: black at this opacity, so the off track reads on the group fill (UI audit 2026-11-05 U35: material.fillOpacityLight drew it too faint); the dark appearance keeps material.fillOpacity; a state with a shape too, the knob's side (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlToggleOffTrackOpacity: opacityO10
+    // the edge of a control that is off (a switch's track and, in the light appearance, its knob; an empty check box or radio button): color.*.materialBorder at this opacity, the least step of 0.05 that holds 3:1 (A2, a mark that carries a state) on every window surface and every Highland Mist class, at every slider value and wallpaper colour (tests/visual/test_contrast_tokens.py, test_off_edges); Increase Contrast raises it above its own outlines (material.borderOpacity, 0.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
+    readonly property real controlOffEdgeOpacity: Appearance.increaseContrast ? 0.75 : 0.55
     // in an app window that is not key, an on switch's track, a slider's fill and a prominent segment's selected fill turn a neutral grey, the fill colour (black) at this opacity, light appearance: clearly darker than the off track (control.toggleOffTrackOpacity), so the inactive window reads as inactive without losing the state (docs/design-system.md section 12.2: an inactive window's selection in inactiveSelection); checked boxes, radio buttons and the default button take their plain look then (UI audit 2026-11-05 U17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlInactiveFillOpacity: opacityO25
     // estimate: the same, dark appearance, the fill colour (white) at this opacity over the dark window, clearly lighter than the off track at material.fillOpacity (UI audit 2026-11-05 U17) [ref: docs/audits/ui-audit-2026-11-05.md § State consistency]
@@ -1056,12 +1060,8 @@ QtObject {
     readonly property int quicksettingsSignInSettleMs: 2000
     // a burst of rfkill events re-reads the radio list once after this quiet time, ms (Wi-Fi and Bluetooth tiles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Functional requirements]
     readonly property int quicksettingsRfkillDebounce: 150
-    // a level's track in the light appearance (Quick Settings' levels are cards, docs/design-system.md section 12.12): the shadow colour at this opacity, so the white fill holds 3:1 against it over the lightest module (A2 for glyphs and rings; tests/visual/test_contrast_tokens.py WindowSurfacePairs); the dark appearance uses quicksettings.sliderTrackOpacityDark [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
-    readonly property real quicksettingsSliderTrackOpacity: 0.42
     // docs/design-system.md 12.12: the glyph inside the 36 disk of a toggle tile [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int quicksettingsDiskGlyph: 20
-    // a level's track in the dark appearance: the fill colour (white) at this opacity, a lighter groove, 2.0:1 or more against the module, the white fill 4.5:1 against it (tests/visual/test_contrast_tokens.py WindowSurfacePairs) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.12 Quick Settings; docs/specs/controlcenter.md § Layout and motion; tests/visual/test_contrast_tokens.py]
-    readonly property real quicksettingsSliderTrackOpacityDark: opacityO25
 
     // the Auto appearance turns dark at this local hour: Grassfield has no location service, so a fixed schedule stands for the evening [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/controlcenter.md § Auto appearance; docs/specs/settings.md]
     readonly property int autoAppearanceDarkFromHour: 19

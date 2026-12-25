@@ -221,6 +221,7 @@
  {"path": "tests/unit/tst_keyfocus.qml", "layer": "headless"},
  {"path": "tests/unit/tst_sheetbuttons.qml", "layer": "headless"},
  {"path": "tests/unit/tst_onfill.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_offcontrols.qml", "layer": "headless"},
  {"path": "tests/unit/tst_selectionroles.qml", "layer": "headless"},
  {"path": "tests/unit/tst_shellforms.qml", "layer": "headless"},
  {"path": "tests/unit/tst_radiusroles.qml", "layer": "headless"},

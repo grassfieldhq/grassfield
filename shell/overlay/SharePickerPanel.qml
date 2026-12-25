@@ -101,6 +101,15 @@ Dialog {
         event.accepted = true;
     }
 
+    // Return on the box is Share's too (ActivationKeys.handReturn), under the same arming.
+    function handleKey(key: int, autoRepeat: bool): bool {
+        if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+            return false;
+        if (!root.unarmed() && !autoRepeat)
+            root.shareCurrent();
+        return true;
+    }
+
     title: qsTr("Share Your Screen")
     message: qsTr("An app wants to share your screen. Choose what it can see.")
     sheet: true
