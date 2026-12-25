@@ -14,7 +14,9 @@
 // column); Wi-Fi and Bluetooth are read over D-Bus (SystemService.queryBus).
 var QUERY = {
     audio: ["wpctl", "status"],
-    audioNames: ["wpctl", "status", "-n"]
+    audioNames: ["wpctl", "status", "-n"],
+    // The output a processing one (a speaker tuning, EasyEffects) feeds: where the loudness is (Omarchy's own tool; S1-22).
+    audioFed: ["omarchy-audio-output-sink"]
 };
 
 function validUuid(s) {
@@ -441,6 +443,15 @@ function audioNodeNames(text) {
     for (const d of parseAudio(text).sinks)
         names[d.id] = d.name;
     return names;
+}
+
+// The output whose volume is what one hears while `output` is the selected one: itself, or for a processing output the device
+// `fed` (audioFed's answer, a node name; `names`: node id -> node name) names, when it is in the list.
+function levelOutput(output, sinks, names, fed) {
+    if (!output || audioKind(names[output.id] ?? "alsa_output.") !== "virtual")
+        return output;
+    const node = String(fed).trim();
+    return sinks.find(d => names[d.id] !== undefined && names[d.id] === node) ?? output;
 }
 
 function defaultOf(list) {

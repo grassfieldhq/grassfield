@@ -115,6 +115,10 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Sound pane: the devices, and their PipeWire node names (the Type column).
     if (program == QLatin1String("wpctl"))
         return args == QStringList{"status"} || args == QStringList{QStringLiteral("status"), QStringLiteral("-n")};
+    // The output a processing one feeds (Omarchy 4.6's tool, read in full: pactl and pw-link lists, EasyEffects' own setting; it
+    // writes nothing).
+    if (program == QLatin1String("omarchy-audio-output-sink"))
+        return args.isEmpty();
     // About (Backend::query): package versions and graphics adapters. Storage pane: the installed packages' sizes (pacman -Qi).
     if (program == QLatin1String("pacman"))
         return args == QStringList{QStringLiteral("-Qi")}
