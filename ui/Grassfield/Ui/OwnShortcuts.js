@@ -45,17 +45,19 @@ function join(held, key) {
     return MODIFIERS.filter(m => held.indexOf(m) >= 0).concat([key]).join(" + ");
 }
 
+// Keys bound by their place, by the name they have on most keyboards (shortcuts.lua PLACES).
+const PLACES = {"30": "U", "31": "I", "44": "J", "45": "K", "46": "L"};
+
 // The key in words: the digit of a digit key, what the keyboard has on another key bound by its place, else its name.
 function keyName(key, signs) {
     const m = /^code:(\d+)$/.exec(key);
-    const known = Bindings.prettyKey(key);
-    if (!m || known !== key)
-        return known;
+    if (!m)
+        return Bindings.prettyKey(key);
     const pair = signs ? signs[m[1]] : undefined;
     const sign = pair ? pair.find(s => /^[0-9]$/.test(s)) ?? pair.find(s => s !== " ") : undefined;
     if (sign !== undefined)
         return sign.toUpperCase();
-    return Number(m[1]) >= 10 && Number(m[1]) <= 19 ? String((Number(m[1]) - 9) % 10) : key;
+    return PLACES[m[1]] ?? (Number(m[1]) >= 10 && Number(m[1]) <= 19 ? String((Number(m[1]) - 9) % 10) : Bindings.prettyKey(key));
 }
 
 // "Super + K", "" for none.

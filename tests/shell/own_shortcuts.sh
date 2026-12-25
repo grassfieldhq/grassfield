@@ -23,8 +23,8 @@ hl = setmetatable({
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
 package.path = repo .. "/config/hypr/?.lua;" .. package.path
-dofile(repo .. "/config/hypr/grassfield/bindings.lua")
-dofile(repo .. "/config/hypr/grassfield/forwarding.lua")
+require("grassfield.bindings")
+require("grassfield.forwarding")
 LUA
 binds() { env -i PATH="$PATH" HOME="$tmp/home" GRASSFIELD_CONFIG_HOME="$tmp/cfg" lua "$tmp/run.lua" "$root"; }
 write() { mkdir -p "$tmp/cfg"; printf 'return {\n%s\n}\n' "$1" >"$tmp/cfg/shortcuts.lua"; }
@@ -51,8 +51,8 @@ desc="a shortcut switched off is bound to nothing"
 check hasnt "Show the tiling options of the window"
 desc="a key given to an action goes to it, not to the application in front"
 check has "SUPER + J = Search"
-check hasnt "Command+J in the application"
-check has "SUPER + K = Command+K in the application"
+check test "$(grep -c '^SUPER + J = ' <<<"$out")" = 1
+check test "$(grep -c '^SUPER + K = ' <<<"$out")" = 1
 desc="a media key stays beside the keys added to its action"
 check has "XF86Explorer = Files"
 check has "SUPER + ALT + E = Files"

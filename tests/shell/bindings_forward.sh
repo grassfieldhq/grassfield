@@ -207,6 +207,7 @@ hl = setmetatable({
   get_config = function(key) if key == "input.kb_layout" then return "fr" end end,
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 package.loaded["grassfield.input"] = dofile(repo .. "/config/hypr/grassfield/input.lua")
 dofile(repo .. "/config/hypr/grassfield/bindings.lua")
 local function of(k) return binds[k] and binds[k].args[1] .. " " .. tostring(binds[k].locked) or "unbound" end
