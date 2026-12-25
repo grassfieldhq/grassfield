@@ -38,6 +38,25 @@ TestCase {
         return items.filter(i => !i.separator).map(i => i.id);
     }
 
+    // The labels written here are the session's defaults (bindings.lua), and the person's own keys take their place (R-6.14.11).
+    function test_shortcutsAreTheSessions() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../config/hypr/grassfield/bindings.lua"), false);
+        xhr.send();
+        const list = Chords.table(xhr.responseText, "");
+        const names = Object.keys(model.shortcutIds);
+        compare(names, Object.keys(model.shortcuts));
+        for (const name of names) {
+            const s = list.find(x => x.id === model.shortcutIds[name]);
+            verify(s, name + ": " + model.shortcutIds[name]);
+            compare(model.shortcuts[name], Chords.texts(s, {}, k => k)[0], name);
+        }
+        model.own = {hide: "Super+J"};
+        compare(model.appMenu(ctx({})).find(i => i.id === "hide").shortcut, "Super+J");
+        compare(model.shortcuts.minimize, "Super+M");
+        model.own = {};
+    }
+
     function test_appMenuItems() {
         const items = model.appMenu(ctx({}));
         compare(ids(items).join(","), "about,hide,hideOthers,showAll,quit");

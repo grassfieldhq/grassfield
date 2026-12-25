@@ -15,6 +15,7 @@
 #include "iconprovider.h"
 #include "settingsinstance.h"
 #include "keywindow.h"
+#include "shortcutinhibitor.h"
 #include "windowchrome.h"
 #include "textrender.h"
 
@@ -74,6 +75,9 @@ int main(int argc, char *argv[])
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // window down still see it.
     Backend backend;
+    // Keyboard Shortcuts…: the session's shortcuts wait while its field records (shortcutinhibitor.h).
+    grassfield::settings::ShortcutInhibitor inhibitor;
+    backend.setShortcutHolder([&inhibitor](bool on) { return inhibitor.hold(on); });
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).

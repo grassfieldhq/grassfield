@@ -161,6 +161,11 @@ end
 require("grassfield.core")
 require("grassfield.autostart")
 require("grassfield.system")
+-- The person's own chords (Settings > Keyboard), once every shortcut is bound. A failure costs only them: the defaults stay.
+local chords_ok, chords_err = pcall(function() require("grassfield.shortcuts").apply() end)
+if not chords_ok then
+  print("grassfield: shortcuts: " .. tostring(chords_err))
+end
 
 -- Hyprland would write cursor-theme/cursor-size into the owner's dconf (org.gnome.desktop.interface), a database shared
 -- with the Omarchy session. Never touch it from this session; the theme reaches clients through XCURSOR_* (cursor.lua).

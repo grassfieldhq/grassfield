@@ -1508,15 +1508,16 @@ Window {
         KeyboardPage {
             backend: root.backend
             store: cfg
-            onShortcutsRequested: list => keyboardShortcuts.openWith(list, root.backend.bindingsFile)
-            onSourcesRequested: (sources, layouts) => inputSources.openWith(sources, layouts)
+            onShortcutsRequested: keyboardShortcuts.openShortcuts()
+            onSourcesRequested: (sources, layouts, nextKeys) => inputSources.openWith(sources, layouts, nextKeys)
             onSetupRequested: id => terminalSetup.openFor(id)
         }
     }
 
-    // Keyboard: the shortcuts, read-only; Input Sources and the layout to add (the page writes each change).
+    // Keyboard: the shortcuts and the person's own keys; Input Sources and the layout to add (the page writes each change).
     KeyboardShortcutsSheet {
         id: keyboardShortcuts
+        backend: root.backend
     }
 
     InputSourcesSheet {

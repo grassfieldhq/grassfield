@@ -1,12 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "Bindings.js" as Bindings
 import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
-// repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (the Grassfield shortcuts,
-// read-only, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
+// repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (every shortcut with its keys,
+// which the person can change: ShortcutTable, R-6.14.11); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
 // keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
 // 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has Hyprland read its configuration again when
 // the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins.
@@ -18,8 +17,8 @@ SettingsPage {
 
     // Main.qml opens the sheets; the Input Sources sheet hands its changes back (setSources). setupRequested: Dictation's
     // Omarchy commands in its terminal (TerminalSetupSheet, ADR-0045 OC-5).
-    signal shortcutsRequested(var shortcuts)
-    signal sourcesRequested(var sources, var layouts)
+    signal shortcutsRequested
+    signal sourcesRequested(var sources, var layouts, string nextKeys)
     signal setupRequested(string id)
 
     title: qsTr("Keyboard")
@@ -32,12 +31,12 @@ SettingsPage {
     property var choices: ({})
     property string writeError: ""
 
-    readonly property var shortcuts: {
-        const file = root.backend.readText(root.backend.bindingsFile);
-        // The keys forwarded to the focused application (word and line navigation, Command+[ ]) live next to it.
-        const forwarded = root.backend.readText(root.backend.bindingsFile.replace(/bindings\.lua$/, "forwarding.lua"));
-        return file.ok ? Bindings.parse(file.text + "\n" + (forwarded.ok ? forwarded.text : "")) : [];
+    ShortcutTable {
+        id: shortcutTable
+        backend: root.backend
+        Component.onCompleted: shortcutTable.reload()
     }
+
     readonly property var layouts: Keyboard.parseLayouts(root.backend.readText("/usr/share/X11/xkb/rules/base.lst").text)
     readonly property var sources: root.choices.sources ?? Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text)
     readonly property int rateIndex: Keyboard.nearestIndex(Keyboard.RATES, root.choices.rate ?? Keyboard.SESSION_RATE)
@@ -118,7 +117,7 @@ SettingsPage {
             Button {
                 push: true
                 text: qsTr("Keyboard Shortcuts…")
-                onClicked: root.shortcutsRequested(root.shortcuts)
+                onClicked: root.shortcutsRequested()
             }
         }
     }
@@ -142,7 +141,7 @@ SettingsPage {
             Button {
                 push: true
                 text: qsTr("Edit…")
-                onClicked: root.sourcesRequested(root.sources, root.layouts)
+                onClicked: root.sourcesRequested(root.sources, root.layouts, shortcutTable.texts("next_input_source").join(", "))
             }
         }
 
@@ -158,8 +157,8 @@ SettingsPage {
         }
     }
 
-    // Dictation (ADR-0045 OC-5), under Text Input: the switch, the shortcut (Ctrl-Super-X, Omarchy's,
-    // which bindings.lua binds where voxtype is installed), the speech model and the removal. Recognition is local (Omarchy's
+    // Dictation (ADR-0045 OC-5), under Text Input: the switch, the shortcut (Ctrl-Super-X, Omarchy's, or the
+    // person's own, which bindings.lua binds where voxtype is installed), the speech model and the removal. Recognition is local (Omarchy's
     // voxtype, a Whisper model): nothing leaves the computer. Without voxtype, Set Up… opens Omarchy's installer in its
     // terminal behind a sheet that says why (Main.qml: TerminalSetupSheet); voxtype is looked for again when Settings is active.
     SettingsGroup {
@@ -195,7 +194,7 @@ SettingsPage {
         SettingsRow {
             visible: root.voxtype
             title: qsTr("Shortcut")
-            valueText: MenuShortcut.label(qsTr("Ctrl+Super+X"), Appearance.shortcutStyle)
+            valueText: shortcutTable.texts("start_or_stop_dictation").join(", ")
         }
 
         SettingsRow {

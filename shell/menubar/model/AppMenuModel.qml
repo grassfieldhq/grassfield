@@ -23,9 +23,41 @@ import "../../platform/WindowTiling.js" as WindowTiling
 QtObject {
     id: root
 
+    // The person's own keys for the shortcuts below ({tileLeft: "Super+J"}, KeyTable.own); empty with the defaults.
+    property var own: ({})
+
+    // The shortcuts of config/hypr/grassfield/bindings.lua behind the items (Chords.js: the slug of the description).
+    readonly property var shortcutIds: ({
+        hide: "hide_app",
+        minimize: "minimize_window",
+        zoom: "zoom_fill_the_screen",
+        fullscreen: "full_screen",
+        tileLeft: "tile_the_window_to_the_left_half",
+        tileRight: "tile_the_window_to_the_right_half",
+        tileTop: "tile_the_window_to_the_top_half",
+        tileBottom: "tile_the_window_to_the_bottom_half",
+        tileTopLeft: "tile_the_window_to_the_top_left_quarter",
+        tileTopRight: "tile_the_window_to_the_top_right_quarter",
+        tileBottomLeft: "tile_the_window_to_the_bottom_left_quarter",
+        tileBottomRight: "tile_the_window_to_the_bottom_right_quarter",
+        tileFill: "fill_the_screen_with_the_window",
+        tileCenter: "center_the_window",
+        tilePrevious: "return_the_window_to_its_previous_size",
+        arrangeLeftRight: "arrange_the_windows_left_and_right",
+        arrangeRightLeft: "arrange_the_windows_right_and_left",
+        arrangeTopBottom: "arrange_the_windows_top_and_bottom",
+        arrangeBottomTop: "arrange_the_windows_bottom_and_top",
+        arrangeLeftQuarters: "arrange_the_windows_left_and_in_quarters",
+        arrangeRightQuarters: "arrange_the_windows_right_and_in_quarters",
+        arrangeTopQuarters: "arrange_the_windows_top_and_in_quarters",
+        arrangeBottomQuarters: "arrange_the_windows_bottom_and_in_quarters",
+        arrangeActive: "arrange_the_windows_in_the_active_layout",
+        nextLayout: "use_the_next_layout_on_this_desktop"
+    })
+
     // Keyboard shortcuts shown next to items. Hardcoded in one place; mirrors the bindings in
-    // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together.
-    readonly property var shortcuts: ({
+    // config/hypr/grassfield/bindings.lua (SUPER plays Command, ADR-0002). Update both together (tst_appmenumodel.qml compares them).
+    readonly property var shortcuts: Object.assign({
         hide: qsTr("Super+H"),
         minimize: qsTr("Super+M"),
         zoom: qsTr("Super+Alt+F"),
@@ -51,7 +83,7 @@ QtObject {
         arrangeBottomQuarters: qsTr("Super+Ctrl+Alt+Shift+Down"),
         arrangeActive: qsTr("Super+Ctrl+O"),
         nextLayout: qsTr("Super+Ctrl+P")
-    })
+    }, root.own)
 
     // ---- Window tiling rows (docs/specs/tiling.md TL23, TL25): glyphs from the tiling.* tokens ----
 

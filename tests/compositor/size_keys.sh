@@ -15,6 +15,7 @@ fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 cat >"$tmp/run.lua" <<'LUA'
 local repo, plugin = arg[1], arg[2]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local binds, dispatched, asked = {}, {}, {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,

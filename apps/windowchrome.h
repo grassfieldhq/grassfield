@@ -46,14 +46,15 @@ inline const wl_interface kManagerInterface = {"xdg_toplevel_tag_manager_v1", 1,
 constexpr uint32_t kOpSetToplevelTag = 1;
 
 struct Binder {
+    const char *interface = nullptr;
     uint32_t name = 0;
     uint32_t version = 0;
 };
 
 inline void onGlobal(void *data, wl_registry *, uint32_t name, const char *interface, uint32_t version)
 {
-    if (std::strcmp(interface, kManagerInterface.name) == 0) {
-        auto *b = static_cast<Binder *>(data);
+    auto *b = static_cast<Binder *>(data);
+    if (std::strcmp(interface, b->interface) == 0) {
         b->name = name;
         b->version = version;
     }
@@ -61,15 +62,11 @@ inline void onGlobal(void *data, wl_registry *, uint32_t name, const char *inter
 inline void onGlobalRemove(void *, wl_registry *, uint32_t) {}
 inline const wl_registry_listener kRegistryListener = {onGlobal, onGlobalRemove};
 
-// The manager global, bound once on a private event queue (the roundtrip never touches Qt's queue) and then moved back
-// to the default queue; null when the compositor does not serve it.
-inline wl_proxy *tagManager(wl_display *display)
+// Version 1 of a global of the compositor, bound on a private event queue (the roundtrip never touches Qt's queue) and then moved
+// back to the default queue; null when the compositor does not serve it. Settings' shortcutinhibitor.h binds its own this way too.
+inline wl_proxy *bindGlobal(wl_display *display, const wl_interface *interface)
 {
-    static wl_proxy *manager = nullptr;
-    static bool tried = false;
-    if (tried || !display)
-        return manager;
-    tried = true;
+    wl_proxy *manager = nullptr;
     wl_event_queue *queue = wl_display_create_queue(display);
     auto *wrapper = static_cast<wl_display *>(wl_proxy_create_wrapper(display));
     if (!queue || !wrapper) {
@@ -82,16 +79,28 @@ inline wl_proxy *tagManager(wl_display *display)
     wl_proxy_set_queue(reinterpret_cast<wl_proxy *>(wrapper), queue);
     wl_registry *registry = wl_display_get_registry(wrapper);
     wl_proxy_wrapper_destroy(wrapper);
-    Binder binder;
+    Binder binder{interface->name};
     wl_registry_add_listener(registry, &kRegistryListener, &binder);
     wl_display_roundtrip_queue(display, queue);
     if (binder.name != 0) {
-        manager = static_cast<wl_proxy *>(wl_registry_bind(registry, binder.name, &kManagerInterface, 1));
+        manager = static_cast<wl_proxy *>(wl_registry_bind(registry, binder.name, interface, 1));
         if (manager)
             wl_proxy_set_queue(manager, nullptr);
     }
     wl_registry_destroy(registry);
     wl_event_queue_destroy(queue);
+    return manager;
+}
+
+// The tag manager, looked for once.
+inline wl_proxy *tagManager(wl_display *display)
+{
+    static wl_proxy *manager = nullptr;
+    static bool tried = false;
+    if (!tried && display) {
+        tried = true;
+        manager = bindGlobal(display, &kManagerInterface);
+    }
     return manager;
 }
 

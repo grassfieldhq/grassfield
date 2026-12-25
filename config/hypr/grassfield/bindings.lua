@@ -60,11 +60,10 @@ local function security(target, fn)
   return hl.dsp.exec_cmd(request)
 end
 
-local function bind(keys, description, dispatcher, opts)
-  opts = opts or {}
-  opts.description = description
-  hl.bind(keys, dispatcher, opts)
-end
+-- The one table of shortcuts (grassfield.shortcuts): a line is `bind`, `keep`, `fixed` or `series`, by what the person may change
+-- in Settings > Keyboard, with its keys and description as literal strings.
+local shortcuts = require("grassfield.shortcuts")
+local bind, keep, fixed, series = shortcuts.bind, shortcuts.keep, shortcuts.fixed, shortcuts.series
 
 -- App switcher (Super+Tab, Super as ⌘; shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
 -- shell takes the keyboard with an exclusive layer surface when SUPER+TAB fires, so no global mode can get stuck.
@@ -168,32 +167,35 @@ bind("SUPER + CTRL + SHIFT + code:33", "Use the previous layout on this desktop"
 bind("SUPER + T", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + M", "Minimize window", shell("windows", "minimize"))
 bind("SUPER + H", "Hide app", in_switcher_else("hide", shell("windows", "hide")))
-bind("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
-bind("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
+fixed("SUPER + mouse:272", "Move window", hl.dsp.window.drag(), { mouse = true })
+fixed("SUPER + mouse:273", "Resize window", hl.dsp.window.resize(), { mouse = true })
 
 -- Application switcher: Tab (and its key repeat) moves the selection; arrows and Esc reach the shell through its grab.
-bind("SUPER + TAB", "Switch application", switcher_request("next"), { repeating = true })
-bind("SUPER + SHIFT + TAB", "Switch to the previous application", switcher_request("previous"), { repeating = true })
+fixed("SUPER + TAB", "Switch application", switcher_request("next"), { repeating = true })
+fixed("SUPER + SHIFT + TAB", "Switch to the previous application", switcher_request("previous"), { repeating = true })
 for _, key in ipairs({ "SUPER + Super_L", "SUPER + Super_R", "Super_L", "Super_R" }) do
   -- transparent: Hyprland shadows every bind whose key is still down once another bind fired (shadowKeybinds), so
   -- without it the SUPER release would be ignored after SUPER+TAB.
-  bind(key, "Activate the selected application", switcher_release, { release = true, non_consuming = true, transparent = true })
+  fixed(key, "Activate the selected application", switcher_release, { release = true, non_consuming = true, transparent = true })
 end
 -- The key above Tab (grave on a US layout, ² on AZERTY): bound by keycode, so it works on every layout.
 bind("SUPER + code:49", "Next window of the application", shell("windows", "cycleApp"))
 
 -- Window cycling inside the active Stage (Hyprland cycle_next; docs/specs/stages.md ST10).
-bind("ALT + TAB", "Next window", hl.dsp.window.cycle_next())
-bind("ALT + TAB", "Raise window", hl.dsp.window.bring_to_top())
-bind("ALT + SHIFT + TAB", "Previous window", hl.dsp.window.cycle_next({ next = false }))
-bind("ALT + SHIFT + TAB", "Raise window", hl.dsp.window.bring_to_top())
+-- One bind runs both steps, in this order, so that the raise follows the key when the person changes it.
+local function then_raise(focus)
+  return function()
+    hl.dispatch(focus)
+    hl.dispatch(hl.dsp.window.bring_to_top())
+  end
+end
+bind("ALT + TAB", "Next window", then_raise(hl.dsp.window.cycle_next()))
+bind("ALT + SHIFT + TAB", "Previous window", then_raise(hl.dsp.window.cycle_next({ next = false })))
 
 -- Spaces
 bind("CTRL + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
 bind("CTRL + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
-for space = 1, 9 do
-  bind("CTRL + code:" .. tostring(space + 9), "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
-end
+series("CTRL + code:", 10, 18, "Switch to Space %d", function(space) return hl.dsp.focus({ workspace = tostring(space) }) end)
 
 -- Input sources (Ctrl+Space selects the previous input source, Ctrl+Alt+Space the next one). Hyprland 0.56 has no Lua
 -- dispatcher for it (only `hyprctl switchxkblayout`), and an xkb group option would switch only the keyboard being typed on,
@@ -266,7 +268,7 @@ bind("SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
 bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
 bind("CTRL + UP", "Overview", shell("overview", "toggle"))
-bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
+keep("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
 -- The lid switch is bound once, in system.lua (real session only): /usr/lib/grassfield/grassfield-lid calls `lock lid`.
 bind("SUPER + N", "Notification Center", shell("notifications", "toggleCenter"))
 -- The capture toolbar (Shift-Super-5; ADR-0045 OC-1): a shell surface, so it opens in the nested session too, where it
@@ -274,9 +276,9 @@ bind("SUPER + N", "Notification Center", shell("notifications", "toggleCenter"))
 -- and the stop key are system.lua's (real session only).
 bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 -- The numeric keypad's 5 does the same (<KP5>, keycode 84: KP_5 with NumLock on, KP_Begin without; a keycode is the same in
--- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
-hl.bind("SUPER + SHIFT + code:84", shell("capture", "toggle"), { description = "Screenshot and recording options" })
-bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
+-- both states).
+bind("SUPER + SHIFT + code:84", "Screenshot and recording options", shell("capture", "toggle"))
+keep("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))
@@ -297,9 +299,7 @@ bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutoh
 -- while Plateaus is on): bring the group of the n-th tier forward (1 = the front tier, the most recent group), make the focused
 -- window a group of its own, give the plateaus of the focused display the keyboard (R-8.3: Up and Down between the tiers,
 -- Return brings a group forward, Escape gives the keyboard back).
-for n = 1, 4 do
-  bind("SUPER + ALT + " .. tostring(n), "Bring Plateau " .. n .. " forward", shell("stages", "activate " .. tostring(n)))
-end
+series("SUPER + ALT + ", 1, 4, "Bring Plateau %d forward", function(n) return shell("stages", "activate " .. n) end)
 bind("SUPER + ALT + S", "Move the window to a plateau of its own", shell("stages", "newStage"))
 bind("SUPER + ALT + P", "Focus the plateaus", shell("stages", "keyboard"))
 

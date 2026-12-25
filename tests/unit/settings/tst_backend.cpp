@@ -186,6 +186,22 @@ private:
 // The regression of 0a336de: WallpaperPage counts one finished per thumbnail request (thumbBusy, two at a time). A click on a
 // tile asks again for a thumbnail still in flight (it updates Recents); when that second request got no answer of its own, the
 // count stayed one too high, and after two such clicks no thumbnail loaded until the page was opened again.
+// Keyboard Shortcuts…: main.cpp hands over the compositor's side (shortcutinhibitor.h); without it the field records all the same, and
+// is told that the session's shortcuts do not wait.
+TEST_F(BackendTest, ShortcutsWaitOnlyThroughTheHolder)
+{
+    Backend backend;
+    EXPECT_FALSE(backend.holdShortcuts(true));
+    QList<bool> asked;
+    backend.setShortcutHolder([&asked](bool on) {
+        asked.append(on);
+        return on;
+    });
+    EXPECT_TRUE(backend.holdShortcuts(true));
+    EXPECT_FALSE(backend.holdShortcuts(false));
+    EXPECT_EQ(asked, (QList<bool>{true, false}));
+}
+
 TEST_F(BackendTest, EveryRequestOfAThumbnailGetsItsOwnAnswer)
 {
     const QString tag = QStringLiteral("wp.thumb:/pictures/a.jpg");

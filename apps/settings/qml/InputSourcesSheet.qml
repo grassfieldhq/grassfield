@@ -14,19 +14,22 @@ Sheet {
     property var sources: []
     property var layouts: ({names: {}, all: []})
     property int selected: 0
+    // The keys that select the next source, as the menus write them (ShortcutTable: the person may have changed them).
+    property string nextKeys: ""
 
     signal changed(var sources)
     signal addRequested(var layouts, var sources)
 
     title: qsTr("Input Sources")
-    message: root.sources.length > 1 ? qsTr("Drag an input source to change the order: the first one is used at login. Press Control-Space to select the next input source.") : qsTr("Add an input source to type in another layout.")
+    message: root.sources.length > 1 ? qsTr("Drag an input source to change the order: the first one is used at login. Press %1 to select the next input source.").arg(root.nextKeys) : qsTr("Add an input source to type in another layout.")
     confirmText: qsTr("Done")
     showCancel: false
 
     // − is off for the last Latin source (another one has to stay).
     readonly property bool canRemove: root.sources.length > 1 && root.sources.some((s, i) => i !== root.selected && Keyboard.latin(s.layout))
 
-    function openWith(list: var, layouts: var): void {
+    function openWith(list: var, layouts: var, nextKeys: string): void {
+        root.nextKeys = nextKeys;
         root.sources = Keyboard.latinFirst(list);
         root.layouts = layouts;
         root.selected = 0;

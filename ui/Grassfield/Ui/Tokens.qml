@@ -2017,6 +2017,8 @@ QtObject {
     readonly property int settingsDisplayMenuBarGrab: 12
     // estimate: the shell reads the session configuration again this long after the last write of a Mouse, Trackpad or Keyboard choice (a slider writes on every step; ADR-0031 amendment) [ref: docs/audits/settings-parity-2026-10-26.md § Keyboard]
     readonly property int settingsInputReloadMs: 500
+    // Keyboard Shortcuts...: how long the field waits for the new keys before it gives up, ms, so that the session's own shortcuts are never left aside for long; no person's hold or search for a key takes more [ref: docs/cahier-des-charges.md; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md; docs/specs/settings.md § Keyboard Shortcuts…]
+    readonly property int settingsChordRecordMs: 10000
     // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
     // the cards 4 in from the groups' edges (256 and 716 in the window, the groups 252-720) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]

@@ -119,6 +119,7 @@ add HorizonPager
 add SproutScale
 add SproutPath
 add MistPhase
+add Chords
 ```
 
 ## Property changes of public types
@@ -380,6 +381,12 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+
+- 2026-12-25 add Chords (a JavaScript library; cahier des charges R-6.14.11, ADR-0079 section 6): the session's shortcuts read from the
+  Lua files (`table`, `foreign`), the person's own chords (`readFile`, `writeFile`, `resolve`, `keysOf`), what a chord may be and
+  what has it (`refused`, `conflict`, `defaultTakenBy`, `withChord`), a key event as a chord (`fromKey`) and the words on
+  screen (`text`, `texts`, `uiName`, `keyName`). It was Settings' `Bindings.js`; the shell reads the same table now. Tests:
+  `tests/unit/tst_chords.qml`, against the vectors the session's Lua copy passes too (`tests/shell/shortcuts.sh`).
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads at its start is `Grassfield.I18n` (`ui/i18n`), so a compiled

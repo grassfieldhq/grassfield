@@ -424,7 +424,7 @@ TestCase {
     function test_ctrlSuperSpaceTogglesThePanel() {
         const bindings = read("config/hypr/grassfield/bindings.lua");
         verify(bindings.indexOf("bind(\"SUPER + CTRL + SPACE\", \"Emoji & Characters\", shell(\"emoji\", \"toggle\"))") >= 0);
-        verify(read("apps/settings/qml/Bindings.js").indexOf("QT_TRANSLATE_NOOP(\"Bindings\", \"Emoji & Characters\")") >= 0,
+        verify(read("ui/Grassfield/Ui/Chords.js").indexOf("QT_TRANSLATE_NOOP(\"Bindings\", \"Emoji & Characters\")") >= 0,
                "the binding's description is translated in Settings > Keyboard");
     }
 
@@ -434,7 +434,7 @@ TestCase {
         verify(menu.indexOf("qsTr(\"Emoji & Characters…\")") >= 0, "the input menu's item");
         const panel = read("shell/overlay/EmojiPanel.qml");
         verify(panel.indexOf("Accessible.name: qsTr(\"Emoji & Characters\")") >= 0, "the popover's accessible name");
-        for (const file of ["shell/overlay/InputMenu.qml", "shell/overlay/EmojiPanel.qml", "apps/settings/qml/Bindings.js", "config/hypr/grassfield/bindings.lua"])
+        for (const file of ["shell/overlay/InputMenu.qml", "shell/overlay/EmojiPanel.qml", "ui/Grassfield/Ui/Chords.js", "config/hypr/grassfield/bindings.lua"])
             verify(read(file).indexOf("Emoji & Symbols") < 0, file + " no longer says Emoji & Symbols");
     }
 

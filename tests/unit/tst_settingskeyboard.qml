@@ -68,7 +68,12 @@ TestCase {
     Component {
         id: fakeBackend
         QtObject {
+            signal fileChanged(string path)
+            function watch(path: string): bool {
+                return true;
+            }
             property string configFile: "/home/u/.config/grassfield/grassfield.json"
+            property string homeDir: "/home/u"
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
             property var writes: []
@@ -131,7 +136,7 @@ TestCase {
         const sheet = createTemporaryObject(comp, testCase, {width: 700, height: 900});
         changedSpy.target = sheet;
         changedSpy.clear();
-        sheet.openWith([{layout: "us", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "us", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         sheet.add({layout: "fr", variant: "bepo"});
         compare(sheet.sources, [{layout: "us", variant: ""}, {layout: "fr", variant: "bepo"}]);
         compare(sheet.selected, 1);
@@ -175,7 +180,7 @@ TestCase {
         changedSpy.target = sheet;
         changedSpy.clear();
         // A single non-Latin layout (/etc/vconsole.conf): shown as the session applies it, U.S. first; nothing is written.
-        sheet.openWith([{layout: "ru", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "ru", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         compare(sheet.sources, [{layout: "us", variant: ""}, {layout: "ru", variant: ""}]);
         compare(changedSpy.count, 0);
         // The last Latin source cannot be removed; another one can.
@@ -210,7 +215,7 @@ TestCase {
         const sheet = createTemporaryObject(comp, testCase, {width: 700, height: 900});
         changedSpy.target = sheet;
         changedSpy.clear();
-        sheet.openWith([{layout: "us", variant: ""}, {layout: "ru", variant: ""}, {layout: "fr", variant: ""}], {names: {}, all: []});
+        sheet.openWith([{layout: "us", variant: ""}, {layout: "ru", variant: ""}, {layout: "fr", variant: ""}], {names: {}, all: []}, "Ctrl+Alt+Space");
         const list = findChild(sheet, "inputSourceList");
         verify(list);
         const row = list.height / sheet.sources.length;

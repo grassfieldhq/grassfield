@@ -1,0 +1,342 @@
+[
+ {
+  "name": "empty list",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n}\n",
+  "chords": {}
+ },
+ {
+  "name": "one shortcut",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  lock_screen = \"SUPER + L\",\n}\n",
+  "chords": {
+   "lock_screen": "SUPER + L"
+  }
+ },
+ {
+  "name": "every kind of key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"F5\",\n  overview = \"PRINT\",\n  apps = \"SUPER + CTRL + ALT + SHIFT + code:19\",\n  minimize_window = \"ALT + TAB\",\n  hide_app = \"CTRL + SHIFT + F12\",\n  terminal = \"SHIFT + F1\",\n}\n",
+  "chords": {
+   "search": "F5",
+   "overview": "PRINT",
+   "apps": "SUPER + CTRL + ALT + SHIFT + code:19",
+   "minimize_window": "ALT + TAB",
+   "hide_app": "CTRL + SHIFT + F12",
+   "terminal": "SHIFT + F1"
+  }
+ },
+ {
+  "name": "comments and empty lines",
+  "text": "\n-- one\nreturn {\n\n-- two\n  search = \"SUPER + K\",\n}\n-- three\n",
+  "chords": {
+   "search": "SUPER + K"
+  }
+ },
+ {
+  "name": "a shortcut nobody has",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  from_a_later_version = \"SUPER + J\",\n}\n",
+  "chords": {
+   "from_a_later_version": "SUPER + J"
+  }
+ },
+ {
+  "name": "no last newline",
+  "text": "return {\n  search = \"SUPER + K\",\n}",
+  "chords": {
+   "search": "SUPER + K"
+  }
+ },
+ {
+  "name": "sixty-four shortcuts",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  s0 = \"SUPER + A\",\n  s1 = \"SUPER + B\",\n  s2 = \"SUPER + C\",\n  s3 = \"SUPER + D\",\n  s4 = \"SUPER + E\",\n  s5 = \"SUPER + F\",\n  s6 = \"SUPER + G\",\n  s7 = \"SUPER + H\",\n  s8 = \"SUPER + I\",\n  s9 = \"SUPER + J\",\n  s10 = \"SUPER + K\",\n  s11 = \"SUPER + L\",\n  s12 = \"SUPER + M\",\n  s13 = \"SUPER + N\",\n  s14 = \"SUPER + O\",\n  s15 = \"SUPER + P\",\n  s16 = \"SUPER + Q\",\n  s17 = \"SUPER + R\",\n  s18 = \"SUPER + S\",\n  s19 = \"SUPER + T\",\n  s20 = \"SUPER + U\",\n  s21 = \"SUPER + V\",\n  s22 = \"SUPER + W\",\n  s23 = \"SUPER + X\",\n  s24 = \"SUPER + Y\",\n  s25 = \"SUPER + Z\",\n  s26 = \"ALT + A\",\n  s27 = \"ALT + B\",\n  s28 = \"ALT + C\",\n  s29 = \"ALT + D\",\n  s30 = \"ALT + E\",\n  s31 = \"ALT + F\",\n  s32 = \"ALT + G\",\n  s33 = \"ALT + H\",\n  s34 = \"ALT + I\",\n  s35 = \"ALT + J\",\n  s36 = \"ALT + K\",\n  s37 = \"ALT + L\",\n  s38 = \"ALT + M\",\n  s39 = \"ALT + N\",\n  s40 = \"ALT + O\",\n  s41 = \"ALT + P\",\n  s42 = \"ALT + Q\",\n  s43 = \"ALT + R\",\n  s44 = \"ALT + S\",\n  s45 = \"ALT + T\",\n  s46 = \"ALT + U\",\n  s47 = \"ALT + V\",\n  s48 = \"ALT + W\",\n  s49 = \"ALT + X\",\n  s50 = \"ALT + Y\",\n  s51 = \"ALT + Z\",\n  s52 = \"SUPER + SHIFT + A\",\n  s53 = \"SUPER + SHIFT + B\",\n  s54 = \"SUPER + SHIFT + C\",\n  s55 = \"SUPER + SHIFT + D\",\n  s56 = \"SUPER + SHIFT + E\",\n  s57 = \"SUPER + SHIFT + F\",\n  s58 = \"SUPER + SHIFT + G\",\n  s59 = \"SUPER + SHIFT + H\",\n  s60 = \"SUPER + SHIFT + I\",\n  s61 = \"SUPER + SHIFT + J\",\n  s62 = \"SUPER + SHIFT + K\",\n  s63 = \"SUPER + SHIFT + L\",\n}\n",
+  "chords": {
+   "s0": "SUPER + A",
+   "s1": "SUPER + B",
+   "s2": "SUPER + C",
+   "s3": "SUPER + D",
+   "s4": "SUPER + E",
+   "s5": "SUPER + F",
+   "s6": "SUPER + G",
+   "s7": "SUPER + H",
+   "s8": "SUPER + I",
+   "s9": "SUPER + J",
+   "s10": "SUPER + K",
+   "s11": "SUPER + L",
+   "s12": "SUPER + M",
+   "s13": "SUPER + N",
+   "s14": "SUPER + O",
+   "s15": "SUPER + P",
+   "s16": "SUPER + Q",
+   "s17": "SUPER + R",
+   "s18": "SUPER + S",
+   "s19": "SUPER + T",
+   "s20": "SUPER + U",
+   "s21": "SUPER + V",
+   "s22": "SUPER + W",
+   "s23": "SUPER + X",
+   "s24": "SUPER + Y",
+   "s25": "SUPER + Z",
+   "s26": "ALT + A",
+   "s27": "ALT + B",
+   "s28": "ALT + C",
+   "s29": "ALT + D",
+   "s30": "ALT + E",
+   "s31": "ALT + F",
+   "s32": "ALT + G",
+   "s33": "ALT + H",
+   "s34": "ALT + I",
+   "s35": "ALT + J",
+   "s36": "ALT + K",
+   "s37": "ALT + L",
+   "s38": "ALT + M",
+   "s39": "ALT + N",
+   "s40": "ALT + O",
+   "s41": "ALT + P",
+   "s42": "ALT + Q",
+   "s43": "ALT + R",
+   "s44": "ALT + S",
+   "s45": "ALT + T",
+   "s46": "ALT + U",
+   "s47": "ALT + V",
+   "s48": "ALT + W",
+   "s49": "ALT + X",
+   "s50": "ALT + Y",
+   "s51": "ALT + Z",
+   "s52": "SUPER + SHIFT + A",
+   "s53": "SUPER + SHIFT + B",
+   "s54": "SUPER + SHIFT + C",
+   "s55": "SUPER + SHIFT + D",
+   "s56": "SUPER + SHIFT + E",
+   "s57": "SUPER + SHIFT + F",
+   "s58": "SUPER + SHIFT + G",
+   "s59": "SUPER + SHIFT + H",
+   "s60": "SUPER + SHIFT + I",
+   "s61": "SUPER + SHIFT + J",
+   "s62": "SUPER + SHIFT + K",
+   "s63": "SUPER + SHIFT + L"
+  }
+ },
+ {
+  "name": "nothing",
+  "text": "",
+  "chords": null
+ },
+ {
+  "name": "a comment alone",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\n",
+  "chords": null
+ },
+ {
+  "name": "code before the list",
+  "text": "os.execute(\"true\")\n-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "code after the list",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\nwhile true do end\n",
+  "chords": null
+ },
+ {
+  "name": "code in the list",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = os.getenv(\"HOME\"),\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a call as a value",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = (\"SUPER + K\"):rep(9),\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a long comment",
+  "text": "--[[\n]]os.execute(\"true\")\n-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "two on one line",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\", overview = \"SUPER + J\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a second list",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\nreturn {\n}\n",
+  "chords": null
+ },
+ {
+  "name": "the list never ends",
+  "text": "return {\n  search = \"SUPER + K\",\n",
+  "chords": null
+ },
+ {
+  "name": "no list",
+  "text": "search = \"SUPER + K\",\n",
+  "chords": null
+ },
+ {
+  "name": "an escape",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + \\75\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "single quotes",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = 'SUPER + K',\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a missing comma",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\"\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a carriage return",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\r\nreturn {\r\n  search = \"SUPER + K\",\r\n}\r\n",
+  "chords": null
+ },
+ {
+  "name": "a null byte",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\u0000\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a shortcut twice",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n  search = \"SUPER + J\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a chord twice",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n  overview = \"SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a name with a capital",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  Search = \"SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a name with a dot",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search.x = \"SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a key alone",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "Shift and a letter",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SHIFT + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "Shift and Return",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SHIFT + RETURN\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "an application's key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"CTRL + C\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "an application's key with Shift",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"CTRL + SHIFT + V\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a console's key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"CTRL + ALT + F3\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "modifiers alone",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + CTRL\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a modifier alone",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a modifier's own key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + Super_L\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "modifiers out of order",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"CTRL + SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a modifier twice",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + SUPER + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "an unknown modifier",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"MOD3 + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "no spaces",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER+K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "two spaces",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER  + K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a small letter",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + k\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "every key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + catchall\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "the pointer",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + mouse:272\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a switch",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"switch:on:Lid Switch\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a letter by its code",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + code:24\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a media key",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"XF86AudioMute\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "no chord",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "one bad line among good ones",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  lock_screen = \"SUPER + L\",\n  search = \"K\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "a line too long",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+  "chords": null
+ },
+ {
+  "name": "sixty-five shortcuts",
+  "text": "-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  s0 = \"SUPER + A\",\n  s1 = \"SUPER + B\",\n  s2 = \"SUPER + C\",\n  s3 = \"SUPER + D\",\n  s4 = \"SUPER + E\",\n  s5 = \"SUPER + F\",\n  s6 = \"SUPER + G\",\n  s7 = \"SUPER + H\",\n  s8 = \"SUPER + I\",\n  s9 = \"SUPER + J\",\n  s10 = \"SUPER + K\",\n  s11 = \"SUPER + L\",\n  s12 = \"SUPER + M\",\n  s13 = \"SUPER + N\",\n  s14 = \"SUPER + O\",\n  s15 = \"SUPER + P\",\n  s16 = \"SUPER + Q\",\n  s17 = \"SUPER + R\",\n  s18 = \"SUPER + S\",\n  s19 = \"SUPER + T\",\n  s20 = \"SUPER + U\",\n  s21 = \"SUPER + V\",\n  s22 = \"SUPER + W\",\n  s23 = \"SUPER + X\",\n  s24 = \"SUPER + Y\",\n  s25 = \"SUPER + Z\",\n  s26 = \"ALT + A\",\n  s27 = \"ALT + B\",\n  s28 = \"ALT + C\",\n  s29 = \"ALT + D\",\n  s30 = \"ALT + E\",\n  s31 = \"ALT + F\",\n  s32 = \"ALT + G\",\n  s33 = \"ALT + H\",\n  s34 = \"ALT + I\",\n  s35 = \"ALT + J\",\n  s36 = \"ALT + K\",\n  s37 = \"ALT + L\",\n  s38 = \"ALT + M\",\n  s39 = \"ALT + N\",\n  s40 = \"ALT + O\",\n  s41 = \"ALT + P\",\n  s42 = \"ALT + Q\",\n  s43 = \"ALT + R\",\n  s44 = \"ALT + S\",\n  s45 = \"ALT + T\",\n  s46 = \"ALT + U\",\n  s47 = \"ALT + V\",\n  s48 = \"ALT + W\",\n  s49 = \"ALT + X\",\n  s50 = \"ALT + Y\",\n  s51 = \"ALT + Z\",\n  s52 = \"SUPER + SHIFT + A\",\n  s53 = \"SUPER + SHIFT + B\",\n  s54 = \"SUPER + SHIFT + C\",\n  s55 = \"SUPER + SHIFT + D\",\n  s56 = \"SUPER + SHIFT + E\",\n  s57 = \"SUPER + SHIFT + F\",\n  s58 = \"SUPER + SHIFT + G\",\n  s59 = \"SUPER + SHIFT + H\",\n  s60 = \"SUPER + SHIFT + I\",\n  s61 = \"SUPER + SHIFT + J\",\n  s62 = \"SUPER + SHIFT + K\",\n  s63 = \"SUPER + SHIFT + L\",\n  s64 = \"SUPER + SHIFT + M\",\n}\n",
+  "chords": null
+ },
+ {
+  "name": "too large",
+  "text": "-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n-- Written by Grassfield Settings (Keyboard > Shortcuts).\nreturn {\n  search = \"SUPER + K\",\n}\n",
+  "chords": null
+ }
+]

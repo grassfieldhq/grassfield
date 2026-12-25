@@ -1,13 +1,10 @@
 -- Keys forwarded to the focused window (Super as ⌘, GF-024): word navigation on Alt+arrows, Command+number and Command+Up
--- on Super. Kept out of bindings.lua on purpose: the Settings Keyboard page parses that file's literal `bind("KEYS", "Description"`
--- lines and every description there needs an entry in apps/settings/qml/Bindings.js and the fr catalog (the page reads this
--- file's literal bind() and word_key() lines too). Loaded by core.lua for the real and the nested session.
+-- on Super. Kept out of bindings.lua on purpose: these keys are the ones the applications have, sent under Super, so none of them
+-- is the person's to change (`fixed` of grassfield.shortcuts; Settings > Keyboard lists this file's literal bind() and word_key()
+-- lines as such). Loaded by core.lua for the real and the nested session.
 
-local function bind(keys, description, dispatcher, opts)
-  opts = opts or {}
-  opts.description = description
-  hl.bind(keys, dispatcher, opts)
-end
+local shortcuts = require("grassfield.shortcuts")
+local bind = shortcuts.fixed
 
 -- A forwarded key's release survives a config reload (audit 2026-11-30, G5). Hyprland drops every hl.timer of the old Lua
 -- state at a reload (0.56.2 CConfigManager::reinitLuaState, cleanTimers), so a reload within the 50 ms between a key-down
@@ -172,9 +169,7 @@ bind("SUPER + SHIFT + Z", "Redo", terminal_aware("CTRL SHIFT", "Z"), { repeating
 -- Command+number and Command+Up: Ctrl+1..9 and Ctrl+Up are Spaces and Overview here, so the keys an application
 -- advertises with Ctrl (Files views Ctrl+1..4, Preview Zoom to Fit Ctrl+9, Files Enclosing Folder Ctrl+Up) are sent by
 -- Super+1..9 and Super+Up. Bound by keycode, so they work on every layout.
-for number = 1, 9 do
-  bind("SUPER + code:" .. tostring(number + 9), "Command+" .. number .. " in the application", forward("CTRL", "code:" .. tostring(number + 9)))
-end
+shortcuts.series("SUPER + code:", 10, 18, "Command+%d in the application", function(number) return forward("CTRL", "code:" .. (number + 9)) end)
 
 -- Command+arrows, the text habit kept: Left/Right go to the line start/end, Up/Down to the document start/end, with Shift
 -- they select. Terminals receive the plain keys too. Grassfield Files has its own meaning: Command+Up is Enclosing Folder

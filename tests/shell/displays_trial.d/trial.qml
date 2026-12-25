@@ -5,6 +5,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
 import qs.platform
+import qs.platform.shortcuts
 
 // ADR-0031: the shell's side of a display trial, on the real Displays singleton (tests/shell/displays_trial.sh runs it against a
 // fake Hyprland that records requests and answers a reload a moment later). A trial left by a stopped shell is taken back at
@@ -12,7 +13,8 @@ import qs.platform
 // (a trial whose reload Hyprland refuses stays `applying`); Keep empties the file without a reload; the deadline, Revert and a trial already past its deadline take
 // it back (the file emptied, then one reload); Keep or Revert of a trial the shell does not run changes nothing. The trial file is
 // written atomically (a rename), as Settings writes it. Then the input files (ADR-0031 amendment): three quick writes of a
-// keyboard.lua that did not exist give one reload once they settle, a change of mouse-trackpad.lua one more. Then pacman's
+// keyboard.lua that did not exist give one reload once they settle, a change of mouse-trackpad.lua one more, and
+// one of shortcuts.lua, the person's own keys, another: the shell then names them (KeyTable, R-6.14.11). Then pacman's
 // lock (ADR-0041 step 2b, I-2's residual): a reload asked while the lock file exists (SessionConfig.pacmanLockPath, a file
 // of the test's own here) waits with its ticket out, goes once the file is gone, and Hyprland's answer reaches answered().
 // Prints "displays-trial: PASS" or the failing step.
@@ -31,13 +33,14 @@ ShellRoot {
     // The lock-wait step: the fake lock file, the reload's ticket, the answers SessionConfig gave ("<ticket> <ok>").
     readonly property string lockPath: Mode.stateDir + "/fake-db.lck"
     property int lockTicket: 0
+    readonly property var keyIds: ({o: "overview", s: "search"})
     property var lockAnswers: []
 
     Connections {
         target: SessionConfig
 
         // Only the lock step's own reload: every earlier reload is answered too once the fake is reached (the integrator's
-        // follow-up on #93: tickets 1 to 9 filled this list, so step 21 saw it non-empty and step 24 saw ten answers).
+        // follow-up on #93: tickets 1 to 9 filled this list, so the first lock step saw it non-empty and the last saw ten answers).
         function onAnswered(ticket: int, ok: bool): void {
             if (root.lockTicket > 0 && ticket === root.lockTicket)
                 root.lockAnswers.push(ticket + " " + ok);
@@ -101,6 +104,13 @@ ShellRoot {
     FileView {
         id: mouseFile
         path: Mode.configDir + "/mouse-trackpad.lua"
+        atomicWrites: true
+        printErrors: false
+    }
+
+    FileView {
+        id: shortcutsFile
+        path: Mode.configDir + "/shortcuts.lua"
         atomicWrites: true
         printErrors: false
     }
@@ -221,22 +231,37 @@ ShellRoot {
                 break;
             case 20:
                 root.check("a change of mouse-trackpad.lua: one more", SessionConfig.reloads === 9);
+                root.check("no chord of the person's own", JSON.stringify(KeyTable.own(root.keyIds)) === "{}");
+                shortcutsFile.setText("return {\n  overview = \"SUPER + J\",\n  search = \"SUPER + C\",\n}\n");
+                break;
+            case 21:
+                break;
+            case 22:
+                root.check("a new shortcuts.lua: one more", SessionConfig.reloads === 10);
+                // Super+C is Copy's: Search keeps its own keys, in the menus as in the session.
+                root.check("the shell names the person's keys", JSON.stringify(KeyTable.own(root.keyIds)) === '{"o":"Super+J"}');
+                shortcutsFile.setText("return { overview = os.execute() }\n");
+                break;
+            case 23:
+                break;
+            case 24:
+                root.check("a file that is not Settings' own names nothing", JSON.stringify(KeyTable.own(root.keyIds)) === "{}" && SessionConfig.reloads === 11);
                 // pacman's lock: the file exists (any readable or unreadable file counts; pacman's is unreadable); written
                 // synchronously (blockWrites) before the reload is asked, on the path set at step 1.
                 lockFile.setText("locked\n");
                 root.lockTicket = SessionConfig.reload("lock test", Tokens.settingsDisplayTrialAnswerMs);
                 break;
-            case 21:
-                root.check("a reload asked while pacman holds its lock waits, its ticket out", root.lockTicket === 10 && SessionConfig.reloads === 10
+            case 25:
+                root.check("a reload asked while pacman holds its lock waits, its ticket out", root.lockTicket === 12 && SessionConfig.reloads === 12
                     && SessionConfig.waiting.length === 1 && root.lockAnswers.length === 0);
                 rmLock.running = true;
                 break;
-            case 22:
-            case 23:
+            case 26:
+            case 27:
                 break;
-            case 24:
+            case 28:
                 root.check("...goes once the lock is gone, and Hyprland's answer reaches answered()", SessionConfig.waiting.length === 0
-                    && JSON.stringify(root.lockAnswers) === '["10 true"]');
+                    && JSON.stringify(root.lockAnswers) === '["12 true"]');
                 console.log(root.failures.length === 0 ? "displays-trial: PASS (" + SessionConfig.reloads + " reloads)" : "displays-trial: FAIL " + root.failures.join("; "));
                 Qt.quit();
                 break;

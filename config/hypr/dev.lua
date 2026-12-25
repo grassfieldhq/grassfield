@@ -35,6 +35,11 @@ end
 hl.monitor({ output = "", mode = "1440x900", position = "auto", scale = 1 })
 
 require("grassfield.core")
+-- The person's own chords (Settings > Keyboard), once every shortcut is bound. A failure costs only them: the defaults stay.
+local chords_ok, chords_err = pcall(function() require("grassfield.shortcuts").apply() end)
+if not chords_ok then
+  print("grassfield: shortcuts: " .. tostring(chords_err))
+end
 
 -- Optional: load grassfield-compositor into THIS nested instance at startup (R13).
 -- nested-up.sh sets GRASSFIELD_PLUGIN when a built plugin exists; unset it to test degraded mode (C2).

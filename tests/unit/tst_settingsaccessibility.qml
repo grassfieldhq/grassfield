@@ -20,13 +20,16 @@ TestCase {
             property var values: Object.assign({}, SettingsContract.ALL_DEFAULTS)
             property var writes: []
             readonly property string path: "/nonexistent/grassfield.json"
-            // The Backend's file reads and watches, as the Display sub-pane's pointer status uses them: no file.
+            // The Backend's file reads and watches, as the Display sub-pane's pointer status and Zoom's keys use them: no file.
             readonly property QtObject backend: QtObject {
+                readonly property string configFile: "/nonexistent/grassfield.json"
+                readonly property string bindingsFile: "/nonexistent/bindings.lua"
                 signal fileChanged(string path)
                 function readText(path: string): var {
                     return {exists: false, ok: false, text: ""};
                 }
-                function watch(path: string): void {
+                function watch(path: string): bool {
+                    return true;
                 }
             }
             function value(key: string): var {

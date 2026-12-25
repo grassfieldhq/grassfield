@@ -17,6 +17,7 @@ fi
 
 cat >"$tmp/run.lua" <<'LUA'
 local repo = arg[1]
+package.path = repo .. "/config/hypr/?.lua;" .. package.path
 local execs = {}
 local function proxy(path)
   return setmetatable({}, { __index = function(_, k) return proxy(path .. "." .. k) end,

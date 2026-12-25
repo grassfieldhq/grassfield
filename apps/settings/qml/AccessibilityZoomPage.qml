@@ -8,6 +8,13 @@ SettingsPage {
 
     required property var store
 
+    // The keys, as the person has them (Keyboard > Keyboard Shortcuts…).
+    ShortcutTable {
+        id: shortcutTable
+        backend: root.store.backend
+        Component.onCompleted: shortcutTable.reload()
+    }
+
     title: qsTr("Zoom")
 
     // The same steps as the keys (Super + Alt + = and -): 1.5 to 5 in halves; a hand-edited level outside them as it is.
@@ -23,7 +30,8 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Super + Alt + 8 turns zoom on or off, Super + Alt + = and Super + Alt + - change the level. The screen is magnified around the pointer.")
+        footnote: shortcutTable.list.length === 0 ? "" : qsTr("%1 turns zoom on or off, %2 and %3 change the level. The screen is magnified around the pointer.")
+            .arg(shortcutTable.texts("turn_screen_zoom_on_or_off").join(", ")).arg(shortcutTable.texts("zoom_in").join(", ")).arg(shortcutTable.texts("zoom_out").join(", "))
 
         SettingsRow {
             title: qsTr("Zoom")

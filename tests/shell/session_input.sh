@@ -188,6 +188,7 @@ elseif case == "keyboard-file" then
   say("latin-kept", k.kb_layout, "[" .. k.kb_variant .. "]")
 elseif case == "gestures" then
   -- Settings > Trackpad > More Gestures: bindings.lua sets only the gestures the Settings file leaves on.
+  package.path = repo .. "/config/hypr/?.lua;" .. package.path
   local count = {}
   hl.gesture = function(g) local key = g.fingers .. ":" .. g.direction; count[key] = (count[key] or 0) + 1 end
   hl.bind = function() end
