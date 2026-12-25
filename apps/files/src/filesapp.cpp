@@ -1137,7 +1137,7 @@ void FilesApp::open(const QList<QUrl> &urls)
     }
     const QString shown = FileLogic::displayName(refusedName);
     if (refused > 1)
-        emit operationFailed(tr("%1 items were not opened.").arg(refused));
+        emit operationFailed(tr("%n items were not opened.", "", refused));
     else if (refused == 1 && refusedKind == LaunchGuard::Verdict::RefuseLauncher)
         emit operationFailed(tr("“%1” was not opened: it is an app launcher, and Files never starts apps from a folder. Open apps from the Dock, Apps or Search.").arg(FileLogic::displayName(shown)));
     else if (refused == 1 && refusedKind == LaunchGuard::Verdict::RefuseIncompatible)
@@ -3533,7 +3533,7 @@ void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
     if (failed.size() == 1)
         emit operationFailed(tr("The tags of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(failed.first()), reason));
     else if (failed.size() > 1)
-        emit operationFailed(tr("The tags of %1 items couldn’t be changed: %2").arg(failed.size()).arg(reason));
+        emit operationFailed(tr("The tags of %n items couldn’t be changed: %1", "", int(failed.size())).arg(reason));
 }
 
 QString FilesApp::folderStyleUnavailable(const QList<QUrl> &urls) const
@@ -3616,7 +3616,7 @@ QVariantMap FilesApp::changeFolderStyles(const QList<QUrl> &urls, const FolderSt
     if (failed.size() == 1)
         out[QStringLiteral("error")] = tr("The look of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(failed.first()), reason);
     else if (failed.size() > 1)
-        out[QStringLiteral("error")] = tr("The look of %1 folders couldn’t be changed: %2").arg(failed.size()).arg(reason);
+        out[QStringLiteral("error")] = tr("The look of %n folders couldn’t be changed: %1", "", int(failed.size())).arg(reason);
     return out;
 }
 

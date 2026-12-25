@@ -933,7 +933,7 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   remote executable). A copy made by Files carries the source address as its download mark (above).
 - Opened as before: folders, documents (also with the permission bit: every file of a FAT/NTFS volume has it), scripts
   without the permission bit (text, in their editor, as KIO and macOS do).
-- Refusals are one banner (several: "%1 items were not opened."); the journal gets one line per decision, never the file's
+- Refusals are one banner (several: "%n items were not opened."); the journal gets one line per decision, never the file's
   contents: `grassfield-files: open <decision> (<kind>): "<name>"[ from <host>]` (decisions: refused, run, asked, approved,
   canceled, changed, explained, in the text editor, run in Terminal, failed); names and hosts have their C0, C1 and
   bidirectional control characters and quotes replaced (`LaunchGuard::logName`).

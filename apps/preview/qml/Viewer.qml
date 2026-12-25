@@ -617,7 +617,7 @@ Window {
                         // Where the view knows which match it shows (a text), its place among them; else how many there are (a PDF).
                         text: !viewerWin.view || viewerWin.view.matches === undefined ? ""
                             : viewerWin.view.matchIndex !== undefined && viewerWin.view.matchIndex >= 0 ? qsTr("%1 of %2").arg(viewerWin.view.matchIndex + 1).arg(viewerWin.view.matches)
-                            : qsTr("%1 found").arg(viewerWin.view.matches)
+                            : viewerWin.view.matches === 1 ? qsTr("1 found") : qsTr("%n found", "", viewerWin.view.matches)
                         color: Appearance.windowSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCaptionSize
