@@ -382,6 +382,9 @@ TestCase {
         function uriList(urls: var): string {
             return "";
         }
+        function userActions(urls: var, folder: var): var {
+            return [];
+        }
         function rotatableImages(urls: var): var {
             return [];
         }

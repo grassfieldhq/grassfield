@@ -1384,7 +1384,25 @@ FocusScope {
             actions.push({id: "convertPictures", icon: "picture-add", text: qsTr("Convert or Resize…")});
             actions.push({id: "createPdf", text: qsTr("Create PDF")});
         }
+        // Then the person's own (ADR-0088).
+        for (const own of root.app.userActions(urls, model))
+            actions.push({id: "action:" + own.file, icon: "gear", text: DisplayName.text(own.name), own: true});
         return actions;
+    }
+
+    // The same as the entries of a menu: a line before the person's own, and their folder.
+    function quickActionItems(model: var, withFolder: bool): var {
+        const actions = root.quickActions(model);
+        const first = actions.findIndex(action => action.own === true);
+        const items = actions.map(action => ({id: action.id, text: action.text}));
+        if (first > 0)
+            items.splice(first, 0, {separator: true});
+        if (withFolder || first >= 0) {
+            if (items.length > 0)
+                items.push({separator: true});
+            items.push({id: "actionsFolder", text: qsTr("Open Actions Folder")});
+        }
+        return items;
     }
 
     function itemMenu(model: var): var {
@@ -1471,9 +1489,9 @@ FocusScope {
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
-        const quick = root.quickActions(model);
+        const quick = root.quickActionItems(model, false);
         if (quick.length > 0)
-            items.push({id: "quickActions", text: qsTr("Quick Actions"), submenu: quick.map(action => ({id: action.id, text: action.text}))});
+            items.push({id: "quickActions", text: qsTr("Quick Actions"), submenu: quick});
         if (count > 1 && model.writable && !model.isSearch)
             items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
         items.push({separator: true});
@@ -1682,6 +1700,16 @@ FocusScope {
             const templates = root.app.openTemplatesFolder();
             if (templates.toString() !== "")
                 root.navigate(templates, true);
+            return;
+        }
+        if (id.startsWith("action:")) {
+            root.app.runUserAction(id.substring(7), model.selectedUrls(), root.url);
+            return;
+        }
+        if (id === "actionsFolder") {
+            const actions = root.app.openActionsFolder();
+            if (actions.toString() !== "")
+                root.navigate(actions, true);
             return;
         }
         if (id.startsWith("view:")) {

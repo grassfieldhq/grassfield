@@ -797,6 +797,12 @@ TestCase {
         compare(s.title, "“install.sh” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?");
         compare(s.message, "This script was downloaded from example.org.");
         compare(s.confirmText, "Run");
+        // One of the person's own actions: its file, and what it can do.
+        s = KioSheetsLogic.sheet({id: 94, kind: "openProgram", what: "action", name: "Make Smaller", file: "small.sh", downloaded: true, host: "example.org", allowRun: false, copy: false});
+        compare(s.title, "Are you sure you want to run “Make Smaller”?");
+        verify(s.message.indexOf("“small.sh”") > 0 && s.message.indexOf("Undo") > 0);
+        verify(s.message.endsWith("This script was downloaded from example.org."));
+        compare([s.confirmText, s.confirmId, s.returnCancels], ["Run", "open", true]);
         s = KioSheetsLogic.sheet({id: 95, kind: "openProgram", what: "script", name: "install.sh", downloaded: false});
         compare(s.title, "Are you sure you want to run “install.sh” in Terminal?");
         // Open With: the application that would open (and may run) it is named; Return and Esc still cancel.

@@ -37,7 +37,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/tagsearch.cpp ${GF_FILES_SRC}/tagsearch.h
     ${GF_FILES_SRC}/searchlogic.cpp ${GF_FILES_SRC}/searchlogic.h
     ${GF_FILES_SRC}/navlogic.cpp ${GF_FILES_SRC}/navlogic.h
-    ${GF_FILES_SRC}/renamelogic.cpp ${GF_FILES_SRC}/renamebatch.cpp ${GF_FILES_SRC}/renamebatch.h ${GF_FILES_SRC}/renamelogic.h
+    ${GF_FILES_SRC}/renamelogic.cpp ${GF_FILES_SRC}/renamebatch.cpp ${GF_FILES_SRC}/renamebatch.h ${GF_FILES_SRC}/useractions.cpp ${GF_FILES_SRC}/useractions.h ${GF_FILES_SRC}/actionjob.cpp ${GF_FILES_SRC}/actionjob.h ${GF_FILES_SRC}/renamelogic.h
     ${GF_FILES_SRC}/archivelogic.cpp ${GF_FILES_SRC}/archivelogic.h
     ${GF_FILES_SRC}/batchops.cpp ${GF_FILES_SRC}/batchops.h
     ${GF_FILES_SRC}/archivejob.cpp ${GF_FILES_SRC}/archivejob.h

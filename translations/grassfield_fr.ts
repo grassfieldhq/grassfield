@@ -3516,6 +3516,10 @@
         <translation>Créer un PDF</translation>
     </message>
     <message>
+        <source>Open Actions Folder</source>
+        <translation>Ouvrir le dossier Actions</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -7503,6 +7507,81 @@
         <translation>Impossible de créer le dossier des modèles.</translation>
     </message>
     <message>
+        <source>“%1” is no longer in the Actions folder.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus dans le dossier Actions.</translation>
+    </message>
+    <message>
+        <source>“%1” didn’t run.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été exécutée.</translation>
+    </message>
+    <message>
+        <source>It can’t take that many items at once. Select fewer of them, or their folder.</source>
+        <translation>Elle ne peut pas recevoir autant d’éléments à la fois. Sélectionnez-en moins, ou leur dossier.</translation>
+    </message>
+    <message>
+        <source>Its program is no longer in the Actions folder.</source>
+        <translation>Son programme n’est plus dans le dossier Actions.</translation>
+    </message>
+    <message>
+        <source>Its program, or the Actions folder, belongs to someone else or can be changed by other users of this computer.</source>
+        <translation>Son programme, ou le dossier Actions, appartient à quelqu’un d’autre ou peut être modifié par d’autres utilisateurs de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Its program can’t run on this computer, or isn’t what its name says.</source>
+        <translation>Son programme ne peut pas fonctionner sur cet ordinateur, ou n’est pas ce que dit son nom.</translation>
+    </message>
+    <message>
+        <source>“%1” didn’t finish.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas allée au bout.</translation>
+    </message>
+    <message>
+        <source>It ended with an error and wrote nothing about it.</source>
+        <translation>Elle s’est arrêtée sur une erreur, sans rien écrire à ce sujet.</translation>
+    </message>
+    <message>
+        <source>The last thing it wrote:</source>
+        <translation>Ses dernières lignes&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Running “%1”…</source>
+        <translation>«&#xa0;%1&#xa0;» en cours…</translation>
+    </message>
+    <message>
+        <source>With 1 item</source>
+        <translation>Avec 1 élément</translation>
+    </message>
+    <message numerus="yes">
+        <source>With %n items</source>
+        <translation>
+            <numerusform>Avec %n élément</numerusform>
+            <numerusform>Avec %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The Actions folder can’t be created.</source>
+        <translation>Le dossier Actions ne peut pas être créé.</translation>
+    </message>
+    <message>
+        <source>Read Me</source>
+        <translation>Lisez-moi</translation>
+    </message>
+    <message>
+        <source>Each program or script in this folder is an action of Files: it is listed under Quick Actions, and gets the selected items as its arguments.
+
+The first lines of a script can say its name, the kinds of items it takes and how many. Save this example here as “checksum.sh”:</source>
+        <translation>Chaque programme ou script de ce dossier est une action de Fichiers&#xa0;: elle figure dans Actions rapides et reçoit les éléments sélectionnés en arguments.
+
+Les premières lignes d’un script peuvent dire son nom, les types d’éléments qu’il prend et combien. Enregistrez cet exemple ici sous le nom «&#xa0;checksum.sh&#xa0;»&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Write a Checksum</source>
+        <translation>Écrire une somme de contrôle</translation>
+    </message>
+    <message>
+        <source>Files asks before it runs an action for the first time, and again when the action has changed. An action can do everything you can do, and Undo doesn’t take back what it did.</source>
+        <translation>Fichiers demande avant de lancer une action pour la première fois, puis de nouveau quand elle a changé. Une action peut faire tout ce que vous pouvez faire, et Annuler ne défait pas ce qu’elle a fait.</translation>
+    </message>
+    <message>
         <source>Links can only be made to items on this computer.</source>
         <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
     </message>
@@ -10766,6 +10845,10 @@
         <translation>«&#xa0;%1&#xa0;» est une app téléchargée sur Internet. Voulez-vous vraiment l’ouvrir avec %2&#xa0;?</translation>
     </message>
     <message>
+        <source>Are you sure you want to run “%1”?</source>
+        <translation>Voulez-vous vraiment exécuter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
         <source>“%1” is a script downloaded from the Internet. Are you sure you want to run it in Terminal?</source>
         <translation>«&#xa0;%1&#xa0;» est un script téléchargé sur Internet. Voulez-vous vraiment l’exécuter dans le Terminal&#xa0;?</translation>
     </message>
@@ -10780,6 +10863,10 @@
     <message>
         <source>Are you sure you want to open “%1”?</source>
         <translation>Voulez-vous vraiment ouvrir «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>This action is the program “%1” of your Actions folder. It is new, or has changed since it last ran. It can read and change everything you can, and Undo doesn’t take back what it does.</source>
+        <translation>Cette action est le programme «&#xa0;%1&#xa0;» de votre dossier Actions. Elle est nouvelle, ou a changé depuis la dernière fois. Elle peut lire et modifier tout ce que vous pouvez, et Annuler ne défait pas ce qu’elle fait.</translation>
     </message>
     <message>
         <source>This script was downloaded from %1.</source>
