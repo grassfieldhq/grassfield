@@ -15,7 +15,8 @@ trap 'exit 143' TERM
 fail=0
 check() { if "$@"; then echo "PASS: $desc"; else echo "FAIL: $desc"; fail=1; fi; }
 for tool in dbus-run-session setfattr; do command -v "$tool" >/dev/null || { echo "SKIP: open an item: no $tool"; exit 0; }; done
-files=${GRASSFIELD_FILES:-$root/.dev/build/grassfield-files}
+files=$root/.dev/build/grassfield-files
+[[ -z ${GRASSFIELD_FILES:-} ]] || files=$GRASSFIELD_FILES
 if [[ -z ${GRASSFIELD_FILES:-} ]] && command -v g++ >/dev/null && [[ -e /usr/lib/cmake/KF6KIO ]]; then
   "$root/apps/files/build-direct.sh" >"$tmp/build.log" 2>&1 || { tail -5 "$tmp/build.log"; echo "FAIL: grassfield-files does not build"; exit 1; }
 fi
@@ -39,7 +40,9 @@ printf '\x01\x02\x03' >"$tmp/items/odd.zzz"
 
 run() { # run ITEM SECONDS: Files' exit code into code.ITEM (124: still open then, a window waits)
   mkdir -p "$tmp/run.$1"; chmod 700 "$tmp/run.$1"
-  env -i PATH="$PATH" HOME="$tmp/home" LANG=C.UTF-8 XDG_RUNTIME_DIR="$tmp/run.$1" XDG_CACHE_HOME="$tmp/run.$1/cache" QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 GRASSFIELD_DEV=1 \
+  env -i PATH="$PATH" HOME="$tmp/home" LANG=C.UTF-8 XDG_RUNTIME_DIR="$tmp/run.$1" XDG_CACHE_HOME="$tmp/run.$1/cache" XDG_STATE_HOME="$tmp/run.$1/state" \
+    XDG_CONFIG_HOME="$tmp/home/.config" XDG_DATA_HOME="$tmp/home/.local/share" GRASSFIELD_CONFIG_HOME="$tmp/home/.config/grassfield" \
+    QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 GRASSFIELD_DEV=1 \
     GRASSFIELD_FILES_QML="$root/apps/files/qml" QML_IMPORT_PATH="$root/ui" timeout "$2" dbus-run-session -- "$files" --open -- "$tmp/items/$1" >"$tmp/log.$1" 2>&1
   echo $? >"$tmp/code.$1"
 }
