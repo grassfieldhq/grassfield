@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/grassfield/terminal">
+        <file>glyph.vert.qsb</file>
+        <file>glyph.frag.qsb</file>
+    </qresource>
+</RCC>

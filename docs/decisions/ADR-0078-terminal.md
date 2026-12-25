@@ -53,10 +53,13 @@ shell, are never copied into this repository (ADR-0005) and nothing links to the
 
 ### 3. Grassfield draws the text
 
-`TerminalView` is a scene-graph item: one node per row, drawn again only when the engine says that row changed, from one glyph
-atlas per window. Shaping is Qt's (HarfBuzz), so ligatures, emoji, Chinese, Japanese and Korean text and combining marks follow the
-session's fonts. Box, block, Braille and Powerline characters are drawn by the app on the cell's pixels, so borders meet at every
-size and scale. Qt's own text items are not used: a node per line of rich text cannot repaint a full screen on time.
+`TerminalView` is a scene-graph item. The rows of a pane are lists of rectangles, built again only when the engine says that a row
+changed, and drawn in two calls: every ground, then every letter, line and border, so that a letter that leaves its cell is never
+cut by the next one. One glyph atlas for each font and size is shared by every pane of the process, with a copy in each window's
+graphics memory. Shaping is Qt's (HarfBuzz), so ligatures, emoji, Chinese, Japanese and Korean text and combining marks follow the
+session's fonts; Hebrew and Arabic keep the order of the cells, as the programs of a terminal expect. Box, block, Braille and
+Powerline characters are drawn by the app on the cell's pixels, so borders meet at every size and scale. Qt's own text items are
+not used: a node per line of rich text cannot repaint a full screen on time.
 
 ### 4. One process for windows, one more for each command
 
@@ -108,8 +111,14 @@ whatever the screen held.
 - **An opaque ground.** Highland Mist is the only translucent material (R-5.2.1) and text on a wallpaper cannot hold A2: no
   background opacity setting.
 - **Sixteen colours by appearance, from the palette** (`terminal.light.*`, `terminal.dark.*`): each passes D1a, and 4.5:1 on its
-  ground except the dark set's black, which programs use as a fill. The Terminal follows Light, Dark and Auto by itself. A theme
-  file in Ghostty's format can replace them, by the person's choice.
+  ground except the colours that programs use as a fill, the dark set's black and the light set's two whites. The Terminal follows
+  Light, Dark and Auto by itself.
+- **Every pair of colours chosen by name reads.** A program that writes « white on blue » leaves the look of both to the terminal:
+  when the pair is under 4.5:1, its text is moved towards white or black until it reaches it. Colours a program gives by value are
+  its own and are left alone, unless Increase Contrast is on. Borders and other shapes, and a text hidden on purpose (the same
+  colour twice), are never moved.
+- **A theme file in Ghostty's format** can replace the colours, by the person's choice, one for light and one for dark. Only its
+  colours are read.
 - **The font is the session's monospaced font**, the one Omarchy's font command sets (JetBrains Mono as shipped), so no font package
   is added; a font and a size can be chosen for the Terminal alone.
 - **A command's progress** (OSC 9;4) is the horizon line at the foot of its tab, with its percentage in words, on the Dock's tile

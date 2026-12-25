@@ -384,11 +384,11 @@ TEST(Session, AHeldFrameIsNotDrawnHalfway)
     Session s(request());
     s.resize(20, 3, 8, 16);
     const auto firstCell = [&] {
-        Session::Hold hold(&s);
-        s.refreshFrame();
+        Session::Frame frame(&s);
+        frame.ready();
         GhosttyRenderStateRowIterator rows = nullptr;
         ghostty_render_state_row_iterator_new(nullptr, &rows);
-        ghostty_render_state_get(s.frame(), GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR, &rows);
+        ghostty_render_state_get(frame.state(), GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR, &rows);
         ghostty_render_state_row_iterator_next(rows);
         GhosttyRenderStateRowCells cells = nullptr;
         ghostty_render_state_row_cells_new(nullptr, &cells);

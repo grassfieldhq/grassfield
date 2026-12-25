@@ -1,5 +1,6 @@
 // The Terminal unit tests' main (ADR-0078): a QGuiApplication around the cases (fonts, colours and images need one), always
-// offscreen, in a home and a runtime folder of their own: no shell started here reads or writes the person's files.
+// offscreen but for the GPU pass that tst_view.cpp starts under Xvfb, in a home of their own: no shell started here reads or writes
+// the person's files.
 #include "shellcommand.h"
 
 #include <QDir>
@@ -11,7 +12,12 @@
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
-    qputenv("QT_QPA_PLATFORM", "offscreen");
+    const bool gpu = qEnvironmentVariableIsSet("GRASSFIELD_TEST_XCB");
+    qputenv("QT_QPA_PLATFORM", gpu ? "xcb" : "offscreen");
+    if (gpu)
+        qunsetenv("QT_QUICK_BACKEND"); // the first pass left it
+    else
+        qputenv("QT_QUICK_BACKEND", "software");
     qputenv("HOME", home.path().toLocal8Bit());
     for (const char *name : {"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "ZDOTDIR", "ENV", "BASH_ENV", "HISTFILE", "PROMPT_COMMAND"})
         qunsetenv(name);

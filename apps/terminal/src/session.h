@@ -125,10 +125,25 @@ public:
     // The whole history and screen, as text with its styles (for the next session) or plain, at most `limit` bytes of its end.
     QByteArray styledText(qsizetype limit) const;
     QString plainText() const;
-    // The frame to draw: a copy of the screen, brought up to date by refreshFrame() (both under Hold). A program that asked not
-    // to be drawn in the middle of its work (synchronized output) keeps the frame of that moment, for a second at most.
-    GhosttyRenderState frame() const { return m_frame; }
-    void refreshFrame();
+    // The rows in view, one a line, for screen readers; `caret`: the cursor's place in that text, -1 when it is out of view.
+    QString screenText(int *caret = nullptr) const;
+    // The frame to draw: a copy of the screen, brought up to date when it is taken. The engine is held until ready(), for what is
+    // read beside the frame; then the program's output goes on being parsed while the rows are built. A program that asked not to
+    // be drawn in the middle of its work (synchronized output) keeps the frame of that moment, for a second at most.
+    class Frame
+    {
+    public:
+        explicit Frame(Session *session);
+        ~Frame();
+        void ready();
+        GhosttyRenderState state() const { return m_session->m_frame; }
+        Frame(const Frame &) = delete;
+        Frame &operator=(const Frame &) = delete;
+
+    private:
+        Session *m_session;
+        bool m_holds = true;
+    };
 
     // --- paste, selection, clipboard
     enum class Paste { Sent, Asks, Nothing };
@@ -158,22 +173,13 @@ public:
     class Hold
     {
     public:
-        explicit Hold(const Session *s) : m_lock(&s->m_lock), m_wanted(&s->m_wanted)
-        {
-            m_wanted->fetch_add(1);
-            m_lock->lock();
-        }
-        ~Hold()
-        {
-            m_lock->unlock();
-            m_wanted->fetch_sub(1);
-        }
+        explicit Hold(const Session *s) : m_session(s) { m_session->lock(); }
+        ~Hold() { m_session->unlock(); }
         Hold(const Hold &) = delete;
         Hold &operator=(const Hold &) = delete;
 
     private:
-        QRecursiveMutex *m_lock;
-        std::atomic<int> *m_wanted;
+        const Session *m_session;
     };
 
     // Text from a program, safe to show on one line: no control or direction-changing characters, at most `max` characters.
@@ -219,6 +225,16 @@ private:
         bool ended = false;
     };
 
+    void lock() const
+    {
+        m_wanted.fetch_add(1);
+        m_lock.lock();
+    }
+    void unlock() const
+    {
+        m_lock.unlock();
+        m_wanted.fetch_sub(1);
+    }
     void setCallbacks();
     void readLoop();
     void tell();
@@ -241,6 +257,7 @@ private:
 
     mutable QRecursiveMutex m_lock;
     mutable std::atomic<int> m_wanted{0};
+    QMutex m_frameLock; // the frame's; whoever needs both takes the engine's first
     std::unique_ptr<QThread> m_reader;
     std::atomic<bool> m_stop{false}, m_told{false};
     int m_wake = -1; // an eventfd: wakes the reader to stop or to finish a write

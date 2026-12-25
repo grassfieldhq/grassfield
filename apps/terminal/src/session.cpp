@@ -150,8 +150,16 @@ Session::Session(const Request &request, QObject *parent)
     Q_UNUSED(once)
     ghostty_terminal_new(nullptr, &m_engine, uint16_t(m_size.columns), uint16_t(m_size.rows));
     ghostty_render_state_new(nullptr, &m_frame);
+    const GhosttyRenderStateOverscan below{0, 1}; // the row that shows while the view stands between two
+    ghostty_render_state_set(m_frame, GHOSTTY_RENDER_STATE_OPT_OVERSCAN, &below);
     ghostty_search_new(nullptr, &m_search, m_engine);
     m_directory = QFile::decodeName(request.directory);
+    // A family or a flag is one character, two cells wide, as Unicode counts it.
+    GhosttyTerminalModeConfig clusters{};
+    clusters.mode = GHOSTTY_MODE_GRAPHEME_CLUSTER;
+    clusters.value = true;
+    ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_MODE_DEFAULT, &clusters);
+    ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_MODE, &clusters);
     setCallbacks();
     setHistory(10000);
 
@@ -263,6 +271,7 @@ void Session::setCallbacks()
         Session *s = self(u);
         if (held) {
             // This moment is the frame the program wants on screen until it lets go.
+            const QMutexLocker frame(&s->m_frameLock);
             ghostty_render_state_update(s->m_frame, t);
             s->m_heldSince.start();
         }
@@ -741,17 +750,35 @@ void Session::resize(int columns, int rows, int cellWidth, int cellHeight)
         start();
 }
 
-void Session::refreshFrame()
+Session::Frame::Frame(Session *session)
+    : m_session(session)
 {
-    if (m_held) {
-        if (m_heldSince.elapsed() < kHoldMs)
-            return;
+    Session *s = m_session;
+    s->lock();
+    if (s->m_held && s->m_heldSince.elapsed() >= kHoldMs) {
         GhosttyTerminalModeConfig mode{};
         mode.mode = GHOSTTY_MODE_SYNCHRONIZED_OUTPUT;
-        ghostty_terminal_set(m_engine, GHOSTTY_TERMINAL_OPT_MODE, &mode);
-        m_held = false;
+        ghostty_terminal_set(s->m_engine, GHOSTTY_TERMINAL_OPT_MODE, &mode);
+        s->m_held = false;
     }
-    ghostty_render_state_update(m_frame, m_engine);
+    s->m_frameLock.lock();
+    if (!s->m_held)
+        ghostty_render_state_begin_update(s->m_frame, s->m_engine);
+}
+
+void Session::Frame::ready()
+{
+    if (!m_holds)
+        return;
+    m_holds = false;
+    m_session->unlock();
+    ghostty_render_state_end_update(m_session->m_frame);
+}
+
+Session::Frame::~Frame()
+{
+    ready();
+    m_session->m_frameLock.unlock();
 }
 
 void Session::setColors(const SessionColors &c)
@@ -883,6 +910,40 @@ QString Session::plainText() const
 {
     Hold hold(this);
     return QString::fromUtf8(format(GHOSTTY_FORMATTER_FORMAT_PLAIN, nullptr, true));
+}
+
+QString Session::screenText(int *caret) const
+{
+    Hold hold(this);
+    const auto refAt = [this](uint16_t x, uint32_t y, GhosttyGridRef *ref) {
+        GhosttyPoint point{};
+        point.tag = GHOSTTY_POINT_TAG_VIEWPORT;
+        point.value.coordinate = {x, y};
+        return ghostty_terminal_grid_ref(m_engine, point, ref) == GHOSTTY_SUCCESS;
+    };
+    if (caret)
+        *caret = -1;
+    GhosttySelection all{};
+    if (!refAt(0, 0, &all.start) || !refAt(uint16_t(m_size.columns - 1), uint32_t(m_size.rows - 1), &all.end))
+        return {};
+    const QString text = QString::fromUtf8(format(GHOSTTY_FORMATTER_FORMAT_PLAIN, &all, false));
+    uint16_t x = 0, y = 0;
+    bool following = false;
+    ghostty_terminal_get(m_engine, GHOSTTY_TERMINAL_DATA_VIEWPORT_ACTIVE, &following);
+    ghostty_terminal_get(m_engine, GHOSTTY_TERMINAL_DATA_CURSOR_X, &x);
+    ghostty_terminal_get(m_engine, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y);
+    if (caret && following) {
+        qsizetype at = 0;
+        for (int row = 0; row < y && at >= 0; ++row)
+            at = text.indexOf(QLatin1Char('\n'), at) + 1 > 0 ? text.indexOf(QLatin1Char('\n'), at) + 1 : -1;
+        GhosttySelection before{};
+        if (at >= 0 && x > 0 && refAt(0, y, &before.start) && refAt(uint16_t(x - 1), y, &before.end)) {
+            const qsizetype line = text.indexOf(QLatin1Char('\n'), at);
+            at = qMin(at + QString::fromUtf8(format(GHOSTTY_FORMATTER_FORMAT_PLAIN, &before, false)).size(), line < 0 ? text.size() : line);
+        }
+        *caret = int(at < 0 ? text.size() : at);
+    }
+    return text;
 }
 
 // --- paste, selection, clipboard -----------------------------------------------------------------------------------------

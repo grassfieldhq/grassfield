@@ -17,15 +17,15 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM5 | Drop-down terminal: Super+Alt+Return shows it under the menu bar of the active display, on every desktop, and hides it; its panes keep running. It hides when another window takes the keyboard if that is chosen | to build |
 | TM6 | Windows come back: the end of the session, a crash or a lost compositor leave the windows, tabs, panes and folders to reopen at the next launch; closing them does not. The text of the panes comes back only with "Bring back the text too" (off) | to build |
 | **Text** | | |
-| TM7 | The grid: 24-bit colours, bold, italic, faint, the five underlines with their colour, overline, strikethrough, blink (steady under Reduce Motion), reverse, invisible; ligatures; emoji and double-width characters; combining marks; borders that meet (box, block, Braille, Powerline drawn on the cell's pixels) at every size and scale | to build |
+| TM7 | The grid: 24-bit colours, bold, italic, faint, the five underlines with their colour, overline, strikethrough, blink (steady under Reduce Motion), reverse, invisible; ligatures; emoji and double-width characters; combining marks; borders that meet (box, block, Braille, Powerline drawn on the cell's pixels) at every size and scale. Hebrew and Arabic keep the order of the cells | drawing built, `tst_draw.cpp`, `tst_view.cpp` (software and OpenGL) |
 | TM8 | The session's monospaced font by default, at the size of the settings; Bigger, Smaller and Actual Size act on the pane; Text Size (accessibility) multiplies | to build |
-| TM9 | Images in Kitty's graphics protocol, with their place, cropping, layers, Unicode placeholders and removal | to build |
-| TM10 | Cursor: block, bar, underline; the program's own choice wins; blinking off by default and under Reduce Motion | to build |
-| TM11 | The sixteen colours follow the appearance by themselves; Increase Contrast raises the faint text; a theme file in Ghostty's format can replace them (light and dark each); programs that ask are told of light and dark | to build |
+| TM9 | Images in Kitty's graphics protocol, with their place, cropping, layers, Unicode placeholders and removal | built, `tst_view.cpp` |
+| TM10 | Cursor: block, bar, underline; the program's own choice wins; blinking off by default and under Reduce Motion, and for ten seconds after the last key only | to build |
+| TM11 | The sixteen colours follow the appearance by themselves; two colours chosen by name read at 4.5:1 at least on one another, those given by value only under Increase Contrast, which raises the faint text too; a theme file in Ghostty's format can replace them (light and dark each); programs that ask are told of light and dark | to build |
 | **Keyboard and mouse** | | |
-| TM12 | Every key as the program asked for it: legacy, `modifyOtherKeys`, Kitty's keyboard protocol with releases; dead keys, Compose and input methods with their text shown at the cursor | to build |
-| TM13 | Mouse reports for programs that ask, in every format; Shift gives the mouse back to the selection; the wheel moves the history, or the program's own view on the alternate screen; smooth scrolling keeps its fractions | to build |
-| TM14 | Selection: drag, by word, by line, rectangle with Alt, extended with Shift+click, scrolls at the edges; the middle button pastes it. Copy keeps soft-wrapped lines whole; Copy with Colors adds the styled form | to build |
+| TM12 | Every key as the program asked for it: legacy, `modifyOtherKeys`, Kitty's keyboard protocol with releases; dead keys, Compose and input methods with their text shown at the cursor | built, `tst_input.cpp`, `tst_view.cpp`; input methods on a real seat not verified |
+| TM13 | Mouse reports for programs that ask, in every format; Shift gives the mouse back to the selection; the wheel moves the history, or the program's own view on the alternate screen; smooth scrolling keeps its fractions | built, `tst_input.cpp`, `tst_view.cpp`; a touchpad not verified |
+| TM14 | Selection: drag, by word, by line, rectangle with Alt, extended with Shift+click or Shift+arrows, scrolls at the edges; the middle button pastes it. Copy keeps soft-wrapped lines whole; Copy with Colors adds the styled form | to build |
 | TM15 | Drop: files become quoted paths, text is pasted under TM22's rule; the pane wears the drop ring | to build |
 | TM16 | Links (OSC 8 and addresses in the text): Ctrl shows them underlined with their real address; Ctrl+click opens | to build |
 | **Finding and doing** | | |
@@ -47,7 +47,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM29 | The default terminal of the Grassfield session (ADR-0078 section 6): Super+Return, the Dock, Files' New Terminal at Folder, Omarchy's launchers; a person's own choice wins | to build |
 | TM30 | Global menus File, Edit, View, Panes while the registrar exists; every action has its key without them | to build |
 | TM31 | Screen readers: the pane is a terminal text with its caret and its new lines announced; every control named; the whole app by keyboard | to build |
-| TM32 | A pane whose program cannot start says why in words and offers to try again; a program that ends with an error leaves its text on screen with the reason, until a key closes it | to build |
+| TM32 | A pane whose program cannot start says why in words and offers to try again; a program that a signal ended, or that failed in its first second before any prompt, leaves its text on screen with the reason, until a key closes it; so does every program of a pane opened with `--hold`. The others close their pane | to build |
 
 ## Keys
 Ctrl alone belongs to the program in the pane, and so do Alt+digits and Alt+arrows. The Terminal's own keys are below; every one

@@ -19,10 +19,12 @@ fi
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 qtver=$(pkg-config --modversion Qt6Gui)
-# windowchrome.h (ADR-0015), the key mapper and QRhi need Qt's private headers.
+# windowchrome.h (ADR-0015), the key mapper, QRhi and the item for screen readers need Qt's private headers.
 read -r -a cflags <<<"$(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick Qt6DBus wayland-client libghostty-vt)"
-cflags+=(-I"$here/src" -I"$here/.." -I"$root/ui/i18n" -I"/usr/include/qt6/QtGui/$qtver" -I"/usr/include/qt6/QtGui/$qtver/QtGui"
-  -I"/usr/include/qt6/QtCore/$qtver" -I"/usr/include/qt6/QtCore/$qtver/QtCore")
+cflags+=(-I"$here/src" -I"$here/.." -I"$root/ui/i18n")
+for module in QtCore QtGui QtQml QtQuick; do
+  cflags+=(-I"/usr/include/qt6/$module/$qtver" -I"/usr/include/qt6/$module/$qtver/$module")
+done
 read -r -a libs <<<"$(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick Qt6DBus wayland-client libghostty-vt)"
 max_jobs=${GRASSFIELD_BUILD_JOBS:-$(($(nproc) / 2))}
 ((max_jobs >= 1)) || max_jobs=1
@@ -55,6 +57,10 @@ for header in $(grep -lE '^\s*Q_(OBJECT|GADGET)\b' "$here"/src/*.h); do
   "$moc" "$header" -o "$generated"
   core+=("$generated")
 done
+rcc=/usr/lib/qt6/rcc
+[[ -x $rcc ]] || rcc=$(command -v rcc-qt6 || command -v rcc)
+"$rcc" --name terminal "$here/shaders/terminal.qrc" -o "$out/qrc_terminal$suffix.cpp"
+core+=("$out/qrc_terminal$suffix.cpp")
 
 case ${1:-} in
   --tests)
