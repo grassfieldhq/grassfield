@@ -19,6 +19,8 @@
 //   keys {hasKeys}        the surface gained / lost the keyboard (activeFocus)
 //   pointerLeft           the pointer left the surface (onto a window, another output, the Dock)
 //   armTimeout            the keyboard was not granted in time
+//   letGo                 a window that was already open is about to get the keyboard (the file opened here is in it): the
+//                         surface asks for none first, else the pointer resting on the icon would take it back at once
 //   menuOpened            the context menu was opened
 //   menuClosed {how}      how: "esc" | "item" (closed by the user: the keyboard is back on the surface)
 //                         or "outside" (dismissed by a click elsewhere: swallowed by the compositor)
@@ -86,6 +88,8 @@ function next(state, event, policy) {
         return m === "held" || m === "armed" ? make("idle") : state;
     case "armTimeout":
         return m === "armed" ? make("idle") : state;
+    case "letGo":
+        return m === "menu" ? state : make("idle");
     case "menuOpened":
         return make("menu");
     case "menuClosed":

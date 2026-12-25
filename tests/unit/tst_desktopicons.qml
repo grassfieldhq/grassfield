@@ -35,6 +35,45 @@ TestCase {
         compare(Logic.labelLines("", fits, elide), "");
     }
 
+    // T2 (audit of 2026-12-24), second half: a file that goes to a window that is open already. The window is found by its title.
+    function test_theWindowThatShowsTheFile() {
+        const titles = ["builder", "Notes de réunion.txt (~/Documents) - Éditeur de texte", "Budget.ods — LibreOffice Calc"];
+        compare(Logic.titleIndexFor(titles, "Budget.ods"), 2);
+        compare(Logic.titleIndexFor(titles, "Notes de réunion.txt".normalize("NFD")), 1, "either Unicode form");
+        compare(Logic.titleIndexFor(titles, "À lire.txt"), -1);
+        compare(Logic.titleIndexFor(titles, "builder"), -1, "a name without an extension matches too much");
+        compare(Logic.titleIndexFor(titles.concat(["App.desktop"]), "App.desktop"), -1, "a launcher is no document");
+        compare(Logic.titleIndexFor([undefined, null], "a.txt"), -1);
+    }
+
+    function test_anOpenWindowGetsTheKeyboardAfterTheDesktopLetItGo() {
+        const start = {name: "a.txt", steps: 0, lost: 0, found: false};
+        let r = Logic.followStep(start, true, -1);
+        compare(r.action, "wait");
+        r = Logic.followStep(r.state, true, 1);
+        compare(r.action, "letGo", "the desktop asks for no keyboard first: the pointer still rests on its icon");
+        r = Logic.followStep(r.state, false, 1);
+        compare(r.action, "show");
+        compare(Logic.followStep(Object.assign({}, start, {found: true}), false, -1).action, "stop", "the window closed meanwhile");
+    }
+
+    function test_followingEndsWithTheKeyboardOrItsTime() {
+        const start = {name: "a.txt", steps: 0, lost: 0, found: false};
+        let r = Logic.followStep(start, false, 0);
+        compare(r.action, "wait", "the menu that opened the file gives the keyboard back in between");
+        r = Logic.followStep(r.state, false, 0);
+        compare(r.action, "stop", "a new window, or the person, took the keyboard: nothing is taken from them");
+        let state = start, steps = 0;
+        for (; steps < 1000; steps++) {
+            r = Logic.followStep(state, true, -1);
+            if (r.action !== "wait")
+                break;
+            state = r.state;
+        }
+        compare(r.action, "stop");
+        compare(steps, Logic.FOLLOW_STEPS);
+    }
+
     // GF-105: a drop never creates an NFC/NFD twin on the desktop.
     function test_uniqueNameTreatsATwinAsTaken() {
         const nfc = "R\u00e9sum\u00e9.txt";

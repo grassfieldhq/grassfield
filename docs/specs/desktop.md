@@ -142,6 +142,13 @@ Residual limits (measured, not fixed):
 
 Dev: `scripts/dev/shell-run.sh` seeds `lock.idleMinutes: 0` in the dev config when the key is absent, so nested sessions never idle-lock.
 
+**A file that goes to a window that is open already** (a tab of a text editor; audit of 2026-12-24, T2, completed on 2026-12-25). No
+window opens, and Hyprland says nothing, so the desktop kept the keys. After Open or Open With on one file with an extension,
+`DesktopFiles` looks every 250 ms, for 12 s at most, for a window whose title names the file (`IconsLogic.titleIndexFor`). When it is
+there and the desktop still holds the keyboard, the desktop asks for none (event `letGo`), then that window gets it
+(`Compositor.focusWindow`). A new window needs none of this: it has the keyboard, and the following ends once the desktop is without it
+for two steps (`IconsLogic.followStep`). A minimized window is left where it is.
+
 ## Compositor focus policy (capability `desktop-focus`, ADR-0012 amendment 2026-10-18)
 What the shell cannot do alone (review of 354cf71): Hyprland 0.56.2 ignores a click on the window it still counts as
 focused while the desktop holds the keyboard; it grants an OnDemand surface the keyboard only at the next pointer motion

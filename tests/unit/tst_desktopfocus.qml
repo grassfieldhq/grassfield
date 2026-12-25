@@ -176,6 +176,17 @@ TestCase {
         compare(run([{type: "menuClosed", how: "esc"}]).mode, "idle");
     }
 
+    // A file opened here is shown by a window that was open already: the desktop asks for no keyboard before that window gets it.
+    function test_lettingGoAsksForNoKeyboard() {
+        const letGo = {type: "letGo"};
+        const s = run([press, granted, letGo]);
+        compare(s.mode, "idle");
+        compare(Focus.interactivity(s), "none");
+        compare(run([press, letGo]).mode, "idle");
+        compare(run([letGo]).mode, "idle");
+        compare(run([press, granted, {type: "menuOpened"}, letGo]).mode, "menu", "a menu opened meanwhile keeps the keyboard");
+    }
+
     function test_pressWhileTheMenuIsOpenIsIgnored() {
         compare(run([{type: "menuOpened"}, press, {type: "armTimeout"}]).mode, "menu");
     }

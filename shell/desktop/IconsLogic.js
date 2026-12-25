@@ -597,6 +597,33 @@ function isImage(name) {
     return IMAGE_EXT.indexOf(extension(name)) >= 0;
 }
 
+// A file opened from the desktop often goes to a window that is open already (a tab of a text editor, a document app): no window
+// opens, so nothing gives that window the keyboard. The one whose title names the file is followed for a moment (DesktopFiles).
+const FOLLOW_STEP_MS = 250;
+const FOLLOW_STEPS = 48; // 12 s: a slow app's start included
+
+// The index in `titles` of the window that shows the file `name`, or -1. The whole name with its extension, as apps write it
+// ("Notes.txt (~/Desktop) - Text Editor", "Budget.ods — Calc"); a name without an extension is too vague to match a title.
+function titleIndexFor(titles, name) {
+    if (typeof name !== "string" || extension(name) === "" || isLauncher(name))
+        return -1;
+    return titles.findIndex(t => typeof t === "string" && t.normalize("NFC").indexOf(name.normalize("NFC")) >= 0);
+}
+
+// What one step of the following does. `state`: {name, steps, lost, found}; `holding`: the desktop still has the keyboard; `at`: titleIndexFor.
+// "wait"; "letGo": the window is there, the desktop lets the keyboard go; "show": it did, the window gets it; "stop": the person or a new
+// window took the keyboard, or nothing came. Two steps without the keyboard: the menu that opened the file gives it back in between.
+function followStep(state, holding, at) {
+    const next = Object.assign({}, state, {steps: state.steps + 1, lost: holding ? 0 : state.lost + 1});
+    if (state.found)
+        return {state: next, action: at >= 0 ? "show" : "stop"};
+    if (next.lost >= 2 || next.steps > FOLLOW_STEPS)
+        return {state: next, action: "stop"};
+    if (holding && at >= 0)
+        return {state: Object.assign(next, {found: true}), action: "letGo"};
+    return {state: next, action: "wait"};
+}
+
 function isLauncher(name) {
     return extension(name) === "desktop";
 }

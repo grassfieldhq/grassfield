@@ -5,6 +5,7 @@ import Quickshell
 import qs.lib
 import Quickshell.Io
 import Grassfield.Ui
+import qs.platform
 import qs.services
 import qs.store
 import "IconsLogic.js" as Logic
@@ -276,6 +277,35 @@ Scope {
             return;
         }
         Apps.whenScopeKnown(() => root.run(Apps.scoped(Apps.folderAware(["gio", "open", p])), "open", null, Apps.openEnvironment()));
+        follow(name);
+    }
+
+    // The window that is already open and shows the file comes forward with the keyboard (IconsLogic.followStep). A new window needs
+    // nothing: it gets the keyboard as it opens, and the desktop without it ends the following.
+    property var following: null
+    function follow(name: string): void {
+        following = Logic.extension(name) === "" ? null : {
+            name: name,
+            steps: 0,
+            lost: 0,
+            found: false
+        };
+    }
+
+    Timer {
+        interval: Logic.FOLLOW_STEP_MS
+        repeat: true
+        running: root.following !== null
+        onTriggered: {
+            const windows = (Compositor.toplevels ? Compositor.toplevels.values : []).filter(t => !Compositor.isMinimized(t));
+            const at = Logic.titleIndexFor(windows.map(t => t.title), root.following.name);
+            const step = Logic.followStep(root.following, DesktopState.holdsKeyboard, at);
+            root.following = step.action === "wait" || step.action === "letGo" ? step.state : null;
+            if (step.action === "letGo")
+                DesktopState.letGoRequested();
+            else if (step.action === "show")
+                Compositor.focusWindow(Compositor.addressOf(windows[at]));
+        }
     }
 
     function openAsText(p: string): void {
@@ -465,6 +495,8 @@ Scope {
         if (!entry || paths.join("\n") !== openWithPaths.join("\n"))
             return;
         Apps.openWith(entry, paths, openWithResolved);
+        if (paths.length === 1)
+            follow(paths[0].slice(paths[0].lastIndexOf("/") + 1));
     }
 
     Process {

@@ -106,6 +106,12 @@ Scope {
                         type: "request"
                     });
                 }
+
+                function onLetGoRequested(): void {
+                    win.feed({
+                        type: "letGo"
+                    });
+                }
             }
 
             // The policy was withdrawn (plugin unloaded) while the desktop holds the keyboard: the pointer-leave drop

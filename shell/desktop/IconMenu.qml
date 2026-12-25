@@ -75,7 +75,7 @@ PopupMenu {
         }, {
             id: "trash",
             text: qsTr("Move to Trash"),
-            shortcut: showKeyHints ? "Ctrl+Backspace" : "",
+            shortcut: showKeyHints ? qsTr("Ctrl+Backspace") : "",
             destructive: true
         }, {
             separator: true
@@ -86,7 +86,7 @@ PopupMenu {
         }, {
             id: "rename",
             text: qsTr("Rename"),
-            shortcut: showKeyHints ? "Return" : "",
+            shortcut: showKeyHints ? qsTr("Return") : "",
             enabled: !several
         }, {
             id: "compress",
@@ -104,7 +104,7 @@ PopupMenu {
             id: "quickLook",
             text: several ? qsTr("Glance at %n Items", "", count) : qsTr("Glance at “%1”"),
             name: several ? "" : singleName,
-            shortcut: showKeyHints ? "Space" : ""
+            shortcut: showKeyHints ? qsTr("Space") : ""
         }, {
             separator: true
         }, {
