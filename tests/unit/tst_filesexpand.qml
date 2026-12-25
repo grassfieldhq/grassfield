@@ -81,6 +81,10 @@ TestCase {
         property var listColumns: [{id: "size"}]
         property var passed: []
         property string banner: ""
+        property QtObject app: QtObject {
+            function refreshDrag(window: var): void {
+            }
+        }
         property QtObject win: QtObject {
             function showBanner(text: string): void {
                 fakeTab.banner = text;
