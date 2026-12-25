@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: renaming several items shows every new name before anything is renamed, and marks those that can't be used. It can also replace text with a
+  regular expression, in the name or the extension, change the case, and name pictures by the date they were taken. Two items can exchange their names.
 - New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
   taken no longer skips, without a word, those that fail.
 - New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and

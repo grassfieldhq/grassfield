@@ -190,6 +190,11 @@ TestCase {
         property bool searchesFolder: false
         property bool removesOldTrash: false
         property var renamed: []
+        property var batches: []
+        function renameBatch(urls: var, folder: var): var {
+            fakeApp.batches = fakeApp.batches.concat([urls.length]);
+            return null;
+        }
         function rename(target: url, newName: string, folder: var): void {
             fakeApp.renamed = fakeApp.renamed.concat([newName]);
         }
@@ -2016,6 +2021,23 @@ TestCase {
         fakeApp.noticed("3 items deleted");
         compare(second.notice, "3 items deleted");
         compare(first.notice, "");
+    }
+
+    // Several items: F2 and Return open their sheet, as one item gets its field.
+    function test_severalItemsAreRenamedInTheirSheet() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        tab.folder.selected = [0, 1];
+        tab.folder.selectedCount = 2;
+        fakeApp.batches = [];
+        test.type(Qt.Key_F2, Qt.NoModifier);
+        tryCompare(fakeApp, "batches", [2]);
+        verify(browser.sheetUp);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryVerify(() => !browser.sheetUp);
+        tab.renameSelection();
+        compare(fakeApp.batches, [2, 2]);
     }
 
     // A rename that changes a file's extension asks first; the name typed stays either way.

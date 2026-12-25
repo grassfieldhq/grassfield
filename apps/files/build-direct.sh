@@ -40,6 +40,7 @@ if [[ ${1:-} == "--tests" ]]; then
   "$moc" "$here/src/glancelink.h" -o "$out/moc_tests_glancelink.cpp"
   "$moc" "$here/src/filesinstance.h" -o "$out/moc_tests_filesinstance.cpp"
   "$moc" "$here/src/factsreader.h" -o "$out/moc_tests_factsreader.cpp"
+  "$moc" "$here/src/renamebatch.h" -o "$out/moc_tests_renamebatch.cpp"
   extra=()
   suffix=""
   if [[ ${2:-} == "--asan" ]]; then
@@ -52,6 +53,7 @@ if [[ ${1:-} == "--tests" ]]; then
     "$root/tests/unit/files/tst_tagsearch.cpp" "$root/tests/unit/files/tst_folderstyle.cpp" "$root/tests/unit/files/tst_folderviews.cpp" "$root/tests/unit/files/tst_imagerotate.cpp" "$root/tests/unit/files/tst_imagesize.cpp" "$root/tests/unit/files/tst_foldercount.cpp" "$root/tests/unit/files/tst_glancelink.cpp" "$root/tests/unit/files/tst_filesinstance.cpp" "$root/tests/unit/files/tst_windowsstore.cpp" "$root/tests/unit/files/tst_templates.cpp" "$root/tests/unit/files/tst_transferqueue.cpp" "$root/tests/unit/files/tst_recents.cpp" "$root/tests/unit/files/tst_folderprune.cpp" "$root/tests/unit/files/tst_search.cpp" "$root/tests/unit/files/tst_navlogic.cpp" "$root/tests/unit/files/tst_revealrequest.cpp" "$root/tests/unit/files/tst_renamelogic.cpp" "$root/tests/unit/files/tst_archive.cpp" "$root/tests/unit/files/tst_batchops.cpp" "$root/tests/unit/files/tst_placesymbols.cpp" "$root/tests/unit/files/tst_permissionlogic.cpp" "$root/tests/unit/files/tst_sharedlogic.cpp" \
     "$root/tests/unit/files/tst_appscope.cpp" "$root/tests/unit/files/tst_runmode.cpp" "$root/tests/unit/files/tst_applications.cpp" "$root/tests/unit/files/tst_autoappearance.cpp" "$root/tests/unit/files/tst_launchguard.cpp" "$root/tests/unit/files/tst_programlaunch.cpp" "$root/tests/unit/files/tst_appicons.cpp" "$root/tests/unit/files/tst_imageproviders.cpp" \
     "$root/tests/unit/files/tst_filefacts.cpp" "$root/tests/unit/files/tst_factsreader.cpp" "$root/tests/unit/files/tst_picturecopy.cpp" "$here/src/picturecopy.cpp" "$here/src/filefacts.cpp" "$here/src/factsreader.cpp" "$out/moc_tests_factsreader.cpp" "$here/../confine.cpp" \
+    "$root/tests/unit/files/tst_renamebatch.cpp" "$here/src/renamebatch.cpp" "$out/moc_tests_renamebatch.cpp" \
     "$root/tests/unit/files/tst_menushortcuts.cpp" "$root/tests/unit/files/tst_volumelogic.cpp" "$here/src/volumelogic.cpp" \
     "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$out/moc_tests_programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" "$here/src/tagsearch.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/imageproviders.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$out/moc_tests_templates.cpp" "$here/src/transferqueue.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/foldercount.cpp" "$out/moc_tests_foldercount.cpp" "$here/src/glancelink.cpp" "$out/moc_tests_glancelink.cpp" "$out/moc_tests_filesinstance.cpp" "$here/src/recents.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/workers.cpp" "$here/src/revealrequest.cpp" "$out/moc_tests_tagsearch.cpp" "$out/moc_tests_recents.cpp" "$out/moc_tests_filesearch.cpp" "$out/moc_tests_savedsearches.cpp" "$out/moc_tests_archivejob.cpp" \
     $(pkg-config --libs Qt6Core Qt6Gui Qt6Quick Qt6Widgets Qt6Qml Qt6DBus Qt6Test) -lgtest -lgtest_main -pthread \
@@ -116,7 +118,7 @@ compile() {
 
 defs=()
 mocs=()
-for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind foldercount listingmodel glancelink filesinstance trashage factsreader picturejob; do
+for h in foldermodel placesmodel filesapp tagsearch filesearch savedsearches archivejob recents kioprompts applicationchooser diskprobe programlaunch fskind foldercount listingmodel glancelink filesinstance trashage factsreader picturejob renamebatch; do
   "$moc" "${kf_includes[@]}" "$here/src/$h.h" -o "$out/moc_files_$h.cpp"
   mocs+=("$out/moc_files_$h.cpp")
 done
@@ -125,7 +127,7 @@ done
 mocs+=("$out/moc_files_ongoing.cpp")
 compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/listingmodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" "$here/src/volumeactions.cpp" \
   "$here/src/imageproviders.cpp" "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" \
-  "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$here/src/transferqueue.cpp" "$here/src/trashage.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/foldercount.cpp" "$here/src/glancelink.cpp" "$here/src/recents.cpp" \
+  "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/renamebatch.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$here/src/transferqueue.cpp" "$here/src/trashage.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/foldercount.cpp" "$here/src/glancelink.cpp" "$here/src/recents.cpp" \
   "$here/src/kioprompts.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/workers.cpp" "$here/src/picturecopy.cpp" "$here/src/picturejob.cpp" "$here/src/filefacts.cpp" "$here/src/factsreader.cpp" "$here/../confine.cpp" "${mocs[@]}"
 core=$out/libgrassfield-files-core.a
 rm -f "$core"

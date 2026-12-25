@@ -1611,135 +1611,16 @@ Window {
         }
     }
 
-    // Rename N Items… (FP-57, the Finder's sheet): Replace Text, Add Text or Format, with the first new name as example.
-    property var renameUrls: []
-    property var renameModel: null
+    // Rename N Items… (RenameSheet.qml).
     function renameItems(urls: var, model: var): void {
-        if (urls.length === 0)
-            return;
-        browserWin.renameUrls = urls;
-        browserWin.renameModel = model;
-        renameMode.value = "0";
-        renameFind.text = "";
-        renameWith.text = "";
-        renameAdd.text = "";
-        renameCustom.text = "";
-        renameStart.text = "1";
-        renameSheet.open();
-        renameFind.forceActiveFocus();
+        if (urls.length > 0)
+            renameSheet.start(urls, model);
     }
 
-    readonly property var renameOptions: ({
-        mode: parseInt(renameMode.value), find: renameFind.text, replaceWith: renameWith.text, addText: renameAdd.text,
-        where: parseInt(renameWhere.value), format: parseInt(renameFormat.value), customFormat: renameCustom.text,
-        startAt: parseInt(renameStart.text) || 0
-    })
-
-    Sheet {
+    RenameSheet {
         id: renameSheet
-        title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
-        confirmText: qsTr("Rename")
+        app: browserWin.app
         focusBack: browserWin.tab ? browserWin.tab.view : null
-        confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
-
-        Column {
-            spacing: Tokens.spacingSm
-
-            ComboBox {
-                id: renameMode
-                accessibleName: qsTr("Rename")
-                model: [{id: "0", text: qsTr("Replace Text")}, {id: "1", text: qsTr("Add Text")}, {id: "2", text: qsTr("Format")}]
-                value: "0"
-                onPicked: id => renameMode.value = id
-            }
-
-            Row {
-                visible: renameMode.value === "0"
-                spacing: Tokens.spacingSm
-                TextField {
-                    id: renameFind
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Find")
-                    accessibleName: qsTr("Find")
-                }
-                TextField {
-                    id: renameWith
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Replace with")
-                    accessibleName: qsTr("Replace with")
-                }
-            }
-
-            Row {
-                visible: renameMode.value === "1"
-                spacing: Tokens.spacingSm
-                TextField {
-                    id: renameAdd
-                    width: Tokens.filesCriteriaValueWidth
-                    placeholderText: qsTr("Text")
-                    accessibleName: qsTr("Text to add")
-                }
-                ComboBox {
-                    id: renameWhere
-                    accessibleName: qsTr("Where")
-                    model: [{id: "0", text: qsTr("after name")}, {id: "1", text: qsTr("before name")}]
-                    value: "0"
-                    onPicked: id => renameWhere.value = id
-                }
-            }
-
-            Column {
-                visible: renameMode.value === "2"
-                spacing: Tokens.spacingSm
-                Row {
-                    spacing: Tokens.spacingSm
-                    ComboBox {
-                        id: renameFormat
-                        accessibleName: qsTr("Name Format")
-                        model: [{id: "0", text: qsTr("Name and Index")}, {id: "1", text: qsTr("Name and Counter")}, {id: "2", text: qsTr("Name and Date")}]
-                        value: "0"
-                        onPicked: id => renameFormat.value = id
-                    }
-                    ComboBox {
-                        accessibleName: qsTr("Where")
-                        model: renameWhere.model
-                        value: renameWhere.value
-                        onPicked: id => renameWhere.value = id
-                    }
-                }
-                Row {
-                    spacing: Tokens.spacingSm
-                    TextField {
-                        id: renameCustom
-                        width: Tokens.filesCriteriaValueWidth
-                        placeholderText: qsTr("Custom Format")
-                        accessibleName: qsTr("Custom Format")
-                    }
-                    TextField {
-                        id: renameStart
-                        width: Tokens.filesCriteriaValueWidth / 2
-                        visible: renameFormat.value !== "2"
-                        placeholderText: qsTr("Start at")
-                        accessibleName: qsTr("Start numbers at")
-                        inputMethodHints: Qt.ImhDigitsOnly
-                        validator: IntValidator {
-                            bottom: 0
-                        }
-                    }
-                }
-            }
-
-            ElidedText {
-                textFormat: Text.PlainText
-                width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
-                elide: Text.ElideMiddle
-                readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameUrls.slice(0, 1), browserWin.renameOptions) : []
-                text: qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "")
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-        }
     }
 
     // Save (the scope bar): a name and Add To Sidebar (the Finder's Save sheet; its Where pop-up has one place here, the

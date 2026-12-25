@@ -382,7 +382,8 @@ selection").
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
-| Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming | `tests/unit/files/tst_renamelogic.cpp` (gtest, 4 tests) | L0 |
+| Rename N Items (FP-57): Replace (text, regular expression, any part), Add, Format (index, counter, date, date taken), Change Case, checks before renaming, the order of the renames | `tests/unit/files/tst_renamelogic.cpp` (gtest) | L0 |
+| Rename N Items: every name at every change, what is wrong and where, a name taken in the folder, the dates read off the GUI thread; its sheet with the keyboard | `tests/unit/files/tst_renamebatch.cpp` (gtest), `tests/unit/tst_filesrename.qml` | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
@@ -741,7 +742,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-54 | Make Alias ⌃⌘A ("name alias"); ⌥⌘-drag makes an alias | done (combined PR 3–5): ⌃⌘A makes "name alias", a symbolic link to the item's absolute path; one Undo step for all the aliases of the command (review of PR #98) | none | symbolic link (`BatchOps`, no name ever replaced) | a macOS alias survives moves; a symbolic link does not | 4 |
 | FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always) | none | KFileItem link target | — | 4 |
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
-| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
+| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5; E3.3): Replace Text, Add Text, Format, Change Case with every name shown (section "Renaming several items"); checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
 | FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Name & Extension, Comment and what the file says of itself (E2.6); Preview: missing (the card has the thumbnail; Space shows the item) | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
@@ -1266,6 +1267,25 @@ short, or KIO can't stop them for a moment.
   still asked about.
 - **No window, no pause**: when the last window of Files closes, a paused transfer goes on. Files would else stay in the session, unseen, for a copy that never
   ends. A transfer paused from the menu bar opens the window.
+
+## Renaming several items
+
+R-6.13.3, R-6.13.7, R-6.13.9 (audit of 2026-12-25, E3.3; FP-57). Rename (F2), with two items or more selected, opens a sheet (`RenameSheet.qml`).
+
+- **Every name is seen before it is given**: a list under the options shows each name and the one it gets, at every letter typed. An item whose new name can't be used
+  has a sign, and the line under the list says why: a name that is not allowed, one that two items would share, one already taken in the folder. Rename waits until
+  nothing is wrong. That line also says how many names change, and that a file with another extension may open with another application.
+- **Replace Text**: in the name, the extension or both; with or without the case; as a text or as a **regular expression** (Perl's, with `\1` for what the first
+  parentheses found). One that isn't complete says where it goes wrong and changes nothing. One that would look for too long is given up after 100 000 steps
+  (`RenameLogic::kMatchSteps`) and says so: the window never waits for it.
+- **Add Text**: before or after the name.
+- **Format**: a text with an index, a counter, today's date, or the **date taken** of each picture (`2026-08-14 09.05.01`, a form that sorts as time goes; an index for
+  those of the same second). The dates are read once, on a worker, with the reader of the card (section "What a file says of itself"). An item that doesn't say
+  when it was taken gets the date of its last change, and the line says how many do.
+- **Change Case**: all small, all capitals, each word, the first letter; in the name, the extension or both. An apostrophe is inside a word ("L’été").
+- **An item can take the name another one leaves** ("Photo 1, Photo 2" numbered from 2, or two names exchanged): the renames go in the order that frees the names, and
+  an exchange passes through a hidden name of its own (`RenameLogic::inOrder`). All of them or none, one step of Undo. On a server each item is renamed by itself,
+  so this is refused there, and said.
 
 ## Two folders
 

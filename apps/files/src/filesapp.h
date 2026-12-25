@@ -487,11 +487,13 @@ public:
     // the send. `argv` is ShareLogic.js's vector, Omarchy's own invocation followed by the items; anything else is refused.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(const QStringList &argv);
-    // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
-    // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
-    // failure part-way puts back what was done), ONE undo step; items on a server are renamed one by one through KIO.
-    Q_INVOKABLE QStringList renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const;
-    Q_INVOKABLE QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Rename N Items (docs/specs/files.md, "Renaming several items"): the names the sheet shows (a RenameBatch, the caller's), and the renames to
+    // `names`, one for each of `urls`: "", or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was
+    // done), ONE undo step, in an order that lets one take the name another one leaves; items on a server are renamed one by one through KIO.
+    Q_INVOKABLE QObject *renameBatch(const QList<QUrl> &urls, QObject *folder);
+    Q_INVOKABLE QString renameTo(const QList<QUrl> &urls, const QStringList &names, QObject *folder);
+    // Both at once, with the options of RenameBatch.
+    QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
