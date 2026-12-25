@@ -1206,18 +1206,19 @@ ShellRoot {
         }
     }
 
-    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor or the part picker closes the others: the
-    // keyboard follows the visible top surface.
+    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor, the part picker or Draw on Screen closes
+    // the others: the keyboard follows the visible top surface. What captures the screen leaves the drawing: it is captured with it.
     ExclusiveSurfaces {
         surfaces: [
             {target: root.overviewSurface, close: () => root.overviewSurface.requestCloseForOther()},
             {target: root.appsSurface, close: () => root.appsSurface.hide()},
             {target: root.searchSurface, close: () => root.searchSurface.hide()},
             {target: switcher, close: () => switcher.cancel()},
-            {target: root.captureSurface, close: () => root.captureSurface.hide()},
+            {target: root.captureSurface, over: true, close: () => root.captureSurface.hide()},
             {target: layoutEditor, close: () => layoutEditor.hide()},
             {target: partPicker, close: () => partPicker.hide()},
-            {target: root.captureSurface ? root.captureSurface.frozen : null, close: () => root.captureSurface.frozen.answer("")}
+            {target: root.captureSurface ? root.captureSurface.frozen : null, over: true, close: () => root.captureSurface.frozen.answer("")},
+            {target: root.captureSurface ? root.captureSurface.drawing : null, under: true, close: () => root.captureSurface.drawing.close()}
         ]
     }
 

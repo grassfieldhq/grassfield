@@ -95,6 +95,10 @@ Scope {
             return;
         }
         const state = CaptureState.state;
+        if (Frozen.drawingsOwn(state, controller.tool)) {
+            close(); // the pictures at these paths are Draw on Screen's now (CaptureDraw.follow)
+            return;
+        }
         const next = Frozen.follow(state, answered, controller.tool);
         if (next !== null && !SessionState.securityKeyboard) {
             if (session === null || session.token !== next.token) {

@@ -65,6 +65,7 @@ Scope {
     // Capture was pressed, so the toolbar draws no frame and takes no window for it.
     readonly property bool freezes: Model.freezes(mode, options)
     // The tool the frozen screen was last asked for ("color", "ruler"; CaptureFrozen.js TOOLS): the frozen screen of a tool shows for it.
+    // "draw" while Draw on Screen waits for pictures: they are its own.
     property string tool: ""
     // The helper's arguments waiting for the toolbar's surface to be gone (run by `launch`).
     property var pending: null
@@ -172,15 +173,25 @@ Scope {
     }
 
     // Pick Color and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
-    // shows it. Nothing while the helper is busy: a recording or a countdown owns its state.
+    // shows it. Nothing while the helper is busy: a recording or a countdown owns its state. Draw on Screen draws over the live
+    // screen, a recording's too: it needs no helper.
     function startTool(name: string): void {
         if (SessionState.refuses("screen tool"))
             return;
+        if (name === "draw") {
+            drawLoader.active = true;
+            if (drawing !== null)
+                drawing.begin();
+            hide();
+            return;
+        }
         if (CaptureState.phase !== "idle")
             return;
         if (Popups.active)
             Popups.close();
         frozen.answer("");
+        if (drawing !== null && drawing.freezing)
+            drawing.thaw(); // these pictures are the tool's
         tool = name;
         pending = ["freeze"];
         hide();
@@ -251,6 +262,34 @@ Scope {
         }
     }
 
+    // Draw on Screen (CaptureDraw.qml): built on its first use by its file, not by its type, so that the shell loads the compiled drawing
+    // module (Grassfield.Drawing) only then, and runs without it.
+    readonly property var drawing: drawLoader.item
+    LazyLoader {
+        id: drawLoader
+        source: Qt.resolvedUrl("CaptureDraw.qml")
+    }
+
+    // The drawing freezes the screen under it: the tools' own request, through the one run (`launch`). Pictures it no longer waits for
+    // are nobody's, so CaptureFrozen cancels them.
+    Connections {
+        target: root.drawing
+
+        function onFreezeWanted(): void {
+            root.tool = "draw";
+            root.pending = ["freeze"];
+            launch.restart();
+        }
+
+        function onFreezingChanged(): void {
+            if (root.drawing.freezing || root.tool !== "draw")
+                return;
+            root.tool = "";
+            if (root.pending !== null && root.pending[0] === "freeze")
+                root.pending = null;
+        }
+    }
+
     // Search asks for a tool (CaptureState.toolWanted), as the toolbar's button does.
     Connections {
         target: CaptureState
@@ -277,7 +316,7 @@ Scope {
             root.toggle();
         }
 
-        // A tool of the frozen screen (nested checks): "color" or "ruler".
+        // A tool (nested checks): "color", "ruler" or "draw".
         function tool(name: string): void {
             if (VisualFixtures.dev)
                 root.startTool(name);
@@ -305,6 +344,7 @@ Scope {
                 options: root.options,
                 phase: CaptureState.phase,
                 frozen: root.frozen.open ? (root.frozen.tooling ? root.frozen.tool : root.frozen.session.mode) : "",
+                drawing: root.drawing !== null && root.drawing.open ? (root.drawing.frozen ? "frozen" : "live") : "",
                 secondsLeft: CaptureState.secondsLeft,
                 elapsed: CaptureState.recording ? CaptureState.elapsedText : ""
             });

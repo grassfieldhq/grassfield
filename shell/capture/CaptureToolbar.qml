@@ -704,7 +704,8 @@ Variants {
                     }
                 }
 
-                // The frozen screen's tools (ADR-0079 section 3.2): each closes the toolbar and starts. Not while the helper is busy.
+                // The tools (ADR-0079 sections 3.2 and 5): each closes the toolbar and starts. Those of the frozen screen not while the
+                // helper is busy.
                 ToolbarGroup {
                     objectName: "toolsGroup"
 
@@ -724,6 +725,15 @@ Variants {
                         iconName: "ruler"
                         accessibleName: qsTr("Ruler")
                         onClicked: root.controller.startTool("ruler")
+                    }
+
+                    // Over the live screen: it needs no helper, so a recording does not stop it.
+                    ToolButton {
+                        objectName: "tool_draw"
+                        capsule: true
+                        iconName: "draw-screen"
+                        accessibleName: qsTr("Draw on Screen")
+                        onClicked: root.controller.startTool("draw")
                     }
                 }
 

@@ -3858,6 +3858,8 @@ QtObject {
     readonly property int captureIconsSettleMs: 2000
     // estimate: the longest the shell holds the acknowledgement of a shot for the hidden desktop icons to be presented; under the helper's 1 s wait, so a shot never hangs
     readonly property int captureIconsHideWaitMs: 400
+    // estimate: the longest Draw on Screen waits for the pictures it freezes the screen with (the helper's 1 s for the acknowledgement, its grab and the shell's reading of them): past it the screen stays live [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureFreezeWaitMs: 3000
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
 

@@ -134,6 +134,8 @@ TestCase {
             {tag: "Le Fil's list", path: "shell/notifications/NotificationList.qml", classes: ["notification", "notification"]},
             {tag: "capture countdown", path: "shell/capture/CaptureCountdown.qml", classes: ["panel"]},
             {tag: "capture thumbnail", path: "shell/capture/CaptureThumbnailCard.qml", classes: ["panel", "panel", "panel"]},
+            {tag: "frozen screen's tools", path: "shell/capture/FrozenToolBar.qml", classes: ["panel"]},
+            {tag: "Draw on Screen's bar", path: "shell/capture/DrawBar.qml", classes: ["panel"]},
             {tag: "capture loupe", path: "shell/capture/FrozenLoupe.qml", classes: ["menu"]},
             {tag: "capture toolbar", path: "shell/capture/CaptureToolbar.qml", classes: ["menu", "panel"]},
             {tag: "Dock", path: "shell/dock/Dock.qml", classes: ["dock", "dock"]},

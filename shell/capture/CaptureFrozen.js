@@ -25,6 +25,11 @@ function follow(state, answered, tool) {
     return {kind: state.kind, mode: state.mode, token: state.token, frames: state.frames, tool: state.kind === "tool" ? tool : ""};
 }
 
+// Whether a frozen state holds the pictures Draw on Screen asked for (`tool` "draw"): CaptureDraw shows them and lets the helper go.
+function drawingsOwn(state, tool) {
+    return !!state && state.phase === "frozen" && state.kind === "tool" && tool === "draw";
+}
+
 // Whether every display that still exists (`names`) and has a frame has read its picture (`loaded`, {name: true}).
 function allLoaded(frames, loaded, names) {
     return frames.every(f => loaded[f.output] === true || names.indexOf(f.output) < 0);

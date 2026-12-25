@@ -154,6 +154,10 @@ build() {
   cmake -S "$(_root)/ui/i18n" -B "$srcdir/i18n-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/i18n-build"
+  # Grassfield.Drawing QML module (Draw on Screen, ADR-0079 section 5): the capture editor's drawing code for the shell.
+  cmake -S "$(_root)/ui/drawing" -B "$srcdir/drawing-build" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+  cmake --build "$srcdir/drawing-build"
   cmake -S "$(_root)/apps/settings" -B "$srcdir/settings-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/settings-build"
@@ -360,6 +364,8 @@ package_grassfield-desktop() {
 
   # Grassfield.I18n -> /usr/lib/qt6/qml/Grassfield/I18n; grassfield_<lang>.qm -> /usr/share/grassfield/translations.
   DESTDIR="$pkgdir" cmake --install "$srcdir/i18n-build"
+  # Grassfield.Drawing -> /usr/lib/qt6/qml/Grassfield/Drawing.
+  DESTDIR="$pkgdir" cmake --install "$srcdir/drawing-build"
 
   # Compatibility only: the unit loads by path (-p /usr/share/grassfield/shell). Keep this symlink for one release so an old
   # unit still loaded by the user manager can restart; remove it after.

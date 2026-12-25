@@ -10,13 +10,14 @@
 #   freeze  4. `selection --freeze` and `choose` (C4): the frozen frames are the screen, the crop is pixel-exact at 1.25; the frozen screen
 #              and its loupe (A5, A6), Esc and a second press
 #   marks   7. the pointer's marks (A11): Show Clicks' and Find Pointer's rings on their own surface, gone with them
+#   draw    8. Draw on Screen: a stroke over the live screen, in a screenshot without the bar, frozen under it, the toolbar over it, Esc
 #   editor  5. the Screenshot app (B1-B6, B8) on the GPU: every tool drawn, exported, the export compared with the window's pixels
 # The helper the shell and this script run is tests/visual/fixtures/capture-helper.sh (the dev state folder bound where the helper expects
 # its private folder, in a mount namespace of that one process), and the Pictures/Videos/Desktop/Documents folders are the fixture's own
 # (XDG_CONFIG_HOME of the shell and of the helper names them): nothing is written in the owner's home or runtime folder.
 # Captures: $VS_STATE/capture-suite/ (copied to .dev/capture-nested/ by the run); screenshots of GF-REF: .dev/visual/shots/cs-*.png.
 # Run (BARE command; starts a nested session when none is up and stops it at the end unless --keep):
-#   tests/visual/capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks]
+#   tests/visual/capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks] [draw]
 # Exit status 1 when a check fails, 2 when the session cannot be set up. NOT VERIFIED items say so on a NOTE line.
 export VISUAL_LANG=${VISUAL_LANG:-en}
 export GRASSFIELD_REF_SCALE=1.25
@@ -27,11 +28,11 @@ phases=()
 for a in "$@"; do
   case $a in
     --keep) keep=1 ;;
-    ack | thumb | toolbar | freeze | editor | multi | marks) phases+=("$a") ;;
-    *) echo "usage: capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks]" >&2; exit 2 ;;
+    ack | thumb | toolbar | freeze | editor | multi | marks | draw) phases+=("$a") ;;
+    *) echo "usage: capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks] [draw]" >&2; exit 2 ;;
   esac
 done
-(( ${#phases[@]} )) || phases=(ack thumb toolbar freeze editor multi marks)
+(( ${#phases[@]} )) || phases=(ack thumb toolbar freeze editor multi marks draw)
 want() { local p; for p in "${phases[@]}"; do [[ $p == "$1" ]] && return 0; done; return 1; }
 
 # grim of the nested window's own output (WAYLAND-1) waits for the host compositor to repaint that window (docs/testing; dock-displays.sh
@@ -810,6 +811,48 @@ if want marks; then
   sleep 0.3
   fl_check "off: a shake finds nothing" marks_shown 0
   edit '.accessibility.findPointer = true'
+fi
+
+if want draw; then
+  echo "== 8. Draw on Screen"
+  # NOT VERIFIED: written without a compositor (lot 11); the first nested run decides.
+  cs_reset
+  quiet
+  drawing_is() { [[ $(vs_ipc capture status | jq -r .drawing) == "$1" ]]; }
+  draw_layers() { "$VS_ROOT/scripts/nestctl" layers -j | jq '[.. | objects | select(.namespace? == "grassfield-capture-draw")] | length'; }
+  # differing PIXELS of two shots in the box WxH+X+Y (device pixels)
+  draw_diff() { magick "$1" -crop "$3" +repage "$out/dr-a.png"; magick "$2" -crop "$3" +repage "$out/dr-b.png"; vs_px_diff "$out/dr-a.png" "$out/dr-b.png"; }
+  displays=$("$VS_ROOT/scripts/nestctl" monitors -j | jq length)
+  shot dr-before
+  vs_ipc capture tool draw > /dev/null
+  fl_check_wait "Draw on Screen opens over the live screen" 5 drawing_is live
+  fl_check "on every display ($displays)" test "$(draw_layers)" = "$displays"
+  # A stroke in the middle of GF-REF, left to right (logical 500,300 to 900,300).
+  vs_pointer abs 500 300 sleep 200 down sleep 50 drag 700 300 sleep 50 drag 900 300 sleep 100 up > /dev/null
+  shot dr-stroke
+  fl_check "the stroke is on the screen" test "$(draw_diff "$out/dr-before.png" "$out/dr-stroke.png" 500x40+625+355)" -gt 500
+  n0=$(nshots)
+  cs_helper screen --output "$VS_OUTPUT" --save screenshots > "$out/dr1.log" 2>&1
+  prim=$(result_field .primary)
+  fl_check "a screenshot has the stroke" test "$(nshots)" -gt "$n0" -a "$(draw_diff "$out/dr-stroke.png" "$prim" 500x40+625+355)" = 0
+  # The bar's place: the middle, just above the Dock's band. The screenshot shows there what was there before.
+  bar=400x40+760+$(( $(magick identify -format %h "$prim") - 190 ))
+  fl_check "and not the bar" test "$(draw_diff "$out/dr-before.png" "$out/dr-stroke.png" "$bar")" -gt "$(draw_diff "$out/dr-before.png" "$prim" "$bar")"
+  vs_ipc notifications clearAll > /dev/null
+  # The capture toolbar opens over the drawing; Esc closes the toolbar, and the drawing has the keyboard again under the pointer.
+  vs_ipc capture open > /dev/null
+  both_open() { vs_ipc capture status | jq -e '.open and .drawing == "live"' > /dev/null; }
+  fl_check_wait "the toolbar opens over the drawing" 5 both_open
+  fl_key esc
+  sleep 0.8
+  fl_check "Esc closes the toolbar and leaves the drawing" drawing_is live
+  vs_pointer abs 720 400 > /dev/null
+  fl_key esc
+  fl_check_wait "Esc erases the drawing and leaves" 3 drawing_is ""
+  sleep 0.5
+  fl_check "no surface of it is left" test "$(draw_layers)" = 0
+  shot dr-after
+  fl_check "nor a stroke" test "$(draw_diff "$out/dr-before.png" "$out/dr-after.png" 500x40+625+355)" = 0
 fi
 
 fl_done

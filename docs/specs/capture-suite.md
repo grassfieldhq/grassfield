@@ -446,6 +446,35 @@ so in a recording or a shared screen.
   display (`cursorpos` once a frame; nothing is asked at rest). A second find while it shows closes it again. Under Reduce Motion
   it is still: there at its closed size for as long, coming and going in a fade of at most 100 ms.
 
+### 3.5 Draw on Screen
+
+A pen, an arrow, a rectangle and a highlighter over the live screen, or over the screen frozen under them (ADR-0079 § 5, R-6.14.10;
+« Annoter l’écran »).
+- **Entry.** The capture toolbar's third tool (`draw-screen`, beside Pick Color and Ruler) and Search's Draw on Screen (`Capture.startTool`). Unlike the
+  frozen screen's tools it does not need an idle helper, so it can be used in a recording. No key is bound.
+- **The drawing is the capture editor's.** The QML module `Grassfield.Drawing` (`ui/drawing`) compiles in the editor's shapes and
+  geometry, its undo stack, its tools and its scene model (`apps/screenshot/src`: `annotations`, `layers`, `undostack`, `toolcontroller`,
+  `layermodel`) and installs its scene (`ShapeScene.qml`): one source, two users. `ScreenDrawing` names the four tools of here and holds
+  no document: it neither reads nor writes a file. The strokes have the editor's own widths and smoothing; Shift keeps an arrow or a
+  marker on a 45-degree line and a rectangle square. The shell reads the module on the first use (`CaptureDraw.qml` is built by its
+  file, not by its type), so it costs nothing before, and a shell without it only lacks this tool.
+- **The surface** (`grassfield-capture-draw`, `shell/capture/CaptureDraw.qml`): as the frozen screen's (§ 3.1), one Overlay window for each display,
+  all Exclusive while it is open. The pointer draws and does not reach what is under it. The displays share one drawing: a line may
+  cross from one to the next, and there is one undo.
+- **The bar** (`DrawBar.qml`, on every display; the frozen tools' plate and place): Close, the four tools (P, A, R, H, the editor's letters),
+  the editor's seven colours (red at first; the tool and the colour are kept until the shell ends), Undo (Ctrl+Z) and Freeze the Screen.
+- **Live or frozen.** Freeze the Screen takes the helper's `freeze` pictures, as Pick Color does, and shows them under the drawing,
+  which is not in them; pressed again, the live screen comes back. The helper is let go once every display shows its picture, so
+  its frames leave the disk at once. It needs an idle helper: during a recording the button is unavailable. When the pictures do not come
+  (`capture.freezeWaitMs`, or the helper gives up) the screen stays live.
+- **Nothing is saved** unless the person captures the screen: with the keys, or with the toolbar, which opens over the drawing and
+  leaves it open, as does a screenshot's own frozen screen (ExclusiveSurfaces, `over` and `under`). Every other full-attention surface
+  closes it. The bar is not in the picture: the shell acknowledges the `shooting` phase only once it is off the screen
+  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else.
+- **Closing.** Esc (or Close) erases the drawing and leaves; the lock and a security sheet that may hold the keyboard do the same. The
+  next one starts empty. Nothing opens it under the lock or such a sheet (`CaptureDraw.begin`).
+- Not built: a line, an ellipse, text, widths, an eraser. The decision asks for none.
+
 ## 4. Slice plan
 
 Each slice is at most one day for one writing agent in its own worktree. Each lists its acceptance tests, using the existing

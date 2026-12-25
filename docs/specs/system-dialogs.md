@@ -1709,9 +1709,9 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
     (`capture-text`). All four stay whatever the kind, so the bar keeps its width and nothing moves under the pointer when
     the kind changes: a video is of the whole screen or an area, so One Window and Text in an Area are disabled for a video,
     and both video areas while a recording runs;
-  - **the frozen screen's tools** (ADR-0079 § 3.2; `docs/specs/capture-suite.md` § 3.1): a group of two buttons, Pick Color
-    (`eyedropper`) and Ruler (`ruler`), named for a screen reader and in their tooltips. Each closes the toolbar and starts;
-    both are disabled while the helper is not idle;
+  - **the tools** (ADR-0079 § 3.2 and § 5; `docs/specs/capture-suite.md` § 3.1 and § 3.5): a group of three buttons, Pick Color
+    (`eyedropper`), Ruler (`ruler`) and Draw on Screen (`draw-screen`), named for a screen reader and in their tooltips. Each closes the
+    toolbar and starts; the first two are disabled while the helper is not idle;
   - **Options**: a single-button group, its caption and a chevron (`capture.toolbarChevronSize`), pressed in while its menu
     is open;
   - the action, Capture or Record (the shared primary `Button`, a push button on the groups' middle line).

@@ -1,0 +1,5 @@
+module Grassfield.Drawing
+plugin grassfield_drawingplugin
+typeinfo plugin.qmltypes
+depends QtQuick
+ShapeScene 1.0 ShapeScene.qml

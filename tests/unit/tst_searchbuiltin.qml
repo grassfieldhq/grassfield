@@ -27,7 +27,7 @@ TestCase {
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
-            subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"],
+            subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
             findPointer: "Find Pointer", findPointerWords: ["cursor"], clicksTurnOn: "Turn Show Clicks On", clicksTurnOff: "Turn Show Clicks Off", clicksWords: ["pointer"],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
@@ -143,6 +143,8 @@ TestCase {
         compare(calls, ["tool:color", "tool:ruler"]);
         const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
         compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
+        verify(runId(busy, "capture.draw"), "but it can be drawn on");
+        compare(calls, ["tool:color", "tool:ruler", "tool:draw"]);
     }
 
     // Show Clicks (ADR-0079 section 5): one row whose title reads its state, only with the compositor extension's capability.

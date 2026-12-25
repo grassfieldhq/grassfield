@@ -189,8 +189,9 @@ review, and the revisit option is V2 (a second Quickshell instance for video). N
 VERIFIED: `pacman -Qi quickshell` → 0.3.1-1, LGPL-3.0-only; licence text in `/usr/share/licenses/quickshell/LICENSE`.
 Grassfield does not patch or bundle Quickshell (no patch in the repository; `depends=(… quickshell …)`). The shell is
 QML executed by Quickshell; `Grassfield.I18n` is an MIT QML plugin (`libgrassfield_i18nplugin.so`, NEEDED Qt6Qml,
-Qt6Network, Qt6Core only) loaded into the Quickshell process. needs legal review: obligations, if any, for MIT QML
-code and a QML plugin run inside an LGPL-3.0-only host.
+Qt6Network, Qt6Core only) loaded into the Quickshell process, and since 2026-12-25 `Grassfield.Drawing` is a second one
+(`libgrassfield_drawingplugin.so`, Grassfield's own code, linked with Qt6Core, Qt6Gui and Qt6Qml). needs legal review: obligations, if any,
+for MIT QML code and a QML plugin run inside an LGPL-3.0-only host.
 
 ### 4.8 KDE Frameworks (rows 11 to 13)
 

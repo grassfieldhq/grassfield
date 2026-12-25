@@ -7,6 +7,8 @@ import QtQml
 // of the rule; shell.qml lists the surfaces. Each entry: {target, close}, where `target` has a boolean `open`
 // and `close` is a function that dismisses it (graceful path, e.g. Overview's keyboard release). A surface built late has a
 // null `target` until it exists (the capture toolbar, ADR-0056): it is skipped until then.
+// One pair is spared: a surface marked `over` (what captures the screen) opens over one marked `under` (Draw on Screen) and leaves it
+// open, for it is what is captured. The other way round, the drawing opening closes them.
 QtObject {
     id: root
 
@@ -36,7 +38,7 @@ QtObject {
                     return;
                 for (let i = 0; i < root.surfaces.length; i++) {
                     const other = root.surfaces[i];
-                    if (i !== watcher.index && other.target && other.target.open)
+                    if (i !== watcher.index && other.target && other.target.open && !(watcher.modelData.over === true && other.under === true))
                         other.close();
                 }
             }
