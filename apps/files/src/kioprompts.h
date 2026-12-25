@@ -167,7 +167,7 @@ private:
 
 // Undo and redo (KIO's FileUndoManager) report through their own interface (KIO's shows KMessageBox): an error goes to the
 // window's error line, and a copy changed since it was made is not deleted by an undo (KIO asks, synchronously; Grassfield
-// keeps the file and says so). No progress window either. The jobs an undo starts get Grassfield's delegate from the
+// keeps the file and says so). No progress window either (install). The jobs an undo starts get Grassfield's delegate from the
 // default factory.
 class GrassfieldUndoUi : public KIO::FileUndoManager::UiInterface
 {
