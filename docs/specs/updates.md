@@ -255,6 +255,19 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   aquamarine and KF6 by major.minor, Quickshell by its whole version. A missing record fails closed. Otherwise nothing changes
   and the pane says "This update needs a newer version of Grassfield, which isn't available yet." and "Grassfield checks
   again later and tells you when it's ready.", with no technical step.
+  A patch release of Hyprland (0.57.2 to 0.57.3) passes: holding every update of the computer, security fixes included, until Grassfield
+  is rebuilt would cost more than what is lost, the title bars, which one click brings back. The way out, whoever ran the update
+  (Updates, `omarchy update`, pacman; audit of 2026-12-25, A3-33):
+  1. While the session goes on, the windows keep their title bars (the Hyprland that runs is the old one). When pacman's database has
+     settled (U31's watch), the shell asks `grassfield-compositor-rebuild --status`. When no extension is built for the Hyprland now installed,
+     a notice says it once per version: "Keep your window title bars", "Hyprland v0.57.3 was installed, and Grassfield's extension is not built
+     for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.". With Settings >
+     Windows > Rebuild the compositor extension on, the build starts by itself.
+  2. After a login without it, the notice names the cause and builds it on a click; it is loaded into the session at once, with no log out. It
+     also says how to close and minimize meanwhile (Super+W, Super+M: they need no title bar). The shell waits 3 s for the tool, then shows a
+     plain notice; an answer that comes later replaces it.
+  3. The build has all it needs: hyprwayland-scanner and wayland-protocols come with grassfield-compositor, the compiler with Omarchy. When it
+     fails all the same, the notice opens Settings > Windows, which installs the tools and tries again; no command to type.
 - U28. What needs a person (ADR-0033 s3.6, the prompt table): a pending migration that names `pkexec`, `su`, `run0`, `doas`,
   `gum`, `/dev/tty` or a `sudo` by its path, or an Omarchy command that does; a pending migration that needs root (it names
   `sudo`, or a command that does, or Omarchy's `requires-sudo` header) when U32's conditions do not hold (the command files of `usr/bin/omarchy-*` and

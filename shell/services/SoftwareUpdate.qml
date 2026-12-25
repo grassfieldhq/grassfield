@@ -52,6 +52,8 @@ Singleton {
     // The end of an Update Now run this shell saw going on: SoftwareUpdateLogic.runNotice's kind, "" when it deserves no
     // notice (GF-083's notice, held while the run goes on, is then shown: shell.qml).
     signal runEnded(string kind)
+    // pacman's local database changed and the transaction ended (grassfield-pacman-watch): any update, in Updates or in a terminal.
+    signal packagesChanged
 
     // Update Now's runner state (U33), "" without an absolute runtime folder; the operation this shell saw going on, "" when
     // none. A dev session watches its own folder (dev plumbing UPDATE_RUN_DIR, else under its state; ADR-0019), never the
@@ -571,6 +573,8 @@ Singleton {
             if (origin !== "user" && origin !== "omarchy" && origin !== "system")
                 return "refused";
             root.request(origin);
+            if (origin === "system")
+                root.packagesChanged();
             return "ok";
         }
     }
