@@ -874,7 +874,9 @@ bool Backend::setUpFingerprint(const QString &finger, const QString &tag)
     connect(p, &QProcess::finished, this, [over](int code, QProcess::ExitStatus status) {
         // 126: the password dialog was dismissed; 130: cancelled. The page's own word for a stop.
         const bool stopped = status == QProcess::NormalExit && (code == 126 || code == 130);
-        over(status == QProcess::NormalExit && code == 0, stopped ? QStringLiteral("enroll-stopped") : QString());
+        const bool refused = status == QProcess::NormalExit && code == 127;
+        over(status == QProcess::NormalExit && code == 0,
+             stopped ? QStringLiteral("enroll-stopped") : refused ? QCoreApplication::translate("SystemBus", "the password was not accepted") : QString());
     });
     p->start(QStringLiteral("/usr/bin/pkexec"), {kFingerprintHelper, QStringLiteral("enroll"), finger}, QIODevice::ReadWrite);
     return true;
