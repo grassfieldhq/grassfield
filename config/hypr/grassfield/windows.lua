@@ -193,3 +193,5 @@ hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^g
 -- The frozen screen (ADR-0066 A5) is the screen as it was: it covers the live one and gives it back at once, never through a fade.
 -- It is opaque, so it has no blur of its own (gf-shell-blur leaves it out).
 hl.layer_rule({ name = "gf-capture-frozen-no-anim", match = { namespace = "^grassfield-capture-frozen$" }, no_anim = true })
+-- The pointer's marks (Show Clicks, ADR-0079 section 5) open and fade themselves: one owner of motion.
+hl.layer_rule({ name = "gf-pointer-marks-no-anim", match = { namespace = "^grassfield-pointer-marks$" }, no_anim = true })

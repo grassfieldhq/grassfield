@@ -37,6 +37,8 @@ Singleton {
     property var state: CaptureFile.parse("")
     readonly property string phase: root.state.phase
     readonly property bool recording: root.phase === "recording"
+    // A tool of the frozen screen was chosen in Search ("color", "ruler"): Capture starts it.
+    signal toolWanted(string name)
     // "shot" or "recording" while a capture runs ("" when the helper does not say).
     readonly property string kind: root.state.kind
     // The clock of the countdown and of the elapsed time, a tick a quarter of a second while either shows.

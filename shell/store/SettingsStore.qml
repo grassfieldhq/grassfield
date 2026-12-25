@@ -345,6 +345,9 @@ Scope {
     readonly property real zoomLevel: read("accessibility.zoomLevel")
     // Flash the screen edge on an alert sound (Settings > Accessibility > Hearing; cahier des charges section 13, Q-27).
     readonly property bool visualAlert: read("accessibility.visualAlert")
+    // Show Clicks all the time (Settings > Accessibility > Display; ADR-0079 section 5), and while the screen is recorded (the capture
+    // toolbar's Options, below).
+    readonly property bool showClicks: read("accessibility.showClicks")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).
@@ -571,6 +574,7 @@ Scope {
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureSystemAudio: read("capture.systemAudio")
     readonly property bool captureRecordCalm: read("capture.recordCalm")
+    readonly property bool captureShowClicks: read("capture.showClicks")
     readonly property string captureHistoryRetention: read("capture.historyRetention")
     readonly property string captureFormat: read("capture.format")
     readonly property bool captureStandardResolution: read("capture.standardResolution")
@@ -637,6 +641,10 @@ Scope {
 
     function setZoom(value: bool): void {
         change("accessibility.zoom", value);
+    }
+
+    function setShowClicks(value: bool): void {
+        change("accessibility.showClicks", value);
     }
 
     function setZoomLevel(value: real): void {

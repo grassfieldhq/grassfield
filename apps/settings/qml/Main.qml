@@ -28,6 +28,8 @@ Window {
     property string gfChromeRole: "settings"
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b).
     property bool canMinimize: true
+    // The plugin says where the clicks are (Accessibility > Display, Show clicks).
+    property bool canShowClicks: false
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
@@ -170,7 +172,9 @@ Window {
 
     function readCapabilities(): void {
         const file = root.backend.readText(root.backend.capabilitiesFile);
-        root.canMinimize = WindowActions.minimizeAvailable(file.exists && file.ok ? file.text : "");
+        const text = file.exists && file.ok ? file.text : "";
+        root.canMinimize = WindowActions.minimizeAvailable(text);
+        root.canShowClicks = WindowActions.featureAvailable(text, "pointer-clicks");
     }
 
     // The window goes away, closed (Ctrl+W, its close light: src/main.cpp only hides it, and the app lives on while About This
@@ -1163,6 +1167,7 @@ Window {
         id: accessibilityDisplayPage
         AccessibilityDisplayPage {
             store: cfg
+            canShowClicks: root.canShowClicks
         }
     }
 

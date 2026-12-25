@@ -3861,6 +3861,17 @@ QtObject {
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
 
+    // a ring over whatever the screen shows (Show Clicks, Find Pointer): a hairline of the accent's own text colour on both sides of the accent, px: the two hold 4.5:1 beside each other in both appearances, so the ring is seen whatever is under it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationRingRim: 1
+    // Show Clicks: the ring's diameter once open, px: well outside the pointer, whose own shape stays seen in its middle [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickSize: 44
+    // Show Clicks: the ring's size as it lights, a share of clickSize: it starts near the pointer and opens [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property real presentationClickFrom: 0.4
+    // Show Clicks: the accent's width in the ring, px [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickStroke: 3
+    // Show Clicks under Reduce Motion: how long the still ring stays before its short fade, about as long as the ring that opens shows [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int presentationClickHoldMs: 400
+
     // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
     readonly property int gtkTabIndicatorWidth: 4
 

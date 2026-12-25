@@ -229,6 +229,7 @@ Variants {
             freeze: qsTr("Freeze the Screen First"),
             hideDesktopIcons: qsTr("Hide Icons on the Desktop"),
             recordCalm: qsTr("Calm While Recording"),
+            showClicks: qsTr("Show Clicks"),
             previousArea: qsTr("Capture the Last Area Again")
         }) : []
         // The areas by their names: each area button's name for a screen reader and its tooltip.

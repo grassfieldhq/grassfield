@@ -9,13 +9,14 @@
 #              (the shot has none), Capture Previous Area
 #   freeze  4. `selection --freeze` and `choose` (C4): the frozen frames are the screen, the crop is pixel-exact at 1.25; the frozen screen
 #              and its loupe (A5, A6), Esc and a second press
+#   marks   7. the pointer's marks (A11): Show Clicks' ring on its own surface, gone with it
 #   editor  5. the Screenshot app (B1-B6, B8) on the GPU: every tool drawn, exported, the export compared with the window's pixels
 # The helper the shell and this script run is tests/visual/fixtures/capture-helper.sh (the dev state folder bound where the helper expects
 # its private folder, in a mount namespace of that one process), and the Pictures/Videos/Desktop/Documents folders are the fixture's own
 # (XDG_CONFIG_HOME of the shell and of the helper names them): nothing is written in the owner's home or runtime folder.
 # Captures: $VS_STATE/capture-suite/ (copied to .dev/capture-nested/ by the run); screenshots of GF-REF: .dev/visual/shots/cs-*.png.
 # Run (BARE command; starts a nested session when none is up and stops it at the end unless --keep):
-#   tests/visual/capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi]
+#   tests/visual/capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks]
 # Exit status 1 when a check fails, 2 when the session cannot be set up. NOT VERIFIED items say so on a NOTE line.
 export VISUAL_LANG=${VISUAL_LANG:-en}
 export GRASSFIELD_REF_SCALE=1.25
@@ -26,11 +27,11 @@ phases=()
 for a in "$@"; do
   case $a in
     --keep) keep=1 ;;
-    ack | thumb | toolbar | freeze | editor | multi) phases+=("$a") ;;
-    *) echo "usage: capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi]" >&2; exit 2 ;;
+    ack | thumb | toolbar | freeze | editor | multi | marks) phases+=("$a") ;;
+    *) echo "usage: capture-suite.sh [--keep] [ack] [thumb] [toolbar] [freeze] [editor] [multi] [marks]" >&2; exit 2 ;;
   esac
 done
-(( ${#phases[@]} )) || phases=(ack thumb toolbar freeze editor multi)
+(( ${#phases[@]} )) || phases=(ack thumb toolbar freeze editor multi marks)
 want() { local p; for p in "${phases[@]}"; do [[ $p == "$1" ]] && return 0; done; return 1; }
 
 # grim of the nested window's own output (WAYLAND-1) waits for the host compositor to repaint that window (docs/testing; dock-displays.sh
@@ -566,7 +567,7 @@ if want freeze; then
   displays=$("$VS_ROOT/scripts/nestctl" monitors -j | jq length)
   freeze_start "$out/fz4.log" --save screenshots
   fl_check_wait "the frozen screen covers every display ($displays)" 5 frozen_shown "$displays"
-  vs_pointer 700 400
+  vs_pointer abs 700 400
   sleep 0.3
   shot fz-loupe
   n0=$(nshots)
@@ -584,17 +585,17 @@ if want freeze; then
   edit '.capture.freeze = false'
   # Pick Color and Ruler (ADR-0079 section 3.2): the tool stays once the helper is idle; a click copies the colour under the pointer.
   frozen_tool() { [[ $(vs_ipc capture status | jq -r .frozen) == "$1" ]]; }
-  vs_ipc capture ruler > /dev/null
+  vs_ipc capture tool ruler > /dev/null
   fl_check_wait "Ruler shows on the frozen screen" 8 frozen_tool ruler
   fl_check_wait "the helper is let go while the ruler stays" 5 phase_is idle
-  vs_pointer 700 400
+  vs_pointer abs 700 400
   sleep 0.3
   shot fz-ruler
   fl_key esc
   fl_check_wait "Esc closes it" 5 frozen_tool ""
-  vs_ipc capture pickColor > /dev/null
+  vs_ipc capture tool color > /dev/null
   fl_check_wait "Pick Color shows on the frozen screen" 8 frozen_tool color
-  vs_pointer 700 400 click
+  vs_pointer abs 700 400 click
   fl_check_wait "the colour is copied and the tool closes" 5 frozen_tool ""
   picked=$(WAYLAND_DISPLAY=$(vs_nested_wayland) timeout 5 wl-paste -n 2> /dev/null)
   fl_check "the clipboard holds a hexadecimal colour ($picked)" bash -c "[[ '$picked' =~ ^#[0-9A-F]{6}$ ]]"
@@ -775,6 +776,25 @@ if want multi; then
   fl_check "a card shows for the picture of GF-REF" test "$(card_count)" -ge 1
   cs_reset
   fi
+fi
+
+if want marks; then
+  echo "== 7. the pointer's marks (Show Clicks, docs/specs/capture-suite.md § 3.4)"
+  # NOT VERIFIED: written without a compositor (lot 11); the first nested run decides.
+  cs_reset
+  quiet
+  marks_shown() { [[ $("$VS_ROOT/scripts/nestctl" layers -j | jq '[.. | objects | select(.namespace? == "grassfield-pointer-marks")] | length') == "$1" ]]; }
+  fl_check "the compositor says where the clicks are" bash -c '"$1" grassfield | jq -e ".features | index(\"pointer-clicks\")" > /dev/null' _ "$VS_ROOT/scripts/nestctl"
+  edit '.accessibility.showClicks = true'
+  fl_check "no surface before a click" marks_shown 0
+  vs_pointer abs 700 400 click > /dev/null
+  fl_check "a click opens a ring" marks_shown 1
+  vs_pointer click > /dev/null &
+  shot marks-click
+  fl_check_wait "the surface goes with the last ring" 3 marks_shown 0
+  edit '.accessibility.showClicks = false'
+  vs_pointer click > /dev/null
+  fl_check "off: a click shows nothing" marks_shown 0
 fi
 
 fl_done

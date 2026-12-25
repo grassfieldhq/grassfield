@@ -7,10 +7,13 @@ import Grassfield.Ui
 // (pointer.outlineColor, pointer.fillColor); the shell regenerates the cursor theme for them and reports how that went in
 // pointer-theme.json (docs/specs/settings.md, Pointer). A pair under cursor.minContrast (3:1, A2 for glyphs) is warned about in
 // the group's footnote and kept (ADR-0014 amendment 2026-12-10): the person's choice is never refused or corrected.
+// Show clicks (ADR-0079 section 5) is for every click; the capture toolbar's Options has the same for a recording alone.
 SettingsPage {
     id: root
 
     required property var store
+    // The compositor extension says where the clicks are (gfc/1 "pointer-clicks"): Show clicks is offered only with it.
+    property bool canShowClicks: false
     readonly property string outlineColor: root.store.value("pointer.outlineColor").toLowerCase()
     readonly property string fillColor: root.store.value("pointer.fillColor").toLowerCase()
     readonly property bool customColors: !PointerColors.isDefault(root.outlineColor, root.fillColor)
@@ -172,6 +175,17 @@ SettingsPage {
                     root.store.set("pointer.outlineColor", PointerColors.DEFAULT_OUTLINE);
                     root.store.set("pointer.fillColor", PointerColors.DEFAULT_FILL);
                 }
+            }
+        }
+
+        SettingsRow {
+            visible: root.canShowClicks
+            title: qsTr("Show clicks")
+            subtitle: qsTr("A ring opens where you press a button, on the screen and in what you share or record.")
+            Toggle {
+                accessibleName: qsTr("Show clicks")
+                checked: root.store.value("accessibility.showClicks")
+                onToggled: c => root.store.set("accessibility.showClicks", c)
             }
         }
     }

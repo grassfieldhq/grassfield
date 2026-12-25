@@ -28,6 +28,7 @@ TestCase {
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             subtitleCapture: "Capture", pickColor: "Pick Color", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"],
+            clicksTurnOn: "Turn Show Clicks On", clicksTurnOff: "Turn Show Clicks Off", clicksWords: ["pointer"],
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
@@ -137,17 +138,29 @@ TestCase {
     }
 
     function test_captureToolsNeedAnIdleHelper() {
-        const r = reg(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses));
+        const r = reg(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses));
         verify(runId(r, "capture.color") && runId(r, "capture.ruler"));
-        compare(calls, ["capture:pickColor", "capture:ruler"]);
-        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {capture: rec("capture")}, refuses));
+        compare(calls, ["tool:color", "tool:ruler"]);
+        const busy = reg(Builtin.captureCommands(words(), {idle: false}, {tool: rec("tool")}, refuses));
         compare(Commands.match(busy, "ruler").length, 0, "a recording runs: the screen cannot be frozen");
+    }
+
+    // Show Clicks (ADR-0079 section 5): one row whose title reads its state, only with the compositor extension's capability.
+    function test_showClicks() {
+        const act = {tool: rec("tool"), showClicks: rec("showClicks")};
+        const row = st => Commands.find(reg(Builtin.captureCommands(words(), st, act, refuses)), "set.clicks");
+        compare(row({idle: false, canShowClicks: true, showClicks: false}).title, "Turn Show Clicks On", "a recording changes nothing to it");
+        compare(row({idle: true, canShowClicks: true, showClicks: true}).title, "Turn Show Clicks Off");
+        const without = reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: false, showClicks: false}, act, refuses));
+        compare(Commands.match(without, "show clicks").length, 0);
+        verify(runId(reg(Builtin.captureCommands(words(), {idle: true, canShowClicks: true, showClicks: false}, act, refuses)), "set.clicks"));
+        compare(calls, ["showClicks:true"]);
     }
 
     function test_nothingRunsWhileLocked() {
         locked = true;
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
-            .concat(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses))
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses)));
         for (const e of r.entries)
@@ -347,7 +360,7 @@ TestCase {
 
     function test_allIdsAreValidAndDistinct() {
         const all = Builtin.systemCommands(words(), sysState(), sysAct(), refuses)
-            .concat(Builtin.captureCommands(words(), {idle: true}, {capture: rec("capture")}, refuses))
+            .concat(Builtin.captureCommands(words(), {idle: true}, {tool: rec("tool")}, refuses))
             .concat(Builtin.windowCommands(words(), ctx(), winAct(), refuses))
             .concat(Builtin.toggleCommands(words(), togState(), togAct(), refuses));
         const r = Commands.build([all]);

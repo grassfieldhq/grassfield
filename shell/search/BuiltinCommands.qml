@@ -66,6 +66,7 @@ Scope {
             subtitleCapture: qsTr("Capture"),
             pickColor: qsTr("Pick Color"), pickColorWords: [qsTr("color picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
             ruler: qsTr("Ruler"), rulerWords: [qsTr("measure"), qsTr("distance"), qsTr("pixels")],
+            clicksTurnOn: qsTr("Turn Show Clicks On"), clicksTurnOff: qsTr("Turn Show Clicks Off"), clicksWords: [qsTr("pointer"), qsTr("presentation")],
             tileWord: qsTr("window"),
             tileFmt: qsTr("Move Window: %1"),
             arrangeFmt: qsTr("Arrange Windows: %1"),
@@ -123,11 +124,13 @@ Scope {
             media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
         };
         const stateCapture = {
-            idle: CaptureState.phase === "idle"
+            idle: CaptureState.phase === "idle",
+            canShowClicks: PointerMarks.canShowClicks,
+            showClicks: Settings.showClicks
         };
         const actCapture = {
-            // The capture toolbar's own requests (the IPC target "capture"), as a key bound to them would ask.
-            capture: fn => Shortcuts.deliver({target: "capture", fn: fn, args: []})
+            tool: name => CaptureState.toolWanted(name),
+            showClicks: on => Settings.setShowClicks(on)
         };
         const ctx = {
             hasTarget: top !== null && hyprTop !== null,

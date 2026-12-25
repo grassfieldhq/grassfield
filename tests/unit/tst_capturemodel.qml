@@ -16,7 +16,7 @@ TestCase {
             clipboard: "Clipboard", preview: "Viewer", timer: "Delay", none: "None", three: "3 Seconds", five: "5 Seconds",
             ten: "10 Seconds", microphone: "Microphone", micNone: "None", micDefault: "Built-in Microphone", options: "Options",
             showThumbnail: "Show a Thumbnail Afterwards", rememberSelection: "Keep the Last Area", showPointer: "Include the Pointer",
-            freeze: "Freeze the Screen First", hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", previousArea: "Capture the Last Area Again"
+            freeze: "Freeze the Screen First", hideDesktopIcons: "Hide Icons on the Desktop", recordCalm: "Calm While Recording", showClicks: "Show Clicks", previousArea: "Capture the Last Area Again"
         })
 
     function test_modesInOrder() {
@@ -195,6 +195,15 @@ TestCase {
         compare(only("recordSelection", on), ["showThumbnail:toggle", "rememberSelection:toggle", "showPointer:toggle*",
             "hideDesktopIcons:toggle*", "recordCalm:toggle*"], "the checks follow the settings");
         compare(only("selection", {showThumbnail: "yes"}), only("selection"), "a value that is not a boolean is the default");
+        // Show Clicks (ADR-0066 A11): a recording's, and only with the plugin's capability.
+        const clicks = o => Model.menuModel("recordScreen", o, labels).find(r => r.id === "showClicks:toggle");
+        compare(clicks({}), undefined);
+        compare(Model.menuModel("screen", {canShowClicks: true}, labels).find(r => r.id === "showClicks:toggle"), undefined, "a picture has no clicks");
+        compare(clicks({canShowClicks: true}), {id: "showClicks:toggle", text: "Show Clicks", checked: false, enabled: true});
+        compare(clicks({canShowClicks: true, showClicks: true}).checked, true);
+        const always = clicks({canShowClicks: true, clicksAlways: true});
+        verify(always.checked && !always.enabled, "shown all the time: this has nothing to add");
+        compare(Model.choice("showClicks:toggle", {}), {key: "showClicks", value: true});
     }
 
     // Capture Text: the text goes to the clipboard, so no Save to, Timer or pointer; the options that do apply remain.

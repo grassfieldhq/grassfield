@@ -14,7 +14,8 @@
     "textSize": 1,
     "zoom": false,
     "zoomLevel": 2,
-    "visualAlert": false
+    "visualAlert": false,
+    "showClicks": false
   },
   "dock": {
     "pinned": [
@@ -177,6 +178,7 @@
     "hideDesktopIcons": false,
     "systemAudio": false,
     "recordCalm": false,
+    "showClicks": false,
     "historyRetention": "week",
     "format": "png",
     "standardResolution": false,

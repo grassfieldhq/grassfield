@@ -1767,7 +1767,8 @@ of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
   on is acknowledged to the helper only once the icons' surface has presented two frames since they were hidden, or after 400 ms. The toolbar's mode Capture Text (after Selected Portion) draws the same frame and
   runs `grassfield-capture text --geometry`; Shift-Super-2 and the keypad's 2 run `grassfield-capture text` (ADR-0066 A4).
   Options also offers **Freeze the Screen First** (« Figer l’écran d’abord », `capture.freeze`) for a picture of an area or a
-  window: SC9a. It is unavailable while a Delay is set.
+  window: SC9a. It is unavailable while a Delay is set. For a video it offers **Show Clicks** (« Montrer les clics »,
+  `capture.showClicks`), only with the compositor extension: `docs/specs/capture-suite.md` § 3.4.
 - SC9a The frozen screen (ADR-0066 A5 and A6; as built in `docs/specs/capture-suite.md` § 3.1, "The frozen screen, as built").
   With the option on and no Delay, the toolbar draws no frame and tints no window: Capture runs `selection --freeze` or
   `window --freeze`, the helper grabs every display, and the choice is made on the pictures, with the loupe. Shift-Super-4

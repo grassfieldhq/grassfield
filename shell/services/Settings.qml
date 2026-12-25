@@ -32,6 +32,7 @@ Singleton {
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
     readonly property bool visualAlert: store.visualAlert
+    readonly property bool showClicks: store.showClicks
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition
@@ -208,6 +209,7 @@ Singleton {
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
     readonly property bool captureSystemAudio: store.captureSystemAudio
     readonly property bool captureRecordCalm: store.captureRecordCalm
+    readonly property bool captureShowClicks: store.captureShowClicks
     readonly property string captureHistoryRetention: store.captureHistoryRetention
     readonly property string captureFormat: store.captureFormat
     readonly property bool captureStandardResolution: store.captureStandardResolution
@@ -292,6 +294,10 @@ Singleton {
 
     function setZoom(value: bool): void {
         store.setZoom(value);
+    }
+
+    function setShowClicks(value: bool): void {
+        store.setShowClicks(value);
     }
 
     function setZoomLevel(value: real): void {

@@ -196,6 +196,10 @@ namespace gf::gfc {
     // and config("accentColors", "#accent,#accentText,#accentLine") are accepted (the line colour is kept for the protocol; no
     // titlebar draws a line since owner decision Q-44). Advertised with config; a shell pushes the keys only when it sees it.
     inline constexpr std::string_view kFeatureCapsule = "capsule";
+    // config("pointerClicks", "true" | "false") is accepted: while on, a `pointer-click` event (pointerClickJson) says where the
+    // pointer was at each press, for the shell's Show Clicks (ADR-0066 slice D1, ADR-0079 section 5; core/PointerClicks.hpp).
+    // Places only, never a key, nothing while locked. Advertised with config.
+    inline constexpr std::string_view kFeaturePointerClicks = "pointer-clicks";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -204,17 +208,18 @@ namespace gf::gfc {
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
     // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
-    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top.
+    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top, pointer-clicks.
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
                                            bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
-                                           bool dragLayouts = false, bool keepOnTop = false);
+                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerClicks = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
-    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).
+    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp) and pointerClicks
+    // (core/PointerClicks.hpp).
     inline constexpr std::string_view kConfigTitlebarDoubleClick = "titlebarDoubleClick";
 
     // The appearance the chrome follows (Settings appearance, the effective light/dark the shell shows).
@@ -281,6 +286,11 @@ namespace gf::gfc {
     // names no monitor posts none.
     // {"v":"gfc/1","type":"monitor-reapplied","monitor":"DP-3","dpms":true}
     std::string monitorReappliedJson(std::string_view monitor, bool dpms);
+
+    // A pointer button was pressed with the pointer at (x, y), layout coordinates (feature pointer-clicks, only while the shell
+    // asked for it).
+    // {"v":"gfc/1","type":"pointer-click","x":N,"y":N}
+    std::string pointerClickJson(int x, int y);
 
     // The line a socket2 subscriber receives for a given payload (without the trailing newline).
     std::string socket2Line(std::string_view json);

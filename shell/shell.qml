@@ -691,6 +691,12 @@ ShellRoot {
         activeAsync: Settings.visualAlert && !root.deferredHeld
         EdgeFlashWindow {}
     }
+    // The pointer's marks (Show Clicks, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): built while they are asked for, and mapped
+    // only while one shows.
+    LazyLoader {
+        activeAsync: PointerMarks.clicksOn && !root.deferredHeld
+        PointerMarksWindow {}
+    }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).
     // Built right after "started", not before (ADR-0056, R1): nothing asks for it at login, and its IPC target "session" is there
     // within a tick of the first frame, long before a person can end the session.
