@@ -34,6 +34,7 @@ ShellRoot {
             "accessibility.zoomLevel": "zoomLevel",
             "accessibility.visualAlert": "visualAlert",
             "accessibility.showClicks": "showClicks",
+            "accessibility.findPointer": "findPointer",
             "dock.size": "dockSize",
             "dock.position": "dockPosition",
             "dock.form": "dockForm",

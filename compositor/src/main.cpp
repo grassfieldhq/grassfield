@@ -138,6 +138,8 @@ namespace {
             // press was the plugin's, so Hyprland counts no held button).
             if (!gf::tiler::edgeOwnsPointer())
                 CGrassfieldTitlebar::onGlobalMouseMove();
+            // Whether the pointer is being shaken, for the shell's Find Pointer (only while it asked: core/PointerShake.hpp).
+            gf::guarded("presentation motion", [] { gf::presentation::beforePointerMotion(); });
         }));
         // The zoom light's hover starts over across the session lock (tiling.md TL22, D24; integrator nested rerun of 25e757c).
         if (g_pSessionLockManager) {

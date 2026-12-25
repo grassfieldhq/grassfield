@@ -36,7 +36,7 @@ add_library(gfcore STATIC src/core/Protocol.cpp src/core/TitlebarLayout.cpp src/
   src/core/EventThrottle.cpp src/core/Overview.cpp src/core/DesktopFocus.cpp src/core/Json.cpp src/core/Stages.cpp src/core/CursorRefresh.cpp src/core/KeepOnTop.cpp
   src/core/DeferredFocus.cpp src/core/OverviewFocus.cpp src/core/Tiling.cpp src/core/DragLayouts.cpp src/core/LayerPointer.cpp src/core/ClientChrome.cpp src/core/FrameLog.cpp src/core/Quiet.cpp
   src/core/Notices.cpp src/core/RunMode.cpp src/core/TopClamp.cpp src/core/WindowRim.cpp src/core/ToplevelDrag.cpp src/core/CapturePrivacy.cpp src/core/FileProbe.cpp
-  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/PointerClicks.cpp)
+  src/core/MonitorReapply.cpp src/core/Instances.cpp src/core/MonitorPresented.cpp src/core/WindowShadow.cpp src/core/Sprout.cpp src/core/PointerClicks.cpp src/core/PointerShake.cpp)
 target_include_directories(gfcore PUBLIC src)
 set_target_properties(gfcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(gfcore PRIVATE -Wall -Wextra)
@@ -102,7 +102,7 @@ if(GRASSFIELD_BUILD_TESTS)
     tests/EventThrottleTest.cpp tests/OverviewTest.cpp tests/DesktopFocusTest.cpp tests/StagesTest.cpp tests/CursorRefreshTest.cpp tests/KeepOnTopTest.cpp
     tests/DeferredFocusTest.cpp tests/OverviewFocusTest.cpp tests/FoldTest.cpp tests/TilingTest.cpp tests/DragLayoutsTest.cpp tests/LayerPointerTest.cpp tests/ClientChromeTest.cpp tests/FrameLogTest.cpp tests/QuietTest.cpp
     tests/NoticesTest.cpp tests/RunModeTest.cpp tests/TopClampTest.cpp tests/WindowRimTest.cpp tests/ToplevelDragTest.cpp tests/CapturePrivacyTest.cpp tests/ParserFuzzTest.cpp tests/FileProbeTest.cpp
-  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/PointerClicksTest.cpp)
+  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp)
   target_link_libraries(grassfield-compositor-tests PRIVATE gfcore GTest::gtest_main)
   # QuietTest reads the plugin's sources (every key listener opens the quiet scope).
   # RunModeTest reads the run-mode vectors shared with the shell and the apps (ADR-0019).

@@ -9,7 +9,7 @@
 #              (the shot has none), Capture Previous Area
 #   freeze  4. `selection --freeze` and `choose` (C4): the frozen frames are the screen, the crop is pixel-exact at 1.25; the frozen screen
 #              and its loupe (A5, A6), Esc and a second press
-#   marks   7. the pointer's marks (A11): Show Clicks' ring on its own surface, gone with it
+#   marks   7. the pointer's marks (A11): Show Clicks' and Find Pointer's rings on their own surface, gone with them
 #   editor  5. the Screenshot app (B1-B6, B8) on the GPU: every tool drawn, exported, the export compared with the window's pixels
 # The helper the shell and this script run is tests/visual/fixtures/capture-helper.sh (the dev state folder bound where the helper expects
 # its private folder, in a mount namespace of that one process), and the Pictures/Videos/Desktop/Documents folders are the fixture's own
@@ -795,6 +795,21 @@ if want marks; then
   edit '.accessibility.showClicks = false'
   vs_pointer click > /dev/null
   fl_check "off: a click shows nothing" marks_shown 0
+  # Find Pointer: the key's own event, then a shake (seven strokes of 300 px in half a second).
+  "$VS_ROOT/scripts/nestctl" dispatch 'hl.dsp.event("gfkey/1 pointer find")' > /dev/null
+  fl_check_wait "the key closes a ring on the pointer" 2 marks_shown 1
+  shot marks-find
+  fl_check_wait "it goes" 4 marks_shown 0
+  strokes=()
+  for x in 850 550 850 550 850 550 850 550; do strokes+=(abs "$x" 400 sleep 70); done
+  vs_pointer "${strokes[@]}" > /dev/null
+  fl_check_wait "a shake finds the pointer" 2 marks_shown 1
+  fl_check_wait "it goes too" 4 marks_shown 0
+  edit '.accessibility.findPointer = false'
+  vs_pointer "${strokes[@]}" > /dev/null
+  sleep 0.3
+  fl_check "off: a shake finds nothing" marks_shown 0
+  edit '.accessibility.findPointer = true'
 fi
 
 fl_done

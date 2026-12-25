@@ -200,6 +200,9 @@ namespace gf::gfc {
     // pointer was at each press, for the shell's Show Clicks (ADR-0066 slice D1, ADR-0079 section 5; core/PointerClicks.hpp).
     // Places only, never a key, nothing while locked. Advertised with config.
     inline constexpr std::string_view kFeaturePointerClicks = "pointer-clicks";
+    // config("pointerShake", "true" | "false") is accepted: while on, a `pointer-shake` event (pointerShakeJson) says that the pointer
+    // is being shaken, and where, for the shell's Find Pointer (ADR-0079 section 5; core/PointerShake.hpp). Together with pointer-clicks.
+    inline constexpr std::string_view kFeaturePointerShake = "pointer-shake";
     inline constexpr std::string_view kFeatures[]         = {kFeatureDecorations}; // always on
 
     // The advertised list, in a stable order: decorations, then minimize, config, appmenu, overview, desktop-focus and
@@ -208,18 +211,19 @@ namespace gf::gfc {
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
     // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
-    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top, pointer-clicks.
+    // with tiling-arrange), tiling-drag-layouts (only together with tiling-custom-layouts), keep-on-top, pointer-clicks
+    // and pointer-shake (together).
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
                                            bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false,
-                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerClicks = false);
+                                           bool dragLayouts = false, bool keepOnTop = false, bool pointerReports = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
-    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp) and pointerClicks
-    // (core/PointerClicks.hpp).
+    // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp), the tiling keys (core/Tiling.hpp), pointerClicks
+    // (core/PointerClicks.hpp) and pointerShake (core/PointerShake.hpp).
     inline constexpr std::string_view kConfigTitlebarDoubleClick = "titlebarDoubleClick";
 
     // The appearance the chrome follows (Settings appearance, the effective light/dark the shell shows).
@@ -291,6 +295,10 @@ namespace gf::gfc {
     // asked for it).
     // {"v":"gfc/1","type":"pointer-click","x":N,"y":N}
     std::string pointerClickJson(int x, int y);
+
+    // The pointer is being shaken, at (x, y), layout coordinates (feature pointer-shake, only while the shell asked for it).
+    // {"v":"gfc/1","type":"pointer-shake","x":N,"y":N}
+    std::string pointerShakeJson(int x, int y);
 
     // The line a socket2 subscriber receives for a given payload (without the trailing newline).
     std::string socket2Line(std::string_view json);

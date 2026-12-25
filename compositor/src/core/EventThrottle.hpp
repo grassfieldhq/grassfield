@@ -40,6 +40,7 @@ namespace gf::events {
         Kept,            // id 0 (the whole set of the windows kept on top: the latest state wins)
         MonitorReapplied, // id: a hash of the monitor's name (one event per monitor reapplied)
         PointerClick,    // id: the click's number modulo core/PointerClicks.hpp kKeys (each click matters: none replaces another)
+        PointerShake,    // id 0 (one shake at a time: the latest place wins)
     };
 
     struct Key {

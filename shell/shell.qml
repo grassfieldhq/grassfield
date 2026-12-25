@@ -691,10 +691,10 @@ ShellRoot {
         activeAsync: Settings.visualAlert && !root.deferredHeld
         EdgeFlashWindow {}
     }
-    // The pointer's marks (Show Clicks, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): built while they are asked for, and mapped
-    // only while one shows.
+    // The pointer's marks (Show Clicks and Find Pointer, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): built while they are asked
+    // for, and mapped only while one shows.
     LazyLoader {
-        activeAsync: PointerMarks.clicksOn && !root.deferredHeld
+        activeAsync: (PointerMarks.clicksOn || PointerMarks.finding) && !root.deferredHeld
         PointerMarksWindow {}
     }
     // Log Out, Restart and Shut Down end under one fade to the ground (ADR-0040 ID-10; grassfield-session-end asks for it).

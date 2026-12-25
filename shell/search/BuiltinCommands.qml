@@ -66,6 +66,7 @@ Scope {
             subtitleCapture: qsTr("Capture"),
             pickColor: qsTr("Pick Color"), pickColorWords: [qsTr("color picker"), qsTr("eyedropper"), qsTr("hexadecimal")],
             ruler: qsTr("Ruler"), rulerWords: [qsTr("measure"), qsTr("distance"), qsTr("pixels")],
+            findPointer: qsTr("Find Pointer"), findPointerWords: [qsTr("cursor"), qsTr("mouse")],
             clicksTurnOn: qsTr("Turn Show Clicks On"), clicksTurnOff: qsTr("Turn Show Clicks Off"), clicksWords: [qsTr("pointer"), qsTr("presentation")],
             tileWord: qsTr("window"),
             tileFmt: qsTr("Move Window: %1"),
@@ -130,6 +131,7 @@ Scope {
         };
         const actCapture = {
             tool: name => CaptureState.toolWanted(name),
+            findPointer: () => PointerMarks.find(),
             showClicks: on => Settings.setShowClicks(on)
         };
         const ctx = {

@@ -211,6 +211,7 @@
     {"name": "visual alert on is kept", "path": "accessibility.visualAlert", "stored": true, "read": true, "valid": true},
     {"name": "clicks shown all the time", "path": "accessibility.showClicks", "stored": true, "read": true, "valid": true},
     {"name": "clicks as a string is the default", "path": "accessibility.showClicks", "stored": "yes", "default": true, "valid": false},
+    {"name": "a shake that finds nothing", "path": "accessibility.findPointer", "stored": false, "read": false, "valid": true},
     {"name": "visual alert as a string is the default", "path": "accessibility.visualAlert", "stored": "yes", "default": true, "valid": false},
     {"name": "lock screen message with a line separator is the default", "path": "lock.message", "stored": "Back\u2028at 3", "default": true, "valid": false},
     {"name": "lock screen message with a bidirectional override is the default", "path": "lock.message", "stored": "\u202eBack at 3", "default": true, "valid": false},

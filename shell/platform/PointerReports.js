@@ -30,3 +30,22 @@ function click(text) {
         return null;
     return _place(msg.x, msg.y);
 }
+
+// A `pointer-shake` event: {x, y} where the pointer was when the shake was seen, or null.
+function shake(text) {
+    const msg = _event(text);
+    if (!msg || msg.type !== "pointer-shake")
+        return null;
+    return _place(msg.x, msg.y);
+}
+
+// Hyprland's answer to "j/cursorpos": where the pointer is, {x, y}, or null.
+function position(text) {
+    let at = null;
+    try {
+        at = JSON.parse(String(text));
+    } catch (e) {
+        return null;
+    }
+    return at && typeof at === "object" ? _place(at.x, at.y) : null;
+}

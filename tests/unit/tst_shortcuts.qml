@@ -217,6 +217,7 @@ TestCase {
             menubar: ["menubar/MenuBar.qml"],
             dock: ["dock/Dock.qml"],
             zoom: ["platform/Zoom.qml"],
+            pointer: ["services/PointerMarks.qml"],
             stages: ["platform/StagesLink.qml"],
             volume: ["osd/Osd.qml"],
             brightness: ["osd/Osd.qml"],

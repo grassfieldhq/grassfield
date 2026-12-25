@@ -3,9 +3,10 @@ import QtTest
 import Grassfield.Ui
 import "../../shell/platform/PointerReports.js" as Reports
 import "../../shell/platform/Minimized.js" as Minimized
+import "../../shell/platform/shortcuts/Shortcuts.js" as Shortcuts
 import "../../shell/services/PointerMarksLogic.js" as Logic
 
-// The pointer's marks (Show Clicks; ADR-0066 slices D1 and A11, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): what the
+// The pointer's marks (Show Clicks, Find Pointer; ADR-0066 slices D1 and A11, ADR-0079 section 5; docs/specs/capture-suite.md § 3.4): what the
 // plugin's event may say, when it is asked for, on which display a mark goes. The window and its wiring are
 // read as source here and run by tests/shell/pointer_marks.sh. Run with QML_XHR_ALLOW_FILE_READ=1.
 TestCase {
@@ -40,6 +41,34 @@ TestCase {
             verify(!Logic.clicksWanted(always, true, true, true), "never under the lock");
         verify(!Logic.clicksWanted(true, true, true, undefined), "a lock state not known is locked");
         verify(!Logic.clicksWanted("true", "true", true, false), "only a boolean true");
+    }
+
+    function test_aShakeAndThePointersPlace() {
+        compare(Reports.shake('{"v":"gfc/1","type":"pointer-shake","x":5,"y":6}'), {x: 5, y: 6});
+        compare(Reports.shake('{"v":"gfc/1","type":"pointer-click","x":5,"y":6}'), null);
+        compare(Reports.click('{"v":"gfc/1","type":"pointer-shake","x":5,"y":6}'), null);
+        compare(Reports.position('{"x": 812, "y": -30}'), {x: 812, y: -30});
+        for (const text of ["", "unknown request", "[]", '{"x": "1", "y": 2}', '{"x": 1}', undefined])
+            compare(Reports.position(text), null, String(text));
+        verify(Logic.shakeWanted(true, false));
+        verify(!Logic.shakeWanted(true, true) && !Logic.shakeWanted(true, undefined) && !Logic.shakeWanted(false, false));
+        verify(Minimized.configCall("pointerShake", "true") !== "");
+    }
+
+    // The ring goes round the pointer, whatever its size (pointer.size 24 to 96).
+    function test_aRingRoundThePointer() {
+        compare(Logic.around(Tokens.presentationFindSize, 24), Tokens.presentationFindSize);
+        compare(Logic.around(Tokens.presentationFindSize, 96), 192);
+        compare(Logic.around(Tokens.presentationClickSize, 24), Tokens.presentationClickSize);
+        compare(Logic.around(50, undefined), 50);
+    }
+
+    // The key is bound once and is one of the shell's known requests.
+    function test_theKey() {
+        const lua = read("config/hypr/grassfield/bindings.lua");
+        compare(lua.split("SUPER + ALT + code:18").length, 2);
+        verify(lua.indexOf('bind("SUPER + ALT + code:18", "Find the pointer", shell("pointer", "find"))') > 0);
+        compare(Shortcuts.parseKey("gfkey/1 pointer find"), {target: "pointer", fn: "find", args: []});
     }
 
     function test_theDisplayItIsOn() {
@@ -80,10 +109,11 @@ TestCase {
         const w = read("shell/osd/PointerMarksWindow.qml");
         verify(/mask: Region \{\}/.test(w));
         verify(/keyboardFocus: WlrKeyboardFocus\.None/.test(w));
-        verify(/visible: clicks\.count > 0/.test(w));
+        verify(/visible: clicks\.count > 0 \|\| win\.findPlace !== null/.test(w));
+        verify(/width: found\.still \? found\.closed/.test(w));
         verify(/duration: Appearance\.duration\(Tokens\.motionSlow\)/.test(w));
         verify(/ring\.still \? Tokens\.presentationClickHoldMs : 0/.test(w));
-        verify(/PointerMarks\.clicksOn && !root\.deferredHeld/.test(read("shell/shell.qml")));
+        verify(/\(PointerMarks\.clicksOn \|\| PointerMarks\.finding\) && !root\.deferredHeld/.test(read("shell/shell.qml")));
         verify(/namespace = "\^grassfield-pointer-marks\$" \}, no_anim = true/.test(read("config/hypr/grassfield/windows.lua")));
     }
 }

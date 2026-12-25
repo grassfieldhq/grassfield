@@ -5,4 +5,8 @@
 # nothing is asked of the plugin nor shown when no setting asks, and the lock ends it at once. Prints PASS or FAIL; exits non-zero on
 # failure.
 export STAGE_SED='s/^    model: Screens\.list$/&\n    readonly property var windows: root.instances/'
-exec "$(dirname "$0")/panel_stub.d/run.sh" pointer_marks osd
+# The harness's Hyprland listens in a short path of its own: a socket's path has 107 characters at most, and the runner's folder may be long.
+sock=$(mktemp -d /tmp/gfpm.XXXXXX)
+trap 'rm -rf "$sock"' EXIT
+export GF_HARNESS_SOCKET=$sock/hypr
+"$(dirname "$0")/panel_stub.d/run.sh" pointer_marks osd

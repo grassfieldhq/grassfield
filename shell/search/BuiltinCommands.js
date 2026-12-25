@@ -72,9 +72,9 @@ function systemCommands(t, st, act, refuses) {
 
 // ---- ADR-0079: the frozen screen's tools ----------------------------------------------------------------------------
 
-// Pick Color and Ruler (docs/specs/capture-suite.md § 3.1), and Show Clicks (§ 3.4), a toggle whose title reads its state. `st`: {idle
-// (the capture helper is: a recording or a countdown owns it otherwise), canShowClicks, showClicks}; `act`: {tool(name),
-// the toolbar's own button, showClicks(on)}.
+// Pick Color and Ruler (docs/specs/capture-suite.md § 3.1), Find Pointer and Show Clicks (§ 3.4), a toggle whose title reads its state.
+// `st`: {idle (the capture helper is: a recording or a countdown owns it otherwise), canShowClicks, showClicks}; `act`: {tool(name), the
+// toolbar's own button, findPointer(), the key's own request, showClicks(on)}.
 function captureCommands(t, st, act, refuses) {
     const tool = (id, title, words, wordsEn, glyph, name) =>
         _entry({id: id, title: title, subtitle: t.subtitleCapture, words: words, wordsEn: wordsEn, glyph: glyph, kind: KIND_SYSTEM,
@@ -82,6 +82,8 @@ function captureCommands(t, st, act, refuses) {
     return [
         tool("capture.color", t.pickColor, t.pickColorWords, ["pick color", "color picker", "eyedropper", "hex"], "eyedropper", "color"),
         tool("capture.ruler", t.ruler, t.rulerWords, ["ruler", "measure", "distance", "pixels"], "ruler", "ruler"),
+        _entry({id: "pointer.find", title: t.findPointer, subtitle: t.subtitleSystem, words: t.findPointerWords,
+            wordsEn: ["find pointer", "cursor", "mouse", "locate pointer"], glyph: "mouse", kind: KIND_SYSTEM, run: () => act.findPointer()}, refuses),
         _entry({id: "set.clicks", title: st.showClicks ? t.clicksTurnOff : t.clicksTurnOn, subtitle: st.showClicks ? t.stateOn : t.stateOff,
             words: t.clicksWords, wordsEn: ["show clicks", "click ring", "presentation"], glyph: "mouse", kind: KIND_SETTING,
             run: () => act.showClicks(!st.showClicks), available: st.canShowClicks === true}, refuses)

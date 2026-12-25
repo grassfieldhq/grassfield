@@ -15,7 +15,8 @@
     "zoom": false,
     "zoomLevel": 2,
     "visualAlert": false,
-    "showClicks": false
+    "showClicks": false,
+    "findPointer": true
   },
   "dock": {
     "pinned": [

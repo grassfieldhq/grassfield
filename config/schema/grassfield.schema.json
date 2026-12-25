@@ -111,6 +111,11 @@
           "type": "boolean",
           "description": "Show Clicks: a ring opens where a pointer button is pressed, all the time (cahier des charges R-6.14.10). Needs the compositor extension.",
           "default": false
+        },
+        "findPointer": {
+          "type": "boolean",
+          "description": "Find Pointer by a shake: shaking the pointer closes a ring on it (cahier des charges R-6.14.10). Needs the compositor extension; the key and Search find it either way.",
+          "default": true
         }
       }
     },

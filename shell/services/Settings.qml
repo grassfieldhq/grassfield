@@ -33,6 +33,7 @@ Singleton {
     readonly property real zoomLevel: store.zoomLevel
     readonly property bool visualAlert: store.visualAlert
     readonly property bool showClicks: store.showClicks
+    readonly property bool findPointer: store.findPointer
     readonly property var dockPinned: store.dockPinned
     readonly property int dockSize: store.dockSize
     readonly property string dockPosition: store.dockPosition

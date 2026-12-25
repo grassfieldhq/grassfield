@@ -416,9 +416,9 @@ The app is named **Capture** in English and French (owner decision Q-25); its Sp
 
 **Components (UI audit of 2026-12-12, K12).** The editor's colours are a choice of one (`SwatchRow`, `exclusive`): the chosen colour in the selection ring, the hovered one on the hover halo (they were one ring), the keyboard's swatch in the focus ring; one Tab stop, Left and Right move, Return or Space choose.
 
-### 3.4 The pointer's marks (Show Clicks)
+### 3.4 The pointer's marks (Show Clicks, Find Pointer)
 
-ADR-0066 D-8 (slices D1 and A11) and ADR-0079 § 5, R-6.14.10. A ring opens where a pointer button is pressed, on the screen and
+**Show Clicks** (ADR-0066 D-8, slices D1 and A11; ADR-0079 § 5, R-6.14.10): a ring opens where a pointer button is pressed, on the screen and
 so in a recording or a shared screen.
 - **When.** While a recording runs, with the toolbar's Options › Show Clicks (`capture.showClicks`, a recording's modes only), or all
   the time, with Settings › Accessibility › Display › Pointer › Show clicks or Search's Turn Show Clicks On
@@ -429,10 +429,22 @@ so in a recording or a shared screen.
   window. It keeps nothing. `services/PointerMarks` asks only while a setting wants it, never while the session is locked, and says
   so again each time the extension announces itself.
 - **The ring** (`shell/osd/PointerRing.qml`): the accent, `presentation.clickStroke` wide, between two hairlines of the colour of its
-  text, so it is seen whatever is under it. It opens from the pointer to `presentation.clickSize` 44 and fades over `motion.slow`.
+  text, so it is seen whatever is under it. It opens from the pointer to `presentation.clickSize` 48 (twice
+  `pointer.size` when that is more) and fades over `motion.slow`.
   Under Reduce Motion it is still: shown at its size for `presentation.clickHoldMs`, then a fade of at most 100 ms.
 - **The surface** (`grassfield-pointer-marks`, one Overlay window for each display) takes no input and no keyboard, and is mapped only
-  while a ring shows, so an idle display has no surface of it. It is built while the clicks are asked for.
+  while a ring shows, so an idle display has no surface of it. It is built while the clicks are asked for or the pointer is
+  being found.
+
+**Find Pointer** (ADR-0079 § 5, R-6.14.10): a ring of the accent closes on the pointer.
+- **How.** A shake of the pointer (compositor.md FR64), while Settings › Accessibility › Display › Pointer › Shake to find the pointer
+  is on (`accessibility.findPointer`, on by default: the habit; the row needs the compositor extension); the key Super+Alt+9, beside the
+  screen zoom's 8; Search's Find Pointer. The key and Search work without the extension: Hyprland says where the pointer is
+  (`cursorpos`, read only). Nothing while the session is locked, and the lock ends a ring that shows.
+- **The ring** starts `presentation.findFrom` 420 wide and closes in `motion.panel` on `presentation.findSize` 64 (twice `pointer.size` when
+  that is more), stays `presentation.findHoldMs`, then fades in `motion.normal`. While it shows it goes with the pointer, from display to
+  display (`cursorpos` once a frame; nothing is asked at rest). A second find while it shows closes it again. Under Reduce Motion
+  it is still: there at its closed size for as long, coming and going in a fade of at most 100 ms.
 
 ## 4. Slice plan
 

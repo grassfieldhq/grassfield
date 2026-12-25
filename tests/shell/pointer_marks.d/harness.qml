@@ -12,6 +12,8 @@ ShellRoot {
     id: root
 
     property var failures: []
+    property real widest: 0
+    property int askedThen: 0
 
     PointerMarksWindow {
         id: marks
@@ -23,7 +25,7 @@ ShellRoot {
         const found = [];
         const walk = item => {
             for (const c of item.children) {
-                if (c.cx !== undefined && c.stroke !== undefined)
+                if (c.stroke !== undefined && c.visible)
                     found.push(c);
                 else
                     walk(c);
@@ -32,6 +34,36 @@ ShellRoot {
         if (root.win)
             walk(root.win.contentItem);
         return found;
+    }
+
+    // Hyprland's request socket: it answers j/cursorpos with `pointer`.
+    property var pointer: ({x: 640, y: 360})
+    property int asked: 0
+    property real askedAt: 0
+
+    SocketServer {
+        active: true
+        path: Quickshell.env("GF_HARNESS_SOCKET")
+        handler: Socket {
+            id: answer
+
+            parser: SplitParser {
+                splitMarker: ""
+                onRead: data => {
+                    if (data !== "j/cursorpos")
+                        return;
+                    root.asked++;
+                    root.askedAt = Date.now();
+                    answer.write(JSON.stringify(root.pointer));
+                    answer.flush();
+                    answer.connected = false;
+                }
+            }
+        }
+    }
+
+    function centred(r: var, x: real, y: real): bool {
+        return !!r && Math.abs(r.x + r.width / 2 - x) < 0.01 && Math.abs(r.y + r.height / 2 - y) < 0.01;
     }
 
     function press(x: real, y: real): void {
@@ -63,8 +95,7 @@ ShellRoot {
         ["nothing is mapped before a click", () => {}, () => !root.win.visible && root.rings().length === 0],
         ["a click marks its place", () => root.press(300, 200), () => root.win.visible && root.rings().length === 1 && root.rings()[0].cx === 300 && root.rings()[0].cy === 200],
         ["the ring is centred on it", () => {}, () => {
-            const r = root.rings()[0];
-            return !!r && Math.abs(r.x + r.width / 2 - 300) < 0.01 && Math.abs(r.y + r.height / 2 - 200) < 0.01;
+            return root.centred(root.rings()[0], 300, 200);
         }],
         ["it goes, and the surface with it", () => {}, () => root.rings().length === 0 && !root.win.visible],
         ["two clicks, two rings", () => {
@@ -87,7 +118,33 @@ ShellRoot {
             SessionState.locked = false;
             Settings.setShowClicks(false);
         }, () => PointerReports.clicks],
-        ["and off when it ends", () => root.record(false), () => !PointerReports.clicks]
+        ["and off when it ends", () => root.record(false), () => !PointerReports.clicks],
+        ["Find Pointer: the key asks Hyprland, without the plugin", () => {
+            Appearance.reduceMotion = false;
+            Capabilities.features = [];
+            PointerReports.socketPath = Quickshell.env("GF_HARNESS_SOCKET");
+            PointerMarks.find();
+        }, () => root.asked > 0 && root.win.visible && root.rings().length === 1 && root.centred(root.rings()[0], 640, 360)],
+        ["it closes on the pointer", () => root.widest = root.rings()[0]?.width ?? 0, () => root.widest > Tokens.presentationFindSize * 2
+                && root.rings()[0]?.width === Tokens.presentationFindSize],
+        ["and goes with it", () => root.pointer = {x: 700, y: 410}, () => root.centred(root.rings()[0], 700, 410)],
+        ["then fades and leaves no surface", () => {}, () => !PointerMarks.finding && !root.win.visible && root.rings().length === 0],
+        ["nothing is asked once it is gone", () => root.askedAt = Date.now(), () => Date.now() - root.askedAt > 300],
+        ["a shake, with the plugin", () => {
+            Capabilities.features = ["decorations", "config", "pointer-clicks", "pointer-shake"];
+        }, () => PointerReports.shake],
+        ["finds it too", () => PointerReports.shaken(700, 410), () => root.rings().length === 1],
+        ["Reduce Motion: a still ring, there at its size", () => {
+            PointerMarks.findEnded();
+            Appearance.reduceMotion = true;
+            PointerReports.shaken(700, 410);
+        }, () => root.rings()[0]?.width === Tokens.presentationFindSize && root.rings()[0].opacity > 0],
+        ["the lock ends it", () => SessionState.locked = true, () => !PointerMarks.finding && !root.win.visible && !PointerReports.shake],
+        ["the key finds nothing under the lock", () => {
+            root.askedThen = root.asked;
+            PointerMarks.find();
+            PointerReports.shaken(700, 410);
+        }, () => Date.now() - root.since > 200 && root.asked === root.askedThen && !PointerMarks.finding]
     ]
     property int at: -1
     property real since: 0

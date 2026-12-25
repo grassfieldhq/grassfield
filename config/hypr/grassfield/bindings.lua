@@ -289,6 +289,8 @@ bind("SUPER + F3", "Show Desktop", shell("windows", "showDesktop"))
 bind("SUPER + ALT + code:17", "Turn screen zoom on or off", shell("zoom", "toggle"))
 bind("SUPER + ALT + code:21", "Zoom in", shell("zoom", "zoomIn"), { repeating = true })
 bind("SUPER + ALT + code:20", "Zoom out", shell("zoom", "zoomOut"), { repeating = true })
+-- Find Pointer (Super+Alt+9, beside the zoom's 8; by keycode likewise): a ring closes on the pointer, as a shake of it does.
+bind("SUPER + ALT + code:18", "Find the pointer", shell("pointer", "find"))
 -- Turn Dock hiding on or off (Super+Alt+D).
 bind("SUPER + ALT + D", "Turn Dock hiding on or off", shell("dock", "toggleAutohide"))
 -- Plateaus (cahier des charges R-4.8.2: the UI name of Stages; the shell's IPC target keeps "stages"; they only do anything

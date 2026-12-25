@@ -6,7 +6,7 @@
 //
 // While the shell asks for it (config "pointerClicks" = "true"), each press of a pointer button posts where the pointer was, and
 // nothing else: not the button, the window under it, a release or a motion, and never a key. Off at load, off while the session
-// is locked. The shell draws the ripple (shell/capture/CaptureClicks.qml).
+// is locked. The shell draws the ring (shell/osd/PointerMarksWindow.qml).
 
 #include "EventThrottle.hpp"
 

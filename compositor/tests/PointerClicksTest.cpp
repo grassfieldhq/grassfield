@@ -73,12 +73,12 @@ TEST(PointerClicks, TheEventSaysThePlaceOnly) {
     EXPECT_EQ(gf::gfc::pointerClickJson(-12, 340), R"({"v":"gfc/1","type":"pointer-click","x":-12,"y":340})");
 }
 
-TEST(PointerClicks, TheFeatureIsAdvertisedOnlyWhenRegisteredAndLast) {
+TEST(PointerClicks, TheFeatureIsAdvertisedOnlyWhenRegistered) {
     using gf::gfc::capabilitiesJson;
     using gf::gfc::features;
     EXPECT_EQ(gf::gfc::kFeaturePointerClicks, "pointer-clicks");
     EXPECT_EQ(capabilitiesJson(features(false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false,
-                                        false, false, false, false, false, false, false, true, true)),
-              R"({"v":"gfc/1","type":"capabilities","features":["decorations","config","capsule","pointer-clicks"]})");
+                                        false, false, false, false, false, false, false, true, false, false, false, true)),
+              R"({"v":"gfc/1","type":"capabilities","features":["decorations","config","capsule","pointer-clicks","pointer-shake"]})");
     EXPECT_EQ(capabilitiesJson(features(true, true, true)).find("pointer-clicks"), std::string::npos);
 }

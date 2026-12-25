@@ -348,6 +348,8 @@ Scope {
     // Show Clicks all the time (Settings > Accessibility > Display; ADR-0079 section 5), and while the screen is recorded (the capture
     // toolbar's Options, below).
     readonly property bool showClicks: read("accessibility.showClicks")
+    // Find Pointer by a shake (Settings > Accessibility > Display; ADR-0079 section 5).
+    readonly property bool findPointer: read("accessibility.findPointer")
     // Tile size of the Dock in px (Settings > Size); a hand-edited value is clamped to the slider range.
     readonly property int dockSize: read("dock.size")
     // Screen edge of the Dock (Settings > Position on screen).

@@ -191,6 +191,19 @@ TestCase {
         compare(last(t.store), {"accessibility.showClicks": true});
     }
 
+    // Find Pointer by a shake (ADR-0079 section 5): offered only with the compositor extension, on by default.
+    function test_findPointer() {
+        compare(SettingsContract.ALL_DEFAULTS["accessibility.findPointer"], true);
+        const t = make(displayComponent);
+        const row = find(t.page.contentItem, i => i.title === "Shake to find the pointer");
+        verify(row);
+        compare(row.visible, false);
+        t.page.canFindPointer = true;
+        compare(row.visible, true);
+        named(t.page.contentItem, "Shake to find the pointer").toggled(false);
+        compare(last(t.store), {"accessibility.findPointer": false});
+    }
+
     // The contrast guard (ADR-0014 amendment 2026-12-10, A2 for glyphs): a pair under 3:1 is warned about in words, first in the
     // Pointer footnote, and kept: the pane writes nothing back.
     function test_pointerContrastWarning() {
