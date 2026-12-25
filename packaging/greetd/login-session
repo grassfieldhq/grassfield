@@ -3,6 +3,6 @@
 # by the user's choice, Omarchy's session. greetd runs it on the login screen's console, so its output goes to the journal
 # (identifier grassfield-session) instead of onto the screen. A fixed command: the greeter never starts anything else.
 if command -v systemd-cat >/dev/null 2>&1; then
-  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login
+  exec systemd-cat --identifier=grassfield-session /usr/lib/grassfield/grassfield-login start
 fi
-exec /usr/lib/grassfield/grassfield-login
+exec /usr/lib/grassfield/grassfield-login start

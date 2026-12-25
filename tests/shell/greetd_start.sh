@@ -272,6 +272,6 @@ fi
 
 # ---- the session the greeter and autologin start -------------------------------------------------------------------------
 desc="login-session: runs grassfield-login by its absolute path and nothing else"
-check bash -c '[[ $(grep -v "^#" "$1" | grep -c "exec ") == 2 ]] && ! grep -v "^#" "$1" | grep "exec " | grep -v "/usr/lib/grassfield/grassfield-login$" | grep -q .' _ "$pk/login-session"
+check bash -c '[[ $(grep -v "^#" "$1" | grep -c "exec ") == 2 ]] && ! grep -v "^#" "$1" | grep "exec " | grep -v "/usr/lib/grassfield/grassfield-login start$" | grep -q .' _ "$pk/login-session"
 
 exit $fail

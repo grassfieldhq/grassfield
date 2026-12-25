@@ -25,6 +25,9 @@ Exec=uwsm start -g -1 -e -D Hyprland hyprland.desktop
 Type=Application
 EOF
 
+# The tests' own terminal or session must not make a login look typed.
+unset WAYLAND_DISPLAY GRASSFIELD_SESSION
+exec </dev/null
 login() { HOME=$tmp/home XDG_CONFIG_HOME=$tmp/home/.config GRASSFIELD_LOGIN_ROOT=$fx GRASSFIELD_LOGIN_DRY_RUN=1 sh "$pk/bin/grassfield-login" "$@"; }
 mkdir -p "$tmp/home"
 
@@ -81,6 +84,16 @@ rm -r "$fx/usr/share/omarchy"
 check test "$(login)" = "uwsm start -e -D Hyprland omarchy-45-left-over"
 rm "$fx/usr/local/share/wayland-sessions/omarchy.desktop"
 login set grassfield >/dev/null
+
+# Typed by a person to see what it does: it says the choice and how to change it, starts nothing and counts nothing (two of them
+# sent the next login to Omarchy).
+desc="typed inside a session: the choice and the usage, no session started"
+out=$(WAYLAND_DISPLAY=wayland-1 login)
+check bash -c '[[ $1 == *"The next login starts: "* && $1 == *"usage: grassfield-login"* && $1 != *"uwsm start"* ]]' _ "$out"
+desc="the login screen's own start is never taken for a typed one"
+out=$(GRASSFIELD_SESSION=1 WAYLAND_DISPLAY=wayland-1 login start)
+check bash -c '[[ $1 == *"uwsm start"* ]]' _ "$out"
+check bash -c '[[ $(grep -c "^ *exec .*/usr/lib/grassfield/grassfield-login start$" "$1") == 2 ]]' _ "$pk/greetd/login-session"
 
 # SS-11: a session that dies at once. Fake sessions (each logs its name, then lives as long as $tmp/live-<name> says), the
 # threshold at 2 s, the real script run (no dry run): its child is the session.
@@ -178,7 +191,7 @@ cp "$pk/greetd/zz-grassfield.conf" "$fx/usr/lib/systemd/system/greetd.service.d/
 cp "$pk/greetd/grassfield-greetd-start" "$pk/greetd/greeter" "$pk/greetd/login-session" "$fx/usr/lib/grassfield/greetd/"
 cp "$pk/greetd/greeter.lua" "$fx/usr/share/grassfield/greeter/"; : >"$fx/usr/share/grassfield/greeter/ui/shell.qml"
 printf '[Service]\nExecStartPre=-/usr/bin/omarchy-system-wait-drm\n' >"$fx/etc/systemd/system/greetd.service.d/10-omarchy-wait-drm.conf"
-export GRASSFIELD_LOGIN_GREETD_START=
+export GRASSFIELD_LOGIN_GREETD_ARGS=
 desc="login-check on greetd: a good install warns nothing (--strict exits 0), says autologin starts grassfield-login, no SDDM line"
 out=$(PATH="$tmp/fakebin:$PATH" chk --strict); status=$?
 check bash -c '[[ $2 == 0 ]] && ! grep -q "^WARN" <<<"$1" && grep -q "^ok: a boot (autologin) starts grassfield-login" <<<"$1" && ! grep -qi "sddm\|uwsm)" <<<"$1"' _ "$out" "$status"
@@ -203,11 +216,12 @@ check bash -c 'grep -q "^WARN: /etc/systemd/system/greetd.service.d/zz-grassfiel
 rm "$fx/etc/systemd/system/greetd.service.d/zz-grassfield.conf" "$fx/etc/systemd/system/greetd.service.d/zzz-other.conf" "$fx/run/grassfield-greetd/fallback"
 cp "$pk/greetd/greeter" "$fx/usr/lib/grassfield/greetd/"
 desc="login-check on greetd: greetd started before the drop-in was installed: restart once; after it: nothing"
-ct=$(stat -c %Z "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf")
-out=$(GRASSFIELD_LOGIN_GREETD_START=$((ct - 10)) PATH="$tmp/fakebin:$PATH" chk)
-check bash -c 'grep -q "^WARN: greetd has been running since before the drop-in was installed" <<<"$1"' _ "$out"
-out=$(GRASSFIELD_LOGIN_GREETD_START=$((ct + 10)) PATH="$tmp/fakebin:$PATH" chk)
-check bash -c '! grep -q "since before the drop-in" <<<"$1"' _ "$out"
+out=$(GRASSFIELD_LOGIN_GREETD_ARGS="greetd " PATH="$tmp/fakebin:$PATH" chk)
+check bash -c 'grep -q "^WARN: greetd has been running since before Grassfield.s login screen was installed" <<<"$1"' _ "$out"
+# Every update of the package writes the drop-in again: its date says nothing (the terminal asked for a restart after each one).
+touch "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
+out=$(GRASSFIELD_LOGIN_GREETD_ARGS="greetd --config /run/grassfield-greetd/config.toml " PATH="$tmp/fakebin:$PATH" chk)
+check bash -c '! grep -q "since before" <<<"$1"' _ "$out"
 desc="login-check on greetd: the drop-in missing (package half removed) is reported"
 rm "$fx/usr/lib/systemd/system/greetd.service.d/zz-grassfield.conf"
 out=$(PATH="$tmp/fakebin:$PATH" chk)

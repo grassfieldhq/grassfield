@@ -1,7 +1,9 @@
 #!/bin/sh
 # Login entry of the Grassfield desktop (GF-015, owner decision D-2: the login screen leads into the desktop).
 #
-#   grassfield-login                    start the chosen session (this is what the login screen runs)
+#   grassfield-login start              start the chosen session (this is what the login screen runs)
+#   grassfield-login                    the same; typed by a person (on a terminal, or inside a session) it only says the choice
+#                                       and how to change it
 #   grassfield-login get                print the chosen session: grassfield (default) or omarchy
 #   grassfield-login set grassfield|omarchy
 #
@@ -113,6 +115,20 @@ session_line() {
   esac
 }
 
+# Typed by a person: on a terminal, or inside a session. The login screen and greetd's autologin say `start` (login-session), so
+# this never stands between them and a session.
+typed() { [ -t 0 ] || [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${GRASSFIELD_SESSION:-}" = 1 ]; }
+
+# A graphical session of this user runs already: uwsm refuses a second one at once, which is no session that died.
+session_runs() { [ -z "$root" ] && systemctl --user --quiet is-active graphical-session.target 2>/dev/null; }
+
+usage() { echo "usage: grassfield-login [get | set grassfield|omarchy | start]"; }
+
+if [ $# = 0 ] && typed; then
+  echo "The next login starts: $(chosen)."
+  usage
+  exit 0
+fi
 case ${1:-start} in
   get)
     chosen
@@ -160,6 +176,9 @@ case ${1:-start} in
     # One fallback per streak: the login after this one tries the chosen session again.
     [ "$fallback" = 1 ] && set_quick_count "$first" $((QUICK_LIMIT - 1))
     set +e
+    # Refused by uwsm (typed inside a session): it says so itself, and nothing is counted.
+    counted=1
+    session_runs && counted=0
     t0=$(uptime_seconds)
     # As `exec` gave it: the login's stdin (an asynchronous command of a shell without job control gets /dev/null) and
     # SIGINT/SIGQUIT at their default (it gets them ignored, inherited by everything the session starts).
@@ -177,7 +196,7 @@ case ${1:-start} in
       kill -0 "$child" 2>/dev/null || break
     done
     t1=$(uptime_seconds)
-    if [ -n "$t0" ] && [ -n "$t1" ]; then
+    if [ "$counted" = 1 ] && [ -n "$t0" ] && [ -n "$t1" ]; then
       if [ $((t1 - t0)) -lt "$QUICK_SECONDS" ]; then
         set_quick_count "$started" $(($(quick_count "$started") + 1))
         echo "grassfield-login: the $started session ended $((t1 - t0)) s after its start (exit $rc)" >&2
@@ -188,7 +207,7 @@ case ${1:-start} in
     exit "$rc"
     ;;
   *)
-    echo "usage: grassfield-login [get | set grassfield|omarchy]" >&2
+    usage >&2
     exit 2
     ;;
 esac

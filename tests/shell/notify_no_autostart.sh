@@ -55,7 +55,7 @@ out=$(battery)
 check bash -c '[[ $1 == "delivered False" ]] && ! grep -q "^notify-send" "$2/log" && grep -q "^gdbus call --session --dest org.freedesktop.DBus .*NameHasOwner org.freedesktop.Notifications" "$2/log"' _ "$out" "$tmp"
 desc="battery-watch: the server is there: the warning is sent and counted"
 out=$(FAKE_SERVER=1 battery)
-check bash -c '[[ $1 == "delivered True" ]] && grep -q "^notify-send -a Grassfield -u normal -- Low battery 9% of the battery is left" "$2/log"' _ "$out" "$tmp"
+check bash -c '[[ $1 == "delivered True" ]] && grep -q "^notify-send -a Grassfield -i battery-low -u normal -p -- Low battery 9% of the battery is left" "$2/log"' _ "$out" "$tmp"
 
 # --- grassfield-migrate-notify --------------------------------------------------------------------------------------------
 migrate() { : >"$tmp/log"; FAKE_LOG=$tmp/log XDG_RUNTIME_DIR=$tmp PATH="$tmp/bin:/usr/bin:/bin" bash "$pk/bin/grassfield-migrate-notify" >/dev/null 2>&1 || true; }

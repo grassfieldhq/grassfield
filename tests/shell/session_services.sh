@@ -25,8 +25,46 @@ for cap, status in [(25, "Discharging"), (20, "Discharging"), (19, "Discharging"
 print("levels", " ".join(out))
 d = tempfile.mkdtemp()
 print("no battery", m.read_battery(d))
-os.makedirs(d + "/BAT0"); open(d + "/BAT0/capacity", "w").write("17\n"); open(d + "/BAT0/status", "w").write("Discharging\n")
+def device(name, **fields):
+    os.makedirs(d + "/" + name, exist_ok=True)
+    for k, v in fields.items():
+        open(d + "/" + name + "/" + k, "w").write(str(v) + "\n")
+device("AC0", type="Mains", online=0)
+device("hidpp_battery_0", type="Battery", scope="Device", capacity=3, status="Discharging")
+print("a mouse alone", m.read_battery(d))
+device("CMB0", type="Battery", capacity=17, status="Discharging")
 print("battery", m.read_battery(d))
+device("CMB0", energy_full=20000000); device("CMB1", type="Battery", capacity=80, status="Unknown", energy_full=60000000)
+print("two", m.read_battery(d))
+device("CMB1", status="Charging"); print("one charges", m.read_battery(d))
+device("CMB1", present=0); print("one taken out", m.read_battery(d))
+device("CMB0", capacity="garbage"); print("unreadable", m.read_battery(d))
+# The warning on the screen: one at most, replaced, withdrawn when the charger comes back; an id of an earlier server is not used.
+sent = []
+class Done:
+    def __init__(self, out="", rc=0): self.stdout, self.returncode = out, rc
+def run(argv, **kw):
+    sent.append(argv)
+    if argv[0] == "notify-send": return Done("%d\n" % (40 + len(sent)))
+    if "NameHasOwner" in argv[-2]: return Done("(true,)\n")
+    if "GetNameOwner" in argv[-2]: return Done("(':1.%s',)\n" % owner)
+    return Done()
+m.subprocess.run = run; owner = "7"
+m.notify(10, 9); first = m.shown
+m.notify(5, 4)
+n = [a for a in sent if a[0] == "notify-send"]
+print("replaced", "-r" not in n[0], n[1][n[1].index("-r") + 1] == str(first[0]), n[0][n[0].index("-i") + 1], n[1][n[1].index("-i") + 1])
+last = m.shown; sent.clear(); m.withdraw()
+print("withdrawn", [a[-1] for a in sent if a[-2].endswith("CloseNotification")] == [str(last[0])], m.shown)
+m.notify(5, 4); owner = "8"; sent.clear(); m.withdraw()
+print("another server", any("CloseNotification" in a[-2] for a in sent))
+# The signals: a word of UPower's ends the wait at once; none, the time passes; no gdbus, the readings alone.
+import subprocess, time
+m.SETTLE = 0.05
+w = m.Signals.__new__(m.Signals); w.proc = subprocess.Popen(["sh", "-c", "sleep 0.2; echo changed; sleep 0.2"], stdout=subprocess.PIPE)
+os.set_blocking(w.proc.stdout.fileno(), False)
+t = time.monotonic(); w.wait(20); a = time.monotonic() - t; w.wait(20); w.wait(0.1)
+print("signals", a < 5, w.proc is None, time.monotonic() - t < 10)
 os.environ["GRASSFIELD_POWER_SUPPLY"] = d + "/none"
 print("exit-without-battery", m.main())
 # The next reading (stability audit 2026-11-30, 4.4): 30 s at or near a level, longer while the next level is far, at most 5 min.
@@ -39,6 +77,14 @@ desc="low battery: the next reading comes before a fast drain (2 %/min) can pass
 check bash -c 'grep -qx "intervals \[300, 300, 90, 30, 30, 150, 75, 30, 30, 30, 30, 30\]" <<<"$1"' _ "$out"
 desc="low battery: reads sysfs, and a machine without a battery exits cleanly"
 check bash -c 'grep -qx "no battery None" <<<"$1" && grep -qx "battery (17, .Discharging.)" <<<"$1" && grep -qx "exit-without-battery 0" <<<"$1"' _ "$out"
+desc="low battery: found by its type, whatever its name (CMB0, macsmc-battery); a mouse is not one; two count as one by their energy"
+check bash -c 'grep -qx "a mouse alone None" <<<"$1" && grep -qx "two (64, .Discharging.)" <<<"$1" && grep -qx "one charges (64, .Charging.)" <<<"$1" && grep -qx "one taken out (17, .Discharging.)" <<<"$1" && grep -qx "unreadable None" <<<"$1"' _ "$out"
+desc="low battery: a new level replaces the warning on the screen, with a battery for a symbol; it goes when the charger is back, never another server's notice"
+check bash -c 'grep -qx "replaced True True battery-low battery-caution" <<<"$1" && grep -qx "withdrawn True None" <<<"$1" && grep -qx "another server False" <<<"$1"' _ "$out"
+desc="low battery: UPower's word ends the wait at once, and the readings go on without it"
+check grep -qx "signals True True True" <<<"$out"
+desc="low battery: the unit starts whatever the kernel names the battery"
+check bash -c '! grep -q "BAT\*" "$1" && grep -qx "ConditionDirectoryNotEmpty=/sys/class/power_supply" "$1"' _ "$pk/systemd/grassfield-battery-watch.service"
 
 # --- crash notifications: the notice rules and their fixtures are in tests/shell/crash_watch.sh --------------------------------
 
@@ -55,28 +101,49 @@ chmod +x "$tmp/bin"/*
 migrate() { : >"$tmp/log"; FAKE_LOG=$tmp/log FAKE_PENDING="$1" FAKE_ANSWER="$2" XDG_RUNTIME_DIR=$tmp PATH="$tmp/bin:/usr/bin:/bin" bash "$pk/bin/grassfield-migrate-notify" >/dev/null 2>&1 || true; }
 desc="migrations notice: a click (default action) opens Omarchy's migration terminal through the user manager"
 migrate "1 2" default
-check bash -c 'grep -q "notify-send .*-A default=Run .*Click to run 2 pending migrations" "$1/log" && grep -q "systemd-run --user --collect --quiet -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate" "$1/log"' _ "$tmp"
+check bash -c 'grep -q "notify-send .*-A default=Finish .*Omarchy still has settings to finish Click to finish them in its terminal\." "$1/log" && grep -q "systemd-run --user --collect --quiet --property=ExitType=cgroup -- omarchy-launch-floating-terminal-with-presentation omarchy-migrate" "$1/log"' _ "$tmp"
 desc="migrations notice: dismissed without a click starts nothing"
 migrate "1" ""
-check bash -c 'grep -q "Click to run 1 pending migration\." "$1/log" && ! grep -q systemd-run "$1/log"' _ "$tmp"
+check bash -c 'grep -q "Click to finish them in its terminal\." "$1/log" && ! grep -q systemd-run "$1/log"' _ "$tmp"
 desc="migrations notice: in a French session the title, text and button are French (GRASSFIELD_LANG fr_FR.UTF-8 or fr; en stays English)"
 GRASSFIELD_LANG=fr_FR.UTF-8 migrate "1 2" ""
-check bash -c 'grep -q "default=Exécuter -- Migrations Omarchy en attente Cliquez pour exécuter 2 migrations en attente\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "default=Terminer -- Omarchy a encore des réglages à terminer Cliquez pour les terminer dans son terminal\." "$1/log"' _ "$tmp"
 GRASSFIELD_LANG=fr migrate "1" ""
-check bash -c 'grep -q "Cliquez pour exécuter 1 migration en attente\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "Cliquez pour les terminer dans son terminal\." "$1/log"' _ "$tmp"
 GRASSFIELD_LANG=en migrate "1" ""
-check bash -c 'grep -q "default=Run -- Pending Omarchy migrations Click to run 1 pending migration\." "$1/log"' _ "$tmp"
+check bash -c 'grep -q "default=Finish -- Omarchy still has settings to finish Click" "$1/log"' _ "$tmp"
 desc="migrations notice: nothing pending, nothing shown"
 migrate "" ""
 check bash -c '[[ ! -s "$1/log" ]]' _ "$tmp"
+# Settings asks how many are left (docs/specs/updates.md U46): a number, or no answer; never a guess.
+pending() { FAKE_PENDING="$1" PATH="$tmp/bin:/usr/bin:/bin" bash "$pk/bin/grassfield-migrate-notify" --pending 2>/dev/null; }
+desc="migrations: --pending prints how many are left"
+check test "$(pending "1 2"):$(pending "7"):$(pending "")" == "2:1:0"
+desc="migrations: --pending fails when Omarchy gives no answer"
+printf '#!/bin/sh\nexit 127\n' >"$tmp/bin/omarchy-migrate"
+if pending "" >/dev/null; then echo "FAIL: $desc"; fail=1; else echo "PASS: $desc"; fi
+printf '#!/bin/sh\n[ -n "$FAKE_PENDING" ] || exit 1\nprintf "%%s\\n" $FAKE_PENDING\n' >"$tmp/bin/omarchy-migrate"
+desc="migrations: exit 1 with nothing is Omarchy's way to say none"
+check test "$(pending "")" == 0
+# The click's unit must outlive the launcher's first process: Omarchy's launcher ends with setsid, which forks. Played with the
+# real user manager when there is one (SKIP elsewhere, a test container's case).
+desc="migrations notice: what the click starts is still there after its first process ended (ExitType=cgroup)"
+if systemctl --user show-environment >/dev/null 2>&1; then
+  rm -f "$tmp/alive"
+  systemd-run --user --collect --quiet --property=ExitType=cgroup -- setsid -f sh -c "sleep 1; : >'$tmp/alive'" && sleep 2.5
+  check test -e "$tmp/alive"
+else
+  echo "SKIP: $desc (no user manager)"
+fi
 
 # --- Night Shift ---------------------------------------------------------------------------------------------------------
 cat >"$tmp/bin/hyprctl" <<'SH'
 #!/bin/sh
 # hyprctl hyprsunset temperature [N]
+[ -e "$FAKE_DIR/stopped" ] && { echo "Couldn't connect to /run/user/1000/hypr/11cbc6c5_1_2/.hyprsunset.sock. (3)"; exit "$(cat "$FAKE_DIR/stopped")"; }
 if [ -n "${3:-}" ]; then echo "$3" >"$FAKE_DIR/temp"; echo ok; else cat "$FAKE_DIR/temp"; fi
 SH
-printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/pgrep"
+printf '#!/bin/sh\n[ ! -e "$FAKE_DIR/nosunset" ]\n' >"$tmp/bin/pgrep"
 printf '#!/bin/sh\nexit 0\n' >"$tmp/bin/hyprsunset"
 chmod +x "$tmp/bin"/*
 printf '#!/bin/sh\nFAKE_DIR=%s PATH=%s/bin:/usr/bin:/bin exec bash %s/bin/grassfield-nightshift "$@"\n' "$tmp" "$tmp" "$pk" >"$tmp/ns"
@@ -84,6 +151,12 @@ chmod +x "$tmp/ns"
 echo 6500 >"$tmp/temp"
 desc="Night Shift: status, toggle on (4000 K), toggle off (6500 K), explicit on/off"
 check bash -c '[[ $("$1" status) == off ]] && "$1" toggle && [[ $("$1" status) == on && $(cat "$2/temp") == 4000 ]] && "$1" toggle && [[ $("$1" status) == off && $(cat "$2/temp") == 6500 ]] && "$1" on && [[ $(cat "$2/temp") == 4000 ]] && "$1" off && [[ $(cat "$2/temp") == 6500 ]]' _ "$tmp/ns" "$tmp"
+
+# hyprsunset stopped: hyprctl prints its error, a path with the user's number in it, on standard output.
+echo 4000 >"$tmp/temp"
+desc="Night Shift: off while hyprsunset does not run, whatever hyprctl prints (the 1000 of /run/user/1000 was read as a warm temperature)"
+: >"$tmp/nosunset"; echo 3 >"$tmp/stopped"; a=$("$tmp/ns" status); rm "$tmp/nosunset"; b=$("$tmp/ns" status); echo 0 >"$tmp/stopped"; c=$("$tmp/ns" status); rm "$tmp/stopped"
+check test "$a $b $c $("$tmp/ns" status)" = "off off off on"
 
 # --- screenshots, autostart, units, packaging ---------------------------------------------------------------------------
 sys=$root/config/hypr/grassfield/system.lua

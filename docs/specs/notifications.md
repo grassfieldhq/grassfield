@@ -353,6 +353,20 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
 - IPC target `notifications`: `toggleCenter()`, and test hooks `calm(on)`, `clearAll()`, `invoke(actionId)` (newest live notification; "default" =
   banner click), `dismissAll()` (all three gated, see Clear model) and `status()`.
 
+## Notices of the session's helpers
+
+Sent by the helpers of `packaging/bin` with `notify-send`, in the session's language (docs/specs/i18n.md), each one sentence a
+person understands: no signal, class, unit or command (docs/design-system.md section 13; the journal keeps those).
+- **Battery** (`grassfield-battery-watch`): at 20, 10 and 5 %, a battery for a symbol. One at most: a new level replaces it, and it
+  goes when the charger is connected (at once, on UPower's signal). A battery is found by its type, whatever the kernel calls it;
+  two count as one, as in the menu bar.
+- **An app that quit unexpectedly** (`grassfield-crash-watch`): "Work you had not saved may be lost. You can open the app again."
+  with Reopen.
+- **Log Out, Restart or Shut Down that waits** (`grassfield-session-end`): the apps still open, by the name the Dock gives them,
+  with the app's icon when there is one. Closing the last window goes on by itself; dismissing the notice stops there;
+  "… Anyway" goes on at once.
+- **Omarchy's steps left to finish** (`grassfield-migrate-notify`): a click opens Omarchy's own terminal for them.
+
 ## Dev / nested testing (private bus)
 The nested session shares the owner's D-Bus session bus, where omarchy-shell owns `org.freedesktop.Notifications`. Never take it over:
 - In a `GRASSFIELD_DEV=1` session the server is **not created** unless `GRASSFIELD_PRIVATE_BUS=1` (log: "dev session on the shared
