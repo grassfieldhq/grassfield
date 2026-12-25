@@ -383,6 +383,7 @@ Scope {
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    readonly property bool soundAbove100: read("sound.above100")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the

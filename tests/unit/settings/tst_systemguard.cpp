@@ -436,10 +436,11 @@ TEST(ActionGuard, WpctlTakesThePagesThreeFormsOnly)
         return out;
     };
     for (const QStringList &ok : {w({"set-default", "52"}), w({"set-volume", "52", "0.00"}), w({"set-volume", "52", "0.75"}), w({"set-volume", "52", "1.00"}),
+                                  w({"set-volume", "52", "1.05"}), w({"set-volume", "52", "1.50"}),
                                   w({"set-mute", "52", "0"}), w({"set-mute", "52", "1"})})
         EXPECT_TRUE(isAllowedAction(ok)) << ok.join(QLatin1Char(' ')).toStdString();
     for (const QStringList &no : {w({}), w({"set-default"}), w({"set-default", "@DEFAULT_AUDIO_SINK@"}), w({"set-default", "-1"}), w({"set-default", "52", "x"}),
-                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
+                                  w({"set-volume", "52", "1.5"}), w({"set-volume", "52", "1.51"}), w({"set-volume", "52", "2.00"}), w({"set-volume", "52", "5%+"}), w({"set-volume", "52", ".5"}), w({"set-volume", "52", "0.5"}),
                                   w({"set-volume", "1234567890", "0.50"}), w({"set-mute", "52", "toggle"}), w({"set-mute", "52", "FAILCASE"}),
                                   w({"set-profile", "52", "1"}), w({"clear-default"}), w({"settings", "--delete"}), w({"status"})})
         EXPECT_FALSE(isAllowedAction(no)) << no.join(QLatin1Char(' ')).toStdString();

@@ -19,6 +19,8 @@ Singleton {
 
     property string kind: "volume"
     property real level: 0
+    // The level the whole line stands for: 1, or the volume's own maximum (Audio.maxVolume).
+    readonly property real full: root.kind === "volume" ? Math.max(1, Audio.maxVolume) : 1
     property bool muted: false
     property bool shown: false
     // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level.
@@ -65,7 +67,7 @@ Singleton {
             return;
         output = name;
         kind = osdKind === "brightness" || osdKind === "keyboard" ? osdKind : "volume";
-        level = Math.max(0, Math.min(1, osdLevel));
+        level = Math.max(0, Math.min(root.full, osdLevel));
         muted = osdMuted;
         shown = true;
         lastEventMs = clock.elapsedMs();
@@ -198,7 +200,7 @@ Singleton {
         }
 
         // A new default output starts with its own volume: not a user change.
-        function onSinkChanged(): void {
+        function onLevelSinkChanged(): void {
             root.armed = false;
             arm.restart();
         }

@@ -543,6 +543,7 @@ FocusScope {
                                 width: soundRow.trackWidth
                                 anchors.verticalCenter: parent.verticalCenter
                                 accessibleName: qsTr("Output volume")
+                                to: Audio.maxVolume
                                 value: Audio.volume
                                 onMoved: v => {
                                     if (!Audio.setVolume(v))

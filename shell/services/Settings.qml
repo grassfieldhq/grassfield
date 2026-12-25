@@ -96,6 +96,7 @@ Singleton {
     readonly property string soundEffectsOutput: store.soundEffectsOutput
     readonly property bool soundUiEffects: store.soundUiEffects
     readonly property bool soundVolumeFeedback: store.soundVolumeFeedback
+    readonly property bool soundAbove100: store.soundAbove100
     readonly property bool soundNotifications: store.soundNotifications
     readonly property var dockRecent: store.dockRecent
     readonly property var dockFolders: store.dockFolders

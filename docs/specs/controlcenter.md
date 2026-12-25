@@ -139,7 +139,7 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
    hidden. Choice (`services/BrightnessLogic.js` `sliderTarget`, ADR-0045 OC-4): the Display level is the built-in display's, and
    on a computer without one the main display's; it does not follow the pointer (the brightness keys do, docs/specs/osd.md O10).
    Same level row, same slider (no other look, OC-0.7).
-6. CC6 Sound: output volume slider + mute; expand → output device list (Pipewire sinks); input device list.
+6. CC6 Sound: output volume slider + mute (a level above 0 gives a muted output its sound back; up to `Audio.maxVolume`, osd.md O6); expand → output device list (Pipewire sinks); input device list.
 7. CC7 Now Playing: MPRIS title/artist/art, play/pause/next/prev on the active player.
 8. CC8 Material: transparency slider (`material.transparency`, 0–1) and appearance (Light/Dark/Auto).
 9. CC9 Keyboard: Tab/arrow navigation across tiles, Space toggles, Esc closes; every control has Accessible.name.

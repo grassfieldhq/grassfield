@@ -152,6 +152,9 @@ TestCase {
         compare(System.btConnect("aa:bb:cc:dd:ee:ff", false), {op: "bt.connect", mac: "AA:BB:CC:DD:EE:FF", connect: false});
         compare(System.setVolume(52, 1.7), ["wpctl", "set-volume", "52", "1.00"]);
         compare(System.setVolume(52, -1), ["wpctl", "set-volume", "52", "0.00"]);
+        compare(System.setVolume(52, 1.7, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.50"]);
+        compare(System.setVolume(52, 1.2, System.VOLUME_ABOVE_100), ["wpctl", "set-volume", "52", "1.20"]);
+        compare(System.setVolume(52, 1.7, 9), ["wpctl", "set-volume", "52", "1.00"], "no other maximum");
         compare(System.setMute(52, false), ["wpctl", "set-mute", "52", "0"]);
         compare(System.setDefaultDevice(52), ["wpctl", "set-default", "52"]);
     }
@@ -1219,6 +1222,16 @@ TestCase {
         notifications.toggled(false);
         compare(t.store.value("sound.notifications"), false);
         verify(!notifications.checked);
+        t.backend.finished("audio.status", true, wpctlStatus);
+        // More than 100 % (A11-56): off by default; on, the output's slider goes to 150 % and marks 100 %.
+        const louder = controlNamed(page, "Allow more than 100%");
+        const volume = findChild(page, "", c => c.title === "Output volume" && c.maximum !== undefined);
+        verify(volume);
+        verify(!louder.checked, "off by default");
+        compare(volume.maximum, 1);
+        louder.toggled(true);
+        compare(t.store.value("sound.above100"), true);
+        compare(volume.maximum, 1.5);
     }
 
     function test_soundEffectsPreviewSuppressedInDev() {

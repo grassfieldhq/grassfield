@@ -169,6 +169,7 @@ ShellRoot {
             "sound.effectsOutput": "soundEffectsOutput",
             "sound.uiEffects": "soundUiEffects",
             "sound.volumeFeedback": "soundVolumeFeedback",
+            "sound.above100": "soundAbove100",
             "sound.notifications": "soundNotifications",
             "wallpaper.source": "wallpaper.source",
             "wallpaper.path": "wallpaper.path",

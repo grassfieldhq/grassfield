@@ -586,10 +586,12 @@ function setDefaultDevice(id) {
     return validId(id) ? ["wpctl", "set-default", String(id)] : null;
 }
 
-function setVolume(id, volume) {
+// `max`: 1, or VOLUME_ABOVE_100 for an output while "Allow more than 100%" is on.
+const VOLUME_ABOVE_100 = 1.5;
+function setVolume(id, volume, max) {
     if (!validId(id) || typeof volume !== "number" || isNaN(volume))
         return null;
-    return ["wpctl", "set-volume", String(id), (Math.max(0, Math.min(1, volume))).toFixed(2)];
+    return ["wpctl", "set-volume", String(id), Math.max(0, Math.min(max === VOLUME_ABOVE_100 ? max : 1, volume)).toFixed(2)];
 }
 
 function setMute(id, muted) {

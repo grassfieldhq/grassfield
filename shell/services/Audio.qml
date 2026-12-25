@@ -13,14 +13,27 @@ import "AudioRoutingLogic.js" as Routing
 Singleton {
     id: root
 
+    // The output the sound goes to: the one the lists mark and the person chooses.
     readonly property var sink: sinkOverride !== null ? sinkOverride : Pipewire.defaultAudioSink
+    // The output whose volume is the loudness: the same one, but behind a processing output (Omarchy's speaker tuning on some
+    // laptops, EasyEffects) the device it feeds. The processing output's own volume changes the sound's character, not the
+    // loudness: the level moved while the speakers did little (S1-22). feedsName: resolveLevelSink.
+    readonly property var levelSink: {
+        if (sinkOverride !== null || root.feedsName === "")
+            return root.sink;
+        const fed = root.sinks.find(n => n.name === root.feedsName);
+        return fed !== undefined ? fed : root.sink;
+    }
+    property string feedsName: ""
+    // How far the volume goes: 1, or 1.5 with Settings > Sound > Allow more than 100% (sound.above100).
+    readonly property real maxVolume: Settings.soundAbove100 ? Routing.LOUDER_MAX : 1
     // Visual-test fixture (GRASSFIELD_DEV and GRASSFIELD_VISUAL_FIXTURES): an output at 50 percent, not muted.
-    readonly property bool ready: VisualFixtures.active || (sink !== null && sink.audio !== null)
-    // The real default sink on the shown scale (0 without one), whatever the fixtures say: what `wpctl get-volume` prints.
-    readonly property bool deviceReady: sink !== null && sink.audio !== null
-    readonly property real deviceVolume: sink !== null && sink.audio !== null ? sink.audio.volume : 0
+    readonly property bool ready: VisualFixtures.active || (levelSink !== null && levelSink.audio !== null)
+    // The real output on the shown scale (0 without one), whatever the fixtures say: what `wpctl get-volume` prints.
+    readonly property bool deviceReady: levelSink !== null && levelSink.audio !== null
+    readonly property real deviceVolume: levelSink !== null && levelSink.audio !== null ? levelSink.audio.volume : 0
     readonly property real volume: VisualFixtures.active ? 0.5 : deviceVolume
-    readonly property bool muted: VisualFixtures.active ? false : (ready ? sink.audio.muted : false)
+    readonly property bool muted: VisualFixtures.active ? false : (ready ? levelSink.audio.muted : false)
     readonly property string iconName: !ready || muted || volume <= 0 ? "volume-mute"
         : volume < 0.34 ? "volume-1"
         : volume < 0.67 ? "volume-2"
@@ -72,12 +85,16 @@ Singleton {
         return true;
     }
 
-    // Returns true when the backend was written (false: refused by the dev guard).
-    function setVolume(value: real): bool {
+    // Returns true when the backend was written (false: refused by the dev guard). A level chosen above 0 gives a muted output its
+    // sound back (`unmute` false: only the level): a muted volume went up unseen, and the sound came back louder than it left (S1-21).
+    function setVolume(value: real, unmute = true): bool {
         return backendWrite("volume", () => {
-            // Never above 100 percent nor below 0 (a scroll past either end, like the volume keys' `-l 1`).
-            if (ready && !VisualFixtures.active)
-                sink.audio.volume = Math.max(0, Math.min(1, value));
+            if (!ready || VisualFixtures.active)
+                return;
+            // Never above maxVolume nor below 0 (a scroll past either end, like the volume keys' `-l`).
+            levelSink.audio.volume = Math.max(0, Math.min(root.maxVolume, value));
+            if (unmute && value > 0 && levelSink.audio.muted)
+                levelSink.audio.muted = false;
         });
     }
 
@@ -87,44 +104,34 @@ Singleton {
         });
     }
 
+    // Up gives the sound back, down leaves a muted output silent.
     function adjust(delta: real): bool {
-        return setVolume(volume + delta);
+        return setVolume(volume + delta, delta > 0);
     }
 
     function toggleMute(): bool {
         return backendWrite("mute", () => {
             if (ready && !VisualFixtures.active)
-                sink.audio.muted = !sink.audio.muted;
+                levelSink.audio.muted = !levelSink.audio.muted;
         });
     }
 
-    // Volume keys (volume up|down|mute IPC): wpctl on the default sink, 5 percent steps, never above 100.
+    // Volume keys (volume up|down|mute IPC): wpctl on the output whose level counts, 5 percent steps, never above maxVolume; up
+    // gives a muted output its sound back (Routing.keyCommands).
     function keyStep(direction: string): bool {
-        let args;
-        switch (direction) {
-        case "up":
-            args = ["set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "5%+"];
-            break;
-        case "down":
-            args = ["set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"];
-            break;
-        case "mute":
-            args = ["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"];
-            break;
-        default:
+        const node = root.levelSink !== root.sink ? String(root.levelSink.id) : "@DEFAULT_AUDIO_SINK@";
+        const steps = Routing.keyCommands(direction, node, root.maxVolume, root.muted || keyProcess.waiting.some(a => a[0] === "set-mute"));
+        if (steps.length === 0) {
             console.warn("audio: unknown volume command", direction);
             return false;
         }
         return backendWrite("key " + direction, () => {
             // Starting a process that still runs does nothing: a key pressed meanwhile waits its turn (a held key repeats
             // faster than wpctl ends). Bounded: past 16 waiting steps the oldest ones are enough.
-            if (keyProcess.running) {
-                if (keyProcess.waiting.length < 16)
-                    keyProcess.waiting = keyProcess.waiting.concat([args]);
-                return;
-            }
-            keyProcess.command = ["wpctl"].concat(args);
-            keyProcess.running = true;
+            if (keyProcess.waiting.length < 16)
+                keyProcess.waiting = keyProcess.waiting.concat(steps);
+            if (!keyProcess.running)
+                keyProcess.next();
         });
     }
 
@@ -134,17 +141,73 @@ Singleton {
         id: keyProcess
         // wpctl argument lists asked while a run was going, the first one started when that one is gone.
         property var waiting: []
+
+        function next(): void {
+            if (keyProcess.waiting.length === 0)
+                return;
+            const args = keyProcess.waiting[0];
+            keyProcess.waiting = keyProcess.waiting.slice(1);
+            keyProcess.command = ["wpctl"].concat(args);
+            keyProcess.running = true;
+        }
+
         onRunningChanged: {
             if (running)
                 return;
             root.keyFinished();
-            if (waiting.length > 0) {
-                const args = waiting[0];
-                waiting = waiting.slice(1);
-                command = ["wpctl"].concat(args);
-                running = true;
+            keyProcess.next();
+        }
+    }
+
+    // The device a processing output feeds (feedsName): Omarchy's own tool follows its links down to it. Asked when the output
+    // changes and, while it is a processing one, when a node comes or goes (its links are made once something plays); without the
+    // tool, or when nothing is behind it, the volume stays on the output itself.
+    readonly property string sinkName: root.sinkOverride === null && Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.name : ""
+    onSinkNameChanged: {
+        root.feedsName = "";
+        root.resolveLevelSink();
+    }
+    readonly property int nodeCount: Pipewire.nodes ? Pipewire.nodes.values.length : 0
+    onNodeCountChanged: root.resolveLevelSink()
+    function resolveLevelSink(): void {
+        if (Routing.processing(root.sinkName))
+            feedsAsk.restart();
+        else
+            feedsAsk.stop();
+    }
+    Timer {
+        id: feedsAsk
+        interval: 400
+        onTriggered: {
+            if (feedsProcess.running) {
+                feedsAsk.restart();
+                return;
+            }
+            feedsProcess.asked = root.sinkName;
+            feedsProcess.command = ["omarchy-audio-output-sink", root.sinkName];
+            feedsProcess.running = true;
+        }
+    }
+    Process {
+        id: feedsProcess
+        property string asked: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const name = text.trim();
+                if (feedsProcess.asked === root.sinkName)
+                    root.feedsName = name !== root.sinkName && Routing.nodeName(name) ? name : "";
             }
         }
+    }
+
+    // Settings > Sound > Allow more than 100% turned off: a level above it comes down to 100 %. Never at the start: the settings
+    // are read after PipeWire answers.
+    property bool louderSeen: false
+    onMaxVolumeChanged: {
+        if (root.maxVolume > 1)
+            root.louderSeen = true;
+        else if (root.louderSeen && root.deviceReady && root.deviceVolume > 1)
+            root.setVolume(1, false);
     }
 
     function describe(node: var): string {

@@ -43,7 +43,11 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
 5. O5 Without a backlight device, brightness never shows and the brightness IPC does nothing (logged "no backlight device"), unless
    the active display is an external display that answers DDC/CI (requirement 10).
 6. O6 Real changes by IPC (for key bindings): `volume up|down|mute` runs `wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+` /
-   `5%-` / `set-mute ... toggle`, `brightness up|down` runs `brightnessctl -d <dev> set <n>` on the built-in panel (5 points a press,
+   `5%-` / `set-mute ... toggle` (`AudioRoutingLogic.keyCommands`), and `set-mute ... 0` after a step up on a muted output: louder is
+   heard, never saved up in silence; so do the sliders and a scroll up on the bar's sound item. A step down leaves a muted output
+   silent. The output is the one whose level is the loudness (`Audio.levelSink`): behind a processing output (Omarchy's speaker
+   tuning on some laptops, EasyEffects: a default sink that is neither `alsa_output.*` nor `bluez_output.*`) the device that
+   Omarchy's `omarchy-audio-output-sink` says it feeds, set by its PipeWire id, `brightness up|down` runs `brightnessctl -d <dev> set <n>` on the built-in panel (5 points a press,
    1 point below 5 %, never below 1 %, where some panels go black: `BrightnessLogic.backlightStep`; the sliders stop at 1 % too), or
    `omarchy-brightness-display-ddc <output> +5%|5%-` on an external display (requirement 10); the OSD is shown afterwards even if
    the value did not change (limits).
@@ -153,7 +157,10 @@ du clavier" and « 100 % » fit the 344 card's row at Text Size 1.3 (by arithmet
 - One card at the top of the Feed's column, on the active display (the focused output, not the first one); every screen-less surface (Notification Center, Search, Apps, switcher, centred popups, banners, OSD) opens by that one rule.
 - Brightness is not changed in the dev session, so only the display path is verified there.
 - No microphone OSD (the keyboard backlight HUD is requirement 8, the input source HUD 9: it shows names as the compositor reports them, not flags or abbreviations, and a real layout switch cannot be made in the nested session, which has one layout); no other placement. The keyboard HUD is not verified on hardware (the dev machine has no `kbd_backlight` LED): the logic is tested with a faked device, the look is the volume card's.
-- Volume cannot exceed 100 % (`-l 1`).
+- Volume stops at 100 % (`-l 1`), or at 150 % with Settings > Sound > Allow more than 100% (`sound.above100`, off by default;
+  `Audio.maxVolume`): the keys, the scroll and the sliders then go on, the card says "120%" and its line stands for 0 to 150 %.
+  Turned off again, a higher level comes down to 100 %. PipeWire amplifies there: loud sounds may be distorted (the row says so).
+- `omarchy-audio-output-sink` missing, or a processing output that feeds nothing yet: the level is the processing output's own.
 - Hardware keys are bound in `config/hypr/grassfield/bindings.lua` (`XF86MonBrightnessUp|Down` call the `brightness` IPC target).
 - External displays (O10, ADR-0045 OC-4) need DDC/CI on in the display's own menu, the `i2c-dev` kernel module loaded and read-write
   access to `/dev/i2c-*` for the user (ddcutil's udev rule or the `i2c` group): Omarchy installs `ddcutil` but neither is checked here.

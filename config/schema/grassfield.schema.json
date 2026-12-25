@@ -1595,6 +1595,11 @@
           "default": false,
           "description": "Play feedback when the volume is changed with the volume keys (once the keys rest)."
         },
+        "above100": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow more than 100%: the output's volume goes up to 150 %, amplified, for a sound that is too quiet; loud sounds may distort."
+        },
         "notifications": {
           "type": "boolean",
           "default": true,

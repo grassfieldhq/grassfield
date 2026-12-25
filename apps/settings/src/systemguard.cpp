@@ -592,10 +592,10 @@ bool isAllowedAction(const QStringList &argv)
         return argv.size() == 7 && argv.at(1) == QLatin1String("-k") && argv.at(2) == QLatin1String("2") && argv.at(3) == QLatin1String("12")
             && argv.at(4) == QLatin1String("omarchy-brightness-display-ddc") && isConnectorName(argv.at(5)) && percent.match(argv.at(6)).hasMatch();
     }
-    // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.00), its mute.
+    // Sound: exactly the three forms of the page (qml/System.js): a device made the default, its volume (0.00 to 1.50), its mute.
     if (argv.first() == QLatin1String("wpctl")) {
         static const QRegularExpression id(QRegularExpression::anchoredPattern(QStringLiteral("[0-9]{1,9}")));
-        static const QRegularExpression volume(QRegularExpression::anchoredPattern(QStringLiteral("0\\.[0-9]{2}|1\\.00")));
+        static const QRegularExpression volume(QRegularExpression::anchoredPattern(QStringLiteral("0\\.[0-9]{2}|1\\.[0-4][0-9]|1\\.50")));
         if (argv.size() == 3 && argv.at(1) == QLatin1String("set-default"))
             return id.match(argv.at(2)).hasMatch();
         if (argv.size() == 4 && argv.at(1) == QLatin1String("set-volume"))

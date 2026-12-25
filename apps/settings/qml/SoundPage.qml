@@ -322,10 +322,11 @@ SettingsPage {
             highGlyph: root.side === "output" ? "volume-3" : "microphone"
             lowGlyphSize: root.side === "output" ? Tokens.settingsSliderRowGlyphSize : Tokens.settingsSliderRowSmallGlyphSize
             settable: root.current !== null
+            maximum: root.side === "output" && root.store.value("sound.above100") === true ? System.VOLUME_ABOVE_100 : 1
             value: root.current ? root.current.volume : 0
             what: "volume"
             tag: "audio.act"
-            command: v => System.setVolume(root.current ? root.current.id : -1, v)
+            command: v => System.setVolume(root.current ? root.current.id : -1, v, volume.maximum)
         }
 
         SettingsRow {
@@ -336,6 +337,19 @@ SettingsPage {
                 enabled: root.current !== null
                 checked: root.current ? root.current.muted : false
                 onToggled: c => root.system.act("mute", System.setMute(root.current ? root.current.id : -1, c), "audio.act")
+            }
+        }
+
+        // The keys, the bar's sound menu and Quick Settings follow it (shell/services/Audio.qml, maxVolume).
+        SettingsRow {
+            visible: root.side === "output"
+            title: qsTr("Allow more than 100%")
+            subtitle: qsTr("For a sound that is too quiet: up to 150%. Loud sounds may be distorted.")
+
+            Toggle {
+                accessibleName: qsTr("Allow more than 100%")
+                checked: root.store.value("sound.above100") === true
+                onToggled: c => root.store.set("sound.above100", c)
             }
         }
     }
