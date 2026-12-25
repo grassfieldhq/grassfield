@@ -11,7 +11,7 @@ import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
 import "KeyedRows.js" as KeyedRows
-import "PointerGate.js" as PointerGate
+import "../lib/PointerGate.js" as PointerGate
 
 // Search window, one per screen, mapped only on the controller's screen while open. Full-screen
 // transparent layer-shell overlay (a click outside closes), keyboard exclusive while open. Search is Grassfield's (cahier des

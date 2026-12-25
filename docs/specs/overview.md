@@ -654,7 +654,9 @@ layout coordinates; `tests/unit/tst_overviewv2.qml`), `Minimized.overviewCall` (
 - Desktops bar: full-width Material band from the menu bar to 164 pt, thumbnails 138 x 90 centred with the Desktop name under
   each (13 pt), round 32 add button 18 pt from the right edge (tokens `overview.barHeight`, `tileLabelGap`, `addEdgeInset`).
 - Defect #10: the window that was active at open carries the selection ring and its name label at once (`OverviewWindow.marked`:
-  hover or keys' selection, else the remembered window); Return with nothing chosen activates it.
+  hover or keys' selection, else the remembered window); Return with nothing chosen activates it. The pointer chooses when it moves
+  (`shell/lib/PointerGate.js`), never a window that comes under it at rest: opened with the keyboard, the Overview is on the window in use,
+  wherever the pointer lies (audit of 2026-12-25, A3-35).
 - Side-by-side sheets against gs-066-145 (local only): geometry of band, thumbnails, names and add button matches within 2 pt.
   Desktop thumbnails still show the app icon, not a capture of the Desktop (needs plugin support, not done).
 
