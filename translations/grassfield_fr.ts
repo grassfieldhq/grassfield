@@ -12860,7 +12860,7 @@
     </message>
     <message>
         <source>Firewall</source>
-        <translation>Coupe-feu</translation>
+        <translation>Pare-feu</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -19601,7 +19601,7 @@
     <name>SystemBus</name>
     <message>
         <source>timed out</source>
-        <translation>Délai dépassé</translation>
+        <translation>délai dépassé</translation>
     </message>
     <message>
         <source>the disk did not answer in time</source>
@@ -19625,7 +19625,7 @@
     </message>
     <message>
         <source>no answer</source>
-        <translation>Aucune réponse</translation>
+        <translation>aucune réponse</translation>
     </message>
     <message>
         <source>nothing is changed in a development session</source>
@@ -19649,7 +19649,7 @@
     </message>
     <message>
         <source>cannot create the directory of %1</source>
-        <translation>Impossible de créer le dossier de %1</translation>
+        <translation>impossible de créer le dossier de %1</translation>
     </message>
     <message>
         <source>too many displays</source>
@@ -19677,19 +19677,19 @@
     </message>
     <message>
         <source>another change is still being kept</source>
-        <translation>Une autre modification est encore en cours d’enregistrement</translation>
+        <translation>une autre modification est encore en cours d’enregistrement</translation>
     </message>
     <message>
         <source>empty reply</source>
-        <translation>Réponse vide</translation>
+        <translation>réponse vide</translation>
     </message>
     <message>
         <source>failed</source>
-        <translation>Échec</translation>
+        <translation>échec</translation>
     </message>
     <message>
         <source>the service is not running</source>
-        <translation>Le service n’est pas démarré</translation>
+        <translation>le service n’est pas démarré</translation>
     </message>
     <message>
         <source>not allowed: the system refused the request</source>
@@ -19697,7 +19697,7 @@
     </message>
     <message>
         <source>invalid request</source>
-        <translation>Demande non valide</translation>
+        <translation>demande non valide</translation>
     </message>
     <message>
         <source>that item is not one of your own</source>
@@ -19705,19 +19705,19 @@
     </message>
     <message>
         <source>no Wi-Fi adapter</source>
-        <translation>Aucune carte Wi-Fi</translation>
+        <translation>aucune carte Wi-Fi</translation>
     </message>
     <message>
         <source>that network is no longer saved</source>
-        <translation>Ce réseau n’est plus enregistré</translation>
+        <translation>ce réseau n’est plus enregistré</translation>
     </message>
     <message>
         <source>that network needs a password</source>
-        <translation>Ce réseau nécessite un mot de passe</translation>
+        <translation>ce réseau nécessite un mot de passe</translation>
     </message>
     <message>
         <source>that network is no longer in range</source>
-        <translation>Ce réseau n’est plus à portée</translation>
+        <translation>ce réseau n’est plus à portée</translation>
     </message>
     <message>
         <source>the current password is not correct</source>
@@ -19729,11 +19729,11 @@
     </message>
     <message>
         <source>the network could not be joined, and its new settings could not be removed: %1</source>
-        <translation>Impossible de rejoindre le réseau, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %1</translation>
+        <translation>impossible de rejoindre le réseau, et ses nouveaux réglages n’ont pas pu être supprimés&#xa0;: %1</translation>
     </message>
     <message>
         <source>the network could not be joined</source>
-        <translation>Impossible de rejoindre le réseau</translation>
+        <translation>impossible de rejoindre le réseau</translation>
     </message>
     <message>
         <source>the network’s server could not be verified, or it refused the account</source>
@@ -19741,15 +19741,15 @@
     </message>
     <message>
         <source>the password was not accepted</source>
-        <translation>Le mot de passe n’a pas été accepté</translation>
+        <translation>le mot de passe n’a pas été accepté</translation>
     </message>
     <message>
         <source>the network did not accept the connection</source>
-        <translation>Le réseau n’a pas accepté la connexion</translation>
+        <translation>le réseau n’a pas accepté la connexion</translation>
     </message>
     <message>
         <source>the network gave this computer no address</source>
-        <translation>Le réseau n’a donné aucune adresse à cet ordinateur</translation>
+        <translation>le réseau n’a donné aucune adresse à cet ordinateur</translation>
     </message>
     <message>
         <source>no network of that name was found nearby</source>
@@ -19757,7 +19757,7 @@
     </message>
     <message>
         <source>the VPN could not be connected</source>
-        <translation>Impossible de connecter le VPN</translation>
+        <translation>impossible de connecter le VPN</translation>
     </message>
     <message>
         <source>%1, and its new settings could not be removed: %2</source>
@@ -19765,15 +19765,15 @@
     </message>
     <message>
         <source>the VPN&apos;s state could not be read: it may still be connecting</source>
-        <translation>L’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
+        <translation>l’état du VPN n’a pas pu être lu&#xa0;: il est peut-être encore en cours de connexion</translation>
     </message>
     <message>
         <source>the network&apos;s state could not be read: it may still be joining</source>
-        <translation>L’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
+        <translation>l’état du réseau n’a pas pu être lu&#xa0;: la connexion est peut-être encore en cours</translation>
     </message>
     <message>
         <source>that network does not take a password</source>
-        <translation>Ce réseau ne prend pas de mot de passe</translation>
+        <translation>ce réseau ne prend pas de mot de passe</translation>
     </message>
     <message>
         <source>that network uses another kind of security</source>
@@ -19805,27 +19805,27 @@
     </message>
     <message>
         <source>no battery</source>
-        <translation>Aucune batterie</translation>
+        <translation>aucune batterie</translation>
     </message>
     <message>
         <source>that VPN is no longer saved</source>
-        <translation>Ce VPN n’est plus enregistré</translation>
+        <translation>ce VPN n’est plus enregistré</translation>
     </message>
     <message>
         <source>no Bluetooth adapter</source>
-        <translation>Aucun adaptateur Bluetooth</translation>
+        <translation>aucun adaptateur Bluetooth</translation>
     </message>
     <message>
         <source>that device is not paired yet</source>
-        <translation>Cet appareil n’est pas encore associé</translation>
+        <translation>cet appareil n’est pas encore associé</translation>
     </message>
     <message>
         <source>that device is no longer nearby</source>
-        <translation>Cet appareil n’est plus à proximité</translation>
+        <translation>cet appareil n’est plus à proximité</translation>
     </message>
     <message>
         <source>that device is no longer paired</source>
-        <translation>Cet appareil n’est plus associé</translation>
+        <translation>cet appareil n’est plus associé</translation>
     </message>
     <message>
         <source>the system services cannot be reached</source>
