@@ -603,12 +603,19 @@ QUrl FolderModel::searchBase() const
 
 QString FolderModel::searchLack() const
 {
-    if (m_searchLacks & FileSearch::NoContents)
-        return tr("Searching the contents of files needs the search index (localsearch), which isn’t available.");
+    if (m_searchLacks & FileSearch::NoContents) {
+        const auto query = SearchLogic::fromUrl(m_url);
+        // In a folder the text files can be read (FileSearch::readTexts); the whole home would take minutes.
+        return query && query->inComputer() && !QStandardPaths::findExecutable(QStringLiteral("rg")).isEmpty()
+            ? tr("Text files can be searched in a folder. In the whole home folder, it needs the search index (localsearch), which isn’t available.")
+            : tr("Searching the contents of files needs the search index (localsearch), which isn’t available.");
+    }
     if (m_searchLacks & FileSearch::TooManyResults)
         return tr("Only the first %1 results are shown: add words or rules to narrow the search.").arg(QLocale().toString(FileSearch::kMaxResults));
     if (m_searchLacks & FileSearch::TooManyItems)
         return tr("The search stopped before the end, there are too many items here: search in a smaller folder to see everything.");
+    if (m_searchLacks & FileSearch::OnlyTexts)
+        return tr("Only text files were read: other documents need the search index (localsearch).");
     return QString();
 }
 
@@ -2160,6 +2167,7 @@ void FolderModel::startFileSearch()
     settings.showHidden = showHidden();
     settings.localsearch = QStandardPaths::findExecutable(QStringLiteral("localsearch"));
     settings.plocate = QStandardPaths::findExecutable(QStringLiteral("plocate"));
+    settings.ripgrep = QStandardPaths::findExecutable(QStringLiteral("rg"));
     settings.plocateDb = grassfield::apps::runmode::devValue("SEARCH_PLOCATE_DB");
     watchChanges();
     m_listTimer.start();

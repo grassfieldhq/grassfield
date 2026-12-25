@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
+  documents still need the index (`localsearch`), and Files says so.
 - Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
   first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The
   scope of a search in Files is named "Home", which is what it searches. When a search could not see everything, the view says

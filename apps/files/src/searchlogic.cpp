@@ -373,14 +373,14 @@ bool matchesCriteria(const Query &query, const Facts &facts, const QDateTime &no
     return true;
 }
 
-QString contentsText(const Query &query)
+QStringList contentsPhrases(const Query &query)
 {
     QStringList parts;
     for (const Criterion &c : query.criteria) {
         if (c.attribute == Attribute::Contents && isComplete(c))
             parts.append(c.value.trimmed());
     }
-    return parts.join(QLatin1Char(' '));
+    return parts;
 }
 
 QString nameTerm(const Query &query)

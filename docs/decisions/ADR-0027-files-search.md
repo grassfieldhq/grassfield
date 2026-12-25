@@ -101,7 +101,9 @@ answer was written in the status bar, hidden by default.
    bar alone. Three reasons, each with what to do: too many results (add words or rules), too many items (search in a folder),
    contents that can't be searched. The shell says it under "No Results".
 5. **Contents without an index.** In a folder, `rg` (ripgrep, there with kio-extras; no new dependency) reads the text files: fixed
-   string, no link, one file system, files of at most 16 MiB, 10 s; Files says that only text files were read. Over the whole home
+   string (each Contents row is a phrase, its words in that order), no link, one file system, files of at most 16 MiB, 10 s, two
+   threads at a low priority, never the user's own ripgrep configuration, which can name a program to run on each file; Files says
+   that only text files were read. With an index too, both answers are shown. Over the whole home
    folder it would take minutes: contents there still need localsearch, and Files says so. `rga`, which opens PDF and office
    documents by running other programs on them, is not used: a received file is not to be trusted (R-6.13.6). Delivered in a
    pull request of its own.
