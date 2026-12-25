@@ -245,6 +245,8 @@ FocusScope {
     // its way to the open submenu; then the row waits, for menu.submenuAimMs at most. A disabled row counts as off every row
     // (trackPointer): the highlight clears, except on the row whose submenu is open.
     function hoverRow(index: int, p: point): void {
+        if (root.pointerRests(p))
+            return;
         // A copy: a point read from a property follows the property (a value type reference), and aimPoint changes below.
         const from = root.aimKnown ? {x: root.aimPoint.x, y: root.aimPoint.y} : null;
         root.aimPoint = p;
@@ -266,6 +268,24 @@ FocusScope {
         }
         root.endAim();
         root.takeHover(index);
+    }
+
+    // The keys moved the highlight last. A pointer that rests where it was then never takes it back: the rows that scroll or redraw
+    // under it report it again (Home in a long list gave the highlight, and Return, to the row that slid under the pointer).
+    property bool keysLed: false
+
+    // Whether the pointer at `p` (this menu's coordinates) only rests there while the keys lead: its place is noted, nothing more.
+    // The first report of a pointer the menu had not heard of yet is such a rest too; the next move counts.
+    function pointerRests(p: point): bool {
+        if (!root.keysLed)
+            return false;
+        if (root.aimKnown && (Math.abs(root.aimPoint.x - p.x) >= 0.5 || Math.abs(root.aimPoint.y - p.y) >= 0.5)) {
+            root.keysLed = false;
+            return false;
+        }
+        root.aimPoint = p;
+        root.aimKnown = true;
+        return true;
     }
 
     function endAim(): void {
@@ -297,6 +317,7 @@ FocusScope {
 
     // The pointer on this menu: the menu that opened it ends its aim. Gone: the next path starts afresh.
     HoverHandler {
+        id: menuHover
         onHoveredChanged: {
             if (hovered)
                 root.pointerArrived();
@@ -379,6 +400,7 @@ FocusScope {
 
     // A key for the menu; a host whose text keeps the focus while the menu is open passes its own on (TextMenu).
     function keyPressed(event: var): void {
+        root.keysLed = true;
         root.altHeld = event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier) !== 0;
         root.endAim();
         // Letters select by their first letters; Space too while a prefix is being typed (alone it activates).
@@ -518,6 +540,8 @@ FocusScope {
                             accessibleName: row.modelData.accessibleName !== undefined ? row.modelData.accessibleName : ""
                             currentIndex: root.currentIndex === row.index ? root.swatchIndex : -1
                             onHoveredSwatch: swatch => {
+                                if (root.pointerRests(menuHover.point.position))
+                                    return;
                                 if (root.openIndex !== -1)
                                     root.openIndex = -1;
                                 root.currentIndex = row.index;
