@@ -389,6 +389,11 @@ GTK_BAR_PADDING = 6
 GTK_DECORATION_PADDING = 4
 GTK_BAR_HEIGHT = 46
 GTK3_BUTTON_SPACING = 6
+# What wears the keyboard's focus ring in GTK 4 (R-8.3): the focused widget itself. `:focus-visible` alone also matches every widget
+# around it (a ring round a whole question, a line across a window). The text of a field is a node inside it, so the field wears the
+# ring; a text one writes in (a text view) has none, its caret is the cue and a ring round a whole page would cross the window.
+FOCUSED = ("*:focus:focus-visible:not(text):not(textview), entry:focus-within, spinbutton:not(.vertical):focus-within, "
+           "spinbutton.vertical > text:focus-within")
 
 
 def capsule_css(version, hc, p, tokens):
@@ -499,7 +504,7 @@ entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, c
     return f"""
 /* Focus ring (R-8.3): {wide} px outside, {gap} px off the shape; one rule for every focus outline (specific enough to come
    after GTK's per-widget rules) */
-*:focus:focus-visible:not(:backdrop):not(:disabled) {{
+*:focus:focus-visible:not(text):not(textview):not(:backdrop):not(:disabled) {{
   outline-style: solid; outline-width: {wide}px; outline-offset: {gap}px; outline-color: {ring};
 }}
 *:focus-within:not(:backdrop):not(:disabled):not(window) {{ outline-color: {ring}; }}
@@ -858,7 +863,7 @@ def libadwaita_css(tokens, name):
                   f"windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; "
                   f"box-shadow: inset 0 0 0 1px {p['capsuleHoverEdge']}; }}",
                   f"windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}",
-                  f"*:focus-visible {{ outline-color: {p['focusRing']}; }}",
+                  f"{FOCUSED} {{ outline-color: {p['focusRing']}; }}",
                   f"link, button.link, link:visited, button.link:visited {{ color: {p['link']}; }}"]
         return "".join(indent + line + "\n" for line in lines)
 
@@ -872,6 +877,8 @@ def libadwaita_css(tokens, name):
             f"{colours(light, '')}"
             f"@media (prefers-color-scheme: dark) {{\n{colours(dark, '  ')}}}\n"
             f":root {{ --window-radius: {p['radiusWindow']}px; }}\n"
+            f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
+            f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
             f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"
             f"   that the capsule keeps its height in libadwaita and in plain GTK 4 apps alike */\n"
             f"headerbar:not(.default-decoration) {{ min-height: {GTK_BAR_HEIGHT}px; }}\n"
@@ -889,7 +896,8 @@ def libadwaita_css(tokens, name):
             f"popover.menu modelbutton {{ border-radius: {p['radiusHighlight']}px; min-height: {p['menuRow']}px; }}\n"
             f"popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
             f"dialog.alert sheet, dialog.alert > sheet, window.dialog.message {{ border-radius: {p['radiusAlert']}px; }}\n"
-            f"*:focus-visible {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
+            f"/* Focus ring (R-8.3): on the widget that has the keyboard, it alone */\n"
+            f"{FOCUSED} {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
             f"/* Capsule (window.* tokens; cahier des charges R-4.1) */\n"
             f"windowcontrols {{ min-height: {h - 2 * pad}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px; "
             f"margin-top: {margin}px; margin-bottom: {margin}px; }}\n"

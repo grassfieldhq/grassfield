@@ -350,6 +350,19 @@ with tempfile.TemporaryDirectory() as out:
     light_field = gen.palette(tokens, "multicolor", False)["fieldBg"]
     check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
 
+    # On the focused widget alone: in GTK 4 `:focus-visible` matches every widget around it too (audit of 2026-12-24, A3-31: lines
+    # across the window, a ring round a whole question); a text view has none (its ring crossed the window above the text).
+    around = []
+    for f in sorted(root.glob("Grassfield-*/gtk-4.0/*.css")):
+        for selector in re.findall(r"(?:^|[},])\s*([^{},]*:focus-visible[^{},]*)", re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)):
+            if ":focus:focus-visible" not in selector or ":not(textview)" not in selector:
+                around.append(f"{f.parent.parent.name}/{f.name}: {selector.strip()}")
+    check(not around, f"GTK 4: the focus ring is on the focused widget alone, never a text view {around[:3]}")
+    # A libadwaita window that fills the display has square corners: the sheet's own :root radius outweighs libadwaita's rule.
+    round_ = [f.parent.parent.name for f in sorted(root.glob("Grassfield-*/gtk-4.0/libadwaita.css"))
+              if not re.search(r":root \{ --window-radius: \d+px; \}.*window\.maximized, window\.fullscreen \{ --window-radius: 0px; \}", f.read_text(), re.S)]
+    check(not round_, f"libadwaita: square corners in full screen and maximized {round_[:3]}")
+
     # The libadwaita sheet (owner decision Q-26): one per accent, in the accent's light theme, never naming GTK_THEME; libadwaita's
     # named colours for both appearances (the dark ones under prefers-color-scheme: dark), the accent of each appearance with its
     # text colour at 4.5:1 or more (A2), the accent as text at 4.5:1 or more on the window and view grounds, the radii by role,
