@@ -150,9 +150,11 @@ there and the desktop still holds the keyboard, the desktop asks for none (event
 (`Compositor.focusWindow`). A new window needs none of this: it has the keyboard, and the following ends once the desktop is without it
 for two steps (`IconsLogic.followStep`). A minimized window is left where it is.
 
-**A press that becomes a drag gives the keyboard up** (audit of 2026-12-25, A4-15): when the keyboard's surface changed while an icon was
-already being dragged, the compositor told the shell that the button was up, and one drag in three failed. The desktop stops asking as the
-drag starts (event `letGo`), and the plugin grants nothing while a drag and drop runs (`DesktopFocus.cpp`, `onDesktopCommit`).
+**Nothing moves the keyboard while a drag runs** (audit of 2026-12-25, A4-15). When the keyboard's surface changes while the button is
+down, the compositor tells the shell that the button is up, and the drag that had begun fails. Two things did it: the desktop stopped
+asking after 400 ms, just as the keyboard reached it on a slow computer (one drag in three there); it now waits 2 s from the last press
+(`desktopIcon.focusArmMs`), twice the plugin's own window. And a late grant could come after the drag had started: the plugin gives
+nothing while a drag and drop runs (`DesktopFocus.cpp`, `onDesktopCommit`).
 
 ## Compositor focus policy (capability `desktop-focus`, ADR-0012 amendment 2026-10-18)
 What the shell cannot do alone (review of 354cf71): Hyprland 0.56.2 ignores a click on the window it still counts as

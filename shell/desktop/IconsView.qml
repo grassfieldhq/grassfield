@@ -545,7 +545,15 @@ FocusScope {
         return cargoOf(drop)?.names ?? [];
     }
 
+    // Hyprland says that a drag enters a surface at its very middle, whatever the pointer's place, and the next movement says the true
+    // one. A drop that comes before any movement (a quick gesture on a busy computer) has no known place.
+    function placeKnown(drop: var): bool {
+        return drop.x !== width / 2 || drop.y !== height / 2;
+    }
+
     function folderUnder(drop: var): string {
+        if (!placeKnown(drop))
+            return "";
         const n = iconAt(drop.x, drop.y);
         return n !== "" && !Logic.isVolume(n) && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
     }
@@ -570,8 +578,8 @@ FocusScope {
             return;
         }
         if (cargo !== null && Logic.placed(lay, cargo.anchor)) {
-            // A kept order is the desktop's own: the icons go back to their place in it.
-            if (!root.kept) {
+            // A kept order is the desktop's own: the icons go back to their place in it; so do they without a known place to go to.
+            if (!root.kept && placeKnown(drop)) {
                 const want = Logic.slotAt(drop.x - cargo.hx - leftInset, drop.y - cargo.hy - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
                 const names = cargo.names.filter(n => Logic.placed(lay, n));
                 // Only the moved icons' slots are stored: an icon shown out of its stored slot for now keeps it (audit A-19).
@@ -590,7 +598,7 @@ FocusScope {
             return;
         const want = Logic.slotAt(drop.x - root.cellW / 2 - leftInset, drop.y - root.cellH / 2 - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
         const added = files.importPaths(paths, false, null);
-        if (root.kept)
+        if (root.kept || !placeKnown(drop))
             return;
         // Reserve slots for the new names next to the drop point.
         const taken = {};

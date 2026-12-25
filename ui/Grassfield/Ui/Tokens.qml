@@ -2230,8 +2230,8 @@ QtObject {
     readonly property int desktopIconSaveMs: 300
     // ADR-0012 spike: ms the 1x1 kicker surface is mapped (and unmapped) so Hyprland re-evaluates the keyboard focus without pointer motion; 60 measured, 30 untested
     readonly property int desktopIconFocusKickMs: 60
-    // ADR-0012 spike: ms the desktop waits for the keyboard after a press before giving up and going back to None (grant measured at 60 to 120)
-    readonly property int desktopIconFocusArmMs: 400
+    // ms the desktop waits for the keyboard after a press before it stops asking: the plugin gives it for 1000 after the press (kGrantWindow), and it can take as long again to come and be read on a slow computer; at 400 (ADR-0012 spike, a grant measured at 60 to 120) the desktop took its request back just as the keyboard came, which ended the drag that had begun [ref: ADR-0012; docs/specs/desktop.md § Keyboard focus]
+    readonly property int desktopIconFocusArmMs: 2000
 
     // Files: the default window width, px: the sidebar, a list with its columns and the toolbar's groups, inside 1366 x 768 (docs/design-system.md section 3); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Windows and tabs]
     readonly property int filesWindowWidth: 920

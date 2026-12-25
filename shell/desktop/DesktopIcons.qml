@@ -61,6 +61,9 @@ Scope {
 
             function feed(event: var): void {
                 win.kb = Focus.next(win.kb, event, win.policy);
+                // Pressed again while it waits: the wait starts again from this press.
+                if (event.type === "press" && win.armed)
+                    armTimer.restart();
                 if (Focus.rearmAfter(event, win.policy))
                     rearmTimer.restart();
             }
@@ -212,12 +215,6 @@ Scope {
                 hostWindow: win
                 files: desktopFiles
                 iconsHere: win.iconsHere
-                // The press became a drag before the keyboard came: it is no longer asked for. Changed in the middle of a drag, the
-                // compositor told the shell that the button was up, and one drag in three failed (audit of 2026-12-25).
-                onDraggingChanged: if (view.dragging && win.armed)
-                    win.feed({
-                        type: "letGo"
-                    })
                 keysActive: Focus.keysActive(win.kb)
                 isKey: win.holding || win.armed
                 fileKeyActions: Focus.fileKeyActions(win.policy) && win.iconsHere
