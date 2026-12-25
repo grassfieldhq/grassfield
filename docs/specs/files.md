@@ -280,6 +280,7 @@ selection").
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming; a pattern and its groups (as Qt's own replacement), Match Case, a pattern that is not valid or hits the engine's match limit gives no name (R-6.14.6) | `tests/unit/files/tst_renamelogic.cpp` (gtest, 8 tests); through FilesApp on real files: `tests/unit/files/tst_fileops.cpp` (RenameNItemsByAPattern); the sheet: `tests/unit/tst_filesbrowser.qml` (test_renameItemsShowsEveryNewName) | L0 |
+| Convert Images… (R-6.14.6): sizes (never larger), every format from every format, transparency, the details removed everywhere or the EXIF block kept upright in the three formats, blocks whose lengths lie, a picture of too many pixels, a child past its deadline, stopped or crashed; through FilesApp: the names, the original untouched and its permissions, one undo step that keeps what was changed, Redo, a picture that can't be read, a FIFO, Stop; the sheet's choices | `tests/unit/files/tst_imageconvert.cpp` (gtest, 10 tests); `tests/unit/files/tst_convertjob.cpp` (gtest with KIO, 5 tests); `tests/unit/tst_filesbrowser.qml` (test_convertImagesAsksForTheChoices); `tests/unit/tst_filesglobalmenu.qml` (test_convertImagesFollowsTheSelection) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
@@ -957,6 +958,34 @@ Match Case (on: what Replace Text did before it could be chosen).
 - A pattern that is not valid (the engine's reason and the character it stopped at) or that passes the engine's match limit on
   one name gives no name at all: the reason stands in the list's place and Rename waits. The limit is the engine's own, about
   30 ms of work, and the first name that reaches it ends the preview.
+
+**Convert Images….** In the item menu after Compress and in File, for a selection that holds nothing but pictures (by their
+type: JPEG, PNG, WebP, GIF, TIFF, BMP, the formats Qt reads itself); it is not there for anything else, and dimmed in a folder
+one can't write in. For one picture it says Convert Image…. The sheet (`apps/files/qml/ConvertSheet.qml`):
+
+- **Format**: JPEG (first), PNG, WebP. **Size**: Original Size, Percent (1 to 100) or Longest Side in pixels; a picture is never
+  made larger than it is. **Quality**: 1 to 100, 85 at first; not shown for a PNG, which loses nothing.
+- **Keep Location and Camera Details**, off each time the sheet opens. Off, the new image holds the pixels and their colour
+  profile and nothing else: no EXIF block, no text, no comment. On, the EXIF block is copied (place, date, camera, author), its
+  orientation set to upright, and a PNG's or a JPEG's texts stay; XMP and IPTC blocks are never copied, and a TIFF's own tags are
+  not read. The pixels are always written upright.
+- A JPEG has no transparency: white shows through. A CMYK JPEG becomes sRGB in every format. A moving picture gives its first
+  image.
+- **The originals are never replaced.** A new image stands beside its original under its name with the new extension, or the next
+  free name (`photo 2.jpg`, also for a JPEG converted to JPEG); the disk refuses a taken name (`renameat2` without replace), and
+  the next one is tried. It is written under a hidden name first (`.grassfield-convert-…`) and has the original's permissions, less
+  execution.
+- **Progress** is the other operations': the status bar, and the copy window when it lasts, with Stop. Stop keeps the images
+  already made. An image that can't be converted is left out and the banner names it with its reason (several: how many, and the
+  first); the others are made.
+- **One undo step** for the command, ordered with the others: Undo removes the images it made (they are copies: nothing goes to
+  the Trash), but keeps one that was changed or replaced since and says so. Redo converts again.
+- **Decoding** (security.md): each picture is read and written by a child of its own, one at a time: `grassfield-files
+  --convert-image <format> <resize> <amount> <quality> <details>` (`apps/files/src/imageconvert.h`), the picture on standard
+  input, the new file on standard output, nothing else open. The format is the content's, among the six above, with Qt's detection
+  off. At most 128 MB of file and 768 MiB of pixels (about 200 megapixels); RLIMIT_DATA 3 GiB, 120 s of processor time, 150 s in
+  all, no core file, no new privilege, an environment of `LC_ALL=C`, and it dies with Files. `ConvertJob` runs them on a worker
+  thread. A FIFO or a device named like a picture is never opened.
 
 ## Views and selection
 PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43, FP-45, FP-46, FP-66). References:

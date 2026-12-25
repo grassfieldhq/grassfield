@@ -71,6 +71,14 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
+    // Convert Images… is there for a selection of pictures only (R-6.14.6).
+    readonly property bool imagesOnly: {
+        const f = bar.folder;
+        if (!f || f.selectedCount === 0 || f.isTrash || f.isApplications)
+            return false;
+        return f.selectedRows().every(r => !f.isDirAt(r)) && bar.app.convertibleImages(f.selectedUrls());
+    }
+
     // What Add to Sidebar would add (BrowserTab.sidebarCandidates), read again on every selection and Favorites change.
     readonly property var sidebarCandidates: {
         void bar.app.places.pinnedCount;
@@ -251,6 +259,12 @@ Platform.MenuBar {
             text: bar.count > 1 ? qsTr("Compress %n Items", "", bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")
             enabled: bar.keysHere && bar.count > 0 && !bar.inTrash && bar.folder !== null && !bar.folder.isSearch && String(bar.folder.url).startsWith("file:")
             onTriggered: bar.app.compress(bar.tab.selection(), bar.folder)
+        }
+        Platform.MenuItem {
+            text: bar.count > 1 ? qsTr("Convert Images…") : qsTr("Convert Image…")
+            visible: bar.imagesOnly
+            enabled: bar.keysHere && (bar.writable || (bar.folder !== null && bar.folder.isSearch))
+            onTriggered: bar.win.convertImages(bar.tab.selection(), bar.folder)
         }
         Platform.MenuItem {
             text: qsTr("Duplicate")

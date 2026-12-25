@@ -979,6 +979,12 @@ header, a `#!` line, the MIME type of name and content) and by the execute bit, 
   `tests/unit/files/tst_appicons.cpp` (FIFO named by hostile SVGs in 14 spellings, a PDF named .png, JPEG/GIF,
   an 8100 x 8100 PNG, a header claiming 20000 x 20000, valid PNG and SVG). Copy puts the entry's file on the clipboard; Cut, Rename, Trash, Paste into it and drops are refused
   with the permission message.
+- Convert Images… (docs/specs/files.md "The Files tools of lot 9") decodes a picture anyone may have sent, at its full size: it does
+  so in a child of the Files binary too, one per picture (`grassfield-files --convert-image …`, `ImageConvert::run`), never in
+  the window's process. The content decides the format among six (JPEG, PNG, WebP, GIF, TIFF, BMP) and Qt's own detection is off;
+  RLIMIT_DATA 3 GiB, 120 s of processor time, 150 s in all, no core file, no new privilege, no environment but `LC_ALL=C`, no
+  other descriptor than the picture and the new file, killed with Files. The child has no system call or file system sandbox, as
+  the icon's has none. The parent never decodes the result. Tests: `tests/unit/files/tst_imageconvert.cpp`.
 - The desktop already never runs `.desktop` files (`DesktopFiles.qml`, DT-11). The shell's `gio open` / `xdg-open` paths
   (Search results, Dock stacks) hand files to their MIME handler; not changed here.
 Tests: `tests/unit/files/tst_launchguard.cpp` (verdicts and plans; DT-10 on real files as amended: `t.desktop` executable

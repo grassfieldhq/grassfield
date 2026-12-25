@@ -27,6 +27,7 @@
 #include "savedsearches.h"
 #include "archivejob.h"
 #include "batchops.h"
+#include "imageconvert.h"
 #include "tagstore.h"
 
 #include <functional>
@@ -362,6 +363,11 @@ public:
     Q_INVOKABLE QVariantList renameEntries(const QList<QUrl> &urls) const;
     Q_INVOKABLE QVariantMap renamePreview(const QVariantList &entries, const QVariantMap &options) const;
     Q_INVOKABLE QString renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
+    // Convert Images… (R-6.14.6; ConvertJob): whether every item is a picture on this computer that can be converted (by its type,
+    // nothing is read), and the conversion: options {format, resize, amount, quality, keepDetails} (ImageConvert::Options). The
+    // originals stay; the new pictures are one undo step, which removes those unchanged since, and Redo makes them again.
+    Q_INVOKABLE bool convertibleImages(const QList<QUrl> &urls) const;
+    Q_INVOKABLE void convertImages(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder);
     // Compress and Expand (ADR-0029, ArchiveJob): local items of one folder into a zip there; an archive next to itself.
     Q_INVOKABLE bool isArchive(const QUrl &url) const;
     Q_INVOKABLE void compress(const QList<QUrl> &urls, QObject *folder);
@@ -694,8 +700,13 @@ private:
         quint64 serial = 0;
         QString text;
         BatchOps::Steps steps;
+        // Files the command made from others (Convert Images): Undo removes them, and Redo runs the command again.
+        QList<BatchOps::Made> made;
+        std::function<void()> again;
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
+    // `redone`: this is the command Redo ran again, so the commands undone before it stay to be redone.
+    void startConvert(const QStringList &paths, const ImageConvert::Options &options, QObject *folder, bool redone);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;

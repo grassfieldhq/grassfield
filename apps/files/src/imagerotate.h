@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QImage>
 #include <QString>
 
 // The Rotate Left / Rotate Right quick actions of the preview pane (docs/specs/files.md "Preview pane"). A JPEG turns
@@ -34,6 +35,9 @@ Method methodForContent(const QByteArray &head, QByteArray *format = nullptr);
 // EXIF orientation (1..8) of a picture shown with `orientation` and then turned a quarter clockwise or anticlockwise.
 // An unknown value reads as 1.
 int turned(int orientation, bool clockwise);
+
+// The pixels of a picture stored with `orientation`, as it is shown (Convert Images writes them upright).
+QImage upright(const QImage &image, int orientation);
 
 // Where a JPEG's orientation tag is: `exif` when the file has an EXIF segment, `offset` the file offset of the tag's
 // 16-bit value (-1 when there is no tag), `bigEndian` its byte order, `value` the stored orientation (1 without a tag).

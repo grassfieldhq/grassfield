@@ -14,6 +14,7 @@
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "appicons.h"
+#include "imageconvert.h"
 #include "imageproviders.h"
 #include "navlogic.h"
 #include "textrender.h"
@@ -37,6 +38,9 @@ int main(int argc, char *argv[])
     // The icon decoder child (AppIcons::loadIsolated runs this binary): decode stdin to a PNG on stdout and nothing else.
     if (AppIcons::isDecodeChildInvocation(argc, argv))
         return AppIcons::decodeChildMain(argc, argv);
+    // The picture converter child (ImageConvert::run): the picture on stdin, the new one on stdout, and nothing else.
+    if (ImageConvert::isConvertChildInvocation(argc, argv))
+        return ImageConvert::convertChildMain(argc, argv);
     // Session start (config/hypr/grassfield/autostart.lua; decision F-19 of docs/specs/files.md): Grassfield's apps become the
     // Grassfield session's defaults for their types where the user's grassfield-mimeapps.list has no entry yet; nothing else
     // runs, no window. Only in that session: elsewhere the name is not in XDG_CURRENT_DESKTOP and nothing is written.

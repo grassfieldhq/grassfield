@@ -219,7 +219,7 @@ Window {
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || saveSheet.shown || renameSheet.shown || convertSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -1538,6 +1538,16 @@ Window {
         }
     }
 
+    function convertImages(urls: var, model: var): void {
+        convertSheet.convert(urls, model);
+    }
+
+    ConvertSheet {
+        id: convertSheet
+        app: browserWin.app
+        focusBack: browserWin.tab ? browserWin.tab.view : null
+    }
+
     // Save (the scope bar): a name and Add To Sidebar (the Finder's Save sheet; its Where pop-up has one place here, the
     // saved searches folder, so it is not shown). A name in use asks once; saving it again replaces that search.
     function openSaveSearch(): void {
@@ -1585,7 +1595,7 @@ Window {
         // inside it the sheet's z only orders it among its own children.
         z: 900
         prompts: browserWin.app.prompts ?? null
-        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !convertSheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
     }
 

@@ -174,6 +174,28 @@ Steps inverse(const Steps &steps)
     return out;
 }
 
+Made made(const QString &path)
+{
+    struct stat st;
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+        return {path};
+    return {path, st.st_dev, st.st_ino, st.st_size, qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec};
+}
+
+QStringList removeMade(const QList<Made> &files)
+{
+    QStringList kept;
+    for (const Made &file : files) {
+        const Made now = made(file.path);
+        if (now.inode == 0)
+            continue;
+        const bool same = now.device == file.device && now.inode == file.inode && now.size == file.size && now.modifiedNs == file.modifiedNs;
+        if (!same || ::unlink(QFile::encodeName(file.path).constData()) != 0)
+            kept << file.path;
+    }
+    return kept;
+}
+
 void forceNoReplaceFallback(bool on)
 {
     g_forceFallback = on;

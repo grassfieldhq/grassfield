@@ -5,6 +5,7 @@
 #include "chromecaps.h"
 #include "autoappearance.h"
 #include "controlsside.h"
+#include "convertjob.h"
 #include "density.h"
 
 #include "filelogic.h"
@@ -2542,6 +2543,63 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
     return QString();
 }
 
+bool FilesApp::convertibleImages(const QList<QUrl> &urls) const
+{
+    static const QMimeDatabase mimes;
+    return !urls.isEmpty() && std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &url) {
+        return url.isLocalFile() && ImageConvert::convertible(mimes.mimeTypeForFile(url.fileName(), QMimeDatabase::MatchExtension).name().toLatin1());
+    });
+}
+
+void FilesApp::convertImages(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder)
+{
+    if (!convertibleImages(urls))
+        return;
+    ImageConvert::Options o;
+    o.format = ImageConvert::Format(qBound(0, options.value(QStringLiteral("format")).toInt(), 2));
+    o.resize = ImageConvert::Resize(qBound(0, options.value(QStringLiteral("resize")).toInt(), 2));
+    o.amount = qBound(1, options.value(QStringLiteral("amount"), 100).toInt(), 100000);
+    o.quality = qBound(1, options.value(QStringLiteral("quality"), o.quality).toInt(), 100);
+    o.keepDetails = options.value(QStringLiteral("keepDetails")).toBool();
+    QStringList paths;
+    for (const QUrl &url : urls)
+        paths << url.toLocalFile();
+    startConvert(paths, o, folder, false);
+}
+
+void FilesApp::startConvert(const QStringList &paths, const ImageConvert::Options &options, QObject *folder, bool redone)
+{
+    auto *job = new ConvertJob(paths, options, this);
+    QPointer<QObject> target = folder;
+    connect(job, &KJob::result, this, [this, job, paths, options, target, redone] {
+        const QList<BatchOps::Made> made = job->made();
+        if (made.isEmpty())
+            return;
+        if (!redone) {
+            m_redoCustom.clear();
+            m_redoKinds.clear();
+        }
+        CustomCommand command;
+        command.serial = KIO::FileUndoManager::self()->newCommandSerialNumber();
+        command.text = countText(tr("Convert 1 Image"), tr("Convert %n Images", "", int(made.size())), made.size());
+        command.made = made;
+        command.again = [this, paths, options, target] { startConvert(paths, options, target, true); };
+        m_undoCustom.append(command);
+        emit undoChanged();
+        for (const BatchOps::Made &file : made) {
+            const QUrl url = QUrl::fromLocalFile(file.path);
+            org::kde::KDirNotify::emitFilesAdded(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash));
+            if (auto *f = asFolder(target))
+                f->expect(url, false);
+        }
+    });
+    QList<QUrl> sources;
+    for (const QString &path : paths)
+        sources << QUrl::fromLocalFile(path);
+    track(job, countText(tr("Converting 1 image…"), tr("Converting %n images…", "", int(paths.size())), paths.size()), QString(), sources, QUrl());
+    job->start();
+}
+
 bool FilesApp::isArchive(const QUrl &url) const
 {
     return url.isLocalFile() && ArchiveLogic::isArchive(url.fileName());
@@ -3298,8 +3356,26 @@ void FilesApp::undo()
         }
         return;
     }
-    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection): all its steps revert, or none.
     const CustomCommand command = m_undoCustom.last();
+    if (command.again) {
+        // Files made from others: those changed since are the user's own now, kept and named.
+        const QStringList kept = BatchOps::removeMade(command.made);
+        if (!kept.isEmpty())
+            emit operationFailed(countText(tr("Undo kept “%1”: it was changed after it was made, or it can’t be removed.").arg(FileLogic::displayName(QFileInfo(kept.first()).fileName())),
+                                           tr("Undo kept %n of the new images: they were changed after they were made, or they can’t be removed.", "", int(kept.size())), kept.size()));
+        QList<QUrl> removed;
+        for (const BatchOps::Made &file : command.made) {
+            if (!kept.contains(file.path))
+                removed << QUrl::fromLocalFile(file.path);
+        }
+        org::kde::KDirNotify::emitFilesRemoved(removed);
+        m_undoCustom.removeLast();
+        m_redoCustom.append(command);
+        m_redoKinds.append(true);
+        emit undoChanged();
+        return;
+    }
+    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection): all its steps revert, or none.
     BatchOps::Failure failure;
     if (!BatchOps::apply(BatchOps::inverse(command.steps), &failure)) {
         // The command stays on the stack. When a revert failed too, part of it is undone: what is still done stays its steps.
@@ -3335,6 +3411,13 @@ void FilesApp::redo()
         return;
     }
     const CustomCommand command = m_redoCustom.last();
+    if (command.again) {
+        m_redoCustom.removeLast();
+        m_redoKinds.removeLast();
+        emit undoChanged();
+        command.again();
+        return;
+    }
     BatchOps::Failure failure;
     if (!BatchOps::apply(command.steps, &failure)) {
         QString note = tr("Nothing was changed.");

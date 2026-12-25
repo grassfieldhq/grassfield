@@ -401,6 +401,14 @@ TestCase {
             fakeApp.renames++;
             return fakeApp.renameAnswer;
         }
+        // Convert Images… (FilesApp.convertibleImages, convertImages): pictures by their names, and what was asked.
+        property var converted: []
+        function convertibleImages(urls: var): bool {
+            return urls.length > 0 && urls.every(u => /\.(jpg|png)$/.test(String(u)));
+        }
+        function convertImages(urls: var, options: var, folder: var): void {
+            fakeApp.converted = fakeApp.converted.concat([{urls: urls, options: options}]);
+        }
         function uriList(urls: var): string {
             return "";
         }
@@ -656,6 +664,56 @@ TestCase {
         browser.renameItems(urls, browser.tab.folder);
         verify(!pattern.checked && matchCase.checked);
         type(Qt.Key_Escape, Qt.NoModifier);
+    }
+
+    // Convert Images… (R-6.14.6): the sheet's choices are what is asked, the location and camera details removed unless kept on
+    // purpose, each time; a number that is none converts nothing.
+    function test_convertImagesAsksForTheChoices() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        fakeApp.converted = [];
+        browser.convertImages(["file:///sandbox/a.jpg", "file:///sandbox/b.png"], browser.tab.folder);
+        verify(browser.sheetUp);
+        const named = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name);
+        const chooser = name => test.findItem(browser.contentItem, i => i.visible && i.Accessible.name === name && i.picked !== undefined);
+        const confirm = test.findItem(browser.contentItem, i => i.visible && i.primary === true && i.text === "Convert");
+        verify(chooser("Format") && chooser("Size") && named("Quality") && confirm);
+        verify(!named("Percent of the original size"), "the original size needs no number");
+        const details = named("Keep Location and Camera Details");
+        verify(details && !details.checked, "removed unless asked");
+        type(Qt.Key_Return, Qt.NoModifier);
+        compare(fakeApp.converted.length, 1, "Return converts");
+        compare(fakeApp.converted[0].urls.length, 2);
+        compare(fakeApp.converted[0].options.format, 1);
+        compare(fakeApp.converted[0].options.resize, 0);
+        compare(fakeApp.converted[0].options.quality, 85);
+        compare(fakeApp.converted[0].options.keepDetails, false);
+        verify(!browser.sheetUp);
+        // Opened again: a PNG at half its size, with its details.
+        browser.convertImages(["file:///sandbox/a.jpg"], browser.tab.folder);
+        chooser("Format").picked("0");
+        verify(!named("Quality"), "a PNG loses nothing");
+        chooser("Size").picked("1");
+        const amount = named("Percent of the original size");
+        compare(amount.text, "50");
+        amount.text = "";
+        verify(!confirm.enabled, "no number, no conversion");
+        amount.text = "101";
+        verify(!confirm.enabled, "never larger");
+        amount.text = "25";
+        verify(confirm.enabled);
+        mouseClick(details);
+        mouseClick(confirm);
+        compare(fakeApp.converted.length, 2);
+        compare(fakeApp.converted[1].options.format, 0);
+        compare(fakeApp.converted[1].options.resize, 1);
+        compare(fakeApp.converted[1].options.amount, 25);
+        compare(fakeApp.converted[1].options.keepDetails, true);
+        // The details are asked for each time.
+        browser.convertImages(["file:///sandbox/a.jpg"], browser.tab.folder);
+        verify(!details.checked);
+        type(Qt.Key_Escape, Qt.NoModifier);
+        compare(fakeApp.converted.length, 2, "Esc converts nothing");
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a
