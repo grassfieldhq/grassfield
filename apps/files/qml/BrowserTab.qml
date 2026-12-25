@@ -1297,6 +1297,8 @@ FocusScope {
             actions.push({id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")});
             actions.push({id: "rotateRight", text: qsTr("Rotate Right")});
         }
+        if (root.app.canAnnotate(urls))
+            actions.push({id: "annotateCopy", icon: "paintbrush", text: qsTr("Annotate a Copy")});
         if (root.app.copiablePictures(urls).length === urls.length) {
             actions.push({id: "convertPictures", icon: "picture-add", text: qsTr("Convert or Resize…")});
             actions.push({id: "createPdf", text: qsTr("Create PDF")});
@@ -1673,6 +1675,9 @@ FocusScope {
         case "rotateLeft":
         case "rotateRight":
             root.app.rotateImages(model.selectedUrls(), id === "rotateRight");
+            break;
+        case "annotateCopy":
+            root.app.annotateCopy(model.selectedUrls()[0], model);
             break;
         case "convertPictures":
             if (root.win)

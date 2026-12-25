@@ -385,6 +385,9 @@ TestCase {
         function rotatableImages(urls: var): var {
             return [];
         }
+        function canAnnotate(urls: var): bool {
+            return false;
+        }
         function copiablePictures(urls: var): var {
             return [];
         }

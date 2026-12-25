@@ -425,6 +425,13 @@ TestCase {
         function copiablePictures(urls: var): var {
             return urls.filter(url => fakeApp.copiable.includes(String(url)));
         }
+        property bool editor: false
+        function canAnnotate(urls: var): bool {
+            return fakeApp.editor && urls.length === 1 && fakeApp.copiable.includes(String(urls[0]));
+        }
+        function annotateCopy(url: url, folder: var): void {
+            fakeApp.copied = fakeApp.copied.concat([[[String(url)], "annotate", 0]]);
+        }
         function pictureCopyName(url: url, format: string): string {
             return "copy." + format;
         }
@@ -1330,6 +1337,13 @@ TestCase {
         verify(tab.quickActions(folder)[0].icon !== undefined, "the pane's strip shows the first one with its icon");
         fakeApp.rotatable = pictures;
         compare(tab.quickActions(folder).map(a => a.text), ["Rotate Left", "Rotate Right", "Convert or Resize…", "Create PDF"]);
+
+        fakeApp.editor = true;
+        compare(tab.quickActions(folder).map(a => a.text), ["Rotate Left", "Rotate Right", "Annotate a Copy", "Convert or Resize…", "Create PDF"]);
+        tab.runAction("annotateCopy", folder);
+        compare(fakeApp.copied, [[pictures, "annotate", 0]]);
+        fakeApp.editor = false;
+        fakeApp.copied = [];
 
         tab.runAction("createPdf", folder);
         compare(fakeApp.copied, [[pictures, "pdf", 0]]);

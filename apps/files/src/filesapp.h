@@ -316,6 +316,10 @@ public:
     Q_INVOKABLE QString pictureCopyName(const QUrl &url, const QString &format) const;
     Q_INVOKABLE void copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder = nullptr);
     Q_INVOKABLE void createPdf(const QList<QUrl> &urls, QObject *folder = nullptr);
+    // Annotate a Copy: a PNG copy of one picture, made as the others, then opened in the editor of Capture (docs/specs/capture-suite.md
+    // section 2.4), where it is drawn on, cropped, turned. False when it is not one picture, or without that editor.
+    Q_INVOKABLE bool canAnnotate(const QList<QUrl> &urls) const;
+    Q_INVOKABLE void annotateCopy(const QUrl &url, QObject *folder = nullptr);
 
     // Makes `parent` the owner of `object` (QObject parent). A tab moved to another window must belong to it: setting an
     // item's visual parent in QML keeps its first owner, whose destruction would take the tab along.
@@ -843,6 +847,8 @@ private:
     // it. What could not be done leaves it (the person was told), so that it never stands in the way of the commands before it.
     void amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend);
     void keepTurned(quint64 serial, const QStringList &paths);
+    // `then`: what follows once the command is recorded, with the files made.
+    void recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, const QString &text, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &then = {});
     void makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done);
     // Removes the files a command made, but those changed since and those whose original is gone (said in the banner).
     void unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done);

@@ -10,10 +10,13 @@
 #include <QFile>
 #include <QImage>
 #include <QImageReader>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
 
 #include <KIO/FileUndoManager>
+#include <KService>
+#include <KSycoca>
 
 #include <gtest/gtest.h>
 
@@ -233,4 +236,38 @@ TEST_F(PictureJobs, APdfIsNamedAfterItsPicture)
     app.createPdf({url("Pictures.pdf")});
     waitFor([&] { return false; }, 200);
     EXPECT_EQ(names().size(), 4);
+}
+
+// Annotate a Copy opens a copy in the editor of Capture, never the picture itself; without that editor it is not offered.
+TEST_F(PictureJobs, TheEditorOpensACopy)
+{
+    FilesApp app(QList<QUrl>{});
+    const QString applications = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications");
+    const QString entryPath = applications + QStringLiteral("/org.grassfield.Screenshot.desktop");
+    const auto installed = [](bool wanted) {
+        return waitFor([wanted] {
+            KSycoca::self()->ensureCacheValid();
+            return bool(KService::serviceByStorageId(QStringLiteral("org.grassfield.Screenshot.desktop"))) == wanted;
+        });
+    };
+    if (!KService::serviceByStorageId(QStringLiteral("org.grassfield.Screenshot.desktop")))
+        EXPECT_FALSE(app.canAnnotate({url("Kribi.png")}));
+    ASSERT_TRUE(QDir().mkpath(applications));
+    QFile entry(entryPath);
+    ASSERT_TRUE(entry.open(QIODevice::WriteOnly));
+    entry.write("[Desktop Entry]\nType=Application\nName=Editor\nExec=/bin/sh -c 'printf %%s \"$1\" > \"$1.opened\"' sh %f\n");
+    entry.close();
+    ASSERT_TRUE(installed(true));
+    EXPECT_TRUE(app.canAnnotate({url("Kribi.png")}));
+    EXPECT_FALSE(app.canAnnotate({url("Kribi.png"), url("Limbe.png")}));
+    EXPECT_FALSE(app.canAnnotate({QUrl::fromLocalFile(m_dir.path())}));
+    const QByteArray original = bytes("Kribi.png");
+    app.annotateCopy(url("Kribi.png"));
+    ASSERT_TRUE(waitFor([&] { return !bytes("Kribi 2.png.opened").isEmpty(); })) << names().join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(QFile::decodeName(bytes("Kribi 2.png.opened")), d("Kribi 2.png"));
+    EXPECT_EQ(bytes("Kribi.png"), original);
+    EXPECT_FALSE(names().contains(QStringLiteral("Kribi.png.opened")));
+    EXPECT_EQ(app.undoText(), QStringLiteral("Undo Annotate a Copy"));
+    QFile::remove(entryPath);
+    EXPECT_TRUE(installed(false));
 }
