@@ -326,6 +326,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     m_progressTimer.setInterval(kProgressDelayMs);
     connect(&m_progressTimer, &QTimer::timeout, this, &FilesApp::publishJobs);
     // The jobs in the menu bar (ADR-0052): Stop there stops the job as the Copy window's button does.
+    connect(KioDialogs::installed(), &KioPrompts::skipped, this, &FilesApp::leftBehind);
     m_transfers.setOneAtATime(m_settings.value(QStringLiteral("transfers/oneAtATime"), false).toBool());
     m_ongoing = new grassfield::apps::OngoingPublisher(this);
     connect(m_ongoing, &grassfield::apps::OngoingPublisher::actionInvoked, this, [this](const QString &id, const QString &action) {
@@ -5517,11 +5518,14 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
                 return;
             }
             followAmounts(tracked, copy);
+            countDone(tracked, copy);
             // Paused, or waiting for its turn, before it had started its copy.
             if (tracked->isSuspended())
                 copy->suspend();
         });
-    } else if (!qobject_cast<KIO::CopyJob *>(job)) {
+    } else if (auto *copy = qobject_cast<KIO::CopyJob *>(job)) {
+        countDone(job, copy);
+    } else {
         forwardSubjobAmounts(job, 40);
     }
     connect(job, &QObject::destroyed, this, [this, job, id = progress.id] {
@@ -5543,8 +5547,67 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
         m_activity = m_jobs.isEmpty() && m_archiveJobs.isEmpty() ? QString() : m_activity;
         m_activityPercent = -1;
         emit activityChanged();
-        m_progress.remove(job);
+        const JobProgress p = m_progress.take(job);
+        // One the person stopped needs no report: they know it did not end.
+        if (p.left > 0 && !job->error()) {
+            m_reports.append(QVariantMap{{QStringLiteral("id"), int(id)},
+                                         {QStringLiteral("title"), FileLogic::reportTitle(p.left, p.move)},
+                                         {QStringLiteral("detail"), FileLogic::reportDetail(p.done, p.move, p.item, p.count, p.destination)},
+                                         {QStringLiteral("left"), p.left},
+                                         {QStringLiteral("items"), p.leftItems}});
+            emit reportsChanged();
+        }
         m_transfers.remove(id);
         applyTransfers();
     });
+}
+
+KJob *FilesApp::trackedJob(KJob *job) const
+{
+    for (QObject *o = job; o; o = o->parent()) {
+        if (auto *j = qobject_cast<KJob *>(o); j && m_progress.contains(j))
+            return j;
+    }
+    return nullptr;
+}
+
+void FilesApp::countDone(KJob *tracked, KIO::CopyJob *copy)
+{
+    if (const auto it = m_progress.find(tracked); it != m_progress.end())
+        it->move = copy->operationMode() == KIO::CopyJob::Move;
+    const auto count = [this, tracked] {
+        if (const auto it = m_progress.find(tracked); it != m_progress.end())
+            ++it->done;
+    };
+    // A folder counts by what it holds, unless it went in one piece (a rename).
+    connect(copy, &KIO::CopyJob::copyingDone, this, [count](KIO::Job *, const QUrl &, const QUrl &, const QDateTime &, bool directory, bool renamed) {
+        if (!directory || renamed)
+            count();
+    });
+    connect(copy, &KIO::CopyJob::copyingLinkDone, this, count);
+}
+
+void FilesApp::leftBehind(KJob *job, const QUrl &source, const QString &reason)
+{
+    const auto it = m_progress.find(trackedJob(job));
+    if (it == m_progress.end())
+        return;
+    if (++it->left > kReportItems)
+        return;
+    const QString name = source.isEmpty() ? reason : FileLogic::displayName(source.adjusted(QUrl::StripTrailingSlash).fileName());
+    it->leftItems.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("url"), source}, {QStringLiteral("reason"), source.isEmpty() ? QString() : tr("The name was taken")}});
+}
+
+void FilesApp::dismissReport(int id)
+{
+    if (m_reports.removeIf([id](const QVariant &r) { return r.toMap().value(QStringLiteral("id")).toInt() == id; }) > 0)
+        emit reportsChanged();
+}
+
+void FilesApp::dismissReports()
+{
+    if (m_reports.isEmpty())
+        return;
+    m_reports.clear();
+    emit reportsChanged();
 }

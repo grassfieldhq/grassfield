@@ -395,9 +395,20 @@ QtObject {
             root.progressDelay.restart();
         } else {
             root.progressDelay.stop();
-            if (root.progressWindow)
-                root.progressWindow.hide();
+            root.hideProgress();
         }
+    }
+    // A copy that left items where they were says so in the same window, even one so quick that it never showed.
+    readonly property bool reporting: root.app.reports.length > 0
+    onReportingChanged: {
+        if (root.reporting)
+            root.openProgress();
+        else
+            root.hideProgress();
+    }
+    function hideProgress(): void {
+        if (root.progressWindow && !root.jobsRunning && !root.reporting)
+            root.progressWindow.hide();
     }
     property Timer progressDelay: Timer {
         interval: Tokens.filesProgressShowDelay
@@ -431,7 +442,9 @@ QtObject {
             root.app.resumeJobs();
     }
     property Component progressComponent: Component {
-        ProgressWindow {}
+        ProgressWindow {
+            onShowRequested: item => root.show([item], "select")
+        }
     }
 
     // The Get Info window of one location, with the info of its row in the parent folder's listing (the same object a

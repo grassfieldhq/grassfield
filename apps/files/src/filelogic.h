@@ -105,6 +105,9 @@ QString remainingText(qulonglong seconds);
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent);
 // A paused copy or move (docs/specs/files.md, "Transfers").
 QString pausedDetail(qulonglong processed, qulonglong total);
+// The report of a copy or a move that left items where they were: "3 items weren’t copied", "“Films” to “Docs” – 117 items copied".
+QString reportTitle(int left, bool move);
+QString reportDetail(int done, bool move, const QString &firstItem, int count, const QString &destination);
 
 // The bar's fill in percent: the bytes when the total is known, else the job's own percent; -1 when neither (the bar then
 // has no fill but a sweep: indeterminate).

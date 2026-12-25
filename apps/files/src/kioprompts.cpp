@@ -116,6 +116,30 @@ KioPrompts *s_prompts = nullptr;
 
 // Asks through Files' prompts; once they are gone (Files quitting while a job still runs), the safe answer ("stop": Stop,
 // Cancel, Don't Delete), after the call returns and only while the owner exists.
+// What the person said Skip to for all of a job's items: the files in the way, the folders in the way, those that failed. Kept by the job. KIO
+// has its own Skip All, which skips without a word: Files answers each question itself, so that the report at the end can name each item
+// (docs/specs/files.md, "Transfers"), and so that a file that fails is still asked about when only those in the way were to be skipped.
+enum SkipAll { SkipFiles = 1, SkipFolders = 2, SkipFailed = 4 };
+const char kSkipAll[] = "grassfieldSkipAll";
+
+bool skipsAll(const KJob *job, SkipAll kind)
+{
+    return job && job->property(kSkipAll).toInt() & kind;
+}
+
+void skipAll(KJob *job, SkipAll kind)
+{
+    if (job)
+        job->setProperty(kSkipAll, job->property(kSkipAll).toInt() | kind);
+}
+
+// KIO offers Skip while several items are left, so the last one of a hundred could only stop the job. Skip has its place in any job of several.
+bool ofSeveral(KJob *job)
+{
+    const auto *copy = qobject_cast<KIO::CopyJob *>(job);
+    return copy && (copy->totalAmount(KJob::Files) > 1 || copy->srcUrls().size() > 1);
+}
+
 void askOrStop(const QPointer<KioPrompts> &prompts, const QVariantMap &request, QObject *owner, const KioPrompts::Answer &answer)
 {
     if (prompts) {
@@ -231,14 +255,19 @@ void KioPrompts::reply(int id, const QVariantMap &reply)
             if (!p.owned || (p.owner && !*p.ended))
                 p.answer(reply);
         };
-        // A copy the person paused (docs/specs/files.md, "Transfers") would go on with its answer: the answer waits with it.
-        if (auto *job = qobject_cast<KJob *>(p.owner.data()); job && job->isSuspended()) {
-            connect(job, &KJob::resumed, this, [this, give] { QTimer::singleShot(0, this, give); }, Qt::SingleShotConnection);
-            return;
-        }
-        QTimer::singleShot(0, this, give);
+        answerLater(p.owner, give);
         return;
     }
+}
+
+void KioPrompts::answerLater(QObject *owner, const std::function<void()> &answer)
+{
+    // A copy the person paused (docs/specs/files.md, "Transfers") would go on with its answer: the answer waits with it.
+    if (auto *job = qobject_cast<KJob *>(owner); job && job->isSuspended()) {
+        connect(job, &KJob::resumed, this, [this, answer] { QTimer::singleShot(0, this, answer); }, Qt::SingleShotConnection);
+        return;
+    }
+    QTimer::singleShot(0, this, answer);
 }
 
 void KioPrompts::withdraw(int id)
@@ -288,7 +317,20 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
                                             const QDateTime &mtimeDest)
 {
     m_alwaysTrust.reset();
+    if (ofSeveral(job))
+        options |= KIO::RenameDialog_Skip;
     const ConflictButtons b = conflictButtons(options);
+    const SkipAll kind = options.testFlag(KIO::RenameDialog_DestIsDirectory) ? SkipFolders : SkipFiles;
+    if (m_prompts && skipsAll(job, kind)) {
+        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), src] {
+            if (!self || !alive)
+                return;
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(alive, src, QString());
+            Q_EMIT self->askUserRenameResult(KIO::Result_Skip, QUrl(), alive);
+        });
+        return;
+    }
     QString mode;
     if (auto *copyJob = qobject_cast<KIO::CopyJob *>(job)) {
         if (copyJob->operationMode() == KIO::CopyJob::Move)
@@ -319,7 +361,7 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
         {QStringLiteral("destModified"), mtimeDest},
         {QStringLiteral("srcName"), itemName(src)},
     };
-    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, dest](const QVariantMap &reply) {
+    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, src, dest, kind](const QVariantMap &reply) {
         if (!self)
             return;
         const QString button = reply.value(kButton).toString();
@@ -328,7 +370,14 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
             : button == QLatin1String("replace")                          ? ConflictChoice::Replace
             : button == QLatin1String("resume")                           ? ConflictChoice::Resume
                                                                           : ConflictChoice::Stop;
-        const KIO::RenameDialog_Result result = conflictResult(options, choice, reply.value(QStringLiteral("applyToAll")).toBool());
+        const bool all = reply.value(QStringLiteral("applyToAll")).toBool();
+        const KIO::RenameDialog_Result result = conflictResult(options, choice, all && choice != ConflictChoice::Skip);
+        if (result == KIO::Result_Skip) {
+            if (all)
+                skipAll(job, kind);
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(job, src, QString());
+        }
         QUrl newUrl;
         if (result == KIO::Result_Rename || result == KIO::Result_AutoRename) {
             // KIO's own suggestion (RenameDialog's "Suggest New Name", and what it names the next ones under Apply to All).
@@ -343,16 +392,29 @@ void GrassfieldAskUserAction::askUserRename(KJob *job,
 void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options options, const QString &errorText)
 {
     m_alwaysTrust.reset();
+    if (ofSeveral(job))
+        options |= KIO::SkipDialog_MultipleItems;
     const SkipButtons b = skipButtons(options);
+    const QString said = plainText(errorText);
+    if (m_prompts && skipsAll(job, SkipFailed)) {
+        m_prompts->answerLater(job, [self = QPointer<GrassfieldAskUserAction>(this), alive = QPointer<KJob>(job), said] {
+            if (!self || !alive)
+                return;
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(alive, QUrl(), said);
+            Q_EMIT self->askUserSkipResult(KIO::Result_Skip, alive);
+        });
+        return;
+    }
     const QVariantMap request{
         {kKind, QStringLiteral("skip")},
-        {QStringLiteral("text"), plainText(errorText)},
+        {QStringLiteral("text"), said},
         {QStringLiteral("rename"), b.rename},
         {QStringLiteral("retry"), b.retry},
         {QStringLiteral("skip"), b.skip},
         {QStringLiteral("applyToAll"), b.applyToAll},
     };
-    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options](const QVariantMap &reply) {
+    askOrStop(m_prompts, request, job, [self = QPointer<GrassfieldAskUserAction>(this), job, options, said](const QVariantMap &reply) {
         if (!self)
             return;
         const QString button = reply.value(kButton).toString();
@@ -360,7 +422,15 @@ void GrassfieldAskUserAction::askUserSkip(KJob *job, KIO::SkipDialog_Options opt
             : button == QLatin1String("rename")                   ? SkipChoice::Rename
             : button == QLatin1String("retry")                    ? SkipChoice::Retry
                                                                   : SkipChoice::Stop;
-        Q_EMIT self->askUserSkipResult(skipResult(options, choice, reply.value(QStringLiteral("applyToAll")).toBool()), job);
+        const bool all = reply.value(QStringLiteral("applyToAll")).toBool();
+        const KIO::SkipDialog_Result result = skipResult(options, choice, all && choice != SkipChoice::Skip);
+        if (result == KIO::Result_Skip) {
+            if (all)
+                skipAll(job, SkipFailed);
+            if (self->m_prompts)
+                Q_EMIT self->m_prompts->skipped(job, QUrl(), said);
+        }
+        Q_EMIT self->askUserSkipResult(result, job);
     });
 }
 
@@ -621,6 +691,11 @@ KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString 
         KIO::setJobTracker(previousTracker);
     });
     return prompts;
+}
+
+KioPrompts *installed()
+{
+    return s_prompts;
 }
 
 KJobUiDelegate *createDelegate(KJobUiDelegate::Flags flags)

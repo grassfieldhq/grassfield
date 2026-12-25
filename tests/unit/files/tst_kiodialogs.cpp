@@ -194,6 +194,63 @@ TEST_F(KioDialogsTest, ReplaceWritesTheNewItem)
     EXPECT_EQ(names(QStringLiteral("to")), QStringList{QStringLiteral("a.txt")});
 }
 
+// Skip for all (docs/specs/files.md, "Transfers"): asked once, each item is named, and a file that fails is still asked about.
+TEST_F(KioDialogsTest, SkippingAllNamesEachItemAndStillAsksAboutAFailure)
+{
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        write(QStringLiteral("from/") + QLatin1String(name), "new");
+        write(QStringLiteral("to/") + QLatin1String(name), "old");
+    }
+    write(QStringLiteral("from/closed.txt"), "secret");
+    write(QStringLiteral("from/z.txt"), "z");
+    ASSERT_TRUE(QFile::setPermissions(path(QStringLiteral("from/closed.txt")), QFileDevice::WriteOwner));
+    // Root reads it all the same (the CI's container).
+    QFile closed(path(QStringLiteral("from/closed.txt")));
+    const bool fails = !closed.open(QIODevice::ReadOnly);
+    QStringList skipped, reasons;
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&](KJob *, const QUrl &source, const QString &reason) {
+        skipped << source.fileName();
+        reasons << reason;
+    });
+    answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
+    QList<QUrl> sources;
+    for (const char *name : {"a.txt", "b.txt", "c.txt", "closed.txt", "z.txt"})
+        sources << url(QStringLiteral("from/") + QLatin1String(name));
+    EXPECT_TRUE(run(withGrassfieldsDelegate(KIO::copy(sources, url(QStringLiteral("to")), KIO::HideProgressInfo))));
+    QObject::disconnect(c);
+    EXPECT_EQ(lastError, 0);
+    EXPECT_EQ(m_asked.size(), fails ? 2 : 1);
+    ASSERT_EQ(skipped.size(), fails ? 4 : 3);
+    EXPECT_EQ(skipped.mid(0, 3).join(QLatin1Char(' ')).toStdString(), "a.txt b.txt c.txt");
+    if (fails) {
+        EXPECT_TRUE(skipped.at(3).isEmpty()) << "KIO says it in words";
+        EXPECT_TRUE(reasons.at(3).contains(QLatin1String("closed.txt"))) << reasons.at(3).toStdString();
+    }
+    EXPECT_EQ(read(QStringLiteral("to/b.txt")), QByteArray("old"));
+    EXPECT_EQ(read(QStringLiteral("to/z.txt")), QByteArray("z")) << "what follows is copied";
+}
+
+// The folders and the files in the way have each their answer.
+TEST_F(KioDialogsTest, SkippingAllFoldersLeavesTheFilesToTheirOwnQuestion)
+{
+    for (const char *name : {"one", "two"}) {
+        QDir().mkpath(path(QStringLiteral("from/") + QLatin1String(name)));
+        QDir().mkpath(path(QStringLiteral("to/") + QLatin1String(name)));
+        write(QStringLiteral("from/") + QLatin1String(name) + QStringLiteral("/in.txt"), "new");
+    }
+    write(QStringLiteral("from/a.txt"), "new");
+    write(QStringLiteral("to/a.txt"), "old");
+    int left = 0;
+    const auto c = QObject::connect(s_prompts, &KioPrompts::skipped, [&left] { ++left; });
+    answer({{QStringLiteral("button"), QStringLiteral("skip")}, {QStringLiteral("applyToAll"), true}});
+    EXPECT_TRUE(run(withGrassfieldsDelegate(KIO::copy({url(QStringLiteral("from/one")), url(QStringLiteral("from/two")), url(QStringLiteral("from/a.txt"))}, url(QStringLiteral("to")), KIO::HideProgressInfo))));
+    QObject::disconnect(c);
+    EXPECT_EQ(m_asked.size(), 2);
+    EXPECT_EQ(left, 3);
+    EXPECT_TRUE(names(QStringLiteral("to/one")).isEmpty());
+    EXPECT_EQ(read(QStringLiteral("to/a.txt")), QByteArray("old"));
+}
+
 TEST_F(KioDialogsTest, KeepBothNamesTheNewItemAsKioWould)
 {
     write(QStringLiteral("from/a.txt"), "new");

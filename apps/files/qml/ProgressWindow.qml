@@ -5,7 +5,8 @@ import Grassfield.Ui
 // The copy window (FP-68): one row per running copy, move or deletion with the document icon,
 // "Copying “name” to “Desktop”", the bar, "41.9 MB of 111.6 MB – 6.97 MB/s – About 10 seconds" and the stop button (FilesApp.jobs,
 // cancelJob). A copy or a move has Pause and Resume too, and with "One at a time" the ones that wait have their order (docs/specs/files.md,
-// "Transfers"). Main.qml shows it once a job has run for Tokens.filesProgressShowDelay and hides it when none is left.
+// "Transfers"). Under them, the report of each one that left items where they were (FilesApp.reports): what, and why. Main.qml shows it once a
+// job has run for Tokens.filesProgressShowDelay, or for a report, and hides it when neither is left.
 Window {
     id: root
 
@@ -14,13 +15,28 @@ Window {
     title: qsTr("Copy")
     width: Tokens.filesProgressWindowWidth
     // Its height is its content's: the three bounds together, or the old maximum would hold back a new row.
-    readonly property real fitHeight: chrome.height + Math.max(1, root.app.jobs.length) * Tokens.filesProgressRowHeight + (footer.visible ? footer.height : 0)
+    readonly property real fitHeight: chrome.height + Math.max(1, root.app.jobs.length + root.app.reports.length) * Tokens.filesProgressRowHeight
+                                      + (root.openReport >= 0 ? root.listHeight : 0) + (footer.visible ? footer.height : 0)
     height: root.fitHeight
     minimumWidth: Tokens.filesProgressWindowWidth
     minimumHeight: root.fitHeight
     maximumHeight: root.fitHeight
     color: Appearance.windowFill
     readonly property int transfers: root.app.jobs.filter(job => job.transfer === true).length
+
+    // The report whose list is open: its id, -1 for none (one at a time: the window stays small).
+    property int openReport: -1
+    readonly property int openItems: root.app.reports.find(report => report.id === root.openReport)?.items.length ?? 0
+    readonly property real listHeight: Math.min(root.openItems, Tokens.filesProgressReportRows) * Tokens.filesListRowHeight + Tokens.spacingSm
+    // A dismissed report takes its list with it.
+    onOpenItemsChanged: {
+        if (root.openItems === 0)
+            root.openReport = -1;
+    }
+    // Closed: the reports were seen.
+    onClosing: root.app.dismissReports()
+
+    signal showRequested(url item)
 
     function rowAt(index: int): var {
         return rows.itemAt(index);
@@ -157,6 +173,173 @@ Window {
                         tint: Appearance.windowSecondary
                         accessibleName: qsTr("Stop")
                         onClicked: root.app.cancelJob(row.job.id)
+                    }
+                }
+            }
+        }
+    }
+
+    // The reports.
+    Column {
+        y: chrome.height + root.app.jobs.length * Tokens.filesProgressRowHeight
+        width: parent.width
+
+        Repeater {
+            model: root.app.reports
+
+            delegate: Column {
+                id: report
+                required property var modelData
+                readonly property bool open: root.openReport === report.modelData.id
+                width: root.width
+                Accessible.role: Accessible.Grouping
+                Accessible.name: report.modelData.title
+
+                Item {
+                    width: parent.width
+                    height: Tokens.filesProgressRowHeight
+
+                    Icon {
+                        x: Tokens.filesProgressIconInset
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "exclamationmark-triangle"
+                        size: Tokens.filesProgressIconSize
+                        color: Appearance.windowSecondary
+                    }
+
+                    Column {
+                        x: Tokens.filesProgressTextInset
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: reportButtons.x - x - Tokens.spacingSm
+                        spacing: Tokens.spacingXs
+
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            text: report.modelData.title
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            elide: Text.ElideMiddle
+                            text: report.modelData.detail
+                            color: Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                    }
+
+                    Row {
+                        id: reportButtons
+                        anchors.right: parent.right
+                        anchors.rightMargin: Tokens.filesProgressStopInset
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        ToolButton {
+                            objectName: "items"
+                            compact: true
+                            iconName: "chevron-down"
+                            iconRotation: report.open ? 180 : 0
+                            tint: Appearance.windowSecondary
+                            accessibleName: report.open ? qsTr("Hide These Items") : qsTr("Show These Items")
+                            onClicked: root.openReport = report.open ? -1 : report.modelData.id
+                        }
+                        ToolButton {
+                            objectName: "dismiss"
+                            compact: true
+                            iconName: "close-glyph"
+                            tint: Appearance.windowSecondary
+                            accessibleName: qsTr("Close the Report")
+                            onClicked: root.app.dismissReport(report.modelData.id)
+                        }
+                    }
+                }
+
+                // What was left, and why. Return or a double click shows it in its folder.
+                Item {
+                    visible: report.open
+                    width: parent.width
+                    height: root.listHeight
+
+                    ListView {
+                        id: items
+                        objectName: "left"
+                        x: Tokens.filesProgressTextInset
+                        width: parent.width - x - Tokens.filesProgressStopInset
+                        height: parent.height - Tokens.spacingSm
+                        clip: true
+                        activeFocusOnTab: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: report.open ? report.modelData.items : []
+                        Accessible.role: Accessible.List
+                        Accessible.name: report.modelData.title
+                        Keys.onReturnPressed: items.showCurrent()
+                        Keys.onEnterPressed: items.showCurrent()
+
+                        function showCurrent(): void {
+                            const target = report.modelData.items[items.currentIndex]?.url ?? "";
+                            if (String(target) !== "")
+                                root.showRequested(target);
+                        }
+
+                        delegate: Item {
+                            id: left
+                            required property var modelData
+                            required property int index
+                            readonly property bool current: left.ListView.isCurrentItem && items.activeFocus
+                            width: items.width
+                            height: Tokens.filesListRowHeight
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: left.modelData.reason === "" ? left.modelData.name : qsTr("%1, %2").arg(left.modelData.name).arg(left.modelData.reason)
+                            Accessible.selected: left.current
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Tokens.radiusControl
+                                visible: left.current
+                                color: Appearance.colors.selection
+                            }
+                            ElidedText {
+                                id: leftName
+                                textFormat: Text.PlainText
+                                x: Tokens.spacingXs
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, left.width - leftReason.width - 3 * Tokens.spacingXs)
+                                elide: Text.ElideMiddle
+                                text: left.modelData.name
+                                color: left.current ? Appearance.colors.selectionText : Appearance.colors.text
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyBodySize
+                            }
+                            Text {
+                                id: leftReason
+                                textFormat: Text.PlainText
+                                anchors.right: parent.right
+                                anchors.rightMargin: Tokens.spacingXs
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: left.modelData.reason
+                                color: left.current ? Appearance.colors.selectionText : Appearance.windowSecondary
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyBodySize
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    items.currentIndex = left.index;
+                                    items.forceActiveFocus(Qt.MouseFocusReason);
+                                }
+                                onDoubleClicked: items.showCurrent()
+                            }
+                        }
+                    }
+                    ScrollBar {
+                        flickable: items
+                        anchors.right: items.right
+                        anchors.top: items.top
+                        anchors.bottom: items.bottom
                     }
                 }
             }

@@ -18,6 +18,13 @@ TestCase {
         property bool oneTransferAtATime: false
         property var jobs: []
         property var asked: []
+        property var reports: []
+        function dismissReport(id: int): void {
+            fakeApp.reports = fakeApp.reports.filter(report => report.id !== id);
+        }
+        function dismissReports(): void {
+            fakeApp.reports = [];
+        }
         function cancelJob(id: int): void {
             fakeApp.asked = fakeApp.asked.concat(["stop " + id]);
         }
@@ -33,6 +40,11 @@ TestCase {
             if (at > 1)
                 fakeApp.jobs = [...fakeApp.jobs.slice(0, at - 1), fakeApp.jobs[at], fakeApp.jobs[at - 1], ...fakeApp.jobs.slice(at + 1)];
         }
+    }
+
+    Component {
+        id: spyComponent
+        SignalSpy {}
     }
 
     Component {
@@ -147,6 +159,43 @@ TestCase {
         compare(fakeApp.jobs.map(job => job.id), [1, 3, 2]);
         verify(test.buttons(win, "up")[0].activeFocus);
         fakeApp.oneTransferAtATime = false;
+    }
+
+    // The report of a copy that left items where they were: its list opens and closes, and Return shows an item in its folder.
+    function test_theReport() {
+        fakeApp.oneTransferAtATime = false;
+        const item = n => ({name: n + ".txt", url: Qt.url("file:///from/" + n + ".txt"), reason: "The name was taken"});
+        fakeApp.reports = [{id: 9, title: "9 items weren’t copied", detail: "“from” to “to” – 3 items copied", left: 9, items: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(item)},
+                           {id: 10, title: "1 items weren’t copied", detail: "", left: 1, items: [{name: "Could not read x.txt.", url: "", reason: ""}]}];
+        const win = test.open([test.job(1, "running")]);
+        const shown = createTemporaryObject(spyComponent, test, {target: win, signalName: "showRequested"});
+        win.requestActivate();
+        tryVerify(() => win.active);
+        compare(win.height, win.fitHeight);
+        const closed = win.height;
+        const toggle = test.buttons(win, "items")[0];
+        mouseClick(toggle);
+        compare(win.height, closed + Tokens.filesProgressReportRows * Tokens.filesListRowHeight + Tokens.spacingSm);
+        const list = test.buttons(win, "left")[0];
+        compare(list.count, 9);
+        toggle.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Tab); // Close the Report
+        keyClick(Qt.Key_Tab);
+        verify(list.activeFocus);
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Return);
+        compare(shown.count, 1);
+        compare(String(shown.signalArguments[0][0]), "file:///from/2.txt");
+        // Another one opens: one list at a time.
+        verify(waitForRendering(win.contentItem));
+        mouseClick(test.buttons(win, "items")[1]);
+        compare(win.height, closed + Tokens.filesListRowHeight + Tokens.spacingSm);
+        mouseClick(test.buttons(win, "dismiss")[1]);
+        compare(fakeApp.reports.length, 1);
+        compare(win.openReport, -1);
+        compare(win.height, closed - Tokens.filesProgressRowHeight);
+        win.close();
+        compare(fakeApp.reports.length, 0, "closed: seen");
     }
 
     // The keyboard reaches each button, and the texts end before them.

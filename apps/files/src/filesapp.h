@@ -42,6 +42,7 @@ class FolderModel;
 class KJob;
 namespace KIO
 {
+class CopyJob;
 class DirectorySizeJob;
 }
 namespace LaunchGuard {
@@ -116,6 +117,7 @@ class FilesApp : public QObject
     // The progress window (FP-68, Finder-Copy): [{id, title, detail, percent}] of the running copies, moves and deletions,
     // the newest last; cancelJob(id) stops one (KIO undoes nothing of what is done).
     Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
+    Q_PROPERTY(QVariantList reports READ reports NOTIFY reportsChanged)
     // Persisted preferences (QSettings "Grassfield/Files").
     Q_PROPERTY(QString viewMode READ viewMode WRITE setViewMode NOTIFY prefsChanged)
     // The default grouping, icon size and list columns, each only once View Options set it: {groupBy, iconSize, columns}.
@@ -234,6 +236,11 @@ public:
     Q_INVOKABLE void resumeJob(int id);
     Q_INVOKABLE void moveJobUp(int id);
     Q_INVOKABLE void resumeJobs();
+    // The copies and moves that ended without some of their items: {id, title, detail, left, items: [{name, url, reason}]}. A report stays
+    // until it is dismissed.
+    QVariantList reports() const { return m_reports; }
+    Q_INVOKABLE void dismissReport(int id);
+    Q_INVOKABLE void dismissReports();
     bool oneTransferAtATime() const { return m_transfers.oneAtATime(); }
     void setOneTransferAtATime(bool on);
     // The Copy window's rows wait this long before they are published (the Finder shows the window for copies that last).
@@ -724,6 +731,7 @@ signals:
     void permissionsChanged(const QUrl &url);
     void sharedRead(int request, const QVariantMap &result);
     void jobsChanged();
+    void reportsChanged();
 
 protected:
     // Remembers the last drag move over each window (refreshDrag).
@@ -778,8 +786,20 @@ private:
         qulonglong total = 0;
         qulonglong speed = 0;
         int percent = -1;
+        // For the report at the end: the items done, those left where they were (the first kReportItems of them) and how many.
+        bool move = false;
+        int done = 0;
+        int left = 0;
+        QVariantList leftItems;
     };
+    static constexpr int kReportItems = 1000;
     QHash<KJob *, JobProgress> m_progress;
+    QVariantList m_reports;
+    // The tracked job `job` works for: itself, or the paste it is the copy of. nullptr when it is none's.
+    KJob *trackedJob(KJob *job) const;
+    // Counts what `copy` does for `tracked`.
+    void countDone(KJob *tracked, KIO::CopyJob *copy);
+    void leftBehind(KJob *job, const QUrl &source, const QString &reason);
     quint64 m_nextJobId = 1;
     // The copies and moves among them, and their order.
     TransferQueue m_transfers;

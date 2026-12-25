@@ -373,6 +373,21 @@ QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSe
     return detail;
 }
 
+QString reportTitle(int left, bool move)
+{
+    return move ? tr("%n items weren’t moved", "", left) : tr("%n items weren’t copied", "", left);
+}
+
+QString reportDetail(int done, bool move, const QString &firstItem, int count, const QString &destination)
+{
+    const QString counted = done == 0 ? (move ? tr("Nothing was moved") : tr("Nothing was copied")) : move ? tr("%n items moved", "", done) : tr("%n items copied", "", done);
+    if (destination.isEmpty())
+        return counted;
+    const QString folder = displayName(destination);
+    const QString route = count > 1 ? tr("%n items to “%1”", "", count).arg(folder) : tr("“%1” to “%2”").arg(displayName(firstItem), folder);
+    return route + QStringLiteral(" – ") + counted;
+}
+
 QString pausedDetail(qulonglong processed, qulonglong total)
 {
     // KIO ends the file it copies, then stops: said, or the disk would be thought free at once.

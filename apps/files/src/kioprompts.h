@@ -46,6 +46,8 @@ public:
     // A sheet with only OK: nothing waits for its answer.
     void tell(const QString &title, const QString &text);
     Q_INVOKABLE void reply(int id, const QVariantMap &reply);
+    // `answer` a moment later, or once `owner` goes on when it is a paused job; never if it has ended.
+    void answerLater(QObject *owner, const std::function<void()> &answer);
     QVariantMap current() const;
     // The Choose Application panels (KIO's question when a type has no application, and Open With > Other…).
     ApplicationChooser *applications() const;
@@ -55,6 +57,9 @@ public:
 
 signals:
     void currentChanged();
+    // `job` leaves an item where it is: the person said Skip, for this one or for all. `source` is the item when KIO names it, and `reason`
+    // is what KIO said of it, else it was in the way of one with its name.
+    void skipped(KJob *job, const QUrl &source, const QString &reason);
 
 private:
     struct Pending {
@@ -189,6 +194,8 @@ namespace KioDialogs
 // job Files starts would not reach; undo and redo ask through Grassfield's interface; KIO's job tracker opens no progress
 // window (KWidgetJobTracker). All of it is KIO's again once `prompts` is destroyed. Returns `prompts`.
 KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &)> &reportError);
+// The ones the jobs ask: those of the first FilesApp, or of a test that installed its own before.
+KioPrompts *installed();
 // The delegate for a job Files starts (explicit, so it does not depend on the default factory).
 KJobUiDelegate *createDelegate(KJobUiDelegate::Flags flags = KJobUiDelegate::AutoHandlingDisabled);
 // The items a paste of `data` would copy or move. Data without items (text, an image) is not pasted: KIO would ask for a
