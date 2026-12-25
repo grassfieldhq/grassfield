@@ -31,7 +31,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too),
      Airplane Mode, Plateaus, Night Light and Low Power Mode, each a tile of two cells with its name and its state (audit of
      2026-12-24: the last four were a glyph alone, named only by a tooltip). A toggle with nothing behind it (no Wi-Fi device or
-     NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
+     NetworkManager, no Bluetooth adapter (one plugged in later brings its tile: `BluetoothState` waits for BlueZ on the system bus before
+     it lets Quickshell look for it, which it does once), no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
   2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,

@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Grassfield.Ui
 import qs.lib
+import Quickshell.Io
 import Quickshell.Bluetooth
 import "../overlay/controlcenter/Model.js" as Model // layering-exception: GF-087
 
@@ -12,10 +13,26 @@ import "../overlay/controlcenter/Model.js" as Model // layering-exception: GF-08
 Singleton {
     id: root
 
+    // Quickshell looks for BlueZ once, the first time anything reads its Bluetooth object, and never again: a computer without an
+    // adapter at the login has no bluetoothd then, and an adapter plugged in later had no tile until the shell started again
+    // (A4-22). So that object is read only once org.bluez is on the system bus; from then on it follows the adapters itself.
+    property bool bluezReady: VisualFixtures.active
+    Process {
+        // Ends when the name has an owner, at once if it has one; no poll. pdeathsig: it goes with the shell even on SIGKILL.
+        id: bluezWait
+        command: ["setpriv", "--pdeathsig", "KILL", "--", "gdbus", "wait", "--system", "org.bluez"]
+        running: !VisualFixtures.active
+        // However it ends (glib's tool missing, no system bus): Quickshell's own look, as before.
+        onRunningChanged: {
+            if (!running)
+                root.bluezReady = true;
+        }
+    }
+
     // Quickshell.Bluetooth's qmldir does not declare its Quickshell dependency, so qmllint cannot
     // resolve its model types (the runtime can).
     // qmllint disable unresolved-type
-    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var adapter: root.bluezReady ? Bluetooth.defaultAdapter : null
     // Visual-test fixture (GRASSFIELD_DEV and GRASSFIELD_VISUAL_FIXTURES): adapter on, no devices.
     readonly property bool available: VisualFixtures.active || adapter !== null
     readonly property bool enabled: VisualFixtures.active || (available && adapter.enabled)
@@ -26,7 +43,7 @@ Singleton {
     readonly property var devices: {
         if (VisualFixtures.active)
             return [];
-        const all = Bluetooth.devices ? Bluetooth.devices.values : [];
+        const all = root.bluezReady && Bluetooth.devices ? Bluetooth.devices.values : [];
         const rows = [];
         for (let i = 0; i < all.length; i++) {
             const d = all[i];
