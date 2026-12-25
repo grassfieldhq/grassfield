@@ -127,7 +127,8 @@ browser keeps it.
 - **D-7 Dock and Apps panel.** The default Dock is Sanaga, Notes, Terminal, Settings (`dock.pinned`; Files and Apps are fixed
   tiles before them): the browser first as in macOS, Notes among the productivity apps, the lists of the earlier releases
   (`["chromium","foot","org.grassfield.Settings"]`, and the first one) read as the new default and are not rewritten; any other
-  list is the user's. Both entries are ordinary applications (no `NoDisplay`), so the Apps panel lists them. Their icons
+  list is the user's. Since ADR-0078 "Terminal" is Grassfield's own (`org.grassfield.Terminal`): the list with `foot` in its
+  place is one of those earlier defaults. Both entries are ordinary applications (no `NoDisplay`), so the Apps panel lists them. Their icons
   (`sanaga`, `grassfield-notes`) are hicolor icons installed by the two packages and are drawn in the user's icon mode like any
   third-party icon.
 

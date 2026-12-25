@@ -591,6 +591,7 @@
  {"path": "tests/shell/check_schema_pattern.sh", "layer": "logic"},
  {"path": "tests/shell/client_chrome_rules.sh", "layer": "logic"},
  {"path": "tests/shell/memos_rules.sh", "layer": "logic"},
+ {"path": "tests/shell/terminal_rules.sh", "layer": "logic"},
  {"path": "tests/shell/screenshot_package.sh", "layer": "logic"},
  {"path": "tests/shell/app_rules.sh", "layer": "logic"},
  {"path": "tests/shell/compositor_rebuild.sh", "layer": "logic"},

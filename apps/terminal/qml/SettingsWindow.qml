@@ -461,6 +461,8 @@ Window {
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyCalloutSize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
     }
 
     // A setting: its name, a sentence where the name is not enough, and its control at the end of the row.
@@ -487,6 +489,8 @@ Window {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
             }
             Note {
                 visible: line.detail !== ""

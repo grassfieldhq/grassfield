@@ -122,7 +122,7 @@
           "default": [
             "sanaga",
             "grassfield-notes",
-            "foot",
+            "org.grassfield.Terminal",
             "org.grassfield.Settings"
           ],
           "x-grassfield": {

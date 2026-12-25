@@ -115,13 +115,15 @@ const FILES_ID = "org.grassfield.Files";
 const OLD_DEFAULT_PINNED = ["foot", "chromium", "org.gnome.Nautilus"];
 // Second default (rc releases before ADR-0055, Chromium first): Sanaga and Notes are the bundled apps now.
 const PREVIOUS_DEFAULT_PINNED = ["chromium", "foot", "org.grassfield.Settings"];
-const DEFAULT_PINNED = ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"];
+// Third default (before ADR-0078): foot, Omarchy's terminal; Grassfield's own takes its place.
+const FOOT_DEFAULT_PINNED = ["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"];
+const DEFAULT_PINNED = ["sanaga", "grassfield-notes", "org.grassfield.Terminal", "org.grassfield.Settings"];
 
-// Pinned list as the Dock reads it: the old default list becomes the new default, any other list is left as it is.
+// Pinned list as the Dock reads it: a former default list becomes the current default, any other list is left as it is.
 function migratePinned(pinned) {
     const list = pinned ? pinned : [];
     const same = d => list.length === d.length && list.every((id, i) => id === d[i]);
-    return same(OLD_DEFAULT_PINNED) || same(PREVIOUS_DEFAULT_PINNED) ? DEFAULT_PINNED.slice() : list;
+    return [OLD_DEFAULT_PINNED, PREVIOUS_DEFAULT_PINNED, FOOT_DEFAULT_PINNED].some(same) ? DEFAULT_PINNED.slice() : list;
 }
 
 // True for the id of Grassfield Files, with or without the ".desktop" suffix and whatever its case: ids compare as the entry

@@ -330,7 +330,7 @@ ShellRoot {
         // Defaults when no file exists.
         check("default appearance", writer.document().appearance === "dark");
         check("default transparency", Math.abs(writer.document().material.transparency - 0.25) < 1e-9);
-        check("default pinned", writer.document().dock.pinned.length === 4); // sanaga, grassfield-notes, foot, Settings (ADR-0055)
+        check("default pinned", writer.document().dock.pinned.length === 4); // sanaga, grassfield-notes, Terminal, Settings (ADR-0055, ADR-0078)
         check("default dock form", writer.document().dock.form === "horizon" && writer.dockForm === "horizon");
         // R-4.2.5: every window counts by default; named desktops (cahier des charges § 6.4): none by default.
         check("default current desktop only", writer.dockCurrentDesktopOnly === false && writer.document().dock.currentDesktopOnly === false);

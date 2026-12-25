@@ -29,6 +29,8 @@ Rectangle {
         color: Appearance.colors.text
         font.family: Tokens.typographyMonoFamily
         font.pixelSize: Tokens.typographyCalloutSize
+        lineHeightMode: Text.FixedHeight
+        lineHeight: Tokens.typographyCalloutLineHeight
         Accessible.role: Accessible.StaticText
         Accessible.name: text
     }

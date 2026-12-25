@@ -112,6 +112,8 @@ QtObject {
             root.dropDown.visible = false;
             return;
         }
+        // One that is open somewhere else comes to the display and the desktop in use: they are chosen as a window opens.
+        root.dropDown.visible = false;
         root.dropDown.visible = true;
         root.dropDown.requestActivate();
     }

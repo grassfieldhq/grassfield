@@ -189,6 +189,32 @@ local function memo_place(window)
   return true
 end
 
+-- The drop-down terminal (ADR-0078; docs/specs/terminal.md TM5): a window of the Terminal whose xdg-toplevel tag is
+-- "terminal-dropdown-<percent>" opens against the menu bar of the display in use, in its middle, that many hundredths of the
+-- free area high. Nothing is left free above it: it draws its own bar (windows.lua, gf-client-chrome). It is not pinned: no rule raises a
+-- window on the strength of a name its client chose (ADR-0051 D-6); its keys bring it to the desktop in use instead.
+local DROPDOWN_WIDTH = 0.8
+local DROPDOWN_LEAST = 20
+
+local function dropdown_place(window)
+  if not window or not window.floating or window.fullscreen ~= 0 or window.class ~= "org.grassfield.Terminal" then
+    return
+  end
+  local percent = tonumber((window.xdg_tag or ""):match("^terminal%-dropdown%-(%d%d?%d?)$"))
+  if not percent then
+    return
+  end
+  local area_x, area_y, area_w, area_h = work_area(window.monitor)
+  if not area_x then
+    return
+  end
+  local w = math.floor(area_w * DROPDOWN_WIDTH)
+  local h = math.floor(area_h * math.max(DROPDOWN_LEAST, math.min(100, percent)) / 100)
+  hl.dispatch(hl.dsp.window.resize({ x = w, y = h, exact = true, window = window }))
+  hl.dispatch(hl.dsp.window.move({ x = area_x + math.floor((area_w - w) / 2), y = area_y, window = window }))
+  return true
+end
+
 -- Grassfield Memos' collapse (ADR-0051 D-6): a Wayland client cannot resize its own floating window, and Hyprland 0.56 keeps a
 -- floating window at the size it has when the client only commits a smaller or larger surface (a collapsed memo sat on an empty
 -- rectangle). So a memo that collapses or expands sends its tag again with the size it wants, "...!<w>x<h>"; when that suffix
@@ -271,7 +297,14 @@ end
 
 hl.on("window.open", function(window)
   local changed = false
-  local ok, err = pcall(memo_place, window)
+  local ok, err = pcall(dropdown_place, window)
+  if not ok then
+    print("grassfield: placing the drop-down terminal failed: " .. tostring(err))
+  elseif err == true then
+    settle(window)
+    return -- `fit` would leave room above it for a titlebar it does not have
+  end
+  ok, err = pcall(memo_place, window)
   if not ok then
     print("grassfield: placing the memo failed: " .. tostring(err))
   end

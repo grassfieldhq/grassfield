@@ -588,11 +588,14 @@ TestCase {
     }
 
     function test_defaultPinsMigrate() {
-        const bundled = "sanaga,grassfield-notes,foot,org.grassfield.Settings";
+        const bundled = "sanaga,grassfield-notes,org.grassfield.Terminal,org.grassfield.Settings";
         compare(DockModel.migratePinned(["foot", "chromium", "org.gnome.Nautilus"]).join(","), bundled);
         // The default of the releases before ADR-0055 reads as the current default; a variation of it is the user's.
         compare(DockModel.migratePinned(["chromium", "foot", "org.grassfield.Settings"]).join(","), bundled);
         compare(DockModel.migratePinned(["chromium", "foot", "org.grassfield.Settings", "kate"]).join(","), "chromium,foot,org.grassfield.Settings,kate");
+        // The one with foot, before Grassfield's own Terminal (ADR-0078); a list that differs by one app is the person's.
+        compare(DockModel.migratePinned(["sanaga", "grassfield-notes", "foot", "org.grassfield.Settings"]).join(","), bundled);
+        compare(DockModel.migratePinned(["sanaga", "foot", "org.grassfield.Settings"]).join(","), "sanaga,foot,org.grassfield.Settings");
         // A customised list, even a small variation of the old default, is not touched.
         compare(DockModel.migratePinned(["foot", "chromium", "org.gnome.Nautilus", "kate"]).join(","), "foot,chromium,org.gnome.Nautilus,kate");
         compare(DockModel.migratePinned(["chromium", "foot"]).join(","), "chromium,foot");
