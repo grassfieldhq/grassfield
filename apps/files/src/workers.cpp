@@ -88,4 +88,9 @@ bool stopping()
 {
     return g_stopping.load();
 }
+
+void startAgainForTests()
+{
+    g_stopping.store(false);
+}
 } // namespace Workers
