@@ -63,6 +63,8 @@ Sheet {
 
             ChoicePicker {
                 anchors.horizontalCenter: parent.horizontalCenter
+                // Five pictures in the sheet's width: two rows when one does not hold them (a larger Text Size, R-8.5).
+                maxWidth: parent.width
                 accessibleName: qsTr("Screen saver")
                 model: [{id: "artwork", text: qsTr("Grassfield")}, {id: "wallpaperClock", text: qsTr("Wallpaper")}, {id: "slideshow", text: qsTr("Slideshow")}, {id: "clock", text: qsTr("Clock")}, {id: "moving", text: qsTr("Clouds")}]
                 value: root.store.value("screensaver.kind")

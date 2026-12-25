@@ -107,6 +107,10 @@ Item {
         event.accepted = true;
     }
 
+    KeyFocus {
+        id: keyFocus
+    }
+
     // The rounded shape every picture is cut to (one mask, stretched to the picture's size).
     Rectangle {
         id: mask
@@ -128,7 +132,8 @@ Item {
 
             readonly property bool adds: tile.modelData.kind === "add"
             readonly property bool chosen: tile.modelData.selected === true
-            readonly property bool focused: root.activeFocus && root.currentIndex === tile.index
+            // The ring is the keyboard's: a click on a tile draws none (docs/design-system.md section 11).
+            readonly property bool focused: keyFocus.active && root.currentIndex === tile.index
             readonly property bool pictured: (tile.modelData.kind === "image" || tile.modelData.kind === "video") && tile.modelData.thumb !== ""
             // The thumbnail is being made, or could not be made (the picture cannot be read).
             readonly property bool failed: !tile.pictured && tile.modelData.failed === true
@@ -148,6 +153,7 @@ Item {
             Accessible.checkable: !tile.adds
             Accessible.checked: tile.chosen
             Accessible.focusable: true
+            Accessible.focused: root.activeFocus && root.currentIndex === tile.index
             Accessible.onPressAction: root.activated(tile.index)
 
             // The hover plate behind the picture and its name (the card role), fading in and out (docs/design-system.md section 8).
