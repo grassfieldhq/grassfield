@@ -1137,7 +1137,7 @@ class ContrastTokens(unittest.TestCase):
         # in the dark one.
         grounds = {"light": (7, 15), "dark": (0,)}
         for ap in APPEARANCES:
-            ground, shade = self.window(ap), self.tok.color("colors", ap, "fill")
+            ground, shade = (self.tok.color("colors", ap, name) for name in ("windowBackground", "fill"))
             veil = self.tok.path("terminal.veilOpacity")
             for i, value in enumerate(self.tok.path("terminal.%sAnsi" % ap)):
                 if i in grounds[ap]:
