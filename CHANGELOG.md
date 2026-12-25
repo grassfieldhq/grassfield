@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - Changed, Files: all its windows are one program, wherever they were opened from. A tab can go to any of them, Undo and Reopen Closed Tab
   know them all, and Files takes less memory. "Show in folder" uses the tab that already shows the folder instead of one more window.
+- Fixed, Files: after an Undo that kept a copy changed since it was made, Files went on running without a window. It stops with its last
+  window again.
 - New, Glance: the pages of office documents (Word, Excel, PowerPoint, OpenDocument, RTF): the first 50, in a second or two, when
   LibreOffice is installed. The document is read apart from everything: no network, no other file, bounded in time and memory, no macro.
 - New, Glance: Files and Glance follow each other. The arrows go through what the window shows, in its order, and the selection goes with

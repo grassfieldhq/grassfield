@@ -956,7 +956,7 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   New tabs go last.
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
   that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
-  stops (R-6.13.7).
+  stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
 - **Closing**: Ctrl+W closes the tab (the window with its last tab), Ctrl+Shift+W the window with all its tabs (File >
   Close Window, shown while there are tabs), Ctrl+Alt+W every window (File > Close All, shown with more than one window).
   Closed tabs (also those of a closed window) go on a stack of 10 for File > Reopen Closed Tab (Ctrl+Alt+Shift+T, decision
