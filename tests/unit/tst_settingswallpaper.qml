@@ -43,6 +43,7 @@ TestCase {
             function readText(p: string): var {
                 return files[p] !== undefined ? {exists: true, ok: true, text: files[p]} : {exists: false, ok: true, text: ""};
             }
+            property string homeDir: "/home/u"
             function writeText(p: string, t: string): string {
                 files[p] = t;
                 return "";

@@ -85,7 +85,9 @@ function textScore(list, q, tight, typos) {
     if (list.length === 0 || q.length === 0)
         return 0;
     const whole = list.join("");
-    if (whole === tight || list.length === q.length && q.every(w => list.indexOf(w) >= 0))
+    // The query has lost its small words: the text is compared without its own ("mot de passe" is "mot passe").
+    const bare = list.filter(w => !STOP_WORDS.has(w));
+    if (whole === tight || bare.length === q.length && q.every(w => bare.indexOf(w) >= 0))
         return EXACT;
     if (whole.startsWith(tight))
         return PREFIX;

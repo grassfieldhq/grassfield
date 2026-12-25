@@ -26,11 +26,11 @@ SettingsPage {
     // Only what the portal enforces: a switch answers the requests made to it, and an app that reaches the device or the service
     // another way is not limited by it (its row says so).
     readonly property string explanation: ({
-            location: qsTr("These apps asked where this computer is. An app that is off is refused without a question. A new app asks you the first time."),
-            background: qsTr("These apps asked to stay open in the background. An app that is off is refused without a question. A new app is allowed the first time it asks."),
-            camera: qsTr("These apps asked to use the camera. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch."),
-            screenshot: qsTr("These apps asked to take pictures of the screen at any time. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time."),
-            wallpaper: qsTr("These apps asked to change the wallpaper at any time. An app that is off is refused without a question. A new app asks you the first time."),
+            location: qsTr("Apps that ask where this computer is are listed here. An app that is off is refused without a question. A new app asks you the first time."),
+            background: qsTr("Apps that ask to stay open in the background are listed here. An app that is off is refused without a question. A new app is allowed the first time it asks."),
+            camera: qsTr("Apps that ask to use the camera are listed here. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch."),
+            screenshot: qsTr("Apps that ask to take pictures of the screen at any time are listed here. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time."),
+            wallpaper: qsTr("Apps that ask to change the wallpaper at any time are listed here. An app that is off is refused without a question. A new app asks you the first time."),
             remoteDesktop: qsTr("These apps can start a remote session again with the screens and devices you chose for them, without asking. Remove an app to be asked next time; if it is in a session now, end the session first."),
             screencast: qsTr("These apps can share the screen or window you chose for them again, without asking. Remove an app to be asked next time; if it is sharing now, stop sharing first.")
         })[root.key] ?? ""

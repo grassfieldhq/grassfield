@@ -604,7 +604,8 @@ TestCase {
         verify(row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, "in view");
         compare(t.win.selectedId, "search");
         tryVerify(() => !row.marked, 5000, "for a moment");
-        // Asked again on the page already there.
+        // Asked again on the page already there, in a window too small to show the row without scrolling.
+        t.win.height = 420;
         t.win.pageItem.contentY = 0;
         t.win.select("search#clipboard");
         tryVerify(() => row.marked && t.win.pageItem.contentY > 0, 1000);

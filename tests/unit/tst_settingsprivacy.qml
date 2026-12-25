@@ -274,7 +274,8 @@ TestCase {
         for (const key of Privacy.SWITCHES.concat(Privacy.SAVED)) {
             const c = make(categoryComp, {key: key});
             answer(c);
-            verify(c.page.explanation.startsWith("These apps "), key + ": it speaks of the apps listed");
+            // What the list holds, true of an empty one too.
+            verify(/are listed here\.|^These apps can /.test(c.page.explanation), key);
             // Plain words (docs/design-system.md section 13; audit 2, A7-12): nobody knows a portal.
             verify(!/portal|sandbox/i.test(c.page.explanation + c.page.directText + t.page.headingDetail + note.footnote), key);
         }
@@ -496,6 +497,6 @@ TestCase {
         verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("No app can ask for this on this computer") >= 0));
         const b = make(categoryComp, {key: "background"});
         answer(b);
-        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("asked to stay open in the background") >= 0), "its portal is there");
+        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("ask to stay open in the background") >= 0), "its portal is there");
     }
 }

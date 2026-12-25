@@ -305,19 +305,19 @@ Window {
             }};
         // A category of Privacy & Security: the section names its key in the permission state (Privacy.js).
         case "privacy-location":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "location"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "location", title: root.titleOf(id)}};
         case "privacy-screenshots":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screenshot"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screenshot", title: root.titleOf(id)}};
         case "privacy-wallpaper":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "wallpaper"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "wallpaper", title: root.titleOf(id)}};
         case "privacy-background":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "background"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "background", title: root.titleOf(id)}};
         case "privacy-camera":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "camera"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "camera", title: root.titleOf(id)}};
         case "privacy-remote-desktop":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "remoteDesktop"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "remoteDesktop", title: root.titleOf(id)}};
         case "privacy-screen-sharing":
-            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screencast"}};
+            return {file: "PrivacyCategoryPage.qml", given: {backend: root.backend, system: sys, key: "screencast", title: root.titleOf(id)}};
         // Fingerprint & Security Key (ADR-0045 OC-6): the pane, the enrolment sheet and the deletion's confirmation.
         case "fingerprint":
             return {file: "FingerprintPage.qml", given: machine, on: {

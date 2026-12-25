@@ -14398,24 +14398,24 @@
         <translation>La modification n’a pas pu être effectuée&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>These apps asked where this computer is. An app that is off is refused without a question. A new app asks you the first time.</source>
-        <translation>Ces apps ont demandé où se trouve cet ordinateur. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+        <source>Apps that ask where this computer is are listed here. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent où se trouve cet ordinateur sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
     </message>
     <message>
-        <source>These apps asked to stay open in the background. An app that is off is refused without a question. A new app is allowed the first time it asks.</source>
-        <translation>Ces apps ont demandé à rester ouvertes en arrière-plan. Une app désactivée est refusée sans question. Une nouvelle app est autorisée la première fois qu’elle le demande.</translation>
+        <source>Apps that ask to stay open in the background are listed here. An app that is off is refused without a question. A new app is allowed the first time it asks.</source>
+        <translation>Les apps qui demandent à rester ouvertes en arrière-plan sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app est autorisée la première fois qu’elle le demande.</translation>
     </message>
     <message>
-        <source>These apps asked to use the camera. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch.</source>
-        <translation>Ces apps ont demandé à utiliser la caméra. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois. Une app qui peut ouvrir la caméra sans demander n’est pas limitée par son interrupteur.</translation>
+        <source>Apps that ask to use the camera are listed here. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch.</source>
+        <translation>Les apps qui demandent la caméra sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois. Une app qui peut ouvrir la caméra sans demander n’est pas limitée par son interrupteur.</translation>
     </message>
     <message>
-        <source>These apps asked to take pictures of the screen at any time. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time.</source>
-        <translation>Ces apps ont demandé à prendre des images de l’écran à tout moment. Une app activée peut capturer tout l’écran sans vous le dire. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+        <source>Apps that ask to take pictures of the screen at any time are listed here. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent à prendre des images de l’écran à tout moment sont dans cette liste. Une app activée peut capturer tout l’écran sans vous le dire. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
     </message>
     <message>
-        <source>These apps asked to change the wallpaper at any time. An app that is off is refused without a question. A new app asks you the first time.</source>
-        <translation>Ces apps ont demandé à changer le fond d’écran à tout moment. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+        <source>Apps that ask to change the wallpaper at any time are listed here. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Les apps qui demandent à changer le fond d’écran à tout moment sont dans cette liste. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
     </message>
     <message>
         <source>No app can ask for this on this computer: what is listed here changes nothing.</source>
