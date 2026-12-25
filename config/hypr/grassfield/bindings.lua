@@ -279,6 +279,9 @@ bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("captu
 -- both states).
 bind("SUPER + SHIFT + code:84", "Screenshot and recording options", shell("capture", "toggle"))
 keep("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
+-- The Shortcut Sheet (cahier des charges R-6.14.11, ADR-0079 section 6): every shortcut on one sheet, this table's and the front app's
+-- own; again closes it. The shell refuses it while the session is locked.
+bind("SUPER + F1", "Shortcut Sheet", shell("menubar", "panel shortcuts ''"))
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))

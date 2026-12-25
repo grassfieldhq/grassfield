@@ -735,7 +735,7 @@ makes of them on QWERTY and AZERTY), `tst_settingskeyboard.qml`, `tst_systemguar
   offer it, a taken chord simply does what it does.
 - **Reset.** A button on each row that was changed (refused, by name, while another shortcut has its default keys), and Reset All.
   There is no "no keys at all": ADR-0079 does not ask for it.
-- **Elsewhere.** The menus of the shell show the person's keys (`KeyTable.qml`), and so do Dictation, Input Sources and Zoom in
+- **Elsewhere.** The menus of the shell and the Shortcut Sheet (menubar.md) show the person's keys (`KeyTable.qml`), and so do Dictation, Input Sources and Zoom in
   Settings.
 
 **For the R12 review.** `shortcuts.lua` is a new file the compositor's configuration opens at each reload, and any program of the person

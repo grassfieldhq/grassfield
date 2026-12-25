@@ -190,12 +190,33 @@ announcement, the headless test (parse-checked only).
 ### Clock and crowding (audit 2026-11-18, A-21)
 The status area's crowding measures the clock from its text with every digit a 0 (`ClockFormat.layoutText`; the clock draws tabular figures, so this is its width as drawn): the measured text, and so the crowding (`statusList`, the date's room, the hidden items), changes only when the date or the format does, never at the tick of a second.
 
+### Shortcut Sheet (lot 12; ADR-0079 section 6, cahier des charges R-6.14.11)
+
+- **The key** is Super+F1 (`bindings.lua`, "Shortcut Sheet": editable as every other in Settings › Keyboard); again, Esc, Done or a click
+  outside closes it. It sends `menubar panel shortcuts`, a popup kind like `forcequit` (`shell/overlay/ShortcutSheet.qml`, a sheet
+  of `Dialog.qml`, `panel.shortcutSheetWidth` wide), so `Popups.open` refuses it while the session is locked and the lock closes it.
+- **Two lists.** On the left the shortcuts of the app in front, under the titles of its menus (`MenuBridge.shortcutRows`: every visible
+  item that has a shortcut, one of a submenu named after it, "Align › Left"); on the right Grassfield's, then "In every app", the keys
+  `forwarding.lua` sends to the apps. An app that exports no menus (menu-bridge.md, "Non-goals": Firefox, GTK 4) has no list: the sheet
+  says "Firefox does not share its shortcuts." and Grassfield's keys take both sides; with no app in front there is no such line.
+- **One table.** Grassfield's side is `KeyTable.table()`, the same lines of the Lua files as Settings' sheet, with the person's own keys and
+  the names of "Shortcuts in menus": a new binding is on both without another line.
+- **Finding.** More than a hundred lines do not fit a screen, so the sheet opens in a search field: the rows whose name, keys or menu hold
+  every word typed stay, whatever the accents. Down goes to the lists, the arrows move along one, Tab goes to the next.
+- **It only shows.** Choosing a line does nothing: the app's own menus and the keys do. When it opens, the app is told that each of its
+  menus is about to show (`AboutToShow`, which some fill their menus on), as for the bar's overflow menu.
+- The lists take 19 rows, fewer where the display is short (1366 × 768 at 1.25 holds 14).
+- Not built: an entry in Search, which its own lot adds ("menubar panel shortcuts").
+
+Tests: `tests/unit/tst_shortcutsheet.qml` (the rows, the search, the keyboard), `tst_popupkinds.qml`, `tst_overlayblur.qml`,
+`tests/security/lock_surfaces.sh` (refused over the lock), `tests/shell/bindings_inprocess.sh` (the key), `tests/visual/f2c.sh alerts`.
+
 ## Acceptance criteria
 - Screenshots of the system menu, app menu, volume menu and an app's About panel (L2; About Grassfield, About This Computer before lot 6, is Settings' window, docs/specs/settings.md). `qmllint.sh` 0 warnings (L0). `tests/unit/tst_menunav.qml`, `tst_popupmenu.qml` (L0).
 - Dev guard: Shut Down confirmation in the nested session logs `suppressed systemctl poweroff` and shows the notice (L2).
 
 ## Interfaces / contracts (versions)
-Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel forcequit <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>` (the In Progress capsule, dev session only), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
+Reads `Compositor` (toplevels, focused app, pid, hide, close, exitSession), `MenuBridge` (T1/T2 menus, menu/1), `Settings`, `Appearance`, `Audio`, `Connectivity`, `Power`, `Popups`, `Media`, `TrayHost`. Test hooks (IpcHandler): `menubar open <system|app|appfile|appwindow|nowplaying|...> <output>`, `menubar panel <forcequit|shortcuts> <output>` (Popups refuses a kind its Overlay does not draw, `shell/services/PopupKinds.js`), `menubar close`, `menubar bridgeState <output>` (JSON: shown window, bridge state, left titles and open bridge menu rows in output coordinates), `menubar statusState <output>` (JSON: right edge of the application menus and the visible status buttons, name and x, w), `menubar ongoingTest <kind> <title> <value>`, `menubar ongoingTestEnd`, `menubar capsuleState <output>` (the In Progress capsule, dev session only), `controlcenter <transparency|appearance|reduceTransparency|reduceMotion>`.
 
 `windows` IPC (platform, for key bindings): `windows minimize` (focused window), `windows hide` (focused app).
 

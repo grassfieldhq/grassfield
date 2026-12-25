@@ -912,6 +912,10 @@ QtObject {
     readonly property int panelDialogWidth: 380
     // the width of an app's About panel opened from its app menu, px: the app's icon, name, version and credits in one column; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAboutWidth: 340
+    // the width of the Shortcut Sheet (docs/design-system.md section 13), px: two lists side by side whose rows hold a French shortcut name and its keys, inside a 1366 by 768 display; narrower on a smaller one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md]
+    readonly property int panelShortcutSheetWidth: 820
+    // the height of the Shortcut Sheet's lists, px: 19 rows of menu.itemHeight (24); less where the display has no room for it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md]
+    readonly property int panelShortcutSheetListHeight: 456
     // the width of the Stop an App panel (docs/design-system.md section 13: Stop an App…), px: one list of apps and its buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelForceQuitWidth: 380
     // an app's icon in a row of Stop an App: the menu row height less 6, unchanged value, was a literal offset in ForceQuitPanel.qml (ADR-0039 step 3, the literals guard)

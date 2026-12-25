@@ -426,6 +426,28 @@ function popupModel(children) {
     return out;
 }
 
+// The shortcuts of an application's menus, for the Shortcut Sheet (ADR-0079 section 6): [{group: the menu's title, text, keys}], in the
+// order of its menus; an item of a submenu is named after it ("Align › Left"). What the menus do not show is left out here too.
+function shortcutRows(items) {
+    const out = [];
+    const walk = (children, group, path) => {
+        for (const it of Array.isArray(children) ? children : []) {
+            if (!it.visible || it.type === "separator" || it.label === "")
+                continue;
+            const text = path === "" ? it.label : path + " \u203a " + it.label;
+            const keys = shortcutText(it.shortcut);
+            if (keys !== "")
+                out.push({group: group, text: text, keys: keys});
+            walk(it.children, group, text);
+        }
+    };
+    for (const it of Array.isArray(items) ? items : []) {
+        if (it.visible && it.type !== "separator" && it.label !== "")
+            walk(it.children, it.label, "");
+    }
+    return out;
+}
+
 // The menu bar's overflow menu (UI audit 2026-12-09 § 10.2): one row per title the bar had no room for (`menus`, [{dbusId,
 // title, enabled}] in the app's order), that title's menu as the row's submenu (`submenuOf(dbusId)`, a popupModel). A title
 // whose menu the application has not filled yet (it fills it on about-to-show) is a disabled row until its items come.

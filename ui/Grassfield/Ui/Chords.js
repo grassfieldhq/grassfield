@@ -124,6 +124,7 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Stop the screen recording"),
     QT_TRANSLATE_NOOP("Bindings", "Lock screen"),
     "Force Quit Applications",
+    QT_TRANSLATE_NOOP("Bindings", "Shortcut Sheet"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the menu bar"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the status menus"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the Dock"),
@@ -132,6 +133,7 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Turn screen zoom on or off"),
     QT_TRANSLATE_NOOP("Bindings", "Zoom in"),
     QT_TRANSLATE_NOOP("Bindings", "Zoom out"),
+    QT_TRANSLATE_NOOP("Bindings", "Find the pointer"),
     "Bring Plateau %d forward",
     QT_TRANSLATE_NOOP("Bindings", "Move the window to a plateau of its own"),
     QT_TRANSLATE_NOOP("Bindings", "Focus the plateaus"),
@@ -205,15 +207,15 @@ function idOf(description) {
 }
 
 // The shortcuts of the files' texts, in their order: [{id, description, mode: "bind" | "keep" | "fixed", keys: [chord...],
-// series: false | [first chord, last chord]}]. Lines with one description are one shortcut with several keys. `fixedText` is
-// forwarding.lua, whose keys all belong to the applications.
+// series: false | [first chord, last chord], forwarded: whether it is the applications' (`fixedText`, forwarding.lua)}]. Lines with
+// one description are one shortcut with several keys.
 function table(text, fixedText) {
     const out = [];
     const byId = {};
-    const add = (mode, description, keys, series) => {
+    const add = (mode, description, keys, series, forwarded) => {
         const id = idOf(description);
         if (byId[id] === undefined) {
-            byId[id] = {id: id, description: description, mode: mode, keys: [], series: series};
+            byId[id] = {id: id, description: description, mode: mode, keys: [], series: series, forwarded: forwarded};
             out.push(byId[id]);
         }
         for (const k of keys) {
@@ -225,7 +227,7 @@ function table(text, fixedText) {
         for (const line of String(source || "").split("\n")) {
             const m = LINE.exec(line);
             if (m) {
-                add(forwarded || m[1] === "word_key" ? "fixed" : m[1], unescapeLua(m[3]), [unescapeLua(m[2])], false);
+                add(forwarded || m[1] === "word_key" ? "fixed" : m[1], unescapeLua(m[3]), [unescapeLua(m[2])], false, forwarded);
                 continue;
             }
             const s = SERIES.exec(line);
@@ -235,7 +237,7 @@ function table(text, fixedText) {
             for (let n = Number(s[2]); n <= Number(s[3]) && keys.length < 10; n++)
                 keys.push(s[1] + n);
             if (keys.length > 0)
-                add("fixed", s[4], keys, [keys[0], keys[keys.length - 1]]);
+                add("fixed", s[4], keys, [keys[0], keys[keys.length - 1]], forwarded);
         }
     };
     read(text, false);

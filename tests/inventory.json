@@ -306,6 +306,7 @@
  {"path": "tests/unit/tst_settingskeyboard.qml", "layer": "headless"},
  {"path": "tests/unit/tst_chords.qml", "layer": "logic"},
  {"path": "tests/unit/tst_settingsshortcuts.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_shortcutsheet.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingspower.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsprinters.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsmain.qml", "layer": "headless"},
