@@ -27,7 +27,8 @@ measurements.
    `apps/autoappearance.h` for processes outside the shell); the accent follows `accent.color`; Increase Contrast and Reduce
    Motion as the rest of the shell (crossfades ≤ 100 ms).
 3. **Keyboard.** Every control reachable with Tab and Shift+Tab, a visible focus ring (`Appearance.focusRingColor`), Return
-   activates the default button, Esc (and Cmd-.) cancels, Space activates the focused button. A destructive button is never
+   activates the default button (on a check box, a radio button or a switch too), Esc (and Cmd-.) cancels, Space activates the
+   focused button; Tab goes round the surface's own controls and never reaches what is behind it. A destructive button is never
    the default; the copy/move conflict sheet of Files (section 9) follows it since 2026-12-24 (ADR-0035 Q18, amended): its
    default is Keep Both. Focus enters the surface when it maps and returns to the window that asked when it closes (the platform's
    focus-return path, ADR-0012).
