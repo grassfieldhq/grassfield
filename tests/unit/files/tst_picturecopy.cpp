@@ -133,6 +133,19 @@ TEST_F(PictureCopies, EveryFormatIsWrittenAsItsNameSays)
     }
 }
 
+TEST_F(PictureCopies, EightBitsForEachColour)
+{
+    QImage deep(20, 20, QImage::Format_RGBA64);
+    deep.fill(QColor::fromRgba64(0xffff, 0x8000, 0, 0x8000));
+    const QImage copy = QImage::fromData(made(deep, Format::Png));
+    EXPECT_EQ(copy.depth(), 32);
+    EXPECT_NEAR(copy.pixelColor(5, 5).green(), 0x80, 1);
+    EXPECT_EQ(copy.pixelColor(5, 5).alpha(), 0x80);
+    QImage grey(20, 20, QImage::Format_Grayscale16);
+    grey.fill(Qt::gray);
+    EXPECT_EQ(QImage::fromData(made(grey, Format::Png)).depth(), 8);
+}
+
 TEST_F(PictureCopies, TransparencyIsKeptOrWhite)
 {
     QImage clear(20, 20, QImage::Format_ARGB32);

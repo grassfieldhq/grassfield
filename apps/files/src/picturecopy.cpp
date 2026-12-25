@@ -66,6 +66,13 @@ QImage forScreens(QImage image, bool always)
         image = image.convertToFormat(QImage::Format_RGB32);
     return image;
 }
+// Eight bits for each colour, as JPEG and WebP have: a PNG of a phone's ten bits would weigh twice as much for nothing seen.
+QImage inEightBits(const QImage &image)
+{
+    if (image.pixelFormat().redSize() <= 8)
+        return image;
+    return image.convertToFormat(image.format() == QImage::Format_Grayscale16 ? QImage::Format_Grayscale8 : image.hasAlphaChannel() ? QImage::Format_ARGB32 : QImage::Format_RGB32);
+}
 } // namespace
 
 Format formatNamed(const QString &name)
@@ -150,7 +157,7 @@ QImage read(const QString &path, int longest, Trouble *trouble)
 
 Trouble write(QImage image, Format format, QIODevice *out)
 {
-    image = forScreens(image, false);
+    image = inEightBits(forScreens(image, false));
     if (format == Format::Jpeg && image.hasAlphaChannel()) {
         // JPEG has no transparency: what shows through is white, like the paper the copy would be printed on.
         QImage flat(image.size(), QImage::Format_RGB32);

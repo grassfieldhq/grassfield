@@ -717,7 +717,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
-| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2, E2.7): Rotate Left, More… > Rotate Right, also in the item and File menus, with Undo; Convert or Resize…, Create PDF; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: no annotation editor (preview.md non-goals); WebP, HEIF, GIF, TIFF: no lossless turn here, no action | 2 |
+| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2, E2.7): Rotate Left, More… > Rotate Right, also in the item and File menus, with Undo; Convert or Resize…, Create PDF; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: no annotation editor (preview.md non-goals); WebP, HEIF, GIF, TIFF: no lossless turn here | 2 |
 | FP-39 | Group By (None, Name, Kind, Application, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) and Use Groups ⌃⌘0 | done (PR 2) except Date Added | Finder-Home (button) | FolderModel sections | Date Added: see FP-34 | 2 |
 | FP-40 | Sort By (Name, Kind, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) within groups | done (PR 2, with Application) except Date Added | none | KFileItem times, tags | — | 2 |
 | FP-41 | Rubber band (lasso) selection in every view | done (PR 2: icon, grouped icon, list and column views; the gallery has none, as in the Finder) | none | — | — | 2 |
@@ -1058,7 +1058,7 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   attributes (tags) and ACLs (a folder's default ACL is not taken), synced before the rename. A rewrite is refused, and
   the file left as it is, when it would harm it: an animated PNG, a file owned by someone else or with other names (hard
   links), one whose group, tags, ACLs or other attributes cannot be kept, a picture whose own orientation tag would no
-  longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF get no quick action (a lossy
+  longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF are not turned (a lossy
   re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). A turn is part of
   Undo ("Quick actions" below).
 - Tests: `tests/unit/files/tst_imagerotate.cpp` (the EXIF table, the kinds, the minimal segment, little-endian tags,
@@ -1240,7 +1240,7 @@ or Save panel, the Trash or Applications.
 - **Convert or Resize…** (every kind of picture Qt's plugins read, HEIC with libheif installed; not SVG, a drawing that may name other files): copies
   beside the originals, which are never written. A sheet asks for the format (JPEG, PNG, WebP) and the size: the same, or no side longer than 2560, 1600
   or 800 pixels; a smaller picture keeps its size. It shows the name the first copy gets, and says that the copies don't tell where or when a photo was
-  taken: no Exif and no text of the original is carried, only its pixels, upright, and its colour space. JPEG has no transparency: white shows through.
+  taken: no Exif and no text of the original is carried, only its pixels, upright, in eight bits for each colour, and its colour space. JPEG has no transparency: white shows through.
 - **Create PDF**: one file beside the first picture, a page for each, in the order of the view. A page has the shape of its picture and its longest side is
   297 mm, so that it prints on A4 without being cut. It is named after its picture, or "Pictures". A picture that can't be read is named, and no PDF is
   made: one that lacked a page would not say so.
@@ -1249,8 +1249,8 @@ or Save panel, the Trash or Applications.
   a picture that breaks its reader costs no window. The file is made without a name, then takes the first one free ("Kribi.jpg", "Kribi 2.jpg"): nothing is
   replaced and nothing half made is seen. On a disk without unnamed files (FAT, exFAT) it has a hidden name meanwhile. Measured in the bench on a photo of
   48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.7 s for a WebP of the same size.
-- **Undo** removes the copies, Redo makes them again. A copy that was changed, tagged or renamed since stays, and so does one whose original is gone; both
-  are said (R-6.13.7). What a Stop, or one picture that can't be read, left made is a step too.
+- **Undo** removes the copies, Redo makes them again. A copy that was changed or tagged since stays, and so does one whose original is gone; both are said
+  (R-6.13.7). One that was renamed or moved is left where it is. What a Stop, or one picture that can't be read, left made is a step too.
 
 ## The card's name
 
