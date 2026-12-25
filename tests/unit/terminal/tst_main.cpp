@@ -23,6 +23,8 @@ int main(int argc, char **argv)
         qunsetenv(name);
     qputenv("PATH", "/usr/local/bin:/usr/bin:/bin");
     qputenv("LANG", "C.UTF-8");
+    // No case speaks to the session this runs in: the ones that need a bus start their own.
+    qputenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent");
     terminal::processEnvironment();
     QGuiApplication app(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);

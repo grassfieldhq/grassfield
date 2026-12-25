@@ -29,6 +29,7 @@ constexpr int kChunk = 128 * 1024;             // parsed under one hold of the l
 constexpr int kHoldMs = 1000;                  // a program may keep its frame this long
 constexpr int kDrainMs = 250;                  // what a program left in the pipe is read this long after its end
 constexpr int kEarlyMs = 1000;                 // a program that fails within this time keeps its pane (not a shell that showed its prompt)
+constexpr int kAskedMs = 2000;                 // one that was asked to end may be the first to know that the session does: its pane waits
 constexpr int kProgressMs = 15000;             // a progress nobody updates goes away (a shell without marks)
 constexpr int kSearchMs = 4;                   // of one step of a search
 constexpr int kSearchAgainMs = 250;            // output while a search is open: looked at again this often at most
@@ -576,8 +577,10 @@ void Session::take()
     else if (m_progressState == 0)
         m_progressTimer.stop();
     if (n.bells > 0) {
-        m_bells = qMin(m_bells + n.bells, 999);
-        emit bellsChanged();
+        if (!m_seen) {
+            m_bells = qMin(m_bells + n.bells, 999);
+            emit bellsChanged();
+        }
         emit bell();
     }
     for (const Notice &notice : std::as_const(n.notices))
@@ -634,8 +637,15 @@ void Session::ended(const PtyEnd &end)
         emit titleChanged();
     }
     emit runningChanged();
-    if (!m_lingers)
-        emit finished(m_end.exitCode);
+    if (m_lingers)
+        return;
+    if (asked)
+        QTimer::singleShot(kAskedMs, this, [this] {
+            if (!m_running)
+                emit finished(exitCode());
+        });
+    else
+        emit finished(exitCode());
 }
 
 QString Session::busyProgram() const
@@ -672,12 +682,24 @@ QString Session::currentDirectory() const
     return there.isEmpty() ? QDir::homePath() : there;
 }
 
-void Session::clearBells()
+void Session::setSeen(bool seen)
 {
-    if (m_bells == 0)
+    if (seen == m_seen)
         return;
-    m_bells = 0;
-    emit bellsChanged();
+    m_seen = seen;
+    emit seenChanged();
+    if (m_seen && m_bells != 0) {
+        m_bells = 0;
+        emit bellsChanged();
+    }
+}
+
+void Session::setTextSteps(int steps)
+{
+    if (steps == m_textSteps)
+        return;
+    m_textSteps = steps;
+    emit textStepsChanged();
 }
 
 // The command a person has just run, from the cells the shell marked as typed: the last prompt stands above the cursor.

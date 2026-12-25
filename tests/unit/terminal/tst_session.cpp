@@ -208,7 +208,7 @@ TEST(Session, NotificationsAndBellsAreCounted)
     EXPECT_EQ(notes, (QStringList{QStringLiteral("|Build done"), QStringLiteral("Title|Body")}));
     EXPECT_EQ(rung, 1) << "one sound for one burst";
     EXPECT_EQ(s.bells(), 2);
-    s.clearBells();
+    s.setSeen(true);
     EXPECT_EQ(s.bells(), 0);
     notes.clear();
     s.feed(QByteArray("\x1b]9;again\x1b\\").repeated(50));

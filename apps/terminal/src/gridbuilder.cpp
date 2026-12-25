@@ -204,8 +204,8 @@ void GridBuilder::build(Row *out)
             Cell &c = m_line[size_t(x)];
             c.ground = m.current ? m_colors.currentMatch : m_colors.match;
             c.hasGround = c.named = true;
-            if (qAlpha(m_colors.matchText))
-                c.ink = m_colors.matchText;
+            if (const QRgb ink = m.current ? m_colors.currentMatchText : m_colors.matchText; qAlpha(ink))
+                c.ink = ink;
         }
     }
     GhosttyRenderStateRowSelection selection = GHOSTTY_INIT_SIZED(GhosttyRenderStateRowSelection);

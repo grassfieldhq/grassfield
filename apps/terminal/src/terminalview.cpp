@@ -372,6 +372,7 @@ void TerminalView::drawRows()
         m_colors.match = premultiplied(m_match);
         m_colors.currentMatch = premultiplied(m_currentMatch);
         m_colors.matchText = premultiplied(m_matchText);
+        m_colors.currentMatchText = premultiplied(m_currentMatchText);
 
         const bool all = m_all || dirty == GHOSTTY_RENDER_STATE_DIRTY_FULL || m_rows.size() != size_t(lines) + 1;
         const bool cursorChanged = cursor != m_cursor, spansChanged = overlay.matches != m_overlay.matches || overlay.links != m_overlay.links;

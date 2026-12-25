@@ -52,7 +52,7 @@ core=()
 for src in "$here"/src/*.cpp; do
   [[ $src == */main.cpp ]] || core+=("$src")
 done
-for header in $(grep -lE '^\s*Q_(OBJECT|GADGET)\b' "$here"/src/*.h); do
+for header in $(grep -lE '^\s*Q_(OBJECT|GADGET)\b' "$here"/src/*.h) "$here/../ongoing.h"; do
   generated=$out/moc_terminal_$(basename "${header%.h}")$suffix.cpp
   "$moc" "$header" -o "$generated"
   core+=("$generated")

@@ -444,6 +444,7 @@
  {"path": "tests/unit/memos/tst_memosapp.cpp", "layer": "logic"},
  {"path": "tests/unit/memos/tst_memostore.cpp", "layer": "logic"},
  {"path": "tests/unit/memos/tst_printdocument.cpp", "layer": "logic"},
+ {"path": "tests/unit/terminal/tst_app.cpp", "layer": "logic"},
  {"path": "tests/unit/terminal/tst_draw.cpp", "layer": "logic"},
  {"path": "tests/unit/terminal/tst_input.cpp", "layer": "logic"},
  {"path": "tests/unit/terminal/tst_launch.cpp", "layer": "logic"},

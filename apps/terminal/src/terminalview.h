@@ -38,6 +38,7 @@ class TerminalView : public QQuickItem
     Q_PROPERTY(QColor matchColor READ matchColor WRITE setMatchColor NOTIFY styleChanged)
     Q_PROPERTY(QColor currentMatchColor READ currentMatchColor WRITE setCurrentMatchColor NOTIFY styleChanged)
     Q_PROPERTY(QColor matchTextColor READ matchTextColor WRITE setMatchTextColor NOTIFY styleChanged)
+    Q_PROPERTY(QColor currentMatchTextColor READ currentMatchTextColor WRITE setCurrentMatchTextColor NOTIFY styleChanged)
     Q_PROPERTY(qreal faint READ faint WRITE setFaint NOTIFY styleChanged)
     Q_PROPERTY(qreal contrast READ contrast WRITE setContrast NOTIFY styleChanged)
     Q_PROPERTY(qreal namedContrast READ namedContrast WRITE setNamedContrast NOTIFY styleChanged)
@@ -75,6 +76,7 @@ public:
     QColor matchColor() const { return m_match; }
     QColor currentMatchColor() const { return m_currentMatch; }
     QColor matchTextColor() const { return m_matchText; }
+    QColor currentMatchTextColor() const { return m_currentMatchText; }
     qreal faint() const { return m_colors.faint; }
     qreal contrast() const { return m_colors.contrast; }
     qreal namedContrast() const { return m_colors.namedContrast; }
@@ -92,6 +94,7 @@ public:
     void setMatchColor(const QColor &v) { change(m_match, v, false); }
     void setCurrentMatchColor(const QColor &v) { change(m_currentMatch, v, false); }
     void setMatchTextColor(const QColor &v) { change(m_matchText, v, false); }
+    void setCurrentMatchTextColor(const QColor &v) { change(m_currentMatchText, v, false); }
     void setFaint(qreal v) { change(m_colors.faint, double(v), false); }
     void setContrast(qreal v) { change(m_colors.contrast, double(v), false); }
     void setNamedContrast(qreal v) { change(m_colors.namedContrast, double(v), false); }
@@ -205,7 +208,7 @@ private:
     Input m_input;
     FontChoice m_font;
     qreal m_fontSize = 13, m_padding = 0, m_cursorThickness = 2;
-    QColor m_cursorText = Qt::black, m_selection = Qt::gray, m_selectedText = Qt::transparent, m_match = Qt::darkYellow, m_currentMatch = Qt::yellow, m_matchText = Qt::black;
+    QColor m_cursorText = Qt::black, m_selection = Qt::gray, m_selectedText = Qt::transparent, m_match = Qt::darkYellow, m_currentMatch = Qt::yellow, m_matchText = Qt::black, m_currentMatchText = Qt::black;
     GridColors m_colors;
     bool m_motion = true;
     int m_settleDuration = 0;

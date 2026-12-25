@@ -60,6 +60,10 @@ class Session : public QObject
     Q_PROPERTY(QString endText READ endText NOTIFY runningChanged) // why it ended, in words; empty while it runs
     Q_PROPERTY(bool lingers READ lingers NOTIFY runningChanged)    // it ended and its text stays until a key closes it
     Q_PROPERTY(int bells READ bells NOTIFY bellsChanged)           // rung and not looked at yet
+    // What the interface keeps with the pane, since its view may be made again: it is in view in the window with the keyboard;
+    // its own text size, in steps over the settings'.
+    Q_PROPERTY(bool seen READ seen WRITE setSeen NOTIFY seenChanged)
+    Q_PROPERTY(int textSteps READ textSteps WRITE setTextSteps NOTIFY textStepsChanged)
     Q_PROPERTY(int matchCount READ matchCount NOTIFY matchesChanged)
     Q_PROPERTY(int matchIndex READ matchIndex NOTIFY matchesChanged) // 0 is the most recent; -1 for none
     Q_PROPERTY(bool searching READ searching NOTIFY matchesChanged)
@@ -105,7 +109,10 @@ public:
     int progress() const { return m_progress; }
     int bells() const { return m_bells; }
     int pointerShape() const { return m_pointerShape; } // GhosttyMouseShape, as the program asked
-    Q_INVOKABLE void clearBells();
+    bool seen() const { return m_seen; }
+    void setSeen(bool seen);
+    int textSteps() const { return m_textSteps; }
+    void setTextSteps(int steps);
 
     // --- the screen
     void resize(int columns, int rows, int cellWidth, int cellHeight);
@@ -194,6 +201,8 @@ signals:
     void runningChanged();
     void bellsChanged();
     void bell();
+    void seenChanged();
+    void textStepsChanged();
     void selectionChanged();
     void matchesChanged();
     void pointerShapeChanged();
@@ -275,7 +284,8 @@ private:
 
     QString m_ownTitle, m_directory, m_command, m_endText;
     std::atomic<bool> m_running{false};
-    bool m_marked = false, m_lingers = false, m_hasSelection = false;
+    bool m_marked = false, m_lingers = false, m_hasSelection = false, m_seen = false;
+    int m_textSteps = 0;
     int m_progressState = 0, m_progress = -1, m_bells = 0, m_pointerShape = GHOSTTY_MOUSE_SHAPE_TEXT;
     PtyEnd m_end;
     QElapsedTimer m_sinceStart;

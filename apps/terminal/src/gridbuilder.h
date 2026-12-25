@@ -30,7 +30,7 @@ struct Row {
 struct GridColors {
     QRgb cursor = 0xffffffff, cursorText = 0xff000000;
     QRgb selection = 0xff444444, selectionText = 0;
-    QRgb match = 0xff666600, currentMatch = 0xffffff00, matchText = 0xff000000;
+    QRgb match = 0xff666600, currentMatch = 0xffffff00, matchText = 0xff000000, currentMatchText = 0xff000000;
     double faint = 0.62; // how much of a faint text's ink stays
     // The least contrast of a text on its ground (WCAG): of any text, 1 leaving the program's colours alone; and of a text whose
     // ink and ground a program chose by name ("white on blue"): what those names look like is the Terminal's to choose, so every
@@ -39,7 +39,7 @@ struct GridColors {
     bool operator==(const GridColors &o) const
     {
         return cursor == o.cursor && cursorText == o.cursorText && selection == o.selection && selectionText == o.selectionText && match == o.match
-            && currentMatch == o.currentMatch && matchText == o.matchText && faint == o.faint && contrast == o.contrast && namedContrast == o.namedContrast;
+            && currentMatch == o.currentMatch && matchText == o.matchText && currentMatchText == o.currentMatchText && faint == o.faint && contrast == o.contrast && namedContrast == o.namedContrast;
     }
 };
 
