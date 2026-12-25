@@ -995,7 +995,11 @@ TestCase {
         compare(browser.tab, first);
         verify(second.visible && second.besideKeyboard);
         tryVerify(() => first.view.activeFocus);
+        // A listing that ends beside takes no keyboard (BrowserTab's onLoaded).
         second.focusView();
+        wait(50);
+        compare(browser.tab, first);
+        second.view.forceActiveFocus();
         tryCompare(browser, "tab", second);
         mouseClick(first, 30, first.height - 30);
         tryCompare(browser, "tab", first);

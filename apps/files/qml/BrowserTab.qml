@@ -204,8 +204,9 @@ FocusScope {
     }
 
     // View Options keeps the keyboard while the view changes under it.
+    // Not into the folder beside the current one: its listing may end while the person works in the other.
     function focusView(): void {
-        if (root.view && !(root.win && root.win.viewOptionsShown === true))
+        if (root.view && !root.besideKeyboard && !(root.win && root.win.viewOptionsShown === true))
             root.view.focusView();
     }
 

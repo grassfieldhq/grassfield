@@ -132,7 +132,8 @@ FocusScope {
             root.activeColumn = columnsModel.count - 1;
         root.internalNav = false;
         Qt.callLater(root.scrollToEnd);
-        Qt.callLater(root.focusView);
+        if (root.tab.besideKeyboard !== true)
+            Qt.callLater(root.focusView);
     }
 
     function scrollToEnd(): void {
