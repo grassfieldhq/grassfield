@@ -647,6 +647,7 @@
  {"path": "tests/security/tst_secretsheetmodel.qml", "layer": "headless"},
  {"path": "tests/security/tst_passwordfield.qml", "layer": "headless"},
  {"path": "tests/shell/bindings_forward.sh", "layer": "logic"},
+ {"path": "tests/shell/modifier_keys.sh", "layer": "logic"},
  {"path": "tests/shell/shortcuts.sh", "layer": "logic"},
  {"path": "tests/compositor/size_keys.sh", "layer": "logic"},
  {"path": "tests/shell/session_services.sh", "layer": "logic"},

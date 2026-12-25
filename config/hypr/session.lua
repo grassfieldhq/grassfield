@@ -39,6 +39,15 @@ if not omarchy.input_applied then
     print("grassfield: input: " .. tostring(input_err))
   end
 end
+-- Caps Lock and Super as Settings > Keyboard has them: added to the options of the person's own input.lua, read by now. The module as
+-- it was loaded, never loaded again: that would put its defaults over that file.
+local input = package.loaded["grassfield.input"]
+if type(input) == "table" then
+  local modifiers_ok, modifiers_err = pcall(input.apply_modifiers)
+  if not modifiers_ok then
+    print("grassfield: modifier keys: " .. tostring(modifiers_err))
+  end
+end
 if not omarchy.ok or not omarchy.monitors then
   hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 end

@@ -126,6 +126,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))
         return args == QStringList{QStringLiteral("--print-id")};
+    // Keyboard > Modifier Keys and Accents: the xkb options Hyprland runs with. This option alone, and no other word of hyprctl's.
+    if (program == QLatin1String("hyprctl"))
+        return args == QStringList{QStringLiteral("-j"), QStringLiteral("getoption"), QStringLiteral("input:kb_options")};
     // Storage pane: the size of the user's folders.
     if (program == QLatin1String("du"))
         return isFolderSizeQuery(args);

@@ -69,6 +69,7 @@ TestCase {
         id: fakeBackend
         QtObject {
             signal fileChanged(string path)
+            signal finished(string tag, bool ok, string output)
             function watch(path: string): bool {
                 return true;
             }
@@ -77,11 +78,13 @@ TestCase {
             property string bindingsFile: "/nowhere/bindings.lua"
             property var files: ({})
             property var writes: []
-            // ADR-0045: a command on PATH (none here) and Omarchy's read-only checks (recorded nowhere: no answer comes).
+            // ADR-0045: a command on PATH (none here) and the read-only queries (recorded; a test answers with finished()).
             function hasCommand(name: string): bool {
                 return false;
             }
+            property var queries: []
             function readOnlyQuery(argv: var, tag: string): void {
+                queries.push(argv.join(" ") + " > " + tag);
             }
             function readText(path: string): var {
                 return {exists: files[path] !== undefined, ok: files[path] !== undefined, text: files[path] ?? ""};
@@ -123,6 +126,100 @@ TestCase {
         page.setSources([{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]);
         compare(Keyboard.parse(backend.writes[1].text), {rate: 15, sources: [{layout: "fr", variant: ""}, {layout: "us", variant: "intl"}]});
         compare(page.sources.length, 2);
+    }
+
+    function test_modifierVectors() {
+        const request = new XMLHttpRequest();
+        request.open("GET", Qt.resolvedUrl("../fixtures/modifier-vectors.json"), false);
+        request.send();
+        const vectors = JSON.parse(request.responseText);
+        verify(vectors.length > 20);
+        for (const v of vectors) {
+            const got = Keyboard.modifierOptions(v.current, v.caps, v.super);
+            compare(got, {options: v.options, capsBy: v.capsBy, superBy: v.superBy}, JSON.stringify(v));
+            // What is in effect with the choices tells the options without them: a choice never reads as somebody else's.
+            const bare = Keyboard.modifierOptions(Keyboard.withoutChoices(v.options, v.caps, v.super), v.caps, v.super);
+            compare([bare.capsBy, bare.superBy], [v.capsBy, v.superBy], JSON.stringify(v));
+        }
+    }
+
+    function test_modifierChoicesInTheFile() {
+        const text = Keyboard.serialize({rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        verify(text.indexOf("  modifier_caps = \"swap_ctrl\",\n  modifier_super = \"swap_alt\",\n") >= 0);
+        compare(Keyboard.parse(text), {rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        for (const bad of ["caps:none", "constructor", "", "ctrl,altwin:swap_alt_win"]) {
+            compare(Keyboard.parse("  modifier_caps = \"" + bad + "\",\n  modifier_super = \"" + bad + "\",\n"), {}, bad);
+            compare(Keyboard.serialize({caps: bad, superKey: bad}).indexOf("="), -1, bad);
+        }
+        compare(Keyboard.parseOptions('{"option": "input:kb_options", "str": "compose:caps", "set": true }'), "compose:caps");
+        compare(Keyboard.parseOptions('{"option": "input:kb_options", "str": "[[EMPTY]]", "set": false }'), "");
+        for (const bad of ["no such option", "", "null", "[]", '{"int": 3}', '{"str": 3}', JSON.stringify({str: "a".repeat(2000)})])
+            compare(Keyboard.parseOptions(bad), null, bad.slice(0, 40));
+    }
+
+    function test_modifierKeys() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        backend.files = {"/etc/vconsole.conf": "XKBLAYOUT=fr\n", "/home/u/.config/grassfield/keyboard.lua": "return {\n  repeat_rate = 15,\n}\n"};
+        const store = createTemporaryObject(fakeStore, testCase);
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: store, width: 700, height: 900});
+        const query = "hyprctl -j getoption input:kb_options > keyboard.options";
+        const answer = options => backend.finished("keyboard.options", true, JSON.stringify({option: "input:kb_options", str: options, set: true}));
+        compare(backend.queries, [query]);
+        const caps = named(page, "Caps Lock key", "picked");
+        const swap = named(page, "Swap Alt and Super", "toggled");
+        verify(caps.enabled && swap.enabled, "nothing is known against them before the answer");
+
+        // Omarchy's Compose on Caps Lock is no obstacle.
+        answer("compose:caps,shift:both_capslock_cancel");
+        verify(caps.enabled && swap.enabled);
+        compare(caps.value, "");
+        caps.picked("swap_ctrl");
+        compare(Keyboard.parse(backend.writes[0].text), {rate: 15, caps: "swap_ctrl"});
+        swap.toggled(true);
+        compare(Keyboard.parse(backend.writes[1].text), {rate: 15, caps: "swap_ctrl", superKey: "swap_alt"});
+        compare(caps.value, "swap_ctrl");
+        verify(swap.checked);
+        // The options are asked for again once the session has read its configuration again; its own additions are not an obstacle.
+        compare(backend.queries.length, 1);
+        tryCompare(backend, "queries", [query, query]);
+        answer("shift:both_capslock_cancel,ctrl:nocaps,compose:lctrl,altwin:swap_lalt_lwin");
+        verify(caps.enabled && swap.enabled && swap.checked);
+
+        // An option of the person's own that has the key wins: the choice is shown as not applied, and the group names it.
+        answer("caps:super,altwin:menu_win");
+        verify(!caps.enabled && !swap.enabled && !swap.checked);
+        compare(caps.value, "");
+        verify(texts(page).some(t => t.indexOf("caps:super, altwin:menu_win") >= 0));
+        answer("ctrl:swap_lwin_lctl");
+        verify(texts(page).some(t => t.endsWith(": ctrl:swap_lwin_lctl.")), "one option that has both is named once");
+
+        // Back to how the keys are: the lines leave the file.
+        answer("compose:caps");
+        caps.picked("");
+        swap.toggled(false);
+        compare(Keyboard.parse(backend.writes[backend.writes.length - 1].text), {rate: 15});
+        backend.finished("keyboard.options", false, "");
+        verify(caps.enabled && swap.enabled);
+    }
+
+    // The control of a page with this accessible name and this signal; every text under an item.
+    function named(item: var, name: string, signal: string): var {
+        if (item.accessibleName === name && typeof item[signal] === "function")
+            return item;
+        for (let i = 0; i < item.children.length; ++i) {
+            const found = named(item.children[i], name, signal);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
+    function texts(item: var): var {
+        let out = typeof item.text === "string" ? [item.text] : [];
+        for (let i = 0; i < item.children.length; ++i)
+            out = out.concat(texts(item.children[i]));
+        return out;
     }
 
     SignalSpy {

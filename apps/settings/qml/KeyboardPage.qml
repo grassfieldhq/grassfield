@@ -5,10 +5,11 @@ import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
 // repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (every shortcut with its keys,
-// which the person can change: ShortcutTable, R-6.14.11); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
-// keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
-// 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has Hyprland read its configuration again when
-// the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins.
+// which the person can change: ShortcutTable, R-6.14.11); Modifier Keys; Text Input > Input Sources with Edit…. The repeat, the
+// layouts and the modifier keys go to the Grassfield-owned keyboard.lua next to grassfield.json (Keyboard.js), which holds only what
+// was chosen here: the session's values (Omarchy's 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has
+// Hyprland read its configuration again when the file changes (ADR-0031 amendment), so a choice applies at once; the user's own
+// input.lua still wins.
 SettingsPage {
     id: root
 
@@ -39,6 +40,11 @@ SettingsPage {
 
     readonly property var layouts: Keyboard.parseLayouts(root.backend.readText("/usr/share/X11/xkb/rules/base.lst").text)
     readonly property var sources: root.choices.sources ?? Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text)
+    // The xkb options Hyprland runs with, null until it has answered: the person's and Omarchy's, with the choices made here added
+    // (config/hypr/grassfield/input.lua). An option of theirs that already gives a key a role wins, and its row says so.
+    property var options: null
+    readonly property var modifiers: Keyboard.modifierOptions(Keyboard.withoutChoices(root.options ?? "", root.choices.caps, root.choices.superKey), root.choices.caps, root.choices.superKey)
+
     readonly property int rateIndex: Keyboard.nearestIndex(Keyboard.RATES, root.choices.rate ?? Keyboard.SESSION_RATE)
     readonly property int delayIndex: Keyboard.nearestIndex(Keyboard.DELAYS, root.choices.delay ?? Keyboard.SESSION_DELAY)
 
@@ -56,12 +62,40 @@ SettingsPage {
             root.choices = next;
     }
 
+    // The two choices reach Hyprland when the shell has it read its configuration again: its options are asked for once that is done.
+    function changeModifier(key: string, value: string): void {
+        root.change(key, value !== "" ? value : undefined);
+        reloaded.restart();
+    }
+
+    function askOptions(): void {
+        root.backend.readOnlyQuery(Keyboard.OPTIONS_QUERY, "keyboard.options");
+    }
+
+    Timer {
+        id: reloaded
+        interval: Tokens.settingsInputReloadMs * 3
+        onTriggered: root.askOptions()
+    }
+
+    Connections {
+        target: root.backend
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag === "keyboard.options")
+                root.options = ok ? Keyboard.parseOptions(output) : null;
+        }
+    }
+
     // InputSourcesSheet's answer: the new list, the first is the one in use at login.
     function setSources(list: var): void {
         root.change("sources", list.slice(0, Keyboard.MAX_LAYOUTS));
     }
 
-    Component.onCompleted: root.reload()
+    Component.onCompleted: {
+        root.reload();
+        root.askOptions();
+    }
 
     SettingsGroup {
         footnote: root.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.writeError.replace(/[.\s]+$/, "")) : ""
@@ -118,6 +152,42 @@ SettingsPage {
                 push: true
                 text: qsTr("Keyboard Shortcuts…")
                 onClicked: root.shortcutsRequested()
+            }
+        }
+    }
+
+    // Modifier Keys (R-6.14.11, ADR-0079 section 6): what xkb can change, from a fixed list. Nothing here reads a key.
+    SettingsGroup {
+        id: modifierGroup
+
+        // The options of the person's own that already have a key, whose control is disabled.
+        readonly property list<string> takenBy: [root.modifiers.capsBy, root.modifiers.superBy].filter((o, i, all) => o !== "" && all.indexOf(o) === i)
+
+        caption: qsTr("Modifier Keys")
+        footnote: modifierGroup.takenBy.length > 0 ? qsTr("What is dimmed is already set by your Hyprland configuration: %1.").arg(modifierGroup.takenBy.join(", ")) : ""
+
+        SettingsRow {
+            title: qsTr("Caps Lock key")
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Caps Lock key")
+                enabled: root.modifiers.capsBy === ""
+                model: [{id: "", text: qsTr("No Change")}, {id: "swap_ctrl", text: qsTr("Swap with Left Ctrl")}, {id: "ctrl", text: qsTr("Ctrl")}, {id: "escape", text: qsTr("Esc")}]
+                value: root.modifiers.capsBy === "" ? (root.choices.caps ?? "") : ""
+                onPicked: id => root.changeModifier("caps", id)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Swap Alt and Super")
+            subtitle: qsTr("The left Alt and Super keys change places.")
+
+            Toggle {
+                accessibleName: qsTr("Swap Alt and Super")
+                enabled: root.modifiers.superBy === ""
+                checked: root.modifiers.superBy === "" && root.choices.superKey === "swap_alt"
+                onToggled: c => root.changeModifier("superKey", c ? "swap_alt" : "")
             }
         }
     }
@@ -221,6 +291,9 @@ SettingsPage {
     }
 
     ActiveAgain {
-        onReturned: root.voxtype = root.backend.hasCommand("voxtype")
+        onReturned: {
+            root.voxtype = root.backend.hasCommand("voxtype");
+            root.askOptions();
+        }
     }
 }

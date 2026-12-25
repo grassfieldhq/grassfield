@@ -652,6 +652,31 @@ symbol, and Default Apps is a page of its own (the apps symbol).
 
 ## Shortcuts, modifier keys and accents (lot 12; ADR-0079 section 6, ADR-0067 D-2; cahier des charges R-6.14.11, R-6.14.12)
 
+### Modifier Keys
+
+- **What is offered.** Caps Lock key: No Change, Swap with Left Ctrl, Ctrl, Esc. Swap Alt and Super: the left ones; the right Alt stays
+  AltGr. The list is short on purpose: these are what xkb does by itself, with the layouts, the lock screen and every app agreeing. Any
+  other remapping needs a program that reads every keystroke, which is refused (ADR-0067 Q-1).
+- **How.** `keyboard.lua` (Settings' file for the repeat and the layouts) gets `modifier_caps = "swap_ctrl"`, `"ctrl"` or `"escape"` and
+  `modifier_super = "swap_alt"`: words, never an xkb option. `input.lua` turns each into the options of its own list
+  (`ctrl:swapcaps`, `ctrl:nocaps`, `caps:escape`, `altwin:swap_lalt_lwin`) and adds them to `input.kb_options` as it stands once
+  Omarchy's `input.lua` and the person's were read (`apply_modifiers`, called by `session.lua` and `dev.lua`): every option already
+  there stays, in its order. The person's `user.lua`, read last, still has the last word.
+- **The Compose key** is on Caps Lock in Omarchy 4.0 (on Shift+Caps Lock in 4.5). When Caps Lock gets another role, Compose moves and
+  never goes: to the left Ctrl when Caps Lock was Compose and the two are swapped, to the right Ctrl otherwise. A keyboard without a
+  right Ctrl has no Compose key then; Accents says where it is.
+- **An option that already has the key wins**: one of the person's or of Omarchy's about Caps Lock or a Ctrl (`caps:super`,
+  `ctrl:swap_lwin_lctl`), or about the left Alt or Super (`altwin:…`, `grp:alts_toggle`). The choice is then left aside, its control is
+  disabled and the line under the group names the option. The rules are written in Lua and in `Keyboard.js` and
+  `tests/fixtures/modifier-vectors.json` holds both to the same answers. Settings learns the options in effect with
+  `hyprctl -j getoption input:kb_options` (the only words of `hyprctl` its guard lets through), when the pane opens, when the window is
+  active again and once the session has read its configuration again after a change; without an answer nothing is disabled.
+- Not checked in a real session: a keyboard with options of its own in the person's `hl.device` keeps those (Hyprland's rule).
+
+For the R12 review: `keyboard.lua` gains two words out of a list of four; anything else in their place is no choice. No text of the
+file reaches the options. Tests: `tests/shell/modifier_keys.sh` (the vectors, the order in the whole `session.lua`, the keymaps xkb
+makes of them on QWERTY and AZERTY), `tst_settingskeyboard.qml`, `tst_systemguard.cpp`.
+
 ### Keyboard Shortcuts…
 
 - **One table.** Every shortcut of the session is one line of `config/hypr/grassfield/bindings.lua`, `system.lua` or
