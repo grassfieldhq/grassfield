@@ -31,6 +31,7 @@
 #include "batchops.h"
 #include "tagstore.h"
 #include "factsreader.h"
+#include "picturejob.h"
 #include "trashage.h"
 
 #include <functional>
@@ -308,6 +309,13 @@ public:
     static constexpr int kMaxQuickActionItems = 100;
     Q_INVOKABLE QList<QUrl> rotatableImages(const QList<QUrl> &urls) const;
     Q_INVOKABLE void rotateImages(const QList<QUrl> &urls, bool clockwise);
+    // The local pictures among `urls` that copies can be made of (PictureCopy::reads), with the same bound; the name the copy of one gets;
+    // and the copies, made beside the originals by a job of the progress window, one Undo step: `format` "jpeg", "png" or "webp", no side
+    // longer than `longest` pixels (0: as it is). createPdf: one file, a page for each. `folder` selects what was made.
+    Q_INVOKABLE QList<QUrl> copiablePictures(const QList<QUrl> &urls) const;
+    Q_INVOKABLE QString pictureCopyName(const QUrl &url, const QString &format) const;
+    Q_INVOKABLE void copyPictures(const QList<QUrl> &urls, const QString &format, int longest, QObject *folder = nullptr);
+    Q_INVOKABLE void createPdf(const QList<QUrl> &urls, QObject *folder = nullptr);
 
     // Makes `parent` the owner of `object` (QObject parent). A tab moved to another window must belong to it: setting an
     // item's visual parent in QML keeps its first owner, whose destruction would take the tab along.
@@ -821,15 +829,23 @@ private:
         // Pictures turned a quarter: the way back is the other quarter, done on their own thread and not as steps.
         QStringList turned = {};
         bool clockwise = false;
+        // Pictures made from `pictures` (PictureJob): the way back removes `made`, the way forward makes them again.
+        QStringList pictures = {};
+        PictureCopy::Order order = {};
+        QList<PictureJob::Made> made = {};
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
     void recordCustom(CustomCommand command);
     // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they
     // would take next is not known yet, or is about a picture that is being written.
     void turn(const QStringList &paths, bool clockwise, const std::function<void(const QStringList &)> &done);
-    // The pictures an undo or a redo did turn stay in its command, wherever it is now; one that could not be turned leaves it (the
-    // person was told), so that it never stands in the way of the commands before it.
+    // What an undo or a redo did on a thread is written in its command, wherever that is now: `amend` returns whether anything is left of
+    // it. What could not be done leaves it (the person was told), so that it never stands in the way of the commands before it.
+    void amendCustom(quint64 serial, const std::function<bool(CustomCommand &)> &amend);
     void keepTurned(quint64 serial, const QStringList &paths);
+    void makePictures(const QStringList &pictures, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<PictureJob::Made> &)> &done);
+    // Removes the files a command made, but those changed since and those whose original is gone (said in the banner).
+    void unmake(const QList<PictureJob::Made> &made, const std::function<void()> &done);
     int m_turning = 0;
     // The tags and comments `steps` wrote are read again everywhere.
     void attributesWritten(const BatchOps::Steps &steps);

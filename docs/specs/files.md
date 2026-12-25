@@ -173,7 +173,7 @@ selection").
    Move to Trash (`KIO::trash`), Put Back (`KIO::restoreFromTrash`), Delete Immediately (only in `trash:/`,
    confirmed), Empty Trash (`KIO::emptyTrash`, confirmed), New Folder (`KIO::mkdir`, "untitled folder", inline
    rename), Rename (`KIO::moveAs`, inline, F2, base name preselected), Duplicate ("name copy.ext", `KIO::copyAs`),
-   drop (`KIO::move`/`copy`), undo/redo (`KIO::FileUndoManager`, Ctrl+Z / Ctrl+Shift+Z; one step per command: Rename N Items, Make Alias, New Folder with Selection, a tag, a comment and a rotation are kept by Files, ordered against KIO's by `newCommandSerialNumber`, review of PR #98). Errors show in a banner.
+   drop (`KIO::move`/`copy`), undo/redo (`KIO::FileUndoManager`, Ctrl+Z / Ctrl+Shift+Z; one step per command: Rename N Items, Make Alias, New Folder with Selection, a tag, a comment, a rotation and the copies of pictures are kept by Files, ordered against KIO's by `newCommandSerialNumber`, review of PR #98). Errors show in a banner.
    Pasting copies into the same folder makes duplicates instead of a conflict.
 7. F7 Opening: folders navigate; documents open with `KIO::OpenUrlJob` (MIME associations; KIO never runs an executable:
    `setRunExecutables(false)`). Programs are Files' own decision, before KIO, the Gatekeeper way (`src/launchguard.h`,
@@ -357,7 +357,7 @@ selection").
 | F4 folders expanded in place: the chevron, Right and Left, the step, the wait, the message | `tests/unit/tst_filesexpand.qml` | L0 |
 | F4 thumbnails of the list and the columns: asked once per row, dropped with it, none for a document | `tests/unit/tst_filesreuse.qml` | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
-| Quick actions: the lists of the pane, the item menu and the File menu (`tst_filesgallery.qml`, `tst_filesbrowser.qml`, `tst_filesglobalmenu.qml`); a rotation undone and redone, with a picture that is gone (`tst_fileops.cpp`). Rotation: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
+| Quick actions: the lists of the pane, the item menu and the File menu (`tst_filesgallery.qml`, `tst_filesbrowser.qml`, `tst_filesglobalmenu.qml`); a rotation undone and redone, with a picture that is gone (`tst_fileops.cpp`). Copies and PDF: `tst_picturecopy.cpp` (what is read, names, upright, sizes, transparency, texts not carried, colour space, full disk, pages) and `tst_picturejob.cpp` (nothing replaced, a disk without unnamed files, a picture that can't be read, a read-only folder, a child that hangs or dies, Stop, Undo and Redo). Rotation: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
 | What a file says of itself: Exif in each container and both byte orders, a damaged picture read within its bounds, the answers of the two programs, their sandbox (its options, its walls tried from inside, ffprobe on real files), once for each state of the file, never a FIFO or a device, a program that hangs, floods or fails, the last shown first | `tests/unit/files/tst_filefacts.cpp`, `tests/unit/files/tst_factsreader.cpp` (gtest; two of them need a kernel with user namespaces) | L0 |
 | Key window: Get Info (opened with Ctrl+I) and Customize Folder take the keys; Ctrl+W (Escape in Get Info) closes them alone and the browser window stays with its tab, with and without the global menu; none of the browser's Shortcuts or keyed global menu items is live meanwhile, all are again after; with Get Info or Customize Folder open and the browser the key window, Ctrl+T, Ctrl+W (every press) and Escape act on the browser only. A drag keeps its view on a real tab until its handlers have returned | `tests/unit/tst_filesbrowser.qml` (9 cases: the real windows offscreen over a stand-in FilesApp) | L0 |
@@ -600,7 +600,8 @@ installed (not built here).
   application shows once the folder is listed again (KIO's refresh does not always report attribute changes).
   Symbolic links, items in the Trash, remote items and filesystems without user extended attributes cannot be tagged
   (the row says why). Copies keep their tags (KIO copies extended attributes); a copy made by another tool may not.
-- Quick actions: rotation covers JPEG, PNG and BMP only. The gallery's preview changes in place without the macOS slide.
+- Quick actions: rotation covers JPEG, PNG and BMP only. A copy of an animated picture holds its first image; a photo's
+  date is not kept in its copy. The gallery's preview changes in place without the macOS slide.
 - Glance and Files speak on the process's own pipes: a launcher that gives a program another input leaves Glance with the folder's own
   list, and the selection does not follow (ADR-0084). Through `uwsm-app` in a real session: not verified.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
@@ -716,7 +717,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-35 | Column view with a preview column; resizable columns | partial: the preview column (PR 2); fixed widths (moved: no reference for the column handles) | Finder-Network | — | — | later (resizing) |
 | FP-36 | Gallery view with the strip and an info panel | done (F15) | Finder-Gallery | — | — | — |
 | FP-37 | Preview pane in every view, View > Show Preview ⇧⌘P (name, kind, size, Information with Show More, Tags) | done (PR 2) | Finder-Gallery | — | — | 2 |
-| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2, E2.7): Rotate Left, More… > Rotate Right, also in the item and File menus, with Undo; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: no annotation editor (preview.md non-goals); WebP, HEIF, GIF, TIFF: no lossless turn here, no action | 2 |
+| FP-38 | Quick actions in the pane: Rotate Left, Markup, More… | partial (PR 2, E2.7): Rotate Left, More… > Rotate Right, also in the item and File menus, with Undo; Convert or Resize…, Create PDF; no Markup | Finder-Gallery | JPEG: the EXIF orientation tag; PNG, BMP: Qt image I/O, lossless | Markup: no annotation editor (preview.md non-goals); WebP, HEIF, GIF, TIFF: no lossless turn here, no action | 2 |
 | FP-39 | Group By (None, Name, Kind, Application, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) and Use Groups ⌃⌘0 | done (PR 2) except Date Added | Finder-Home (button) | FolderModel sections | Date Added: see FP-34 | 2 |
 | FP-40 | Sort By (Name, Kind, Date Last Opened, Date Added, Date Modified, Date Created, Size, Tags) within groups | done (PR 2, with Application) except Date Added | none | KFileItem times, tags | — | 2 |
 | FP-41 | Rubber band (lasso) selection in every view | done (PR 2: icon, grouped icon, list and column views; the gallery has none, as in the Finder) | none | — | — | 2 |
@@ -1236,6 +1237,20 @@ or Save panel, the Trash or Applications.
 - **Undo** (R-6.13.7): a rotation is one step whatever the number of pictures. The way back is the other quarter, on the same thread: a JPEG gets its old
   orientation back, a PNG or a BMP every pixel. Undo and Redo wait while pictures are being turned. A picture that is gone or can't be turned back is
   named, and leaves the command, so that it does not stand before the commands made earlier.
+- **Convert or Resize…** (every kind of picture Qt's plugins read, HEIC with libheif installed; not SVG, a drawing that may name other files): copies
+  beside the originals, which are never written. A sheet asks for the format (JPEG, PNG, WebP) and the size: the same, or no side longer than 2560, 1600
+  or 800 pixels; a smaller picture keeps its size. It shows the name the first copy gets, and says that the copies don't tell where or when a photo was
+  taken: no Exif and no text of the original is carried, only its pixels, upright, and its colour space. JPEG has no transparency: white shows through.
+- **Create PDF**: one file beside the first picture, a page for each, in the order of the view. A page has the shape of its picture and its longest side is
+  297 mm, so that it prints on A4 without being cut. It is named after its picture, or "Pictures". A picture that can't be read is named, and no PDF is
+  made: one that lacked a page would not say so.
+- **How they are made** (`picturejob.h`, `picturecopy.h`; R-6.13.6, R-6.13.12): a job of the progress window, with Stop, on its own thread. The pictures are
+  read and written by a child process of Files, one for each copy, with at most 3 GB of memory, 60 seconds and no other open file than the one it writes:
+  a picture that breaks its reader costs no window. The file is made without a name, then takes the first one free ("Kribi.jpg", "Kribi 2.jpg"): nothing is
+  replaced and nothing half made is seen. On a disk without unnamed files (FAT, exFAT) it has a hidden name meanwhile. Measured in the bench on a photo of
+  48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.7 s for a WebP of the same size.
+- **Undo** removes the copies, Redo makes them again. A copy that was changed, tagged or renamed since stays, and so does one whose original is gone; both
+  are said (R-6.13.7). What a Stop, or one picture that can't be read, left made is a step too.
 
 ## The card's name
 

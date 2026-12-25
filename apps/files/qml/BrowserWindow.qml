@@ -255,7 +255,7 @@ Window {
     readonly property bool childIsKey: browserWin.app.focusWindow !== null && browserWin.app.focusWindow !== undefined && browserWin.ownWindows.indexOf(browserWin.app.focusWindow) >= 0
     // A sheet of this window is up: the window under it takes no key meanwhile (Delete typed on a confirmation's button
     // trashed the selection behind the sheet; audit 2026-11 F1).
-    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || extensionSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
+    readonly property bool sheetUp: goSheet.shown || confirmSheet.shown || extensionSheet.shown || pictureSheet.shown || saveSheet.shown || renameSheet.shown || tagsSheet.shown || kioSheets.shownId >= 0
     // This window's Shortcuts and its global menu's keys wait (GlobalMenu.keysHere).
     readonly property bool keysHeld: browserWin.childIsKey || browserWin.sheetUp
     // A text field has the keyboard (a name being edited, the search field): the keys that act on the selection or that
@@ -1274,6 +1274,17 @@ Window {
         extensionSheet.ask(change, answer, browserWin.tab ? browserWin.tab.view : null);
     }
 
+    // Quick Actions > Convert or Resize….
+    function convertPictures(urls: var, model: var): void {
+        pictureSheet.ask(urls, model, browserWin.tab ? browserWin.tab.view : null);
+    }
+
+    PictureCopySheet {
+        id: pictureSheet
+        objectName: "pictureSheet"
+        app: browserWin.app
+    }
+
     ExtensionSheet {
         id: extensionSheet
         objectName: "extensionSheet"
@@ -1572,7 +1583,7 @@ Window {
         // inside it the sheet's z only orders it among its own children.
         z: 900
         prompts: browserWin.app.prompts ?? null
-        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
+        shown: browserWin.manager.promptWindow === browserWin && !goSheet.shown && !confirmSheet.shown && !extensionSheet.shown && !pictureSheet.shown && !saveSheet.shown && !renameSheet.shown && !tagsSheet.shown && !menuLayer.visible
         focusBack: browserWin.tab ? browserWin.tab.view : null
     }
 

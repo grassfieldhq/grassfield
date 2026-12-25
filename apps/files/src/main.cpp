@@ -21,6 +21,7 @@
 #include "appicons.h"
 #include "imageproviders.h"
 #include "navlogic.h"
+#include "picturecopy.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -43,6 +44,9 @@ int main(int argc, char *argv[])
     // The icon decoder child (AppIcons::loadIsolated runs this binary): decode stdin to a PNG on stdout and nothing else.
     if (AppIcons::isDecodeChildInvocation(argc, argv))
         return AppIcons::decodeChildMain(argc, argv);
+    // The child that makes a copy of a picture, or a PDF of pictures (PictureJob runs this binary).
+    if (PictureCopy::isChildInvocation(argc, argv))
+        return PictureCopy::childMain(argc, argv);
     // Session start (config/hypr/grassfield/autostart.lua; decision F-19 of docs/specs/files.md): Grassfield's apps become the
     // Grassfield session's defaults for their types where the user's grassfield-mimeapps.list has no entry yet; nothing else
     // runs, no window. Only in that session: elsewhere the name is not in XDG_CURRENT_DESKTOP and nothing is written.
