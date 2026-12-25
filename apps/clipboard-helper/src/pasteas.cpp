@@ -341,6 +341,8 @@ public:
                 m_lists.removeLast();
         } else if (name == QLatin1String("blockquote")) {
             breakBlock(2);
+            if (m_inCell) // one inside a cell began nothing
+                return;
             for (qsizetype i = m_containers.size() - 1; i >= 0; --i) {
                 if (!m_containers.at(i).quote)
                     continue;
@@ -392,9 +394,7 @@ public:
                 m_space = false;
                 m_raw += word;
             } else {
-                const bool lineStart = startText();
-                const bool more = i < raw.size();
-                escaped(word, lineStart, more);
+                escaped(word, startText());
             }
         }
     }
@@ -665,6 +665,7 @@ private:
         if (columns == 0)
             return;
         breakBlock(2);
+        m_heading = 0; // left open before it or in a cell
         for (qsizetype r = 0; r < rows.size() && withinCap(); ++r) {
             newLine();
             QStringList cells = rows.at(r);
@@ -692,7 +693,7 @@ private:
         }
         startText();
         sink() += QLatin1String("![");
-        escaped(alt, false, false);
+        escaped(alt, false);
         sink() += QLatin1String("](") + from + QLatin1Char(')');
     }
 
@@ -740,8 +741,16 @@ private:
         breakBlock(2);
     }
 
-    // A word, with a backslash before what Markdown would read as its own sign. `more`: a space follows it in this text.
-    void escaped(QStringView word, bool lineStart, bool more)
+    // Whether the '&' at `i` starts what Markdown reads as an entity ("&copy;", "&#65;"): not the one of "R&D".
+    static bool startsEntity(QStringView word, qsizetype i)
+    {
+        const QStringView rest = word.sliced(i + 1).left(33); // the longest name has 31 letters
+        const qsizetype end = rest.indexOf(QLatin1Char(';'));
+        return end > 0 && std::all_of(rest.begin(), rest.begin() + end, [](QChar c) { return isAsciiLetter(c) || isDigit(c) || c == QLatin1Char('#'); });
+    }
+
+    // A word, with a backslash before what Markdown would read as its own sign.
+    void escaped(QStringView word, bool lineStart)
     {
         if (word.isEmpty())
             return;
@@ -752,7 +761,7 @@ private:
         if (lineStart) {
             while (number < word.size() && isDigit(word.at(number)))
                 ++number;
-            if (number == 0 || number > 9 || !(at(number) == QLatin1Char('.') || at(number) == QLatin1Char(')')) || number + 1 < word.size() || !more)
+            if (number == 0 || number > 9 || !(at(number) == QLatin1Char('.') || at(number) == QLatin1Char(')')) || number + 1 < word.size())
                 number = 0;
         }
         for (qsizetype i = 0; i < word.size(); ++i) {
@@ -773,7 +782,7 @@ private:
                 sign = isAsciiLetter(at(i + 1)) || at(i + 1) == QLatin1Char('/') || at(i + 1) == QLatin1Char('!');
                 break;
             case '&':
-                sign = isAsciiLetter(at(i + 1)) || at(i + 1) == QLatin1Char('#');
+                sign = startsEntity(word, i);
                 break;
             case '~':
                 sign = at(i + 1) == QLatin1Char('~') || at(i - 1) == QLatin1Char('~') || (lineStart && i == 0);
@@ -992,6 +1001,8 @@ FormResult htmlToMarkdown(const QByteArray &html, QString *out)
         i = end < 0 ? n : end;
         writer.text(decoded(QStringView(text).sliced(from, i - from)));
     }
+    if (!writer.withinCap())
+        return FormResult::Unavailable;
     const QString markdown = writer.finish();
     if (markdown.isEmpty() || markdown.size() > kFormCap)
         return FormResult::Unavailable;

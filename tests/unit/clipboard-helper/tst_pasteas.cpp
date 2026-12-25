@@ -171,6 +171,9 @@ TEST(Markdown, Table)
     EXPECT_TEXT(markdown("<table><thead><tr><th>A</th><th><b>B</b></th></tr></thead><tbody><tr><td>1</td><td>x|y</td></tr>"
                          "<tr><td><p>2</p><p>3</p></td><td><br></td><td>c</td></tr></tbody></table>after"),
                 "| A | **B** |  |\n| --- | --- | --- |\n| 1 | x\\|y |\n| 2 3 |  | c |\n\nafter");
+    // A quote in a cell ends no quote around the table; a heading left open in a cell makes no heading of the rows.
+    EXPECT_TEXT(markdown("<blockquote><table><tr><td><blockquote>a</blockquote></td></tr></table></blockquote>"), "> | a |\n> | --- |");
+    EXPECT_TEXT(markdown("<table><tr><td><h2>a</td></tr></table>"), "| a |\n| --- |");
 }
 
 TEST(Markdown, EscapesItsOwnSigns)
@@ -179,6 +182,9 @@ TEST(Markdown, EscapesItsOwnSigns)
                 "2 \\* 3, a_name \\_x\\_ \\[1\\] \\\\ \\`t\\` \\<b> a < b \\&amp; \\~\\~no\\~\\~");
     EXPECT_TEXT(markdown("<p># no</p><p>1. no</p><p>1.5 is</p><p>- no</p><p>-5</p><p>&gt; no</p><p>#tag</p><p>---</p>"),
                 "\\# no\n\n1\\. no\n\n1.5 is\n\n\\- no\n\n-5\n\n\\> no\n\n#tag\n\n\\---");
+    // A number alone starts a list too; an '&' that starts no entity stays as it is.
+    EXPECT_TEXT(markdown("<p>1.</p><p>2)<b> x</b></p>"), "1\\.\n\n2\\) **x**");
+    EXPECT_TEXT(markdown("<p>R&amp;D, a&amp;b;, &amp;#65;, ?a=1&amp;b=2</p>"), "R&D, a\\&b;, \\&#65;, ?a=1&b=2");
 }
 
 TEST(Markdown, Refused)
@@ -195,6 +201,8 @@ TEST(Markdown, Bounded)
 {
     // What each of these would write grows with the square of its input: refused, or cut to a bounded depth.
     QString out;
+    // Past the cap nothing is given, not even what comes before.
+    EXPECT_EQ(htmlToMarkdown("a<pre>b" + QByteArray(kFormCap + 1, '\n') + "</pre>c", &out), FormResult::Unavailable);
     const QByteArray target(400 * 1024, 'x');
     EXPECT_EQ(htmlToMarkdown("<a href=\"https://" + target + "\">" + QByteArray("<p>x").repeated(100000) + "</a>", &out), FormResult::Unavailable);
     EXPECT_EQ(htmlToMarkdown(QByteArray("<blockquote>").repeated(20000) + QByteArray("<p>x").repeated(1000), &out), FormResult::Ok);

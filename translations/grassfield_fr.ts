@@ -15500,6 +15500,10 @@
         <translation>L’élément n’a pas pu être copié</translation>
     </message>
     <message>
+        <source>The item is not valid JSON</source>
+        <translation>L’élément n’est pas du JSON valide</translation>
+    </message>
+    <message>
         <source>The item could not be pinned: pinned items are full</source>
         <translation>L’élément n’a pas pu être épinglé&#xa0;: les éléments épinglés sont au complet</translation>
     </message>
@@ -15738,6 +15742,30 @@
     <message>
         <source>Clear History…</source>
         <translation>Effacer l’historique…</translation>
+    </message>
+    <message>
+        <source>Paste As</source>
+        <translation>Coller comme</translation>
+    </message>
+    <message>
+        <source>One Line</source>
+        <translation>Une seule ligne</translation>
+    </message>
+    <message>
+        <source>Upper Case</source>
+        <translation>Majuscules</translation>
+    </message>
+    <message>
+        <source>Lower Case</source>
+        <translation>Minuscules</translation>
+    </message>
+    <message>
+        <source>Markdown</source>
+        <translation>Markdown</translation>
+    </message>
+    <message>
+        <source>Indented JSON</source>
+        <translation>JSON indenté</translation>
     </message>
     <message>
         <source>Clipboard history isn’t available in this session</source>
