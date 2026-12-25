@@ -121,6 +121,18 @@ The strip draws Files' tabs again (`apps/files/qml/TabBar.qml`) with its own tok
 one strip in `Grassfield.Ui` for both apps is left to a change of its own. Captures: light, dark, French, scale 1.25,
 Increase Contrast, Reduce Motion and Reduce Transparency, 1366 wide, from the real app on Xvfb (2026-12-25).
 
+## Cost
+Measured on the real app on Xvfb, in a container with four cores and no graphics card (2026-12-25): software rendering, whose own
+memory is in these figures. They are no verdict on P1 to P5.
+
+| What | Measured |
+|---|---|
+| From the launch to the program's first line | 366 to 386 ms (873 ms the first time) |
+| `cat` of 60 MiB of plain text | 64 MiB/s |
+| CPU with one idle window, 15 s | under 0.1 % |
+| Memory (PSS), one window | 172 MiB |
+| Memory (PSS), four windows in the one process | 273 MiB |
+
 ## NOT VERIFIED
 - Everything that needs a running Hyprland or a real GPU: the drop-down terminal's place, the tag rules, forwarded keys, the
   clipboard with a real seat, gates P1, P2, P3.

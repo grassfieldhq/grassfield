@@ -365,9 +365,9 @@ gtest_suite tests/unit/memos "apps/memos/build-direct.sh --tests >/dev/null && a
 # Grassfield Terminal (ADR-0078): the command line, each shell's environment, programs on real pseudo-terminals, and a pane's
 # session on Ghostty's library: titles, folders, progress, notifications, paste, clipboard, search and history from the bytes a
 # program prints, and real bash, zsh and fish with the ghostty-shell-integration package's scripts when they are installed. Built
-# twice: plain, then with ASan and UBSan.
-gtest_suite tests/unit/terminal "apps/terminal/build-direct.sh --tests >/dev/null && apps/terminal/build-direct.sh --tests --asan" \
-  ".dev/build/terminal-unit-tests --gtest_brief=1" ".dev/build/terminal-unit-tests-asan --gtest_brief=1"
+# twice: plain, then with ASan and UBSan. Then the app itself, for the test of how it ends (it skips itself where the app is not built).
+gtest_suite tests/unit/terminal "apps/terminal/build-direct.sh --tests >/dev/null && apps/terminal/build-direct.sh --tests --asan && apps/terminal/build-direct.sh >/dev/null" \
+  ".dev/build/terminal-unit-tests --gtest_brief=1" ".dev/build/terminal-unit-tests-asan --gtest_brief=1" "tests/integration/terminal_ends.sh"
 # Grassfield Screenshot (ADR-0066 D-3): the argument rules (local PNG files only), layers.json v1, the atomic replacement, Done and
 # Revert and the history entry. Built twice: plain, then with ASan and UBSan. The packaging is tests/shell/screenshot_package.sh.
 gtest_suite tests/unit/screenshot "apps/screenshot/build-direct.sh --tests >/dev/null && apps/screenshot/build-direct.sh --tests --asan" \
