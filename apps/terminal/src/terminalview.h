@@ -55,6 +55,10 @@ class TerminalView : public QQuickItem
     Q_PROPERTY(bool following READ following NOTIFY scrollChanged) // the last lines are in view
     Q_PROPERTY(QString link READ link NOTIFY linkChanged) // the address under the pointer while Ctrl is held, as it may be shown
     Q_PROPERTY(QColor ground READ ground NOTIFY groundChanged)
+    // The cursor as it is drawn, in the item (empty while there is none), and its shape by the numbers a shader knows: 0 block,
+    // 1 outline, 2 bar, 3 underline.
+    Q_PROPERTY(QRectF cursorSpot READ cursorSpot NOTIFY cursorMoved)
+    Q_PROPERTY(int cursorShape READ cursorShape NOTIFY cursorMoved)
 
 public:
     explicit TerminalView(QQuickItem *parent = nullptr);
@@ -110,6 +114,8 @@ public:
     bool following() const { return m_following; }
     QString link() const;
     QColor ground() const { return m_ground; }
+    QRectF cursorSpot() const { return m_cursorSpot; }
+    int cursorShape() const { return m_cursorShape; }
 
     Q_INVOKABLE void scrollTo(qreal position); // as scrollPosition
     Q_INVOKABLE void scrollLines(int lines);   // down when positive
@@ -134,6 +140,7 @@ signals:
     void scrollChanged();
     void linkChanged();
     void groundChanged();
+    void cursorMoved();
     void linkActivated(const QString &address);
     void menuAsked(qreal x, qreal y);
     void pasteAsked(const QString &text); // the middle button
@@ -155,6 +162,7 @@ protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override { event->accept(); } // the second press said it already
     void mouseUngrabEvent() override;
     void wheelEvent(QWheelEvent *event) override;
+    void hoverEnterEvent(QHoverEvent *event) override { hoverMoveEvent(event); }
     void hoverMoveEvent(QHoverEvent *event) override;
     void hoverLeaveEvent(QHoverEvent *event) override;
 
@@ -217,6 +225,8 @@ private:
     int m_columns = 0, m_lines = 0;
     std::vector<Row> m_rows; // the view's, and the one below it
     GridCursor m_cursor;
+    QRectF m_cursorSpot;
+    int m_cursorShape = 0;
     GridOverlay m_overlay;
     QColor m_ground = Qt::black;
     bool m_measure = true, m_all = true, m_rowsChanged = false, m_blinkTurned = false;

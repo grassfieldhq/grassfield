@@ -47,8 +47,8 @@ Window {
 
     // The first height fits the screen's free area (R-8.5; WindowActions.initialExtent).
     Component.onCompleted: root.height = WindowActions.initialExtent(root.height, root.minimumHeight, Screen.desktopAvailableHeight, Tokens.placementReservedHeight)
-    onWidthChanged: root.manager.changed()
-    onHeightChanged: root.manager.changed()
+    onWidthChanged: root.manager?.changed()
+    onHeightChanged: root.manager?.changed() // the size of a window brought back comes before its manager
     onSessionChanged: {
         if (root.searched && root.searched !== root.session)
             root.searched.find("");
@@ -69,7 +69,7 @@ Window {
             root.visible = false;
             return;
         }
-        const all = root.tabs.flatMap(t => t.sessions);
+        const all = TabsLogic.sessionsOf(root.tabs);
         if (root.mayClose || root.busy(all).length === 0) {
             root.manager.windowClosed(root);
             return;
@@ -481,7 +481,7 @@ Window {
                 root.askToCloseTab(tab);
             } else {
                 const others = root.tabs.filter(t => t !== tab);
-                root.askToEnd(others.flatMap(t => t.sessions), qsTr("Close the other tabs?"), () => others.forEach(t => root.manager.closeTab(t)));
+                root.askToEnd(TabsLogic.sessionsOf(others), qsTr("Close the other tabs?"), () => others.forEach(t => root.manager.closeTab(t)));
             }
         });
     }

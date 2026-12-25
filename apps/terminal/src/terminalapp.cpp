@@ -23,11 +23,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeData>
+#include <QStandardPaths>
 #include <QTime>
 #include <QWindow>
 
 #include <algorithm>
 #include <ghostty/vt.h>
+
+#include <utility>
 
 namespace terminal {
 
@@ -58,6 +61,7 @@ TerminalApp::TerminalApp(const Launch &launch, QObject *parent)
     , m_launch(launch)
     , m_settings(configFile("terminal.json"))
     , m_state(apps::runmode::stateDir() + QStringLiteral("/terminal-windows.json"))
+    , m_shader(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/grassfield/terminal-shaders"), ShaderFile::installedCompiler())
     , m_scopes(QDBusConnection::sessionBus())
     , m_announcer(QDBusConnection::sessionBus())
     , m_macDevice(apps::macDeviceHere())
@@ -147,6 +151,7 @@ void TerminalApp::applySettings()
 {
     m_announcer.setCommands(m_settings.value(QStringLiteral("commands.notify")).toBool());
     m_announcer.setSound(m_settings.value(QStringLiteral("bell.sound")).toBool());
+    m_shader.load(m_settings.value(QStringLiteral("shader.file")).toString());
     for (Session *s : std::as_const(m_sessions))
         apply(s);
 }
@@ -256,6 +261,7 @@ QVariantMap TerminalApp::setColors(const QVariantMap &own, const QString &themeF
     colors.cursor = used.value(QStringLiteral("cursor")).value<QColor>();
     colors.dark = used.value(QStringLiteral("dark")).toBool();
     m_colors = colors;
+    m_shader.setPalette(colors.ansi);
     for (Session *s : std::as_const(m_sessions))
         s->setColors(m_colors);
     return used;

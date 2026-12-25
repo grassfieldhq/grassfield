@@ -444,6 +444,65 @@ TEST(Instance, OneProcessAndNoCommand)
     EXPECT_EQ(asked, (QStringList{QStringLiteral("/tmp|abc"), QStringLiteral("|"), QStringLiteral("drop-down")}));
 }
 
+// --- shaders -------------------------------------------------------------------------------------------------------------
+
+TEST(Shader, AFileInTheKnownFormIsCompiledOnce)
+{
+    if (!QFileInfo(ShaderFile::installedCompiler()).isExecutable())
+        GTEST_SKIP() << "no qsb here";
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("tint.glsl")), cache = dir.filePath(QStringLiteral("cache/shaders"));
+    // Every input a file may name.
+    write(file, "void mainImage(out vec4 fragColor, in vec2 fragCoord)\n{\n"
+                "    vec2 uv = fragCoord / iResolution.xy;\n"
+                "    vec4 c = texture2D(iChannel0, uv) + iCurrentCursor * iTimeCursorChange + iPreviousCursor + iMouse + iDate;\n"
+                "    c.rgb += iPalette[3] * iBackgroundColor + iForegroundColor * iCursorColor + iCursorText + iSelectionBackgroundColor * iSelectionForegroundColor;\n"
+                "    c.r += iChannelResolution[0].x + iChannelTime[0] + iTimeDelta + iFrameRate + float(iFrame + iFocus + iCursorVisible) + iTimeFocus + iSampleRate;\n"
+                "    if (iCurrentCursorStyle == CURSORSTYLE_BAR || iPreviousCursorStyle == CURSORSTYLE_BLOCK_HOLLOW)\n"
+                "        c *= iCurrentCursorColor + iPreviousCursorColor;\n"
+                "    fragColor = c;\n}\n");
+    ShaderFile shader(cache, ShaderFile::installedCompiler());
+    shader.load(file);
+    ASSERT_TRUE(waitFor([&] { return !shader.url().isEmpty() || !shader.problem().isEmpty(); }, 30000));
+    EXPECT_EQ(shader.problem(), QString());
+    EXPECT_TRUE(shader.moves());
+    EXPECT_EQ(QDir(cache).entryList(QDir::Files).size(), 1) << "nothing is left beside the compiled file";
+
+    ShaderFile again(cache, QStringLiteral("/no/compiler"));
+    again.load(file);
+    EXPECT_EQ(again.url(), shader.url()) << "from the cache, at once";
+    again.setPalette(QList<QColor>(16, QColor(Qt::red)));
+    EXPECT_TRUE(again.url().isEmpty()) << "the palette is part of it";
+    EXPECT_TRUE(again.problem().contains(QStringLiteral("qt6-shadertools")));
+    again.load(QString());
+    EXPECT_TRUE(again.problem().isEmpty());
+}
+
+TEST(Shader, AFileThatCannotBeUsedSaysWhy)
+{
+    QTemporaryDir dir;
+    ShaderFile shader(dir.filePath(QStringLiteral("cache")), ShaderFile::installedCompiler());
+    shader.load(dir.filePath(QStringLiteral("none.glsl")));
+    EXPECT_FALSE(shader.problem().isEmpty());
+    const QString other = dir.filePath(QStringLiteral("other.glsl"));
+    write(other, "void main() {}");
+    shader.load(other);
+    EXPECT_TRUE(shader.problem().contains(QStringLiteral("mainImage")));
+    EXPECT_FALSE(shader.moves());
+    if (!QFileInfo(ShaderFile::installedCompiler()).isExecutable())
+        GTEST_SKIP() << "no qsb here";
+    const QString wrong = dir.filePath(QStringLiteral("wrong.glsl"));
+    write(wrong, "void mainImage(out vec4 fragColor, in vec2 fragCoord)\n{\n    fragColor = colour;\n}\n");
+    shader.load(wrong);
+    ASSERT_TRUE(waitFor([&] { return shader.problem().contains(QStringLiteral("colour")); }, 30000)) << qPrintable(shader.problem());
+    EXPECT_TRUE(shader.problem().startsWith(QStringLiteral("Line 3: "))) << qPrintable(shader.problem());
+    EXPECT_TRUE(shader.url().isEmpty());
+    // Corrected in an editor: it is read again.
+    write(wrong, "void mainImage(out vec4 fragColor, in vec2 fragCoord)\n{\n    fragColor = texture(iChannel0, fragCoord / iResolution.xy);\n}\n");
+    ASSERT_TRUE(waitFor([&] { return !shader.url().isEmpty(); }, 30000)) << qPrintable(shader.problem());
+    EXPECT_FALSE(shader.moves());
+}
+
 // --- the backend ---------------------------------------------------------------------------------------------------------
 
 namespace {

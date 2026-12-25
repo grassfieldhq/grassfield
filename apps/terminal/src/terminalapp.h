@@ -6,6 +6,7 @@
 #include "announcer.h"
 #include "keys.h"
 #include "session.h"
+#include "shaderfile.h"
 #include "shellcommand.h"
 #include "shellscope.h"
 #include "terminalsettings.h"
@@ -36,6 +37,7 @@ class TerminalApp : public QObject
     Q_PROPERTY(QVariantMap appearance READ appearance NOTIFY appearanceChanged)
     Q_PROPERTY(terminal::TerminalSettings *settings READ settings CONSTANT)
     Q_PROPERTY(terminal::Keys *keys READ keys CONSTANT)
+    Q_PROPERTY(terminal::ShaderFile *shader READ shader CONSTANT)
     Q_PROPERTY(QObject *focusWindow READ focusWindow NOTIFY focusWindowChanged)
     Q_PROPERTY(qint64 processId READ processId CONSTANT)
     Q_PROPERTY(bool single READ single CONSTANT)
@@ -48,6 +50,7 @@ public:
     QVariantMap appearance() const { return m_appearance; }
     TerminalSettings *settings() { return &m_settings; }
     Keys *keys() { return &m_keys; }
+    ShaderFile *shader() { return &m_shader; }
     QObject *focusWindow() const;
     qint64 processId() const;
     bool single() const { return m_launch.single; }
@@ -110,6 +113,7 @@ private:
     TerminalSettings m_settings;
     Keys m_keys;
     WindowState m_state;
+    ShaderFile m_shader;
     ShellScopes m_scopes;
     Announcer m_announcer;
     SessionColors m_colors;

@@ -5,7 +5,7 @@ import "Commands.js" as Commands
 
 // A list one types into (docs/specs/terminal.md TM18): the command palette, and the fonts and themes of the settings. A panel over its
 // window with the shared search field and the rows its words leave; the arrows choose, Return takes, Escape or a click outside
-// closes. Opaque: it lies over text.
+// closes.
 Item {
     id: root
 
@@ -64,6 +64,13 @@ Item {
         acceptedButtons: Qt.AllButtons
         onPressed: root.close()
         onWheel: wheel => wheel.accepted = true
+    }
+
+    // Under the panel: even at its opaque level the Mist lets a little of the text behind be seen, and there is text on it.
+    Rectangle {
+        anchors.fill: panel
+        radius: panel.radius
+        color: Appearance.colors.windowBackground
     }
 
     Material {

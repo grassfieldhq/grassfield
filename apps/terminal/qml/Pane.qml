@@ -69,6 +69,7 @@ FocusScope {
         for (const name in follow)
             view[name] = Qt.binding(follow[name]);
         view.focus = true;
+        view.z = -1; // under what is written here
         view.linkActivated.connect(address => root.win.followLink(address));
         view.menuAsked.connect((x, y) => root.win.paneMenu(root, x, y));
         view.pasteAsked.connect(text => root.win.paste(root.session, text));
@@ -80,6 +81,15 @@ FocusScope {
         });
         view.session = root.session;
         root.view = view;
+    }
+
+    Loader {
+        z: -1
+        anchors.fill: parent
+        active: root.view !== null && root.manager.shaderUrl !== ""
+        sourceComponent: ShaderPass {
+            pane: root
+        }
     }
 
     ScrollBar {

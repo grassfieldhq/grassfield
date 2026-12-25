@@ -315,7 +315,9 @@ Window {
 
                 Setting {
                     title: root.settings["shader.file"] === "" ? qsTr("None") : DisplayName.text(root.settings["shader.file"].slice(root.settings["shader.file"].lastIndexOf("/") + 1))
-                    detail: root.manager.shaderProblem !== "" ? root.manager.shaderProblem : qsTr("A file that changes how the panes are drawn. Choose one you trust.")
+                    detail: root.backend.shader.problem !== "" ? root.backend.shader.problem
+                        : root.manager.shaderUrl !== "" && page.GraphicsInfo.api === GraphicsInfo.Software ? qsTr("Shaders need the graphics card, and Terminal draws without it here.")
+                        : qsTr("A file that changes how the panes are drawn, in the form of shadertoy.com.")
 
                     Button {
                         push: true

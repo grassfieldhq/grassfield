@@ -46,7 +46,8 @@ struct GridColors {
 struct GridCursor {
     int x = -1, y = -1;
     int shape = GHOSTTY_CURSOR_STYLE_BLOCK;
-    bool shown = false;
+    bool visible = false; // the program shows it
+    bool shown = false;   // and it is not in the half of the time in which it blinks
     bool full = false; // the pane has the keyboard; otherwise an outline
     int thickness = 2; // of a bar or an underline, device pixels
     int outline = 1;

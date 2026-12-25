@@ -30,6 +30,7 @@ add_library(grassfield-terminal-core STATIC
     src/links.cpp src/links.h
     src/pty.cpp src/pty.h
     src/session.cpp src/session.h
+    src/shaderfile.cpp src/shaderfile.h
     src/shellcommand.cpp src/shellcommand.h
     src/shellscope.cpp src/shellscope.h
     src/terminalaccessible.cpp src/terminalaccessible.h

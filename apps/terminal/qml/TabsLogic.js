@@ -53,6 +53,11 @@ function moved(list, from, to) {
     return out;
 }
 
+// The panes of several tabs, in their order (Qt's JavaScript has no flatMap).
+function sessionsOf(tabs) {
+    return tabs.reduce((all, t) => all.concat(t.sessions), []);
+}
+
 // "<pid>:<id>" -> the tab id, or -1 when the text is not a tab of process `pid`.
 function tabIdFrom(text, pid) {
     const m = /^(\d+):(\d+)$/.exec(String(text));

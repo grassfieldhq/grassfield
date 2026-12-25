@@ -355,7 +355,8 @@ void TerminalView::drawRows()
         m_cursorBlinks = c.blinking && c.visible && focused && m_overlay.preedit.isEmpty();
         const bool blinksNow = m_motion && m_cursorBlinks && m_blinksSince.isValid() && m_blinksSince.elapsed() < kBlinkForMs;
         GridCursor cursor;
-        cursor.shown = c.visible && c.viewport_has_value && m_session->running() && (m_blinkOn || !blinksNow);
+        cursor.visible = c.visible && c.viewport_has_value && m_session->running();
+        cursor.shown = cursor.visible && (m_blinkOn || !blinksNow);
         cursor.x = c.viewport_has_value ? c.viewport_x - (c.wide_tail ? 1 : 0) : -1;
         cursor.y = c.viewport_has_value ? c.viewport_y : -1;
         cursor.shape = c.visual_style;
@@ -423,6 +424,21 @@ void TerminalView::drawRows()
     update();
 
     setBlinking(m_motion && (m_textBlinks || (m_cursorBlinks && m_blinksSince.isValid() && m_blinksSince.elapsed() < kBlinkForMs)));
+    QRectF spot;
+    if (m_cursor.y >= 0 && m_cursor.visible) {
+        const qreal thickness = m_cursor.thickness / m_ratio;
+        spot = cellRect(m_cursor.y, m_cursor.x);
+        if (m_cursor.shape == GHOSTTY_CURSOR_STYLE_BAR)
+            spot.setWidth(thickness);
+        else if (m_cursor.shape == GHOSTTY_CURSOR_STYLE_UNDERLINE)
+            spot.setTop(spot.bottom() - thickness);
+    }
+    const int shape = m_cursor.shape == GHOSTTY_CURSOR_STYLE_BAR ? 2 : m_cursor.shape == GHOSTTY_CURSOR_STYLE_UNDERLINE ? 3 : m_cursor.full ? 0 : 1;
+    if (spot != m_cursorSpot || shape != m_cursorShape) {
+        m_cursorSpot = spot;
+        m_cursorShape = shape;
+        emit cursorMoved();
+    }
     const QColor ground = QColor::fromRgb(m_builder.ground());
     if (ground != m_ground) {
         m_ground = ground;

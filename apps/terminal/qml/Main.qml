@@ -3,6 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import "Commands.js" as Commands
 import "SplitLogic.js" as SplitLogic
+import "TabsLogic.js" as TabsLogic
 
 // The Terminal (docs/specs/terminal.md): its windows, the drop-down terminal and the settings window. One process holds them all (ADR-0078
 // section 4), so tabs move between windows and a program outlives the window it was started in. It quits when none of them is left.
@@ -18,6 +19,8 @@ QtObject {
     // The keys of every action, by its id.
     readonly property var bindings: Commands.bindings(root.settings.keys)
     readonly property var textRange: root.backend.settings.range("text.size")
+    // The compiled shader the panes are drawn through (ShaderPass.qml), empty for none.
+    readonly property string shaderUrl: String(root.backend.shader.url)
 
     property var windows: []
     property var dropDown: null
@@ -83,7 +86,7 @@ QtObject {
             return true;
         if (window === root.settingsWindow)
             return root.settingsWindow.act(action);
-        const win = root.windows.concat(root.dropDown ?? []).find(w => w === window);
+        const win = root.everyWindow().find(w => w === window);
         return win ? win.act(action) : false;
     }
 
@@ -153,8 +156,17 @@ QtObject {
         return session;
     }
 
+    // The drop-down terminal is one of them.
+    function everyWindow(): var {
+        return root.windows.concat(root.dropDown ?? []);
+    }
+
+    function everyTab(): var {
+        return root.everyWindow().reduce((all, w) => all.concat(w.tabs), []);
+    }
+
     function tabOf(session: var): var {
-        return root.windows.concat(root.dropDown ?? []).flatMap(w => w.tabs).find(t => t.sessions.indexOf(session) >= 0) ?? null;
+        return root.everyTab().find(t => t.sessions.indexOf(session) >= 0) ?? null;
     }
 
     // Ends a pane, with its tab when it was the last there.
@@ -201,7 +213,7 @@ QtObject {
 
     // Every window, asked once for all that runs in them, over the one it was asked in.
     function quit(from: var): void {
-        const all = root.windows.concat(root.dropDown ?? []);
+        const all = root.everyWindow();
         const over = all.indexOf(from) >= 0 ? from : root.lastActive ?? all[0];
         const leave = () => {
             root.settingsWindow?.close();
@@ -209,7 +221,7 @@ QtObject {
                 root.windowClosed(w);
         };
         if (over)
-            over.askToEnd(all.flatMap(w => w.tabs).flatMap(t => t.sessions), qsTr("Quit Terminal?"), leave);
+            over.askToEnd(TabsLogic.sessionsOf(root.everyTab()), qsTr("Quit Terminal?"), leave);
         else
             leave();
     }
@@ -277,10 +289,9 @@ QtObject {
     }
 
     function moveDroppedTab(id: int, target: var, slot: int): void {
-        const all = root.windows.concat(root.dropDown ?? []);
-        const tab = all.flatMap(w => w.tabs).find(t => t.tabId === id);
+        const tab = root.everyTab().find(t => t.tabId === id);
         // Its program may have ended, or the window closed, since the drop.
-        if (!tab || all.indexOf(target) < 0)
+        if (!tab || root.everyWindow().indexOf(target) < 0)
             return;
         if (tab.win === target) {
             if (slot >= 0)
