@@ -556,6 +556,7 @@ Scope {
     property bool pasteAfterRead: false
 
     function refreshClipboard(): void {
+        checkListing();
         if (clipboardProbe.running)
             return;
         clipboardProbe.running = true;
@@ -972,8 +973,47 @@ Scope {
     Timer {
         id: refresh
         interval: 60
-        onTriggered: root.rebuild()
+        onTriggered: {
+            root.rebuild();
+            listingCheck.restart();
+        }
     }
+
+    // The folder model reads the folder in a thread of its own and loses a change that comes while it reads: a whole archive unpacked, or
+    // many files deleted at once, could leave the desktop with files that are not there, or without some that are, until the next change.
+    // A moment after each burst, and when the desktop's menu opens, the names are compared with the folder's own, and read again when they
+    // differ. Nothing runs at rest.
+    readonly property int checkMs: 1000
+    Timer {
+        id: listingCheck
+        interval: root.checkMs
+        onTriggered: root.checkListing()
+    }
+
+    function checkListing(): void {
+        if (dir === "" || !entriesListed || rereading || nameCheck.running)
+            return;
+        nameCheck.running = true;
+    }
+
+    Process {
+        id: nameCheck
+        command: ["find", root.dir + "/", "-mindepth", "1", "-maxdepth", "1", "!", "-name", ".*", "-printf", "%f\\0"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // A name that is not text, or a link to nothing, which the model leaves out, is no difference to settle twice.
+                const held = text.split("\0").filter(n => n !== "" && n.indexOf("\ufffd") < 0).sort().join("/");
+                const same = held === root.names.slice().sort().join("/");
+                const asked = held === root.checkedAs;
+                root.checkedAs = same ? "" : held;
+                if (same || asked)
+                    return;
+                root.reread();
+            }
+        }
+    }
+    // The folder's names of the last difference: one that a new reading did not settle is not asked again until the names change.
+    property string checkedAs: ""
 
     // ---- folder looks (Customize Folder in Files; docs/specs/files.md) ------------------------------------
 

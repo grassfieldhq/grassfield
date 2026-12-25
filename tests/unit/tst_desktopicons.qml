@@ -36,6 +36,15 @@ TestCase {
     }
 
     // T2 (audit of 2026-12-24), second half: a file that goes to a window that is open already. The window is found by its title.
+    // A name of one word a little too wide breaks before its extension, not in it.
+    function test_labelLinesNeverBreakAnExtension() {
+        const lines = (name, width) => Logic.labelLines(name, t => t.length <= width, t => t.slice(0, width));
+        compare(lines("Économies.csv", 12), "Économies\n.csv");
+        compare(lines("Économies.csv", 13), "Économies.csv");
+        compare(lines("unnomtrèslongsansfin.pdf", 10), "unnomtrèsl\nongsansfin", "the break is far from the extension: as before");
+        compare(lines("archive.sauvegarde", 12), "archive.sauv\negarde", "what follows the last dot is no extension");
+    }
+
     function test_theWindowThatShowsTheFile() {
         const titles = ["builder", "Notes de réunion.txt (~/Documents) - Éditeur de texte", "Budget.ods — LibreOffice Calc"];
         compare(Logic.titleIndexFor(titles, "Budget.ods"), 2);

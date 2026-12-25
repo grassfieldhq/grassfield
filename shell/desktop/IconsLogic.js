@@ -28,6 +28,7 @@ function darkLabelOver(range, lightBelow) {
 // the middle). A first word wider than the label breaks anywhere, as Text.WrapAtWordBoundaryOrAnywhere did. `fits(text)`: the
 // text is no wider than the label; `elide(text)`: the text cut in the middle to that width (FontMetrics.elidedText). The same
 // rule as the Dock's stack labels (shell/dock/Stacks.js labelLines), for anywhere-breaks. Returns the lines joined by "\n".
+const LABEL_EXTENSION = 6;
 function labelLines(name, fits, elide) {
     const text = String(name === undefined || name === null ? "" : name).replace(/\s+/g, " ").trim();
     if (text === "" || fits(text))
@@ -39,6 +40,10 @@ function labelLines(name, fits, elide) {
         let n = 1;
         while (n < text.length && fits(text.slice(0, n + 1)))
             n++;
+        // Never inside the extension ("Économies.cs" over "v"): before its dot.
+        const dot = text.lastIndexOf(".");
+        if (dot > 0 && dot < n && text.length - dot <= LABEL_EXTENSION && text.indexOf(" ", dot) < 0)
+            n = dot;
         first = text.slice(0, n);
         rest = text.slice(n).trim();
     } else {

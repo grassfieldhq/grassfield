@@ -236,7 +236,7 @@ Item {
                     size: Math.round(parent.width / 2)
                     name: root.symbol
                     followsText: false
-                    color: root.groundColors.text
+                    color: root.groundColors.fieldText
                 }
             }
         }
