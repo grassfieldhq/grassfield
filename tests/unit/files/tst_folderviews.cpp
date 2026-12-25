@@ -88,7 +88,7 @@ TEST(FolderViews, KeysIgnoreATrailingSlashAndDotSegments)
 
 TEST(FolderViews, InvalidFieldsReadAsUnset)
 {
-    const auto e = FolderViews::parse(QJsonDocument::fromJson(R"({"url":"file:///a","mode":"cover","sortKey":8,"descending":"yes"})").object());
+    const auto e = FolderViews::parse(QJsonDocument::fromJson(R"({"url":"file:///a","mode":"cover","sortKey":9,"descending":"yes"})").object());
     EXPECT_TRUE(e.isEmpty());
     const auto f = FolderViews::parse(QJsonDocument::fromJson(R"({"mode":"list","sortKey":2.5,"descending":false})").object());
     EXPECT_EQ(f.mode, QStringLiteral("list"));
@@ -756,8 +756,9 @@ TEST(FolderViews, GroupingAndTheNewSortKeysRoundTrip)
     EXPECT_EQ(again.entry(QStringLiteral("file:///b")).groupBy, 0);
     EXPECT_EQ(again.entry(QStringLiteral("file:///b")).sortKey, -1);
     // Out of range: unset.
-    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 9}, {QStringLiteral("sortKey"), 8}}).groupBy, -1);
-    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 8}}).sortKey, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 9}, {QStringLiteral("sortKey"), 9}}).groupBy, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 9}}).sortKey, -1);
+    EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("sortKey"), 8}}).sortKey, 8) << "the comment";
     EXPECT_EQ(FolderViews::parse(QJsonObject{{QStringLiteral("groupBy"), 1.5}}).groupBy, -1);
 }
 

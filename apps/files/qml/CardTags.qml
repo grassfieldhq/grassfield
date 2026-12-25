@@ -44,6 +44,7 @@ Item {
         y: root.below ? tagLabel.y + tagLabel.implicitHeight : 0
         width: parent.width - x
         enabled: root.reason === ""
+        activeFocusOnTab: enabled
         caption: root.reason === "" ? root.names : root.names === "" ? root.reason : qsTr("%1 (%2)").arg(root.names).arg(root.reason)
         accessibleName: qsTr("Tags")
         model: root.model

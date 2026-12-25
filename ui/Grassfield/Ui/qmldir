@@ -87,6 +87,7 @@ DropRing 1.0 DropRing.qml
 SelectionRing 1.0 SelectionRing.qml
 SectionHeader 1.0 SectionHeader.qml
 Popover 1.0 Popover.qml
+TextArea 1.0 TextArea.qml
 internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml

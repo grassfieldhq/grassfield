@@ -164,33 +164,17 @@ Window {
         }
     }
 
-    // The control that takes the keyboard comes into view.
-    onActiveFocusItemChanged: {
-        const item = root.activeFocusItem;
-        let up = item;
-        while (up && up !== content)
-            up = up.parent;
-        if (!up)
-            return;
-        const y = item.mapToItem(content, 0, 0).y + content.y;
-        const most = Math.max(0, flick.contentHeight - flick.height);
-        flick.contentY = Math.max(0, Math.min(most, Math.max(y + item.height + Tokens.spacingLg - flick.height, Math.min(y - Tokens.spacingLg, flick.contentY))));
-    }
-
-    Flickable {
-        id: flick
+    PageFlick {
         anchors.top: chrome.bottom
         anchors.bottom: parent.bottom
         width: parent.width
         contentHeight: content.height + 2 * Tokens.spacingLg
-        boundsBehavior: Flickable.StopAtBounds
-        clip: true
 
         Column {
             id: content
             x: Tokens.spacingLg
             y: Tokens.spacingLg
-            width: flick.width - 2 * Tokens.spacingLg
+            width: parent.width - 2 * Tokens.spacingLg
             spacing: Tokens.spacingLg
 
             Group {

@@ -478,6 +478,11 @@ public:
     Q_INVOKABLE void addTypedTag(const QList<QUrl> &urls, const QString &typed);
     // Removes `tag` (a stored tag name) from the local items among `urls`.
     Q_INVOKABLE void removeTag(const QList<QUrl> &urls, const QString &tag);
+    // The comment of one item (user.xdg.comment), read now like tagNamesOf; why it can't be changed, "" when it can; and a
+    // new one, undoable, "" for none: false when it could not be written (operationFailed says why).
+    Q_INVOKABLE QString commentOf(const QUrl &url) const;
+    Q_INVOKABLE QString commentUnavailable(const QUrl &url) const;
+    Q_INVOKABLE bool setComment(const QUrl &url, const QString &text);
     // A tag's shown name (colour tags translated).
     Q_INVOKABLE QString tagName(const QString &tag) const;
     // Palette index of a colour tag, -1 for other tags.
@@ -626,7 +631,7 @@ signals:
     // Something done that nobody asked for this minute: a word in the status bar.
     void noticed(const QString &message);
     void oldTrashCounted(int count);
-    // Files wrote the tags of `urls` (every listing reads them again).
+    // Files wrote the tags or the comment of `urls` (every listing reads them again).
     void tagsChanged(const QList<QUrl> &urls);
     void tagRevisionChanged();
     void hiddenTagsChanged();
@@ -713,8 +718,8 @@ private:
     void forwardSubjobAmounts(const QPointer<KJob> &job, int tries);
     void readAppearance();
     QString configFile() const;
-    // Adds `tag` to, or removes it from, each item (TagLogic::applyTag keeps every other entry as stored); reports
-    // failures; announces the changed items.
+    // Adds `tag` to, or removes it from, each item (TagLogic::applyTag keeps every other entry as stored), as one undo
+    // step; reports failures; announces the changed items.
     void rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on);
     void unhideTag(const QString &tag);
     // Why `url` can't be tagged, "" when it can (`support`: what TagStore found).
@@ -789,6 +794,8 @@ private:
         BatchOps::Steps steps;
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
+    // The tags and comments `steps` wrote are read again everywhere.
+    void attributesWritten(const BatchOps::Steps &steps);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;

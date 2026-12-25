@@ -98,7 +98,7 @@ Platform.MenuBar {
     readonly property var sortKeys: [
         {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("Application")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
-        {key: 3, text: qsTr("Size")}, {key: 6, text: qsTr("Tags")}
+        {key: 3, text: qsTr("Size")}, {key: 6, text: qsTr("Tags")}, {key: 8, text: qsTr("Comment")}
     ]
     readonly property var groupKeys: [
         {key: 0, text: qsTr("None")}, {key: 1, text: qsTr("Name")}, {key: 2, text: qsTr("Kind")}, {key: 3, text: qsTr("Application")},

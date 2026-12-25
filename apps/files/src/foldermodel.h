@@ -152,6 +152,8 @@ public:
         OpenedTextRole,
         ApplicationRole,
         TagsTextRole,
+        // The item's comment on one line.
+        CommentRole,
         // A picture or a film: what a thumbnail still tells apart at the size of a row's icon. A document's is a blank sheet there.
         IsPictureRole,
         // The folders expanded in place: how deep a row is, whether its folder is expanded, and still being listed.
@@ -371,6 +373,8 @@ private:
     QModelIndex sourceIndexForUrl(const QUrl &url) const;
     // Tags of an item (cached per url; read from user.xdg.tags of its local path).
     QStringList tagsOf(const KFileItem &item) const;
+    // The item's comment (user.xdg.comment), read when a view shows or sorts by it, under the same rules as its tags.
+    QString commentOf(const KFileItem &item) const;
     // What sorting by `key` and grouping by m_groupBy read of an item (only those fields are filled).
     FileLogic::SortEntry sortEntry(const KFileItem &item, FileLogic::SortKey key) const;
     // The item's cached group goes (it changed, went or was renamed).
@@ -518,6 +522,7 @@ private:
 
     // Tags read for shown rows (url -> stored tags), and tags not yet reported through tagsSeen.
     mutable QHash<QUrl, QStringList> m_tags;
+    mutable QHash<QUrl, QString> m_comments;
     mutable QSet<QString> m_seenPending;
     // Folder looks read for shown rows (url -> style, empty for folders without one).
     const FolderStyleStore *m_styleStore = nullptr;

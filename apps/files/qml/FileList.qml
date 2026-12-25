@@ -32,7 +32,7 @@ FocusScope {
     readonly property real columnsWidth: root.nameWidth + root.otherWidth
 
     function defaultWidth(id: string): real {
-        return id === "size" ? Tokens.filesListSizeWidth : id === "kind" || id === "tags" || id === "application" ? Tokens.filesListKindWidth : Tokens.filesListDateWidth;
+        return id === "size" ? Tokens.filesListSizeWidth : id === "kind" || id === "tags" || id === "application" || id === "comment" ? Tokens.filesListKindWidth : Tokens.filesListDateWidth;
     }
 
     // Where column `index` of columnIds starts.
@@ -90,6 +90,8 @@ FocusScope {
             return qsTr("Tags");
         case "application":
             return qsTr("Application");
+        case "comment":
+            return qsTr("Comment");
         }
         return qsTr("Date Modified");
     }
@@ -622,6 +624,8 @@ FocusScope {
                     return row.model.tagsText ?? "";
                 case "application":
                     return DisplayName.text(row.model.application ?? "");
+                case "comment":
+                    return DisplayName.text(row.model.comment ?? "");
                 }
                 return row.model.modifiedText ?? "";
             }

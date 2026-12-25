@@ -264,4 +264,15 @@ bool writeAttr(const QString &path, const char *attr, const QByteArray &value, Q
     return rc == 0;
 }
 
+QString readComment(const QString &path)
+{
+    QByteArray value;
+    return quickReadAttr(path, kCommentAttribute, &value) == ReadResult::Ok ? QString::fromUtf8(value.constData()) : QString(); // up to a NUL: some write one at its end
+}
+
+QByteArray commentValue(const QString &text)
+{
+    return text.trimmed().toUtf8();
+}
+
 } // namespace TagStore

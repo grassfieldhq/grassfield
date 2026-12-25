@@ -6,10 +6,14 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: write a comment about a file or folder in its card. The list can show and sort by comments, and the preview pane shows them. Other
+  file managers read the same comments.
+- New, Files: Undo and Redo work for tags and comments, in one step for everything that was tagged at once.
 - New, Files: in its settings, what has been in the Trash for more than 30 days can be deleted by itself, once a day while Files is open. Off
   until you choose it; if there is anything that old, Files says how many items and asks first.
 - New, Files: its own settings (Ctrl+, or File > Settings…). Choose what opens when Files starts and where new windows and tabs open, whether
   the search field looks in your home folder or in the folder you see, and which places the sidebar lists.
+- Fixed, Files: the keyboard reaches the colour tags of a card, and the card scrolls to the control it reaches.
 - Fixed: Tab goes round the buttons of a question asked over a window (Delete immediately?, a password, a printer's options, in every app).
   It went to the controls of the window behind, so a question's other answer could not be reached with the keyboard.
 - New, Files: a rename that changes a file's extension asks first, and keeps the extension unless you say otherwise. Its settings turn the

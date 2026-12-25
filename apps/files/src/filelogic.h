@@ -23,8 +23,8 @@ namespace FileLogic
 
 // The Finder's Sort By keys that Linux can serve (docs/specs/files.md, FP-40): Date Added has no source on Linux files.
 // Date is the modification date; Opened is the last access time (kept by the file system, coarse under relatime).
-enum class SortKey { Name = 0, Kind = 1, Date = 2, Size = 3, Created = 4, Opened = 5, Tags = 6, Application = 7 };
-constexpr int kSortKeyCount = 8;
+enum class SortKey { Name = 0, Kind = 1, Date = 2, Size = 3, Created = 4, Opened = 5, Tags = 6, Application = 7, Comment = 8 };
+constexpr int kSortKeyCount = 9;
 
 // The Finder's Group By (FP-39), without Date Added.
 enum class GroupBy { None = 0, Name = 1, Kind = 2, Application = 3, Opened = 4, Modified = 5, Created = 6, Size = 7, Tags = 8 };
@@ -42,6 +42,8 @@ struct SortEntry {
     QStringList tags;
     // The name of the application that opens it by default, empty when none.
     QString application;
+    // Its comment, on one line; empty when none.
+    QString comment;
     // Its MIME type followed by every type it inherits from (the Kind groups).
     QStringList mimeTypes;
 };

@@ -94,4 +94,11 @@ ReadResult quickReadAttr(const QString &path, const char *attr, QByteArray *valu
 // Stores `value` as is in `attr`; an empty value removes it (absent is fine). `errnoOut` receives the failure's errno.
 bool writeAttr(const QString &path, const char *attr, const QByteArray &value, QString *error = nullptr, int *errnoOut = nullptr);
 
+// What the person wrote about an item: user.xdg.comment, UTF-8, the attribute other file managers read and write too. Empty
+// when there is none or it cannot be read.
+constexpr const char *kCommentAttribute = "user.xdg.comment";
+QString readComment(const QString &path);
+// What is stored for a comment typed as `text`: without the blank lines and spaces at its ends, nothing for a blank one.
+QByteArray commentValue(const QString &text);
+
 } // namespace TagStore

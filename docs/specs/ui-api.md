@@ -119,6 +119,7 @@ add HorizonPager
 add SproutScale
 add SproutPath
 add MistPhase
+add TextArea
 ```
 
 ## Property changes of public types
@@ -380,6 +381,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   tint, `mistBand()` and `barBand()` an optional output (their result carries `tint`). `Material.tintColor` defaults to
   `Appearance.mistTintOn(screenName, Appearance.dark)` and its shadow to `Appearance.shadowOn(screenName)`. Existing users
   unchanged while the host sets neither (the apps). Test: `tests/unit/tst_mistphase.qml`.
+- 2026-12-25 `TextArea` (docs/specs/files.md "Comments"): a text field of several lines, the form of `TextField`. `text`,
+  `length`, `readOnly`, `accessibleName`, `accessibleDescription`, `editor` (the TextEdit), `fieldFocused`, `focusField(reason)`,
+  `accepted()` on Ctrl+Return; it grows from `minimumHeight` to `maximumHeight`, then scrolls; Tab goes to the next control.
+  Test: `tests/unit/tst_controlstext.qml`.
 
 ## Compiled types of `Grassfield.I18n`
 `Grassfield.Ui` is QML and JS only; the one compiled plugin the shell loads is `Grassfield.I18n` (`ui/i18n`), so a compiled

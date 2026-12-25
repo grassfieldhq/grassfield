@@ -24,7 +24,8 @@ const QStringList kModes = {QStringLiteral("icons"), QStringLiteral("list"), QSt
 
 // The list view's columns (Nav.js listColumnIds names the same ones).
 const QStringList kColumns = {QStringLiteral("modified"), QStringLiteral("size"), QStringLiteral("kind"), QStringLiteral("created"),
-                              QStringLiteral("opened"), QStringLiteral("tags"), QStringLiteral("application")};
+                              QStringLiteral("opened"), QStringLiteral("tags"), QStringLiteral("application"),
+                              QStringLiteral("comment")};
 
 // A whole number in [0, count).
 bool isIndex(const QJsonValue &value, int count)

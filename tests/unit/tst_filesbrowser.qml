@@ -356,6 +356,12 @@ TestCase {
         function colorTagStates(urls: var): var {
             return [];
         }
+        function commentOf(target: url): string {
+            return "";
+        }
+        function commentUnavailable(target: url): string {
+            return "";
+        }
         function tagNamesOf(target: url): var {
             return [];
         }

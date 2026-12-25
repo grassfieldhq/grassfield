@@ -14,6 +14,7 @@ TestCase {
 
     property int clearedCount: 0
     property int modified: 0
+    property int areaAccepted: 0
 
     Column {
         spacing: 8
@@ -28,6 +29,15 @@ TestCase {
             id: search
             accessibleName: "Find"
             onCleared: tc.clearedCount++
+        }
+
+        TextArea {
+            id: area
+            width: 200
+            minimumHeight: 48
+            maximumHeight: 80
+            accessibleName: "Notes"
+            onAccepted: tc.areaAccepted++
         }
 
         SpinBox {
@@ -380,5 +390,44 @@ TestCase {
         Appearance.dark = true;
         verify(Qt.colorEqual(frame.color, frame.fieldFill), "in the dark appearance too");
         Appearance.dark = false;
+    }
+
+    // The field of several lines: it grows from its least height to its greatest, then scrolls with its text cursor; Return is a
+    // line, Tab goes on, Ctrl+Return says the text is ready.
+    function test_theFieldOfSeveralLines() {
+        const edit = area.editor;
+        area.text = "";
+        compare(area.height, 48);
+        area.focusField(Qt.TabFocusReason);
+        verify(area.fieldFocused);
+        keyClick(Qt.Key_A);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_B);
+        compare(area.text, "a\nb");
+        compare(tc.areaAccepted, 0);
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(tc.areaAccepted, 1);
+        compare(area.text, "a\nb", "no line more");
+        area.text = "1\n2\n3\n4\n5\n6\n7\n8\n9";
+        compare(area.height, 80);
+        const flick = edit.parent.parent as Flickable;
+        edit.cursorPosition = area.length;
+        verify(flick.contentY > 0, "it scrolled to the text cursor");
+        verify(edit.cursorRectangle.y + edit.cursorRectangle.height <= flick.contentY + flick.height + 0.5);
+        edit.cursorPosition = 0;
+        compare(flick.contentY, 0);
+        keyClick(Qt.Key_Tab);
+        verify(!area.fieldFocused);
+        verify(spin.activeFocus || spin.contentItem.activeFocus, "the control after it");
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(area.fieldFocused);
+        area.enabled = false;
+        verify(edit.readOnly, "a field that is not enabled only reads");
+        area.enabled = true;
+        area.readOnly = true;
+        area.focusField(Qt.TabFocusReason);
+        keyClick(Qt.Key_X);
+        compare(area.length, 17);
+        area.readOnly = false;
     }
 }

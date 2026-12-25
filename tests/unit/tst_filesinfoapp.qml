@@ -31,6 +31,26 @@ TestCase {
         function tagNamesOf(url: url): var {
             return [];
         }
+        // The comment of the item (E2.6): one for all, and what refuses it.
+        property string comment: ""
+        property string commentReason: ""
+        property bool refusesComment: false
+        property var comments: []
+        function commentOf(target: url): string {
+            return fakeApp.comment;
+        }
+        function commentUnavailable(target: url): string {
+            return fakeApp.commentReason;
+        }
+        function setComment(target: url, text: string): bool {
+            fakeApp.comments = fakeApp.comments.concat([text]);
+            if (fakeApp.refusesComment)
+                return false;
+            fakeApp.comment = text.trim();
+            fakeApp.tagRevision++;
+            return true;
+        }
+        property var focusWindow: null
         function folderStyleOf(url: url): var {
             return {color: "", glyph: ""};
         }
@@ -277,6 +297,104 @@ TestCase {
         verify(fakeApp.setDefaultApplication(w.mimeType, w.chosenApp));
         compare(fakeApp.defaultsSet[0].id, "webapp-docs.desktop");
         fakeApp.otherAnswer = null;
+    }
+
+    // The comment of the card (E2.6): kept when the field loses the keyboard, with Ctrl+Return and when the card closes.
+    function commentCard(comment: string): var {
+        fakeApp.comment = comment;
+        fakeApp.comments = [];
+        fakeApp.refusesComment = false;
+        fakeApp.commentReason = "";
+        const card = createTemporaryObject(fileComponent, test);
+        verify(card);
+        card.requestActivate();
+        tryVerify(() => card.active, 3000);
+        fakeApp.focusWindow = card;
+        // The window is said active a moment before its items can have the keyboard.
+        const field = test.items(card.contentItem, "textAreaEdit", [])[0];
+        field.forceActiveFocus();
+        tryVerify(() => field.activeFocus, 3000);
+        return card;
+    }
+
+    function test_aCommentIsKept() {
+        const card = test.commentCard("draft");
+        const field = test.items(card.contentItem, "textAreaEdit", [])[0];
+        compare(field.text, "draft");
+        field.forceActiveFocus();
+        field.selectAll();
+        keyClick(Qt.Key_A);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_B);
+        compare(fakeApp.comments, [], "not while it is typed");
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(fakeApp.comments, ["a\nb"]);
+        compare(field.text, "a\nb");
+        // Tab leaves the field; nothing changed, nothing is written.
+        keyClick(Qt.Key_Tab);
+        verify(!field.activeFocus);
+        compare(fakeApp.comments.length, 1);
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(field.activeFocus);
+        // Esc puts back what the item has, and closes the card once there is nothing to put back.
+        keyClick(Qt.Key_X);
+        keyClick(Qt.Key_Escape);
+        compare(field.text, "a\nb");
+        verify(card.visible);
+        field.text = "last words";
+        card.close();
+        compare(fakeApp.comments, ["a\nb", "last words"], "the card closing keeps it");
+    }
+
+    // Tab goes through the whole card, and the control it reaches is in view (R-6.13.9): the tags had no way in, and the ones
+    // below the window's edge took the keyboard unseen.
+    function test_theKeyboardGoesThroughTheCard() {
+        fakeApp.permissionsResult = {valid: true, mode: 420, modeText: "-rw-r--r--", owner: "alex", group: "staff", ownedByMe: true, isDir: false,
+                                     editable: true, reason: "", groups: ["staff", "wheel"], access: [3, 1, 1]};
+        const card = test.commentCard("");
+        const tags = test.items(card.contentItem, "cardTags", [])[0];
+        const last = test.items(card.contentItem, "privilege", [])[2];
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(tags.activeFocus);
+        keyClick(Qt.Key_Right);
+        verify(tags.activeFocus && tags.currentIndex === 1);
+        fakeApp.changes = [];
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.changes, [{urls: ["file:///tmp/report.txt"], tag: 1}]);
+        let steps = 0;
+        while (!last.activeFocus && steps++ < 20)
+            keyClick(Qt.Key_Tab);
+        verify(last.activeFocus, "the last privilege is reached");
+        const y = last.mapToItem(card.contentItem, 0, 0).y;
+        verify(y > 0 && y + last.height <= card.height, "and in view: " + y + " of " + card.height);
+        fakeApp.permissionsResult = {valid: false};
+    }
+
+    function test_aCommentIsReadAgain() {
+        const card = test.commentCard("one");
+        const field = test.items(card.contentItem, "textAreaEdit", [])[0];
+        fakeApp.comment = "undone";
+        fakeApp.tagRevision++;
+        compare(field.text, "undone");
+        field.forceActiveFocus();
+        fakeApp.comment = "undone again";
+        fakeApp.tagRevision++;
+        compare(field.text, "undone again", "the keyboard in the field, nothing typed");
+        field.text = "being typed";
+        fakeApp.comment = "elsewhere";
+        fakeApp.tagRevision++;
+        compare(field.text, "being typed", "never under the keyboard");
+        // Refused: what was typed stays in the field.
+        fakeApp.refusesComment = true;
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(fakeApp.comments, ["being typed"]);
+        compare(field.text, "being typed");
+        // An item that can't carry one: the reason, and a field that only reads.
+        fakeApp.commentReason = "Links can’t have a comment.";
+        fakeApp.tagRevision++;
+        verify(field.readOnly);
+        verify(test.texts(card.contentItem, []).some(t => t.text === "Links can’t have a comment."));
+        fakeApp.refusesComment = false;
     }
 
     // The card of several items (SharedInfoWindow; R-6.13.8; audit of 25 December 2026, E1.6).

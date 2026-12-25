@@ -51,6 +51,7 @@
 #include <QTimer>
 #include <QWindow>
 
+#include <cerrno>
 #include <memory>
 
 #include <dirent.h>
@@ -3624,7 +3625,7 @@ void FilesApp::undo()
         }
         return;
     }
-    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection): all its steps revert, or none.
+    // One of Files' own commands (Rename N Items, Make Alias, New Folder with Selection, a tag, a comment): all its steps revert, or none.
     const CustomCommand command = m_undoCustom.last();
     BatchOps::Failure failure;
     if (!BatchOps::apply(BatchOps::inverse(command.steps), &failure)) {
@@ -3632,11 +3633,13 @@ void FilesApp::undo()
         const int undone = int(failure.applied.size());
         if (undone > 0)
             m_undoCustom.last().steps = command.steps.mid(0, command.steps.size() - undone);
+        attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be undone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ')
                              + (undone > 0 ? tr("Part of it was undone; Undo again after fixing the items.") : tr("Nothing was changed.")));
         emit undoChanged();
         return;
     }
+    attributesWritten(command.steps);
     m_undoCustom.removeLast();
     m_redoCustom.append(command);
     m_redoKinds.append(true);
@@ -3671,10 +3674,12 @@ void FilesApp::redo()
             m_undoCustom.append({KIO::FileUndoManager::self()->newCommandSerialNumber(), command.text, failure.applied});
             note = rollbackNote(failure.applied);
         }
+        attributesWritten(command.steps);
         emit operationFailed(tr("“%1” can’t be redone: something has changed since.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ') + note);
         emit undoChanged();
         return;
     }
+    attributesWritten(command.steps);
     m_redoCustom.removeLast();
     m_redoKinds.removeLast();
     m_undoCustom.append(command);
@@ -3830,7 +3835,7 @@ void FilesApp::removeTag(const QList<QUrl> &urls, const QString &tag)
 
 void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
 {
-    QList<QUrl> changed;
+    BatchOps::Steps steps;
     QStringList failed;
     QString reason;
     QStringList written;
@@ -3862,23 +3867,95 @@ void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
             reason = error;
             continue;
         }
-        changed.append(url);
+        steps.append({BatchOps::Step::Kind::Attribute, {}, path, TagLogic::attributeName(), before, after});
         written += TagLogic::parse(after);
-        m_tagCache.invalidate(path);
     }
-    if (!changed.isEmpty()) {
+    if (!steps.isEmpty()) {
         // Tagging again is the way back to the sidebar for a tag removed from it (there is no Tags settings pane).
         if (on)
             unhideTag(tag);
         noteTags(written);
-        ++m_tagRevision;
-        emit tagRevisionChanged();
-        emit tagsChanged(changed);
+        attributesWritten(steps);
+        recordCustom((on ? tr("Add Tag “%1”") : tr("Remove Tag “%1”")).arg(TagLogic::displayName(tag)), steps);
     }
     if (failed.size() == 1)
         emit operationFailed(tr("The tags of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(failed.first()), reason));
     else if (failed.size() > 1)
         emit operationFailed(tr("The tags of %1 items couldn’t be changed: %2").arg(failed.size()).arg(reason));
+}
+
+void FilesApp::attributesWritten(const BatchOps::Steps &steps)
+{
+    QList<QUrl> urls;
+    for (const BatchOps::Step &step : steps) {
+        if (step.kind != BatchOps::Step::Kind::Attribute)
+            continue;
+        m_tagCache.invalidate(step.to);
+        urls.append(QUrl::fromLocalFile(step.to));
+    }
+    if (urls.isEmpty())
+        return;
+    ++m_tagRevision;
+    emit tagRevisionChanged();
+    emit tagsChanged(urls);
+}
+
+QString FilesApp::commentOf(const QUrl &url) const
+{
+    return url.isLocalFile() ? TagStore::readComment(url.toLocalFile()) : QString();
+}
+
+QString FilesApp::commentUnavailable(const QUrl &url) const
+{
+    if (url.scheme() == QLatin1String("trash"))
+        return tr("Items in the Trash can’t have a comment.");
+    if (!url.isLocalFile())
+        return tr("Comments are available for files on this computer only.");
+    switch (m_tagCache.info(url.toLocalFile()).support) {
+    case TagStore::Support::Supported:
+        break;
+    case TagStore::Support::Missing:
+        return tr("“%1” is no longer there.").arg(FileLogic::displayName(url.fileName()));
+    case TagStore::Support::Link:
+        return tr("Links can’t have a comment.");
+    case TagStore::Support::NotRegular:
+        return tr("Only files and folders can have a comment.");
+    case TagStore::Support::ReadOnly:
+        return tr("The comment of a read-only item can’t be changed.");
+    case TagStore::Support::NoXattr:
+        return tr("This volume can’t store comments.");
+    }
+    return QString();
+}
+
+bool FilesApp::setComment(const QUrl &url, const QString &text)
+{
+    const QString path = url.toLocalFile();
+    const auto refuse = [&](const QString &why) {
+        emit operationFailed(tr("The comment of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(url.fileName()), why));
+        return false;
+    };
+    m_tagCache.invalidate(path);
+    if (const QString why = commentUnavailable(url); !why.isEmpty())
+        return refuse(why);
+    QByteArray before;
+    QString error;
+    const TagStore::ReadResult read = TagStore::readAttr(path, TagStore::kCommentAttribute, &before, &error);
+    if (read != TagStore::ReadResult::Ok && read != TagStore::ReadResult::NoData)
+        return refuse(error);
+    const QByteArray after = TagStore::commentValue(text);
+    if (after == before)
+        return true;
+    int code = 0;
+    if (!TagStore::writeAttr(path, TagStore::kCommentAttribute, after, &error, &code)) {
+        // A long value and no room for it: the file system's own limit (ext4 keeps 4 KiB, with the tags), not a full disk.
+        const bool tooLong = code == E2BIG || code == ERANGE || (code == ENOSPC && after.size() > 1024);
+        return refuse(tooLong ? tr("it is too long for this volume.") : error);
+    }
+    const BatchOps::Steps steps = {{BatchOps::Step::Kind::Attribute, {}, path, TagStore::kCommentAttribute, before, after}};
+    attributesWritten(steps);
+    recordCustom(tr("Change Comment"), steps);
+    return true;
 }
 
 QString FilesApp::folderStyleUnavailable(const QList<QUrl> &urls) const
