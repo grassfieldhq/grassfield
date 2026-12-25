@@ -179,7 +179,7 @@ Scope {
             name: label,
             files: files.length,
             // The picture on screen: for a video wallpaper its poster frame (the lock screen's still).
-            file: status === "ready" || (status === "error" && currentFile !== "") ? currentFile : "",
+            file: ["ready", "error", "preparing"].indexOf(status) >= 0 ? currentFile : "",
             video: videoFile,
             // 0..1 while a video is being transcoded, -1 otherwise.
             progress: progress,
@@ -304,6 +304,12 @@ Scope {
         startPrepare(e.file, f.fit, f.color);
     }
 
+    // The state while a new choice is made ready: the picture on screen keeps its own ("ready"), but a failure is the former choice's,
+    // over with it (A2b-17: a video being prepared stood under "The wallpaper can't be shown").
+    function startingStatus(): string {
+        return imageUrl === "" || status === "error" ? "preparing" : status;
+    }
+
     // The video wallpaper: probe (is it a video, how long, which codec), then transcode with progress.
     function applyVideo(): void {
         const c = cfg;
@@ -319,7 +325,7 @@ Scope {
         files = [];
         label = fileName(c.path);
         currentSrc = c.path;
-        status = imageUrl === "" ? "preparing" : status;
+        status = root.startingStatus();
         reason = "";
         progress = -1;
         publish();
@@ -394,7 +400,7 @@ Scope {
     // 6.12), which no fit accepts, so every file wallpaper failed with invalid-path ("This path can't be used", rc1-18).
     function startPrepare(path: string, fit: var, color: var): void {
         currentSrc = path;
-        status = imageUrl === "" ? "preparing" : status;
+        status = root.startingStatus();
         reason = "";
         publish();
         startJob("prepare", WallpaperConfig.prepareArgs(WallpaperState.tool, path, pixelWidth, pixelHeight, typeof fit === "string" && fit !== "" ? fit : cfg.fit, typeof color === "string" && color !== "" ? color : cfg.color, WallpaperState.preparedDir, Tokens.menubarHeight * scale, Tokens.wallpaperCacheMaxBytes, WallpaperState.currentFiles()), Tokens.wallpaperToolTimeoutMs, false);
