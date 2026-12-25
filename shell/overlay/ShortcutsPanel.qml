@@ -44,7 +44,7 @@ Dialog {
             root.answered = true;
             return;
         }
-        const query = hyprQuery.createObject(root, {path: path, line: "j/binds"});
+        const query = hyprQuery.createObject(root, {path: path, line: "j/binds"}) as HyprQuery;
         query.answered.connect(reply => {
             root.binds = reply;
             root.answered = true;

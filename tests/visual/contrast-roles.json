@@ -127,7 +127,7 @@
     {"file": "shell/overlay/OngoingPopover.qml", "class": "opacity-dynamic", "count": 6},
     {"file": "shell/menubar/OngoingCapsule.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/whatsnew/WhatsNewPanel.qml", "class": "opacity-dynamic", "count": 4},
-    {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "shell/plateaus/Plateaus.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "shell/plateaus/Tier.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "lock text on the Mist (date, clock, the user's message, name, error and notice lines; the near plane of the lock's Mist under its two text bands at lock.mistBandAlpha, the far plane between them holds no text, ADR-0068 lot 6 over ADR-0040 step 4a's bands; the idle dim carried under them while they fade in, ADR-0040 step 5)", "fg": "darkColors.text", "backdrop": "lock", "kind": "text", "sites": [

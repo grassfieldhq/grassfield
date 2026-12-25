@@ -126,9 +126,9 @@ bool isReadOnlyQuery(const QStringList &argv)
     if (program == QLatin1String("hyprctl"))
         return args == QStringList{QStringLiteral("binds"), QStringLiteral("-j")}
             || args == QStringList{QStringLiteral("-j"), QStringLiteral("--batch"),
-                                   QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;"
-                                                  "getoption input:sensitivity;getoption input:natural_scroll;getoption input:touchpad:natural_scroll;"
-                                                  "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior")};
+                                   QStringLiteral("getoption input:kb_layout;getoption input:kb_variant;getoption input:repeat_rate;getoption input:repeat_delay;" // i18n-ignore
+                                                  "getoption input:sensitivity;getoption input:natural_scroll;getoption input:touchpad:natural_scroll;" // i18n-ignore
+                                                  "getoption input:touchpad:tap_to_click;getoption input:touchpad:clickfinger_behavior")}; // i18n-ignore
     // Desktop & Dock > Default Apps > Terminal: the terminal the session opens (xdg-terminal-exec prints the desktop id it would
     // start, and starts nothing).
     if (program == QLatin1String("xdg-terminal-exec"))

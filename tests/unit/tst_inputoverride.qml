@@ -45,7 +45,7 @@ TestCase {
         const xhr = new XMLHttpRequest();
         xhr.open("GET", Qt.resolvedUrl("../../apps/settings/src/systemguard.cpp"), false);
         xhr.send();
-        const words = xhr.responseText.replace(/"\s*\n\s*"/g, "");
+        const words = xhr.responseText.replace(/"\s*(\/\/[^\n]*)?\n\s*"/g, "");
         verify(words.indexOf('QStringLiteral("' + InputOverride.QUERY[3] + '")') > 0);
         compare(InputOverride.QUERY.slice(0, 3), ["hyprctl", "-j", "--batch"]);
     }
