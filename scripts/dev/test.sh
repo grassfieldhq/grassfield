@@ -491,6 +491,11 @@ if want logic; then
   python3 -I tests/ci/release_notes.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/release_notes.py "$rc" PASS
+  # Plain's colours in the session are the tokens' (packaging/plain).
+  rc=0
+  python3 -I tests/ci/plain_theme.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/plain_theme.py "$rc" PASS
   # Token source pointers (GF-095): the lint on samples, then every token of tokens.json.
   rc=0
   python3 -I tests/ci/token_sources.py || rc=1

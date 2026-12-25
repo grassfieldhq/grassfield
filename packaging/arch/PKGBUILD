@@ -467,6 +467,10 @@ package_grassfield-desktop() {
   # The other file managers' entries, named apart from Grassfield's Files in this session.
   install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg/applications/" "$root/packaging/xdg/applications/org.gnome.Nautilus.desktop" \
     "$root/packaging/xdg/applications/folio.desktop"
+  # Omarchy's text editor in this session: its name in French, and Grassfield's colours (packaging/bin/grassfield-plain).
+  install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg/applications/" "$root/packaging/xdg/applications/plain.desktop"
+  install -Dm644 "$root/packaging/plain/light/colors.toml" "$pkgdir/usr/share/grassfield/plain/light/colors.toml"
+  install -Dm644 "$root/packaging/plain/dark/colors.toml" "$pkgdir/usr/share/grassfield/plain/dark/colors.toml"
   # What GIO finds an application by: without it, an entry that stands for the application's own (same id, first in XDG_DATA_DIRS)
   # hides every association of that application, and nothing opens its files any more.
   update-desktop-database -q "$pkgdir/usr/share/grassfield/xdg/applications"
