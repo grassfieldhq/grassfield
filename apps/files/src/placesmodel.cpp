@@ -664,6 +664,10 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
             continue;
         if (volume && (volume->isIgnored() || volume->usage() != Solid::StorageVolume::FileSystem))
             continue;
+        // The root is Computer, listed above or taken off the sidebar: Solid lists it as a volume when it is an overlay (a live
+        // image, a container).
+        if (access->isAccessible() && access->filePath() == QLatin1String("/"))
+            continue;
         const auto *drive = driveOf(device);
         Place p;
         p.section = QStringLiteral("locations");
