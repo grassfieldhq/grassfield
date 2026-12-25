@@ -193,6 +193,17 @@ Scope {
                 WlrLayershell.namespace: "grassfield-desktop-kicker"
             }
 
+            // The screen zoom follows the arrows from icon to icon.
+            ZoomFollow {
+                screen: win.modelData
+                place: {
+                    const r = view.current !== "" && view.renaming === "" ? view.rectOf(view.current) : null;
+                    return r && r.width > 0 ? {x: r.x, y: r.y, w: r.width, h: r.height} : null;
+                }
+            }
+
+            RepaintOnResize {}
+
             IconsView {
                 id: view
                 anchors.fill: parent
@@ -202,7 +213,7 @@ Scope {
                 files: desktopFiles
                 iconsHere: win.iconsHere
                 keysActive: Focus.keysActive(win.kb)
-                isKey: win.holding || win.armed
+                isKey: win.holding || win.armed || pressed.active
                 fileKeyActions: Focus.fileKeyActions(win.policy) && win.iconsHere
                 onFocusEvent: event => win.feed(event)
             }
@@ -221,14 +232,22 @@ Scope {
                         })
                 }
 
-                // A left press on the desktop (an icon, empty space) asks for the keyboard. Passive: the icons and
-                // the rubber band keep their own handling.
+                // A left click on the desktop (an icon, empty space) asks for the keyboard, when the button is up again: asked for
+                // during the press, the compositor changed the keyboard's surface while an icon was already being dragged, told the
+                // shell that the button was up, and the drag failed one time in three (audit of 2026-12-25). A drag asks for
+                // nothing here; dropped on the desktop, it does (IconsView.dropped). Passive: the icons and the rubber band keep
+                // their own handling.
                 PointHandler {
+                    id: pressed
                     acceptedButtons: Qt.LeftButton
-                    onActiveChanged: if (active)
-                        win.feed({
-                            type: "press"
-                        })
+                    onActiveChanged: {
+                        if (active)
+                            view.draggedSincePress = false;
+                        else if (!view.draggedSincePress)
+                            win.feed({
+                                type: "press"
+                            });
+                    }
                 }
             }
         }

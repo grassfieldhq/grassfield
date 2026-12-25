@@ -81,7 +81,7 @@ TestCase {
         compare(Logic.uniqueName(nfd, [nfc]), "Re\u0301sume\u0301 2.txt");
         compare(Logic.uniqueName(nfc, [nfd, "R\u00e9sum\u00e9 2.txt"]), "R\u00e9sum\u00e9 3.txt");
         compare(Logic.uniqueName("other.txt", [nfc]), "other.txt");
-        compare(Logic.copyName(nfd, [nfc.replace(".txt", " copy.txt")], false), "Re\u0301sume\u0301 copy 2.txt");
+        compare(Logic.copyName(nfd, [nfc.replace(".txt", " copy.txt")], false, "copy"), "Re\u0301sume\u0301 copy 2.txt");
     }
 
     // Desktop icons always snap to the grid (Snap to Grid, on at first start with no way to turn it
@@ -332,14 +332,17 @@ TestCase {
     }
 
     function test_parseClipboardProbe() {
-        compare(Logic.parseClipboardProbe("cut=1\nfile:///a/b\r\nfile:///c%20d\r\n"), {cut: true, paths: ["/a/b", "/c d"], uriText: "file:///a/b\r\nfile:///c%20d\r\n"});
-        compare(Logic.parseClipboardProbe("cut=0\nfile:///a/b\r\n"), {cut: false, paths: ["/a/b"], uriText: "file:///a/b\r\n"});
+        compare(Logic.parseClipboardProbe("cut=1\nfile:///a/b\r\nfile:///c%20d\r\n"), {cut: true, paths: ["/a/b", "/c d"], uriText: "file:///a/b\r\nfile:///c%20d\r\n", content: ""});
+        compare(Logic.parseClipboardProbe("cut=0\nfile:///a/b\r\n"), {cut: false, paths: ["/a/b"], uriText: "file:///a/b\r\n", content: ""});
         // No uri list on the clipboard: the probe prints nothing.
-        compare(Logic.parseClipboardProbe(""), {cut: false, paths: [], uriText: ""});
+        compare(Logic.parseClipboardProbe(""), {cut: false, paths: [], uriText: "", content: ""});
         // Without the probe's first line nothing is trusted, and a bare uri list is not read as a cut.
-        compare(Logic.parseClipboardProbe("file:///a/b\r\n"), {cut: false, paths: [], uriText: ""});
-        compare(Logic.parseClipboardProbe("cut=yes\nfile:///a/b"), {cut: false, paths: [], uriText: ""});
-        compare(Logic.parseClipboardProbe("cut=1"), {cut: true, paths: [], uriText: ""});
+        compare(Logic.parseClipboardProbe("file:///a/b\r\n"), {cut: false, paths: [], uriText: "", content: ""});
+        compare(Logic.parseClipboardProbe("cut=yes\nfile:///a/b"), {cut: false, paths: [], uriText: "", content: ""});
+        compare(Logic.parseClipboardProbe("image\n").content, "image", "a picture and no file");
+        compare(Logic.parseClipboardProbe("text\n").content, "text");
+        compare(Logic.parseClipboardProbe("anything\n").content, "");
+        compare(Logic.parseClipboardProbe("cut=1"), {cut: true, paths: [], uriText: "", content: ""});
     }
 
     function test_baseAndDirName() {
@@ -364,7 +367,8 @@ TestCase {
         const r = Logic.parseLauncher("[Desktop Action x]\nName=Wrong\n[Desktop Entry]\nName=Foo $(rm -rf)\nName[fr]=Truc\nIcon=foo-icon\nExec=evil\n");
         compare(r.name, "Foo $(rm -rf)");
         compare(r.icon, "foo-icon");
-        compare(Logic.parseLauncher("garbage"), {name: "", icon: ""});
+        compare(Logic.parseLauncher("garbage"), {name: "", icon: "", exec: ""});
+        compare(r.exec, "evil", "read to be shown and compared, never run");
     }
 
     // The folder model spells its rows with single slashes and no "." or "..": the desktop folder must be spelled the same way
@@ -397,14 +401,94 @@ TestCase {
 
     // Desktop menu: Duplicate, Make Link (the lexicon's Link, R-4.8.5), Compress.
     function test_copyAliasAndArchiveNames() {
-        compare(Logic.copyName("Report.pdf", ["Report.pdf"], false), "Report copy.pdf");
-        compare(Logic.copyName("Report.pdf", ["Report.pdf", "Report copy.pdf"], false), "Report copy 2.pdf");
-        compare(Logic.copyName("Projects.v2", ["Projects.v2"], true), "Projects.v2 copy");
-        compare(Logic.aliasName("Report.pdf", []), "Report.pdf link");
-        compare(Logic.aliasName("Report.pdf", ["Report.pdf link"]), "Report.pdf link 2");
-        compare(Logic.archiveName(["Report.pdf"], []), "Report.pdf.zip");
-        compare(Logic.archiveName(["a", "b"], []), "Archive.zip");
-        compare(Logic.archiveName(["a", "b"], ["Archive.zip"]), "Archive 2.zip");
+        compare(Logic.copyName("Report.pdf", ["Report.pdf"], false, "copy"), "Report copy.pdf");
+        compare(Logic.copyName("Report.pdf", ["Report.pdf", "Report copy.pdf"], false, "copy"), "Report copy 2.pdf");
+        compare(Logic.copyName("Projects.v2", ["Projects.v2"], true, "copy"), "Projects.v2 copy");
+        compare(Logic.aliasName("Report.pdf", [], "%1 link"), "Report.pdf link");
+        compare(Logic.aliasName("Report.pdf", ["Report.pdf link"], "%1 link"), "Report.pdf link 2");
+        compare(Logic.archiveName(["Report.pdf"], [], "Archive.zip"), "Report.pdf.zip");
+        compare(Logic.archiveName(["a", "b"], [], "Archive.zip"), "Archive.zip");
+        compare(Logic.archiveName(["a", "b"], ["Archive.zip"], "Archive.zip"), "Archive 2.zip");
+    }
+
+    // A7-02: the words come from the person's language, as in Files; the names stay on the disk.
+    function test_namesInTheLanguageOfThePerson() {
+        compare(Logic.copyName("Rapport.pdf", ["Rapport.pdf"], false, "copie"), "Rapport copie.pdf");
+        compare(Logic.copyName("Rapport.pdf", ["Rapport.pdf", "Rapport copie.pdf"], false, "copie"), "Rapport copie 2.pdf");
+        compare(Logic.aliasName("Rapport.pdf", [], "%1 (lien)"), "Rapport.pdf (lien)");
+        compare(Logic.aliasName("$1 & $&.txt", [], "%1 (lien)"), "$1 & $&.txt (lien)", "a name is no pattern");
+        compare(Logic.archiveName(["a", "b"], [], "Archive.zip"), "Archive.zip");
+    }
+
+    // A7-30: accents beside their letter, numbers by their value, as Files.
+    function test_theOrderOfFiles() {
+        compare(Logic.sortNames(["Zoo", "Été 2026", "abricot", "Facture 10.pdf", "Facture 2.pdf", "Économies", "banane"]),
+            ["abricot", "banane", "Économies", "Été 2026", "Facture 2.pdf", "Facture 10.pdf", "Zoo"]);
+        compare(Logic.sortNames(["a10", "a9", "a09"]).slice(2), ["a10"]);
+        const twins = Logic.sortNames(["B", "b", "a"]);
+        compare(Logic.sortNames(twins.slice().reverse()), twins, "one order for two names that sort alike");
+    }
+
+    // A4-16: more items than slots: the last slot says how many are not shown.
+    function test_aFullDesktopSaysWhatItDoesNotShow() {
+        const names = [];
+        for (let i = 0; i < 219; i++)
+            names.push("f" + i);
+        const full = Logic.layoutAll(names, {}, 11, 5, {}, false);
+        compare(Object.keys(full.lay).length, 54);
+        compare(JSON.stringify(full.more), JSON.stringify({col: 10, row: 4, count: 165}));
+        verify(!Object.keys(full.lay).some(n => full.lay[n].col === 10 && full.lay[n].row === 4), "no icon under it");
+        // An icon the person put in the last slot gives it up, and is counted.
+        const saved = Logic.layoutAll(names, {f0: {col: 10, row: 4}}, 11, 5, {}, false);
+        verify(!Logic.placed(saved.lay, "f0"));
+        compare(saved.more.count, 165);
+        // The last slot is under a widget: the one before it.
+        compare(Logic.layoutAll(names, {}, 11, 5, {"10,4": true}, false).more.row, 3);
+        const fits = Logic.layoutAll(names.slice(0, 55), {}, 11, 5, {}, false);
+        compare(fits.more, null);
+        compare(Object.keys(fits.lay).length, 55);
+        compare(Logic.layoutAll(["a"], {}, 1, 1, {"0,0": true}, false).more, null, "no slot at all");
+    }
+
+    // A11-49: an order that is kept reads no stored slot.
+    function test_aKeptOrder() {
+        const lay = Logic.layoutAll(["c", "a", "b"], {a: {col: 3, row: 3}}, 4, 2, {}, true).lay;
+        compare(JSON.stringify([lay.c, lay.a, lay.b]), JSON.stringify([{col: 0, row: 0}, {col: 0, row: 1}, {col: 1, row: 0}]));
+    }
+
+    // A11-49: memory sticks: only udisks' own folder of this person, by mount and unmount.
+    function test_drives() {
+        let v = Logic.withMount([], 'TARGET="/" SOURCE="/dev/sda2" LABEL="omarchy"', "awa");
+        compare(v.length, 0);
+        v = Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa");
+        compare(JSON.stringify(v), JSON.stringify([{key: "/run/media/awa/CLÉ 1", path: "/run/media/awa/CLÉ 1", label: "CLÉ 1", device: "/dev/sdb1"}]));
+        verify(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="/dev/sdb1" LABEL=""', "awa") === v, "nothing new, the same list");
+        compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/zoe/X" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "someone else's");
+        compare(Logic.withMount(v, 'ACTION="mount" TARGET="/run/media/awa/A/B" SOURCE="/dev/sdc1" LABEL="X"', "awa").length, 1, "inside a drive");
+        compare(Logic.withMount(v, 'ACTION="umount" TARGET="/run/media/awa/CL\\xc3\\x89 1" SOURCE="" LABEL=""', "awa").length, 0);
+        verify(Logic.isVolume("/run/media/awa/X") && !Logic.isVolume("X"));
+        // A drive's slot outlives it; a file's goes with the file.
+        compare(Object.keys(Logic.prune({"/run/media/awa/X": {col: 1, row: 1}, gone: {col: 2, row: 2}, here: {col: 0, row: 0}}, ["here"])).sort().join(), "/run/media/awa/X,here");
+    }
+
+    // A4-12: what a double click on a launcher does.
+    function test_launchers() {
+        const l = {name: "Kate", icon: "kate", exec: "kate -b %U"};
+        compare(Logic.launcherVerdict(l, "kate  -b %U", false), "app", "the installed app itself");
+        compare(Logic.launcherVerdict(l, "kate %U", false), "ask", "another command under its name");
+        compare(Logic.launcherVerdict(l, "", false), "ask");
+        compare(Logic.launcherVerdict(l, "", true), "start", "allowed before, the same text");
+        compare(Logic.launcherVerdict({name: "x", icon: "", exec: ""}, "kate", true), "text");
+    }
+
+    // A4-17: a launcher in the person's language.
+    function test_launcherNames() {
+        const text = "[Desktop Entry]\nName=Text Editor\nName[fr]=Éditeur de texte\nName[fr_CA]=Éditeur\nName[de]=Texteditor\n";
+        compare(Logic.parseLauncher(text, "fr_FR").name, "Éditeur de texte");
+        compare(Logic.parseLauncher(text, "fr_CA").name, "Éditeur");
+        compare(Logic.parseLauncher(text, "en_US").name, "Text Editor");
+        compare(Logic.parseLauncher(text, "C").name, "Text Editor");
+        compare(Logic.parseLauncher(text).name, "Text Editor");
     }
 
     function test_cleanUpByOrders() {

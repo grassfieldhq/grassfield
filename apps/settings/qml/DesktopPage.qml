@@ -267,6 +267,29 @@ SettingsPage {
             }
         }
 
+        // What else stands there: a memory stick, an external drive in use.
+        SettingsRow {
+            title: qsTr("Show drives")
+            CheckBox {
+                text: qsTr("On Desktop")
+                accessibleName: qsTr("Show memory sticks and external drives on the desktop")
+                enabled: root.store.value("desktop.showIcons")
+                checked: root.store.value("desktop.showVolumes")
+                onToggled: root.store.set("desktop.showVolumes", checked)
+            }
+        }
+
+        SettingsRow {
+            title: qsTr("Icon size")
+            SegmentedControl {
+                accessibleName: qsTr("Icon size on the desktop")
+                enabled: root.store.value("desktop.showIcons")
+                model: [{id: "small", text: qsTr("Small")}, {id: "medium", text: qsTr("Medium")}, {id: "large", text: qsTr("Large")}]
+                value: root.store.value("desktop.iconSize")
+                onPicked: id => root.store.set("desktop.iconSize", id)
+            }
+        }
+
         SettingsRow {
             title: qsTr("Screen corners")
             Button {

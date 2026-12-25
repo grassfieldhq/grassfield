@@ -378,6 +378,16 @@ Singleton {
         Quickshell.execDetached(context);
     }
 
+    // The theme's own icon for the type a file's name says ("text-csv"), "" when the theme has none or the database is not read yet: the
+    // desktop's icons, as the Dock's stacks and Files choose theirs.
+    function typeIcon(path: string): string {
+        if (!mimeData || !mimeData.ready)
+            return "";
+        const types = DockModel.mimeTypesOf(path, mimeData);
+        const name = types.length > 0 ? types[0].replace("/", "-") : "";
+        return name !== "" && Quickshell.hasThemeIcon(name) ? name : "";
+    }
+
     // MimeType keys of the desktop entries and the shared MIME database (dock/mime-data.sh), rebuilt with the entry list.
     // Until it has loaded nothing accepts a drop.
     property var mimeData: DockModel.parseMimeData("")

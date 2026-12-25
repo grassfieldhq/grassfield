@@ -8,6 +8,11 @@
 //   in step with apps/settings/src/systemguard.cpp: tests/shell/settings_system_guard.sh runs every QUERY entry through the real
 //   guard and fails if one is refused. wpctl runs in the C locale (Backend forces LC_ALL=C): the parser reads the English output.
 
+// Two names as a person looks for them: the language's own order, accents and case beside their letter ("Écouteurs" under E).
+function byName(a, b) {
+    return a.toLowerCase().localeCompare(b.toLowerCase());
+}
+
 // ---- Read-only queries ---------------------------------------------------------------------------------------------
 
 // The command-line queries of the system sections (the Sound page: the devices, then their PipeWire node names for the Type
@@ -292,7 +297,7 @@ function parseNetState(text) {
             vpns.push({uuid: v.uuid, name: printable(v.name !== "" ? v.name : v.uuid), kind: v.kind === "wireguard" ? "wireguard" : "vpn",
                        state: states.indexOf(v.state) >= 0 ? v.state : "disconnected"});
     }
-    vpns.sort((a, b) => (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0));
+    vpns.sort((a, b) => byName(a.name, b.name));
     const fw = j.firewall !== null && typeof j.firewall === "object" ? j.firewall : {};
     const firewall = fw.name === "ufw" || fw.name === "firewalld" ? fw.name : "";
     return {devices: devices, vpns: vpns, firewall: {name: firewall, active: firewall !== "" && fw.active === true}};
@@ -351,13 +356,13 @@ function parseBtState(text) {
             list.push({mac: d.mac.toUpperCase(), name: nameOf(d), connected: d.connected === true, icon: icon(d),
                        battery: Number.isInteger(d.battery) && d.battery >= 0 && d.battery <= 100 ? d.battery : -1});
     }
-    list.sort((a, b) => (a.connected === b.connected ? (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1) : a.connected ? -1 : 1));
+    list.sort((a, b) => (a.connected === b.connected ? byName(a.name, b.name) : a.connected ? -1 : 1));
     const nearby = [];
     for (const d of Array.isArray(j.nearby) ? j.nearby : []) {
         if (mac(d) && typeof d.name === "string" && d.name.trim() !== "")
             nearby.push({mac: d.mac.toUpperCase(), name: nameOf(d), icon: icon(d), rssi: Number.isInteger(d.rssi) ? d.rssi : -127});
     }
-    nearby.sort((a, b) => b.rssi - a.rssi || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
+    nearby.sort((a, b) => b.rssi - a.rssi || byName(a.name, b.name));
     return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
             devices: list, nearby: nearby};
 }
