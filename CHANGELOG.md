@@ -6,6 +6,19 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New: Terminal, Grassfield's own terminal app (owner decision Q-60, ADR-0078), opens where foot did: Super+Return, the Dock, New
+  Terminal at Folder in Files. Tabs, panes side by side (Ctrl+Shift+O, Ctrl+Shift+E), a search field, a command palette
+  (Ctrl+Shift+P) and menus in the menu bar; colours that follow Light and Dark; ligatures, emoji, images and links; a command's
+  progress on its tab, on the Dock and in the menu bar, and a notification when a long one ends. Super+Alt+Return shows and hides a
+  terminal that drops from the menu bar. Your windows come back after a restart. Ctrl+Shift+T and Ctrl+Shift+W open and close a
+  tab: Super+T and Super+W belong to the desktop.
+  foot stays installed: choose it again in Settings › Default Apps. A Dock you arranged yourself is left as it is.
+  Grassfield now depends on libghostty-vt (the engine of Ghostty), ghostty-terminfo and ghostty-shell-integration, installed
+  with this update; qt6-shadertools is optional, for your own shaders.
+
+- Changed: in Settings › Appearance, the group that makes Omarchy's themes follow Light and Dark is now called Other Terminals
+  and Developer Apps. Grassfield's Terminal follows by itself.
+
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
   only the first) and sets the system (GTK) appearance and Chromium's own frame in it and in all your other profiles.

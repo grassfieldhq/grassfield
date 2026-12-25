@@ -85,7 +85,8 @@ is prepared before the fork.
   home folder and nothing of Omarchy's changes (§ 10).
 - **A person's own choice wins**: a terminal chosen in Settings › Default Apps or with `omarchy default terminal` is kept.
 - Super+Return keeps going through `xdg-terminal-exec`, so it opens whatever the default is. **Super+Alt+Return** shows and hides
-  the drop-down terminal, which is always Grassfield's.
+  the drop-down terminal, which is always Grassfield's. No rule pins or raises it (ADR-0051 D-6: never on the strength of a name
+  that a client chose): the keys bring it to the display and the desktop in use.
 - The default Dock holds Terminal where foot was. A Dock that is exactly a former default follows; any other is left alone.
 - foot stays installed (Omarchy's), in Apps and among Settings' choices.
 
@@ -110,8 +111,8 @@ whatever the screen held.
 
 - **An opaque ground.** Highland Mist is the only translucent material (R-5.2.1) and text on a wallpaper cannot hold A2: no
   background opacity setting.
-- **Sixteen colours by appearance, from the palette** (`terminal.light.*`, `terminal.dark.*`): each passes D1a, and 4.5:1 on its
-  ground except the colours that programs use as a fill, the dark set's black and the light set's two whites. The Terminal follows
+- **Sixteen colours by appearance, from the palette** (`terminal.lightAnsi`, `terminal.darkAnsi`; the ground is every window's, `colors.windowBackground`):
+  each passes D1a, and 4.5:1 on its ground except the colours that programs use as a fill, the dark set's black and the light set's two whites. The Terminal follows
   Light, Dark and Auto by itself.
 - **Every pair of colours chosen by name reads.** A program that writes « white on blue » leaves the look of both to the terminal:
   when the pair is under 4.5:1, its text is moved towards white or black until it reaches it. Colours a program gives by value are
