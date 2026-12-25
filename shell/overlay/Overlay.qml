@@ -465,7 +465,8 @@ Variants {
                 case "leftOf":
                     return Popups.anchorY - height / 2;
                 case "center":
-                    return (win.height - height) / 2 - win.height * Tokens.panelDialogRaise;
+                    // Under the menu bar when there is room: the shortcuts sheet, tall, hid part of it on a 14-inch screen.
+                    return Math.max((win.height - height) / 2 - win.height * Tokens.panelDialogRaise, Math.min(Tokens.menubarHeight + margin, win.height - height - margin));
                 case "zone":
                     return Popups.anchorY + ((Popups.data.height ?? height) - height) / 2;
                 }
