@@ -7,7 +7,8 @@
 #              (Capture Text with the real tesseract), slide-out and dismiss, the glass (layer rule `capture-thumbnail`), device pixels
 #   toolbar 3. the capture toolbar and its Options menu (A4/A8): the modes, the rows per mode, the 3 s timer countdown, Hide Desktop Icons
 #              (the shot has none), Capture Previous Area
-#   freeze  4. `selection --freeze` and `choose` (C4): the frozen frames are the screen, the crop is pixel-exact at 1.25
+#   freeze  4. `selection --freeze` and `choose` (C4): the frozen frames are the screen, the crop is pixel-exact at 1.25; the frozen screen
+#              and its loupe (A5, A6), Esc and a second press
 #   editor  5. the Screenshot app (B1-B6, B8) on the GPU: every tool drawn, exported, the export compared with the window's pixels
 # The helper the shell and this script run is tests/visual/fixtures/capture-helper.sh (the dev state folder bound where the helper expects
 # its private folder, in a mount namespace of that one process), and the Pictures/Videos/Desktop/Documents folders are the fixture's own
@@ -558,8 +559,30 @@ if want freeze; then
   cs_helper choose --token "$TOKEN" --cancel > "$out/fz-cancel.log" 2>&1
   wait "$FPID"
   fl_check "choose --cancel: nothing is captured, the frames are removed" test "$(nshots)" = "$n0" -a -z "$(ls -A "$state_dir/frozen" 2>/dev/null)"
+  # A5 and A6: the shell shows the frames itself, on every display, and the loupe at the pointer; a click takes the window under it.
+  # NOT VERIFIED: written without a compositor (lot 9); the first nested run decides.
+  frozen_layers() { "$VS_ROOT/scripts/nestctl" layers -j | jq '[.. | objects | select(.namespace? == "grassfield-capture-frozen")] | length'; }
+  frozen_shown() { [[ $(frozen_layers) == "$1" ]]; }
+  displays=$("$VS_ROOT/scripts/nestctl" monitors -j | jq length)
+  freeze_start "$out/fz4.log" --save screenshots
+  fl_check_wait "the frozen screen covers every display ($displays)" 5 frozen_shown "$displays"
+  vs_pointer 700 400
+  sleep 0.3
+  shot fz-loupe
+  n0=$(nshots)
+  fl_key esc
+  wait "$FPID"
+  fl_check "Esc on the frozen screen cancels: nothing captured, no surface left" test "$(nshots)" = "$n0" -a "$(frozen_layers)" = 0
+  edit '.capture.freeze = true'
+  cs_helper selection > "$out/fz5.log" 2>&1 &
+  FPID=$!
+  vs_track "$FPID"
+  fl_check_wait "Freeze the Screen First: the keys' selection shows the frozen screen" 8 frozen_shown "$displays"
+  cs_helper selection > "$out/fz6.log" 2>&1
+  wait "$FPID"
+  fl_check "a second press cancels it" test "$(frozen_layers)" = 0 -a "$(nshots)" = "$n0"
+  edit '.capture.freeze = false'
   fi
-  echo "NOTE: the frozen frame is not SHOWN on screen: the shell's freeze surface is slice A5, which is not in this tree (grep: no 'frozen' surface in shell/capture). NOT VERIFIED: the picture of the frozen screen under the pointer, and the loupe (A6)."
 fi
 
 if want editor; then

@@ -9,6 +9,7 @@ import signal
 import stat
 import subprocess
 import sys
+import threading
 import time
 import zlib
 
@@ -42,7 +43,7 @@ write(fast, re.sub(r"^ACK_SECONDS = [0-9.]+$", "ACK_SECONDS = 0.05", source, fla
 brief = os.path.join(tmp, "grassfield-capture-brief")
 write(brief, re.sub(r"^FREEZE_SECONDS = [0-9.]+", "FREEZE_SECONDS = 1.5", open(fast).read(), flags=re.M))
 
-for name in ("grim", "hyprctl", "wl-copy", "notify-send", "xdg-user-dir"):
+for name in ("grim", "hyprctl", "wl-copy", "notify-send", "xdg-user-dir", "slurp", "pkill"):
     write(os.path.join(fake, name), r'''#!/usr/bin/python3 -I
 import json, os, sys, time
 name = os.path.basename(sys.argv[0])
@@ -50,7 +51,14 @@ data = sys.stdin.buffer.read() if name == "wl-copy" else b""
 env = os.environ
 with open(os.path.join(env["FAKE_LOG"], "calls"), "a") as f:
     f.write(json.dumps({"name": name, "argv": sys.argv[1:], "size": len(data), "t": time.monotonic()}) + "\n")
-if name == "grim":
+if name == "grim" and "ppm" not in sys.argv:
+    # the live capture (grim -g AREA PATH, or grim -o NAME PATH): a 1 x 1 PNG
+    import zlib
+    def chunk(kind, body):
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", b"\0\0\0\x01\0\0\0\x01\x08\x02\0\0\0") + chunk(b"IDAT", zlib.compress(b"\0\0\0\0")) + chunk(b"IEND", b"")
+    open(sys.argv[-1], "wb").write(png)
+elif name == "grim":
     # grim -t ppm -o NAME PATH: a picture whose pixel (x, y) is ((x + shift) % 256, y % 256, (x + y) % 256)
     out = sys.argv[sys.argv.index("-o") + 1]
     w, h = (int(v) for v in dict(p.split("=") for p in env["FAKE_SIZES"].split(","))[out].split("x"))
@@ -82,6 +90,10 @@ elif name == "xdg-user-dir":
         sys.exit(1)
 elif name == "notify-send":
     print(17, flush=True)
+elif name == "slurp":
+    print("10,10 40x30")  # the live crosshair's answer
+elif name == "pkill":
+    sys.exit(1)  # no crosshair was showing
 ''')
 # SS-05: the helper asks the bus whether a notification server holds the name before its notice; this fake bus says yes
 # (tests/shell/capture.d/check.py covers the case without one). Not logged: it is not a call of a tool.
@@ -501,7 +513,7 @@ if st:
     check(rc == 0 and len(copied) == 1 and copied[0]["argv"] == ["--type", "image/png"] and not pictures() and not os.path.lexists(frozen),
           "Save to Clipboard: the crop is copied, no file")
 for args in (["selection", "--freeze", "--timer", "5"], ["selection", "--freeze", "--geometry", GOOD],
-             ["selection", "--freeze", "--previous"], ["window", "--freeze"], ["screen", "--freeze"],
+             ["selection", "--freeze", "--previous"], ["window", "--freeze", "--timer", "3"], ["screen", "--freeze"],
              ["selection", "--freeze", "--freeze"], ["record", "selection", "--freeze"]):
     r = subprocess.run([fast] + args, env=ENV, capture_output=True, timeout=30)
     if r.returncode != 2:
@@ -509,5 +521,91 @@ for args in (["selection", "--freeze", "--timer", "5"], ["selection", "--freeze"
         break
 else:
     check(True, "a timer, a geometry, --previous, another mode or a repeat with --freeze: the usage (exit 2)")
+
+# ---- the window mode (slice A5): the state names it, so that the shell offers the windows only ----
+proc = start(("window", "--freeze", "--save", "desktop"))
+st = frozen_state(proc)
+if st:
+    r = choose("--token", st["token"], "--geometry", "10,10 40x30")
+    rc = finish(proc)
+    got = decode(os.path.join(desktop, pictures()[0])) if pictures() else None
+    check(st.get("mode") == "window" and r.returncode == 0 and rc == 0 and got is not None and got[:2] == (51, 38),
+          "window --freeze: the state says window, and the choice is cropped [%r]" % st.get("mode"))
+else:
+    check(False, "window --freeze freezes")
+
+# ---- the keys (slice A5): `selection` with no option follows capture.freeze, and needs a shell ----
+
+
+class Shell(threading.Thread):
+    """The shell's side of the handshake: acknowledges every `shooting` state until told to stop."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.ending = False
+
+    def run(self):
+        done = None
+        while not self.ending:
+            seq = state().get("seq") if state().get("phase") == "shooting" else None
+            if seq and seq != done:
+                fd = os.open(os.path.join(folder, "capture-ack"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+                os.write(fd, seq.encode())
+                os.close(fd)
+                done = seq
+            time.sleep(0.005)
+
+
+def settings(**capture):
+    with open(os.path.join(config, "grassfield.json"), "w") as f:
+        json.dump({"version": 1, "capture": dict({"location": "desktop", "showThumbnail": False}, **capture)}, f)
+
+
+patient = os.path.join(tmp, "grassfield-capture-patient")
+write(patient, re.sub(r"^ACK_SECONDS = [0-9.]+$", "ACK_SECONDS = 5", source, flags=re.M))
+shell = Shell()
+shell.start()
+settings(freeze=True)
+proc = start(("selection",), program=patient)
+st = frozen_state(proc)
+if st:
+    second = subprocess.run([patient, "selection"], env=ENV, capture_output=True, timeout=30)
+    rc = finish(proc)
+    check(st.get("mode") == "selection" and second.returncode == 0 and rc == 0 and not pictures() and not calls("slurp")
+          and not os.path.lexists(frozen), "Freeze Screen on, a shell: the key freezes, and a second press cancels it [%r %r]"
+          % (second.returncode, rc))
+else:
+    check(False, "Freeze Screen on, a shell: the key freezes")
+proc = start(("selection",), program=patient)
+st = frozen_state(proc)
+if st:
+    choose("--token", st["token"], "--geometry", GOOD, program=patient)
+    check(finish(proc) == 0 and len(pictures()) == 1 and not calls("slurp"), "the key's frozen choice is saved where Save to says")
+for value in (False, "true", 1, None):
+    settings(freeze=value)
+    proc = start(("selection",), program=patient)
+    rc = finish(proc)
+    if rc != 0 or not calls("slurp") or os.path.lexists(frozen) or len(pictures()) != 1:
+        check(False, "capture.freeze %r: the live crosshair [%r]" % (value, rc))
+        break
+else:
+    check(True, "capture.freeze off, or not a boolean: the key shows the live crosshair")
+settings(freeze=True)
+for args in (("selection", "--save", "desktop"), ("selection", "--geometry", "10,10 40x30"), ("screen",)):
+    proc = start(args, program=patient)
+    rc = finish(proc)
+    if rc != 0 or any("ppm" in c["argv"] for c in calls("grim")):
+        check(False, "Freeze Screen changes the keys' selection only: %r [%r]" % (args, rc))
+        break
+else:
+    check(True, "Freeze Screen changes the keys' selection only (a mode with options, a geometry and the screen stay as they are)")
+shell.ending = True
+shell.join()
+proc = start(("selection",))
+rc = finish(proc)
+check(rc == 0 and len(calls("slurp")) == 1 and len(pictures()) == 1 and not os.path.lexists(frozen)
+      and not any("ppm" in c["argv"] for c in calls("grim")) and state().get("phase") == "idle",
+      "no shell to show the frozen screen: slurp's live crosshair, nothing grabbed first [%r]" % rc)
+settings()
 
 sys.exit(1 if failed else 0)

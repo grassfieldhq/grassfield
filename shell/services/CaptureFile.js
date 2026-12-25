@@ -84,10 +84,35 @@ function rect(r) {
     return {x: r.x, y: r.y, w: r.w, h: r.h};
 }
 
-// The state read from the file's text: {phase, kind, until, started, rect, output, seq, token}. `until` and `started` are ms since the
+// What a frozen screen is for (the state's `kind`; ADR-0066 D-1).
+var KINDS = ["shot", "recording"];
+// The frames of a frozen state: at most one per display, each a file of the helper's frozen folder by its name alone. The path is
+// made here from the state's own folder, never read from the state.
+var FROZEN_FOLDER = "frozen";
+var FRAME_NAME = /^[0-9]{1,2}\.ppm$/;
+var FRAMES_MAX = 16;
+
+// [{output, path, rect, scale}] of a frozen state, or [] when any frame does not read (a frozen screen is shown whole or not at
+// all), when two frames name one display, or when the folder is not known.
+function frames(list, folder) {
+    if (!Array.isArray(list) || list.length < 1 || list.length > FRAMES_MAX || typeof folder !== "string" || folder === "")
+        return [];
+    const out = [];
+    for (const f of list) {
+        const r = f !== null && typeof f === "object" ? rect(f.rect) : null;
+        if (r === null || typeof f.output !== "string" || !OUTPUT_NAME.test(f.output) || typeof f.name !== "string" || !FRAME_NAME.test(f.name)
+                || !finite(f.scale) || f.scale < 0.1 || f.scale > 16 || out.some(o => o.output === f.output))
+            return [];
+        out.push({output: f.output, path: folder + "/" + FROZEN_FOLDER + "/" + f.name, rect: r, scale: f.scale});
+    }
+    return out;
+}
+
+// The state read from the file's text: {phase, kind, until, started, rect, output, seq, token, mode, frames}. `folder` is the state
+// file's own folder (the frozen frames are in it). `until` and `started` are ms since the
 // epoch (0 when absent); a countdown without its end and a recording without its start read as idle (nothing to show).
-function parse(text) {
-    const idle = {phase: "idle", kind: "", until: 0, started: 0, rect: null, output: "", seq: "", token: ""};
+function parse(text, folder) {
+    const idle = {phase: "idle", kind: "", until: 0, started: 0, rect: null, output: "", seq: "", token: "", mode: "", frames: []};
     let doc = null;
     try {
         doc = JSON.parse(String(text || ""));
@@ -98,7 +123,7 @@ function parse(text) {
         return idle;
     const out = {
         phase: doc.phase,
-        kind: doc.kind === "shot" || doc.kind === "recording" ? doc.kind : "",
+        kind: KINDS.indexOf(doc.kind) >= 0 ? doc.kind : "",
         until: finite(doc.until) && doc.until > 0 ? doc.until : 0,
         started: finite(doc.started) && doc.started > 0 ? doc.started : 0,
         rect: rect(doc.rect),
@@ -106,11 +131,26 @@ function parse(text) {
         // Only the phase that owns each field carries it. A `shooting` or `frozen` state whose field does not read keeps its
         // phase (the lock must still stop it) and an empty field (it is never acknowledged).
         seq: doc.phase === "shooting" && typeof doc.seq === "string" && SEQ.test(doc.seq) ? doc.seq : "",
-        token: doc.phase === "frozen" && typeof doc.token === "string" && TOKEN.test(doc.token) ? doc.token : ""
+        token: doc.phase === "frozen" && typeof doc.token === "string" && TOKEN.test(doc.token) ? doc.token : "",
+        // A frozen screenshot: whether only a window can be chosen ("window"), and the pictures to show.
+        mode: doc.phase === "frozen" ? (doc.mode === "window" ? "window" : "selection") : "",
+        frames: doc.phase === "frozen" ? frames(doc.frames, folder) : []
     };
     if ((out.phase === "countdown" && out.until === 0) || (out.phase === "recording" && out.started === 0))
         return idle;
     return out;
+}
+
+// The answer to a frozen screen as the helper's arguments (`choose`, ADR-0066 D-1): the area chosen ("X,Y WxH", the compositor's
+// logical coordinates), or a cancel when `geometry` is "". [] when the token or the geometry does not read: nothing is run.
+var CHOICE_TOKEN = /^[0-9a-f]{32}$/;
+var CHOICE_GEOMETRY = /^-?[0-9]{1,6},-?[0-9]{1,6} [1-9][0-9]{0,5}x[1-9][0-9]{0,5}$/;
+function chooseArgs(token, geometry) {
+    if (typeof token !== "string" || !CHOICE_TOKEN.test(token))
+        return [];
+    if (geometry === "")
+        return ["choose", "--token", token, "--cancel"];
+    return typeof geometry === "string" && CHOICE_GEOMETRY.test(geometry) ? ["choose", "--token", token, "--geometry", geometry] : [];
 }
 
 // Whether the shell must acknowledge the helper's `shooting` state now: it has a valid `seq`, the thumbnails are hidden (unmapped

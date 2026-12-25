@@ -3800,6 +3800,14 @@ QtObject {
     readonly property int captureReadoutRadius: radiusControl
     // estimate: the readout sits this far right of and below the pointer, clear of the crosshair's arms [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property int captureReadoutOffset: 14
+    // the loupe of the frozen screen, px: about this wide a square of device pixels, each eight times its size (17 of them at scale 1, an odd number so that one is in the middle; CaptureFrozen.js rounds it): wide enough to see an edge and what is on both sides of it, small enough to stand beside the pointer [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property int captureLoupeSize: 136
+    // the loupe's plate round the magnified pixels, one step of the spacing scale [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property int captureLoupeInset: spacingXs
+    // the floating role (docs/design-system.md section 6.1): the loupe's plate; the magnified square takes the nested role (radius less the inset) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; ADR-0066]
+    readonly property int captureLoupeRadius: radiusPanel
+    // the lines between the loupe's pixels: a middle grey at 35 percent, seen on a dark picture as on a light one, never taken for a colour of the picture (no hue) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
+    readonly property string captureLoupeGrid: "#80808059"
     // Capture Selected Window lays the accent colour at this opacity over the window under the pointer, so the window to capture is the one that changes, with the frame round it (not colour alone, R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: opacityO30
     // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

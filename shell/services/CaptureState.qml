@@ -79,6 +79,18 @@ Singleton {
         Apps.whenScopeKnown(() => Quickshell.execDetached(Apps.scoped([root.tool].concat(args))));
     }
 
+    // Answers a frozen screen (ADR-0066 D-1): the area chosen ("X,Y WxH"), or a cancel ("").
+    function choose(token: string, geometry: string): void {
+        const args = CaptureFile.chooseArgs(token, geometry);
+        if (args.length === 0)
+            return;
+        if (root.tool === "") {
+            console.info("grassfield: capture choice not sent (dev session without GRASSFIELD_CAPTURE_HELPER)");
+            return;
+        }
+        Quickshell.execDetached([root.tool].concat(args));
+    }
+
     // Ends the recording, or the choice or countdown of a capture (the helper's `stop`, which signals only its own processes).
     function stop(): void {
         if (root.tool === "") {
@@ -197,7 +209,7 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: root.state = CaptureFile.parse(stateFile.text())
+        onLoaded: root.state = CaptureFile.parse(stateFile.text(), root.folder)
         onLoadFailed: root.state = CaptureFile.parse("")
     }
 

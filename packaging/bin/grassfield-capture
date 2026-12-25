@@ -55,7 +55,7 @@
 # `wl-copy --sensitive` (never in clipboard history, ADR-0034 PV-1) and never written to the result file, else the text is
 # copied. A notice says it (no text gives one); kind "text" in the result file holds the first 512 characters of text (and "qr": true when it came from a QR code, never the data).
 # Refused under the lock.
-#   grassfield-capture selection --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4)
+#   grassfield-capture selection|window --freeze [--save ...] [--pointer]   (ADR-0066 D-1, C4; slice A5)
 #   grassfield-capture choose --token T (--geometry "X,Y WxH" | --cancel)
 # The frozen screen: after the shooting handshake every display is grabbed into $XDG_RUNTIME_DIR/grassfield/frozen/ (0700, files
 # 0600, binary PPM), the state says phase "frozen" with a random 128-bit "token" and "frames" [{output, path, rect, scale}], and
@@ -65,7 +65,10 @@
 # written. The helper reads that file only as a private regular file (no link, one name, 0600, at most 4 KiB, version 1, the
 # token, a geometry inside a frame, or "cancel"), deletes it, crops the frozen frame (logical to device pixels with the frame's
 # scale, rounded outwards) and goes on as a screenshot. Frames and choice are removed on a picture, a cancel, the timeout, stop
-# (SIGINT), SIGTERM and the lock; a left-over folder at the next freeze. Refused under the lock (exit 1).
+# (SIGINT), SIGTERM and the lock; a left-over folder at the next freeze. Refused under the lock (exit 1). The state's "mode" is
+# the mode asked for ("window": the shell offers the windows only). The keys (`selection` with no option) freeze too when
+# capture.freeze is on (Options > Freeze Screen) and the shell acknowledged the handshake; without a shell, or while another
+# capture owns the state, slurp's live crosshair chooses. A second press while the screen is frozen cancels it, as the crosshair's.
 #   grassfield-capture stop
 # ends what that state names (the menu bar's stop item, Ctrl-Cmd-Esc, the session locking): SIGINT to the recorder this helper
 # started (gpu-screen-recorder saves its file on SIGINT), recognised by its pid, its start time and its parent (this helper's
@@ -859,6 +862,11 @@ def ack_read(path, seq):
     return len(data) <= ACK_MAX and data in (seq.encode(), seq.encode() + b"\n")
 
 
+def stored_freeze():
+    # Options > Freeze Screen (capture.freeze) for the keys, which give no --freeze: off when absent or not a boolean.
+    return settings_group("capture").get("freeze") is True
+
+
 def handshake(kind):
     # The state says "shooting" with a fresh random seq; the shell hides its thumbnails and writes the seq to capture-ack; this
     # helper waits at most ACK_SECONDS for it. True when this run got the acknowledgement; False without one, and without a
@@ -1096,6 +1104,10 @@ def shot(opts):
     # A screenshot: the screen (every display), a window or a selection, then the toolbar's timer, then the picture.
     if opts["freeze"]:
         return freeze_shot(opts)
+    if opts["keys"] and stored_freeze():
+        done = freeze_shot(opts, fallback=True)
+        if done is not None:
+            return done  # None: no shell shows the frozen screen, or another capture owns the state: slurp's live crosshair
     mode, save = opts["mode"], opts["save"]
     pointer = ["-c"] if opts["pointer"] else []
     monitors = hyprctl("monitors")
@@ -1450,11 +1462,13 @@ def freeze_wait(token, frames):
     return None
 
 
-def freeze_shot(opts):
-    # `selection --freeze`: the screen is grabbed first (every display, after the shooting handshake), the shell shows the
+def freeze_shot(opts, fallback=False):
+    # `selection --freeze` (or `window`): the screen is grabbed first (every display, after the shooting handshake), the shell shows the
     # frames and answers through `choose`, and the choice is cropped from the frozen frames: what was on the screen when the key
     # was pressed. The state says "frozen" with a random token while it waits. The frames and the choice file are removed on
-    # every way out: the picture, a cancel, the timeout, `stop` (SIGINT), SIGTERM and the lock.
+    # every way out: the picture, a cancel, the timeout, `stop` (SIGINT), SIGTERM and the lock. `fallback` (the keys): None, with
+    # nothing grabbed, when no shell acknowledged the handshake or another capture owns the state; a second press while the screen
+    # is frozen cancels it (0).
     monitors = hyprctl("monitors")
     save = opts["save"]
     if session_locked(monitors):
@@ -1464,7 +1478,10 @@ def freeze_shot(opts):
         return 1
     lock = take_lock()
     if lock is None:
-        return 1  # another capture owns the state
+        # Another capture owns the state.
+        if not fallback:
+            return 1
+        return stop() if read_state().get("phase") == "frozen" else None
     dfd = None
     previous = {n: signal.getsignal(n) for n in (signal.SIGINT, signal.SIGTERM)}
 
@@ -1482,6 +1499,8 @@ def freeze_shot(opts):
     try:
         time.sleep(max(0.0, close_previous() - time.monotonic()))
         acknowledged = handshake("shot")
+        if fallback and not acknowledged:
+            return None
         if session_locked():
             return 1
         dfd = open_frozen()
@@ -1489,7 +1508,7 @@ def freeze_shot(opts):
         if frames is None:
             return 1
         token = os.urandom(16).hex()
-        write_state(dict(me(), phase="frozen", kind="shot", token=token, frames=frames))
+        write_state(dict(me(), phase="frozen", kind="shot", mode=opts["mode"], token=token, frames=frames))
         got = freeze_wait(token, frames)
         if got == "cancel":
             return 0
@@ -1930,7 +1949,7 @@ def parse(args):
     if not args or args[0] not in (RECORD_MODES if action == "record" else MODES):
         return None
     out = {"action": action, "mode": args[0], "save": None, "timer": 0, "pointer": False, "mic": False, "output": "",
-           "geometry": None, "previous": False, "freeze": False}
+           "geometry": None, "previous": False, "freeze": False, "keys": args == ["selection"]}  # the keys give no option
     seen, i = set(), 1
     while i < len(args):
         option = args[i]
@@ -1955,7 +1974,8 @@ def parse(args):
                 return None
             i += 2
         elif option == "--pointer" or (option == "--mic" and action == "record") \
-                or (option in ("--previous", "--freeze") and action == "shot" and out["mode"] == "selection"):
+                or (option == "--previous" and action == "shot" and out["mode"] == "selection") \
+                or (option == "--freeze" and action == "shot" and out["mode"] != "screen"):
             out[option[2:]] = True
             i += 1
         else:
@@ -1979,7 +1999,7 @@ def main():
                          "       grassfield-capture record screen|selection [--save screenshots|desktop|documents|preview]"
                          " [--timer 0|3|5|10] [--pointer] [--mic] [--output NAME (screen)] [--geometry 'X,Y WxH' (selection)]\n"
                          "       grassfield-capture selection --previous [--save ...] [--timer 0|3|5|10] [--pointer]\n"
-                         "       grassfield-capture selection --freeze [--save ...] [--pointer]\n"
+                         "       grassfield-capture selection|window --freeze [--save ...] [--pointer]\n"
                          "       grassfield-capture choose --token T (--geometry 'X,Y WxH' | --cancel)\n"
                          "       grassfield-capture text [--geometry 'X,Y WxH']\n"
                          "       grassfield-capture stop\n")

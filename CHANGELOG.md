@@ -15,7 +15,8 @@ Format: one section per version, newest first.
   same port or another one, its desktops return to it and their tiled windows take their places again.
 
 - New: everyday tools, built in (ADR-0079, lot 9). In Search's Clipboard view, Paste As pastes a copied text on one line, in upper
-  or lower case, as Markdown or as indented JSON.
+  or lower case, as Markdown or as indented JSON. Screen Capture can freeze the screen first, with a magnifier to choose to the
+  pixel; Pick Color copies the colour under the pointer, and Ruler measures what is on the screen.
 
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
   the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a

@@ -9,8 +9,6 @@ import qs.lib
 import qs.platform
 import qs.services
 import "CaptureModel.js" as Model
-import "../overview/ClientChrome.js" as ClientChrome
-import "../platform/WindowTiling.js" as WindowTiling
 
 // The capture toolbar's window (spec docs/specs/system-dialogs.md "Capture toolbar", ADR-0045 OC-1), one per screen, mapped
 // only on the controller's screen while open. As Search, a full-screen transparent overlay that holds the keyboard (exclusive)
@@ -28,6 +26,8 @@ import "../platform/WindowTiling.js" as WindowTiling
 //   new one, with the size readout beside the pointer; Capture/Record and Return act on its geometry.
 // - One window: the window under the pointer is tinted with the accent (every display's surface takes input then); a click
 //   captures it. Grassfield's cursor theme has no camera pointer: the arrow shows.
+// With Options > Freeze the Screen First (CaptureModel.freezes), an area and one window are chosen on the frozen screen instead
+// (CaptureFrozen), once Capture was pressed: no frame and no tint here.
 // - The whole screen: a click on a display captures or records that display; Capture keeps every display, Record this one.
 // The geometry goes to grassfield-capture (--geometry, --output); its crosshair stays the fallback (Return on One Window with no
 // window known).
@@ -116,8 +116,8 @@ Variants {
             root.holder = win.name;
         }
         readonly property bool recordMode: Model.isRecord(root.controller.mode)
-        readonly property bool framing: win.shown && Model.isFrame(root.controller.mode)
-        readonly property bool windowMode: win.covered && root.controller.mode === "window"
+        readonly property bool framing: win.shown && Model.isFrame(root.controller.mode) && !root.controller.freezes
+        readonly property bool windowMode: win.covered && root.controller.mode === "window" && !root.controller.freezes
         // The display's logical size: the window's once mapped, else the screen's (the window is 0x0 when the frame is first made).
         readonly property var bounds: Model.displayBounds(win.width, win.height, win.modelData ? win.modelData.width : 0, win.modelData ? win.modelData.height : 0)
         // The output's real scale (the size readout's pixels), not the layer surface's integer ratio.
@@ -147,24 +147,9 @@ Variants {
                 win.frame = Model.clampFrame(win.frame, win.bounds, Tokens.captureFrameMinSize);
         }
 
-        // The window drawn on top under the point (this display's coordinates), from the platform's window list of the shown
-        // Desktop and the order the windows were activated in, clipped to the display; null when none.
+        // The window drawn on top under the point (this display's coordinates), clipped to the display; null when none.
         function windowUnder(x: real, y: real): var {
-            const list = Compositor.windowsOn(win.name, Compositor.topologyRevision).map(w => {
-                // The window as it looks: the plugin's titlebar strip lies above the window's own box (none on a window that
-                // draws its own chrome, none without the plugin): the window is tinted and captured with its title bar.
-                const away = WindowTiling.splitTitleAway(TilingLink.splits, w.address, Compositor.splitTitlesAway);
-                const band = Capabilities.pluginPresent && !w.fullscreen ? ClientChrome.band(w, Capabilities.has(ClientChrome.FEATURE), Tokens.windowTitlebarHeight, away) : 0;
-                return {
-                        x: w.x,
-                        y: w.y - band,
-                        w: w.w,
-                        h: w.h + band,
-                        fullscreen: w.fullscreen,
-                        stamp: w.toplevel && Compositor.recency.has(w.toplevel) ? Compositor.recency.get(w.toplevel) : 0
-                };
-            });
-            const hit = Model.windowAt(list, x, y);
+            const hit = Model.windowAt(root.controller.windowsOn(win.name), x, y);
             return hit ? Model.clip(hit, win.bounds) : null;
         }
 
@@ -188,6 +173,8 @@ Variants {
         // Selected Window the window under it (nothing there: nothing happens).
         function clickAt(x: real, y: real): void {
             const mode = root.controller.mode;
+            if (root.controller.freezes)
+                return;
             if (mode === "screen" || mode === "recordScreen") {
                 root.controller.trigger(win.name, "");
             } else if (mode === "window") {
@@ -239,6 +226,7 @@ Variants {
             showThumbnail: qsTr("Show a Thumbnail Afterwards"),
             rememberSelection: qsTr("Keep the Last Area"),
             showPointer: qsTr("Include the Pointer"),
+            freeze: qsTr("Freeze the Screen First"),
             hideDesktopIcons: qsTr("Hide Icons on the Desktop"),
             recordCalm: qsTr("Calm While Recording"),
             previousArea: qsTr("Capture the Last Area Again")

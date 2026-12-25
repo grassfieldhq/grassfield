@@ -190,3 +190,6 @@ hl.layer_rule({ name = "gf-capture-toolbar-no-anim", match = { namespace = "^gra
 -- The floating thumbnail's cards (ADR-0066 A2) are unmapped before the next picture is taken (the shooting acknowledgement):
 -- a fade would leave a card in that picture.
 hl.layer_rule({ name = "gf-capture-thumbnail-no-anim", match = { namespace = "^grassfield-capture-thumbnail$" }, no_anim = true })
+-- The frozen screen (ADR-0066 A5) is the screen as it was: it covers the live one and gives it back at once, never through a fade.
+-- It is opaque, so it has no blur of its own (gf-shell-blur leaves it out).
+hl.layer_rule({ name = "gf-capture-frozen-no-anim", match = { namespace = "^grassfield-capture-frozen$" }, no_anim = true })

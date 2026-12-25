@@ -107,6 +107,42 @@ TestCase {
         compare(CaptureFile.parse('{"v": 1, "phase": "shooting", "seq": "abc", "token": "abc"}').token, "", "nor a token");
     }
 
+    // The frames of a frozen state (slice A5): each named by its file alone, inside the state's own folder; one that does not read
+    // and nothing is shown.
+    function test_frozenFrames() {
+        const frame = f => Object.assign({output: "DP-1", name: "0.ppm", path: "/etc/passwd", rect: {x: 0, y: 0, w: 960, h: 640}, scale: 1.25}, f);
+        const state = (frames, more) => JSON.stringify(Object.assign({v: 1, phase: "frozen", kind: "shot", token: "ab".repeat(16), frames: frames}, more));
+        const folder = "/run/user/1000/grassfield";
+        const s = CaptureFile.parse(state([frame({}), frame({output: "DP-2", name: "1.ppm", rect: {x: 960, y: -20, w: 600, h: 400}, scale: 1})]), folder);
+        compare(s.frames.length, 2);
+        compare(s.frames[0], {output: "DP-1", path: folder + "/frozen/0.ppm", rect: {x: 0, y: 0, w: 960, h: 640}, scale: 1.25},
+            "the path is the folder's own, never the state's");
+        compare(s.frames[1].path, folder + "/frozen/1.ppm");
+        compare(s.mode, "selection");
+        compare(CaptureFile.parse(state([frame({})], {mode: "window"}), folder).mode, "window");
+        compare(CaptureFile.parse(state([frame({})], {mode: "evil"}), folder).mode, "selection");
+        for (const bad of [{name: "../0.ppm"}, {name: "0.png"}, {name: "000.ppm"}, {name: "0.ppm\n"}, {name: 0}, {name: undefined}, {output: "../x"},
+                {output: ""}, {rect: null}, {rect: {x: 0, y: 0, w: 0, h: 5}}, {scale: 0}, {scale: 17}, {scale: "1"}, {scale: null}])
+            compare(CaptureFile.parse(state([frame({}), frame(Object.assign({output: "DP-2", name: "1.ppm"}, bad))]), folder).frames, [], JSON.stringify(bad));
+        compare(CaptureFile.parse(state([frame({}), frame({name: "1.ppm"})]), folder).frames, [], "one display named twice");
+        compare(CaptureFile.parse(state([]), folder).frames, []);
+        compare(CaptureFile.parse(state({0: frame({})}), folder).frames, []);
+        compare(CaptureFile.parse(state(Array.from({length: 17}, (v, i) => frame({output: "DP-" + i, name: i + ".ppm"}))), folder).frames, [], "too many");
+        compare(CaptureFile.parse(state([frame({})])).frames, [], "no folder known");
+        compare(CaptureFile.parse(JSON.stringify({v: 1, phase: "recording", started: 5, frames: [frame({})]}), folder).frames, [], "only a frozen state has frames");
+    }
+
+    // The answer to a frozen screen (ADR-0066 D-1): Esc sends --cancel.
+    function test_chooseArgs() {
+        const token = "ab".repeat(16);
+        compare(CaptureFile.chooseArgs(token, ""), ["choose", "--token", token, "--cancel"]);
+        compare(CaptureFile.chooseArgs(token, "-10,20 300x200"), ["choose", "--token", token, "--geometry", "-10,20 300x200"]);
+        for (const bad of ["10,20", "10,20 0x5", "10,20 5x0", " 10,20 5x5", "10,20 5x5\n", "1.5,2 3x4", "a,b 3x4", null, undefined, 5])
+            compare(CaptureFile.chooseArgs(token, bad), [], JSON.stringify(bad));
+        for (const bad of ["", "ab", token + "0", token.toUpperCase(), token.slice(0, 31) + "g", null, 5])
+            compare(CaptureFile.chooseArgs(bad, ""), [], JSON.stringify(bad));
+    }
+
     function test_shootingMalformed() {
         for (const text of ['{"phase": "shooting", "seq": "abc"}', '{"v": 2, "phase": "shooting", "seq": "abc"}',
                  '{"v": 1, "phase": "shoot", "seq": "abc"}', '{"v": 1, "phase": "Frozen"}', '{"v": 1, "phase": ["shooting"]}'])

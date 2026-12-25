@@ -4,3 +4,6 @@ CaptureToolbar 1.0 CaptureToolbar.qml
 CaptureCountdown 1.0 CaptureCountdown.qml
 CaptureThumbnails 1.0 CaptureThumbnails.qml
 CaptureThumbnailCard 1.0 CaptureThumbnailCard.qml
+CaptureFrozen 1.0 CaptureFrozen.qml
+FrozenView 1.0 FrozenView.qml
+FrozenLoupe 1.0 FrozenLoupe.qml

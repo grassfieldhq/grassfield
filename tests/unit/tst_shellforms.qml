@@ -124,7 +124,7 @@ TestCase {
         verify(text.indexOf('onClicked: root.controller.choose(Model.modeFor("video", win.area))') >= 0);
         verify(text.indexOf('Accessible.name: qsTr("Capture")') >= 0, "the bar is Capture");
         for (const word of ["Picture", "Video", "Whole Screen", "One Window", "An Area", "Text in an Area", "Destination", "Delay",
-                            "Show a Thumbnail Afterwards", "Keep the Last Area", "Include the Pointer", "Hide Icons on the Desktop",
+                            "Show a Thumbnail Afterwards", "Keep the Last Area", "Include the Pointer", "Freeze the Screen First", "Hide Icons on the Desktop",
                             "Calm While Recording", "Capture the Last Area Again", "Options", "Close", "Record"])
             verify(text.indexOf('qsTr("' + word + '")') >= 0, word);
         for (const copied of ["Show Floating Thumbnail", "Remember Last Selection", "Show Mouse Pointer", "Capture Previous Area",
