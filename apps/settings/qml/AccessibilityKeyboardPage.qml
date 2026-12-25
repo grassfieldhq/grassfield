@@ -81,7 +81,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Slow Keys")
-            subtitle: qsTr("Ignoring keys pressed too briefly needs support from the compositor, which Hyprland does not have yet.")
+            subtitle: qsTr("Grassfield cannot ignore keys that are pressed too briefly yet.")
         }
     }
 }
