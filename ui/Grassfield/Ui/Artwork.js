@@ -216,6 +216,9 @@ function hillLine(hill) {
     return {ys: ys, slopes: hillSlopes(ys)};
 }
 
+// The pieces of each span between two knots (hillCurve).
+const HILL_PIECES = 8;
+
 // The hill's line as an SVG path from the left edge to the right one, for a picture of w x h.
 function hillCurve(hill, w, h) {
     const l = hillLine(hill);
@@ -232,8 +235,6 @@ function hillCurve(hill, w, h) {
     }
     return d;
 }
-
-const HILL_PIECES = 8;
 
 // The slope of a hill's line at the fraction x of the width, on the span that starts at knot i.
 function hillSlopeAt(line, i, x) {
