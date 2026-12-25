@@ -212,6 +212,17 @@ TestCase {
         tryVerify(() => !buttonLabel.tipShown);
     }
 
+    // A list makes a few of these for each row: the search among the rows is for a text that is cut, and no other.
+    function test_onlyACutTextLooksForItsHost() {
+        verify(!whole.truncated);
+        compare(whole.foundHost, null);
+        button.width = 800;
+        verify(!buttonLabel.truncated);
+        button.width = 160;
+        verify(buttonLabel.truncated);
+        compare(buttonLabel.effectiveHost, button);
+    }
+
     function test_coveringMouseAreaDoesNotHideIt() {
         verify(String(covered.effectiveHost).indexOf("QQuickMouseArea") === 0, "the covering MouseArea is the host");
         mouseMove(tc, coveredRow.x + 4, coveredRow.y + coveredRow.height / 2);

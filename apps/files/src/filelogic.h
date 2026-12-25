@@ -13,6 +13,7 @@
 #include <functional>
 
 class QCollator;
+class QCollatorSortKey;
 
 // Pure presentation logic of Grassfield Files (Qt Core only, no KIO): sort keys, size and date
 // formatting, path bar segmentation and file name rules. Unit tested in tests/unit/files/.
@@ -47,7 +48,9 @@ struct SortEntry {
 // Negative when a sorts before b. With foldersFirst, folders precede files in both directions.
 // `descending` reverses the primary key only; ties are broken by name (ascending), then by code points. Items without
 // the key's value (no tag, no application, an unknown date) come last in either direction.
-int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator);
+// `nameA`, `nameB`: the names' keys in the collator (QCollator::sortKey), when a whole list is sorted: comparing two is far cheaper.
+int compareEntries(const SortEntry &a, const SortEntry &b, SortKey key, bool descending, bool foldersFirst, const QCollator &collator,
+                   const QCollatorSortKey *nameA = nullptr, const QCollatorSortKey *nameB = nullptr);
 
 // What a drop of files does (Finder, with Cmd as Ctrl and Option as Alt, decision F-1): Option copies, Cmd moves, both
 // make aliases (symbolic links); without a modifier a drop on the same volume moves and on another volume copies.

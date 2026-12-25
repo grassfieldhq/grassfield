@@ -60,6 +60,13 @@ namespace
 constexpr int kSelectionBulkThreshold = 64;
 // How long the changes of the items are gathered before the selection is measured again.
 constexpr int kSelectedSizeMs = 250;
+// A listing under way fills the list when its items pause for kGatherQuietMs, and at the latest kGatherMs after the first one that
+// waits: the delay after which a folder still empty shows its wait (files.loadingDelay), so that one never comes over a folder being
+// read. Most folders are read whole before that: they show once.
+constexpr int kGatherQuietMs = 50;
+constexpr int kGatherMs = 500;
+constexpr int kGatherMaxMs = 2000;
+constexpr int kManyRows = 256;
 constexpr int kPreviewBatchDelayMs = 30;
 // One PreviewJob never holds more than this many items, and at most this many thumbnails are kept
 // (a 128 px thumbnail is ~64 KB: 512 of them stay below ~32 MB).
@@ -179,6 +186,28 @@ const QStringList &previewPlugins()
 }
 } // namespace
 
+// The keys of a whole sort, for as long as it lasts: a sort compares each row many times.
+class FolderModel::SortKeys
+{
+public:
+    explicit SortKeys(FolderModel *model)
+        : m_keys(model->m_sortKeys)
+    {
+        const ListingModel *rows = model->rows();
+        const auto key = FileLogic::SortKey(model->m_sortKey);
+        m_keys.reserve(size_t(rows->rowCount()));
+        for (int row = 0; row < rows->rowCount(); ++row) {
+            const KFileItem item = rows->item(row);
+            m_keys.push_back({model->sortEntry(item, key), model->grouped() ? model->groupFor(rows->item(rows->topmost(row))) : FileLogic::Group(), model->m_collator.sortKey(item.text())});
+        }
+    }
+    ~SortKeys() { std::vector<SortKey>().swap(m_keys); }
+    Q_DISABLE_COPY(SortKeys)
+
+private:
+    std::vector<SortKey> &m_keys;
+};
+
 FolderModel::FolderModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
@@ -205,12 +234,16 @@ FolderModel::FolderModel(QObject *parent)
                 forgetSorted(rows->item(row).url());
         });
     }
+    m_gatherTimer.setSingleShot(true);
+    m_gatherWaitMs = kGatherMs;
+    connect(&m_gatherTimer, &QTimer::timeout, this, &FolderModel::fill);
     listInto(m_lister, nullptr);
     connect(m_lister, qOverload<>(&KCoreDirLister::clear), this, [this] {
         for (const ListingModel::Branch *branch : m_folder->branches()) {
             branch->lister->disconnect(this);
             branch->lister->deleteLater();
         }
+        m_gathered.clear();
         m_folder->clear();
     });
     m_dayTimer.setSingleShot(true);
@@ -409,6 +442,7 @@ void FolderModel::setUrl(const QUrl &url)
     applySelection({});
     m_expandAgain.clear();
     collapseAll();
+    m_gathered.clear();
     m_current.clear();
     m_anchor.clear();
     m_expected.clear();
@@ -556,7 +590,6 @@ void FolderModel::startRecents()
         if (gen != m_recentsGeneration || !isRecents())
             return;
         m_recentTimes.clear();
-        m_sortCache.clear(); // Date Last Opened is read from these
         for (int i = 0; i < paths.size() && i < used.size(); ++i)
             m_recentTimes.insert(QUrl::fromLocalFile(paths.at(i)), used.at(i).toDateTime());
         // The list as it is now: files that left it go, new ones come (the selection keeps what is still listed).
@@ -575,7 +608,7 @@ void FolderModel::startRecents()
         }
         addResults(fresh);
         clearGroupCache();
-        invalidate();
+        sortAgain();
         qCDebug(lcFiles) << "recents" << rowCount() << "files in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
         emit loadingChanged();
@@ -600,10 +633,9 @@ void FolderModel::setSortKey(int key)
     if (key == m_sortKey)
         return;
     m_sortKey = key;
-    m_sortCache.clear();
     QElapsedTimer sortTimer;
     sortTimer.start();
-    invalidate();
+    sortAgain();
     qCDebug(lcFiles) << "sorted by key" << key << rowCount() << "items in" << sortTimer.elapsed() << "ms";
     emit sortChanged();
 }
@@ -613,7 +645,7 @@ void FolderModel::setSortDescending(bool descending)
     if (descending == m_descending)
         return;
     m_descending = descending;
-    invalidate();
+    sortAgain();
     emit sortChanged();
 }
 
@@ -622,7 +654,7 @@ void FolderModel::setFoldersFirst(bool on)
     if (on == m_foldersFirst)
         return;
     m_foldersFirst = on;
-    invalidate();
+    sortAgain();
     emit sortChanged();
 }
 
@@ -651,6 +683,10 @@ void FolderModel::setFilterText(const QString &text)
 {
     if (text == m_filterText)
         return;
+    // Letters added only take rows away; else rows come back, to sort.
+    std::optional<SortKeys> keys;
+    if (!text.contains(m_filterText, Qt::CaseInsensitive) && rows()->rowCount() >= kManyRows)
+        keys.emplace(this);
     beginFilterChange();
     m_filterText = text;
     endFilterChange(QSortFilterProxyModel::Direction::Rows);
@@ -846,7 +882,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case FolderGlyphRole:
         return styleOf(item).glyph;
     case GroupRole:
-        return groupFor(rows()->topmost(mapToSource(index).row())).title;
+        return groupFor(rows()->item(rows()->topmost(mapToSource(index).row()))).title;
     case TagColorsRole: {
         QVariantList colors;
         const QList<int> indices = TagLogic::colorIndices(tagsOf(item));
@@ -993,7 +1029,7 @@ void FolderModel::probeAnswered(const QString &dir)
     if (!waiting.isEmpty() && (m_sortKey == int(FileLogic::SortKey::Tags) || m_groupBy == int(FileLogic::GroupBy::Tags))) {
         for (const QUrl &url : waiting)
             forgetSorted(url);
-        invalidate();
+        sortAgain();
     }
 }
 
@@ -1085,7 +1121,7 @@ void FolderModel::tagsChanged(const QList<QUrl> &urls)
     if (m_sortKey == int(FileLogic::SortKey::Tags) || m_groupBy == int(FileLogic::GroupBy::Tags)) {
         for (const QUrl &url : urls)
             forgetSorted(url);
-        invalidate();
+        sortAgain();
     }
 }
 
@@ -1168,13 +1204,11 @@ void FolderModel::groupsDirty()
 void FolderModel::forgetSorted(const QUrl &url) const
 {
     m_groupCache.remove(url);
-    m_sortCache.remove(url);
 }
 
 void FolderModel::clearGroupCache()
 {
     m_groupCache.clear();
-    m_sortCache.clear();
     m_groupDay = QDate();
 }
 
@@ -1187,7 +1221,7 @@ void FolderModel::regroupForNewDay()
     m_groupClock.invalidate();
     armDayTimer();
     // Sorted again: the layout change marks the groups dirty.
-    invalidate();
+    sortAgain();
 }
 
 void FolderModel::armDayTimer()
@@ -1213,7 +1247,7 @@ QVariantList FolderModel::groups() const
     QString title;
     int first = 0;
     for (int row = 0; row < n; row++) {
-        const QString t = groupFor(rows()->topmost(mapToSource(index(row, 0)).row())).title;
+        const QString t = groupFor(rows()->item(rows()->topmost(mapToSource(index(row, 0)).row()))).title;
         if (row > 0 && t != title) {
             m_groups.append(QVariantMap{{QStringLiteral("title"), title}, {QStringLiteral("first"), first}, {QStringLiteral("count"), row - first}});
             first = row;
@@ -1234,50 +1268,55 @@ void FolderModel::setGroupBy(int by)
     clearGroupCache();
     armDayTimer();
     m_groupsValid = false;
-    invalidate();
+    sortAgain();
     emit sortChanged();
     emit groupsChanged();
 }
 
+void FolderModel::sortAgain()
+{
+    const SortKeys keys(this);
+    invalidate();
+    // The rows are sorted when they are first asked for.
+    rowCount();
+}
+
 bool FolderModel::lessThan(const QModelIndex &left, const QModelIndex &right) const
 {
-    KFileItem a = sourceItem(left);
-    KFileItem b = sourceItem(right);
-    const bool tree = rows()->branched();
+    return compareRows(left.row(), right.row()) < 0;
+}
+
+// Two source rows, by their keys while the whole list is sorted.
+int FolderModel::compareRows(int left, int right) const
+{
+    const auto key = FileLogic::SortKey(m_sortKey);
+    const bool keyed = size_t(qMax(left, right)) < m_sortKeys.size();
     if (grouped()) {
         // Groups first, in their own order whatever the sort direction. What an expanded folder holds is in the folder's group.
-        const int g = tree ? FileLogic::compareGroups(groupFor(rows()->topmost(left.row())), groupFor(rows()->topmost(right.row())), m_collator)
-                           : FileLogic::compareGroups(groupFor(a), groupFor(b), m_collator);
+        const int g = keyed ? FileLogic::compareGroups(m_sortKeys[size_t(left)].group, m_sortKeys[size_t(right)].group, m_collator)
+                            : FileLogic::compareGroups(groupFor(rows()->item(rows()->topmost(left))), groupFor(rows()->item(rows()->topmost(right))), m_collator);
         if (g != 0)
-            return g < 0;
+            return g;
     }
+    int a = left;
+    int b = right;
+    const bool tree = rows()->branched();
     if (tree) {
         // An expanded folder, then what it holds, whatever the sort direction; two items apart are ordered as the folders side by
         // side that hold them.
-        const int kin = rows()->kinship(left.row(), right.row(), &a, &b);
-        if (kin != 0)
-            return kin < 0;
+        if (const int kin = rows()->kinship(left, right, &a, &b))
+            return kin;
+    }
+    int order = 0;
+    if (keyed) {
+        const SortKey &x = m_sortKeys[size_t(a)];
+        const SortKey &y = m_sortKeys[size_t(b)];
+        order = FileLogic::compareEntries(x.entry, y.entry, key, m_descending, m_foldersFirst, m_collator, &x.name, &y.name);
+    } else {
+        order = FileLogic::compareEntries(sortEntry(rows()->item(a), key), sortEntry(rows()->item(b), key), key, m_descending, m_foldersFirst, m_collator);
     }
     // Two folders the key finds equal ("Photos" and "photos") still have an order when one is expanded: what they hold must not mix.
-    const auto before = [tree, &a, &b](int order) { return order != 0 || !tree ? order < 0 : a.url().toEncoded() < b.url().toEncoded(); };
-    const auto key = FileLogic::SortKey(m_sortKey);
-    if (key == FileLogic::SortKey::Name)
-        return before(FileLogic::compareEntries(sortEntry(a, key), sortEntry(b, key), key, m_descending, m_foldersFirst, m_collator));
-    // Any other key reads dates, types or tags: each item's facts once per sort key, not once per comparison (a sort by date
-    // of 100,000 items made millions of QDateTimes on the GUI thread).
-    // The first is copied (implicitly shared members, no deep copy): looking up the second may insert into the cache, and a
-    // QHash insertion moves its entries (a reference to the first would dangle).
-    const FileLogic::SortEntry first = sortedFacts(a, key);
-    return before(FileLogic::compareEntries(first, sortedFacts(b, key), key, m_descending, m_foldersFirst, m_collator));
-}
-
-const FileLogic::SortEntry &FolderModel::sortedFacts(const KFileItem &item, FileLogic::SortKey key) const
-{
-    const QUrl url = item.url();
-    auto it = m_sortCache.find(url);
-    if (it == m_sortCache.end())
-        it = m_sortCache.insert(url, sortEntry(item, key));
-    return *it;
+    return order == 0 && tree ? a - b : order;
 }
 
 bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
@@ -1287,8 +1326,8 @@ bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
     // drag it out while it holds unmarked programs (third counter-review of fd5823de, m-c).
     if (item.name().startsWith(QLatin1Char('.')) && LaunchGuard::insideStaging(item.name()))
         return false;
-    // Only remote:/ entries can be hidden; the target is looked up for those alone.
-    if (item.url().scheme() == QLatin1String("remote") && FileLogic::hiddenNetworkEntry(item.url(), item.targetUrl()))
+    // Only remote:/ entries can be hidden, and only that listing has them; the target is looked up for those alone.
+    if (m_url.scheme() == QLatin1String("remote") && item.url().scheme() == QLatin1String("remote") && FileLogic::hiddenNetworkEntry(item.url(), item.targetUrl()))
         return false;
     // Grassfield's Choose Application lists the applications it takes until it takes every one (its "Show all apps").
     if (chooserGrouped() && !m_chooserAllApplications && !m_chooserApplications.contains(ApplicationsLogic::entryId(item.url())))
@@ -1492,7 +1531,7 @@ void FolderModel::setChooser(const QVariantMap &chooser)
     if (wasGrouped != chooserGrouped()
         || (chooserGrouped() && (titlesChanged || listedChanged || previousAll != m_chooserAllApplications || previousApplications != m_chooserApplications))) {
         m_groupsValid = false;
-        invalidate();
+        sortAgain();
         emit groupsChanged();
     }
     if (rowCount() > 0)
@@ -2421,14 +2460,61 @@ void FolderModel::listInto(KDirLister *lister, ListingModel::Branch *branch)
 {
     lister->setAutoErrorHandlingEnabled(false);
     lister->setDelayedMimeTypes(true);
-    connect(lister, &KCoreDirLister::itemsAdded, this, [this, branch](const QUrl &, const KFileItemList &items) { addRows(items, branch); });
+    connect(lister, &KCoreDirLister::itemsAdded, this, [this, branch](const QUrl &, const KFileItemList &items) { gather(items, branch); });
+    connect(lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
+        fill();
+        m_gatherWaitMs = kGatherMs;
+    });
+    connect(lister, qOverload<>(&KCoreDirLister::canceled), this, &FolderModel::fill);
     connect(lister, &KCoreDirLister::itemsDeleted, this, &FolderModel::deleteRows);
     connect(lister, &KCoreDirLister::refreshItems, this, &FolderModel::refreshRows);
 }
 
+// The items of a listing under way come a few hundred at a time and in no order. Shown as they come, each batch put rows all over
+// the list and had the view draw it again, 186 times for 50,000 files. They wait for the end of the listing, a pause in it, or the
+// longest wait: then what is there shows, and the next wait is longer when filling the list took long.
+void FolderModel::gather(const KFileItemList &items, ListingModel::Branch *branch)
+{
+    if (m_gathered.isEmpty())
+        m_gatherSince.start();
+    m_gathered[branch] += items;
+    m_gatherTimer.start(FolderStyleLogic::debounceDelay(kGatherQuietMs, m_gatherWaitMs, m_gatherSince.elapsed()));
+}
+
+void FolderModel::fill()
+{
+    m_gatherTimer.stop();
+    if (m_gathered.isEmpty())
+        return;
+    QElapsedTimer took;
+    took.start();
+    const auto gathered = std::exchange(m_gathered, {});
+    // The listed folder first: the folders expanded in it are rows of it.
+    if (const auto own = gathered.constFind(nullptr); own != gathered.cend())
+        addRows(*own, nullptr);
+    for (auto it = gathered.cbegin(); it != gathered.cend(); ++it) {
+        if (it.key() && m_folder->branches().contains(it.key()))
+            addRows(*it, it.key());
+    }
+    qCDebug(lcFiles) << "filled" << rowCount() << "rows in" << took.elapsed() << "ms," << m_listTimer.elapsed() << "ms after the start";
+    m_gatherWaitMs = qBound(kGatherMs, int(took.elapsed()) * 4, kGatherMaxMs);
+}
+
 void FolderModel::addRows(const KFileItemList &items, ListingModel::Branch *branch)
 {
-    m_folder->append(items, branch);
+    // Many rows at once: put in as they are, then the whole list sorted once, instead of one insertion for each place they go to.
+    std::optional<SortKeys> keys;
+    const bool many = items.size() >= kManyRows;
+    const bool among = many && rowCount() > 0;
+    if (among)
+        setDynamicSortFilter(false);
+    m_folder->append(items, branch, [&] {
+        if (many)
+            keys.emplace(this);
+    });
+    if (among)
+        setDynamicSortFilter(true);
+    keys.reset();
     // A folder whose name does not match is shown for what it holds that does.
     if (branch && !m_filterText.isEmpty()) {
         beginFilterChange();
@@ -2444,6 +2530,7 @@ void FolderModel::addRows(const KFileItemList &items, ListingModel::Branch *bran
 
 void FolderModel::deleteRows(const KFileItemList &items)
 {
+    fill();
     QList<QUrl> urls;
     urls.reserve(items.size());
     for (const KFileItem &item : items) {
@@ -2457,6 +2544,7 @@ void FolderModel::deleteRows(const KFileItemList &items)
 
 void FolderModel::refreshRows(const QList<QPair<KFileItem, KFileItem>> &items)
 {
+    fill();
     QList<std::pair<QUrl, KFileItem>> changes;
     changes.reserve(items.size());
     QList<QUrl> again;
@@ -2602,6 +2690,7 @@ void FolderModel::collapse(ListingModel::Branch *branch)
     for (const ListingModel::Branch *b : m_folder->branches()) {
         if (!ListingModel::within(b, branch) || !b->lister)
             continue;
+        m_gathered.remove(const_cast<ListingModel::Branch *>(b));
         // Perhaps from one of its own signals.
         b->lister->disconnect(this);
         b->lister->stop();

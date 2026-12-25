@@ -132,11 +132,11 @@ TestCase {
         const mark = row => findChild(test.rowAt(row), "disclosure");
         compare(mark(0).name, "chevron-down");
         compare(mark(1).name, "chevron-right");
-        verify(!mark(2).visible, "a file has nothing to show");
+        verify(mark(2) === null, "a file has nothing to show");
         // A search, the Trash, a panel: no room kept for a mark that never shows.
         const before = icon(0);
         listing.expandable = false;
-        verify(!mark(0).visible);
+        tryVerify(() => mark(0) === null);
         compare(icon(0), before - step);
         compare(icon(1), icon(0));
         // However deep, a name keeps half of its column.
@@ -156,6 +156,26 @@ TestCase {
         verify(zone(3).Accessible.name !== zone(1).Accessible.name, "the name says what the press does");
         verify(test.rowAt(3).Accessible.expandable && test.rowAt(3).Accessible.expanded);
         verify(!test.rowAt(4).Accessible.expandable);
+    }
+
+    // A row is made for each line in view when a folder opens: what only a folder needs is made for folders alone.
+    function test_aFileMakesNoPartOfAFolder() {
+        const drops = row => {
+            const found = [];
+            const walk = item => {
+                if (item.containsDrag !== undefined)
+                    found.push(item);
+                item.children.forEach(walk);
+            };
+            walk(test.rowAt(row));
+            return found.length;
+        };
+        compare(drops(3), 1, "a folder takes a drop");
+        compare(drops(4), 0);
+        for (const part of ["disclosure", "disclosureZone", "dropRing", "springLine", "expandLine"])
+            compare(findChild(test.rowAt(4), part), null, part);
+        verify(findChild(test.rowAt(3), "dropRing") !== null);
+        compare(findChild(test.rowAt(3), "springLine"), null, "only while a drag waits over it");
     }
 
     function test_theKeyboard() {

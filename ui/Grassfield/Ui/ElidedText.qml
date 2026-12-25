@@ -76,8 +76,14 @@ Text {
     Accessible.role: Accessible.StaticText
     Accessible.name: root.tipText
 
-    onParentChanged: root.foundHost = root.findHost()
-    Component.onCompleted: root.foundHost = root.findHost()
+    // Looked for only once the text is cut: most never are, and a list makes four of these for each row, among all its other rows.
+    function seekHost(): void {
+        if (root.truncated && root.host === null)
+            root.foundHost = root.findHost();
+    }
+    onTruncatedChanged: root.seekHost()
+    onParentChanged: root.seekHost()
+    Component.onCompleted: root.seekHost()
 
     // Over the host, not only over the glyphs: a button's tooltip answers the whole button. Passive, and only while the text
     // is cut, so a text that is never cut gains no hover handling.

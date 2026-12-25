@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- Changed, Files: a large folder opens several times faster, in every view (50,000 files in the list: under one second in our test
+  bench, close to five before). Sorting it again takes two to five times less, and Files less memory.
 - New, Files: in the list, a folder shows what it holds without leaving the one you are in: click the chevron before it, or press Right;
   Left closes it.
 - Fixed, Files: an item renamed keeps its highlight. It was still selected, but nothing showed it.

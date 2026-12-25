@@ -273,19 +273,21 @@ TEST(ListingModel, KinshipIsAnOrder)
     ASSERT_NE(x, nullptr);
     EXPECT_EQ(x->depth, 2);
     rows.append({item("/r/a/x/z", false)}, x);
-    KFileItem l;
-    KFileItem r;
-    const auto kin = [&](const char *left, const char *right) {
-        return rows.kinship(rows.rowOf(QUrl::fromLocalFile(QString::fromLatin1(left))), rows.rowOf(QUrl::fromLocalFile(QString::fromLatin1(right))), &l, &r);
-    };
+    int l = -1;
+    int r = -1;
+    const auto at = [&](const char *path) { return rows.rowOf(QUrl::fromLocalFile(QString::fromLatin1(path))); };
+    const auto kin = [&](const char *left, const char *right) { return rows.kinship(at(left), at(right), &l, &r); };
     EXPECT_EQ(kin("/r/a", "/r/a/x/z"), -1);
     EXPECT_EQ(kin("/r/a/x/z", "/r/a"), 1);
+    EXPECT_EQ(kin("/r/a/x", "/r/a/x/z"), -1);
     EXPECT_EQ(kin("/r/a/x/z", "/r/a/y"), 0);
-    EXPECT_EQ(l.url().fileName(), QStringLiteral("x"));
-    EXPECT_EQ(r.url().fileName(), QStringLiteral("y"));
-    EXPECT_EQ(kin("/r/a/x/z", "/r/b"), 0);
-    EXPECT_EQ(l.url().fileName(), QStringLiteral("a"));
-    EXPECT_EQ(rows.topmost(rows.rowOf(QUrl::fromLocalFile(QStringLiteral("/r/a/x/z")))).url().fileName(), QStringLiteral("a"));
+    EXPECT_EQ(l, at("/r/a/x"));
+    EXPECT_EQ(r, at("/r/a/y"));
+    EXPECT_EQ(kin("/r/b", "/r/a/x/z"), 0);
+    EXPECT_EQ(l, at("/r/b"));
+    EXPECT_EQ(r, at("/r/a"));
+    EXPECT_EQ(rows.topmost(at("/r/a/x/z")), at("/r/a"));
+    EXPECT_EQ(rows.topmost(at("/r/c")), at("/r/c"));
     EXPECT_EQ(rows.inside(a).size(), 3);
     // Renamed over another item, that one goes; the folder keeps what it is.
     rows.replace(QUrl::fromLocalFile(QStringLiteral("/r/c")), item("/r/b", false));

@@ -689,21 +689,14 @@ FocusScope {
                 selected: row.selected
 
                 // A folder under a drag: the one drop target (design-system 12.19).
-                DropRing {
-                    active: rowDrop.containsDrag
-                    shapeRadius: plate.radius
+                Loader {
+                    anchors.fill: parent
+                    active: row.isDir
+                    sourceComponent: DropRing {
+                        active: rowDrop.item?.containsDrag ?? false
+                        shapeRadius: plate.radius
+                    }
                 }
-            }
-
-            Icon {
-                id: disclosure
-                objectName: "disclosure"
-                visible: root.expands && row.isDir
-                x: icon.x - width - Tokens.spacingXs
-                anchors.verticalCenter: parent.verticalCenter
-                name: row.expanded ? "chevron-down" : "chevron-right"
-                size: Tokens.filesChevronSize
-                color: row.secondary
             }
 
             FileIcon {
@@ -738,24 +731,34 @@ FocusScope {
                 font.pixelSize: Tokens.typographyBodySize
             }
 
-            // The spring delay running: the horizon line fills under the folder's name until it opens (owner decision Q-53;
-            // docs/design-system.md section 12.19); a still line under Reduce Motion.
-            HorizonProgress {
-                objectName: "springLine"
+            // The parts few rows need are made for those alone: a row is made for each line in view, and a folder of thousands of files
+            // opens as fast as they are.
+
+            // The horizon line under a folder's name: it fills while the spring delay runs, until the folder opens (owner decision Q-53;
+            // docs/design-system.md section 12.19); it crosses while an expanded folder takes long to answer. A still line under Reduce
+            // Motion.
+            Loader {
+                readonly property bool springing: row.isDir && root.tab.springWaiting === true && String(root.tab.springTarget) === String(row.url)
+                active: springing || (root.expands && row.model.expanding === true)
                 x: nameText.x
                 y: parent.height - height - Tokens.horizonThickness
                 width: nameText.width
-                waiting: root.tab.springWaiting === true && String(root.tab.springTarget) === String(row.url)
-                visible: waiting
+                sourceComponent: springing ? springLine : expandLine
             }
 
-            // An expanded folder that takes long to answer: the same line crosses under its name.
-            Loader {
-                active: root.expands && row.model.expanding === true
-                x: nameText.x
-                y: parent.height - height - Tokens.horizonThickness
-                width: nameText.width
-                sourceComponent: HorizonProgress {
+            Component {
+                id: springLine
+
+                HorizonProgress {
+                    objectName: "springLine"
+                    waiting: true
+                }
+            }
+
+            Component {
+                id: expandLine
+
+                HorizonProgress {
                     objectName: "expandLine"
                     indeterminate: true
                     visible: lineDelay.passed
@@ -772,13 +775,16 @@ FocusScope {
             }
 
             // Colour tags right after the name.
-            TagDots {
+            Loader {
                 id: rowDots
-                visible: !row.renaming && rowDots.shown.length > 0
-                colors: row.tagColors
+                active: (row.tagColors?.length ?? row.tagColors?.count ?? 0) > 0
+                visible: active && !row.renaming
                 x: nameText.x + nameText.paintedWidth + Tokens.spacingSm
                 anchors.verticalCenter: parent.verticalCenter
-                ringColor: row.emphasized ? Appearance.colors.selection : Appearance.windowFill
+                sourceComponent: TagDots {
+                    colors: row.tagColors
+                    ringColor: row.emphasized ? Appearance.colors.selection : Appearance.windowFill
+                }
             }
 
             Loader {
@@ -821,17 +827,20 @@ FocusScope {
                 }
             }
 
-            DropArea {
+            Loader {
                 id: rowDrop
                 anchors.fill: parent
-                enabled: row.isDir && !row.selected
-                keys: ["text/uri-list"]
-                onEntered: root.tab.springHover(row.url)
-                onExited: root.tab.springLeave(row.url)
-                onDropped: event => {
-                    if (event.hasUrls) {
-                        root.tab.dropUrls(event.urls, row.url, root.model);
-                        event.accept(Qt.CopyAction);
+                active: row.isDir
+                sourceComponent: DropArea {
+                    enabled: !row.selected
+                    keys: ["text/uri-list"]
+                    onEntered: root.tab.springHover(row.url)
+                    onExited: root.tab.springLeave(row.url)
+                    onDropped: event => {
+                        if (event.hasUrls) {
+                            root.tab.dropUrls(event.urls, row.url, root.model);
+                            event.accept(Qt.CopyAction);
+                        }
                     }
                 }
             }
@@ -905,19 +914,33 @@ FocusScope {
                 }
             }
 
-            // The disclosure's zone: from the row's edge to the icon, wider than the chevron. It selects nothing.
-            MouseArea {
-                objectName: "disclosureZone"
-                visible: disclosure.visible && !row.renaming
-                x: disclosure.x - Tokens.spacingXs
-                width: icon.x - x
+            // A folder's chevron, in a zone from the row's edge to the icon, wider than the chevron. It selects nothing.
+            Loader {
+                active: root.expands && row.isDir
+                x: icon.x - width
                 height: parent.height
-                Accessible.role: Accessible.Button  // button-ok: the disclosure of a row, its chevron
-                Accessible.name: row.expanded ? qsTr("Hide Contents") : qsTr("Show Contents")
-                Accessible.onPressAction: root.model.setExpanded(row.index, !row.expanded)
-                onPressed: list.forceActiveFocus()
-                onClicked: root.model.setExpanded(row.index, !row.expanded)
-                onDoubleClicked: root.model.setExpanded(row.index, !row.expanded)
+                sourceComponent: MouseArea {
+                    objectName: "disclosureZone"
+                    enabled: !row.renaming
+                    width: root.expandStep + Tokens.spacingXs
+                    height: row.height
+                    Accessible.role: Accessible.Button  // button-ok: the disclosure of a row, its chevron
+                    Accessible.name: row.expanded ? qsTr("Hide Contents") : qsTr("Show Contents")
+                    Accessible.onPressAction: root.model.setExpanded(row.index, !row.expanded)
+                    onPressed: list.forceActiveFocus()
+                    onClicked: root.model.setExpanded(row.index, !row.expanded)
+                    onDoubleClicked: root.model.setExpanded(row.index, !row.expanded)
+
+                    Icon {
+                        objectName: "disclosure"
+                        anchors.right: parent.right
+                        anchors.rightMargin: Tokens.spacingXs
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: row.expanded ? "chevron-down" : "chevron-right"
+                        size: Tokens.filesChevronSize
+                        color: row.secondary
+                    }
+                }
             }
         }
     }
