@@ -15,6 +15,8 @@ Format: one section per version, newest first.
 - New, Files: Show Card on several items opens one card for all of them (total size, first and last dates, the tags and
   permissions they share, changed for all at once) in place of a window for each of the first ten. Fixed in the same card:
   the last tag colours are no longer cut by the window's edge.
+- Changed, package: `udiskie` (removable media), `kimageformats` (HEIF, AVIF and JPEG XL pictures) and `ffmpegthumbnailer`
+  (video thumbnails) are now dependencies (owner decision Q-71). `papers` is optional: it makes the thumbnails of PDFs.
 
 - Fixed, changed: Chromium and Google Chrome now open with Grassfield's window controls in every profile (owner decision OD-4).
   When Chromium is closed, the Grassfield session's launcher opens the profile Chromium will use (the last one you used, not
