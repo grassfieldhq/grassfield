@@ -251,7 +251,7 @@ TestCase {
         };
         const cases = [
             ["../../shell/apps/AppsCell.qml", "text: root.info.name"],
-            ["../../apps/files/qml/InfoWindow.qml", "id: labelText"],
+            ["../../apps/files/qml/CardRow.qml", "id: labelText"],
             ["../../shell/notifications/NotificationContent.qml", "text: root.body"],
         ];
         for (const [path, marker] of cases) {
