@@ -10,6 +10,7 @@
 #include "runmode.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
@@ -27,6 +28,7 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 
 namespace
@@ -847,4 +849,63 @@ TEST_F(FileOps, AChangeInTheHomeTrashTellsTheTrashListingsAtOnceAndKeepsTellingD
     EXPECT_GE(told, 3) << "told " << told << " times during the stream";
     for (int i = 0; i < n; ++i)
         QFile::remove(files + QStringLiteral("/item-%1").arg(i));
+}
+
+// New From Template › (R-6.14.6): the files of the XDG templates folder, one copied here under a free name, dated now and writable,
+// one undo step; what was written into it since is never lost.
+TEST_F(FileOps, NewFromTemplateIsANewFileOfItsOwn)
+{
+    const QString templates = d("My Templates");
+    const QString config = qEnvironmentVariable("XDG_CONFIG_HOME") + QStringLiteral("/user-dirs.dirs");
+    write(config, "XDG_TEMPLATES_DIR=\"" + templates.toLocal8Bit() + "\"\n");
+    write(templates + QStringLiteral("/Letter 10.txt"), "Dear");
+    write(templates + QStringLiteral("/Letter 9.txt"));
+    write(templates + QStringLiteral("/.hidden"));
+    write(templates + QStringLiteral("/folder/inside.txt"));
+    ASSERT_TRUE(setMode(templates + QStringLiteral("/Letter 10.txt"), 0444));
+    const timespec old[2] = {{1000000000, 0}, {1000000000, 0}};
+    ASSERT_EQ(::utimensat(AT_FDCWD, QFile::encodeName(templates + QStringLiteral("/Letter 10.txt")).constData(), old, 0), 0);
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    const QStringList listed{QStringLiteral("Letter 9.txt"), QStringLiteral("Letter 10.txt")};
+    ASSERT_TRUE(waitFor([&] { return app.templates() == listed; })) << app.templates().join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(app.templatesFolder(), url(templates));
+
+    write(d("here/Letter 10.txt"), "mine");
+    app.newFromTemplate(QStringLiteral("Letter 10.txt"), url(d("here")), nullptr);
+    app.newFromTemplate(QStringLiteral("Letter 10.txt"), url(d("here")), nullptr);
+    const QString made = d("here/Letter 10 2.txt");
+    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(made) && present(d("here/Letter 10 3.txt")); })) << "twice in a row: two files";
+    EXPECT_EQ(read(d("here/Letter 10.txt")), "mine");
+    EXPECT_EQ(read(made), "Dear");
+    EXPECT_EQ(modeOf(made) & 0200u, 0200u) << "one's own to write in";
+    EXPECT_GT(QFileInfo(made).lastModified().toSecsSinceEpoch(), QDateTime::currentSecsSinceEpoch() - 3600) << "a new file is dated now";
+    EXPECT_TRUE(app.undoText().contains(QStringLiteral("New From Template"))) << app.undoText().toStdString();
+    app.undo();
+    EXPECT_FALSE(present(d("here/Letter 10 3.txt")));
+    app.redo();
+    ASSERT_TRUE(waitFor([&] { return app.activity().isEmpty() && present(d("here/Letter 10 3.txt")); }));
+    app.undo();
+    write(made, "Dear friend");
+    app.undo();
+    EXPECT_EQ(read(made), "Dear friend") << "written in since: kept";
+    ASSERT_EQ(told.messages.size(), 1) << told.messages.join(QLatin1Char('|')).toStdString();
+    told.messages.clear();
+
+    // The list follows the folder; one that is gone says so.
+    ASSERT_TRUE(QFile::remove(templates + QStringLiteral("/Letter 9.txt")));
+    ASSERT_TRUE(waitFor([&] { return app.templates().size() == 1; }));
+    app.newFromTemplate(QStringLiteral("Letter 9.txt"), url(d("here")), nullptr);
+    app.newFromTemplate(QStringLiteral("folder/inside.txt"), url(d("here")), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+
+    // Removed, as xdg-user-dirs says it (the home folder): the folder is made when it is asked for, and it is empty.
+    write(config, "XDG_TEMPLATES_DIR=\"$HOME/\"\n");
+    EXPECT_EQ(app.templatesFolder(), url(QDir::homePath() + QStringLiteral("/Templates")));
+    EXPECT_TRUE(QFileInfo(QDir::homePath() + QStringLiteral("/Templates")).isDir());
+    EXPECT_TRUE(waitFor([&] { return app.templates().isEmpty(); }));
+    write(QDir::homePath() + QStringLiteral("/Templates/Sheet.ods"));
+    EXPECT_TRUE(waitFor([&] { return app.templates() == QStringList{QStringLiteral("Sheet.ods")}; })) << "watched from then on";
+    ASSERT_TRUE(QDir(QDir::homePath() + QStringLiteral("/Templates")).removeRecursively());
+    ASSERT_TRUE(QFile::remove(config));
 }

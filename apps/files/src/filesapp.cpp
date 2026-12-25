@@ -28,6 +28,7 @@
 #include "workers.h"
 
 #include <QClipboard>
+#include <QCollator>
 #include <QDateTime>
 #include <QLocale>
 #include <QDir>
@@ -122,6 +123,13 @@ QUrl childUrl(const QUrl &directory, const QString &name)
 bool localExists(const QUrl &url)
 {
     return url.isLocalFile() && QFileInfo::exists(url.toLocalFile());
+}
+
+// The XDG templates folder. xdg-user-dirs says the home folder for one that was removed: it is Templates again then.
+QString templatesPath()
+{
+    const QString path = QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::TemplatesLocation));
+    return path.isEmpty() || path == QLatin1String(".") || path == QDir::cleanPath(QDir::homePath()) ? QDir::homePath() + QStringLiteral("/Templates") : path;
 }
 
 // The entries of the local folder `directory`, listed once and indexed by composed name (audit F5); empty for any other.
@@ -357,6 +365,9 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     m_places->setFavorites(m_sidebarFolders, m_sidebarHidden);
     watchSettings();
 
+    connect(&m_templatesWatcher, &QFileSystemWatcher::directoryChanged, this, &FilesApp::refreshTemplates);
+    refreshTemplates();
+
     m_folderViewsRetry.setSingleShot(true);
     connect(&m_folderViewsRetry, &QTimer::timeout, this, [this] {
         QString error;
@@ -540,6 +551,21 @@ void FilesApp::recordCustom(const QString &text, const BatchOps::Steps &steps)
     m_redoCustom.clear();
     m_redoKinds.clear();
     m_undoCustom.append({KIO::FileUndoManager::self()->newCommandSerialNumber(), text, steps});
+    emit undoChanged();
+}
+
+void FilesApp::recordMade(const QString &text, const QList<BatchOps::Made> &made, const std::function<void()> &again, bool redone)
+{
+    if (!redone) {
+        m_redoCustom.clear();
+        m_redoKinds.clear();
+    }
+    CustomCommand command;
+    command.serial = KIO::FileUndoManager::self()->newCommandSerialNumber();
+    command.text = text;
+    command.made = made;
+    command.again = again;
+    m_undoCustom.append(command);
     emit undoChanged();
 }
 
@@ -2195,6 +2221,105 @@ void FilesApp::newFolder(const QUrl &directory, QObject *folder)
     });
 }
 
+void FilesApp::refreshTemplates()
+{
+    m_templatesAgain = m_templatesReading;
+    if (m_templatesReading)
+        return;
+    m_templatesReading = true;
+    const QString folder = templatesPath();
+    auto names = std::make_shared<QStringList>();
+    Workers::run(
+        this,
+        [folder, names] {
+            // Files only, a link to a file among them; a FIFO or a device is none.
+            for (const QFileInfo &entry : QDir(folder).entryInfoList(QDir::Files | QDir::NoDotAndDotDot)) {
+                if (entry.isFile())
+                    *names << entry.fileName();
+            }
+            QCollator collator;
+            collator.setNumericMode(true);
+            collator.setCaseSensitivity(Qt::CaseInsensitive);
+            std::sort(names->begin(), names->end(), collator);
+        },
+        [this, folder, names] {
+            m_templatesReading = false;
+            if (m_templatesWatcher.directories() != QStringList{folder}) {
+                if (!m_templatesWatcher.directories().isEmpty())
+                    m_templatesWatcher.removePaths(m_templatesWatcher.directories());
+                if (QFileInfo(folder).isDir())
+                    m_templatesWatcher.addPath(folder);
+            }
+            if (m_templates != *names) {
+                m_templates = *names;
+                emit templatesChanged();
+            }
+            if (m_templatesAgain) // it changed while it was read
+                refreshTemplates();
+        });
+}
+
+QUrl FilesApp::templatesFolder()
+{
+    const QString folder = templatesPath();
+    if (!QDir().mkpath(folder)) {
+        emit operationFailed(tr("The templates folder couldn’t be made: %1").arg(folder));
+        return {};
+    }
+    refreshTemplates(); // watched from now on
+    return QUrl::fromLocalFile(folder);
+}
+
+void FilesApp::newFromTemplate(const QString &name, const QUrl &directory, QObject *folder)
+{
+    startFromTemplate(name, directory, folder, false);
+}
+
+void FilesApp::startFromTemplate(const QString &name, const QUrl &directory, QObject *folder, bool redone)
+{
+    // A name of the list, never a path; a link gives the file it leads to.
+    const QFileInfo source(templatesPath() + QLatin1Char('/') + name);
+    if (name.isEmpty() || name.contains(QLatin1Char('/')) || refuseApplicationItems({directory}))
+        return;
+    if (!source.isFile()) {
+        emit operationFailed(tr("The template “%1” isn’t there any more.").arg(FileLogic::displayName(name)));
+        refreshTemplates();
+        return;
+    }
+    const FileLogic::NameIndex names = folderIndex(directory);
+    // As Duplicate: a name given to a copy whose job has not made its file yet is taken too.
+    const qsizetype stem = FileLogic::baseNameLength(name, false);
+    const QString extension = name.mid(stem);
+    const QString free = FileLogic::uniqueName(name.left(stem), [this, &directory, &names, &extension](const QString &n) {
+        return names.taken(n + extension) || m_duplicateNames.contains(childUrl(directory, n + extension));
+    }) + extension;
+    const QUrl destination = childUrl(directory, free);
+    m_duplicateNames.insert(destination);
+    KIO::CopyJob *job = KIO::copyAs(QUrl::fromLocalFile(source.canonicalFilePath()), destination, KIO::HideProgressInfo);
+    attachDelegate(job);
+    if (!directory.isLocalFile())
+        KIO::FileUndoManager::self()->recordCopyJob(job);
+    // Where the file really went: a name taken meanwhile is asked about, and Keep Both gives another one.
+    auto went = std::make_shared<QUrl>();
+    connect(job, &KIO::CopyJob::copyingDone, this, [went](KIO::Job *, const QUrl &, const QUrl &to) { *went = to; });
+    QPointer<QObject> target = folder;
+    connect(job, &KJob::result, this, [this, job, name, directory, destination, went, target, redone] {
+        m_duplicateNames.remove(destination);
+        if (job->error() || went->isEmpty())
+            return;
+        if (went->isLocalFile()) {
+            // A new file, not a copy of an old one: dated now (KIO gives a copy its original's date), and one's own to write in.
+            const QString path = went->toLocalFile();
+            ::utimensat(AT_FDCWD, QFile::encodeName(path).constData(), nullptr, AT_SYMLINK_NOFOLLOW);
+            QFile::setPermissions(path, QFile::permissions(path) | QFileDevice::WriteOwner);
+            recordMade(tr("New From Template"), {BatchOps::made(path)}, [this, name, directory, target] { startFromTemplate(name, directory, target, true); }, redone);
+        }
+        if (auto *f = asFolder(target))
+            f->expect(*went, !redone);
+    });
+    track(job, tr("Making “%1”…").arg(FileLogic::displayName(free)));
+}
+
 void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
 {
     if (refuseApplicationItems(urls))
@@ -2575,17 +2700,8 @@ void FilesApp::startConvert(const QStringList &paths, const ImageConvert::Option
         const QList<BatchOps::Made> made = job->made();
         if (made.isEmpty())
             return;
-        if (!redone) {
-            m_redoCustom.clear();
-            m_redoKinds.clear();
-        }
-        CustomCommand command;
-        command.serial = KIO::FileUndoManager::self()->newCommandSerialNumber();
-        command.text = countText(tr("Convert 1 Image"), tr("Convert %n Images", "", int(made.size())), made.size());
-        command.made = made;
-        command.again = [this, paths, options, target] { startConvert(paths, options, target, true); };
-        m_undoCustom.append(command);
-        emit undoChanged();
+        recordMade(countText(tr("Convert 1 Image"), tr("Convert %n Images", "", int(made.size())), made.size()), made,
+                   [this, paths, options, target] { startConvert(paths, options, target, true); }, redone);
         for (const BatchOps::Made &file : made) {
             const QUrl url = QUrl::fromLocalFile(file.path);
             org::kde::KDirNotify::emitFilesAdded(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash));

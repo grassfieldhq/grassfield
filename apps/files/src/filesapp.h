@@ -331,6 +331,16 @@ public:
     // The UI confirms first. Never called by automated tests.
     Q_INVOKABLE void emptyTrash();
     Q_INVOKABLE void newFolder(const QUrl &directory, QObject *folder);
+    // New From Template › (R-6.14.6): the names of the files of the XDG templates folder, read off the GUI thread when Files
+    // starts, when that folder changes and when a menu that shows them opens.
+    Q_PROPERTY(QStringList templates READ templates NOTIFY templatesChanged)
+    QStringList templates() const { return m_templates; }
+    Q_INVOKABLE void refreshTemplates();
+    // The templates folder, made when it is missing; an empty URL (and a notice) when it can't be.
+    Q_INVOKABLE QUrl templatesFolder();
+    // The template `name` copied into `directory` under its own name, or the next free one, dated now and renamed in place. One
+    // undo step, which keeps the new file if it was changed since; a server's folder is KIO's step.
+    Q_INVOKABLE void newFromTemplate(const QString &name, const QUrl &directory, QObject *folder);
     // New Folder of the Save panel (grassfield-portal): a folder named `name` in `directory`, then callback(url, error): the
     // new folder's URL, or "" and why it was not made (an invalid name at once; a taken name or KIO's error when KIO answers,
     // never from a look at the disk on the GUI thread).
@@ -541,6 +551,7 @@ signals:
     void cutUrlsChanged();
     void removableTextChanged();
     void appearanceChanged();
+    void templatesChanged();
     void undoChanged();
     void clipboardChanged();
     void prefsChanged();
@@ -705,14 +716,21 @@ private:
         std::function<void()> again;
     };
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
-    // `redone`: this is the command Redo ran again, so the commands undone before it stay to be redone.
+    // The commands that make files from others (`made`, `again` above). `redone`: this is the command Redo ran again, so the
+    // commands undone before it stay to be redone.
     void startConvert(const QStringList &paths, const ImageConvert::Options &options, QObject *folder, bool redone);
+    void startFromTemplate(const QString &name, const QUrl &directory, QObject *folder, bool redone);
+    void recordMade(const QString &text, const QList<BatchOps::Made> &made, const std::function<void()> &again, bool redone);
     bool customUndoIsNext() const;
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;
     QList<bool> m_redoKinds;
     // The names Duplicate gave to copies whose jobs have not ended yet: taken for the next Duplicate.
     QSet<QUrl> m_duplicateNames;
+    QStringList m_templates;
+    QFileSystemWatcher m_templatesWatcher;
+    bool m_templatesReading = false;
+    bool m_templatesAgain = false;
     QList<QPointer<KJob>> m_jobs;
     QList<QPointer<ArchiveJob>> m_archiveJobs;
     QVariantList m_jobList;

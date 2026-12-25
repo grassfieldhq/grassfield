@@ -409,6 +409,17 @@ TestCase {
         function convertImages(urls: var, options: var, folder: var): void {
             fakeApp.converted = fakeApp.converted.concat([{urls: urls, options: options}]);
         }
+        // New From Template (FilesApp.templates, newFromTemplate, templatesFolder).
+        property var templates: []
+        property var fromTemplate: []
+        function refreshTemplates(): void {
+        }
+        function newFromTemplate(name: string, directory: url, folder: var): void {
+            fakeApp.fromTemplate = fakeApp.fromTemplate.concat([[name, String(directory)]]);
+        }
+        function templatesFolder(): url {
+            return "file:///sandbox/Templates";
+        }
         function uriList(urls: var): string {
             return "";
         }
@@ -714,6 +725,31 @@ TestCase {
         verify(!details.checked);
         type(Qt.Key_Escape, Qt.NoModifier);
         compare(fakeApp.converted.length, 2, "Esc converts nothing");
+    }
+
+    // New From Template › (R-6.14.6): the templates in the folder background's menu, each made in the folder of the menu; none:
+    // one row that leads to the templates folder.
+    function test_newFromTemplate() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [];
+        folder.selectedCount = 0;
+        fakeApp.fromTemplate = [];
+        fakeApp.templates = ["Letter.odt", "Budget %1.ods"];
+        const item = tab.backgroundMenu(folder).find(i => i.id === "newFromTemplate");
+        verify(item && item.enabled);
+        compare(item.submenu.length, 2);
+        compare(item.submenu[1].name, "Budget %1.ods");
+        const here = String(folder.url);
+        tab.runAction(item.submenu[1].id, folder);
+        compare(fakeApp.fromTemplate, [["Budget %1.ods", here]]);
+        fakeApp.templates = [];
+        const empty = tab.backgroundMenu(folder).find(i => i.id === "newFromTemplate").submenu;
+        compare(empty.length, 1);
+        compare(empty[0].text, "Open Templates Folder");
+        tab.runAction(empty[0].id, folder);
+        compare(String(tab.url), "file:///sandbox/Templates");
     }
 
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a

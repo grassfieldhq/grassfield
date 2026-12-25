@@ -281,6 +281,7 @@ selection").
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
 | Rename N Items (FP-57): Replace, Add, Format (index, counter, date), checks before renaming; a pattern and its groups (as Qt's own replacement), Match Case, a pattern that is not valid or hits the engine's match limit gives no name (R-6.14.6) | `tests/unit/files/tst_renamelogic.cpp` (gtest, 8 tests); through FilesApp on real files: `tests/unit/files/tst_fileops.cpp` (RenameNItemsByAPattern); the sheet: `tests/unit/tst_filesbrowser.qml` (test_renameItemsShowsEveryNewName) | L0 |
 | Convert Images… (R-6.14.6): sizes (never larger), every format from every format, transparency, the details removed everywhere or the EXIF block kept upright in the three formats, blocks whose lengths lie, a picture of too many pixels, a child past its deadline, stopped or crashed; through FilesApp: the names, the original untouched and its permissions, one undo step that keeps what was changed, Redo, a picture that can't be read, a FIFO, Stop; the sheet's choices | `tests/unit/files/tst_imageconvert.cpp` (gtest, 10 tests); `tests/unit/files/tst_convertjob.cpp` (gtest with KIO, 5 tests); `tests/unit/tst_filesbrowser.qml` (test_convertImagesAsksForTheChoices); `tests/unit/tst_filesglobalmenu.qml` (test_convertImagesFollowsTheSelection) | L0 |
+| New From Template › (R-6.14.6): the files listed and followed, a free name twice in a row, dated now and writable, one undo step that keeps what was written, a template gone, the folder said to be the home folder; the menus and the one row of an empty folder | `tests/unit/files/tst_fileops.cpp` (NewFromTemplateIsANewFileOfItsOwn); `tests/unit/tst_filesbrowser.qml` (test_newFromTemplate); `tests/unit/tst_filesglobalmenu.qml` (test_newFromTemplateFollowsTheFolder) | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decision F-6 and FP-51: no Cut in the item menu, Move Item Here in the folder's menu acts, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_moveItemHereAndNoCut`) | L0 |
@@ -986,6 +987,21 @@ one can't write in. For one picture it says Convert Image…. The sheet (`apps/f
   off. At most 128 MB of file and 768 MiB of pixels (about 200 megapixels); RLIMIT_DATA 3 GiB, 120 s of processor time, 150 s in
   all, no core file, no new privilege, an environment of `LC_ALL=C`, and it dies with Files. `ConvertJob` runs them on a worker
   thread. A FIFO or a device named like a picture is never opened.
+
+**New From Template ›.** After New Folder in the folder background's menu and in File; dimmed where New Folder is.
+
+- It lists the files of the XDG templates folder (`XDG_TEMPLATES_DIR` of `user-dirs.dirs`), by name, with their extensions: files
+  and links to files, neither its folders nor its hidden files. When `user-dirs.dirs` says the home folder (how `xdg-user-dirs`
+  writes a folder that was removed), it is `~/Templates`.
+- The folder is read off the GUI thread when Files starts, when it changes (`QFileSystemWatcher`) and when the background's menu
+  opens (`FilesApp.templates`).
+- Choosing one copies it into the folder shown (`KIO::copyAs`; a link gives the file it leads to) under its own name, or the next
+  free one (`Letter 2.odt`), selects it and starts its renaming. It is a new file: dated now, and its owner can write in it
+  whatever the template's permissions.
+- One undo step; Undo keeps a new file that was written in since and says so. In a folder on a server it is KIO's own step, and
+  the file keeps the template's date.
+- A folder with no file in it shows one row, Open Templates Folder, which makes the folder when it is missing and opens it in the
+  tab.
 
 ## Views and selection
 PR 2 of the Finder parity brief (matrix rows FP-18, FP-19, FP-23, FP-39 to FP-43, FP-45, FP-46, FP-66). References:

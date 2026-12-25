@@ -102,6 +102,8 @@ Platform.MenuBar {
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
+    // File > New From Template's rows (tst_filesglobalmenu reads them).
+    readonly property var templateRows: templatesMenu
     readonly property var sortKeys: [
         {key: 0, text: qsTr("Name")}, {key: 1, text: qsTr("Kind")}, {key: 7, text: qsTr("Application")},
         {key: 5, text: qsTr("Date Last Opened")}, {key: 2, text: qsTr("Date Modified")}, {key: 4, text: qsTr("Date Created")},
@@ -133,6 +135,30 @@ Platform.MenuBar {
             shortcut: "Ctrl+Shift+N"
             enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
             onTriggered: bar.tab.newFolder(null)
+        }
+        Platform.Menu {
+            id: templatesMenu
+            title: qsTr("New From Template")
+            enabled: bar.keysHere && bar.targetWritable && !bar.inTrash
+
+            Instantiator {
+                model: bar.app.templates
+
+                delegate: Platform.MenuItem {
+                    required property string modelData
+
+                    text: bar.label(modelData)
+                    onTriggered: bar.tab.newFromTemplate(modelData)
+                }
+
+                onObjectAdded: (index, object) => templatesMenu.insertItem(index, object as Platform.MenuItem)
+                onObjectRemoved: (index, object) => templatesMenu.removeItem(object as Platform.MenuItem)
+            }
+            Platform.MenuItem {
+                text: qsTr("Open Templates Folder")
+                visible: bar.app.templates.length === 0
+                onTriggered: bar.tab.openTemplatesFolder()
+            }
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("New Folder with Selection (%n Items)", "", bar.count) : qsTr("New Folder with Selection")

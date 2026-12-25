@@ -626,6 +626,18 @@ FocusScope {
             root.app.newFolder(m.url, m);
     }
 
+    function newFromTemplate(name: string): void {
+        const m = root.targetFolder;
+        if (m && m.writable)
+            root.app.newFromTemplate(name, m.url, m);
+    }
+
+    function openTemplatesFolder(): void {
+        const folder = root.app.templatesFolder();
+        if (String(folder) !== "")
+            root.navigate(folder, true);
+    }
+
     function duplicateSelection(): void {
         const urls = root.selection();
         if (urls.length > 0 && root.activeFolder.writable)
@@ -1152,6 +1164,11 @@ FocusScope {
             }
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
+            // The files of the templates folder; one row leads there while it has none (R-6.14.6).
+            root.app.refreshTemplates();
+            const names = root.app.templates;
+            items.push({id: "newFromTemplate", text: qsTr("New From Template"), enabled: model.writable,
+                        submenu: names.length > 0 ? names.map(n => ({id: "template:" + n, text: "%1", name: DisplayName.text(n)})) : [{id: "openTemplates", text: qsTr("Open Templates Folder")}]});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
             items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
@@ -1295,6 +1312,10 @@ FocusScope {
             root.app.alwaysOpenWith(id.substring(7), model.selectedUrls());
             return;
         }
+        if (id.startsWith("template:")) {
+            root.app.newFromTemplate(id.substring(9), model.url, model);
+            return;
+        }
         if (id === "openWithOther") {
             root.app.chooseApplication(model.selectedUrls());
             return;
@@ -1371,6 +1392,9 @@ FocusScope {
                 root.chooser.newFolder();
             else
                 root.newFolder(model);
+            break;
+        case "openTemplates":
+            root.openTemplatesFolder();
             break;
         case "enclosing":
             root.showInEnclosingFolder();
