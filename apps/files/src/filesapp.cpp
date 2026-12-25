@@ -4158,16 +4158,29 @@ QString FilesApp::completedText(const QString &text, const QUrl &base, const QSt
     return NavLogic::completedText(NavLogic::completionTarget(text, base.isLocalFile() ? base.toLocalFile() : QString(), QDir::homePath()), match);
 }
 
-QVariantList FilesApp::startWindows() const
+namespace
+{
+QVariantList windowsList(const QList<NavLogic::StartWindow> &windows)
 {
     QVariantList out;
+    for (const NavLogic::StartWindow &window : windows)
+        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
+    return out;
+}
+} // namespace
+
+QVariantList FilesApp::windowsFor(const QList<QUrl> &urls, bool select) const
+{
+    return windowsList(NavLogic::startWindows(urls, select));
+}
+
+QVariantList FilesApp::startWindows() const
+{
     // --open: a folder is its window; anything else is selected in its folder, where its sheet or its message shows.
     QList<QUrl> folders, items;
     for (const QUrl &url : m_initialUrls)
         (m_openInitial && !(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()) ? items : folders).append(url);
-    for (const NavLogic::StartWindow &window : NavLogic::startWindows(folders, m_selectInitial) + NavLogic::startWindows(items, true))
-        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
-    return out;
+    return windowsList(NavLogic::startWindows(folders, m_selectInitial) + NavLogic::startWindows(items, true));
 }
 
 bool FilesApp::opensWithoutWindow() const

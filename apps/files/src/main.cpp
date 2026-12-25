@@ -14,6 +14,7 @@
 #include "translationloader.h"
 #include "applicationslogic.h"
 #include "filesapp.h"
+#include "filesinstance.h"
 #include "globalmenu.h"
 #include "keywindow.h"
 #include "windowchrome.h"
@@ -27,6 +28,7 @@
 
 #include <KIO/CopyJob>
 
+#include <csignal>
 #include <cstdio>
 
 #ifndef GRASSFIELD_FILES_QML_DIR
@@ -142,6 +144,33 @@ int main(int argc, char *argv[])
             urls << url;
     }
 
+    // One Files for all its windows (ADR-0086): a second start hands over what it was asked to show, and leaves. Not --open, which no
+    // address that comes over the bus may reach.
+    FilesInstance instance;
+    const QString how = parser.isSet(infoOption) ? QStringLiteral("info") : parser.isSet(selectOption) ? QStringLiteral("select") : QStringLiteral("windows");
+    if (!parser.isSet(openOption) && (!urls.isEmpty() || how == QLatin1String("windows"))) {
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        switch (claimOrHandOver(bus, &instance, urls, how, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"))) {
+        case FilesLaunch::Leave:
+            return 0;
+        case FilesLaunch::Run: {
+            // While it ends, a start takes the name instead of waiting for it.
+            QObject::connect(&app, &QCoreApplication::aboutToQuit, &app, [bus]() mutable { bus.unregisterService(FilesInstance::serviceName()); });
+            // The terminal it was started from takes no window opened from elsewhere with it. A handler, not SIG_IGN, which every program
+            // Files starts would inherit.
+            struct sigaction ignored{};
+            ignored.sa_handler = [](int) {};
+            ignored.sa_flags = SA_RESTART;
+            ::sigaction(SIGHUP, &ignored, nullptr);
+            break;
+        }
+        case FilesLaunch::Alone:
+            if (bus.isConnected())
+                qWarning("grassfield-files: the running Files does not answer; this one has its own windows");
+            break;
+        }
+    }
+
     // KIO's trash change notifier (kded6's trashdirnotify module, package kded): it tells every KIO listing of trash:/, in Files
     // and in any other KDE application, that a trash folder changed, whoever changed it (gio, a GTK application). Outside Plasma
     // nothing starts kded6; it is D-Bus activatable (org.kde.kded6), so Files asks the bus to start it, without waiting for the
@@ -190,12 +219,22 @@ int main(int argc, char *argv[])
                                  {QStringLiteral("infoOnly"), parser.isSet(infoOption)}});
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    const auto showWindows = [&engine, &qmlDir] {
+    const auto showWindows = [&engine, &qmlDir, &instance, &app] {
         engine.load(QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("Main.qml"))));
         if (engine.rootObjects().isEmpty())
             return false;
         // The registrar may appear later (an app started before the bridge) or restart: the menus follow it.
-        grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
+        QObject *root = engine.rootObjects().constFirst();
+        grassfield::apps::followGlobalMenu(root, "globalMenu");
+        QObject::connect(&instance, &FilesInstance::showRequested, root, [&app, root](const QList<QUrl> &asked, const QString &how, const QString &token) {
+            // Started for a card (--info), Files now has windows, whose copies it waits for.
+            if (how != QLatin1String("info"))
+                app.setQuitLockEnabled(true);
+            // The token for Qt's next activation request: a new window's, or that of the one brought forward.
+            if (!token.isEmpty())
+                qputenv("XDG_ACTIVATION_TOKEN", token.toUtf8());
+            QMetaObject::invokeMethod(root, "show", Q_ARG(QVariant, QVariant::fromValue(asked)), Q_ARG(QString, how));
+        });
         return true;
     };
     if (files.opensWithoutWindow()) {

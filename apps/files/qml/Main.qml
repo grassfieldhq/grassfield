@@ -3,8 +3,9 @@ import QtQuick
 import Grassfield.Ui
 import "TabsLogic.js" as TabsLogic
 
-// Grassfield Files: owns the browser windows (Ctrl+N opens another) and feeds the shared appearance.
-// The app quits when its last window closes.
+// Grassfield Files: owns the browser windows (Ctrl+N opens another) and feeds the shared appearance. One process holds them all: a later
+// start of Files reaches this one (show, ADR-0086).
+// The app quits when its last window closes and its copies are done.
 QtObject {
     id: root
 
@@ -12,7 +13,7 @@ QtObject {
     required property var app
     // The registrar is there (kept up to date by src/main.cpp): each window exports its menus to the global menu bar.
     required property bool globalMenu
-    // --info: only the Get Info window of each location (the desktop's Get Info), no browser window.
+    // --info: only the Get Info window of each location (the desktop's Get Info), no browser window; until one is asked for.
     property bool infoOnly: false
     // --info requests still waiting for their listing, and Get Info windows opened: with none opened at the end the app
     // quits by itself (it has no window that could close).
@@ -392,7 +393,7 @@ QtObject {
                     console.warn("grassfield-files: no info for", request.target);
                 }
                 root.infoPending--;
-                if (root.infoPending === 0 && root.infoShown === 0)
+                if (root.infoOnly && root.infoPending === 0 && root.infoShown === 0)
                     Qt.quit();
                 request.destroy();
             }
@@ -436,12 +437,51 @@ QtObject {
         }
     }
 
+    function showInfo(urls: var): void {
+        root.infoPending += urls.length;
+        for (let i = 0; i < urls.length; i++)
+            root.infoRequest.createObject(root, {target: urls[i]});
+    }
+
+    // What a later start of Files asks to show (src/filesinstance.h): `how` is "windows" (a window for each folder, a new one without any),
+    // "select" (each item selected in its folder) or "info" (its card). Shown, never opened.
+    function show(urls: var, how: string): void {
+        if (how === "info") {
+            root.showInfo(urls);
+            return;
+        }
+        root.infoOnly = false;
+        let last = urls.length === 0 ? root.newWindow(root.app.newWindowUrl, null) : null;
+        for (const start of root.app.windowsFor(urls, how === "select")) {
+            const there = start.select.length > 0 ? root.tabShowing(start.folder) : null;
+            last = there ? there.win : root.newWindow(start.folder, null);
+            if (!last)
+                continue;
+            if (there)
+                last.selectTab(last.tabs.indexOf(there));
+            if (start.select.length > 0)
+                last.tab.showItems(start.select);
+        }
+        if (last)
+            last.requestActivate();
+    }
+
+    // The tab that lists `folder`: of the window used last first.
+    function tabShowing(folder: url): var {
+        const last = root.windows.indexOf(root.lastActiveWindow) >= 0 ? [root.lastActiveWindow] : [];
+        for (const win of last.concat(root.windows)) {
+            for (const tab of [win.tab].concat(win.tabs)) {
+                if (tab && root.app.sameUrl(tab.url, folder))
+                    return tab;
+            }
+        }
+        return null;
+    }
+
     Component.onCompleted: {
         const urls = root.app.initialUrls;
         if (root.infoOnly) {
-            root.infoPending = urls.length;
-            for (let i = 0; i < urls.length; i++)
-                root.infoRequest.createObject(root, {target: urls[i]});
+            root.showInfo(urls);
             if (urls.length === 0)
                 Qt.quit();
             return;

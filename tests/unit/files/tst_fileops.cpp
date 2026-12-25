@@ -18,7 +18,9 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 #include <QVariantMap>
+#include <QWindow>
 
 #include <KApplicationTrader>
 #include <KIO/FileUndoManager>
@@ -758,6 +760,34 @@ TEST_F(FileOps, DuplicateTwiceInARowGivesTwoCopies)
 // Share > Send with LocalSend… (ADR-0045 OC-13): FilesApp runs nothing but Omarchy's vector with existing local paths, and a
 // development session runs nothing at all (systemd-run --user would open LocalSend on the owner's real desktop; security
 // review LOW 2). The dev refusal comes before LocalSend is looked up, so the test needs no LocalSend.
+// R-6.13.7: the person copies, and closes the window. The copy goes on to its end, and only then does Files stop.
+TEST_F(FileOps, ACopyOutlivesTheLastWindowThenFilesStops)
+{
+    const QString original = m_dir.filePath(QStringLiteral("film.bin"));
+    write(original, QByteArray(48 * 1024 * 1024, 'f'));
+    FilesApp app({url(m_dir.path())});
+    Told told(app);
+    QWindow window;
+    window.show();
+    app.duplicate({url(original)}, nullptr);
+    bool copyingWhenClosed = false;
+    QTimer::singleShot(0, &window, [&] {
+        copyingWhenClosed = !app.activity().isEmpty();
+        window.close();
+    });
+    QTimer tooLong;
+    tooLong.setSingleShot(true);
+    QObject::connect(&tooLong, &QTimer::timeout, &tooLong, [] { QCoreApplication::exit(1); });
+    tooLong.start(30000);
+    EXPECT_EQ(QCoreApplication::exec(), 0); // it stops by itself
+    EXPECT_TRUE(copyingWhenClosed);
+    QStringList names = QDir(m_dir.path()).entryList(QDir::Files);
+    EXPECT_EQ(names.removeAll(QStringLiteral("film.bin")), 1);
+    ASSERT_EQ(names.size(), 1) << qPrintable(names.join(QLatin1Char(' ')));
+    EXPECT_EQ(read(m_dir.filePath(names.first())), read(original));
+    EXPECT_TRUE(told.messages.isEmpty()) << qPrintable(told.messages.join(QLatin1Char('\n')));
+}
+
 TEST_F(FileOps, SendWithLocalSendRefusesOtherVectorsAndADevSession)
 {
     const QByteArray devBefore = qgetenv("GRASSFIELD_DEV");

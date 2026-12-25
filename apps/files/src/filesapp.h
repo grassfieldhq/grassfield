@@ -157,6 +157,8 @@ public:
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
     QVariantList startWindows() const;
+    // The windows `urls` ask for, as startWindows: a folder each, or with `select` the folder of each item.
+    Q_INVOKABLE QVariantList windowsFor(const QList<QUrl> &urls, bool select) const;
     // --select: the initial locations are items to show in their folder. Before the QML is loaded.
     void setSelectInitial(bool select) { m_selectInitial = select; }
     // --open (ADR-0083): the initial locations are opened as a double-click opens them. Whether that needs no window: every one is a
