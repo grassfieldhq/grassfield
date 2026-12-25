@@ -121,6 +121,7 @@ TestCase {
         compare(s.mode, "selection");
         compare(CaptureFile.parse(state([frame({})], {mode: "window"}), folder).mode, "window");
         compare(CaptureFile.parse(state([frame({})], {mode: "evil"}), folder).mode, "selection");
+        compare(CaptureFile.parse(state([frame({})], {kind: "tool"}), folder).kind, "tool", "frozen for one of the shell's own tools");
         for (const bad of [{name: "../0.ppm"}, {name: "0.png"}, {name: "000.ppm"}, {name: "0.ppm\n"}, {name: 0}, {name: undefined}, {output: "../x"},
                 {output: ""}, {rect: null}, {rect: {x: 0, y: 0, w: 0, h: 5}}, {scale: 0}, {scale: 17}, {scale: "1"}, {scale: null}])
             compare(CaptureFile.parse(state([frame({}), frame(Object.assign({output: "DP-2", name: "1.ppm"}, bad))]), folder).frames, [], JSON.stringify(bad));

@@ -261,6 +261,25 @@ The existing keys and the toolbar keep their behaviour, and the toolbar grows:
   `capture.readoutOffset` from the pointer, turns over at the display's edges and shows on the display looked at last. Past the
   picture's edge the glass is black. Its plate takes the Mist's opaque form: the compositor blurs what is behind a window, not
   a picture in the same window.
+- **The tools of the frozen screen** (ADR-0079 § 3.2, R-6.14.7: Pick Color and Ruler; `FrozenTool.qml`, `FrozenToolBar.qml`,
+  `FrozenPixels.js`). Two buttons of the capture toolbar, after the areas, and two commands of Search start them
+  (`Capture.startTool`; IPC `capture pickColor` and `capture ruler`); no key is bound. They need an idle helper: a recording or a
+  countdown owns its state, so the buttons are disabled and Search does not list them meanwhile.
+  - The helper's `freeze` grabs the frames as for a screenshot (the state's `kind` is "tool") and saves nothing whatever the answer.
+    Once every display has read its frame the shell answers with a cancel, so the frames leave the disk at once and the tool stays
+    as long as it is used. A frozen screen for a tool that the shell did not ask for (it restarted meanwhile) is cancelled.
+  - Values are read in the frame's own bytes, one device pixel, never on the screen. A window hidden from screen sharing
+    (`no_screen_share`) is black in the frame, as in every capture: neither tool shows its colours or its edges.
+  - **Pick Color**: the loupe says the colour under the point, with a disc of it; a click or Return copies it, the loupe says
+    "Copied" for `capture.copiedMs`, and the tool closes. The bar chooses the form, kept as `capture.colorFormat`: `#2F6FD4`,
+    `rgb(47, 111, 212)`, `hsl(217, 66%, 51%)` or `oklch(0.556 0.169 259.4)`, never with the language's decimal comma.
+  - **Ruler**: two lines through the point show the room round it, each up to the first pixel that differs from the point's own by
+    more than 16 of 255 in one channel (a gradient's step is no edge, a hairline is one). A drag, or Space twice, measures between
+    two points, each brought to an edge at most `capture.rulerSnap` away; the distance stays until the next click. The loupe says
+    it in device pixels ("320 × 150 px") and, where the display is scaled, in logical ones ("256 × 120 logical").
+  - The bar shows on every display (Close, the two tools, the forms): Tab reaches its buttons and the pointer never has to change
+    display to find it. The two tools work on the same picture, so changing tool freezes nothing again.
+  - Not built: a history of colours, the angle between two points, copying a distance. The decision asks for none.
 - **Closing.** The lock, a security sheet that may hold the keyboard (`SessionState.securityKeyboard`) and any other
   full-attention surface close it and cancel the capture; so do Ctrl-Super-Esc and the helper's own 120 s limit.
 

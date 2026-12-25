@@ -566,6 +566,8 @@ Scope {
     readonly property int captureThumbnailSeconds: read("capture.thumbnailSeconds")
     readonly property string captureThumbnailSide: read("capture.thumbnailSide")
     readonly property bool captureFreeze: read("capture.freeze")
+    // Pick Color's form of the colour (ADR-0079 section 3.2), chosen in its bar.
+    readonly property string captureColorFormat: read("capture.colorFormat")
     readonly property bool captureHideDesktopIcons: read("capture.hideDesktopIcons")
     readonly property bool captureSystemAudio: read("capture.systemAudio")
     readonly property bool captureRecordCalm: read("capture.recordCalm")

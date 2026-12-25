@@ -4,7 +4,6 @@ import QtQuick.Shapes
 import Grassfield.Ui
 import "CaptureModel.js" as Model
 import "CaptureFrozen.js" as Frozen
-import "CaptureThumbs.js" as Thumbs
 
 // One display of the frozen screen (CaptureFrozen owns the windows, the lock and the answer; spec docs/specs/capture-suite.md
 // § 3.1): its picture, the choice made on it and the loupe. A drag takes an area, a click the window under the pointer, else the
@@ -21,10 +20,9 @@ Item {
     // This display is the one looked at last: the loupe shows here.
     property bool active: false
 
-    // The display's logical size (the frame's own: the picture covers it exactly) and the picture's in device pixels.
-    readonly property var bounds: root.frame ? {w: root.frame.rect.w, h: root.frame.rect.h} : {w: 0, h: 0}
-    readonly property var pixels: ({w: still.implicitWidth, h: still.implicitHeight})
-    readonly property bool ready: root.frame !== null && still.status === Image.Ready
+    readonly property var bounds: still.bounds
+    readonly property var pixels: still.pixels
+    readonly property bool ready: still.ready
     // The point looked at (the pointer's, or moved by the arrows), whether there is one yet, the corner an area started at (null:
     // none), and the area under way.
     property point at: Qt.point(0, 0)
@@ -80,25 +78,11 @@ Item {
         }
     }
 
-    // The picture: the helper's own frame (binary PPM, 0600 in its 0700 folder), never kept in the pixmap cache. Drawn pixel for
-    // pixel when the window has the picture's size in device pixels, smoothed otherwise.
-    Image {
+    FrozenPicture {
         id: still
 
-        readonly property real ratio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
-
-        width: root.bounds.w
-        height: root.bounds.h
-        source: root.frame ? Thumbs.fileUrl(root.frame.path) : ""
-        visible: root.ready
-        asynchronous: true
-        cache: false
-        autoTransform: false
-        smooth: PixelGrid.devicePixels(width, still.ratio) !== implicitWidth || PixelGrid.devicePixels(height, still.ratio) !== implicitHeight
-        onStatusChanged: {
-            if (still.status === Image.Error)
-                root.failed();
-        }
+        frame: root.frame
+        onFailed: root.failed()
     }
 
     Item {

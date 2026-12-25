@@ -36,7 +36,7 @@
 # (Preview plays it) follows. A recording with --save clipboard is not offered (a movie is not copied): it goes to the Videos
 # folder. While a recording or a countdown runs this helper holds a lock and keeps its state in a private file,
 # $XDG_RUNTIME_DIR/grassfield/capture-state.json (0600, by rename, in the 0700 folder of the capture notice), which the shell watches (its countdown and the menu bar's stop item):
-#   {"v": 1, "phase": "idle" | "starting" | "selecting" | "countdown" | "shooting" | "recording", "kind": "shot" | "recording",
+#   {"v": 1, "phase": "idle" | "starting" | "selecting" | "countdown" | "shooting" | "recording" | "frozen", "kind": "shot" | "recording" | "tool",
 #    "pid", "start", "until" (ms since the epoch, countdown), "rect" {x, y, w, h} and "output" (where the capture is),
 #    "recorder", "recorderStart" and "started" (ms, recording), "seq" (shooting)}
 # Before every grim call and every recorder start (ADR-0066 D-1) the phase is "shooting", with "seq", 16 random hex digits: the
@@ -69,6 +69,9 @@
 # the mode asked for ("window": the shell offers the windows only). The keys (`selection` with no option) freeze too when
 # capture.freeze is on (Options > Freeze Screen) and the shell acknowledged the handshake; without a shell, or while another
 # capture owns the state, slurp's live crosshair chooses. A second press while the screen is frozen cancels it, as the crosshair's.
+#   grassfield-capture freeze   (ADR-0079 section 3.2: Pick Color, Ruler)
+# The same frozen screen for the shell's own tools, with "kind" "tool": nothing is chosen, saved or copied by this helper. The shell
+# answers (`choose --cancel`) as soon as it has read the frames, and they are removed.
 #   grassfield-capture stop
 # ends what that state names (the menu bar's stop item, Ctrl-Cmd-Esc, the session locking): SIGINT to the recorder this helper
 # started (gpu-screen-recorder saves its file on SIGINT), recognised by its pid, its start time and its parent (this helper's
@@ -1462,19 +1465,19 @@ def freeze_wait(token, frames):
     return None
 
 
-def freeze_shot(opts, fallback=False):
+def freeze_shot(opts, fallback=False, tool=False):
     # `selection --freeze` (or `window`): the screen is grabbed first (every display, after the shooting handshake), the shell shows the
     # frames and answers through `choose`, and the choice is cropped from the frozen frames: what was on the screen when the key
     # was pressed. The state says "frozen" with a random token while it waits. The frames and the choice file are removed on
     # every way out: the picture, a cancel, the timeout, `stop` (SIGINT), SIGTERM and the lock. `fallback` (the keys): None, with
     # nothing grabbed, when no shell acknowledged the handshake or another capture owns the state; a second press while the screen
-    # is frozen cancels it (0).
+    # is frozen cancels it (0). `tool` (the action freeze): the frames are for the shell's own tools, any answer ends it, no picture.
     monitors = hyprctl("monitors")
     save = opts["save"]
     if session_locked(monitors):
         return 1
-    folder = None if save == "clipboard" else destination(save)
-    if save != "clipboard" and folder is None:
+    folder = None if save == "clipboard" or tool else destination(save)
+    if save != "clipboard" and not tool and folder is None:
         return 1
     lock = take_lock()
     if lock is None:
@@ -1508,9 +1511,9 @@ def freeze_shot(opts, fallback=False):
         if frames is None:
             return 1
         token = os.urandom(16).hex()
-        write_state(dict(me(), phase="frozen", kind="shot", mode=opts["mode"], token=token, frames=frames))
+        write_state(dict(me(), phase="frozen", kind="tool" if tool else "shot", mode=opts["mode"], token=token, frames=frames))
         got = freeze_wait(token, frames)
-        if got == "cancel":
+        if got == "cancel" or (tool and got is not None):
             return 0
         if got is None or session_locked():
             return 1
@@ -1938,6 +1941,8 @@ def parse(args):
             return {"action": "choose", "token": args[2], "cancel": False,
                     "geometry": {"x": int(m[1]), "y": int(m[2]), "w": int(m[3]), "h": int(m[4])}}
         return None
+    if args == ["freeze"]:
+        return {"action": "freeze", "mode": "selection", "save": "", "pointer": False}
     if args[:1] == ["text"]:
         m = GEOMETRY_ARG.fullmatch(args[2]) if len(args) == 3 and args[1] == "--geometry" else None
         if args == ["text"] or (m and int(m[3]) > 0 and int(m[4]) > 0):
@@ -2000,6 +2005,7 @@ def main():
                          " [--timer 0|3|5|10] [--pointer] [--mic] [--output NAME (screen)] [--geometry 'X,Y WxH' (selection)]\n"
                          "       grassfield-capture selection --previous [--save ...] [--timer 0|3|5|10] [--pointer]\n"
                          "       grassfield-capture selection|window --freeze [--save ...] [--pointer]\n"
+                         "       grassfield-capture freeze\n"
                          "       grassfield-capture choose --token T (--geometry 'X,Y WxH' | --cancel)\n"
                          "       grassfield-capture text [--geometry 'X,Y WxH']\n"
                          "       grassfield-capture stop\n")
@@ -2008,11 +2014,11 @@ def main():
         return stop()
     if opts["action"] == "choose":
         return choose_command(opts)
-    if opts["action"] == "text":
+    if opts["action"] in ("text", "freeze"):
         signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
         signal.signal(signal.SIGINT, raise_cancelled)
         try:
-            return text(opts)
+            return text(opts) if opts["action"] == "text" else freeze_shot(opts, tool=True)
         except Cancelled:
             return 0
     if opts["save"] is None:

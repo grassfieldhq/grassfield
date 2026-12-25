@@ -85,7 +85,7 @@ clipboard encryption; Spotlight menu-item search, dictionary source, web suggest
 |---|---|---|---|
 | systemd-run | yes | systemd | Script runner unit: limits, timeout, cleanup (ADR-0067 D-3). |
 | bubblewrap 0.13.1 | yes | **grassfield-desktop `depends`** (packaging/arch/PKGBUILD:285; used by `packaging/session-bin/chromium:84`) | Script namespaces (network, hidden private stores). |
-| hyprpicker | yes | Omarchy base (`omarchy-base.packages:64`) | Pick Color. Looked up at use time. |
+| hyprpicker | yes | Omarchy base (`omarchy-base.packages:64`) | Not used: Pick Color is Grassfield's own (ADR-0079, `docs/specs/capture-suite.md` § 3.1). |
 | wtype | yes | Omarchy base (:158) | Not used by the palette (the targeted paste is). |
 | localsearch, plocate | yes | Omarchy base / optdepends (PKGBUILD:300-:301) | File results, unchanged. |
 | tesseract | yes | Omarchy base | Not used by the palette. |
@@ -138,7 +138,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | B6 | Spaces and displays commands | Previous/Next Space [R8] | Mission Control keys | stages, overview | **Go to Space n**, **Move Window to Space n**, **New Space**, **Overview**, **Display Settings**, **Mirror Displays** (when two), **Use as Main Display**: through `Displays.qml` and the stages/overview IPC. | S | — | S5 |
 | B7 | Grassfield settings toggles | Toggle Appearance, Bluetooth [R12] | Control Center | Control Center | **Wi-Fi**, **Bluetooth**, **Airplane Mode**, **Do Not Disturb** (with "for 1 hour", "until tomorrow"), **Night Light**, **Dark Mode**, **Reduce Motion**, **Reduce Transparency**, **Dock Hiding**, **Stages**, **Menu Bar Hiding**, **Microphone mute**: one row each reading its state ("Turn Wi-Fi Off"), through the Control Center functions. | M | Same functions as Control Center; no new privileges. | S6, S7 |
 | B8 | System state answers | no | partly (calculator-like inline answers) | none | Inline answers: "battery" (charge, time left, health), "wifi" (network, local IP), "ip" (local addresses only, D-net), "disk" (free space per mount), "memory", "uptime", "version" (Grassfield, Omarchy, kernel), "displays". | S | No public IP (D-net). | S8 |
-| B9 | Colour picker (UNCONFIRMED in [R*]) | UNCONFIRMED | Digital Color Meter (app) | none | **Pick Color**: `hyprpicker` (at use time), copies hex; Actions: copy as rgb(), hsl(), QML; the last 20 colours kept (0600). | S | hyprpicker freezes the screen: refused under the lock. | S9 |
+| B9 | Colour picker (UNCONFIRMED in [R*]) | UNCONFIRMED | Digital Color Meter (app) | none | **Pick Color** and **Ruler**, the frozen screen's tools (ADR-0079 § 3.2; `docs/specs/capture-suite.md` § 3.1), in place of `hyprpicker`; the form copied (hexadecimal, RGB, HSL, `oklch()`) is chosen in the tool's bar. No history of colours. | S | Refused under the lock; not listed while a capture or a recording runs. | S9 |
 | B10 | Focus sessions blocking apps and sites [R15] | yes | Focus modes | Do Not Disturb, menu bar Focus | **Do Not Disturb for…** (B7). App and site blocking: not planned (no site control without a proxy; app blocking would fight the user). | — | — | S6 |
 | B11 | Timers, reminders (UNCONFIRMED in [R*]) | UNCONFIRMED | Reminders app | none (Omarchy has a reminder flow: `/usr/share/omarchy/shell/plugins/reminders`, reference only) | **Timer** "timer 10 min tea": a notification at the end, listed in Notifications with Cancel; held by the shell (lost on logout: said in its row). Reminders with dates: not planned (no reminders store). | S | — | S10 |
 | B12 | Calendar, My Schedule, join meeting [R13] | yes | Calendar | month grid widget only | Not planned: no event store on the system (§1.1). Would need a calendar data source (owner decision on a dependency) first. | — | — | — |
@@ -368,7 +368,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | S6 | Toggles batch 1: Wi-Fi, Bluetooth, Airplane, Do Not Disturb (+ for 1 hour / until tomorrow), Night Light (B7, B10). | P2 | Unit: title follows state ("Turn Wi-Fi Off"); calls the Control Center functions; DND expiry restores. |
 | S7 | Toggles batch 2: Dark Mode, Reduce Motion, Reduce Transparency, Dock Hiding, Menu Bar Hiding, Stages, Microphone. | S6 | Unit as S6; `tests/ci/ui_names.py` passes on the new strings. |
 | S8 | System state answers (B8). | P2 | Unit: answer text from fake services, en/fr; no network call (grep test: no `http` in the provider). |
-| S9 | Pick Color (hyprpicker at use time) and colour history. | P3b | Unit: argv, hex parsing, formats; absent tool hides the row; refused under the lock. |
+| S9 | Pick Color and Ruler (the capture toolbar's requests). **Built** with ADR-0079 lot 9 (`BuiltinCommands.js` `captureCommands`). | ADR-0066 A5, A6 | Unit: each command asks for its tool; not offered while the helper is busy; refused under the lock. |
 | S10 | Timers (B11). | S1 | Unit: parse "10 min", "1h30", "10 minutes thé"; notification at end (fake clock); Cancel. |
 | S11 | New Memo, Memos provider read of the store (ADR-0051 format, read-only, size caps). | P2 | Unit with a fixture store; malformed store gives no rows. |
 | S12 | Search Memos rows and open. | S11 | L1 screenshot. |

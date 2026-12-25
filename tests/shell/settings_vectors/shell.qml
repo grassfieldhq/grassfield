@@ -130,6 +130,7 @@ ShellRoot {
             "capture.thumbnailSeconds": "captureThumbnailSeconds",
             "capture.thumbnailSide": "captureThumbnailSide",
             "capture.freeze": "captureFreeze",
+            "capture.colorFormat": "captureColorFormat",
             "capture.hideDesktopIcons": "captureHideDesktopIcons",
             "capture.systemAudio": "captureSystemAudio",
             "capture.recordCalm": "captureRecordCalm",

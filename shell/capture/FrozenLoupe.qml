@@ -21,7 +21,9 @@ Item {
     // The point looked at, in the display's logical coordinates, and the device pixel it is on.
     required property point at
     readonly property var pixel: Frozen.pixelAt(root.at.x, root.at.y, root.bounds, root.pixels)
+    // What the point is on, and a second line for more about it ("": none).
     property string text: ""
+    property string detail: ""
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     // Beside the text: a tool's own mark (the colour's chip).
     default property alias extra: line.data
@@ -34,12 +36,12 @@ Item {
     readonly property var source: Frozen.loupeSource(root.pixel, root.count, root.bounds, root.pixels)
     readonly property var place: Frozen.loupePlace(root.at.x, root.at.y, {w: root.width, h: root.height}, root.bounds, Tokens.captureReadoutOffset)
 
-    width: Math.max(root.side, PixelGrid.snapUp(line.implicitWidth + 2 * Tokens.captureReadoutPaddingX, root.pixelRatio)) + 2 * root.inset
-    height: root.side + 2 * root.inset + PixelGrid.snapUp(line.implicitHeight + 2 * Tokens.captureReadoutPaddingY, root.pixelRatio)
+    width: Math.max(root.side, PixelGrid.snapUp(words.implicitWidth + 2 * Tokens.captureReadoutPaddingX, root.pixelRatio)) + 2 * root.inset
+    height: root.side + 2 * root.inset + PixelGrid.snapUp(words.implicitHeight + 2 * Tokens.captureReadoutPaddingY, root.pixelRatio)
     x: PixelGrid.snap(root.place.x, root.pixelRatio)
     y: PixelGrid.snap(root.place.y, root.pixelRatio)
     Accessible.role: Accessible.StaticText
-    Accessible.name: root.text
+    Accessible.name: root.detail === "" ? root.text : root.text + ", " + root.detail
 
     Material {
         mistClass: "menu"
@@ -138,22 +140,37 @@ Item {
         layer.enabled: true
     }
 
-    Row {
-        id: line
+    component Words: Text {
+        textFormat: Text.PlainText
+        color: Appearance.colors.text
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.captureReadoutTextSize
+        // Tabular figures: the numbers change as the pointer moves and nothing beside them does.
+        font.features: {"tnum": 1}
+    }
+
+    Column {
+        id: words
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: PixelGrid.snap(root.inset + root.side + (root.height - root.inset - root.side - height) / 2, root.pixelRatio)
-        spacing: Tokens.spacingXs
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: root.text
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.captureReadoutTextSize
-            // Tabular figures: the numbers change as the pointer moves and nothing beside them does.
-            font.features: {"tnum": 1}
+        Row {
+            id: line
+
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Tokens.spacingXs
+
+            Words {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.text
+            }
+        }
+
+        Words {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.detail !== ""
+            text: root.detail
         }
     }
 }

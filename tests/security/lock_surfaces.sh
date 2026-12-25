@@ -185,6 +185,9 @@ first_decision("shell/capture/CaptureFrozen.qml", "follow", 'if (CaptureState.ph
 expect("shell/capture/CaptureFrozen.qml: only follow() shows the frozen screen, and not while a security sheet may hold the keyboard",
        len(re.findall(r"\bsession\s*=\s*(?!=|\s|null\b)", frozen_code)) == 1
        and re.search(r"if\s*\(next\s*!==\s*null\s*&&\s*!SessionState\.securityKeyboard\)\s*\{[\s\S]*?\bsession\s*=\s*next;", follow_frozen) is not None)
+first_decision("shell/capture/Capture.qml", "startTool", R, text=capture, lines=2)
+expect("shell/capture/CaptureFrozen.qml: a tool that let the helper go still closes: only follow() may leave it open",
+       len(re.findall(r"\breleased\s*=\s*true\b", frozen_code)) == 1 and re.search(r"function close\(\)[^{]*\{\s*session\s*=\s*null;", frozen_code) is not None)
 expect("shell/capture/CaptureFrozen.qml: a security sheet closes it",
        re.search(r"onSecurityKeyboardChanged\(\)[^{]*\{\s*if\s*\(SessionState\.securityKeyboard\)\s*root\.answer\(\"\"\);", frozen_code) is not None)
 expect("shell/capture/CaptureFrozen.qml: Exclusive only while it shows", len(re.findall(r"WlrKeyboardFocus\.Exclusive", frozen_code)) == 1
@@ -1025,6 +1028,7 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/security/polkit/AuthDialogModel.qml#liveReplaced().some(f => pamTalks(f))#false' \
   'shell/capture/Capture.qml#SessionState.refuses("capture")#false' \
   'shell/capture/CaptureFrozen.qml#        if (CaptureState.phase === "frozen" && SessionState.refuses("frozen capture"))#        if (false)' \
+  'shell/capture/Capture.qml#SessionState.refuses("screen tool")#false' \
   'shell/capture/CaptureFrozen.qml#        if (locked)\n            close();#        ;' \
   'shell/capture/CaptureFrozen.qml#        if (next !== null && !SessionState.securityKeyboard)#        if (next !== null)' \
   'shell/capture/CaptureFrozen.qml#            if (SessionState.securityKeyboard)\n                root.answer("");#            ;' \

@@ -204,6 +204,7 @@ Singleton {
     readonly property int captureThumbnailSeconds: store.captureThumbnailSeconds
     readonly property string captureThumbnailSide: store.captureThumbnailSide
     readonly property bool captureFreeze: store.captureFreeze
+    readonly property string captureColorFormat: store.captureColorFormat
     readonly property bool captureHideDesktopIcons: store.captureHideDesktopIcons
     readonly property bool captureSystemAudio: store.captureSystemAudio
     readonly property bool captureRecordCalm: store.captureRecordCalm

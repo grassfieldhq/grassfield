@@ -11,12 +11,23 @@
 // The loupe shows each device pixel ZOOM device pixels wide.
 var ZOOM = 8;
 
-// What the shell shows after a change of the helper's state: {kind, mode, token, frames}, or null. A frozen state with a token
-// and its frames is shown, unless it was answered already (`answered`, its token) or is no picture's; anything else closes it.
-function follow(state, answered) {
-    if (!state || state.phase !== "frozen" || state.token === "" || state.token === answered || state.frames.length === 0 || state.kind !== "shot")
+// The tools of the frozen screen (ADR-0079 section 3.2), as the shell asks for them.
+var TOOLS = ["color", "ruler"];
+
+// What the shell shows after a change of the helper's state: {kind, mode, token, frames, tool}, or null. A frozen state with a token
+// and its frames is shown, unless it was answered already (`answered`, its token); one for a tool only when the shell asked for one
+// (`tool`); anything else closes it.
+function follow(state, answered, tool) {
+    if (!state || state.phase !== "frozen" || state.token === "" || state.token === answered || state.frames.length === 0)
         return null;
-    return {kind: state.kind, mode: state.mode, token: state.token, frames: state.frames};
+    if (state.kind !== "shot" && !(state.kind === "tool" && TOOLS.indexOf(tool) >= 0))
+        return null;
+    return {kind: state.kind, mode: state.mode, token: state.token, frames: state.frames, tool: state.kind === "tool" ? tool : ""};
+}
+
+// Whether every display that still exists (`names`) and has a frame has read its picture (`loaded`, {name: true}).
+function allLoaded(frames, loaded, names) {
+    return frames.every(f => loaded[f.output] === true || names.indexOf(f.output) < 0);
 }
 
 // The frame of a display, or null.

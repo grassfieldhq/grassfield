@@ -1489,6 +1489,17 @@
           "default": false,
           "description": "Options > Freeze the Screen First: the screen shows as a still picture, with a magnifier, while an area or a window is chosen, so that moving content is caught as it was. The keys' area capture follows it too. A Delay wins over it."
         },
+        "colorFormat": {
+          "type": "string",
+          "enum": [
+            "hex",
+            "rgb",
+            "hsl",
+            "oklch"
+          ],
+          "default": "hex",
+          "description": "Pick Color: the form the color is copied in, chosen last in its bar: hexadecimal, rgb(), hsl() or oklch()."
+        },
         "hideDesktopIcons": {
           "type": "boolean",
           "default": false,

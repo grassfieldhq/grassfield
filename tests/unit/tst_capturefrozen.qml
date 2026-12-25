@@ -35,6 +35,17 @@ TestCase {
         compare(Frozen.follow(frozenState({token: ""}), ""), null);
         compare(Frozen.follow(frozenState({frames: []}), ""), null);
         compare(Frozen.follow(frozenState({kind: "recording"}), ""), null);
+        compare(Frozen.follow(frozenState({kind: "tool"}), "", ""), null, "a tool nobody asked for");
+        compare(Frozen.follow(frozenState({kind: "tool"}), "", "screenshot"), null);
+        compare(Frozen.follow(frozenState({kind: "tool"}), "", "ruler").tool, "ruler");
+        compare(Frozen.follow(frozenState({}), "", "ruler").tool, "", "a picture's frozen screen is no tool's");
+    }
+
+    function test_allLoaded() {
+        const frames = [{output: "DP-1"}, {output: "DP-2"}];
+        verify(!Frozen.allLoaded(frames, {"DP-1": true}, ["DP-1", "DP-2"]));
+        verify(Frozen.allLoaded(frames, {"DP-1": true, "DP-2": true}, ["DP-1", "DP-2"]));
+        verify(Frozen.allLoaded(frames, {"DP-1": true}, ["DP-1"]), "a display that went away holds nothing back");
         compare(Frozen.follow(null, ""), null);
         compare(Frozen.frameOf(test.frames, "DP-1").scale, 1.25);
         compare(Frozen.frameOf(test.frames, "DP-2"), null);

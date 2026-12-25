@@ -85,7 +85,7 @@ function rect(r) {
 }
 
 // What a frozen screen is for (the state's `kind`; ADR-0066 D-1).
-var KINDS = ["shot", "recording"];
+var KINDS = ["shot", "recording", "tool"];
 // The frames of a frozen state: at most one per display, each a file of the helper's frozen folder by its name alone. The path is
 // made here from the state's own folder, never read from the state.
 var FROZEN_FOLDER = "frozen";

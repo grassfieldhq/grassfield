@@ -61,6 +61,8 @@ Scope {
     // Options > Freeze Screen (ADR-0066 D-1, slice A5): the area or the window is chosen on the frozen screen (CaptureFrozen), once
     // Capture was pressed, so the toolbar draws no frame and takes no window for it.
     readonly property bool freezes: Model.freezes(mode, options)
+    // The tool the frozen screen was last asked for ("color", "ruler"; CaptureFrozen.js TOOLS): the frozen screen of a tool shows for it.
+    property string tool: ""
     // The helper's arguments waiting for the toolbar's surface to be gone (run by `launch`).
     property var pending: null
 
@@ -166,6 +168,22 @@ Scope {
         launch.restart();
     }
 
+    // Pick Color and Ruler (the toolbar's buttons, Search): the screen is frozen for them once what asked is gone, and CaptureFrozen
+    // shows it. Nothing while the helper is busy: a recording or a countdown owns its state.
+    function startTool(name: string): void {
+        if (SessionState.refuses("screen tool"))
+            return;
+        if (CaptureState.phase !== "idle")
+            return;
+        if (Popups.active)
+            Popups.close();
+        frozen.answer("");
+        tool = name;
+        pending = ["freeze"];
+        hide();
+        launch.restart();
+    }
+
     // The windows of a display as they look, in its own coordinates, for CaptureModel.windowAt: the platform's window list of the
     // shown Desktop and the order the windows were activated in.
     function windowsOn(name: string): var {
@@ -247,6 +265,15 @@ Scope {
             root.toggle();
         }
 
+        // The frozen screen's tools (Search; a person may bind a key to them).
+        function pickColor(): void {
+            root.startTool("color");
+        }
+
+        function ruler(): void {
+            root.startTool("ruler");
+        }
+
         function open(): void {
             if (VisualFixtures.dev)
                 root.show();
@@ -268,6 +295,7 @@ Scope {
                 recorder: root.recorder,
                 options: root.options,
                 phase: CaptureState.phase,
+                frozen: root.frozen.open ? (root.frozen.tooling ? root.frozen.tool : root.frozen.session.mode) : "",
                 secondsLeft: CaptureState.secondsLeft,
                 elapsed: CaptureState.recording ? CaptureState.elapsedText : ""
             });

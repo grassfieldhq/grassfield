@@ -582,6 +582,22 @@ if want freeze; then
   wait "$FPID"
   fl_check "a second press cancels it" test "$(frozen_layers)" = 0 -a "$(nshots)" = "$n0"
   edit '.capture.freeze = false'
+  # Pick Color and Ruler (ADR-0079 section 3.2): the tool stays once the helper is idle; a click copies the colour under the pointer.
+  frozen_tool() { [[ $(vs_ipc capture status | jq -r .frozen) == "$1" ]]; }
+  vs_ipc capture ruler > /dev/null
+  fl_check_wait "Ruler shows on the frozen screen" 8 frozen_tool ruler
+  fl_check_wait "the helper is let go while the ruler stays" 5 phase_is idle
+  vs_pointer 700 400
+  sleep 0.3
+  shot fz-ruler
+  fl_key esc
+  fl_check_wait "Esc closes it" 5 frozen_tool ""
+  vs_ipc capture pickColor > /dev/null
+  fl_check_wait "Pick Color shows on the frozen screen" 8 frozen_tool color
+  vs_pointer 700 400 click
+  fl_check_wait "the colour is copied and the tool closes" 5 frozen_tool ""
+  picked=$(WAYLAND_DISPLAY=$(vs_nested_wayland) timeout 5 wl-paste -n 2> /dev/null)
+  fl_check "the clipboard holds a hexadecimal colour ($picked)" bash -c "[[ '$picked' =~ ^#[0-9A-F]{6}$ ]]"
   fi
 fi
 

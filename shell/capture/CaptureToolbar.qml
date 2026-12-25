@@ -703,6 +703,29 @@ Variants {
                     }
                 }
 
+                // The frozen screen's tools (ADR-0079 section 3.2): each closes the toolbar and starts. Not while the helper is busy.
+                ToolbarGroup {
+                    objectName: "toolsGroup"
+
+                    ToolButton {
+                        objectName: "tool_color"
+                        capsule: true
+                        enabled: CaptureState.phase === "idle"
+                        iconName: "eyedropper"
+                        accessibleName: qsTr("Pick Color")
+                        onClicked: root.controller.startTool("color")
+                    }
+
+                    ToolButton {
+                        objectName: "tool_ruler"
+                        capsule: true
+                        enabled: CaptureState.phase === "idle"
+                        iconName: "ruler"
+                        accessibleName: qsTr("Ruler")
+                        onClicked: root.controller.startTool("ruler")
+                    }
+                }
+
                 // Options: its menu above it; pressed in while the menu is open. Its name is its label (no tooltip).
                 ToolbarGroup {
                     objectName: "optionsGroup"

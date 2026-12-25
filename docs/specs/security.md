@@ -537,7 +537,8 @@ shell no longer relies on that alone:
   popup kind: Control Center, menu-bar menus, tray, Dock menus and stacks, About, Force Quit, confirm and notice sheets;
   `toggle`, `openCentered`, `confirm` and `notice` go through `open`), `Search.show`, `AppsController.show`,
   `Overview.show` (also its own `locked`), `Notifications.toggleCenter` / `openWidgetGallery`, `Dock.enterKeyboardMode`,
-  the frozen screen (`CaptureFrozen.follow`, ADR-0066 A5: it also closes for a security sheet that may hold the keyboard),
+  the frozen screen (`CaptureFrozen.follow`, ADR-0066 A5: it also closes for a security sheet that may hold the keyboard) and its tools
+  (`Capture.startTool`, ADR-0079 § 3.2),
   the desktop's context menu and attribution card (`IconsView.openMenu` / `openAbout`), the widget menu (an Overlay
   layer with the keyboard, `DesktopWidgets` `onMenuRequested`; review of 1d2c856), and the window commands of IPC target
   `windows` (minimize, tile, arrange, tilePopover, nextOutput, hide, cycleApp). The Switcher already refused

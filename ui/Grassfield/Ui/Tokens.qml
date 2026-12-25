@@ -3808,6 +3808,16 @@ QtObject {
     readonly property int captureLoupeRadius: radiusPanel
     // the lines between the loupe's pixels: a middle grey at 35 percent, seen on a dark picture as on a light one, never taken for a colour of the picture (no hue) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0066]
     readonly property string captureLoupeGrid: "#80808059"
+    // Pick Color: the disc of the colour beside its value under the loupe, about the height of the line [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureColorChipSize: spacingMd
+    // estimate: how long Pick Color says that the colour was copied before it closes: long enough to read one word [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureCopiedMs: 700
+    // a line of the Ruler, px: capture.borderWidth of near-white with a dark rim as wide on both sides, so it is seen on any picture [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerStroke: 3
+    // the bar across each end of a Ruler line, px: where the edge it found is, without colour alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerTick: spacingMd
+    // estimate: a point of a distance is brought to an edge of the picture this near (logical px), a hand's precision; farther, it stays where it was put [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
+    readonly property int captureRulerSnap: 6
     // Capture Selected Window lays the accent colour at this opacity over the window under the pointer, so the window to capture is the one that changes, with the frame round it (not colour alone, R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/system-dialogs.md § Capture toolbar]
     readonly property real captureWindowHighlightOpacity: opacityO30
     // the window and sheet's role (docs/design-system.md section 6.1): the highlight follows the window's own corner [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

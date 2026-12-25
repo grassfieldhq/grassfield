@@ -534,6 +534,30 @@ if st:
 else:
     check(False, "window --freeze freezes")
 
+# ---- the shell's own tools (ADR-0079 section 3.2): the frames only, no picture whatever the answer ----
+for answer in (("--cancel",), ("--geometry", GOOD)):
+    proc = start(("freeze",))
+    st = frozen_state(proc)
+    if not st:
+        check(False, "freeze freezes")
+        break
+    held = sorted(os.listdir(frozen))
+    r = choose("--token", st["token"], *answer)
+    rc = finish(proc)
+    if (st.get("kind"), rc, r.returncode, pictures(), calls("wl-copy"), calls("notify-send"), os.path.lexists(frozen), state().get("phase")) \
+            != ("tool", 0, 0, [], [], [], False, "idle") or held != [f["name"] for f in st["frames"]]:
+        check(False, "freeze: a tool's frames, then nothing [%r %r %r]" % (st.get("kind"), rc, answer))
+        break
+else:
+    check(True, "freeze: kind tool, a frame per display, no picture, copy or notice whatever the answer, the frames removed")
+for args in (["freeze", "--save", "desktop"], ["freeze", "--pointer"], ["freeze", "freeze"]):
+    r = subprocess.run([fast] + args, env=ENV, capture_output=True, timeout=30)
+    if r.returncode != 2:
+        check(False, "freeze takes no option: %r [%r]" % (args, r.returncode))
+        break
+else:
+    check(True, "freeze takes no option (exit 2)")
+
 # ---- the keys (slice A5): `selection` with no option follows capture.freeze, and needs a shell ----
 
 
