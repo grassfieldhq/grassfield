@@ -186,6 +186,7 @@ private:
     }
     void redraw(); // every row, at the next frame
     void measure();
+    void forgetRows();
     void drawRows();
     void readImages(GhosttyRenderState frame);
     void copyPixels();

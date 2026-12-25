@@ -458,6 +458,32 @@ TEST(View, ImagesOfTheKittyProtocol)
     EXPECT_EQ(pane.grab().pixel(pane.at(4, 2).toPoint()), kGround) << "taken away";
 }
 
+TEST(View, AHiddenPaneChangesWindowWithoutItsOldGlyphs)
+{
+    Pane pane;
+    pane.feed("some text of its own");
+    pane.view.setVisible(false);
+    pane.view.setFontSize(23); // another atlas, with nothing in it yet
+    QCoreApplication::processEvents();
+    pane.frame();
+    QQuickWindow other;
+    other.resize(pane.window.size());
+    other.show();
+    ASSERT_TRUE(waitFor([&] { return other.isExposed(); })); // a window that is not shown yet is drawn another way
+    pane.view.setParentItem(other.contentItem());
+    other.grabWindow();
+    pane.view.setVisible(true);
+    QCoreApplication::processEvents();
+    const QImage shown = other.grabWindow().convertToFormat(QImage::Format_RGB32);
+    int ink = 0;
+    for (int y = 0; y < shown.height(); ++y) {
+        for (int x = 0; x < shown.width(); ++x)
+            ink += shown.pixel(x, y) == kInk;
+    }
+    EXPECT_GT(ink, 0);
+    pane.view.setParentItem(pane.window.contentItem());
+}
+
 TEST(View, AnEndedPaneClosesWithAKey)
 {
     Pane pane({"sh", "-c", "echo gone; exit 3"});
@@ -516,11 +542,11 @@ TEST(View, OnAGpuSceneGraphUnderXvfb)
     p.setProcessEnvironment(env);
     p.setProcessChannelMode(QProcess::MergedChannels);
     p.start(xvfb, {QStringLiteral("-a"), QStringLiteral("-s"), QStringLiteral("-screen 0 1024x768x24"), QCoreApplication::applicationFilePath(),
-                   QStringLiteral("--gtest_filter=View.DrawsTheScreen:View.TheCursor*:View.StartsOnWholePixels:View.TheWheelMovesTheHistory:View.ImagesOfTheKittyProtocol:View.AWindowChange*")});
+                   QStringLiteral("--gtest_filter=View.DrawsTheScreen:View.TheCursor*:View.StartsOnWholePixels:View.TheWheelMovesTheHistory:View.ImagesOfTheKittyProtocol:View.AWindowChange*:View.AHiddenPane*")});
     ASSERT_TRUE(p.waitForFinished(120000));
     const QString out = QString::fromUtf8(p.readAll());
     EXPECT_EQ(p.exitCode(), 0) << out.toStdString();
-    EXPECT_TRUE(out.contains(QStringLiteral("[  PASSED  ] 6 tests"))) << out.toStdString();
+    EXPECT_TRUE(out.contains(QStringLiteral("[  PASSED  ] 7 tests"))) << out.toStdString();
 }
 
 TEST(Speech, WhatChangedOnTheScreen)

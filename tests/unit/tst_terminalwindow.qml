@@ -251,7 +251,14 @@ TestCase {
         m.act(win, "split-right", false);
         compare(s.log[s.log.length - 1], "find ");
         compare(win.session.log.join(), "find err");
+        // A tab behind that ends by itself leaves the keyboard in the field.
+        const tab = win.tab;
+        m.newTab(win, "");
+        win.selectTab(0);
         win.findField.forceActiveFocus();
+        win.tabs[1].session.finished(0);
+        verify(win.tabs.length === 1 && win.tab === tab && tab.visible);
+        verify(win.findField.activeFocus);
         keyClick(Qt.Key_Escape);
         compare(win.findField.text, "");
         tryVerify(() => win.tab.pane.activeFocus);
@@ -384,6 +391,42 @@ TestCase {
         compare(m.backend.kept.length, 2);
     }
 
+    // Log Out, Restart and Shut Down ask every window to close first: that is not a person closing them.
+    function test_the_session_ends() {
+        const win = window({}, "/a"), m = manager, b = m.backend;
+        m.newWindow("/b");
+        m.newWindow("/c");
+        m.save();
+        m.windows[2].close();
+        compare(b.kept.length, 2, "a window that a person closes does not come back");
+        b.ending = true;
+        m.windows[1].close();
+        compare(m.windows.length, 1);
+        verify(m.ending);
+        win.close();
+        compare(m.windows.length, 0);
+        m.save();
+        compare(b.kept.map(w => w.tabs[0].tree.directory).join(), "/a,/b");
+        // It stays after all (an app kept its window): what there is now counts again.
+        m.newWindow("/d");
+        b.ending = false;
+        m.stays.triggered();
+        verify(!m.ending);
+        m.save();
+        compare(b.kept.map(w => w.tabs[0].tree.directory).join(), "/d");
+    }
+
+    function test_the_text_goes_with_its_setting() {
+        window({kept: []});
+        const m = manager;
+        m.saving.stop();
+        m.backend.settings.set("history.bringBackText", true);
+        verify(m.saving.running);
+        m.saving.stop();
+        m.backend.settings.set("history.bringBackText", false);
+        verify(m.saving.running, "the file is written without it");
+    }
+
     function test_a_folder_opens_beside_what_comes_back() {
         const m = start({kept: [{width: 700, height: 420, current: 0, tabs: [{name: "", focus: 0, tree: {directory: "/d"}}]}]});
         m.launched("/home/ana/Projects");
@@ -423,6 +466,11 @@ TestCase {
         b.opens = "";
         win.followLink("https://example.org/");
         compare(win.chip.text, "The link couldn’t be opened");
+        // Its menu says where it goes before it offers to go there.
+        win.paneMenu({session: win.session, tab: win.tab, view: {linkAt: () => "https://evil.example/"}, mapToItem: () => Qt.point(0, 0)}, 0, 0);
+        compare(win.menu.items.slice(0, 3).map(i => i.id).join(), "address,open-link,copy-link");
+        verify(win.menu.items[0].text === "https://evil.example/" && !win.menu.items[0].enabled);
+        win.menu.close();
     }
 
     function test_an_ended_program() {
@@ -473,6 +521,21 @@ TestCase {
         compare(m.bindings["new-tab"].length, 0);
         tryVerify(() => !sheet.shown);
         compare(m.keysOf("new-tab"), "");
+        // Restored, a command takes back all of its keys, each from whoever has it now.
+        s.change("keys", {clear: ["Meta+F"], find: ["Ctrl+Alt+F"], paste: ["Ctrl+Shift+F", "Ctrl+Shift+V"]});
+        sheet.ask("find");
+        sheet.accepted();
+        compare(m.bindings.find.join(), "Ctrl+Shift+F,Meta+F");
+        compare(m.bindings.clear.length, 0);
+        compare(m.bindings.paste.join(), "Ctrl+Shift+V");
+        // Chosen by the keyboard, the keyboard goes back to the button that opened the list.
+        s.pick("keys", [{id: "clear", name: "Clear"}], "", "", "");
+        const button = Array.from(s.data).find(o => o && o.what === "keys").focusBack;
+        keyClick(Qt.Key_Return);
+        tryVerify(() => sheet.shown);
+        b.keys.recorded("Ctrl+Alt+L");
+        tryVerify(() => !sheet.shown);
+        verify(s.activeFocusItem === button);
         // A file that cannot be written: the control says what is in force.
         b.settings.writable = false;
         s.change("bell.sound", true);
@@ -496,5 +559,37 @@ TestCase {
         compare(win.tabs.length, 1);
         verify(win.tabs[0] === tab);
         win.menu.close();
+        // One of the others ends while the question about them is shown.
+        for (let i = 0; i < 3; ++i)
+            win.run("new-tab");
+        win.tabs[3].session.program = "make";
+        win.tabMenu(tab, 20, 60);
+        win.menu.chosen("others");
+        win.menu.close();
+        tryVerify(() => win.sheet.shown);
+        win.tabs[1].session.finished(0);
+        compare(win.tabs.length, 3);
+        answer(win, true);
+        verify(win.tabs.length === 1 && win.tabs[0] === tab);
+    }
+
+    // A question is never asked where nobody sees it.
+    function test_quit_with_a_program_in_the_hidden_drop_down() {
+        const win = window(), m = manager;
+        m.toggleDropDown();
+        const down = m.dropDown;
+        tryVerify(() => down.active);
+        down.session.program = "htop";
+        m.lastActive = down;
+        down.visible = false;
+        m.quit(m.settingsWindow);
+        tryVerify(() => win.sheet.shown);
+        answer(win, false);
+        win.close();
+        compare(m.windows.length, 0);
+        m.quit(m.settingsWindow);
+        tryVerify(() => down.sheet.shown && down.visible);
+        answer(down, false);
+        verify(m.dropDown === down);
     }
 }

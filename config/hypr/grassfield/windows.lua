@@ -13,8 +13,8 @@ hl.window_rule({ name = "gf-float-all", match = { class = ".*" }, float = true }
 -- reading of its negotiation (ADR-0015 amendment 2026-11-08), and Chromium and Google Chrome for gf-csd-chrome (amendment
 -- 2026-12-09); both keep their exemption: their own zoom control sends the request when they draw their own frame.
 -- tests/shell/client_chrome_rules.sh checks that both negations are built from those lists. The first also leaves out the windows
--- tagged `terminal` (gf-client-chrome-terminal below), whose class may be any.
-hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal$" }, suppress_event = "maximize" })
+-- tagged `terminal` or `terminal-settings` (gf-client-chrome-terminal below), whose class may be any.
+hl.window_rule({ name = "gf-no-maximize-event", match = { class = "negative:^(org\\.grassfield\\.(Files|Settings|Preview|Store|Activity|Memos|Screenshot|Terminal)|chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:^terminal(-settings)?$" }, suppress_event = "maximize" })
 hl.window_rule({ name = "gf-no-maximize-event-untagged", match = { class = "negative:^(chromium|google-chrome|md\\.obsidian\\.Obsidian|org\\.gnome\\.Evince|org\\.gnome\\.Nautilus|sanaga|firefox|org\\.mozilla\\.firefox)$", xdg_tag = "negative:.+" }, suppress_event = "maximize" })
 
 -- Client chrome (ADR-0015): Grassfield apps that draw their own lights and toolbar are tagged
@@ -29,7 +29,7 @@ hl.window_rule({ name = "gf-client-chrome", match = { class = "^org\\.grassfield
 -- Grassfield Terminal (ADR-0078): whoever starts a command in a terminal may name the window's application id
 -- (xdg-terminal-exec --app-id: Omarchy's menus and tools do), so the xdg tag alone says that the window draws its own chrome,
 -- as the panels' below. The worst a claim gets is a window without the plugin's titlebar.
-hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^terminal$" }, tag = "+grassfield-client-chrome" })
+hl.window_rule({ name = "gf-client-chrome-terminal", match = { xdg_tag = "^terminal(-settings)?$" }, tag = "+grassfield-client-chrome" })
 
 -- Third-party apps that draw their own window controls (GF-056; ADR-0015 amendment 2026-10-25). A window has one
 -- set of controls, close, minimize, zoom, top-left; an app that draws its own title bar gets no second bar from the

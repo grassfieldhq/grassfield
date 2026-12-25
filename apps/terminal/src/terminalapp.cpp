@@ -28,7 +28,10 @@
 #include <QWindow>
 
 #include <algorithm>
+#include <cstdio>
 #include <ghostty/vt.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 
 #include <utility>
 
@@ -326,6 +329,11 @@ QString TerminalApp::followLink(const QString &address)
     return QStringLiteral("copied");
 }
 
+QString TerminalApp::linkText(const QString &address)
+{
+    return terminal::linkText(address);
+}
+
 void TerminalApp::copyText(const QString &text)
 {
     QGuiApplication::clipboard()->setText(text);
@@ -350,17 +358,17 @@ bool TerminalApp::canPaste() const
     return data && (data->hasText() || data->hasUrls());
 }
 
-QString TerminalApp::clipboardText() const
+QString TerminalApp::clipboardText(Session *into) const
 {
     const QMimeData *data = QGuiApplication::clipboard()->mimeData();
     if (!data)
         return {};
     const QList<QUrl> urls = data->hasUrls() ? data->urls() : QList<QUrl>();
     const bool files = !urls.isEmpty() && std::all_of(urls.cbegin(), urls.cend(), [](const QUrl &u) { return u.isLocalFile(); });
-    return files ? quoted(urls) : data->text();
+    return files ? quoted(urls, into) : data->text();
 }
 
-QString TerminalApp::quotedPath(const QString &path)
+QString TerminalApp::quotedPath(const QString &path, const QString &shell)
 {
     // What no shell reads in any way of its own stays as it is.
     const bool plain = !path.isEmpty() && std::all_of(path.cbegin(), path.cend(), [](QChar c) {
@@ -368,16 +376,29 @@ QString TerminalApp::quotedPath(const QString &path)
     });
     if (plain && !path.startsWith(QLatin1Char('-')))
         return path;
-    QString inside = path;
-    inside.replace(QLatin1Char('\''), QLatin1String("'\\''"));
-    return QLatin1Char('\'') + inside + QLatin1Char('\'');
+    const QChar quote = QLatin1Char('\''), slash = QLatin1Char('\\'), twice = QLatin1Char('"');
+    const bool nu = shell == QLatin1String("nu"), elvish = shell == QLatin1String("elvish");
+    const QChar around = nu && path.contains(quote) ? twice : quote;
+    QString out(around);
+    for (const QChar c : path) {
+        if (around == twice)
+            out += c == slash || c == twice ? QString(slash) + c : QString(c);
+        else if (elvish)
+            out += c == quote ? QString(2, quote) : QString(c);
+        else if (!nu && (c == quote || c == slash)) // sh, bash, zsh, and fish, which reads \' and \\ between the quotes too
+            out += QString(quote) + slash + c + quote;
+        else
+            out += c;
+    }
+    return out + around;
 }
 
-QString TerminalApp::quoted(const QList<QUrl> &urls) const
+QString TerminalApp::quoted(const QList<QUrl> &urls, Session *into) const
 {
+    const QString shell = into ? into->frontProgram() : QString();
     QStringList out;
     for (const QUrl &url : urls)
-        out << quotedPath(url.isLocalFile() ? url.toLocalFile() : url.toString(QUrl::FullyEncoded));
+        out << quotedPath(url.isLocalFile() ? url.toLocalFile() : url.toString(QUrl::FullyEncoded), shell);
     return out.join(QLatin1Char(' '));
 }
 
@@ -437,6 +458,26 @@ QString TerminalApp::heldText(Session *session) const
 {
     const bool kept = session && m_settings.value(QStringLiteral("history.bringBackText")).toBool();
     return kept ? QString::fromUtf8(session->styledText(WindowState::kTextMax)) : QString();
+}
+
+bool TerminalApp::sessionEnding()
+{
+    // It locks this file for as long as it runs. The kernel's list says so without a lock of ours, which would make a Log Out that
+    // starts at that moment give up.
+    const QByteArray folder = qEnvironmentVariableIsEmpty("XDG_RUNTIME_DIR") ? QByteArrayLiteral("/tmp") : qgetenv("XDG_RUNTIME_DIR");
+    struct stat file = {};
+    if (::stat((folder + "/grassfield-session-end.lock").constData(), &file) != 0)
+        return false;
+    char place[64];
+    std::snprintf(place, sizeof place, "%02x:%02x:%llu", major(file.st_dev), minor(file.st_dev), static_cast<unsigned long long>(file.st_ino));
+    QFile locks(QStringLiteral("/proc/locks"));
+    if (!locks.open(QIODevice::ReadOnly))
+        return false;
+    const QList<QByteArray> lines = locks.readAll().split('\n'); // "1: FLOCK  ADVISORY  WRITE 812 00:1a:57 0 EOF"
+    return std::any_of(lines.cbegin(), lines.cend(), [&place](const QByteArray &line) {
+        const QList<QByteArray> words = line.simplified().split(' ');
+        return words.value(1) == "FLOCK" && words.value(5) == place;
+    });
 }
 
 } // namespace terminal

@@ -21,22 +21,25 @@ int bounded(const QVariant &value, int least, int most)
     return qBound(least, value.toInt(), most);
 }
 
-// A tree with only what it may hold; empty when it is not one.
-QVariantMap cleanTree(const QVariantMap &tree, int depth)
+// A tree with only what it may hold; empty when it is not one. `room`: the panes there may still be.
+QVariantMap cleanTree(const QVariantMap &tree, int depth, bool texts, int &room)
 {
     if (depth > WindowState::kDepth || tree.isEmpty())
         return {};
     if (!tree.contains(kDirection)) {
+        if (--room < 0)
+            return {};
         QVariantMap pane{{kDirectory, QString()}};
         const QString directory = tree.value(kDirectory).toString();
         if (directory.startsWith(QLatin1Char('/')) && !directory.contains(QChar(0)))
             pane.insert(kDirectory, directory);
         const QString text = tree.value(kText).toString();
-        if (!text.isEmpty())
+        if (texts && !text.isEmpty())
             pane.insert(kText, text.right(WindowState::kTextMax));
         return pane;
     }
-    const QVariantMap first = cleanTree(tree.value(kFirst).toMap(), depth + 1), second = cleanTree(tree.value(kSecond).toMap(), depth + 1);
+    const QVariantMap first = cleanTree(tree.value(kFirst).toMap(), depth + 1, texts, room),
+                      second = cleanTree(tree.value(kSecond).toMap(), depth + 1, texts, room);
     if (first.isEmpty() || second.isEmpty())
         return first.isEmpty() ? second : first;
     return {{kDirection, tree.value(kDirection).toString() == QLatin1String("column") ? QStringLiteral("column") : QStringLiteral("row")},
@@ -47,16 +50,17 @@ QVariantMap cleanTree(const QVariantMap &tree, int depth)
 
 } // namespace
 
-QVariantList WindowState::clean(const QVariantList &windows)
+QVariantList WindowState::clean(const QVariantList &windows, bool texts)
 {
     QVariantList out;
+    int room = kPanes;
     for (const QVariant &w : windows) {
         const QVariantMap window = w.toMap();
         QVariantList tabs;
         const QVariantList given = window.value(QStringLiteral("tabs")).toList();
         for (const QVariant &t : given) {
             const QVariantMap tab = t.toMap();
-            const QVariantMap tree = cleanTree(tab.value(kTree).toMap(), 0);
+            const QVariantMap tree = cleanTree(tab.value(kTree).toMap(), 0, texts, room);
             if (!tree.isEmpty() && tabs.size() < kTabs)
                 tabs << QVariantMap{{QStringLiteral("name"), tab.value(QStringLiteral("name")).toString().left(128)},
                                     {QStringLiteral("focus"), bounded(tab.value(QStringLiteral("focus")), 0, 1 << kDepth)},
@@ -102,6 +106,8 @@ bool WindowState::write(const QVariantList &windows, int attempts)
                                                        {QStringLiteral("attempts"), attempts},
                                                        {QStringLiteral("windows"), QJsonArray::fromVariantList(windows)}})
                                  .toJson(QJsonDocument::Compact);
+    if (bytes.size() > kFileMax)
+        return write(clean(windows, false), attempts);
     const QByteArray digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
     if (digest == m_written)
         return true;

@@ -138,7 +138,7 @@ FocusScope {
         maximumWidth: root.width - 2 * Tokens.spacingSm
         shown: text !== ""
         text: DisplayName.text(root.view?.link ?? "")
-        elide: Text.ElideMiddle
+        elide: Text.ElideRight // the host is at the start (src/links.h linkText)
     }
 
     // Why the program ended (TM32), until a key closes the pane.
@@ -198,7 +198,7 @@ FocusScope {
         anchors.fill: parent
         keys: ["text/uri-list", "text/plain"]
         onDropped: drop => {
-            const text = drop.hasUrls ? root.manager.backend.quoted(drop.urls) + " " : drop.text;
+            const text = drop.hasUrls ? root.manager.backend.quoted(drop.urls, root.session) + " " : drop.text;
             drop.accept(Qt.CopyAction);
             root.forceActiveFocus();
             root.win.paste(root.session, text);

@@ -15,19 +15,19 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM3 | Panes: a tab splits right or down as often as its size allows; each pane is a program of its own. Move between panes by direction, drag or keys to resize, equalize, zoom one pane over the tab and back. The pane with the keyboard has the full cursor; the others a hollow cursor and a shade of `colors.fill` at `terminal.veilOpacity` over an unchanged text, which keeps its contrast (never the shade alone, R-8.4) | built, `tst_terminallogic.qml`, `tst_terminalwindow.qml`, `tst_view.cpp` |
 | TM4 | Closing asks only when a program other than the shell runs in what would close: it names it. Return never stops what runs (Cancel is the default) | built, `tst_terminalwindow.qml` |
 | TM5 | Drop-down terminal: Super+Alt+Return shows it under the menu bar of the display in use, on the desktop in use, 80 % of the free width and the height of the settings; the same keys hide it, and its panes keep running. Open but without the keyboard, the keys bring it to the display and the desktop in use. It hides when another window takes the keyboard if that is chosen. No rule pins or raises it (ADR-0051 D-6). It is not among the windows brought back | built, `tst_terminalwindow.qml`, `terminal_rules.sh`; its place under a running Hyprland not verified |
-| TM6 | Windows come back: the end of the session, a crash or a lost compositor leave the windows, tabs, panes, folders and sizes to reopen at the next launch; a window that a person closes, Quit included, does not come back. A window whose return brought the app down twice stays away. The text of the panes comes back, under a line that says so, only with "Bring back the text too" (off); it is then written every minute and at the end of the session | built, `tst_app.cpp`, `tst_terminalwindow.qml` |
+| TM6 | Windows come back: the end of the session, a crash or a lost compositor leave the windows, tabs, panes, folders and sizes to reopen at the next launch; a window that a person closes, Quit included, does not come back. Log Out, Restart and Shut Down close every window too, and that is no person closing it: the app sees the lock of `grassfield-session-end` and keeps what was open when it began. A window whose return brought the app down twice stays away. The text of the panes comes back, under a line that says so, only with "Bring back the text too" (off); it is then written every minute and at the end of the session | built, `tst_app.cpp`, `tst_terminalwindow.qml`, `terminal_ends.sh` |
 | **Text** | | |
 | TM7 | The grid: 24-bit colours, bold, italic, faint, the five underlines with their colour, overline, strikethrough, blink (steady under Reduce Motion), reverse, invisible; ligatures; emoji and double-width characters; combining marks; borders that meet (box, block, Braille, Powerline drawn on the cell's pixels) at every size and scale. Hebrew and Arabic keep the order of the cells | built, `tst_draw.cpp`, `tst_view.cpp` (software and OpenGL) |
 | TM8 | The session's monospaced font by default, at the size of the settings; Bigger, Smaller and Actual Size act on the pane; Text Size (accessibility) multiplies | built, `tst_terminalwindow.qml` |
-| TM9 | Images in Kitty's graphics protocol, with their place, cropping, layers, Unicode placeholders and removal | built, `tst_view.cpp` |
+| TM9 | Images in Kitty's graphics protocol, with their place, cropping, layers, Unicode placeholders and removal; sent in the sequence or in a temporary file (not by shared memory, TM33); at most 1024 places drawn at once | built, `tst_view.cpp` |
 | TM10 | Cursor: block, bar, underline; the program's own choice wins; blinking off by default and under Reduce Motion, and for ten seconds after the last key only | built, `tst_draw.cpp`, `tst_view.cpp` |
 | TM11 | The sixteen colours (`terminal.lightAnsi`, `terminal.darkAnsi`) follow the appearance by themselves; two colours chosen by name read at 4.5:1 at least on one another, those given by value only under Increase Contrast, which raises the faint text too; a theme file in Ghostty's format can replace them (light and dark each); programs that ask are told of light and dark | built, `test_contrast_tokens.py`, `tst_draw.cpp`, `tst_session.cpp`, `tst_app.cpp` |
 | **Keyboard and mouse** | | |
 | TM12 | Every key as the program asked for it: legacy, `modifyOtherKeys`, Kitty's keyboard protocol with releases; dead keys, Compose and input methods with their text shown at the cursor | built, `tst_input.cpp`, `tst_view.cpp`; input methods on a real seat not verified |
 | TM13 | Mouse reports for programs that ask, in every format; Shift gives the mouse back to the selection; the wheel moves the history, or the program's own view on the alternate screen; smooth scrolling keeps its fractions | built, `tst_input.cpp`, `tst_view.cpp`; a touchpad not verified |
 | TM14 | Selection: drag, by word, by line, rectangle with Alt, extended with Shift+click or Shift+arrows, scrolls at the edges; the middle button pastes it. Copy keeps soft-wrapped lines whole; Copy with Colours adds the styled form | built, `tst_view.cpp`, `tst_session.cpp` |
-| TM15 | Drop: files become quoted paths, text is pasted under TM22's rule; the pane wears the drop ring | built, `tst_app.cpp`; a drop from another app not verified |
-| TM16 | Links (OSC 8 and addresses in the text): Ctrl shows them underlined with their real address; Ctrl+click opens | built, `tst_input.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |
+| TM15 | Drop: files become paths quoted by the rules of the shell in front (sh, bash, zsh, fish, Elvish, Nushell), text is pasted under TM22's rule; the pane wears the drop ring | built, `tst_app.cpp`; a drop from another app not verified |
+| TM16 | Links (OSC 8 and addresses in the text): Ctrl shows them underlined with their real address; Ctrl+click opens; the pane's menu says the address above Open Link. The end of the host is never what is cut, and a name put before the host is left out | built, `tst_input.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |
 | **Finding and doing** | | |
 | TM17 | Find: the toolbar's field searches the whole history and selects the most recent match at once, says "1 of 3"; Return goes to older ones, Shift+Return to newer ones, Esc ends and gives the keyboard back | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM18 | Command palette: every action that can be done now, by its name with its keys; typing narrows; Return runs | built, `tst_terminallogic.qml`, `tst_terminalwindow.qml` |
@@ -39,6 +39,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM23 | A program may write the clipboard from the pane that has the keyboard, up to 1 MiB; it may read it only if the setting lets it ask, with an alert each time | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM24 | Links: only `http`, `https`, `mailto` open; `file` is shown in Files; anything else is copied, not opened | built, `tst_input.cpp`, `tst_app.cpp` |
 | TM25 | No command over the session bus; a launch with a command has its own process and exits with that command's status | built, `tst_launch.cpp`, `tst_app.cpp` |
+| TM33 | What a program prints costs a bounded time and memory: one command read off the screen each time the engine is held, at most 1 MiB of answers waiting for a program that does not read them, and nothing left unread goes to the program that Run Again starts. It can name no file and no shared memory of another program | built, `tst_session.cpp` |
 | **Settings** | | |
 | TM26 | A settings window (Ctrl+, or File › Settings…): text, colours, cursor, history, behaviour, drop-down terminal, shader, keys. Every change shows at once. Fonts, themes and commands are chosen by typing. Every action's keys can be changed, removed and restored; keys that another action has are said, and pressing them again takes them from it | built, `tst_app.cpp`, `tst_terminallogic.qml`, `tst_terminalwindow.qml` |
 | TM27 | A shader file (GLSL, the Shadertoy form Ghostty takes: `mainImage`, at most 1 MiB) can filter the panes; off by default; read again when the file changes; it moves only while the pane has the keyboard, never under Reduce Motion; needs `qt6-shadertools` and the graphics card, and says in words what is missing or the first error | built, `tst_app.cpp`, a run under OpenGL |
@@ -109,6 +110,8 @@ and Super+1 to 9 are sent by the desktop as the keys of the first column (`confi
   glyph atlas, row geometry, links, settings, saved windows, shaders.
 - `tests/unit/tst_terminallogic.qml` (splits, tabs, actions, matching) and `tst_terminalwindow.qml` (tabs, panes, find, command
   palette, alerts, drop-down terminal, windows that come back, settings and menus) with a fake backend.
+- `tests/integration/terminal_ends.sh`: the real app without a display: a signal with a program running and with a drop-down terminal,
+  the end of the drop-down terminal's last pane.
 - `tests/shell/terminal_rules.sh`: the window rules, the drop-down terminal's place (`lua/dropdown_harness.lua`) and the default terminal
   under the real `xdg-terminal-exec`.
 
@@ -121,3 +124,10 @@ Increase Contrast, Reduce Motion and Reduce Transparency, 1366 wide, from the re
 - Everything that needs a running Hyprland or a real GPU: the drop-down terminal's place, the tag rules, forwarded keys, the
   clipboard with a real seat, gates P1, P2, P3.
 - Orca reading a pane.
+- Quoted paths in Elvish and Nushell (written from their documentation; sh, bash, zsh and fish are run by `tst_app.cpp`).
+
+## Known limits
+- A program that runs in the hidden drop-down terminal is not asked about at Log Out: a hidden window is not among those that
+  `grassfield-session-end` waits for.
+- The library takes more than its share of time for a file with tens of thousands of image places (measured: 4.5 s for 32,000 with
+  1.1.0): the window waits meanwhile.

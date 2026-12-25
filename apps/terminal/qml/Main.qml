@@ -29,6 +29,10 @@ QtObject {
     property int lastTabId: 0
     // The windows of the last time were brought back, or there were none: from here on the ones there are now are kept (TM6).
     property bool keeps: false
+    // The session is being ended (Log Out, Restart, Shut Down): every window is asked to close, and that is not a person closing it.
+    // What was open when the first one went comes back; if the session stays after all, what is left is kept again.
+    property bool ending: false
+    readonly property bool keepsText: root.settings["history.bringBackText"]
 
     // The tab being dragged (TabStrip.qml), null for none. The platform's drag runs an event loop of its own inside the strip's mouse
     // handler, and the drop is delivered inside that loop: moving the tab then would rebuild the strip and could close its window
@@ -40,6 +44,7 @@ QtObject {
 
     onBindingsChanged: root.backend.keys.bindings = root.bindings
     Component.onCompleted: root.backend.keys.bindings = root.bindings
+    onKeepsTextChanged: root.changed() // the text that was written goes at once with the setting
 
     property Theme theme: Theme {
         backend: root.backend
@@ -63,8 +68,17 @@ QtObject {
     property Timer savingText: Timer {
         interval: 60000
         repeat: true
-        running: root.keeps && root.settings["history.bringBackText"]
+        running: root.keeps && root.keepsText
         onTriggered: root.save()
+    }
+    property Timer stays: Timer {
+        interval: 2000
+        repeat: true
+        running: root.ending
+        onTriggered: {
+            root.ending = root.backend.sessionEnding();
+            root.changed();
+        }
     }
     property Connections asked: Connections {
         target: root.backend
@@ -182,9 +196,16 @@ QtObject {
             root.closeTab(tab);
     }
 
+    // Its program may have ended by itself while a question about it was shown.
     function closeTab(tab: var): void {
+        if (root.everyTab().indexOf(tab) < 0)
+            return;
+        tab.win.detach(tab);
+        root.endTab(tab);
+    }
+
+    function endTab(tab: var): void {
         const sessions = tab.sessions;
-        tab.win?.detach(tab);
         tab.destroy();
         for (const s of sessions)
             root.backend.endSession(s);
@@ -192,11 +213,15 @@ QtObject {
 
     // A window closed: by the person, by its last program, or because its last tab left.
     function windowClosed(win: var): void {
+        if (root.keeps && !root.ending && root.backend.sessionEnding()) {
+            root.save();
+            root.ending = true;
+        }
         const tabs = win.tabs;
         win.tabs = [];
         for (const t of tabs) {
             t.win = null;
-            root.closeTab(t);
+            root.endTab(t);
         }
         if (win === root.dropDown)
             root.dropDown = null;
@@ -209,23 +234,30 @@ QtObject {
     }
 
     function leaveIfDone(): void {
+        // Not Qt.quit(): it asks the windows first, and the one that is going would refuse.
         if (root.windows.length === 0 && root.dropDown === null && root.settingsWindow === null)
-            Qt.quit();
+            Qt.exit(0);
     }
 
-    // Every window, asked once for all that runs in them, over the one it was asked in.
+    // Every window, asked once for all that runs in them, over the one it was asked in, else over one that is seen.
     function quit(from: var): void {
-        const all = root.everyWindow();
-        const over = all.indexOf(from) >= 0 ? from : root.lastActive ?? all[0];
+        const all = root.everyWindow(), seen = all.filter(w => w.visible);
+        const over = [from, root.lastActive].find(w => seen.indexOf(w) >= 0) ?? seen[0] ?? all[0];
         const leave = () => {
             root.settingsWindow?.close();
-            for (const w of all)
+            for (const w of root.everyWindow())
                 root.windowClosed(w);
         };
-        if (over)
-            over.askToEnd(TabsLogic.sessionsOf(root.everyTab()), qsTr("Quit Terminal?"), leave);
-        else
+        if (!over) {
             leave();
+            return;
+        }
+        over.askToEnd(TabsLogic.sessionsOf(root.everyTab()), qsTr("Quit Terminal?"), leave);
+        if (over !== from && over.sheet.shown) {
+            over.visible = true;
+            over.raise();
+            over.requestActivate();
+        }
     }
 
     // The pane of a notification.
@@ -269,6 +301,7 @@ QtObject {
     function tabDragStarted(tab: var): void {
         root.draggedTab = tab;
         root.pendingDrop = null;
+        root.tabDragAreas = 0; // a tab of another Terminal that was dropped here left without a word
     }
 
     // `out`: nothing took it and it ended outside every window of ours: it becomes a window.
@@ -315,9 +348,9 @@ QtObject {
 
     function save(): void {
         root.saving.stop();
-        if (!root.keeps)
+        if (!root.keeps || root.ending)
             return;
-        root.backend.saveWindows(root.windows.map(w => ({
+        root.backend.saveWindows(root.windows.filter(w => w.tabs.length > 0).map(w => ({
             width: w.width,
             height: w.height,
             current: w.currentIndex,

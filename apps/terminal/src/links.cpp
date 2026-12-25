@@ -6,6 +6,8 @@ namespace terminal {
 
 namespace {
 
+constexpr qsizetype kShownHost = 48, kShownPath = 64; // characters of the end of a host, and of what follows it, that are shown
+
 bool belongs(QChar c)
 {
     if (c.isSpace() || !c.isPrint())
@@ -78,8 +80,19 @@ LinkUse linkUse(const QString &address)
 QString linkText(const QString &address)
 {
     const QUrl url(address, QUrl::StrictMode);
-    const QString shown = url.isValid() && !url.host().isEmpty() ? url.toString(QUrl::FullyEncoded) : address;
-    return Session::cleanText(shown, 2048);
+    // A name before the host (https://bank.example@other.example) is there to be read as the host: it is left out.
+    const QString shown = url.isValid() && !url.host().isEmpty() ? url.toString(QUrl::FullyEncoded | QUrl::RemoveUserInfo) : address;
+    const QString text = Session::cleanText(shown, 2048);
+    // Shortened here, so that the end of the host, which says whose it is, is never what is cut.
+    const QString host = url.host(QUrl::FullyEncoded);
+    qsizetype keep = kShownPath;
+    QString out = text;
+    if (const qsizetype at = host.isEmpty() ? -1 : text.indexOf(host, 0, Qt::CaseInsensitive); at >= 0) {
+        if (host.size() > kShownHost)
+            out.replace(at, host.size() - kShownHost, QStringLiteral("…"));
+        keep += at + qMin(host.size(), kShownHost + 1);
+    }
+    return out.size() > keep ? out.left(keep) + QStringLiteral("…") : out;
 }
 
 } // namespace terminal

@@ -220,7 +220,7 @@ public:
         for (const Row &r : rows) {
             for (const Quad &q : r.*part) {
                 float u0 = kPlain, v0 = 0, u1 = kPlain, v1 = 0;
-                if (q.glyph >= 0) {
+                if (glyphs.has(q.glyph)) {
                     const Glyph &glyph = glyphs.glyph(q.glyph);
                     u0 = float(glyph.source.x()) + (glyph.color ? kColors : 0);
                     v0 = float(glyph.source.y());

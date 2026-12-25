@@ -185,4 +185,9 @@ TEST(Links, ShownAsTheyAre)
     EXPECT_TRUE(linkText(QStringLiteral("https://ex\u0430mple.org/")).contains(QStringLiteral("xn--")));
     EXPECT_FALSE(linkText(QStringLiteral("https://a.b/\u202Egpj.exe")).contains(QChar(0x202E)));
     EXPECT_EQ(linkText(QStringLiteral("mailto:a@b.org")), QStringLiteral("mailto:a@b.org"));
+    // Whose address it is stays in sight: no name put before the host, no host whose end is cut, no path that pushes it out.
+    EXPECT_EQ(linkText(QStringLiteral("https://bank.example:443@a.b/x")), QStringLiteral("https://a.b/x"));
+    const QString deep = linkText(QStringLiteral("https://bank.example.%1evil.example/%2").arg(QString(30, QLatin1Char('a')) + QStringLiteral(".") + QString(30, QLatin1Char('b')) + QLatin1Char('.'), QString(500, QLatin1Char('c'))));
+    EXPECT_TRUE(deep.startsWith(QStringLiteral("https://…")) && deep.contains(QStringLiteral(".evil.example/c"))) << qPrintable(deep);
+    EXPECT_LT(deep.size(), 130);
 }

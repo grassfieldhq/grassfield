@@ -14,6 +14,10 @@ grep -qF 'gfChromeRole: root.dropDown ? "terminal-dropdown-" + root.manager.sett
 check "the window's tag is terminal, or terminal-dropdown-<percent>" $?
 grep -qF 'match("^terminal%-dropdown%-(%d%d?%d?)$")' "$placement" && grep -qF 'window.class ~= "org.grassfield.Terminal"' "$placement"
 check "placement.lua reads that tag, from the Terminal's app id only" $?
+grep -qF 'gfChromeRole: "terminal-settings"' "$root/apps/terminal/qml/SettingsWindow.qml" && [[ $(grep -cF '^terminal(-settings)?$' "$root/config/hypr/grassfield/windows.lua") == 2 ]]
+check "its settings window has a tag of its own, which both rules read" $?
+grep -qF '"grassfield-session-end.lock"' "$root/packaging/bin/grassfield-session-end" && grep -qF '/grassfield-session-end.lock"' "$root/apps/terminal/src/terminalapp.cpp"
+check "the app looks at the lock that grassfield-session-end takes" $?
 # No rule raises a window on the strength of a name its client chose (ADR-0051 D-6).
 if grep -v '^ *--' "$root/config/hypr/grassfield/windows.lua" | grep -i 'terminal' | grep -Eq 'pin|above|stay_focused|zindex|order'; then
   check "no rule pins or raises a window that says it is the Terminal" 1

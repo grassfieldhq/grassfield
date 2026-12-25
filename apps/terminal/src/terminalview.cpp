@@ -24,6 +24,7 @@ constexpr int kSettleAfterMs = 120;
 constexpr int kDragScrollMs = 15;
 constexpr int kSpeechMs = 100;
 constexpr int kAnimationMs = 8; // the shortest wait between two frames of an image
+constexpr int kImagesMax = 1024; // places of images drawn in one frame: a program can ask for any number
 constexpr int kLinkRows = 32;   // rows that an address may wrap over, above and below the pointer
 
 class ClipNode : public QSGClipNode
@@ -275,6 +276,13 @@ QPointF TerminalView::gridOrigin() const
     return QPointF(std::round(corner.x() + m_padding * m_ratio), std::round(corner.y() + m_padding * m_ratio)) - corner;
 }
 
+// The rows name glyphs of an atlas that is no more: a hidden pane may be painted again before it is drawn again.
+void TerminalView::forgetRows()
+{
+    m_rows.clear();
+    m_all = m_rowsChanged = true;
+}
+
 void TerminalView::measure()
 {
     const double ratio = window()->effectiveDevicePixelRatio();
@@ -285,13 +293,13 @@ void TerminalView::measure()
             disconnect(m_glyphs.get(), nullptr, this, nullptr);
         m_glyphs = Glyphs::shared(font);
         connect(m_glyphs.get(), &Glyphs::evicted, this, [this] {
-            m_all = true;
+            forgetRows();
             if (isVisible()) {
                 polish();
                 update();
             }
         });
-        m_all = true;
+        forgetRows();
     }
     m_ratio = ratio;
     const double margins = 2 * std::round(m_padding * ratio);
@@ -498,7 +506,7 @@ void TerminalView::readImages(GhosttyRenderState state)
     if (ghostty_render_state_image_iterator_new(nullptr, &it) != GHOSTTY_SUCCESS)
         return;
     if (ghostty_render_state_get(state, GHOSTTY_RENDER_STATE_DATA_IMAGE_ITERATOR, &it) == GHOSTTY_SUCCESS) {
-        while (ghostty_render_state_image_iterator_next(it)) {
+        while (m_images.size() < kImagesMax && ghostty_render_state_image_iterator_next(it)) {
             const auto get = [it](GhosttyRenderStateImageData key, auto value) {
                 ghostty_render_state_image_get(it, key, &value);
                 return value;

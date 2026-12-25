@@ -54,7 +54,7 @@ void quitOnSignals(QGuiApplication &app, QObject *root)
         [[maybe_unused]] const ssize_t n = ::read(g_signalPipe[1], &byte, 1);
         notifier->setEnabled(false);
         QMetaObject::invokeMethod(root, "sessionEnds");
-        QCoreApplication::quit();
+        QCoreApplication::exit(0); // not quit(): it asks the windows first, and one with a running program would refuse
     });
     struct sigaction action = {};
     action.sa_handler = onSignal;

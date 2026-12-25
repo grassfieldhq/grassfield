@@ -35,6 +35,7 @@ constexpr int kSearchMs = 4;                   // of one step of a search
 constexpr int kSearchAgainMs = 250;            // output while a search is open: looked at again this often at most
 constexpr int kIdleMs = 3000;                  // the history is compressed when nothing was printed for this long
 constexpr qsizetype kClipboardMax = 1024 * 1024;
+constexpr qsizetype kRepliesMax = 1024 * 1024; // that wait for the program to read them
 constexpr quint64 kImagesMax = 256ull << 20;   // of decoded pixels, for one screen of one pane
 constexpr size_t kHistoryBytesMax = 512u << 20;
 
@@ -211,7 +212,7 @@ void Session::setCallbacks()
             s->m_caughtReply = true;
             return;
         }
-        s->write(bytes);
+        s->write(bytes, s->m_reader && QThread::currentThread() == s->m_reader.get());
     }));
     set(GHOSTTY_TERMINAL_OPT_BELL, reinterpret_cast<const void *>(+[](GhosttyTerminal, void *u) { ++self(u)->m_news.bells; }));
     set(GHOSTTY_TERMINAL_OPT_TITLE_CHANGED, reinterpret_cast<const void *>(+[](GhosttyTerminal t, void *u) {
@@ -242,8 +243,11 @@ void Session::setCallbacks()
         Session *s = self(u);
         News &n = s->m_news;
         if (e->kind == GHOSTTY_SEMANTIC_PROMPT_OUTPUT_START) {
+            // Reading it off the screen takes a while: once for each time the lock is held, or a file full of this mark would keep the
+            // interface waiting.
             const QString told = text(e->command);
-            s->m_commandRuns = Session::cleanText(told.isEmpty() ? s->typedCommand() : told, 512);
+            const bool look = told.isEmpty() && !std::exchange(s->m_looked, true);
+            s->m_commandRuns = Session::cleanText(look ? s->typedCommand() : told, 512);
             s->m_commandClock.start();
             n.command = true;
             n.commandText = s->m_commandRuns;
@@ -309,12 +313,11 @@ void Session::setCallbacks()
         if (r->granted) {
             // The person has just pasted, and the program asked to fetch the paste itself.
             reply.result = GHOSTTY_CLIPBOARD_READ_RESULT_SUCCESS;
-            if (r->list) {
+            reply.contents = &content;
+            reply.contents_len = 1;
+            if (r->list) { // the list as well
                 reply.available = &mime;
                 reply.available_len = 1;
-            } else {
-                reply.contents = &content;
-                reply.contents_len = 1;
             }
             r->reply(r, &reply);
             return;
@@ -345,13 +348,14 @@ void Session::setCallbacks()
     }));
     const size_t clipboardMax = size_t(kClipboardMax);
     set(GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE_MAX_BYTES, &clipboardMax);
-    // Images: in the sequence, in a temporary file or a shared memory made for it. No other path may be read (ADR-0078 section 7).
+    // Images: in the sequence, or in a temporary file made for it. No other path may be read, and no shared memory: it is told by a name
+    // that may be another program's, and reading it removes it (ADR-0078 section 7).
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_STORAGE_LIMIT, &kImagesMax);
     const QByteArray temporary = QFile::encodeName(QDir::tempPath());
     const GhosttyString temporaryPath = borrowed(temporary);
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_TEMP_FILE, &temporaryPath);
-    const bool yes = true, no = false;
-    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_SHARED_MEM, &yes);
+    const bool no = false;
+    set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_SHARED_MEM, &no);
     set(GHOSTTY_TERMINAL_OPT_KITTY_IMAGE_MEDIUM_FILE, &no);
 }
 
@@ -391,6 +395,14 @@ void Session::start()
     PtySize size = m_size;
     size.width = m_size.columns * m_cellWidth;
     size.height = m_size.rows * m_cellHeight;
+    if (m_wake < 0)
+        m_wake = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    if (m_wake < 0) { // no descriptor left: nothing could stop the reader
+        PtyEnd end;
+        end.startError = errno;
+        ended(end);
+        return;
+    }
     m_process = startOnPty(command, m_request.directory, size, bool(m_request.adopt));
     m_sinceStart.start();
     if (!m_process.started()) {
@@ -406,7 +418,6 @@ void Session::start()
                 letGo(guard->m_process);
         });
     }
-    m_wake = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
     m_stop = false;
     m_running = true;
     m_reader.reset(QThread::create([this] { readLoop(); }));
@@ -427,6 +438,7 @@ void Session::restart()
         Hold hold(this);
         ghostty_terminal_reset(m_engine);
     }
+    m_out.clear(); // what the last program did not read is not for the next one
     start();
     emit output();
 }
@@ -445,13 +457,15 @@ void Session::stopReader()
     m_wake = -1;
 }
 
-void Session::write(const QByteArray &data)
+void Session::write(const QByteArray &data, bool reply)
 {
     if (data.isEmpty())
         return;
     QMutexLocker lock(&m_outLock);
     if (m_process.master < 0 || !m_running)
         return;
+    if (reply && m_out.size() > kRepliesMax)
+        return; // a program that asks and never reads
     qsizetype done = 0;
     if (m_out.isEmpty()) { // nothing waits before it: most writes end here
         const ssize_t n = ::write(m_process.master, data.constData(), size_t(data.size()));
@@ -474,7 +488,8 @@ void Session::readLoop()
             QMutexLocker lock(&m_outLock);
             p[0].events = short(POLLIN | (m_out.isEmpty() ? 0 : POLLOUT));
         }
-        if (::poll(p, 3, sinceEnd.isValid() ? 0 : -1) < 0) {
+        const bool over = p[0].fd < 0 && p[2].fd < 0; // nothing left to say that it ended
+        if (::poll(p, 3, sinceEnd.isValid() || over ? 0 : -1) < 0) {
             if (errno == EINTR)
                 continue;
             break;
@@ -491,7 +506,7 @@ void Session::readLoop()
             else if (n < 0 && errno != EAGAIN && errno != EINTR)
                 m_out.clear();
         }
-        if ((p[2].revents || (p[2].fd < 0 && p[0].fd < 0)) && !sinceEnd.isValid())
+        if ((p[2].revents || over) && !sinceEnd.isValid())
             sinceEnd.start();
         size_t have = 0;
         while (p[0].fd >= 0 && have + 4096 <= buffer.size()) {
@@ -510,6 +525,7 @@ void Session::readLoop()
             while (m_wanted.load(std::memory_order_relaxed) > 0 && !m_stop) // a frame or a key waits: it goes first
                 QThread::usleep(20);
             m_lock.lock();
+            m_looked = false;
             ghostty_terminal_vt_write(m_engine, buffer.data(), have);
             m_lock.unlock();
             tell();
@@ -646,6 +662,12 @@ void Session::ended(const PtyEnd &end)
         });
     else
         emit finished(exitCode());
+}
+
+QString Session::frontProgram() const
+{
+    const pid_t group = m_running ? foregroundGroup(m_process.master) : 0;
+    return group > 0 ? processName(group) : QString();
 }
 
 QString Session::busyProgram() const
@@ -878,6 +900,7 @@ void Session::feed(const QByteArray &bytes)
 {
     {
         Hold hold(this);
+        m_looked = false;
         ghostty_terminal_vt_write(m_engine, reinterpret_cast<const uint8_t *>(bytes.constData()), size_t(bytes.size()));
     }
     take();

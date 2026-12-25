@@ -77,12 +77,14 @@ public:
 
     // Opens a web or mail address, shows a file in Files; anything else is copied: "opened", "shown", "copied", or "" when it failed.
     Q_INVOKABLE QString followLink(const QString &address);
+    // Where an address really goes, to be shown first.
+    Q_INVOKABLE static QString linkText(const QString &address);
     Q_INVOKABLE void copyText(const QString &text);
     Q_INVOKABLE bool copy(terminal::Session *session, bool styled);
     Q_INVOKABLE bool canPaste() const;
-    // What a paste gives a program: the text, or the paths of copied files, quoted for a shell.
-    Q_INVOKABLE QString clipboardText() const;
-    Q_INVOKABLE QString quoted(const QList<QUrl> &urls) const;
+    // What a paste gives a program: the text, or the paths of copied files, quoted for the shell in front in `into`.
+    Q_INVOKABLE QString clipboardText(terminal::Session *into = nullptr) const;
+    Q_INVOKABLE QString quoted(const QList<QUrl> &urls, terminal::Session *into) const;
     // Pastes into a session: "sent", "asks" (its text could run by itself: ask, then paste with `sure`), "" for nothing.
     Q_INVOKABLE QString paste(terminal::Session *session, const QString &text, bool sure);
     Q_INVOKABLE bool printText(terminal::Session *session);
@@ -91,11 +93,13 @@ public:
     Q_INVOKABLE QVariantList savedWindows();
     Q_INVOKABLE void saveWindows(const QVariantList &windows);
     Q_INVOKABLE QString heldText(terminal::Session *session) const;
+    // Log Out, Restart or Shut Down is closing the windows (packaging/bin/grassfield-session-end).
+    Q_INVOKABLE static bool sessionEnding();
 
     // The status of the command this process was started for.
     int exitCode() const { return m_exitCode; }
 
-    static QString quotedPath(const QString &path);
+    static QString quotedPath(const QString &path, const QString &shell = {});
     static QStringList themeFolders();
 
 signals:

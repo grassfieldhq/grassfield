@@ -19,7 +19,8 @@ FoundLink linkAt(const QString &line, qsizetype at);
 
 enum class LinkUse { Open, Show, Copy }; // in the browser or the mail app; in Files; nothing but copied
 LinkUse linkUse(const QString &address);
-// The address as it may be shown to a person: its real host in ASCII when it mixes scripts, no control or direction characters.
+// The address as it may be shown to a person: its real host first and in ASCII when it mixes scripts, no control or direction
+// characters.
 QString linkText(const QString &address);
 
 } // namespace terminal

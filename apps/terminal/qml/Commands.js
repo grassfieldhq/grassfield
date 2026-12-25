@@ -90,6 +90,17 @@ function withKeys(changed, id, keys) {
     return out;
 }
 
+// `changed` with `keys` for one action and for no other: whoever had one of them loses it.
+function given(changed, id, keys) {
+    const now = bindings(changed);
+    let out = withKeys(changed, id, keys);
+    for (const c of all) {
+        if (c.id !== id && now[c.id].some(k => keys.indexOf(k) >= 0))
+            out = withKeys(out, c.id, now[c.id].filter(k => keys.indexOf(k) < 0));
+    }
+    return out;
+}
+
 // Copy, Paste and Select All where the keyboard is in a text field of the app; false for any other action.
 function inField(field, action) {
     if (action === "copy")

@@ -87,10 +87,13 @@ public:
     // --- the program
     void start(); // resize() starts it once the size is known; a session that already runs is left alone
     Q_INVOKABLE void restart();
-    void write(const QByteArray &data); // any thread
+    // Any thread. A `reply` the program asked for is dropped when it does not read them; what a person types never is.
+    void write(const QByteArray &data, bool reply = false);
     Q_INVOKABLE void sendText(const QString &text) { write(text.toUtf8()); }
     // The name of a program that would be lost with the pane; empty at a prompt and for a pane opened for one command.
     Q_INVOKABLE QString busyProgram() const;
+    // The one that has the keyboard, the shell included; empty when it cannot be told.
+    QString frontProgram() const;
     bool running() const { return m_running; }
     bool startFailed() const { return m_end.startError != 0; }
     bool lingers() const { return m_lingers; }
@@ -279,6 +282,7 @@ private:
     QElapsedTimer m_commandClock;
     QString m_commandRuns; // the reader's copy of the command it times
     QByteArray m_pasting;  // what the paste in progress holds, for a program that asks for it by itself (paste events)
+    bool m_looked = false; // the command was read off the screen since the lock was taken
     bool m_catchReply = false, m_caughtReply = false; // the empty answer to a clipboard read that will be asked first
     std::atomic<bool> m_readAsks{false}, m_dark{true}, m_keyboard{false};
 

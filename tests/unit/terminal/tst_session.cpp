@@ -7,6 +7,7 @@
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
@@ -14,6 +15,10 @@
 #include <QTemporaryDir>
 
 #include <gtest/gtest.h>
+
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 using namespace terminal;
 
@@ -274,6 +279,63 @@ TEST(Session, AProgramCannotReadFilesThroughImages)
     EXPECT_TRUE(r.shows("over"));
     EXPECT_FALSE(r.session.plainText().contains(QStringLiteral(";OK"))) << qPrintable(r.session.plainText());
     EXPECT_TRUE(QFile::exists(path));
+}
+
+TEST(Session, AProgramCannotTakeASharedMemoryThroughImages)
+{
+    // It is known by a name alone, and reading it as an image would remove it.
+    const QByteArray name = "/grassfield-terminal-test-" + QByteArray::number(::getpid());
+    const int fd = ::shm_open(name.constData(), O_CREAT | O_EXCL | O_RDWR, 0600);
+    ASSERT_GE(fd, 0);
+    ASSERT_EQ(::ftruncate(fd, 4 * 4 * 3), 0);
+    ::close(fd);
+    Session s(silent());
+    s.resize(80, 24, 8, 16);
+    s.feed("\x1b_Ga=T,i=7,s=4,v=4,f=24,t=s;" + name.toBase64() + "\x1b\\");
+    const int still = ::shm_open(name.constData(), O_RDWR, 0);
+    EXPECT_GE(still, 0) << "it is still there";
+    if (still >= 0)
+        ::close(still);
+    ::shm_unlink(name.constData());
+}
+
+TEST(Session, AFileFullOfPromptMarksIsReadAtOnce)
+{
+    Session s(silent());
+    s.resize(200, 60, 8, 16);
+    s.feed(QByteArray("line\r\n").repeated(60));
+    QElapsedTimer took;
+    took.start();
+    s.feed(QByteArray("\x1b]133;C\a").repeated(16384));
+    EXPECT_LT(took.elapsed(), 1000) << "the interface waits for the lock meanwhile";
+}
+
+TEST(Session, RepliesNobodyReadsAreDropped)
+{
+    // Asks what the terminal is 600,000 times, each answered with nine bytes, before it reads the first one.
+    Running r(request({"sh", "-c", "stty raw -echo; head -c 1800000 /dev/zero | sed 's/\\x00\\x00\\x00/\\x1b[c/g'; echo asked; timeout --foreground 2 cat | wc -c | sed 's/^ */read /; s/$/ bytes/'; read x"}));
+    ASSERT_TRUE(r.shows("asked", 30000));
+    ASSERT_TRUE(r.shows(" bytes", 30000));
+    const QString said = r.session.plainText();
+    const qlonglong read = said.mid(said.indexOf(QStringLiteral("read ")) + 5).section(QLatin1Char(' '), 0, 0).toLongLong();
+    EXPECT_GT(read, 100000) << qPrintable(said);
+    EXPECT_LT(read, 1300000) << qPrintable(said);
+}
+
+TEST(Session, WhatOneProgramLeftUnreadIsNotForTheNext)
+{
+    QTemporaryDir dir;
+    const QByteArray mark = QFile::encodeName(dir.filePath(QStringLiteral("ran")));
+    Session::Request q = request({"sh", "-c", "stty raw -echo; if [ -e " + mark + " ]; then echo second; exec timeout --foreground 1 cat; fi; : >" + mark + "; echo first; exec sleep 1"});
+    q.hold = true;
+    Running r(q);
+    ASSERT_TRUE(r.shows("first"));
+    r.session.write(QByteArray("leftover\r").repeated(20000));
+    ASSERT_TRUE(waitFor([&] { return r.session.lingers(); }));
+    r.session.restart();
+    ASSERT_TRUE(r.shows("second"));
+    ASSERT_TRUE(waitFor([&] { return r.session.lingers(); }));
+    EXPECT_FALSE(r.session.plainText().contains(QStringLiteral("leftover")));
 }
 
 TEST(Session, APasteThatCouldRunIsAskedFirst)

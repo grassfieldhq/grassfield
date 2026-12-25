@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QLibraryInfo>
 #include <QRegularExpression>
+#include <QTemporaryDir>
 #include <QTimer>
 
 #include <ghostty/vt.h>
@@ -185,10 +186,12 @@ void ShaderFile::compile(const QByteArray &text, const QString &out)
         show({}, tr("Shaders need the package “qt6-shadertools”, which is not installed."));
         return;
     }
-    const QString source = out + QStringLiteral(".frag"), made = out + QStringLiteral(".new");
+    // A folder of its own, gone with the attempt: another Terminal may be compiling the same shader.
     QDir().mkpath(m_cache);
+    const auto place = std::make_shared<QTemporaryDir>(m_cache + QStringLiteral("/XXXXXX"));
+    const QString source = place->filePath(QStringLiteral("shader.frag")), made = place->filePath(QStringLiteral("shader.qsb"));
     QFile file(source);
-    if (!file.open(QIODevice::WriteOnly) || file.write(text) != text.size()) {
+    if (!place->isValid() || !file.open(QIODevice::WriteOnly) || file.write(text) != text.size()) {
         show({}, tr("The shader couldn’t be prepared: its files can’t be written."));
         return;
     }
@@ -196,26 +199,23 @@ void ShaderFile::compile(const QByteArray &text, const QString &out)
     auto *tool = new QProcess(this);
     m_running = tool;
     tool->setProcessChannelMode(QProcess::MergedChannels);
-    connect(tool, &QProcess::finished, this, [this, tool, source, made, out](int code, QProcess::ExitStatus status) {
+    connect(tool, &QProcess::finished, this, [this, tool, place, made, out](int code, QProcess::ExitStatus status) {
         const QByteArray said = tool->readAll();
         tool->deleteLater();
-        QFile::remove(source);
-        if (status == QProcess::NormalExit && code == 0 && QFile::rename(made, out)) {
+        if (status == QProcess::NormalExit && code == 0 && (QFile::rename(made, out) || QFileInfo::exists(out))) {
             const QFileInfoList all = QDir(m_cache).entryInfoList({QStringLiteral("*.qsb")}, QDir::Files, QDir::Time);
             for (qsizetype i = kKept; i < all.size(); ++i)
                 QFile::remove(all.at(i).filePath());
             show(QUrl::fromLocalFile(out), {});
             return;
         }
-        QFile::remove(made);
         const QString error = firstError(said);
         show({}, error.isEmpty() ? tr("The shader can’t be used.") : error);
     });
-    connect(tool, &QProcess::errorOccurred, this, [this, tool, source](QProcess::ProcessError error) {
+    connect(tool, &QProcess::errorOccurred, this, [this, tool](QProcess::ProcessError error) {
         if (error != QProcess::FailedToStart)
             return;
         tool->deleteLater();
-        QFile::remove(source);
         show({}, tr("The shader can’t be used."));
     });
     QTimer::singleShot(kCompileMs, tool, &QProcess::kill);

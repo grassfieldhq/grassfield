@@ -11,7 +11,7 @@ Window {
 
     // Main.qml.
     required property var manager
-    property string gfChromeRole: "info"
+    property string gfChromeRole: "terminal-settings"
 
     readonly property var backend: root.manager.backend
     readonly property var file: root.backend.settings
@@ -400,13 +400,11 @@ Window {
         }
 
         function give(keys: var): void {
-            let changed = Commands.withKeys(root.settings.keys, keysSheet.command, keys);
-            for (const other of keys.length > 0 ? Commands.usedBy(root.manager.bindings, keys[0], keysSheet.command) : [])
-                changed = Commands.withKeys(changed, other, root.manager.bindings[other].filter(k => k !== keys[0]));
-            root.change("keys", changed);
+            root.change("keys", Commands.given(root.settings.keys, keysSheet.command, keys));
             keysSheet.close();
         }
 
+        focusBack: picker.focusBack
         title: keysSheet.command === "" ? "" : qsTr("Keys of “%1”").arg(root.manager.nameOf(keysSheet.command))
         message: {
             if (keysSheet.command === "")

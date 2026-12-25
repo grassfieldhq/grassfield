@@ -101,7 +101,7 @@ What a program prints is untrusted: it may come from a remote computer or a down
 | Read the clipboard (OSC 52) | refused, unless the person turned on asking; then an alert each time |
 | Open a link | only on Ctrl+click or from its menu; `http`, `https` and `mailto` only; a `file` link is shown in Files, never opened; the real address is shown before |
 | Notify | as plain text in Terminal's name, at most one every two seconds for a pane, and only while that pane is not looked at |
-| Read a file or a shared memory for an image | temporary files and shared memory made for that purpose; no other path |
+| Read a file or a shared memory for an image | temporary files made for that purpose; no other path. Shared memory never: it is told by its name alone, reading it removes it, and the name may be another program's |
 | Read the window's title back | never answered |
 
 Saving the text of the windows for the next session is off until the person turns it on; the file is private (0600) and holds

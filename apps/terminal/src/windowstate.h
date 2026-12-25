@@ -26,13 +26,14 @@ public:
     bool save(const QVariantList &windows);
 
     static constexpr int kAttempts = 2;
-    static constexpr int kWindows = 32, kTabs = 64, kDepth = 12;
+    static constexpr int kWindows = 32, kTabs = 64, kDepth = 12, kPanes = 256; // panes: of all the windows
     static constexpr qsizetype kTextMax = 512 * 1024; // of one pane
     static constexpr qint64 kFileMax = 64 * 1024 * 1024;
 
-    static QVariantList clean(const QVariantList &windows);
+    static QVariantList clean(const QVariantList &windows, bool texts = true);
 
 private:
+    // Without the texts when the file would be too large to be read again.
     bool write(const QVariantList &windows, int attempts);
     QString m_file;
     QByteArray m_written; // the digest of what is in the file

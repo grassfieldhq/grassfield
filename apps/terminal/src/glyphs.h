@@ -63,6 +63,7 @@ public:
     int symbol(char32_t character, int room, int face);
     int drawn(char32_t character);
     int underlined(Underline style);
+    bool has(int index) const { return index >= 0 && index < m_glyphs.size(); }
     const Glyph &glyph(int index) const { return m_glyphs.at(index); }
 
     const QImage &masks() const { return m_masks.image; }

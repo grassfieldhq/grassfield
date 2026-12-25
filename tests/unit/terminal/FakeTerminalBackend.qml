@@ -82,6 +82,7 @@ QtObject {
     // Whether text is one that has to be asked about.
     property bool pasteAsks: false
     property string opens: "opened"
+    property bool ending: false
     property Component sessionComponent: Component {
         FakeTerminalSession {}
     }
@@ -125,6 +126,9 @@ QtObject {
         root.note("open " + address);
         return root.opens;
     }
+    function linkText(address: string): string {
+        return address;
+    }
     function copyText(text: string): void {
         root.note("copy " + text);
     }
@@ -134,10 +138,10 @@ QtObject {
     function canPaste(): bool {
         return root.clipboard !== "";
     }
-    function clipboardText(): string {
+    function clipboardText(session: var): string {
         return root.clipboard;
     }
-    function quoted(urls: var): string {
+    function quoted(urls: var, session: var): string {
         return urls.map(u => "'" + root.localPath(u) + "'").join(" ");
     }
     function paste(session: var, text: string, sure: bool): string {
@@ -158,5 +162,8 @@ QtObject {
     }
     function heldText(session: var): string {
         return session.text;
+    }
+    function sessionEnding(): bool {
+        return root.ending;
     }
 }

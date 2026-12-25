@@ -101,11 +101,13 @@ Window {
         const at = root.tabs.indexOf(tab);
         if (at < 0)
             return;
-        const next = TabsLogic.indexAfterClose(root.currentIndex, at, root.tabs.length);
+        const front = root.tab, next = TabsLogic.indexAfterClose(root.currentIndex, at, root.tabs.length);
         tab.anchors.fill = undefined;
         root.tabs = root.tabs.filter(t => t !== tab);
         root.manager.changed();
-        if (root.tabs.length > 0) {
+        if (root.tabs.length > 0 && tab !== front) {
+            root.currentIndex = next; // the same tab in front: the keyboard stays where it is, in Find for one
+        } else if (root.tabs.length > 0) {
             root.selectTab(next);
         } else if (root.dropDown) {
             root.visible = false;
@@ -191,6 +193,8 @@ Window {
             field: tab.name,
             confirm: qsTr("Rename"),
             yes: name => {
+                if (root.manager.everyTab().indexOf(tab) < 0)
+                    return; // its program has ended meanwhile
                 tab.name = name.trim();
                 root.manager.changed();
             }
@@ -340,7 +344,7 @@ Window {
             root.backend.copy(session, action === "copy-colors");
             break;
         case "paste":
-            root.paste(session, root.backend.clipboardText());
+            root.paste(session, root.backend.clipboardText(session));
             break;
         case "select-all":
             session.selectAll();
@@ -451,7 +455,8 @@ Window {
 
     function paneMenu(pane: var, x: real, y: real): void {
         const link = pane.view?.linkAt(x, y) ?? "", at = pane.mapToItem(null, x, y);
-        const items = link === "" ? [] : [{id: "open-link", text: qsTr("Open Link")}, {id: "copy-link", text: qsTr("Copy Link")}, {separator: true}];
+        // Where it really goes first: what the text says may be another address (ADR-0078 section 7).
+        const items = link === "" ? [] : [{id: "address", text: root.backend.linkText(link), enabled: false}, {id: "open-link", text: qsTr("Open Link")}, {id: "copy-link", text: qsTr("Copy Link")}, {separator: true}];
         items.push(root.row("copy"), root.row("paste"), root.row("select-all"), {separator: true}, root.row("split-right"), root.row("split-down"));
         if (pane.tab.sessions.length > 1)
             items.push(Object.assign(root.row("zoom-pane"), {checked: pane.tab.zoomed}));

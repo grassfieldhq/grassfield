@@ -23,10 +23,15 @@
 #include <QJsonObject>
 #include <QMimeData>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QWindow>
 
 #include <gtest/gtest.h>
+
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
 
 using namespace terminal;
 
@@ -353,6 +358,27 @@ TEST(WindowState, OnlyWhatCanBeAWindow)
     EXPECT_EQ(pane.value(QStringLiteral("directory")).toString(), QString());
     EXPECT_EQ(pane.value(QStringLiteral("text")).toString().size(), WindowState::kTextMax);
     EXPECT_TRUE(WindowState::clean({QVariantMap{{QStringLiteral("tabs"), QVariantList()}}, 3, QStringLiteral("x")}).isEmpty());
+    QVariantList many;
+    for (int i = 0; i < 20; ++i)
+        many += QVariantMap{{QStringLiteral("tabs"), QVariantList(20, oneWindow(kPane).constFirst().toMap().value(QStringLiteral("tabs")).toList().constFirst())}};
+    int tabs = 0;
+    for (const QVariant &w : WindowState::clean(many))
+        tabs += int(w.toMap().value(QStringLiteral("tabs")).toList().size());
+    EXPECT_EQ(tabs, WindowState::kPanes) << "a damaged file does not start a shell without end";
+}
+
+TEST(WindowState, TooMuchTextIsLeftOut)
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("terminal-windows.json"));
+    QVariantMap pane = kPane;
+    pane.insert(QStringLiteral("text"), QString(WindowState::kTextMax, QLatin1Char('x')));
+    QVariantList windows;
+    for (int i = 0; i < 26; ++i)
+        windows += QVariantMap{{QStringLiteral("tabs"), QVariantList(5, oneWindow(pane).constFirst().toMap().value(QStringLiteral("tabs")).toList().constFirst())}};
+    ASSERT_TRUE(WindowState(file).save(windows));
+    EXPECT_LT(QFileInfo(file).size(), 1 << 20);
+    EXPECT_EQ(WindowState(file).load().size(), 26) << "the windows come back without it";
 }
 
 // --- what is told to the desktop -----------------------------------------------------------------------------------------
@@ -466,7 +492,7 @@ TEST(Shader, AFileInTheKnownFormIsCompiledOnce)
     ASSERT_TRUE(waitFor([&] { return !shader.url().isEmpty() || !shader.problem().isEmpty(); }, 30000));
     EXPECT_EQ(shader.problem(), QString());
     EXPECT_TRUE(shader.moves());
-    EXPECT_EQ(QDir(cache).entryList(QDir::Files).size(), 1) << "nothing is left beside the compiled file";
+    EXPECT_EQ(QDir(cache).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size(), 1) << "nothing is left beside the compiled file";
 
     ShaderFile again(cache, QStringLiteral("/no/compiler"));
     again.load(file);
@@ -545,6 +571,38 @@ TEST(Backend, PathsAreQuotedForAShell)
         ASSERT_TRUE(shell.waitForFinished());
         EXPECT_EQ(QString::fromUtf8(shell.readAllStandardOutput()), path);
     }
+    // fish reads \' and \\ between single quotes as well: a name must not end its own quotes there.
+    EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/a\\';id;#")), QStringLiteral("'/a'\\\\''\\'';id;#'"));
+    for (const char *name : {"sh", "bash", "zsh", "fish"}) {
+        const QString program = QStandardPaths::findExecutable(QString::fromLatin1(name));
+        for (const QString &path : program.isEmpty() ? QStringList() : QStringList{QStringLiteral("/a\\';id;#"), QStringLiteral("/a\\\\'b\\"), QStringLiteral("/'"), QStringLiteral("/\\n $HOME")}) {
+            QProcess shell;
+            shell.start(program, {QStringLiteral("-c"), QStringLiteral("printf %s ") + TerminalApp::quotedPath(path, QString::fromLatin1(name))});
+            ASSERT_TRUE(shell.waitForFinished());
+            EXPECT_EQ(QString::fromUtf8(shell.readAllStandardOutput()), path) << name;
+        }
+    }
+    // Two shells with rules of their own.
+    EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/it's \\"), QStringLiteral("elvish")), QStringLiteral("'/it''s \\'"));
+    EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/a \\"), QStringLiteral("nu")), QStringLiteral("'/a \\'"));
+    EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/it's \\ \""), QStringLiteral("nu")), QStringLiteral("\"/it's \\\\ \\\"\""));
+}
+
+TEST(Backend, KnowsWhenTheSessionIsEnding)
+{
+    // The way packaging/bin/grassfield-session-end says that it runs.
+    QTemporaryDir dir;
+    const QByteArray before = qgetenv("XDG_RUNTIME_DIR");
+    qputenv("XDG_RUNTIME_DIR", QFile::encodeName(dir.path()));
+    EXPECT_FALSE(TerminalApp::sessionEnding());
+    const int fd = ::open((dir.path().toLocal8Bit() + "/grassfield-session-end.lock").constData(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
+    ASSERT_GE(fd, 0);
+    EXPECT_FALSE(TerminalApp::sessionEnding()) << "the file stays behind";
+    ASSERT_EQ(::flock(fd, LOCK_EX | LOCK_NB), 0);
+    EXPECT_TRUE(TerminalApp::sessionEnding());
+    ::close(fd);
+    EXPECT_FALSE(TerminalApp::sessionEnding());
+    qputenv("XDG_RUNTIME_DIR", before);
 }
 
 TEST(Backend, CopiedFilesArePastedAsPaths)
