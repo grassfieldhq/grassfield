@@ -118,27 +118,24 @@ function packagesBytes(text) {
 }
 
 // The folders of the home the Storage pane counts, in the order of its list (the Trash last).
-function userFolders(home) {
+// `dirs`: where the account's folders are (Backend.userFolders, from its user-dirs.dirs: "Téléchargements" for an account made in
+// French), the plain English names without it. A folder that is the home itself (Omarchy's desktop) or lies outside it is left out.
+function userFolders(home, dirs) {
     const h = String(home);
-    return [
-        {id: "documents", path: h + "/Documents"},
-        {id: "downloads", path: h + "/Downloads"},
-        {id: "desktop", path: h + "/Desktop"},
-        {id: "pictures", path: h + "/Pictures"},
-        {id: "music", path: h + "/Music"},
-        {id: "videos", path: h + "/Videos"},
-        {id: "trash", path: h + "/.local/share/Trash"}
-    ];
+    const d = dirs || {};
+    return [["documents", "Documents"], ["downloads", "Downloads"], ["desktop", "Desktop"], ["pictures", "Pictures"], ["music", "Music"], ["videos", "Videos"],
+        ["trash", ".local/share/Trash"]].map(f => ({id: f[0], path: typeof d[f[0]] === "string" && d[f[0]] !== "" ? d[f[0]] : h + "/" + f[1]}))
+        .filter((f, i, all) => f.path.startsWith(h + "/") && all.findIndex(o => o.path === f.path) === i);
 }
 
 // The du command of the Storage pane (systemguard.cpp isFolderSizeQuery): only folders inside the home.
-function duArgv(home) {
-    return ["du", "-s", "-x", "--block-size=1", "--"].concat(userFolders(home).map(f => f.path));
+function duArgv(home, dirs) {
+    return ["du", "-s", "-x", "--block-size=1", "--"].concat(userFolders(home, dirs).map(f => f.path));
 }
 
 // The categories of the start-up volume's bar, largest first: the user's folders and Applications (each 0 when unknown),
-// then "System" for the rest of what is used (never below 0). [{id, bytes}]
-function categories(volume, folderBytes, applicationsBytes, home) {
+// then "System" for the rest of what is used (never below 0). [{id, bytes, path (a folder's)}]
+function categories(volume, folderBytes, applicationsBytes, home, dirs) {
     if (!volume)
         return [];
     const used = Math.max(0, Number(volume.total) - Number(volume.available));
@@ -149,10 +146,10 @@ function categories(volume, folderBytes, applicationsBytes, home) {
         out.push({id: "applications", bytes: apps});
         counted += apps;
     }
-    for (const f of userFolders(home)) {
+    for (const f of userFolders(home, dirs)) {
         const b = Math.max(0, Number((folderBytes || {})[f.path]) || 0);
         if (b > 0) {
-            out.push({id: f.id, bytes: b});
+            out.push({id: f.id, bytes: b, path: f.path});
             counted += b;
         }
     }
@@ -560,5 +557,13 @@ function reportName(path) {
 
 // The command that shows the report's folder in Files (systemguard.cpp isRevealInFiles).
 function revealArgv(path) {
-    return ["/usr/bin/grassfield-files", "--", path.slice(0, path.lastIndexOf("/"))];
+    return ["/usr/bin/grassfield-files", "--select", "--", path];
 }
+
+// Storage: a folder of the person's, or the Trash, opened in Files.
+function openFolderArgv(category) {
+    return ["/usr/bin/grassfield-files", "--", category.id === "trash" ? "trash:/" : category.path];
+}
+
+// Storage > Trash > Empty… (after its sheet): GLib's own command, on every trash folder of the person's.
+var EMPTY_TRASH_ARGV = ["gio", "trash", "--empty"];

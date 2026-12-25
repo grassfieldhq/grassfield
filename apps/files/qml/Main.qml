@@ -495,7 +495,10 @@ QtObject {
         }
         if (urls.length === 0)
             root.newWindow(root.app.newWindowUrl, null);
-        for (let i = 0; i < urls.length; i++)
-            root.newWindow(urls[i], null);
+        for (const start of root.app.startWindows) {
+            const w = root.newWindow(start.folder, null);
+            if (w && start.select.length > 0)
+                w.tab.showItems(start.select);
+        }
     }
 }

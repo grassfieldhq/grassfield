@@ -150,6 +150,30 @@ function parseLayouts(text, words) {
     return {names: names, all: all};
 }
 
+// Lower case, without accents: "éspag" finds "Espagnol".
+function fold(s) {
+    return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// The layouts that answer `filter`, the best first (each group in the list's order): the name starts with it (in the person's
+// language or in English) or it is the layout's code, then a word of the name starts with it, then the name holds it. "espag" gives
+// Spanish before Asturian (Spain), audit 2 A2a-31.
+function searchLayouts(list, filter) {
+    const q = fold(String(filter || "").trim());
+    if (q === "")
+        return list;
+    const rank = l => {
+        const names = [fold(l.name), fold(l.english || "")];
+        if (l.layout === q || names.some(n => n.indexOf(q) === 0))
+            return 0;
+        if (names.some(n => n.split(/[^a-z0-9]+/).some(w => w.indexOf(q) === 0)))
+            return 1;
+        return names.some(n => n.indexOf(q) >= 0) ? 2 : 3;
+    };
+    const ranked = list.map(l => ({l: l, r: rank(l)}));
+    return [0, 1, 2].reduce((out, r) => out.concat(ranked.filter(x => x.r === r).map(x => x.l)), []);
+}
+
 // The name of a source, else its xkb codes.
 function sourceName(source, names) {
     const key = source.variant ? source.layout + ":" + source.variant : source.layout;

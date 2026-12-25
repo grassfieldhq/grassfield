@@ -462,6 +462,18 @@ bool Backend::updateRunner() const
         && QFileInfo(QStringLiteral("/usr/bin/pkexec")).isExecutable();
 }
 
+QVariantMap Backend::userFolders() const
+{
+    const auto path = [](QStandardPaths::StandardLocation where) { return QDir::cleanPath(QStandardPaths::writableLocation(where)); };
+    return {{QStringLiteral("documents"), path(QStandardPaths::DocumentsLocation)},
+            {QStringLiteral("downloads"), path(QStandardPaths::DownloadLocation)},
+            {QStringLiteral("desktop"), path(QStandardPaths::DesktopLocation)},
+            {QStringLiteral("pictures"), path(QStandardPaths::PicturesLocation)},
+            {QStringLiteral("music"), path(QStandardPaths::MusicLocation)},
+            {QStringLiteral("videos"), path(QStandardPaths::MoviesLocation)},
+            {QStringLiteral("trash"), path(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash")}};
+}
+
 QString Backend::softwareUpdateFile() const
 {
     return grassfield::apps::runmode::stateDir() + QStringLiteral("/software-update.json");

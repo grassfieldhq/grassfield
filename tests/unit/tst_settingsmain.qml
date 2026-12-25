@@ -142,7 +142,7 @@ TestCase {
     // it opens (Sheet.bodyComponent) and kept for the next time; a sheet without content of its own has only its text.
     function test_noSheetBodyExistsBeforeItsFirstShow() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 41, "35, and the six of Users (ADR-0077)");
+        compare(t.win.sheets.length, 48, "35, the six of Users (ADR-0077), and seven of audit 2 (network, proxy, three of VPN, the Trash, licences)");
         const lazy = [];
         for (const s of t.win.sheets) {
             verify(s.bodyItem === null, s.title + ": no body before the first show");
@@ -155,7 +155,7 @@ TestCase {
             if (s.bodyComponent !== null)
                 lazy.push(s);
         }
-        compare(lazy.length, 28, "every sheet with content of its own builds it lazily (Users adds four)");
+        compare(lazy.length, 32, "every sheet with content of its own builds it lazily (Users adds four; the network, the proxy, a VPN's sign-in and the licences four)");
         for (const s of lazy) {
             s.open();
             const made = s.bodyItem;
@@ -439,7 +439,11 @@ TestCase {
         verify(info.shown);
         compare(info.topic, "charging");
         info.limitRequested(true);
-        verify(!info.shown, "the answer closes the sheet");
+        // The sheet stays (audit 2, A2a-23), and shows what the battery answers.
+        verify(info.shown);
+        t.backend.finished("power.state", true, testCase.battery.replace('"limitEnabled":false', '"limitEnabled":true'));
+        compare(info.power.limitEnabled, batteryPage.power.limitEnabled);
+        info.close();
         // Battery > Options…: the sleep option's sheet, with the window's store.
         batteryPage.optionsRequested();
         const options = sheet(t.win, "store", s => s.title === "Options");

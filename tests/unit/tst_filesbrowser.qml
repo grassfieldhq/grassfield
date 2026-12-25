@@ -150,6 +150,7 @@ TestCase {
         property int windowHeight: 0
         property url newWindowUrl: "file:///sandbox"
         property var initialUrls: []
+        property var startWindows: []
         property int processId: 4242
         property string viewMode: "icons"
         property int sortKey: 0

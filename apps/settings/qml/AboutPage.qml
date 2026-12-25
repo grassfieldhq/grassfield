@@ -9,13 +9,16 @@ import "General.js" as General
 // of a computer with its model name as the title): the Grassfield mark in the brand green and "Grassfield" in Fraunces at the
 // page role, the version under them, the Grassfield artwork in the appearance's light; then the facts: the computer's name
 // (editable: hostname1 through polkit, ADR-0030; not shown until hostname1 has named it), the computer's model, processor,
-// graphics and memory; the components Grassfield runs on; the displays; the start-up disk. Read once when the page opens; the
-// name again after a change.
+// graphics and memory; the components Grassfield runs on; the displays; the start-up disk; Licences… (LicencesSheet). Copy puts the
+// facts of the page in the clipboard as text, for a request for help. Read once when the page opens; the name again after a change.
 SettingsPage {
     id: root
 
     required property var backend
     required property var system
+
+    // Licences…: Main.qml opens LicencesSheet.
+    signal licencesRequested
 
     title: qsTr("About")
     heading: qsTr("Grassfield")
@@ -73,6 +76,39 @@ SettingsPage {
         return inches > 0 ? qsTr("%1-inch (%2)").arg(Qt.locale().toString(inches, "f", inches % 1 === 0 ? 0 : 1)).arg(pixels) : pixels;
     }
 
+    // The page's facts, a line each ("Grassfield: 1.0.0"), what a request for help needs; never the computer's name.
+    function factsText(): string {
+        const rows = [[qsTr("Grassfield"), root.backend.appVersion], [qsTr("Omarchy"), root.info.omarchy || root.unknown], [qsTr("Hyprland"), root.versionText(["hyprland"])],
+            [qsTr("Quickshell"), root.versionText(["quickshell", "quickshell-git"])], [qsTr("Qt"), root.backend.qtVersion], [qsTr("Computer"), General.modelName(root.host)],
+            [qsTr("Processor"), root.facts.processor || root.unknown], [qsTr("Graphics"), root.facts.graphics || root.unknown], [qsTr("Memory"), root.facts.memory || root.unknown]]
+            .concat(root.screens.map(s => [qsTr("Display"), (s.model !== "" ? s.model : s.name) + ", " + root.displayText(s)]))
+            .concat(root.volume !== null ? [[qsTr("Storage"), qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total))]] : []);
+        return rows.filter(r => r[1] !== "").map(r => qsTr("%1: %2", "a fact about the computer: its value").arg(r[0]).arg(r[1])).join("\n") + "\n";
+    }
+
+    property bool copied: false
+
+    function copyFacts(): void {
+        clip.text = root.factsText();
+        clip.selectAll();
+        clip.copy();
+        root.copied = true;
+        copiedNote.restart();
+    }
+
+    // The clipboard's door in QML: a text nobody sees.
+    TextEdit {
+        id: clip
+        visible: false
+        textFormat: TextEdit.PlainText
+    }
+
+    Timer {
+        id: copiedNote
+        interval: Tokens.settingsCopiedNoteMs
+        onTriggered: root.copied = false
+    }
+
     // Create Diagnostic Report… (ADR-0053): "" | running | done | failed, and the file it wrote.
     property string reportState: ""
     property string reportFile: ""
@@ -120,7 +156,7 @@ SettingsPage {
                 const path = ok ? General.reportPath(output) : "";
                 root.reportFile = path;
                 root.reportState = path !== "" ? "done" : "failed";
-                // Files shows the folder that holds it (in the session's language: Backend.launch), when it is in the home.
+                // Files shows it, selected in its folder (in the session's language: Backend.launch), when it is in the home.
                 if (General.revealable(path, root.backend.homeDir))
                     root.system.launch("show the diagnostic report", General.revealArgv(path));
             } else if (tag.startsWith("about.pacman.")) {
@@ -259,6 +295,29 @@ SettingsPage {
             title: root.volume && root.volume.name !== "" ? root.volume.name : qsTr("Startup Disk")
             symbol: "drive"
             valueText: root.volume ? qsTr("%1 available of %2").arg(root.diskText(root.volume.available)).arg(root.diskText(root.volume.total)) : ""
+        }
+    }
+
+    SettingsGroup {
+        SettingsRow {
+            objectName: "copyRow"
+            title: qsTr("About this computer")
+            subtitle: root.copied ? qsTr("Copied: paste it where you ask for help.") : qsTr("The versions and the parts of this page, as text.")
+
+            Button {
+                push: true
+                text: qsTr("Copy")
+                Accessible.name: qsTr("Copy the facts about this computer")
+                onClicked: root.copyFacts()
+            }
+        }
+
+        SettingsRow {
+            objectName: "licencesRow"
+            title: qsTr("Licences")
+            subtitle: qsTr("Grassfield’s own, and those of the typefaces, icons, pictures and software it uses.")
+            navigation: true
+            onClicked: root.licencesRequested()
         }
     }
 

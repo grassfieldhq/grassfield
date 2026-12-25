@@ -390,7 +390,7 @@ TestCase {
 
         page.backend.finished("report.act", true, "/home/u/Downloads/grassfield-report-20261105-100000.txt\n");
         compare(row.subtitle, "Saved as “grassfield-report-20261105-100000.txt”.");
-        compare(page.system.launched, [["/usr/bin/grassfield-files", "--", "/home/u/Downloads"]]);
+        compare(page.system.launched, [["/usr/bin/grassfield-files", "--select", "--", "/home/u/Downloads/grassfield-report-20261105-100000.txt"]]);
         verify(button.enabled);
 
         button.clicked();

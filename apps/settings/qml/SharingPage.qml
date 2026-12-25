@@ -26,6 +26,11 @@ SettingsPage {
     property bool answered: false
     property string host: ""
     property bool hardened: false
+    // Just switched on: systemd says "activating" for a moment, and the state read then would read as broken (audit 2, A2a-26). It is
+    // read again until the server runs, or for as long as a start takes; the row says "Starting…" meanwhile.
+    property bool starting: false
+    property int reads: 0
+    readonly property int maxReads: 10
     // The switch's action under way.
     readonly property bool busy: (root.backend.pendingActions ?? {})["sharing.act"] !== undefined
     // On when sshd starts with the computer or runs now (Setups.remoteLoginOn).
@@ -38,12 +43,20 @@ SettingsPage {
         root.system.queryBus("host.state", "sharing.host");
     }
 
+    Timer {
+        id: again
+        interval: Tokens.settingsSharingRereadMs
+        onTriggered: root.system.queryBus("sharing.state", "sharing.state")
+    }
+
     function setRemoteLogin(on: bool): void {
         const route = Setups.remoteLoginRoute(root.sharing, root.hardened, on);
         if (route === "terminal")
             root.setupRequested("sshd-setup");
-        else if (route === "native")
-            root.system.act("remote login", {op: "ssh.enable", on: on}, "sharing.act");
+        else if (route === "native") {
+            root.starting = root.system.act("remote login", {op: "ssh.enable", on: on}, "sharing.act") && on;
+            root.reads = 0;
+        }
     }
 
     Component.onCompleted: root.refresh()
@@ -56,6 +69,13 @@ SettingsPage {
             if (tag === "sharing.state") {
                 root.answered = true;
                 root.sharing = ok ? Setups.parseSharing(output) : null;
+                if (root.starting && !root.busy) {
+                    root.reads++;
+                    if (root.sharing === null || root.sharing.active || root.reads >= root.maxReads)
+                        root.starting = false;
+                    else
+                        again.restart();
+                }
             } else if (tag === "sharing.host") {
                 if (!ok)
                     return;
@@ -66,6 +86,8 @@ SettingsPage {
                     root.host = "";
                 }
             } else if (tag === "sharing.act") {
+                if (!ok)
+                    root.starting = false;
                 root.refresh();
             }
         }
@@ -80,7 +102,7 @@ SettingsPage {
         SettingsRow {
             title: qsTr("Remote Login")
             symbol: "remote-desktop"
-            subtitle: !root.on ? "" : !root.sharing.active ? qsTr("On, but the SSH server is not running.")
+            subtitle: !root.on ? "" : root.starting ? qsTr("Starting…") : !root.sharing.active ? qsTr("On, but the SSH server is not running.")
                 : !root.sharing.enabled ? qsTr("Running, but not started with the computer.") : ""
 
             Toggle {

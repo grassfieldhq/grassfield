@@ -1376,6 +1376,32 @@ TestCase {
         compare(System.btForget("11:22:33:44:55"), null);
     }
 
+    // A2a-13: the line under the switch is true: seen by the others only while BlueZ says so. The open pane asks for it, asks again
+    // when BlueZ's limit ends it, takes it back when it closes, and does not insist when BlueZ refuses.
+    function test_bluetoothSaysItIsSeenOnlyWhileItIs() {
+        const t = makeService(false);
+        const page = openPage("BluetoothPage.qml", t);
+        const state = seen => JSON.stringify({present: true, powered: true, discovering: true, discoverable: seen, alias: "gf-ref", devices: [], nearby: []});
+        const asked = () => t.backend.busActions.map(a => a.op).filter(o => o.op === "bt.visible").map(o => o.on);
+        const line = () => findChild(page, "", i => typeof i.footnote === "string" && i.footnote !== "").footnote;
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true]);
+        compare(line(), "This computer’s Bluetooth name is “gf-ref”.");
+        t.backend.finished("bt.state", true, state(true));
+        compare(line(), "While this page is open, other devices see this computer as “gf-ref”.");
+        compare(asked(), [true]);
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true, true]);
+        t.backend.finished("bt.visible", false, "");
+        t.backend.finished("bt.state", true, state(false));
+        compare(asked(), [true, true], "refused: not asked again");
+        page.showRefused = false;
+        t.backend.finished("bt.state", true, state(false));
+        page.destroy();
+        wait(0);
+        compare(asked(), [true, true, true, false]);
+    }
+
     function test_bluetoothDevSessionNeverSearches() {
         const t = makeService(true);
         const page = openPage("BluetoothPage.qml", t);
@@ -1390,7 +1416,7 @@ TestCase {
         t.backend.finished("bt.state", true, JSON.stringify({present: true, powered: true, devices: [{mac: "77:88:99:AA:BB:CC", name: "Zed", connected: true}]}));
         page.connectDevice(page.devices[0]);
         // With the radio on, the pane looks for nearby devices first (never in a dev session).
-        compare(t.backend.busActions.map(a => a.op), [{op: "bt.discover", on: true}, {op: "bt.connect", mac: "77:88:99:AA:BB:CC", connect: false}]);
+        compare(t.backend.busActions.map(a => a.op).filter(o => o.op !== "bt.visible"), [{op: "bt.discover", on: true}, {op: "bt.connect", mac: "77:88:99:AA:BB:CC", connect: false}]);
         compare(page.pending, "77:88:99:AA:BB:CC");
         t.backend.failed("bt.act", "Software caused connection abort");
         t.backend.finished("bt.act", false, "");

@@ -127,9 +127,10 @@ bool runsAlone(const QStringList &argv);
 int actionTimeoutMs(const QStringList &argv, int requested);
 
 // About > Create Diagnostic Report… shows the report in Files (ADR-0053; Backend::launch, in the session's own language):
-// exactly `/usr/bin/grassfield-files -- <folder>` with <folder> a clean absolute path (QDir::cleanPath leaves it unchanged: no
+// exactly `/usr/bin/grassfield-files --select -- <file>` (Files opens its folder with the file selected), or, for a folder of
+// Storage, `/usr/bin/grassfield-files -- <folder>` and `/usr/bin/grassfield-files -- trash:/`, with <file> and <folder> a clean absolute path (QDir::cleanPath leaves it unchanged: no
 // "..", no "//", no trailing "/"), at most 4096 characters, without control or format characters, that is `home` or lies
-// inside it. Files opens a folder there (a file would open its folder); nothing else is started.
+// inside it (a file: inside only). Files opens a folder there; nothing else is started.
 bool isRevealInFiles(const QStringList &argv, const QString &home);
 
 // A program Settings starts and leaves running (Backend::launch: detached, never stopped by a timeout or by Settings closing):

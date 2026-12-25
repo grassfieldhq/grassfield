@@ -476,7 +476,7 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("omarchy-powerprofiles-set") || program == QLatin1String("brightnessctl") || program == QLatin1String("lpoptions")
         || program == QLatin1String("lp") || program == QLatin1String("cancel") || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report")
-        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift");
+        || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -590,9 +590,13 @@ int actionTimeoutMs(const QStringList &argv, int requested)
 
 bool isRevealInFiles(const QStringList &argv, const QString &home)
 {
-    if (argv.size() != 3 || argv.at(0) != QLatin1String("/usr/bin/grassfield-files") || argv.at(1) != QLatin1String("--"))
+    const bool selects = argv.size() == 4 && argv.at(1) == QLatin1String("--select");
+    if (!(argv.size() == 3 || selects) || argv.at(0) != QLatin1String("/usr/bin/grassfield-files") || argv.at(argv.size() - 2) != QLatin1String("--"))
         return false;
-    const QString &folder = argv.at(2);
+    const QString &folder = argv.last();
+    // Storage > Trash.
+    if (!selects && folder == QLatin1String("trash:/"))
+        return true;
     const QString h = QDir::cleanPath(home);
     if (!h.startsWith(QLatin1Char('/')) || h == QLatin1String("/") || folder.size() > 4096 || QDir::cleanPath(folder) != folder)
         return false;
@@ -600,7 +604,7 @@ bool isRevealInFiles(const QStringList &argv, const QString &home)
         if (c.category() == QChar::Other_Control || c.category() == QChar::Other_Format)
             return false;
     }
-    return folder == h || folder.startsWith(h + QLatin1Char('/'));
+    return (folder == h && !selects) || folder.startsWith(h + QLatin1Char('/'));
 }
 
 bool isLaunch(const QStringList &argv)
@@ -651,6 +655,9 @@ bool isAllowedAction(const QStringList &argv)
         return false;
     if (argv.first() == QLatin1String("pw-play"))
         return isSoundPreview(argv);
+    // Storage > Trash > Empty…, after its sheet.
+    if (argv.first() == QLatin1String("gio"))
+        return argv == QStringList{QStringLiteral("gio"), QStringLiteral("trash"), QStringLiteral("--empty")};
     // Displays > Night Light: on or off, what Quick Settings' tile runs.
     if (argv.first() == QLatin1String("grassfield-nightshift"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));

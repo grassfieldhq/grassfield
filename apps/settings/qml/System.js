@@ -470,7 +470,7 @@ function parseBtState(text) {
             nearby.push({mac: d.mac.toUpperCase(), name: nameOf(d), icon: icon(d), rssi: Number.isInteger(d.rssi) ? d.rssi : -127});
     }
     nearby.sort((a, b) => b.rssi - a.rssi || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1));
-    return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
+    return {present: j.present, powered: j.present && j.powered, discovering: j.discovering === true, discoverable: j.discoverable === true, alias: typeof j.alias === "string" ? printable(j.alias) : "",
             devices: list, nearby: nearby};
 }
 
@@ -689,6 +689,10 @@ function btPower(on) {
 
 function btDiscover(on) {
     return {op: "bt.discover", on: on === true};
+}
+
+function btVisible(on) {
+    return {op: "bt.visible", on: on === true};
 }
 
 function btPair(mac) {

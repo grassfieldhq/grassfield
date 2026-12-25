@@ -36,6 +36,7 @@ constexpr int kReadMs = 3000;
 constexpr int kActMs = 30000; // a Bluetooth connect or a Wi-Fi association can take a while
 constexpr int kPrivilegedMs = 120000; // the service asks the polkit agent first: the user reads the dialog and types a password
 constexpr int kMaxReason = 160;
+constexpr uint kVisibleSeconds = 180; // how long this computer shows itself over Bluetooth at a time (BlueZ's own default)
 
 const QString kProps = QStringLiteral("org.freedesktop.DBus.Properties");
 const QString kNmService = QStringLiteral("org.freedesktop.NetworkManager");
@@ -1530,7 +1531,7 @@ bool validAction(const QVariantMap &op)
         return validConfigure(op);
     if (name == QLatin1String("bt.connect"))
         return isMac(op.value(QStringLiteral("mac")).toString()) && isBool(op.value(QStringLiteral("connect")));
-    if (name == QLatin1String("bt.discover") || name == QLatin1String("power.chargeLimit"))
+    if (name == QLatin1String("bt.discover") || name == QLatin1String("bt.visible") || name == QLatin1String("power.chargeLimit"))
         return isBool(op.value(QStringLiteral("on")));
     if (name == QLatin1String("bt.pair") || name == QLatin1String("bt.forget"))
         return isMac(op.value(QStringLiteral("mac")).toString());
@@ -2340,6 +2341,19 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
     const QString adapter = firstAdapterPath(objects);
     if (name == QLatin1String("bt.power")) {
         return adapter.isEmpty() ? QCoreApplication::translate("SystemBus", "no Bluetooth adapter") : setProperty(bus, kBluez, adapter, kAdapter, QStringLiteral("Powered"), op.value(QStringLiteral("on")).toBool());
+    }
+    // Seen by the other devices while the pane is open (audit 2, A2a-13): BlueZ ends it by itself after its own limit (three minutes
+    // unless main.conf says otherwise), whatever becomes of this window. A limit of 0 (never) is not taken: three minutes then.
+    if (name == QLatin1String("bt.visible")) {
+        if (adapter.isEmpty())
+            return QCoreApplication::translate("SystemBus", "no Bluetooth adapter");
+        const bool on = op.value(QStringLiteral("on")).toBool();
+        if (on && objects.value(QDBusObjectPath(adapter)).value(kAdapter).value(QStringLiteral("DiscoverableTimeout")).toUInt() == 0) {
+            const QString limit = setProperty(bus, kBluez, adapter, kAdapter, QStringLiteral("DiscoverableTimeout"), QVariant::fromValue<uint>(kVisibleSeconds));
+            if (!limit.isEmpty())
+                return limit;
+        }
+        return setProperty(bus, kBluez, adapter, kAdapter, QStringLiteral("Discoverable"), on);
     }
     // Looking for nearby devices while the pane is open. BlueZ ends a discovery when its client leaves the bus, so a window that
     // closes without StopDiscovery stops it too. Already running or already stopped is not a failure.

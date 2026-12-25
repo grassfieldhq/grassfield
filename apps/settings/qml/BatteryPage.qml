@@ -38,8 +38,9 @@ SettingsPage {
 
     property var power: null
     property bool answered: false
-    // The profiles power-profiles-daemon offers, and the two Omarchy remembers.
-    property var profiles: []
+    // The profiles power-profiles-daemon offers (null until it answered: nothing is said to be missing before), and the two Omarchy
+    // remembers.
+    property var profiles: null
     property string acProfile: ""
     property string batteryProfile: ""
     property string range: "day"
@@ -70,7 +71,7 @@ SettingsPage {
     function setMode(mode: string): void {
         if (mode === root.mode || root.pendingMode !== "" || !root.power)
             return;
-        const commands = Power.commands(Power.profilesFor(mode, root.acProfile, root.batteryProfile, root.profiles), root.power.onBattery);
+        const commands = Power.commands(Power.profilesFor(mode, root.acProfile, root.batteryProfile, root.profiles ?? []), root.power.onBattery);
         if (commands === null)
             return;
         root.pendingMode = mode;
@@ -172,14 +173,16 @@ SettingsPage {
 
     SettingsGroup {
         visible: root.power !== null && root.power.present
-        footnote: root.power !== null && root.power.present && root.profiles.length === 0 ? qsTr("Power profiles are not available: the power profiles service is not running.") : ""
+        footnote: root.power !== null && root.power.present && root.profiles !== null && root.profiles.length === 0 ? qsTr("Power profiles are not available: the power profiles service is not running.") : ""
 
         SettingsRow {
             title: qsTr("Low Power Mode")
 
             ComboBox {
                 inline: true
-                enabled: root.pendingMode === "" && root.profiles.length > 0
+                // Not while a choice is on its way (setMode refuses a second one): a control that is disabled gives its focus away, and
+                // the next key then acts on another one (audit 2, A2a-22).
+                enabled: root.profiles === null || root.profiles.length > 0
                 accessibleName: qsTr("Low Power Mode")
                 model: [{id: "never", text: qsTr("Never")}, {id: "always", text: qsTr("Always")}, {id: "battery", text: qsTr("Only on Battery")},
                     {id: "adapter", text: qsTr("Only on Power Adapter")}]

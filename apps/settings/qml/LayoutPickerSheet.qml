@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
+import "Keyboard.js" as Keyboard
 
 // Input Sources > +: choose an xkb layout or variant (Keyboard.parseLayouts of base.lst, by name); the field filters them. Add (or
 // Return, or a double-click) hands the choice back (`chosen`); the ones already in use are left out.
@@ -11,8 +12,8 @@ Sheet {
     property var used: []
     property int chosen: -1
     readonly property string filter: root.fieldText.trim().toLowerCase()
-    readonly property var matches: root.layouts.all.filter(l => !root.used.some(u => u.layout === l.layout && u.variant === l.variant)
-        && (root.filter === "" || l.name.toLowerCase().indexOf(root.filter) >= 0 || (l.english ?? "").toLowerCase().indexOf(root.filter) >= 0 || l.layout === root.filter))
+    // The best answers first: Return takes the first one (Keyboard.searchLayouts).
+    readonly property var matches: Keyboard.searchLayouts(root.layouts.all.filter(l => !root.used.some(u => u.layout === l.layout && u.variant === l.variant)), root.filter)
 
     signal picked(var source)
 
@@ -30,7 +31,8 @@ Sheet {
         root.open();
     }
 
-    onFilterChanged: root.chosen = -1
+    // Typing chooses the best answer at once, so Return adds what is highlighted.
+    onFilterChanged: root.chosen = root.filter !== "" && root.matches.length > 0 ? 0 : -1
 
     // The arrows move the choice while the field keeps the keyboard.
     Keys.onPressed: event => {

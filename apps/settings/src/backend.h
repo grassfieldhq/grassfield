@@ -60,6 +60,9 @@ class Backend : public QObject
     Q_PROPERTY(QStringList currentDesktops READ currentDesktops CONSTANT)
     // Storage: the folders whose size the pane shows lie in the home.
     Q_PROPERTY(QString homeDir READ homeDir CONSTANT)
+    // The account's own folders by what they are for ({documents, downloads, desktop, pictures, music, videos}), as its
+    // user-dirs.dirs names them ("Téléchargements" for an account made in French), and its Trash.
+    Q_PROPERTY(QVariantMap userFolders READ userFolders CONSTANT)
     // XDG_STATE_HOME (else ~/.local/state): Battery reads Omarchy's remembered power profiles there (read-only).
     Q_PROPERTY(QString stateDir READ stateDir CONSTANT)
     // The account's login name ($USER, else the home folder's name): Sharing > Remote Login's "ssh <user>@<host>" (ADR-0045).
@@ -112,6 +115,7 @@ public:
     QString xdgConfigDir() const;
     QString grassfieldStateDir() const;
     QStringList currentDesktops() const;
+    QVariantMap userFolders() const;
     QString homeDir() const { return QDir::cleanPath(QDir::homePath()); }
     QString stateDir() const
     {

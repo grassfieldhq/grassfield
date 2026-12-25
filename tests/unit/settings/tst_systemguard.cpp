@@ -610,6 +610,17 @@ TEST(ProxyGuard, OnlyPlainValues)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("set"), QStringLiteral("org.gnome.system.proxy"), QStringLiteral("mode"), QStringLiteral("none")}));
 }
 
+// Storage > Trash > Empty… (A2a-39): exactly GLib's command for it.
+TEST(ActionGuard, GioEmptiesTheTrashAndNothingElse)
+{
+    const QString gio = QStringLiteral("gio");
+    EXPECT_TRUE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty")}));
+    EXPECT_FALSE(isAllowedAction({gio}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("open"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty"), QStringLiteral("/home/u/x")}));
+}
+
 TEST(ActionGuard, OnlyTheNamedProgramsRun)
 {
     // xdg-open opens the attribution links of the wallpaper page (by bare name, never a path or a shell); omarchy-language is
@@ -617,7 +628,7 @@ TEST(ActionGuard, OnlyTheNamedProgramsRun)
     for (const char *ok : {"wpctl", "xdg-open", "omarchy-language", "omarchy-powerprofiles-set", "lpoptions", "lp", "cancel", "pw-play"})
         EXPECT_TRUE(isActionProgram(QString::fromLatin1(ok))) << ok;
     // nmcli and bluetoothctl are gone: Wi-Fi and Bluetooth are D-Bus calls (systembus.h), never commands.
-    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gio", "rm", "env", "nmcli", "bluetoothctl"})
+    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gvfs-open", "rm", "env", "nmcli", "bluetoothctl"})
         EXPECT_FALSE(isActionProgram(QString::fromLatin1(no))) << no;
 }
 
@@ -817,6 +828,14 @@ TEST(LaunchGuard, RevealInFilesOnlyAFolderOfTheHome)
     for (const char *no : {"/home/uu/Downloads", "/home/u/../v", "/home/u/./x", "/home/u//x", "/home/u/x/", "/etc", "Downloads", "",
                            "/home/u/a\nb", "/home/u/a‮b", "-x", "/"})
         EXPECT_FALSE(isRevealInFiles({files, dd, QString::fromUtf8(no)}, home)) << no;
+    // A file of the home, selected in its folder (A2a-35); the Trash, and nothing else that is not a path.
+    const QString select = QStringLiteral("--select");
+    EXPECT_TRUE(isRevealInFiles({files, select, dd, QString::fromUtf8("/home/u/Téléchargements/grassfield-report-1.txt")}, home));
+    for (const char *no : {"/home/u", "/etc/passwd", "/home/u/../v/x", "trash:/", "-x", ""})
+        EXPECT_FALSE(isRevealInFiles({files, select, dd, QString::fromUtf8(no)}, home)) << no;
+    EXPECT_FALSE(isRevealInFiles({files, dd, select, QStringLiteral("/home/u/x")}, home));
+    EXPECT_TRUE(isRevealInFiles({files, dd, QStringLiteral("trash:/")}, home));
+    EXPECT_FALSE(isRevealInFiles({files, dd, QStringLiteral("trash:/0-x")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({QStringLiteral("grassfield-files"), dd, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("--info"), QStringLiteral("/home/u/Downloads")}, home));

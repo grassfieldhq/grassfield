@@ -586,9 +586,19 @@ Window {
             }
 
             Component.onCompleted: Qt.callLater(list.placeOnce)
-            // The first height the list can use brings the selected row into view, once. After that, or as soon as the person
-            // scrolls, a later height (a window resize) moves nothing: a deferred call must never undo a scroll under way.
+            // The first heights the list gets, while the window is laid out, bring the selected row into view from the top: a height of
+            // a few rows only would leave the rows above it scrolled away once the list has its own (audit 2, A2a-24). From the first
+            // frame on, or as soon as the person scrolls, a later height (a window resize) moves nothing: a deferred call must never
+            // undo a scroll under way.
             property bool placed: false
+            Connections {
+                target: root
+                enabled: !list.placed
+                function onFrameSwapped(): void {
+                    list.placeOnce();
+                    list.placed = list.height >= Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline;
+                }
+            }
             onMovementStarted: list.placed = true
             onHeightChanged: {
                 if (!list.placed)
@@ -597,7 +607,7 @@ Window {
             function placeOnce(): void {
                 if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
                     return;
-                list.placed = true;
+                list.contentY = list.originY - list.topMargin;
                 list.showSelected();
             }
 
@@ -1055,10 +1065,8 @@ Window {
     // Battery > (i): Battery Health, Charging (the charge limit goes back to the page).
     BatteryInfoSheet {
         id: batteryInfo
-        onLimitRequested: on => {
-            (root.pageItem as BatteryPage)?.setLimit(on);
-            batteryInfo.close();
-        }
+        live: (root.pageItem as BatteryPage)?.power ?? null
+        onLimitRequested: on => (root.pageItem as BatteryPage)?.setLimit(on)
     }
 
     // Wi-Fi: a secured network's password, Details…, Forget This Network…: sheets over the whole window; the page acts on the
@@ -1654,7 +1662,14 @@ Window {
         AboutPage {
             backend: root.backend
             system: sys
+            onLicencesRequested: licencesSheet.open()
         }
+    }
+
+    // About > Licences….
+    LicencesSheet {
+        id: licencesSheet
+        backend: root.backend
     }
 
     Component {
@@ -1671,8 +1686,20 @@ Window {
         id: storagePage
         StoragePage {
             backend: root.backend
+            system: sys
+            onEmptyTrashRequested: emptyTrash.open()
             onAllVolumesRequested: volumesSheet.open()
         }
+    }
+
+    // Storage > Trash > Empty…: asked first, in Files' words: what is in it goes for good.
+    Sheet {
+        id: emptyTrash
+        title: qsTr("Empty the Trash?")
+        message: qsTr("The items in the Trash are deleted for good. You cannot get them back.")
+        confirmText: qsTr("Empty the Trash")
+        destructive: true
+        onAccepted: (root.pageItem as StoragePage)?.emptyTrash()
     }
 
     // Storage > All Volumes…: a sheet over the whole window.
@@ -1800,7 +1827,7 @@ Window {
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
     readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
-        volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
+        volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin]

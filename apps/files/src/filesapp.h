@@ -65,6 +65,8 @@ class FilesApp : public QObject
     Q_PROPERTY(QString removableText READ removableText NOTIFY removableTextChanged)
     Q_PROPERTY(QString homePath READ homePath CONSTANT)
     Q_PROPERTY(QList<QUrl> initialUrls READ initialUrls CONSTANT)
+    // The windows to open at the start: {folder, select: the items to select there} (NavLogic::startWindows).
+    Q_PROPERTY(QVariantList startWindows READ startWindows CONSTANT)
     Q_PROPERTY(bool dark READ dark NOTIFY appearanceChanged)
     Q_PROPERTY(bool devSession READ devSession CONSTANT)
     Q_PROPERTY(bool reduceMotion READ reduceMotion NOTIFY appearanceChanged)
@@ -150,6 +152,9 @@ public:
     QObject *applicationChooser() const;
     QString homePath() const;
     QList<QUrl> initialUrls() const { return m_initialUrls; }
+    QVariantList startWindows() const;
+    // --select: the initial locations are items to show in their folder. Before the QML is loaded.
+    void setSelectInitial(bool select) { m_selectInitial = select; }
     bool dark() const { return m_dark; }
     // A dev session (runmode.h): never offers anything that touches the owner's real trash (ADR-0011).
     bool devSession() const { return grassfield::apps::runmode::dev(); }
@@ -659,6 +664,7 @@ private:
     void folderViewsWritten(FolderViews::WriteResult result, const QString &error);
 
     QList<QUrl> m_initialUrls;
+    bool m_selectInitial = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     KioPrompts *m_prompts = nullptr;
     PlacesModel *m_places = nullptr;

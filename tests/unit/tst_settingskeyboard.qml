@@ -13,6 +13,20 @@ TestCase {
     visible: true
     when: windowShown
 
+    // A2a-31: the names that start with what is typed come first, then a word that does, then the rest; accents and case do not count.
+    function test_searchLayouts() {
+        const all = [{layout: "es", variant: "ast", name: "Asturien (Espagne, avec le H et le L pointés)", english: "Asturian (Spain)"},
+            {layout: "es", variant: "cat", name: "Catalan (Espagne)", english: "Catalan (Spain)"}, {layout: "es", variant: "", name: "Espagnol", english: "Spanish"},
+            {layout: "latam", variant: "", name: "Espagnol (Amérique latine)", english: "Spanish (Latin American)"}, {layout: "fr", variant: "", name: "Français", english: "French"}];
+        compare(Keyboard.searchLayouts(all, "espag").map(l => l.name.split(" ")[0]), ["Espagnol", "Espagnol", "Asturien", "Catalan"]);
+        compare(Keyboard.searchLayouts(all, "ÉSPAGNOL").length, 2);
+        compare(Keyboard.searchLayouts(all, "spanish")[0].layout, "es");
+        compare(Keyboard.searchLayouts(all, "latine").map(l => l.layout), ["latam"]);
+        compare(Keyboard.searchLayouts(all, "fr").map(l => l.layout), ["fr"]);
+        compare(Keyboard.searchLayouts(all, "").length, 5);
+        compare(Keyboard.searchLayouts(all, "zzz"), []);
+    }
+
     function test_parseAndSerialize() {
         compare(Keyboard.parse(""), {});
         const text = Keyboard.serialize({rate: 15, delay: 600, sources: [{layout: "us", variant: ""}, {layout: "fr", variant: "bepo"}]});

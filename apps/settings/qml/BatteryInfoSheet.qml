@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Battery > (i): Battery Health (the capacity left of the design capacity and the charge cycles) or Charging (UPower's charge
-// limit where the battery has one: `limitRequested(on)`, the page acts on it).
+// limit where the battery has one: `limitRequested(on)`, the page acts on it; the sheet stays, and shows what the battery answers).
 Sheet {
     id: root
 
@@ -11,6 +11,10 @@ Sheet {
     property string topic: "health"
     // Power.parseState's object.
     property var power: null
+    // The same as the page reads it now (null while another page is shown).
+    property var live: null
+    onLiveChanged: if (root.live !== null)
+        root.power = root.live
 
     signal limitRequested(bool on)
 

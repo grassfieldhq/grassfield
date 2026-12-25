@@ -191,6 +191,7 @@ QString enrollFinger(BusCaller &bus, const QString &finger, const std::function<
 //                                  name too when given) or "none". Nothing else may ride along;
 //   bt.power {on}, bt.connect {mac, connect},
 //   bt.discover {on}            Adapter1 StartDiscovery / StopDiscovery (already running or stopped is fine)
+//   bt.visible {on}             the adapter's Discoverable (BlueZ ends it by itself: DiscoverableTimeout)
 //   bt.pair {mac}               Device1 Pair (no agent: Just Works; it may wait for the device, kPrivilegedMs), Trusted, Connect
 //   bt.forget {mac}             Adapter1 RemoveDevice
 //   power.chargeLimit {on}      UPower EnableChargeThreshold on the battery (its polkit action, kPrivilegedMs)

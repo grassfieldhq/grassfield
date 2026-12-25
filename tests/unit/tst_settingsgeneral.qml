@@ -28,7 +28,7 @@ TestCase {
         verify(!General.revealable(ok, ""));
         verify(!General.revealable("", home));
         compare(General.reportName(ok), "grassfield-report-20261105-100000.txt");
-        compare(General.revealArgv(ok), ["/usr/bin/grassfield-files", "--", "/home/u/Téléchargements"]);
+        compare(General.revealArgv(ok), ["/usr/bin/grassfield-files", "--select", "--", ok]);
         compare(General.REPORT_ARGV, ["/usr/lib/grassfield/grassfield-report"]);
     }
 
@@ -104,6 +104,16 @@ TestCase {
         // What is counted never makes System negative.
         compare(General.categories({total: 100, available: 90}, {"/home/u/Documents": 50}, 0, "/home/u").pop().bytes, 0);
         compare(General.categories(null, {}, 0, "/home/u"), []);
+        // The account's own folders, whatever their names (an account made in French); the home itself (Omarchy's desktop), a folder
+        // outside it and one named twice are not counted.
+        const dirs = {documents: "/home/u/Documents", downloads: "/home/u/Téléchargements", desktop: "/home/u", pictures: "/home/u/Images", music: "/home/u/Images", videos: "/data/videos",
+            trash: "/home/u/.local/share/Trash"};
+        compare(General.userFolders("/home/u", dirs).map(f => f.id), ["documents", "downloads", "pictures", "trash"]);
+        verify(General.duArgv("/home/u", dirs).indexOf("/home/u/Téléchargements") > 0);
+        const own = General.categories(volume, {"/home/u/Téléchargements": 100}, 0, "/home/u", dirs);
+        compare(own[0], {id: "downloads", bytes: 100, path: "/home/u/Téléchargements"});
+        compare(General.openFolderArgv(own[0]), ["/usr/bin/grassfield-files", "--", "/home/u/Téléchargements"]);
+        compare(General.openFolderArgv({id: "trash", path: "/home/u/.local/share/Trash"}), ["/usr/bin/grassfield-files", "--", "trash:/"]);
     }
 
     function test_barWidths() {
