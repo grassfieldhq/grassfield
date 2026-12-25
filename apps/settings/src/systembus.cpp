@@ -392,7 +392,7 @@ bool isIp(const QString &s, int family)
 bool validConfigure(const QVariantMap &op)
 {
     const auto text = [&op](const char *key) { return op.value(QLatin1String(key)); };
-    if (op.size() != 7 || !isUuid(text("uuid").toString()) || !isBool(op.value(QStringLiteral("manual"))))
+    if (op.size() != 7 || !isUuid(text("uuid").toString()) || !isBool(op.value(QStringLiteral("manual")))) // i18n-ignore: a name, not a text
         return false;
     for (const char *key : {"address", "router"}) {
         if (text(key).metaType() != QMetaType::fromType<QString>())
@@ -401,8 +401,8 @@ bool validConfigure(const QVariantMap &op)
     const QStringList dns = op.value(QStringLiteral("dns")).toStringList();
     if (dns.size() > 4 || !std::all_of(dns.cbegin(), dns.cend(), [](const QString &d) { return isIp(d, AF_INET) || isIp(d, AF_INET6); }))
         return false;
-    const QString address = text("address").toString();
-    const QString router = text("router").toString();
+    const QString address = text("address").toString(); // i18n-ignore: a name, not a text
+    const QString router = text("router").toString(); // i18n-ignore: a name, not a text
     bool ok = false;
     const int prefix = op.value(QStringLiteral("prefix")).toInt(&ok);
     if (!op.value(QStringLiteral("manual")).toBool())

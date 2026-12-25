@@ -73,15 +73,6 @@ Sheet {
             root.errorText = qsTr("The input method could not be removed.");
     }
 
-    // Omarchy's terminal added one, or fcitx5 wrote its profile: read again when the window is back in front.
-    Connections {
-        target: Qt.application
-
-        function onActiveChanged(): void {
-            if (Qt.application.active && root.shown)
-                root.readProfile();
-        }
-    }
 
     title: qsTr("Input Sources")
     message: root.sources.length > 1 ? qsTr("Drag an input source to change the order: the first one is used at login. Press Ctrl+Space to select the next input source.")
@@ -179,6 +170,11 @@ Sheet {
     bodyComponent: Component {
         Column {
             spacing: Tokens.spacingMd
+
+            // Omarchy's terminal closed: the window is back in front.
+            ActiveAgain {
+                onReturned: root.readProfile()
+            }
 
             SettingsGroup {
                 Item {

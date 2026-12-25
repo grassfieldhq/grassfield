@@ -742,6 +742,7 @@
  {"path": "compositor/tests/CapturePrivacyTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/MinimizeTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/SproutTest.cpp", "layer": "logic"},
+ {"path": "compositor/tests/StickyKeysTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/OverviewFocusTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/OverviewTest.cpp", "layer": "logic"},
  {"path": "compositor/tests/ParserFuzzTest.cpp", "layer": "logic"},

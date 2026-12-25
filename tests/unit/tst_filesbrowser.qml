@@ -644,6 +644,19 @@ TestCase {
         folder.url = before;
     }
 
+    // grassfield-files --select (ADR-0053's report, and any app): a file that is not there, or that is hidden, is said by its name.
+    function test_aFileToShowThatIsNotThere() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const tab = win.tab;
+        const here = String(tab.folder.url).replace(/\/$/, "");
+        tab.showItems([here + "/caf%C3%A9.txt"]);
+        compare(win.bannerText, "“café.txt” isn’t in this folder.");
+        tab.showItems([here + "/.secret"]);
+        compare(win.bannerText, "“.secret” is hidden: Show Hidden Files shows it.");
+        compare(tab.wantedItems, []);
+    }
+
     // Cut (owner request 2026-11-07, decision F-18, over the Finder's F-6): Cut before Copy in the item menu, Ctrl+X, and Esc
     // cancels a cut not pasted yet before it clears the selection. The Finder's way stays: in the folder's menu Paste turns
     // into Move Item Here while Alt is held (its Option alternate). Empty Trash is never offered in a dev session (ADR-0011),

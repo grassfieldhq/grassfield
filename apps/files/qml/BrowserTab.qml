@@ -318,7 +318,7 @@ FocusScope {
         root.wantedItems = [];
         if (missing.length === 0)
             return;
-        const name = Nav.fileName(missing[0]);
+        const name = decodeURIComponent(String(missing[0]).replace(/\/+$/, "").replace(/^.*\//, ""));
         // The banner, not the status bar: the window has just opened, and the message must last until it is looked at.
         root.win.showBanner(name.startsWith(".") && !root.app.showHidden ? qsTr("“%1” is hidden: Show Hidden Files shows it.").arg(DisplayName.text(name))
                                                                          : qsTr("“%1” isn’t in this folder.").arg(DisplayName.text(name)));

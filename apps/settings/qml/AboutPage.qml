@@ -89,16 +89,16 @@ SettingsPage {
     property bool copied: false
 
     function copyFacts(): void {
-        clip.text = root.factsText();
-        clip.selectAll();
-        clip.copy();
+        clipboard.text = root.factsText();
+        clipboard.selectAll();
+        clipboard.copy();
         root.copied = true;
         copiedNote.restart();
     }
 
     // The clipboard's door in QML: a text nobody sees.
     TextEdit {
-        id: clip
+        id: clipboard
         visible: false
         textFormat: TextEdit.PlainText
     }

@@ -112,7 +112,7 @@
     </message>
     <message>
         <source>About this computer</source>
-        <translation>À propos de cet ordinateur</translation>
+        <translation>Cet ordinateur</translation>
     </message>
     <message>
         <source>Copied: paste it where you ask for help.</source>

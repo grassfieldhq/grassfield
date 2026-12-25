@@ -20,10 +20,10 @@ StateMessage {
     // The pane it stands in, scrolled so that the whole note shows (SettingsPage.reveal).
     function showItself(): void {
         let p = root.parent;
-        while (p && typeof p.reveal !== "function")
+        while (p && !(p instanceof SettingsPage))
             p = p.parent;
         if (p && root.visible)
-            p.reveal(root);
+            (p as SettingsPage).reveal(root);
     }
 
     // Once the column has placed it.

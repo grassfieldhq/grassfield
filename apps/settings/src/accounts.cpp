@@ -644,7 +644,7 @@ QString runAccountAction(BusCaller &bus, const QVariantMap &op, const AccountsHo
             // session takes it (packaging/bin/grassfield-language-seed). An account without it works, in the system's language: a
             // refusal here is for the journal, never a reason to say that the account was not made.
             const QString language = op.value(QStringLiteral("language")).toString();
-            const QString kept = language.isEmpty() ? QString() : privileged(bus, path, kAccountsUser, QStringLiteral("SetLanguage"), {language});
+            const QString kept = language.isEmpty() ? QString() : privileged(bus, path, kAccountsUser, QStringLiteral("SetLanguage"), {language}); // i18n-ignore: a name, not a text
             if (!kept.isEmpty())
                 qWarning().noquote() << "settings: the new account's language was not kept:" << kept;
             return QString();

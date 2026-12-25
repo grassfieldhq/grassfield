@@ -92,7 +92,7 @@ SettingsGroup {
                 anchors.centerIn: parent
                 name: "folder"
                 size: Tokens.settingsRowSymbolSize
-                color: root.opened ? Appearance.colors.accent : Appearance.colors.text
+                color: root.opened ? Appearance.colors.accentInk : Appearance.colors.text
             }
 
             MouseArea {

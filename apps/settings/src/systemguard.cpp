@@ -49,7 +49,7 @@ QString vpnInterfaceName(const QString &fileName)
     while (name.endsWith(QLatin1Char('-')))
         name.chop(1);
     // Two names Linux keeps for itself.
-    return name.isEmpty() || name == QLatin1String("all") || name == QLatin1String("default") ? QStringLiteral("vpn") : name;
+    return name.isEmpty() || name == QLatin1String("all") || name == QLatin1String("default") ? QStringLiteral("vpn") : name; // i18n-ignore: a name, not a text
 }
 
 QString importedUuid(const QString &nmcliOutput)

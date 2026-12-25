@@ -1702,14 +1702,14 @@ Window {
         StoragePage {
             backend: root.backend
             system: sys
-            onEmptyTrashRequested: emptyTrash.open()
+            onEmptyTrashRequested: emptyTrashSheet.open()
             onAllVolumesRequested: volumesSheet.open()
         }
     }
 
     // Storage > Trash > Empty…: asked first, in Files' words: what is in it goes for good.
     Sheet {
-        id: emptyTrash
+        id: emptyTrashSheet
         title: qsTr("Empty the Trash?")
         message: qsTr("The items in the Trash are deleted for good. You cannot get them back.")
         confirmText: qsTr("Empty the Trash")
@@ -1842,7 +1842,7 @@ Window {
     // page's button that opened it; Sheet.open shows the sheet before it moves the focus into its panel): focusBack.
     readonly property list<Item> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, networkAddress, proxySheet, vpnAccount, vpnRename, vpnRemove, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, shortcutChange, inputSources, layoutPicker,
-        volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
+        volumesSheet, emptyTrashSheet, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
         removeAccount, renameAccount, revokeAdmin]

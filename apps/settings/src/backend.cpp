@@ -843,7 +843,7 @@ QPair<QString, QString> Backend::proxyTexts(const QVariantMap &proxy)
     if (mode == QLatin1String("none"))
         return {QStringLiteral("[/]\nmode='none'\n"), QString()};
     if (mode == QLatin1String("auto") && isProxyScript(script)) // Chromium reads auto_proxy; curl and git know no such file.
-        return {QStringLiteral("[/]\nmode='auto'\nautoconfig-url='%1'\n").arg(script), QStringLiteral("export auto_proxy='%1'\n").arg(script)};
+        return {QStringLiteral("[/]\nmode='auto'\nautoconfig-url='%1'\n").arg(script), QStringLiteral("export auto_proxy='%1'\n").arg(script)}; // i18n-ignore: a name, not a text
     if (mode != QLatin1String("manual") || !isProxyHost(host) || !isProxyPort(port))
         return {};
     QStringList quoted, plain;
