@@ -37,6 +37,9 @@ conclusion: the review does.
 - **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
+- **Custom layouts** (addendum, once lot 8 is built; ADR-0079, owner decision Q-74): the Layout Strip, the zones shown during a drag and the
+  Layout Editor. The habit exists in Windows; the forms are Grassfield's (`docs/design-system.md` section 12.23). A likeness to
+  Windows' own is the question to ask here.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
 

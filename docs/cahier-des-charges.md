@@ -24,6 +24,7 @@
   - la fenêtre active porte une ligne d'horizon (retirée le 12 décembre, Q-44) ;
   - les fichiers de règles et de design sont en anglais.
 - **Décision du 9 décembre 2026 (§ 13, Q-19)** : la barre de menus reste transparente par défaut (§ 6.1).
+- **Décisions du 25 décembre 2026 (§ 13, Q-73 à Q-75)** : les dispositions personnalisées et les outils intégrés entrent dans la 1.0 (§ 6.14, lots 8 à 12 du § 12, ADR-0079).
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -333,6 +334,7 @@ Voir § 4.2. Réglages › Bureau et Dock regroupe :
 
 ### 6.3 Fenêtres
 *Conservé* : fenêtres flottantes d'abord, avec tiling discret (ADR-0036) ; aperçu de tiling ; contrôles sur toutes les fenêtres via le plugin ; mode réduit sans plugin.
+*Ajouté* : les dispositions personnalisées et les dispositions pendant le glisser (§ 6.14, R-6.14.2 à R-6.14.5).
 *Change* : la capsule (§ 4.1), l'état de la fenêtre active (R-4.1.8), le repli (§ 4.3), les ombres (`docs/design-system.md` § 7), les barres latérales bord à bord en Brume.
 
 ### 6.4 Vue d'ensemble et bureaux
@@ -379,6 +381,30 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
 - Les widgets sont en Brume (classe panneau), en trois tailles.
 - Les widgets tiers ne sont pas dans la v1.
+
+### 6.14 Dispositions et outils intégrés (Q-73 à Q-75, ADR-0079)
+
+*Existant, conservé* : le menu de disposition de la capsule, les suggestions, les groupes de fenêtres, le bord partagé (ADR-0036) ; la Recherche, Regard, la capture de texte, le renommage par lot.
+
+**Principe**
+- **R-6.14.1** **Un outil vit là où on le cherche.** Il n'y a ni app ni page « outils », ni nouveau service en arrière-plan. Les fenêtres vont à la capsule, au menu Fenêtre et à Réglages › Fenêtres ; les fichiers à Fichiers ; les pixels à Capture ; le texte à la Recherche ; l'état de la machine aux Réglages rapides ; les touches à Réglages › Clavier. Chaque outil est aussi une commande de la Recherche. « Comme Windows » n'est pas plus une raison que « comme macOS ».
+
+**Dispositions** (lot 8)
+- **R-6.14.2** La personne crée ses dispositions dans un **éditeur** en plein écran : diviser une zone, fusionner deux zones, déplacer une séparation. Huit zones au plus. Les zones ne se recouvrent jamais et ne laissent pas de trou. Tout se fait aussi au clavier.
+- **R-6.14.3** Une disposition est **active** par écran et par bureau. Changer une disposition replace ses fenêtres ; la supprimer n'en déplace aucune.
+- **R-6.14.4** **Pendant le glisser**, deux gestes, chacun avec son réglage :
+  - Maj affiche les zones de la disposition active ; la fenêtre prend la zone éclairée ;
+  - près du haut de l'écran, un bandeau de Brume descend sous la barre de menus avec les dispositions en miniature. La barre de menus garde son rôle : y déposer la fenêtre remplit l'écran.
+- **R-6.14.5** Quand un écran est rebranché, les fenêtres qui l'avaient quitté reprennent leur zone, sauf celles que la personne a déplacées depuis.
+
+**Outils** (lots 9 à 12)
+- **R-6.14.6** **Fichiers** : renommer par motif, convertir et redimensionner des images sans toucher aux originaux, nouveau document depuis un modèle, « Utilisé par… ».
+- **R-6.14.7** **Capture** : pipette et règle, sur l'écran figé. **Recherche** : « Coller comme », sur la machine seulement. **Réglages › Moniteurs** : contraste et source d'un écran externe.
+- **R-6.14.8** **Rester éveillé**, dans les Réglages rapides : pour une durée ou jusqu'à l'arrêt, toujours visible dans la barre de menus. Il n'empêche jamais un verrouillage demandé, ni le verrouillage avant la mise en veille (revue R12).
+- **R-6.14.9** **Fenêtres** : garder au premier plan ; miniature vivante d'une fenêtre, qui montre sans recevoir les clics ; « Mise en place », un ensemble d'apps rouvert à ses places, qui ne garde ni titre, ni document, ni adresse.
+- **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
+- **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
+- **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
 
 ---
 
@@ -455,7 +481,8 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 - **Pour la 1.0** :
   - le contrôle parental (décision Q-15 : après la 1.0) ;
   - les widgets tiers ;
-  - l'assistant de premier démarrage dans le shell (il relève de l'ISO).
+  - l'assistant de premier démarrage dans le shell (il relève de l'ISO) ;
+  - cinq outils sans place ici (décision Q-75) : un éditeur de registre, un éditeur du fichier hosts, un éditeur de variables d'environnement, les suggestions de paquets dans le terminal, le partage du clavier et de la souris entre ordinateurs.
 
 ---
 
@@ -497,7 +524,7 @@ Une proposition est validée si :
 
 ## 12. Plan : tout avant la 1.0 publique
 
-La 1.0 publique attend la fin du changement de direction et un test D1 réussi. Une pull request par lot, avec `just check`, `just test` et `just shot`.
+La 1.0 publique attend la fin du changement de direction, les dispositions et outils intégrés (lots 8 à 12, décision Q-73) et un test D1 réussi. Une pull request par lot, sauf découpage écrit dans l'ADR du lot, avec `just check`, `just test` et `just shot`.
 
 | Lot | Contenu | Sortie |
 |---|---|---|
@@ -508,7 +535,14 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | 4 | Brume sur toutes les surfaces, ombres, menus, barres latérales et barres d'outils, couleurs végétales, alias fontconfig retirés, symboles sur la grille Grassfield (`icon_strokes.py` recalculé), retrait de `glass.*` | `looknfeel.lua`, `windows.lua`, composants `Grassfield.Ui`, `fonts.conf`, `branding/icons/` |
 | 5 | Bureaux nommables et Vue d'ensemble ; Plateaux ; Recherche et panneau Apps | `shell/overview/`, `shell/stages/`, `shell/search/`, `shell/apps/` |
 | 6 | Pousse et repli selon la spec de mouvement, sons, Réglages rapides, Le Fil, lexique dans les fichiers de traduction, Quoi de neuf, écran de verrouillage (revue de sécurité) | `shell/overlay/`, `shell/notifications/`, `shell/security/lock/`, `translations/` |
-| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 | `docs/testing/`, notes de version |
+| 7 | D1a, D1b et D1c ; revue juridique ; rc10, puis 1.0 après le lot 12 | `docs/testing/`, notes de version |
+| 8 | Dispositions (R-6.14.2 à R-6.14.5), en quatre pull requests :<br>• catalogue modifiable dans le plugin ;<br>• éditeur et disposition active ;<br>• Maj pendant le glisser et bandeau ;<br>• retour des fenêtres au rebranchement | `compositor/`, `shell/overlay/`, `apps/settings/`, `docs/specs/tiling.md` |
+| 9 | Outils du quotidien (R-6.14.6 à R-6.14.8), une pull request par surface (revue R12 pour Rester éveillé) | `apps/files/`, `shell/capture/`, `shell/search/`, `shell/overlay/`, `apps/settings/` |
+| 10 | Fenêtres (R-6.14.9) : garder au premier plan (prototype d'abord), miniature vivante, Mise en place | `compositor/`, `shell/` |
+| 11 | Présentation (R-6.14.10) | `compositor/`, `shell/capture/`, `apps/screenshot/` |
+| 12 | Clavier (R-6.14.11, R-6.14.12 ; revue R12) | `apps/settings/`, `config/hypr/`, `shell/` |
+
+D1b n'attend pas les lots 8 à 12 : ses captures (bureau, fenêtre d'app, Vue d'ensemble) ne montrent aucune de ces surfaces. Il est repassé seulement si l'un de ces lots en change une. La revue juridique D1c reçoit un complément pour le bandeau, les zones et l'éditeur.
 
 ---
 
@@ -575,6 +609,9 @@ La 1.0 publique attend la fin du changement de direction et un test D1 réussi. 
 | Q-57 | 12 déc. | Fluidité des gestes phares | **99 % d'images à l'heure** sur la Vue d'ensemble, le changement de bureau, Sprout et le redimensionnement des fenêtres ; la porte P3 générale reste à 95 % (`docs/testing/gates.md`). |
 | Q-58 | 12 déc. | Troisième forme du Dock | **Plein air** (nom confirmé par le propriétaire), « complètement transparent » (demande du propriétaire) : ni étagère ni ligne d'horizon, les icônes seules sur le fond d'écran avec leurs traits (R-4.2.4), le séparateur et le voile de Brume au survol (R-4.2.1, R-4.2.6). La Ligne d'horizon reste la forme par défaut. Valeur `dock.form` : `open`. |
 | Q-59 | 13 déc. | Comptes dans Réglages | **Un panneau Utilisateurs complet**, via AccountsService (ADR-0077) : la liste des comptes ; ajouter un compte, standard ou administrateur ; supprimer un compte en gardant ou en effaçant son dossier personnel ; changer le nom complet, la photo et le mot de passe ; donner ou retirer le droit d'administrateur (le groupe `wheel`). Les changements d'un autre compte et du droit d'administrateur demandent le mot de passe d'un administrateur (polkit) ; son propre nom complet et sa propre photo ne demandent rien, comme AccountsService le prévoit ; son propre mot de passe passe par PAM comme `passwd`, avec le mot de passe actuel et sans administrateur, et le Coffre suit (décisions du 13 déc.). Le dernier administrateur ne perd jamais ce droit et le compte en cours n'est jamais supprimé ; l'écran verrouillé montre la photo d'AccountsService d'abord, puis `~/.face` (revue R12). |
+| Q-73 | 25 déc. | Dispositions avancées et outils intégrés : avant ou après la 1.0 | **Avant la 1.0** : les lots 8 à 12 (§ 12) s'ajoutent aux conditions de la 1.0 publique (ADR-0079, qui amende la règle de sortie de l'ADR-0068). |
+| Q-74 | 25 déc. | Éditeur de zones et dispositions pendant le glisser | **Oui, rouverts et pris**. Les refus d'octobre (ADR-0036) mesuraient Grassfield à un autre système, ce que l'ADR-0068 a aboli : la barre pendant le glisser (T1b) pour garder à la barre de menus son rôle macOS, l'éditeur de zones (W30) parce qu'il n'était au cœur d'aucune des deux références (R-6.14.2 à R-6.14.4). |
+| Q-75 | 25 déc. | Outils à écarter | **Cinq écartés** : éditeur de registre, éditeur du fichier hosts, éditeur de variables d'environnement, suggestions de paquets dans le terminal, clavier et souris partagés entre ordinateurs (§ 10). |
 
 Toutes les questions de direction sont tranchées.
 

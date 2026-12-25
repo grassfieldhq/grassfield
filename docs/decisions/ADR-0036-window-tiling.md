@@ -6,6 +6,9 @@ revision, counter-review pending) ·
 Date: 2026-10-27 · Decider: owner · Number: 0036 (0033 Software Update, 0034 clipboard, 0035 dialogs are taken by open
 work)
 
+**Amended by ADR-0079 (2026-12-25, owner decisions Q-73 and Q-74):** the answer to T1b (no layout bar during a drag) and the refusal
+of W30 (no custom zone editor) are withdrawn; both are taken, as `docs/specs/tiling.md` TL36 to TL41. The rest stands.
+
 Amends ADR-0002 (window behaviour): windows stay floating-first, and Grassfield now arranges them in tiles, layouts and
 tile groups. Removes "tiled windows" from the non-goals of `docs/specs/compositor.md`. Spec: `docs/specs/tiling.md`.
 Parity matrix and sources: `docs/audits/tiling-2026-10-27/`.
