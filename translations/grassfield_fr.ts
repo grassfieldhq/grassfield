@@ -402,10 +402,6 @@
         <translation>Texte</translation>
     </message>
     <message>
-        <source>Text size scales the text of the shell’s panels and of Settings; the menu bar and menus keep their size.</source>
-        <translation>La taille du texte agrandit le texte des panneaux du shell et de Réglages&#xa0;; la barre des menus et les menus gardent leur taille.</translation>
-    </message>
-    <message>
         <source>Text size</source>
         <translation>Taille du texte</translation>
     </message>
@@ -436,6 +432,10 @@
     <message>
         <source>Applying the new pointer colours…</source>
         <translation>Application des nouvelles couleurs du pointeur…</translation>
+    </message>
+    <message>
+        <source>Text size makes text larger everywhere: the menu bar, menus, Settings and apps.</source>
+        <translation>La taille du texte agrandit le texte partout&#xa0;: la barre des menus, les menus, Réglages et les apps.</translation>
     </message>
     <message>
         <source>The pointer changes as you drag, and apps that use the system pointer follow it. Without the Grassfield compositor extension the pointer changes the next time it changes shape. Apps that draw their own pointer keep the previous size and colours until you quit and reopen them.</source>
@@ -527,8 +527,16 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
+        <source>Adapt this computer to the way you see, hear and move: a screen reader, zoom, text size, motion, alerts and the keyboard.</source>
+        <translation>Adaptez cet ordinateur à votre façon de voir, d’entendre et de bouger&#xa0;: lecteur d’écran, zoom, taille du texte, animations, alertes et clavier.</translation>
+    </message>
+    <message>
         <source>Vision</source>
         <translation>Vue</translation>
+    </message>
+    <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
     </message>
     <message>
         <source>Motion</source>
@@ -539,12 +547,36 @@
         <translation>Physique et motricité</translation>
     </message>
     <message>
-        <source>Display</source>
-        <translation>Affichage</translation>
+        <source>Not Available Yet</source>
+        <translation>Pas encore disponible</translation>
     </message>
     <message>
-        <source>Adapt this computer to the way you see, hear and move: zoom, the display, motion, alerts and the keyboard.</source>
-        <translation>Adaptez cet ordinateur à votre vue, à votre audition et à vos mouvements&#xa0;: zoom, affichage, mouvement, alertes et clavier.</translation>
+        <source>On-screen keyboard</source>
+        <translation>Clavier à l’écran</translation>
+    </message>
+    <message>
+        <source>Typing with the pointer or by touch alone is not possible yet.</source>
+        <translation>Il n’est pas encore possible d’écrire avec le pointeur ou en touchant l’écran.</translation>
+    </message>
+    <message>
+        <source>Live captions</source>
+        <translation>Sous-titres en direct</translation>
+    </message>
+    <message>
+        <source>Grassfield does not write down what is said. A video’s own captions work in its app.</source>
+        <translation>Grassfield n’écrit pas ce qui est dit. Les sous-titres d’une vidéo s’affichent dans son app.</translation>
+    </message>
+    <message>
+        <source>Colour filters</source>
+        <translation>Filtres de couleur</translation>
+    </message>
+    <message>
+        <source>There is no filter for colour blindness yet. Nothing in Grassfield is told by colour alone.</source>
+        <translation>Il n’y a pas encore de filtre pour le daltonisme. Grassfield ne dit jamais rien par la couleur seule.</translation>
+    </message>
+    <message>
+        <source>Display</source>
+        <translation>Affichage</translation>
     </message>
     <message>
         <source>Zoom</source>
@@ -561,6 +593,81 @@
     <message>
         <source>Keyboard</source>
         <translation>Clavier</translation>
+    </message>
+</context>
+<context>
+    <name>AccessibilityScreenReaderPage</name>
+    <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>A voice reads what is on the screen as you move with the keyboard or the pointer.</source>
+        <translation>Une voix lit ce qui est à l’écran quand vous vous déplacez avec le clavier ou le pointeur.</translation>
+    </message>
+    <message>
+        <source>Orca</source>
+        <translation>Orca</translation>
+    </message>
+    <message>
+        <source>Installing… This can take a few minutes.</source>
+        <translation>Installation… Cela peut prendre quelques minutes.</translation>
+    </message>
+    <message>
+        <source>The screen reader is not installed. Installing it needs the internet and an administrator’s password.</source>
+        <translation>Le lecteur d’écran n’est pas installé. Pour l’installer, il faut internet et le mot de passe d’un administrateur.</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the screen reader</source>
+        <translation>Installer le lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>The screen reader could not be installed</source>
+        <translation>Le lecteur d’écran n’a pas pu être installé</translation>
+    </message>
+    <message>
+        <source>Super + F5 turns the screen reader on or off from anywhere.</source>
+        <translation>Super + F5 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
+    </message>
+    <message>
+        <source>Screen reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>It starts at once, and with each session.</source>
+        <translation>Il démarre tout de suite, puis à chaque ouverture de session.</translation>
+    </message>
+    <message>
+        <source>Voice, speed and keys</source>
+        <translation>Voix, vitesse et touches</translation>
+    </message>
+    <message>
+        <source>Orca Settings…</source>
+        <translation>Réglages d’Orca…</translation>
+    </message>
+    <message>
+        <source>What It Does Not Read Yet</source>
+        <translation>Ce qu’il ne lit pas encore</translation>
+    </message>
+    <message>
+        <source>The login screen</source>
+        <translation>L’écran de connexion</translation>
+    </message>
+    <message>
+        <source>It has no voice: the screen reader starts once you are logged in.</source>
+        <translation>Il n’a pas de voix&#xa0;: le lecteur d’écran démarre une fois votre session ouverte.</translation>
+    </message>
+    <message>
+        <source>Some apps</source>
+        <translation>Certaines apps</translation>
+    </message>
+    <message>
+        <source>An app is read only as far as its makers described it. Terminal is not read.</source>
+        <translation>Une app n’est lue que si ses auteurs l’ont prévu. Le Terminal n’est pas lu.</translation>
     </message>
 </context>
 <context>
@@ -1427,6 +1534,17 @@
     </message>
 </context>
 <context>
+    <name>AirplaneGroup</name>
+    <message>
+        <source>Airplane Mode</source>
+        <translation>Mode avion</translation>
+    </message>
+    <message>
+        <source>Turns Wi-Fi, Bluetooth and mobile data off. Turning it off brings back what was on.</source>
+        <translation>Coupe le Wi-Fi, le Bluetooth et les données mobiles. Quand vous l’éteignez, ce qui était allumé revient.</translation>
+    </message>
+</context>
+<context>
     <name>AlertDetails</name>
     <message>
         <source>Details</source>
@@ -1872,7 +1990,7 @@
     <name>AppPickerSheet</name>
     <message>
         <source>Add a Login Item</source>
-        <translation>Ajouter un élément de connexion</translation>
+        <translation>Ajouter une app à l’ouverture de session</translation>
     </message>
     <message>
         <source>Choose an app to open when you log in.</source>
@@ -1976,6 +2094,10 @@
     <message>
         <source>Light Mist</source>
         <translation>Brume légère</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
     <message>
         <source>Text highlight colour</source>
@@ -2704,6 +2826,14 @@
         <source>This computer has no battery.</source>
         <translation>Cet ordinateur n’a pas de batterie.</translation>
     </message>
+    <message>
+        <source>The energy mode could not be changed</source>
+        <translation>Le mode d’énergie n’a pas pu être modifié</translation>
+    </message>
+    <message>
+        <source>The charge limit could not be changed</source>
+        <translation>La limite de charge n’a pas pu être modifiée</translation>
+    </message>
 </context>
 <context>
     <name>Bindings</name>
@@ -3244,6 +3374,10 @@
         <translation>Raccourcis clavier</translation>
     </message>
     <message>
+        <source>Turn the screen reader on or off</source>
+        <translation>Allumer ou éteindre le lecteur d’écran</translation>
+    </message>
+    <message>
         <source>Next Desktop</source>
         <translation>Bureau suivant</translation>
     </message>
@@ -3483,6 +3617,14 @@
         <source>No devices found</source>
         <translation>Aucun appareil trouvé</translation>
     </message>
+    <message>
+        <source>The Bluetooth change could not be made</source>
+        <translation>La modification du Bluetooth n’a pas pu être faite</translation>
+    </message>
+    <message>
+        <source>Check that the device is on and near, then try again.</source>
+        <translation>Vérifiez que l’appareil est allumé et tout près, puis réessayez.</translation>
+    </message>
 </context>
 <context>
     <name>BluetoothState</name>
@@ -3635,6 +3777,10 @@
     <message>
         <source>Ctrl+Alt+T</source>
         <translation>Ctrl+Alt+T</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
     </message>
     <message>
         <source>Add to Sidebar</source>
@@ -5500,22 +5646,6 @@
         <translation>Un dossier du Dock s’ouvre comme une pile. Vous pouvez aussi faire glisser un dossier à droite du séparateur dans le Dock.</translation>
     </message>
     <message>
-        <source>Remove</source>
-        <translation>Retirer</translation>
-    </message>
-    <message>
-        <source>Remove %1 from the Dock</source>
-        <translation>Retirer %1 du Dock</translation>
-    </message>
-    <message>
-        <source>Add a folder</source>
-        <translation>Ajouter un dossier</translation>
-    </message>
-    <message>
-        <source>Add Folder…</source>
-        <translation>Ajouter un dossier…</translation>
-    </message>
-    <message>
         <source>Desktop</source>
         <translation>Bureau</translation>
     </message>
@@ -5781,6 +5911,10 @@
         <translation>Cet écran n’a pas de nom sous lequel Grassfield puisse conserver ses réglages.</translation>
     </message>
     <message>
+        <source>The brightness could not be changed</source>
+        <translation>La luminosité n’a pas pu être modifiée</translation>
+    </message>
+    <message>
         <source>Use as</source>
         <translation>Utiliser comme</translation>
     </message>
@@ -5827,6 +5961,10 @@
     <message>
         <source>Warmer colours, easier on the eyes in the evening.</source>
         <translation>Des couleurs plus chaudes, plus reposantes pour les yeux le soir.</translation>
+    </message>
+    <message>
+        <source>Night Light could not be switched</source>
+        <translation>L’éclairage nocturne n’a pas pu être allumé ou éteint</translation>
     </message>
     <message>
         <source>Arrange…</source>
@@ -6370,20 +6508,28 @@
         <source>Prevent automatic sleeping when the display is off</source>
         <translation>Empêcher la suspension d’activité automatique lorsque l’écran est éteint</translation>
     </message>
+    <message>
+        <source>The energy mode could not be changed</source>
+        <translation>Le mode d’énergie n’a pas pu être modifié</translation>
+    </message>
 </context>
 <context>
     <name>ErrorNote</name>
     <message>
-        <source>The action failed.</source>
-        <translation>L’action a échoué.</translation>
+        <source>Try again in a moment.</source>
+        <translation>Réessayez dans un instant.</translation>
     </message>
     <message>
         <source>Another change is still in progress. Try again when it is done.</source>
         <translation>Une autre modification est encore en cours. Réessayez quand elle sera terminée.</translation>
     </message>
     <message>
-        <source>The action failed: %1</source>
-        <translation>L’action a échoué&#xa0;: %1</translation>
+        <source>%1.</source>
+        <translation>%1.</translation>
+    </message>
+    <message>
+        <source>%1: %2.</source>
+        <translation>%1&#xa0;:&#xa0;%2.</translation>
     </message>
 </context>
 <context>
@@ -7682,6 +7828,10 @@
         <translation>Ajouter une empreinte digitale</translation>
     </message>
     <message>
+        <source>Set Up Fingerprint</source>
+        <translation>Configurer l’empreinte</translation>
+    </message>
+    <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
@@ -7690,8 +7840,56 @@
         <translation>OK</translation>
     </message>
     <message>
+        <source>Open Terminal…</source>
+        <translation>Ouvrir le Terminal…</translation>
+    </message>
+    <message>
         <source>Another enrolment is still running.</source>
         <translation>Un autre enregistrement est encore en cours.</translation>
+    </message>
+    <message>
+        <source>Installing the reader’s software. An administrator’s password is asked first.</source>
+        <translation>Installation du logiciel du lecteur. Le mot de passe d’un administrateur est demandé d’abord.</translation>
+    </message>
+    <message>
+        <source>One more touch, to check that it is recognised.</source>
+        <translation>Posez le doigt encore une fois, pour vérifier qu’il est reconnu.</translation>
+    </message>
+    <message>
+        <source>That touch was not recognised. Rest the same finger on the sensor again.</source>
+        <translation>Le doigt n’a pas été reconnu. Reposez le même doigt sur le capteur.</translation>
+    </message>
+    <message>
+        <source>A little slower: rest your finger on the sensor again.</source>
+        <translation>Un peu moins vite&#xa0;: reposez le doigt sur le capteur.</translation>
+    </message>
+    <message>
+        <source>Turning your fingerprint on…</source>
+        <translation>Activation de votre empreinte…</translation>
+    </message>
+    <message>
+        <source>Your fingerprint is ready: it unlocks this computer and approves administrator prompts.</source>
+        <translation>Votre empreinte est prête&#xa0;: elle déverrouille cet ordinateur et valide les demandes d’administrateur.</translation>
+    </message>
+    <message>
+        <source>No fingerprint reader answers on this computer.</source>
+        <translation>Aucun lecteur d’empreintes ne répond sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The reader’s software could not be installed. Check the internet connection and install the waiting updates first.</source>
+        <translation>Le logiciel du lecteur n’a pas pu être installé. Vérifiez la connexion à internet et installez d’abord les mises à jour en attente.</translation>
+    </message>
+    <message>
+        <source>The finger was not recognised, so nothing was turned on.</source>
+        <translation>Le doigt n’a pas été reconnu&#xa0;: rien n’a été activé.</translation>
+    </message>
+    <message>
+        <source>The fingerprint is enrolled, but it could not be turned on. Your password still works everywhere.</source>
+        <translation>L’empreinte est enregistrée, mais elle n’a pas pu être activée. Votre mot de passe marche toujours partout.</translation>
+    </message>
+    <message>
+        <source>This computer keeps its reader off until you agree in Omarchy’s own set-up, which runs in Terminal.</source>
+        <translation>Cet ordinateur garde son lecteur éteint tant que vous n’avez pas donné votre accord dans la configuration d’Omarchy, qui s’ouvre dans le Terminal.</translation>
     </message>
     <message>
         <source>Getting the fingerprint reader ready…</source>
@@ -7876,6 +8074,10 @@
         <source>Set up a security key</source>
         <translation>Configurer une clé de sécurité</translation>
     </message>
+    <message>
+        <source>The fingerprints could not be changed</source>
+        <translation>Les empreintes n’ont pas pu être modifiées</translation>
+    </message>
 </context>
 <context>
     <name>FocusPage</name>
@@ -7950,6 +8152,61 @@
     <message>
         <source>Allow %1 during Calm</source>
         <translation>Autoriser %1 pendant Calme</translation>
+    </message>
+</context>
+<context>
+    <name>FolderList</name>
+    <message>
+        <source>Home</source>
+        <translation>Dossier personnel</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Documents</source>
+        <translation>Documents</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Music</source>
+        <translation>Musique</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>“%1” is already in the list.</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Remove %1 from the list</source>
+        <translation>Retirer&#xa0;%1 de la liste</translation>
+    </message>
+    <message>
+        <source>Add a folder</source>
+        <translation>Ajouter un dossier</translation>
+    </message>
+    <message>
+        <source>The list holds %1 folders at most. Remove one to add another.</source>
+        <translation>La liste contient&#xa0;%1 dossiers au maximum. Retirez-en un pour en ajouter un autre.</translation>
+    </message>
+    <message>
+        <source>Add Folder…</source>
+        <translation>Ajouter un dossier…</translation>
     </message>
 </context>
 <context>
@@ -8216,7 +8473,7 @@
     </message>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
     </message>
     <message>
         <source>Default Apps</source>
@@ -8776,6 +9033,10 @@
     <message>
         <source>Go</source>
         <translation>Aller</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
     </message>
     <message>
         <source>Hide Thumbnails</source>
@@ -9502,6 +9763,10 @@
     <message>
         <source>Image %1</source>
         <translation>Image %1</translation>
+    </message>
+    <message>
+        <source>Use as Wallpaper</source>
+        <translation>Utiliser comme fond d’écran</translation>
     </message>
     <message>
         <source>Copy Text</source>
@@ -10894,11 +11159,11 @@
     <name>LoginItemsPage</name>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
     </message>
     <message>
         <source>Open at Login</source>
-        <translation>Ouvrir à la connexion</translation>
+        <translation>Apps ouvertes à la connexion</translation>
     </message>
     <message>
         <source>These items open automatically when you log in.</source>
@@ -10914,23 +11179,35 @@
     </message>
     <message>
         <source>No login items</source>
-        <translation>Aucun élément de connexion</translation>
+        <translation>Aucune app ne s’ouvre à la connexion</translation>
     </message>
     <message>
         <source>Add a login item</source>
-        <translation>Ajouter un élément de connexion</translation>
+        <translation>Ajouter une app ouverte à la connexion</translation>
     </message>
     <message>
         <source>Remove the selected login item</source>
-        <translation>Retirer l’élément de connexion sélectionné</translation>
+        <translation>Retirer l’app sélectionnée</translation>
     </message>
     <message>
         <source>Allow in the Background</source>
         <translation>Autoriser en arrière-plan</translation>
     </message>
     <message>
-        <source>Your own services keep running in the background after you log in.</source>
-        <translation>Vos propres services continuent de fonctionner en arrière-plan après la connexion.</translation>
+        <source>Your own services, which run in the background after you log in. A switch starts or stops its service at once.</source>
+        <translation>Vos propres services, qui tournent en arrière-plan une fois la session ouverte. Un interrupteur démarre ou arrête son service tout de suite.</translation>
+    </message>
+    <message>
+        <source>The list could not be read.</source>
+        <translation>La liste n’a pas pu être lue.</translation>
+    </message>
+    <message>
+        <source>The computer may be busy.</source>
+        <translation>L’ordinateur est peut-être occupé.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
     </message>
     <message>
         <source>The change could not be made: %1.</source>
@@ -11177,11 +11454,11 @@
     </message>
     <message>
         <source>Login Items</source>
-        <translation>Ouverture</translation>
+        <translation>Ouverture de session</translation>
     </message>
     <message>
         <source>login items startup autostart open at login background services</source>
-        <translation>éléments de connexion ouverture démarrage automatique ouvrir à la connexion arrière-plan services</translation>
+        <translation>ouverture de session apps au démarrage démarrage automatique lancer ouvrir à la connexion arrière-plan services</translation>
     </message>
     <message>
         <source>Language &amp; Region</source>
@@ -11240,6 +11517,14 @@
         <translation>accessibilité touches rémanentes touches lentes</translation>
     </message>
     <message>
+        <source>Screen Reader</source>
+        <translation>Lecteur d’écran</translation>
+    </message>
+    <message>
+        <source>accessibility screen reader speech voice read aloud blind orca</source>
+        <translation>accessibilité lecteur d’écran voix parole lire à voix haute aveugle orca</translation>
+    </message>
+    <message>
         <source>Location Services</source>
         <translation>Service de localisation</translation>
     </message>
@@ -11257,11 +11542,27 @@
     </message>
     <message>
         <source>Camera</source>
-        <translation>Appareil photo</translation>
+        <translation>Caméra</translation>
     </message>
     <message>
         <source>privacy camera webcam video apps allow</source>
         <translation>confidentialité caméra appareil photo webcam vidéo apps autoriser</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>privacy screenshots capture screen at any time apps allow</source>
+        <translation>confidentialité captures d’écran capturer à tout moment apps autoriser</translation>
+    </message>
+    <message>
+        <source>Wallpaper Changes</source>
+        <translation>Changement du fond d’écran</translation>
+    </message>
+    <message>
+        <source>privacy change wallpaper apps allow</source>
+        <translation>confidentialité changer fond d’écran apps autoriser</translation>
     </message>
     <message>
         <source>Remote Desktop</source>
@@ -11280,8 +11581,52 @@
         <translation>confidentialité partage d’écran enregistrement fenêtre choix enregistrés</translation>
     </message>
     <message>
-        <source>grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.</source>
-        <translation>grassfield.json est inutilisable&#xa0;: %1. Les réglages sont en lecture seule jusqu’à la correction du fichier&#xa0;; le fichier n’a pas été modifié.</translation>
+        <source>Airplane Mode</source>
+        <translation>Mode avion</translation>
+    </message>
+    <message>
+        <source>airplane flight mode turn radios off</source>
+        <translation>avion mode vol couper radios</translation>
+    </message>
+    <message>
+        <source>Screen Saver</source>
+        <translation>Économiseur d’écran</translation>
+    </message>
+    <message>
+        <source>screen saver pictures clouds clock when inactive</source>
+        <translation>économiseur écran images nuages horloge inactivité</translation>
+    </message>
+    <message>
+        <source>Clipboard History</source>
+        <translation>Historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>clipboard history copied items copy paste</source>
+        <translation>presse-papiers historique éléments copiés copier coller</translation>
+    </message>
+    <message>
+        <source>Change My Password</source>
+        <translation>Changer mon mot de passe</translation>
+    </message>
+    <message>
+        <source>change my password login new password</source>
+        <translation>changer modifier mot de passe session nouveau</translation>
+    </message>
+    <message>
+        <source>Add an Account</source>
+        <translation>Ajouter un compte</translation>
+    </message>
+    <message>
+        <source>add account new user person</source>
+        <translation>ajouter compte nouvel utilisateur personne</translation>
+    </message>
+    <message>
+        <source>Text Size</source>
+        <translation>Taille du texte</translation>
+    </message>
+    <message>
+        <source>text size larger bigger letters</source>
+        <translation>taille texte plus grand lettres caractères</translation>
     </message>
     <message>
         <source>The change could not be saved: %1.</source>
@@ -11306,6 +11651,22 @@
     <message>
         <source>Try another word, or fewer letters.</source>
         <translation>Essayez un autre mot, ou moins de lettres.</translation>
+    </message>
+    <message>
+        <source>Go Back to My Last Settings</source>
+        <translation>Reprendre mes derniers réglages</translation>
+    </message>
+    <message>
+        <source>Reset Everything…</source>
+        <translation>Tout remettre d’origine…</translation>
+    </message>
+    <message>
+        <source>Hide Details</source>
+        <translation>Masquer les détails</translation>
+    </message>
+    <message>
+        <source>Show Details</source>
+        <translation>Afficher les détails</translation>
     </message>
     <message>
         <source>Delete the fingerprint “%1”?</source>
@@ -11380,8 +11741,60 @@
         <translation>La nouvelle version de Grassfield démarre à votre prochaine connexion. Les apps ouvertes seront fermées.</translation>
     </message>
     <message>
+        <source>Restore all the original settings?</source>
+        <translation>Rétablir tous les réglages d’origine&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Restore the original settings of “%1”?</source>
+        <translation>Rétablir les réglages d’origine de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock and the clipboard history stay as they are.</source>
+        <translation>Les réglages de l’ordinateur (réseau, écrans, clavier, date, comptes), les apps et les dossiers du Dock et l’historique du presse-papiers ne changent pas.</translation>
+    </message>
+    <message>
+        <source>The apps and folders in the Dock stay.</source>
+        <translation>Les apps et les dossiers du Dock restent.</translation>
+    </message>
+    <message>
+        <source>The clipboard history stays as it is.</source>
+        <translation>L’historique du presse-papiers ne change pas.</translation>
+    </message>
+    <message>
+        <source>What you chose in every pane goes back to how it was at first.</source>
+        <translation>Ce que vous avez choisi dans toutes les pages redevient comme au début.</translation>
+    </message>
+    <message>
+        <source>What you chose in this pane goes back to how it was at first.</source>
+        <translation>Ce que vous avez choisi dans cette page redevient comme au début.</translation>
+    </message>
+    <message>
+        <source>You can undo it at the end of the pane.</source>
+        <translation>Vous pourrez l’annuler en bas de la page.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Reset every setting of Grassfield?</source>
+        <translation>Remettre tous les réglages de Grassfield d’origine&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Everything goes back to how it was at first, the apps in the Dock too. The damaged file is kept beside the new one.</source>
+        <translation>Tout redevient comme au début, les apps du Dock aussi. Le fichier abîmé est gardé à côté du nouveau.</translation>
+    </message>
+    <message>
+        <source>Reset Everything</source>
+        <translation>Tout remettre d’origine</translation>
+    </message>
+    <message>
         <source>Log Out</source>
         <translation>Fermer la session</translation>
+    </message>
+    <message>
+        <source>Your settings file is damaged, so nothing can be changed here for now. Your desktop keeps the last settings it could read.</source>
+        <translation>Votre fichier de réglages est abîmé&#xa0;: rien ne peut être changé ici pour l’instant. Votre bureau garde les derniers réglages qu’il a pu lire.</translation>
     </message>
     <message>
         <source>Are you sure you want to restart your computer now?</source>
@@ -12342,7 +12755,7 @@
     </message>
     <message>
         <source>Firewall</source>
-        <translation>Coupe-feu</translation>
+        <translation>Pare-feu</translation>
     </message>
     <message>
         <source>Not installed</source>
@@ -13957,21 +14370,17 @@
         <source>Add Printer…</source>
         <translation>Ajouter une imprimante…</translation>
     </message>
+    <message>
+        <source>The printers could not be changed</source>
+        <translation>Les imprimantes n’ont pas pu être modifiées</translation>
+    </message>
+    <message>
+        <source>Check that the printer is on and connected, then try again.</source>
+        <translation>Vérifiez que l’imprimante est allumée et connectée, puis réessayez.</translation>
+    </message>
 </context>
 <context>
     <name>PrivacyCategoryPage</name>
-    <message>
-        <source>Apps you allow can find out where this computer is when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time.</source>
-        <translation>Les apps que vous autorisez peuvent savoir où se trouve cet ordinateur quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander&#xa0;; pour une app absente de la liste, la question vous est posée la première fois.</translation>
-    </message>
-    <message>
-        <source>Apps you allow may run in the background when they ask the desktop portal. An app you do not allow is refused when it asks; an app not listed is allowed the first time it asks.</source>
-        <translation>Les apps que vous autorisez peuvent s’exécuter en arrière-plan quand elles le demandent au portail de bureau. Une app que vous n’autorisez pas est refusée quand elle le demande&#xa0;; une app absente de la liste est autorisée la première fois qu’elle le demande.</translation>
-    </message>
-    <message>
-        <source>Apps you allow can use the camera when they ask the desktop portal. When an app you do not allow asks, the portal refuses without a prompt; for an app not listed, you are asked the first time. An app that can open the camera itself does not ask, and its switch does not limit it.</source>
-        <translation>Les apps que vous autorisez peuvent utiliser l’appareil photo quand elles le demandent au portail de bureau. Quand une app que vous n’autorisez pas le demande, le portail refuse sans rien vous demander&#xa0;; pour une app absente de la liste, la question vous est posée la première fois. Une app qui peut ouvrir l’appareil photo elle-même ne demande rien, et son interrupteur ne la limite pas.</translation>
-    </message>
     <message>
         <source>These apps can start a remote session again with the screens and devices you chose for them, without asking. Remove an app to be asked next time; if it is in a session now, end the session first.</source>
         <translation>Ces apps peuvent ouvrir de nouveau une session à distance avec les écrans et les appareils que vous avez choisis pour elles, sans demander. Supprimez une app pour que la question vous soit posée la prochaine fois&#xa0;; si elle est en session, terminez d’abord la session.</translation>
@@ -13989,20 +14398,44 @@
         <translation>La modification n’a pas pu être effectuée&#xa0;: %1.</translation>
     </message>
     <message>
-        <source>This system’s desktop portals do not provide this permission: no app can ask for it, and what is listed here changes nothing on this system.</source>
-        <translation>Les portails de bureau de ce système ne fournissent pas cette autorisation&#xa0;: aucune app ne peut la demander, et ce qui est listé ici ne change rien sur ce système.</translation>
+        <source>These apps asked where this computer is. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Ces apps ont demandé où se trouve cet ordinateur. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
     </message>
     <message>
-        <source>Not sandboxed: not limited</source>
-        <translation>Non isolée&#xa0;: pas limitée</translation>
+        <source>These apps asked to stay open in the background. An app that is off is refused without a question. A new app is allowed the first time it asks.</source>
+        <translation>Ces apps ont demandé à rester ouvertes en arrière-plan. Une app désactivée est refusée sans question. Une nouvelle app est autorisée la première fois qu’elle le demande.</translation>
     </message>
     <message>
-        <source>Not sandboxed: may use the camera directly</source>
-        <translation>Non isolée&#xa0;: peut utiliser l’appareil photo directement</translation>
+        <source>These apps asked to use the camera. An app that is off is refused without a question. A new app asks you the first time. An app that can open the camera without asking is not limited by its switch.</source>
+        <translation>Ces apps ont demandé à utiliser la caméra. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois. Une app qui peut ouvrir la caméra sans demander n’est pas limitée par son interrupteur.</translation>
     </message>
     <message>
-        <source>All devices: may use the camera directly</source>
-        <translation>Tous les périphériques&#xa0;: peut utiliser l’appareil photo directement</translation>
+        <source>These apps asked to take pictures of the screen at any time. An app that is on can capture the whole screen without telling you. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Ces apps ont demandé à prendre des images de l’écran à tout moment. Une app activée peut capturer tout l’écran sans vous le dire. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+    </message>
+    <message>
+        <source>These apps asked to change the wallpaper at any time. An app that is off is refused without a question. A new app asks you the first time.</source>
+        <translation>Ces apps ont demandé à changer le fond d’écran à tout moment. Une app désactivée est refusée sans question. Une nouvelle app vous demande la première fois.</translation>
+    </message>
+    <message>
+        <source>No app can ask for this on this computer: what is listed here changes nothing.</source>
+        <translation>Aucune app ne peut demander cela sur cet ordinateur&#xa0;: ce qui est dans cette liste ne change rien.</translation>
+    </message>
+    <message>
+        <source>Can use the camera without asking</source>
+        <translation>Peut utiliser la caméra sans demander</translation>
+    </message>
+    <message>
+        <source>Can capture the screen without asking</source>
+        <translation>Peut capturer l’écran sans demander</translation>
+    </message>
+    <message>
+        <source>Can change the wallpaper without asking</source>
+        <translation>Peut changer le fond d’écran sans demander</translation>
+    </message>
+    <message>
+        <source>Not limited by this setting</source>
+        <translation>Pas limitée par ce réglage</translation>
     </message>
     <message>
         <source>No apps have asked</source>
@@ -14039,24 +14472,8 @@
         <translation>Confidentialité et sécurité</translation>
     </message>
     <message>
-        <source>Not used on this system</source>
-        <translation>Non utilisé sur ce système</translation>
-    </message>
-    <message>
-        <source>None</source>
-        <translation>Aucune</translation>
-    </message>
-    <message>
         <source>1 app</source>
         <translation>1 app</translation>
-    </message>
-    <message>
-        <source>Choose what apps that ask the desktop portal may do: use your location and your camera, keep running in the background, and share a screen you chose before.</source>
-        <translation>Choisissez ce que peuvent faire les apps qui passent par le portail de bureau&#xa0;: utiliser votre position et votre appareil photo, continuer à s’exécuter en arrière-plan et partager un écran choisi auparavant.</translation>
-    </message>
-    <message>
-        <source>These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.</source>
-        <translation>Ces autorisations s’appliquent quand une app passe par le portail de bureau, comme le font les apps isolées (Flatpak, Snap). Elles ne limitent ni les apps non isolées, ni les apps isolées qui ont un accès direct aux périphériques.</translation>
     </message>
     <message>
         <source>Security</source>
@@ -14090,6 +14507,10 @@
         <source>Location Services</source>
         <translation>Service de localisation</translation>
     </message>
+    <message>
+        <source>Choose which apps may use your location and your camera, capture or share your screen, or stay open in the background.</source>
+        <translation>Choisissez les apps qui peuvent utiliser votre position et votre caméra, capturer ou partager votre écran, ou rester ouvertes en arrière-plan.</translation>
+    </message>
     <message numerus="yes">
         <source>%n apps</source>
         <translation>
@@ -14098,8 +14519,24 @@
         </translation>
     </message>
     <message>
+        <source>No apps</source>
+        <translation>Aucune app</translation>
+    </message>
+    <message>
         <source>The permissions cannot be read: %1.</source>
         <translation>Les autorisations ne peuvent pas être lues&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Isolated apps (Flatpak, Snap) must ask before they do any of this. The other apps do not have to ask: these settings do not limit them.</source>
+        <translation>Les apps isolées (Flatpak, Snap) doivent demander avant de faire tout cela. Les autres apps n’ont pas à demander&#xa0;: ces réglages ne les limitent pas.</translation>
+    </message>
+    <message>
+        <source>Screenshots</source>
+        <translation>Captures d’écran</translation>
+    </message>
+    <message>
+        <source>Wallpaper Changes</source>
+        <translation>Changement du fond d’écran</translation>
     </message>
     <message>
         <source>Background Apps</source>
@@ -14107,7 +14544,7 @@
     </message>
     <message>
         <source>Camera</source>
-        <translation>Appareil photo</translation>
+        <translation>Caméra</translation>
     </message>
     <message>
         <source>Remote Desktop</source>
@@ -14683,6 +15120,29 @@
     <message>
         <source>More room</source>
         <translation>Plus de place</translation>
+    </message>
+</context>
+<context>
+    <name>RestoreFoot</name>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Restore All Original Settings…</source>
+        <translation>Rétablir tous les réglages d’origine…</translation>
+    </message>
+    <message>
+        <source>Restore Original Settings…</source>
+        <translation>Rétablir les réglages d’origine…</translation>
+    </message>
+    <message>
+        <source>All the original settings are back.</source>
+        <translation>Tous les réglages d’origine sont revenus.</translation>
+    </message>
+    <message>
+        <source>The original settings are back.</source>
+        <translation>Les réglages d’origine sont revenus.</translation>
     </message>
 </context>
 <context>
@@ -16363,6 +16823,10 @@
         <source>Running, but not started with the computer.</source>
         <translation>En fonctionnement, mais non démarrée avec l’ordinateur.</translation>
     </message>
+    <message>
+        <source>Remote Login could not be switched</source>
+        <translation>La session à distance n’a pas pu être activée ou désactivée</translation>
+    </message>
 </context>
 <context>
     <name>Sheet</name>
@@ -17481,6 +17945,10 @@
     <message>
         <source>Mute output</source>
         <translation>Couper la sortie</translation>
+    </message>
+    <message>
+        <source>The sound setting could not be changed</source>
+        <translation>Le réglage du son n’a pas pu être modifié</translation>
     </message>
     <message>
         <source>Input</source>
@@ -18854,6 +19322,22 @@
         <translation>cette session de développement n’a pas de shell à interroger</translation>
     </message>
     <message>
+        <source>the installation was interrupted</source>
+        <translation>l’installation a été interrompue</translation>
+    </message>
+    <message>
+        <source>another installation is still in progress</source>
+        <translation>une autre installation est encore en cours</translation>
+    </message>
+    <message>
+        <source>the system needs its updates first: open Updates and install them</source>
+        <translation>le système a d’abord besoin de ses mises à jour&#xa0;: ouvrez Mises à jour et installez-les</translation>
+    </message>
+    <message>
+        <source>the package could not be downloaded or installed</source>
+        <translation>le paquet n’a pas pu être téléchargé ou installé</translation>
+    </message>
+    <message>
         <source>the answer file cannot be read</source>
         <translation>le fichier de réponse est illisible</translation>
     </message>
@@ -19695,6 +20179,10 @@
         <translation>Ajouter un compte…</translation>
     </message>
     <message>
+        <source>The account could not be changed</source>
+        <translation>Le compte n’a pas pu être modifié</translation>
+    </message>
+    <message>
         <source>Your password was changed. The Vault has a password of its own and still opens with it.</source>
         <translation>Votre mot de passe a été modifié. Le Coffre a son propre mot de passe et s’ouvre toujours avec lui.</translation>
     </message>
@@ -19951,9 +20439,25 @@
         <source>Looking for VPN configurations…</source>
         <translation>Recherche des configurations VPN…</translation>
     </message>
+    <message>
+        <source>The VPN could not be switched</source>
+        <translation>Le VPN n’a pas pu être activé ou désactivé</translation>
+    </message>
+    <message>
+        <source>Check the internet connection, then try again.</source>
+        <translation>Vérifiez la connexion à internet, puis réessayez.</translation>
+    </message>
 </context>
 <context>
     <name>WallpaperGrid</name>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Remove from the List</source>
+        <translation>Retirer de la liste</translation>
+    </message>
     <message>
         <source>%1, can’t be read</source>
         <translation>%1, illisible</translation>
@@ -20296,6 +20800,10 @@
     <message>
         <source>All Displays</source>
         <translation>Tous les écrans</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
     </message>
     <message>
         <source>Appearance of the wallpaper</source>
@@ -20836,6 +21344,10 @@
     <message>
         <source>For a network that does not show its name</source>
         <translation>Pour un réseau qui n’affiche pas son nom</translation>
+    </message>
+    <message>
+        <source>The Wi-Fi change could not be made</source>
+        <translation>La modification du Wi-Fi n’a pas pu être faite</translation>
     </message>
     <message>
         <source>Connect this computer to the internet without a cable. Turn on Wi-Fi, then choose a network to join.</source>

@@ -107,7 +107,7 @@ SettingsPage {
         }
         SettingsRow {
             title: qsTr("Some apps")
-            subtitle: qsTr("An app is read only as far as its makers described it. Terminal is read poorly.")
+            subtitle: qsTr("An app is read only as far as its makers described it. Terminal is not read.")
         }
     }
 
