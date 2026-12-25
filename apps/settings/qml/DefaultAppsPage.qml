@@ -101,6 +101,8 @@ SettingsPage {
     // ---- Default Apps (owner report 2026-11-22): Mail, Terminal and the kinds of documents under the browser -----------------
     // Every installed, runnable application (DefaultApps.applications), read off the GUI thread as the browsers are.
     property var allApps: []
+    // Every entry's name, hidden ones too (DefaultApps.entryNames).
+    property var entryNames: ({})
     // The rows: {id, title, types, choices: [{id, text}], current}. Mail and the kinds write the session list through the backend's
     // setDefaultApps (Files' Change All… writer); Terminal writes grassfield-xdg-terminals.list (setDefaultTerminal).
     property var mailRow: null
@@ -138,7 +140,8 @@ SettingsPage {
     // The lists the rows read, in lookup order: the session's own list first, then the user's and the applications folders'.
     function lookupTexts(): var {
         const texts = [root.backend.readText(root.backend.xdgConfigDir + "/" + DefaultBrowser.LIST_NAME).text];
-        for (const path of DefaultApps.lookupPaths(root.backend.xdgConfigDir, root.backend.applicationDirs, root.backend.currentDesktops)) {
+        for (const path of DefaultApps.lookupPaths(root.backend.xdgConfigDir, root.backend.systemAutostartDirs ?? [], root.backend.applicationDirs,
+                                                      root.backend.currentDesktops)) {
             const file = root.backend.readText(path);
             if (file.ok)
                 texts.push(file.text);
@@ -159,6 +162,7 @@ SettingsPage {
 
     function takeApps(entries: var): void {
         root.allApps = DefaultApps.applications(entries, Qt.locale().name, program => root.backend.programExists(program));
+        root.entryNames = DefaultApps.entryNames(entries, Qt.locale().name);
         root.refreshRows();
     }
 
@@ -170,7 +174,7 @@ SettingsPage {
         const none = qsTr("None");
         const other = qsTr("Other…");
         const row = (id, title, types, capableApps, current) => ({id: id, title: title, types: types, current: current,
-                                                                  choices: DefaultApps.choices(capableApps, root.allApps, current, none, other)});
+                                                                  choices: DefaultApps.choices(capableApps, root.entryNames, current, none, other)});
         root.mailRow = row("mail", qsTr("Default email reader"), DefaultApps.MAIL_TYPES, DefaultApps.capable(root.allApps, DefaultApps.MAIL_TYPES),
                            DefaultApps.shown(texts, caches, DefaultApps.MAIL_TYPES, root.allApps));
         const terms = DefaultApps.terminals(root.allApps);
