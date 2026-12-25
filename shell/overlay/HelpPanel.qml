@@ -277,7 +277,8 @@ Dialog {
                             required property string modelData
 
                             width: pageColumn.width
-                            text: modelData
+                            // The command to type stays in one piece: a line that broke at its hyphen would leave the reader in doubt.
+                            text: modelData.replace("grassfield-login set grassfield", "grassfield\u2011login\u00a0set\u00a0grassfield")
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
                             color: Appearance.colors.text

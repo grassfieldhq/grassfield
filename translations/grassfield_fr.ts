@@ -17345,6 +17345,10 @@
         <translation>Cette version d’Omarchy est plus récente que celles que Grassfield a vérifiées&#xa0;: ses étapes s’exécutent là où vous pouvez les suivre.</translation>
     </message>
     <message>
+        <source>The update has ended</source>
+        <translation>La mise à jour est terminée</translation>
+    </message>
+    <message>
         <source>Updates are available</source>
         <translation>Des mises à jour sont disponibles</translation>
     </message>
@@ -17355,6 +17359,10 @@
     <message>
         <source>Grassfield updates are not set up</source>
         <translation>Les mises à jour de Grassfield ne sont pas configurées</translation>
+    </message>
+    <message>
+        <source>Update Now installs everything listed below. It asks for an administrator’s password.</source>
+        <translation>«&#xa0;Mettre à jour maintenant&#xa0;» installe tout ce qui est listé ci-dessous. Le mot de passe d’un administrateur est demandé.</translation>
     </message>
     <message>
         <source>Grassfield %1, Omarchy %2</source>
@@ -17451,10 +17459,6 @@
     <message>
         <source>Apps from the AUR are updated in Omarchy’s terminal.</source>
         <translation>Les apps de l’AUR sont mises à jour dans le terminal d’Omarchy.</translation>
-    </message>
-    <message>
-        <source>The update in Omarchy’s terminal has ended</source>
-        <translation>La mise à jour dans le terminal d’Omarchy est terminée</translation>
     </message>
     <message>
         <source>An update is running in Omarchy’s terminal</source>
