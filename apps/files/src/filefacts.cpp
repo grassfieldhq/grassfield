@@ -502,6 +502,8 @@ QVariantList shown(const Facts &f, const QLocale &locale, const QDateTime &now)
         exposure << tr("ISO %1").arg(f.iso);
     if (f.focal > 0)
         exposure << tr("%1 mm").arg(digits(f.focal));
+    // A line may break between two settings, never between a number and its unit.
+    exposure.replaceInStrings(QStringLiteral(" "), QString(QChar::Nbsp));
     put("exposure", tr("Exposure"), exposure.join(QStringLiteral(" · ")), true);
     put("title", tr("Title"), f.title, document);
     put("artist", document ? tr("Author") : tr("Artist"), f.artist, document);

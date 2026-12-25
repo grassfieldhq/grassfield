@@ -116,8 +116,8 @@ TEST(FileFacts, APhotoSaysItsCameraInEveryContainer)
         EXPECT_DOUBLE_EQ(f.focal, 50);
         EXPECT_EQ(f.iso, 400);
         EXPECT_EQ(f.taken, QDateTime(QDate(2026, 7, 14), QTime(18, 5, 9)));
-        EXPECT_EQ(shownAs(f, "exposure"), QStringLiteral("1/250 s · f/2.8 · ISO 400 · 50 mm"));
-        EXPECT_EQ(shownAs(f, "exposure", QLocale(QLocale::French)), QStringLiteral("1/250 s · f/2,8 · ISO 400 · 50 mm"));
+        EXPECT_EQ(shownAs(f, "exposure"), QStringLiteral("1/250\u00a0s · f/2.8 · ISO\u00a0400 · 50\u00a0mm"));
+        EXPECT_EQ(shownAs(f, "exposure", QLocale(QLocale::French)), QStringLiteral("1/250\u00a0s · f/2,8 · ISO\u00a0400 · 50\u00a0mm"));
     }
 }
 
