@@ -1817,7 +1817,12 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         if (!r.ok)
             return fail(r.error);
         const BusReply reload = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("Reload"), {}, kActMs);
-        return reload.ok ? QString() : fail(reload.error);
+        if (!reload.ok)
+            return fail(reload.error);
+        // At once too, not at the next login only: a switch does what it says when it is pressed (audit 2, A2b-11).
+        const BusReply now = bus.call(kSystemd, kSystemdPath, kSystemdManager, on ? QStringLiteral("StartUnit") : QStringLiteral("StopUnit"),
+                                      {unit, QStringLiteral("replace")}, kActMs);
+        return now.ok ? QString() : fail(now.error);
     }
     // Privacy & Security (session bus, the user's own grants): one application's switch, or one saved selection forgotten.
     if (name == QLatin1String("privacy.allow")) {

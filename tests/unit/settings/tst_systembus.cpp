@@ -1304,12 +1304,15 @@ TEST(SystemBusGeneral, OnlyTheUsersOwnServicesAreListedAndSwitched)
     EXPECT_EQ(units, (QStringList{"sync.service", "backup.service", "mine.service"})); // not a package's, not a sub-folder's
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "backup.service"}, {"on", true}}, kOwn), QString());
-    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload"}));
+    EXPECT_EQ(f.bus.members(), (QStringList{"Manager.ListUnitFilesByPatterns", "Manager.EnableUnitFiles", "Manager.Reload", "Manager.StartUnit"}));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"backup.service"}, false, false}));
+    EXPECT_EQ(f.bus.calls[3].args, (QVariantList{"backup.service", "replace"})); // and it runs now
     f.bus.calls.clear();
     EXPECT_EQ(runAction(f.bus, {{"op", "user.enable"}, {"unit", "sync.service"}, {"on", false}}, kOwn), QString());
     EXPECT_EQ(f.bus.calls[1].member, QStringLiteral("DisableUnitFiles"));
     EXPECT_EQ(f.bus.calls[1].args, (QVariantList{QStringList{"sync.service"}, false}));
+    EXPECT_EQ(f.bus.calls.last().member, QStringLiteral("StopUnit"));
+    EXPECT_EQ(f.bus.calls.last().args, (QVariantList{"sync.service", "replace"}));
     // A unit a package ships is never switched, nor one that is not there.
     f.bus.calls.clear();
     EXPECT_FALSE(runAction(f.bus, {{"op", "user.enable"}, {"unit", "pipewire.service"}, {"on", false}}, kOwn).isEmpty());
