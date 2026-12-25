@@ -6,6 +6,8 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Glance: the pages of office documents (Word, Excel, PowerPoint, OpenDocument, RTF): the first 50, in a second or two, when
+  LibreOffice is installed. The document is read apart from everything: no network, no other file, bounded in time and memory, no macro.
 - New, Glance: Files and Glance follow each other. The arrows go through what the window shows, in its order, and the selection goes with
   them; select another item in Files and Glance shows it. Space again closes it.
 - New, Glance: full screen (F or F11; the header leaves when nothing moves) and a contact sheet of every item (G). Esc goes back one

@@ -209,6 +209,9 @@ PreviewApp::PreviewApp(const QStringList &paths, const QStringList &errors, bool
     m_firstPath = paths.value(m_startIndex);
     m_shown = m_firstPath;
     m_itemsPool.setMaxThreadCount(1);
+    connect(&m_office, &OfficePreview::done, this, [this](int request, const QString &pages, const QString &error) {
+        emit pagesReady(request, pages.isEmpty() ? QString() : QUrl::fromLocalFile(pages).toString(), error);
+    });
     m_inspectPool.setMaxThreadCount(1);
     m_snippetPool.setMaxThreadCount(1);
     m_weighPool.setMaxThreadCount(1);
@@ -482,6 +485,16 @@ QVariantMap PreviewApp::inspect(int index) const
     return inspectPath(pathAt(index));
 }
 
+int PreviewApp::requestPages(int index)
+{
+    return m_office.request(pathAt(index));
+}
+
+void PreviewApp::cancelPages()
+{
+    m_office.cancel();
+}
+
 int PreviewApp::requestInspect(int index)
 {
     const int request = ++m_lastInspect;
@@ -534,7 +547,9 @@ QVariantMap PreviewApp::inspectFirst() const
     if (kind == preview::Kind::Image)
         return inspectPath(m_firstPath);
     const QFileInfo info(m_firstPath);
-    return QVariantMap{{QStringLiteral("ok"), kind != preview::Kind::Unsupported && info.isFile() && info.isReadable()},
+    // An office document no one can show here has the size of its card.
+    const bool shows = kind == preview::Kind::Office ? info.size() <= preview::office::kMaxDocumentBytes && OfficePreview::missing().isEmpty() : kind != preview::Kind::Unsupported;
+    return QVariantMap{{QStringLiteral("ok"), shows && info.isFile() && info.isReadable()},
                        {QStringLiteral("kind"), preview::kindName(kind)},
                        {QStringLiteral("name"), info.fileName()}};
 }
@@ -562,7 +577,10 @@ int PreviewApp::requestWeight(int index)
         const preview::FolderWeight weight = preview::folderWeight(path, cancelled);
         if (cancelled())
             return;
-        QMetaObject::invokeMethod(this, [this, request, weight] { emit weighed(request, FileLogic::formatSize(weight.bytes), weight.complete); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, request, weight, cancelled] {
+            if (!cancelled()) // another was asked, or none, while this was on its way
+                emit weighed(request, FileLogic::formatSize(weight.bytes), weight.complete);
+        }, Qt::QueuedConnection);
     });
     return request;
 }
@@ -732,6 +750,16 @@ QVariantMap PreviewApp::inspectPath(const QString &path) const
     case preview::Kind::Audio:
     case preview::Kind::Video:
         out[QStringLiteral("ok")] = true;
+        return out;
+    case preview::Kind::Office:
+        if (info.size() > preview::office::kMaxDocumentBytes)
+            out[QStringLiteral("error")] = tr("This file is too large to preview.");
+        else if (const QString missing = OfficePreview::missing(); !missing.isEmpty())
+            out[QStringLiteral("error")] = missing;
+        else {
+            out[QStringLiteral("office")] = true;
+            out[QStringLiteral("mostPages")] = preview::office::kMaxPages;
+        }
         return out;
     case preview::Kind::Folder:
     case preview::Kind::Unsupported:

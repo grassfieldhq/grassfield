@@ -14,7 +14,7 @@ class QTextDocument;
 // Everything the viewer opens is untrusted: only local regular files, bounded sizes.
 namespace preview {
 
-enum class Kind { Image, Pdf, Text, Audio, Video, Folder, Unsupported };
+enum class Kind { Image, Pdf, Text, Audio, Video, Office, Folder, Unsupported };
 
 // Caps (docs/specs/preview.md).
 constexpr int kMaxImageSide = 16384;               // px per side
@@ -29,7 +29,7 @@ constexpr int kMaxFiles = 200;                     // files accepted on one comm
 // argument is rejected (other schemes, remote file hosts, empty). Relative paths use `cwd`.
 QString localPathFromArgument(const QString &arg, const QString &cwd, QString *error = nullptr);
 
-// Routing by MIME type: images, PDF, text and code, audio, video.
+// Routing by MIME type: images, PDF, text and code, audio, video, office documents (officesandbox.h).
 Kind classify(const QString &path);
 
 // Markdown (the owner's report on 1.0.0-rc9: a .md file showed its source): a file whose type is text/markdown (or a type

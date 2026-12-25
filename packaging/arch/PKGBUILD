@@ -329,6 +329,7 @@ package_grassfield-desktop() {
     'libnotify: notices from the session helpers (log out blocked by an open document, crash, low battery, a screenshot and its Open in Preview)'
     'hyprsunset: Night Light (grassfield-nightshift)'
     'papers: thumbnails of PDF documents in Files (its thumbnailer; Preview shows PDFs without it)'
+    'libreoffice-fresh: the pages of office documents in Glance, made in a sandbox (libreoffice-still works too, ADR-0085)'
     'tesseract-data-fra: French text in Capture Text and in Preview (the English data is an Omarchy base package, ADR-0066 Q-5)'
   )
   # A login-path check after install and upgrade (GF-015). Nothing is installed in /etc, so no backup= entry: the SDDM drop-in

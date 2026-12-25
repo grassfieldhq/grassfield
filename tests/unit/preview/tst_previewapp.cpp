@@ -238,6 +238,10 @@ TEST(PreviewApp, AnItemWithoutAPreviewHasItsCard)
     PreviewApp app({dir.filePath(QStringLiteral("budget.xlsx")), dir.filePath(QStringLiteral("broken.png")), dir.filePath(QStringLiteral("folder"))}, {}, true);
     const QVariantMap document = app.inspect(0);
     EXPECT_FALSE(document.value(QStringLiteral("ok")).toBool());
+    // Its pages can be asked for, or the card says why not (LibreOffice and bubblewrap are not on every machine).
+    EXPECT_NE(document.value(QStringLiteral("office")).toBool(), document.contains(QStringLiteral("error")));
+    EXPECT_EQ(document.value(QStringLiteral("error")).toString(), OfficePreview::missing());
+    EXPECT_FALSE(app.canPrint(0)) << "its first pages only: it prints from its application";
     EXPECT_EQ(document.value(QStringLiteral("action")).toString(), "open");
     EXPECT_EQ(document.value(QStringLiteral("weight")).toString(), "2 KB") << "as Files writes it";
     EXPECT_TRUE(document.value(QStringLiteral("icon")).toString().startsWith(QLatin1String("image://typeicon/")));

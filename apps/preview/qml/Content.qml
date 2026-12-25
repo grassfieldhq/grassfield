@@ -16,6 +16,13 @@ Item {
     // The card, null while the content shows or is read.
     readonly property ItemCard card: cardLoader.item as ItemCard
 
+    // What opens an office document while its pages show (the card has its own).
+    readonly property ItemOpener opener: ItemOpener {
+        backend: root.backend
+        fileIndex: root.fileIndex
+        info: root.info.office === true ? root.info : ({})
+    }
+
     // What the backend found in the file (PreviewApp.inspect). Read on the backend's worker (P4 of the 2026-11 audit: the
     // sniffing, an image's size, a text's 2 MiB never on this thread): until it is in, the file's name and kind from the
     // list, `pending` set (no message, no viewer yet). A backend without requestInspect (the tests' doubles) answers at once.
@@ -27,7 +34,25 @@ Item {
         return {ok: false, pending: true, name: f?.name ?? "", kind: f?.kind ?? "", url: f?.url ?? ""};
     }
 
+    // The pages of an office document (ADR-0085): asked once it is known for one, the card in their place meanwhile.
+    property int pagesRequest: 0
+
+    onInfoChanged: {
+        if (root.info.office !== true || root.info.ok === true || root.info.error)
+            return;
+        if (root.pagesRequest === 0)
+            root.pagesRequest = root.backend.requestPages(root.fileIndex);
+    }
+    Component.onDestruction: root.forgetPages()
+
+    function forgetPages(): void {
+        if (root.pagesRequest !== 0)
+            root.backend.cancelPages();
+        root.pagesRequest = 0;
+    }
+
     function inspect(): void {
+        root.forgetPages();
         if (typeof root.backend.requestInspect === "function") {
             root.info = root.provisional(root.fileIndex);
             root.inspectRequest = root.backend.requestInspect(root.fileIndex);
@@ -44,6 +69,13 @@ Item {
         function onInspected(request: int, info: var): void {
             if (request !== 0 && request === root.inspectRequest)
                 root.info = info;
+        }
+
+        function onPagesReady(request: int, pages: string, error: string): void {
+            if (request === 0 || request !== root.pagesRequest)
+                return;
+            root.pagesRequest = 0;
+            root.info = Object.assign({}, root.info, pages !== "" ? {ok: true, kind: "pdf", url: pages} : {error: error});
         }
     }
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
@@ -182,6 +214,7 @@ Item {
             fileIndex: root.fileIndex
             info: root.info
             showButton: root.cardButton
+            preparing: root.pagesRequest !== 0
         }
     }
 }

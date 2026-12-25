@@ -223,7 +223,8 @@ single instance.
     the alert "Can’t print" ("“name” couldn’t be sent to the print sheet. Try again in a moment.", OK), its reason in the
     journal.
 
-15. P15 An item whose content cannot show (R-6.13.5, ADR-0083): a folder, a type without a preview, a file too large, damaged or
+15. P15 An item whose content does not show (R-6.13.5, ADR-0083): a folder, a type without a preview, an office document whose pages are not
+    ready or cannot be made (P18), a file too large, damaged or
     unreadable, a link whose target is gone. `ItemCard.qml` takes the place of the view, in Glance and in the Viewer: the item's icon as
     Files draws it (`ItemPicture.qml`: the icon theme, the icon appearance, a folder's own colour and symbol), its name, its kind and
     size, its date, and why there is no preview. A folder says how many items it holds, what they weigh (`preview::folderWeight`, on a
@@ -249,6 +250,19 @@ single instance.
     another file has the thumbnail Files already made, read from the shared cache (`preview::cachedThumbnail`: only if it is of this
     version of the file, never made here), else its icon.
     **Esc goes back one step**: the sheet, full screen, then the window. **Space always closes.**
+18. P18 Office documents (R-6.13.5, R-6.13.6, decision Q-69, ADR-0085): texts, sheets, presentations and drawings (OpenDocument, Microsoft
+    Office of both generations, templates and macro-enabled files included, RTF; the list is `preview::office::formatOf`). The card shows at
+    once, with "Preparing the pages…" and the horizon line; the first `kMaxPages` (50) pages then take its place, in the PDF view, and a line
+    under them says so when there are that many. The button stays the item's own ("Open with LibreOffice Writer"), and it does not print
+    from here. `OfficePreview` makes the pages: LibreOffice in bubblewrap (`src/officesandbox.cpp`), one document at a time, 150 ms after the
+    arrows have stopped on it, killed when they leave it; the last four PDFs are kept, in a folder of the session's runtime directory that goes with
+    the process. **Bounds**: 20 s, 64 MiB for the document and for its pages, 1.5 GiB of memory and 96 tasks for the whole, 1 GiB of data and
+    20 s of processor for each process, 256 MiB of files in memory. **It sees** `/usr`, the fonts, LibreOffice's configuration and the document
+    under a name of ours: no other file, no network, no bus, no display. Macros, Python, active content and links to other files are off.
+    The document must be what its name says (its first bytes; LibreOffice is told which filter reads it and never chooses): a damaged one,
+    one with a password, a web page named `.xls` keep their card, with a sentence. **Never outside the sandbox**: without LibreOffice,
+    bubblewrap, user namespaces, a scope of the user's systemd (a dev run does without the scope), or on a processor without a list of refused
+    calls (x86-64 and ARM64 have one), the card says that the content does not show.
 
 **Components (UI audit of 2026-12-12, K1, K2, K6).** The page thumbnails and the Viewer's file plates are `SidebarRow` plates: the accent for the current one while the window is key, the inactive selection while it is not. The Viewer's Info is the one `Popover`, a tail's height under the toolbar, its tail pointing at the Info button. Glance's close hovers with the hover ink at `material.hoverOpacity` (Q-46).
 
@@ -272,6 +286,10 @@ single instance.
 | P16 the lines given and refused, the bound, a path refused, an old report dropped, the end of Files with and without a first message; one Glance for Files, its crash said, the items around one, the selection that follows | `tests/unit/preview/tst_glanceinput.cpp`, `tst_previewapp.cpp`, `tests/unit/files/tst_glancelink.cpp`, `tst_largefolder.cpp` (gtest), `tests/unit/tst_filesbrowser.qml` | L0 |
 | P17 full screen, its header that leaves and comes back, the contact sheet, Esc one step at a time, Space, Up and Down | `tests/unit/tst_previewglance.qml` | L0 |
 | P17 a thumbnail of the shared cache: of this version only, never of another file | `tests/unit/preview/tst_itemcard.cpp` (gtest) | L0 |
+| P18 the command of the sandbox, the settings, the first bytes, the list of refused calls installed in a child and tried, the descriptors and the bounds of the command, the deadline, the size, cancel, the pages kept and removed | `tests/unit/preview/tst_officepreview.cpp` (gtest) | L0 |
+| P18 the walls (no file, variable or network of the user's, nothing written but 256 MiB in memory, no namespace, no capability) and LibreOffice behind them | `tests/unit/preview/tst_officepreview.cpp` (TheWallsHold, LibreOfficeMakesThePages; skipped without bubblewrap, user namespaces or LibreOffice) | L0 |
+| P18 the card, its line, the pages in its place, the button, a late answer, leaving | `tests/unit/tst_previewglance.qml` | L0 |
+| P18 the memory of the scope (`MemoryMax`) in a real session | on the owner's machine | L2 (owner) |
 | P16 through `uwsm-app` (does the pipe hold?), P17 full screen under Hyprland, both with Orca | on the owner's machine | L2 (owner) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | config | `Hyprland --verify-config` for `dev.lua` and `session.lua` with `GRASSFIELD_CONFIG_DIR` | L0 |
@@ -291,6 +309,7 @@ single instance.
 - D-Bus (P14): `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` on the session bus (Print… only,
   never from a dev session).
 - Commands (P15): `grassfield-files` (next to the program, else on the PATH; `GRASSFIELD_FILES_CMD` in a dev session).
+- Commands (P18): `/usr/bin/systemd-run`, `/usr/bin/bwrap`, `/usr/bin/soffice` (optional), by their full path; none in a shell.
 - Environment: `GRASSFIELD_PREVIEW_QML` (dev QML dir), `GRASSFIELD_PREVIEW_CMD` (callers: program and arguments of
   the dev build; `--glance` in it is ignored), `GRASSFIELD_CONFIG_HOME` (appearance file), `QT_QUICK_CONTROLS_STYLE`
   (default Basic, for QtPdf's views).
@@ -322,6 +341,8 @@ decoded."; the media framework's or the decoder's own words go to the journal, a
 - The PDF page view does not scroll by arrow keys (it is a TableView): arrows turn pages, wheel scrolls.
 - A Glance is sized for its first file; later files of a multi-file Glance are fitted into that window. Moving it
   to another output keeps its size.
+- An office document looks as LibreOffice prints it: a sheet comes in the pages it would print, a presentation without its animations, and a
+  font the document asks for and the machine lacks is replaced. A `.docx` cut short may show what LibreOffice could repair, without a word.
 - The contact sheet shows the list the arrows go through: at most 200 items.
 - Glance opened from the desktop (OFF in desktop keyboard safe mode, back with the macOS-model redesign) does not
   take the keyboard focus (layer-shell on-demand focus): Space on the desktop closes it; click it before using

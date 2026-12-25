@@ -20,6 +20,7 @@
 class QProcess;
 class FolderStyleStore;
 
+#include "officepreview.h"
 #include "previewlogic.h"
 #include "shortcutstyle.h"
 
@@ -118,6 +119,7 @@ public:
     // {ok, error, kind, name, url, size(Text), width, height, frames, animated, text, chunks, type, modified, folder}
     // Without `ok`, what the item's card says (ItemCard.qml, ADR-0083): icon (image://typeicon), weight (its size as Files writes it),
     // changed (its date), action and mimeType (preview::Opener), and for a folder items and first ([{name, kind, token, icon}]).
+    // `office`: a document whose pages requestPages() can make (its first `mostPages`); it has its card until they are there.
     // `chunks`: a long text in pieces of whole lines (TextView lays out only the pieces on screen, P7).
     // Synchronous (the tests; Glance's first file before its window is sized).
     Q_INVOKABLE QVariantMap inspect(int index) const;
@@ -125,6 +127,10 @@ public:
     // decoded for it, 2 MiB of text, a slow mount: never on the window's thread any more). Returns its number; the answer
     // comes as inspected(). A request made while an older one waits makes the older one start nothing.
     Q_INVOKABLE int requestInspect(int index);
+    // The pages of an office document (`office` in what inspect says), made by LibreOffice in its sandbox (ADR-0085). Returns its number;
+    // the answer comes as pagesReady(), unless another request or cancelPages() takes its place.
+    Q_INVOKABLE int requestPages(int index);
+    Q_INVOKABLE void cancelPages();
     // The first lines of a text file for its sidebar thumbnail (at most 12 lines of 40 characters, control characters
     // replaced); "" for any other kind, an unreadable file or an empty one. Synchronous (tests).
     Q_INVOKABLE QString textSnippet(int index) const;
@@ -198,6 +204,8 @@ signals:
     // and its standard output as UTF-8.
     void recognized(int request, const QString &tool, int exitCode, const QString &output);
     void inspected(int request, const QVariantMap &info);
+    // `pages`: the PDF of the document's first pages; "" with `error` when they could not be made.
+    void pagesReady(int request, const QString &pages, const QString &error);
     // `text`: the folder's size, as Files writes it; `complete` false: at least that (preview::kMeasureLimitMs).
     void weighed(int request, const QString &text, bool complete);
     void snippetsChanged();
@@ -269,6 +277,7 @@ private:
     int m_recognitionDecodes = 0;
     // Inspections and snippets: one worker each (one at a time: the newest inspection is the one that counts), the last
     // inspection asked, the snippets read and those on their way (by token).
+    OfficePreview m_office;
     QThreadPool m_inspectPool;
     QThreadPool m_snippetPool;
     std::atomic_int m_lastInspect{0};
