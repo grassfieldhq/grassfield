@@ -234,6 +234,23 @@ function plain(text) {
     return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+// Every action of the bindings `text`, by its description there: {description: {title, keys: [text]}}, `tr` and `label` as rows() takes
+// them. The Help sheet names the actions of its pages with it (shell/overlay/HelpPanel.qml).
+function actions(text, tr, label) {
+    const list = parse(text);
+    const out = {};
+    for (const b of list) {
+        if (/XF86/.test(b.keys))
+            continue;
+        const key = label(translateKeys(b.keys, tr).split(" + ").join("+"));
+        if (out[b.description])
+            out[b.description].keys.push(key);
+        else
+            out[b.description] = {title: tr(uiName(b.description)), keys: [key]};
+    }
+    return out;
+}
+
 // The rows of the shortcut sheet: the shortcuts of `list` (parse()) by group, in the order of GROUPS, several keys of one action in
 // one row, only the rows holding every word of `query` (in the action, its keys or its group, as shown). `tr` translates a
 // text of the "Bindings" context, `label` writes a shortcut ("Super+Shift+N") in the device's style. [{group, title, keys: [text]}].

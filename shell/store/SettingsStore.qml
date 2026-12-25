@@ -428,6 +428,9 @@ Scope {
     readonly property string notificationsHistory: read("notifications.history")
     readonly property string notificationsPreviews: read("notifications.previews")
     readonly property bool desktopShowIcons: read("desktop.showIcons")
+    readonly property string desktopIconSize: read("desktop.iconSize")
+    readonly property string desktopSortBy: read("desktop.sortBy")
+    readonly property bool desktopShowVolumes: read("desktop.showVolumes")
     // Named desktops (cahier des charges § 6.4; ADR-0070): {workspace id: name}, from the stored list [{id, name}] cleaned on read
     // (DesktopNames.fromStored: desktop ids only, one line of plain text of at most overview.desktopNameMax characters, at most 64
     // names). The shell owns the key.
@@ -701,6 +704,14 @@ Scope {
 
     function setDesktopShowIcons(value: bool): void {
         change("desktop.showIcons", value);
+    }
+
+    function setDesktopIconSize(value: string): void {
+        change("desktop.iconSize", value);
+    }
+
+    function setDesktopSortBy(value: string): void {
+        change("desktop.sortBy", value);
     }
 
     function setMenubarShowBackground(value: bool): void {

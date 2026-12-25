@@ -763,6 +763,23 @@
         "showIcons": {
           "type": "boolean",
           "default": true
+        },
+        "iconSize": {
+          "type": "string",
+          "enum": ["small", "medium", "large"],
+          "default": "medium",
+          "description": "The size of the desktop's icons (docs/specs/desktop.md)."
+        },
+        "sortBy": {
+          "type": "string",
+          "enum": ["none", "name", "kind", "modified", "created", "size"],
+          "default": "none",
+          "description": "The order the desktop's icons keep by themselves (docs/specs/desktop.md); none: each stays where it is put."
+        },
+        "showVolumes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Memory sticks and external drives in use are on the desktop, beside its files (docs/specs/desktop.md)."
         }
       }
     },
