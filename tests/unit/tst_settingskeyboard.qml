@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/settings/qml/Keyboard.js" as Keyboard
 
 // Settings > Keyboard (ADR-0031 amendment): the Grassfield-owned keyboard.lua (only the keys chosen, the rules of
@@ -201,6 +202,36 @@ TestCase {
         compare(Keyboard.parse(backend.writes[backend.writes.length - 1].text), {rate: 15});
         backend.finished("keyboard.options", false, "");
         verify(caps.enabled && swap.enabled);
+    }
+
+    // A second choice, answered before Hyprland has read its configuration again: what the first one added is nobody else's, and the
+    // options are asked for again until they have changed.
+    function test_modifierKeysWaitForTheSession() {
+        const backend = createTemporaryObject(fakeBackend, testCase);
+        backend.files = {"/home/u/.config/grassfield/keyboard.lua": "return {\n  modifier_caps = \"ctrl\",\n}\n"};
+        const page = createTemporaryObject(Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/KeyboardPage.qml")), testCase,
+            {backend: backend, store: createTemporaryObject(fakeStore, testCase), width: 700, height: 900});
+        const answer = options => backend.finished("keyboard.options", true, JSON.stringify({str: options}));
+        const caps = named(page, "Caps Lock key", "picked");
+        answer("shift:both_capslock_cancel,ctrl:nocaps");
+        verify(caps.enabled);
+        caps.picked("escape");
+        verify(caps.enabled, "at once");
+        compare(caps.value, "escape");
+        for (const asked of [2, 3]) {
+            tryVerify(() => backend.queries.length === asked);
+            answer("shift:both_capslock_cancel,ctrl:nocaps");
+            verify(caps.enabled, "while the session still has the old one");
+        }
+        tryVerify(() => backend.queries.length === 4);
+        answer("shift:both_capslock_cancel,caps:escape");
+        verify(caps.enabled);
+        compare(caps.value, "escape");
+        wait(Tokens.settingsInputReloadMs * 4);
+        compare(backend.queries.length, 4, "answered: not asked again");
+        // A choice an option of the person's own has already made changes nothing in the options: one answer ends it.
+        answer("caps:super");
+        verify(!caps.enabled);
     }
 
     // Accents (R-6.14.12): the key is the one of the options in effect, and follows them; every example is a line of the system's own

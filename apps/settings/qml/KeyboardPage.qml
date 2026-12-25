@@ -43,7 +43,10 @@ SettingsPage {
     // The xkb options Hyprland runs with, null until it has answered: the person's and Omarchy's, with the choices made here added
     // (config/hypr/grassfield/input.lua). An option of theirs that already gives a key a role wins, and its row says so.
     property var options: null
-    readonly property var modifiers: Keyboard.modifierOptions(Keyboard.withoutChoices(root.options ?? "", root.choices.caps, root.choices.superKey), root.choices.caps, root.choices.superKey)
+    // The modifier choices those options were made with: a new choice reaches them a little later (changeModifier), and until then what
+    // the last one added is still in them.
+    property var applied: ({})
+    readonly property var modifiers: Keyboard.modifierOptions(Keyboard.withoutChoices(root.options ?? "", root.applied.caps, root.applied.superKey), root.choices.caps, root.choices.superKey)
 
     readonly property int rateIndex: Keyboard.nearestIndex(Keyboard.RATES, root.choices.rate ?? Keyboard.SESSION_RATE)
     readonly property int delayIndex: Keyboard.nearestIndex(Keyboard.DELAYS, root.choices.delay ?? Keyboard.SESSION_DELAY)
@@ -51,6 +54,7 @@ SettingsPage {
     function reload(): void {
         const file = root.backend.readText(root.path);
         root.choices = file.ok ? Keyboard.parse(file.text) : {};
+        root.applied = root.choices;
     }
 
     function change(key: string, value: var): void {
@@ -74,10 +78,23 @@ SettingsPage {
         return key.endsWith("-altgr") ? qsTr("AltGr+%1").arg(name) : name;
     }
 
-    // The two choices reach Hyprland when the shell has it read its configuration again: its options are asked for once that is done.
+    // The two choices reach Hyprland when the shell has it read its configuration again: its options are asked for until they have
+    // changed, a few times at most (without the shell, nothing reads them).
     function changeModifier(key: string, value: string): void {
         root.change(key, value !== "" ? value : undefined);
+        reloaded.left = 8;
         reloaded.restart();
+    }
+
+    function optionsRead(now: var): void {
+        const waiting = reloaded.left > 0 && now !== null && now === root.options && now !== root.modifiers.options;
+        if (!waiting) {
+            reloaded.left = 0;
+            root.applied = root.choices;
+            root.options = now;
+        } else if (--reloaded.left > 0) {
+            reloaded.restart();
+        }
     }
 
     function askOptions(): void {
@@ -86,6 +103,7 @@ SettingsPage {
 
     Timer {
         id: reloaded
+        property int left: 0
         interval: Tokens.settingsInputReloadMs * 3
         onTriggered: root.askOptions()
     }
@@ -95,7 +113,7 @@ SettingsPage {
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "keyboard.options")
-                root.options = ok ? Keyboard.parseOptions(output) : null;
+                root.optionsRead(ok ? Keyboard.parseOptions(output) : null);
         }
     }
 

@@ -670,7 +670,8 @@ symbol, and Default Apps is a page of its own (the apps symbol).
   disabled and the line under the group names the option. The rules are written in Lua and in `Keyboard.js` and
   `tests/fixtures/modifier-vectors.json` holds both to the same answers. Settings learns the options in effect with
   `hyprctl -j getoption input:kb_options` (the only words of `hyprctl` its guard lets through), when the pane opens, when the window is
-  active again and once the session has read its configuration again after a change; without an answer nothing is disabled.
+  active again and, after a change, every 1.5 s until they have changed (twelve seconds at most): the session reads its configuration again a
+  little after the file is written. Without an answer nothing is disabled.
 - Not checked in a real session: a keyboard with options of its own in the person's `hl.device` keeps those (Hyprland's rule).
 
 For the R12 review: `keyboard.lua` gains two words out of a list of four; anything else in their place is no choice. No text of the
