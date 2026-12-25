@@ -14,6 +14,7 @@ TestCase {
         id: appComponent
         QtObject {
             property bool remembersWindows: true
+            property bool restoresWindows: true
             property var file: []
             property bool opening: false
             property int writes: 0
@@ -96,6 +97,25 @@ TestCase {
         compare(test.names(), "a2 b");
         wait(300);
         compare(test.app.writes, 2, "nothing changes, nothing is written");
+    }
+
+    // Files' settings: a new window at each start, and nothing kept meanwhile; chosen again, what is open is kept.
+    function test_nothingIsKeptWhenANewWindowIsWanted() {
+        test.app.restoresWindows = false;
+        test.app.file = [{name: "old"}];
+        const files = test.start();
+        compare(files.memory.restore(), null, "a new window");
+        files.open("a");
+        wait(300);
+        compare(test.app.writes, 0);
+        test.app.restoresWindows = true;
+        tryCompare(test.app, "writes", 1);
+        compare(test.names(), "a");
+        test.app.restoresWindows = false;
+        files.open("b");
+        files.close("a");
+        wait(300);
+        compare(test.app.writes, 1);
     }
 
     // A window closed on its own, while others stay, does not come back.

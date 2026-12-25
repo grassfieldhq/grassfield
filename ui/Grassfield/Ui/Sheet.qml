@@ -199,7 +199,30 @@ Item {
                 Qt.callLater(root.reclaimKeyboard);
         }
 
-        Keys.onPressed: event => event.accepted = root.handleKey(event.key, event.isAutoRepeat)
+        // Tab goes round the sheet's own controls, never to the window's under the dim. It comes here from keySink only, which is no
+        // stop of its own; past the last control, or before the first, it meets one of the two edges.
+        function moveIn(forward: bool): void {
+            const edge = forward ? firstEdge : lastEdge;
+            const next = edge.nextItemInFocusChain(forward);
+            if (next)
+                next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
+        Keys.onPressed: event => {
+            const tab = event.key === Qt.Key_Tab;
+            if ((tab || event.key === Qt.Key_Backtab) && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                panel.moveIn(tab);
+                event.accepted = true;
+                return;
+            }
+            event.accepted = root.handleKey(event.key, event.isAutoRepeat);
+        }
+
+        Item {
+            id: firstEdge
+            activeFocusOnTab: true
+            onActiveFocusChanged: if (firstEdge.activeFocus) panel.moveIn(false)
+        }
 
         // Where the keyboard is when the sheet opens without a field: Return, Esc and the rest reach the panel's handler.
         Item {
@@ -399,6 +422,12 @@ Item {
                     }
                 }
             }
+        }
+
+        Item {
+            id: lastEdge
+            activeFocusOnTab: true
+            onActiveFocusChanged: if (lastEdge.activeFocus) panel.moveIn(true)
         }
     }
 

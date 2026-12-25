@@ -631,6 +631,79 @@ TEST(SidebarFavorites, AddToSidebarKeepsFoldersAndRemoveHidesStandardPlaces)
     EXPECT_EQ(places->pinnedCount(), 0) << "listed again in its own place, not as a folder of the user's";
 }
 
+// Files' settings (files.md, "Settings"; FP-27, FP-31): the places Files lists itself are shown or not, and stay in the list of places to
+// show; what is chosen is kept, and read again by another Files.
+TEST(FilesSettings, EveryPlaceOfItsOwnCanLeaveTheSidebar)
+{
+    FilesApp app(QList<QUrl>{});
+    auto *places = qobject_cast<PlacesModel *>(app.places());
+    ASSERT_NE(places, nullptr);
+    const auto standard = [places](const QUrl &url) {
+        for (const QVariant &v : places->standardPlaces()) {
+            if (v.toMap().value(QStringLiteral("url")).toUrl() == url)
+                return v.toMap().value(QStringLiteral("shown")).toBool() ? 1 : 0;
+        }
+        return -1;
+    };
+    const auto listed = [places](const QUrl &url) { return places->rowForUrl(url) >= 0; };
+    const QUrl recents(QStringLiteral("grassfield-recents:/"));
+    const QUrl computer = QUrl::fromLocalFile(QStringLiteral("/"));
+    for (const QUrl &url : {recents, QUrl::fromLocalFile(QDir::homePath()), QUrl(QStringLiteral("grassfield-apps:/")), computer}) {
+        SCOPED_TRACE(url.toString().toStdString());
+        EXPECT_EQ(standard(url), 1);
+        ASSERT_TRUE(listed(url));
+        app.setPlaceShown(url, false);
+        EXPECT_FALSE(listed(url));
+        EXPECT_EQ(standard(url), 0) << "still there to show again";
+        app.setPlaceShown(url, false); // once only
+        FilesApp another(QList<QUrl>{});
+        EXPECT_LT(qobject_cast<PlacesModel *>(another.places())->rowForUrl(url), 0) << "kept";
+        app.setPlaceShown(url, true);
+        EXPECT_TRUE(listed(url));
+        EXPECT_EQ(standard(url), 1);
+    }
+    EXPECT_TRUE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).value(QStringLiteral("sidebar/hidden")).toStringList().isEmpty());
+    // Only those: another folder is not hidden by its address.
+    app.setPlaceShown(QUrl(QStringLiteral("file:///nowhere")), false);
+    EXPECT_TRUE(QSettings(QStringLiteral("Grassfield"), QStringLiteral("Files")).value(QStringLiteral("sidebar/hidden")).toStringList().isEmpty());
+}
+
+TEST(FilesSettings, WhatIsChosenIsKept)
+{
+    FilesApp app(QList<QUrl>{});
+    int changes = 0;
+    QObject::connect(&app, &FilesApp::prefsChanged, &app, [&] { ++changes; });
+    const QUrl home = QUrl::fromLocalFile(app.homePath());
+    EXPECT_EQ(app.newWindowUrl(), home);
+    EXPECT_TRUE(app.restoresWindows());
+    EXPECT_TRUE(app.warnsExtension());
+    EXPECT_FALSE(app.searchesFolder());
+
+    app.setNewWindowUrl(QUrl(QStringLiteral("sftp://user:secret@host/work")));
+    app.setRestoresWindows(false);
+    app.setWarnsExtension(false);
+    app.setSearchesFolder(true);
+    EXPECT_EQ(changes, 4);
+    app.setSearchesFolder(true);
+    EXPECT_EQ(changes, 4) << "the same choice again";
+    {
+        FilesApp another(QList<QUrl>{});
+        EXPECT_EQ(another.newWindowUrl(), QUrl(QStringLiteral("sftp://user@host/work"))) << "without its password";
+        EXPECT_FALSE(another.restoresWindows());
+        EXPECT_FALSE(another.warnsExtension());
+        EXPECT_TRUE(another.searchesFolder());
+    }
+    // The home folder is the absence of a choice; what is not an address is the home folder.
+    app.setNewWindowUrl(home);
+    QSettings stored(QStringLiteral("Grassfield"), QStringLiteral("Files"));
+    EXPECT_FALSE(stored.contains(QStringLiteral("windows/newWindow")));
+    stored.setValue(QStringLiteral("windows/newWindow"), QStringLiteral("not an address"));
+    stored.sync();
+    EXPECT_EQ(FilesApp(QList<QUrl>{}).newWindowUrl(), home);
+    for (const char *key : {"windows/newWindow", "windows/restore", "rename/warnExtension", "search/inFolder"})
+        stored.remove(QLatin1String(key));
+}
+
 // Cut (owner request 2026-11-07, decision F-18): Cut fades the items (FolderModel's cut role) until Paste moves them through
 // KIO's paste, which empties the clipboard, and Edit > Undo takes the move back; a cut from a GNOME file manager
 // (x-special/gnome-copied-files) is a cut too; a new Copy and Esc (cancelCut) cancel it. Offscreen, the clipboard is the

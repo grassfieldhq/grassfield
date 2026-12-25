@@ -339,6 +339,14 @@ Platform.MenuBar {
             enabled: bar.keysHere
             onTriggered: bar.win.focusSearch()
         }
+        // The app menu is the shell's (ADR-0008, decision F-10), so Files' settings are here.
+        Platform.MenuSeparator {}
+        Platform.MenuItem {
+            text: qsTr("Settings…")
+            shortcut: "Ctrl+,"
+            enabled: bar.keysHere
+            onTriggered: bar.win.manager.openSettings(bar.win)
+        }
     }
 
     Platform.Menu {

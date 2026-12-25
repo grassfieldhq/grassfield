@@ -128,6 +128,7 @@ TestCase {
 
     ListModel {
         id: places
+        property var standardPlaces: []
         property bool trashEmpty: true
         signal mounted(url url)
         function rowForUrl(target: url): int {
@@ -183,6 +184,18 @@ TestCase {
         property int windowWidth: 0
         property int windowHeight: 0
         property url newWindowUrl: "file:///sandbox"
+        // Files' settings (FilesSettings.qml), and the renames asked.
+        property bool restoresWindows: true
+        property bool warnsExtension: true
+        property bool searchesFolder: false
+        property var renamed: []
+        function rename(target: url, newName: string, folder: var): void {
+            fakeApp.renamed = fakeApp.renamed.concat([newName]);
+        }
+        function extensionChange(target: url, newName: string): var {
+            return newName.endsWith(".md") ? {from: "txt", to: "md", kept: newName.slice(0, -2) + "txt"} : newName.endsWith(".txt") ? {} : {from: "txt", to: "", kept: newName + ".txt"};
+        }
+        property string searchedFolder: ""
         property var initialUrls: []
         property var startWindows: []
         property int processId: 4242
@@ -300,6 +313,7 @@ TestCase {
             return {valid: true, text: decodeURIComponent(t.substring(t.indexOf("q=") + 2)), folder: "", criteria: []};
         }
         function searchUrl(query: var): url {
+            fakeApp.searchedFolder = String(query.folder);
             return "grassfield-search:/?q=" + encodeURIComponent(query.text || "");
         }
         function noteFolder(target: url): void {
@@ -1459,6 +1473,91 @@ TestCase {
         browser.tab.folder.selected = [0];
         test.type(Qt.Key_I, Qt.ControlModifier);
         verify(test.newOwnWindow(browser, 0) instanceof InfoWindow);
+    }
+
+    // Ctrl+, opens Files' settings: one window for all of Files, over the browser that asked for it last. Its keys close it alone.
+    function test_theSettingsAreOneWindow() {
+        const files = test.openFiles(false);
+        const first = files.windows[0];
+        test.type(Qt.Key_Comma, Qt.ControlModifier);
+        const settings = test.newOwnWindow(first, 0);
+        verify(settings instanceof FilesSettings);
+        verify(files.settings === settings);
+        test.verifyBrowserKeys(first, false, false, "the settings are the key window");
+        files.openSettings(first);
+        compare(first.ownWindows.length, 1, "the one that is there");
+        const second = files.newWindow("file:///other", null);
+        files.openSettings(second);
+        tryCompare(first.ownWindows, "length", 0);
+        const moved = test.newOwnWindow(second, 0);
+        verify(files.settings === moved, "over the window that asked last");
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        tryCompare(second.ownWindows, "length", 0);
+        compare(files.settings, null);
+        compare(files.windows.length, 2, "the browsers stay");
+    }
+
+    // A rename that changes a file's extension asks first; the name typed stays either way.
+    function test_anExtensionThatChangesAsksFirst() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const tab = browser.tab;
+        const sheet = findChild(browser, "extensionSheet");
+        const rename = (row, name) => {
+            fakeApp.renamed = [];
+            tab.startRename(tab.folder, row);
+            tab.commitRename(name);
+        };
+        rename(0, "note.txt");
+        compare(fakeApp.renamed, ["note.txt"], "the extension stays: no question");
+        // Return keeps the extension.
+        rename(0, "note.md");
+        verify(sheet.shown);
+        verify(browser.sheetUp);
+        compare(fakeApp.renamed, []);
+        verify(sheet.title.indexOf(".txt") > 0 && sheet.title.indexOf(".md") > 0, sheet.title);
+        wait(50);
+        test.type(Qt.Key_Return, Qt.NoModifier);
+        verify(!sheet.shown);
+        compare(fakeApp.renamed, ["note.txt"]);
+        rename(0, "note.md");
+        sheet.confirm();
+        compare(fakeApp.renamed, ["note.md"]);
+        rename(0, "note");
+        verify(sheet.gone);
+        test.type(Qt.Key_Escape, Qt.NoModifier);
+        compare(fakeApp.renamed, ["note.txt"]);
+        // A folder has no extension; without the question, the name is taken as it is.
+        tab.folder.dirRows = [0];
+        rename(0, "note.md");
+        compare(fakeApp.renamed, ["note.md"]);
+        tab.folder.dirRows = [];
+        fakeApp.warnsExtension = false;
+        rename(0, "note.md");
+        compare(fakeApp.renamed, ["note.md"]);
+        verify(!sheet.shown);
+        fakeApp.warnsExtension = true;
+    }
+
+    // Where a search starts: the home folder, or the folder shown when the settings say so and it can be looked in.
+    function test_whereASearchStarts_data() {
+        return [
+            {tag: "home", shown: "file:///sandbox/work", inFolder: false, folder: ""},
+            {tag: "the folder shown", shown: "file:///sandbox/work", inFolder: true, folder: "file:///sandbox/work"},
+            {tag: "the home folder shown", shown: "file:///sandbox", inFolder: true, folder: ""},
+            {tag: "a server", shown: "sftp://host/work", inFolder: true, folder: ""}
+        ];
+    }
+
+    function test_whereASearchStarts(data) {
+        fakeApp.searchesFolder = data.inFolder;
+        fakeApp.searchedFolder = "none";
+        const tab = test.openFiles(false).windows[0].tab;
+        tab.navigate(data.shown, true);
+        tab.searchText = "report";
+        tab.applySearch();
+        compare(fakeApp.searchedFolder, data.folder);
+        fakeApp.searchesFolder = false;
     }
 
     // A sheet of the browser is up: none of its keys is live, and they are again once it closed. A text field with the

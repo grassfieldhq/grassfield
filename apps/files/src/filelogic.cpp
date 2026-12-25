@@ -2,6 +2,8 @@
 
 #include <QCollator>
 #include <QCoreApplication>
+#include <QMimeDatabase>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <climits>
@@ -677,6 +679,26 @@ bool isValidFileName(const QString &name)
     if (name.contains(QLatin1Char('/')) || name.contains(QChar(0)))
         return false;
     return name.toUtf8().size() <= 255;
+}
+
+std::optional<ExtensionChange> extensionChange(const QString &name, const QString &newName)
+{
+    const QMimeDatabase db;
+    const QString from = db.suffixForFileName(name);
+    if (from.isEmpty() || name.size() <= from.size() + 1 || newName.endsWith(QLatin1Char('.') + from, Qt::CaseInsensitive))
+        return std::nullopt;
+    QString to = db.suffixForFileName(newName);
+    if (to.isEmpty()) {
+        // Of no known kind: an extension when it looks like one ("letter.abc"), not the end of a number ("notes v1.2").
+        static const QRegularExpression looksLikeOne(QStringLiteral("\\.([A-Za-z][A-Za-z0-9]{0,9})$"));
+        to = looksLikeOne.match(newName).captured(1);
+    } else if (db.mimeTypeForFile(name, QMimeDatabase::MatchExtension) == db.mimeTypeForFile(newName, QMimeDatabase::MatchExtension)) {
+        return std::nullopt;
+    }
+    if (newName.size() <= to.size() + 1)
+        to.clear(); // ".txt" is a name, not an extension
+    const QString stem = to.isEmpty() ? newName : newName.chopped(to.size() + 1);
+    return ExtensionChange{from, to, stem + QLatin1Char('.') + from};
 }
 
 int baseNameLength(const QString &name, bool isDir)

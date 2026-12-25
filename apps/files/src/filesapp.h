@@ -134,8 +134,15 @@ class FilesApp : public QObject
     Q_PROPERTY(int windowHeight READ windowHeight NOTIFY windowSizeChanged)
     // This process keeps its windows for the next start (WindowsMemory.qml, ADR-0086 B): the one that has the name of Files on the bus.
     Q_PROPERTY(bool remembersWindows READ remembersWindows CONSTANT)
-    // Where new windows and tabs open (Finder's "New Finder windows show"): the home folder.
-    Q_PROPERTY(QUrl newWindowUrl READ newWindowUrl CONSTANT)
+    // Files' settings (FilesSettings.qml; docs/specs/files.md, "Settings"), beside those of the View menu.
+    // Where new windows and tabs open: the home folder, or the place chosen (windows/newWindow).
+    Q_PROPERTY(QUrl newWindowUrl READ newWindowUrl WRITE setNewWindowUrl NOTIFY prefsChanged)
+    // Started without a place, Files opens the windows of last time (windows/restore, on).
+    Q_PROPERTY(bool restoresWindows READ restoresWindows WRITE setRestoresWindows NOTIFY prefsChanged)
+    // A rename that changes the extension of a file asks first (rename/warnExtension, on).
+    Q_PROPERTY(bool warnsExtension READ warnsExtension WRITE setWarnsExtension NOTIFY prefsChanged)
+    // The search field looks in the folder shown (search/inFolder, off: in the home folder).
+    Q_PROPERTY(bool searchesFolder READ searchesFolder WRITE setSearchesFolder NOTIFY prefsChanged)
     // This process (a dragged tab names it: a tab dropped into another Files process is refused).
     Q_PROPERTY(qint64 processId READ processId CONSTANT)
     // The key window (QGuiApplication::focusWindow), null while no window of Files has the keyboard. A window's own
@@ -245,6 +252,13 @@ public:
     bool columnPreview() const;
     void setColumnPreview(bool on);
     int windowWidth() const;
+    bool restoresWindows() const;
+    void setRestoresWindows(bool on);
+    void setNewWindowUrl(const QUrl &url); // empty: the home folder
+    bool warnsExtension() const;
+    void setWarnsExtension(bool on);
+    bool searchesFolder() const;
+    void setSearchesFolder(bool on);
     bool remembersWindows() const { return m_remembersWindows; }
     void setRemembersWindows(bool remembers) { m_remembersWindows = remembers; } // before QML loads
     // The windows of last time ({width, height, current, tabs: [{url, view}]}); the same, about to be opened; those to keep in their place.
@@ -373,6 +387,9 @@ public:
     // never from a look at the disk on the GUI thread).
     Q_INVOKABLE void makeFolder(const QUrl &directory, const QString &name, const QJSValue &callback);
     Q_INVOKABLE void rename(const QUrl &url, const QString &newName, QObject *folder);
+    // What `newName` does to the known extension of the file `url`: {from, to, kept: `newName` with the extension it had}, `to` empty when
+    // none is left; an empty map when the extension stays (FileLogic::extensionChange) or when no file can have that name.
+    Q_INVOKABLE QVariantMap extensionChange(const QUrl &url, const QString &newName) const;
 
     // File commands (docs/specs/files.md FP-54..FP-59, FP-64, FP-79). Make Alias: a symbolic link "<name> alias" next to
     // each local item, to its absolute path (a link does not survive a move of its target: a known limit). Show Original: the
@@ -551,6 +568,8 @@ public:
     // Remove from Sidebar: a folder of the user's leaves the list; a standard place (Home, Applications, a user folder) is
     // hidden until Add to Sidebar lists it again. The folder itself is never touched.
     Q_INVOKABLE void removeFromSidebar(const QUrl &url);
+    // A standard place (PlacesModel::standardPlaces) shown in the sidebar or not.
+    Q_INVOKABLE void setPlaceShown(const QUrl &url, bool shown);
     // A folder of the user's moved to the gap `position` of their list (0: first).
     Q_INVOKABLE void moveInSidebar(const QUrl &url, int position);
     // Whether `url` is in Favorites now (Add to Sidebar is offered for the others).

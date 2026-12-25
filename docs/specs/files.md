@@ -412,7 +412,8 @@ selection").
   `view/sortDescending`, `view/defaults` (the default grouping, icon size and list columns once View Options set them: one JSON
   object with the fields of `files-views.json`), `view/foldersFirst`, `view/showHidden`, `view/galleryInfo` (default true), `view/preview` (the
   preview pane beside the icon and list views, default false), `view/columnPreview` (default true), `view/pathBar` and
-  `view/statusBar` (default false), `view/sidebar` (default true), `tags/known` (the sidebar's tags, stored names in display order, at most 64),
+  `view/statusBar` (default false), `view/sidebar` (default true), `windows/restore`, `windows/newWindow`, `search/inFolder` and
+  `rename/warnExtension` ("Settings" below), `tags/known` (the sidebar's tags, stored names in display order, at most 64),
   `tags/hidden` (tags removed from the sidebar, at most 256), `sidebar/favorites` (the folders the user added to Favorites,
   URLs in display order, at most 64) and `sidebar/hidden` (the standard places the user removed from it, by URL; F-17),
   `go/recentFolders` (Go > Recent Folders and Go to Folder's
@@ -701,11 +702,11 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-24 | View > Customize Toolbar… | missing | none | — | — | later |
 | FP-25 | Title menu: ⌘-click or right-click on the title lists the enclosing folders | done (PR 1) | none | `pathSegments` | — | 1 |
 | FP-26 | Sidebar macOS 27: Recents at the top without a header; Favorites (Applications, Desktop, Documents, Downloads); Locations (the home folder by user name, the system disk, volumes, Network, Trash); Tags | done: Recents at the top without a header (PR 2); Favorites lists Home, Applications (the virtual `grassfield-apps:/` location), Desktop, Documents, Downloads, Pictures, Music, Videos; Locations has Computer, volumes, Network, Trash | Finder-Home, Finder-Gallery | KIO places, Solid | iCloud Drive, Shared and AirDrop: no equivalent (never) | 2 |
-| FP-27 | Sidebar editing: drag a folder in to add it, Remove from Sidebar, reorder, Add to Sidebar ⌃⌘T; collapse a section on hover; Settings > Sidebar choices | partial (owner report 2026-11-07, decision F-17): Add to Sidebar ⌃⌘T (Ctrl+Super+T) in File and a folder's item menu, folders dragged between Favorites rows (insertion line), a folder of the user's moved or dragged out, Remove from Sidebar on every Favorites folder place (right click, the Menu key); tags: Remove from Sidebar, Show Hidden Tag. Not done: collapsing a section, Settings > Sidebar, files and apps in the sidebar | none | QSettings `sidebar/favorites`, `sidebar/hidden` (decision F-17) | — | owner fix |
+| FP-27 | Sidebar editing: drag a folder in to add it, Remove from Sidebar, reorder, Add to Sidebar ⌃⌘T; collapse a section on hover; Settings > Sidebar choices | partial (owner report 2026-11-07, decision F-17): Add to Sidebar ⌃⌘T (Ctrl+Super+T) in File and a folder's item menu, folders dragged between Favorites rows (insertion line), a folder of the user's moved or dragged out, Remove from Sidebar on every Favorites folder place (right click, the Menu key); tags: Remove from Sidebar, Show Hidden Tag. every place Files lists itself shown or not in its settings (E2.5). Not done: collapsing a section, files and apps in the sidebar | none | QSettings `sidebar/favorites`, `sidebar/hidden` (decision F-17) | — | owner fix |
 | FP-28 | Sidebar icons in the accent colour, neutral selection with a bold label | done (lot 2) | Finder-Home | — | — | — |
 | FP-29 | Eject button on volumes, Eject ⌘E; Unmount for the volumes that stay in the computer (R-6.13.11) | done, never exercised on hardware | Finder-Eject-Warning | Solid `StorageAccess::teardown` | — | 5 (tests) |
 | FP-30 | Folder banner ("Folder shared with File Sharing") | n/a | Finder-Home | — | no File Sharing state to show | never |
-| FP-31 | Finder Settings ⌘, (new windows show, open folders in tabs, sidebar items, show all extensions, warn before emptying the Trash, remove items from the Trash after 30 days, keep folders on top, default search scope) | missing (some exist as menu toggles) | Finder-Menu | QSettings; KIO trash `ktrashrc` limits | the app menu is the shell's T0 menu: Settings… needs a menubar change (decision F-10) | later |
+| FP-31 | Finder Settings ⌘, (new windows show, open folders in tabs, sidebar items, show all extensions, warn before emptying the Trash, remove items from the Trash after 30 days, keep folders on top, default search scope) | partial (E2.5, "Settings" below): what opens and where, the search scope, the question about an extension, the sidebar's places. Emptying the Trash always asks; Folders First is in View. Not done: the Trash after 30 days | none | QSettings | the app menu is the shell's T0 menu: Settings… is in File (decision F-10) | E2.5 |
 
 ### Views and selection
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
@@ -934,7 +935,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 - ADR-0029 Archives through `bsdtar` in a child process (a runtime dependency of the package; untrusted input).
 
 ### Not decided here
-- Toolbar customization (FP-24), sidebar editing (FP-27), Finder Settings (FP-31), the Inspector (FP-62) and window
+- Toolbar customization (FP-24), the Inspector (FP-62) and window
   restoration (FP-16, done since in E2.4) are outside the five PRs; they stay listed so the matrix is complete.
 
 ## Tabs and windows (Finder model)
@@ -952,8 +953,8 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
   where the capture's lighter grey is about 3.1:1), a close button on the hovered tab (middle click closes too), a right
   click offers Close Tab, Close Other Tabs and Move Tab to New Window, and the round + opens a tab at the new-window
   location. The hairline under the toolbar shows whenever the bar does.
-- **New windows and tabs** open at `FilesApp.newWindowUrl`, the home folder (Finder's "New Finder windows show"; its
-  default, Recents, arrives with PR 2). Open in New Tab and Cmd-double-click on a folder open that folder in a new tab.
+- **New windows and tabs** open at `FilesApp.newWindowUrl`: the home folder, or the place chosen in Files' settings ("Settings" below).
+  Open in New Tab and Cmd-double-click on a folder open that folder in a new tab.
   New tabs go last.
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
   that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
@@ -1174,6 +1175,26 @@ Finder-Home and Finder-Search (toolbar), the macOS
 - **Return and Cmd+O** (FP-43, decision F-4): Return renames the selected item, Cmd+O and Cmd+Down open.
 - The list view keeps its column widths and scrolls sideways (the header with it) when it is narrower than its columns
   (a narrow window, the preview pane).
+
+## Settings
+Files > Settings (E2.5; `qml/FilesSettings.qml`; FP-27, FP-31; cahier R-6.13.4, R-6.13.7, R-6.13.10): Ctrl+, in a browser window, File > Settings… in
+the global menu, "Files Settings…" at the end of the … menu. One window for all of Files, over the browser that asked for it; asked from
+another browser, it goes there. Each choice applies at once, to every window, without a button; Ctrl+W and Esc close it.
+| Choice | Values (the default first) | Key |
+|---|---|---|
+| When Files starts, open | The Windows of Last Time (ADR-0086 B), A New Window | `windows/restore` |
+| New windows and tabs open in | Home, Recents, Desktop, Documents, Downloads, Pictures, Music, Videos; the folder shown in the browser; the one chosen before | `windows/newWindow` (an address; absent: the home folder) |
+| The search field looks in | Home, The Folder Shown (`BrowserTab.startScope`: a folder of this computer other than the home folder; the scope bar changes it for one search) | `search/inFolder` |
+| Ask before a file's extension changes | on, off | `rename/warnExtension` |
+| Sidebar | the places Files lists itself, each shown or not: Recents, Home, Applications, the user's folders that exist, Computer, Network, Trash | `sidebar/hidden` |
+- With "A New Window" the windows of last time are not kept at all: the list on the disk is emptied when the choice is made.
+- **An extension that changes** (`FileLogic::extensionChange`): renaming one file asks when its known extension goes, or becomes another
+  one: "Change the Extension from “.txt” to “.md”?", with "Keep “.txt”" by default (Return, Esc: the new name, with the extension it had) and
+  "Use “.md”". Nothing is asked for a folder, for the same extension in other letters (JPG, jpg), for another name of the same kind (jpg,
+  jpeg), nor for a file without a known extension. Renaming several items never touches their extension.
+- A place taken out of the sidebar here is the same as one taken out with its menu (decision F-17), and comes back here or with File > Add to
+  Sidebar; the Open and Save panels have the same sidebar. The volumes are not in the list: they say what is plugged in, and Eject is there. Tags have their own menu.
+- Not here: how a folder looks (View Options, Ctrl+J), the bars and the hidden files (View).
 
 ## Folder colours and Customize Folder (owner request 2026-10-19; macOS 26 model)
 macOS 26 colours folders (System Settings > Appearance > Folder Color: the accent or a colour) and "Customize Folder…" gives one folder its own colour and an optional symbol or emoji drawn on it; a folder follows the global colour until it has its own. Grassfield copies that model.

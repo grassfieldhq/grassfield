@@ -10,8 +10,8 @@ QtObject {
     required property var app
     // Main.qml: its windows, oldest first (BrowserWindow.kept is what each one gives), and newWindow.
     required property var manager
-    // This process keeps them (the one that has the name of Files on the bus, ADR-0086 A).
-    readonly property bool active: root.app.remembersWindows === true
+    // This process keeps them (the one that has the name of Files on the bus, ADR-0086 A), and the person wants them back (FilesSettings.qml).
+    readonly property bool active: root.app.remembersWindows === true && root.app.restoresWindows !== false
     // Started for an address, Files keeps nothing: the windows of last time wait for a start without one.
     property bool held: false
     // Windows closed a moment ago, oldest first: {at, index, kept}. They may be the first of all that a logout closes one by one.
@@ -19,7 +19,15 @@ QtObject {
     property int keepFor: Tokens.filesWindowsKeepDelay
     readonly property var open: root.manager.windows.map(w => w.kept).filter(kept => !!kept)
 
-    onOpenChanged: {
+    onOpenChanged: root.changed()
+    onActiveChanged: {
+        root.held = false;
+        root.closing = [];
+        root.delay.stop();
+        root.changed();
+    }
+
+    function changed(): void {
         if (root.active && !root.held && root.manager.windows.length > 0 && !root.delay.running)
             root.delay.start();
     }

@@ -11,6 +11,7 @@
 #include <QVariant>
 
 #include <functional>
+#include <optional>
 
 class QCollator;
 class QCollatorSortKey;
@@ -179,6 +180,16 @@ bool passesFilter(const QString &name, const QStringList &mimeTypes, const QStri
 
 // A name a single file can take: not empty, not "." or "..", no '/', no NUL, at most 255 UTF-8 bytes.
 bool isValidFileName(const QString &name);
+
+// A rename that gives a file another extension than the one its kind is known by: `from` and `to` without the dot ("tar.gz"), `to` empty
+// when none is left, and `kept`, the new name with the extension it had. Nothing when the extension stays, whatever its case, when the
+// file had none of a known kind ("notes v1.2"), or when both name the same kind (jpg, jpeg).
+struct ExtensionChange {
+    QString from;
+    QString to;
+    QString kept;
+};
+std::optional<ExtensionChange> extensionChange(const QString &name, const QString &newName);
 
 // Characters to preselect when renaming: the name without its last extension; whole name for folders
 // and for dot files without another dot.
