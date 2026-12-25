@@ -4,6 +4,7 @@
 
 #include <QFile>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <dirent.h>
@@ -187,6 +188,22 @@ Steps inverse(const Steps &steps)
     out.reserve(steps.size());
     for (auto it = steps.crbegin(); it != steps.crend(); ++it)
         out.append(inverted(*it));
+    return out;
+}
+
+QList<QPair<QString, QString>> moves(const Steps &steps)
+{
+    QList<QPair<QString, QString>> out;
+    for (const Step &step : steps) {
+        if (step.kind != Step::Kind::Rename)
+            continue;
+        const auto passing = std::find_if(out.begin(), out.end(), [&step](const QPair<QString, QString> &move) { return move.second == step.from; });
+        if (passing != out.end())
+            passing->second = step.to;
+        else
+            out.append({step.from, step.to});
+    }
+    out.removeIf([](const QPair<QString, QString> &move) { return move.first == move.second; });
     return out;
 }
 

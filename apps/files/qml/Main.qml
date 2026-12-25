@@ -383,7 +383,7 @@ QtObject {
     }
 
     property Component infoComponent: Component {
-        InfoWindow {}
+        CardWindow {}
     }
 
     // The copy window (FP-68): shown once a copy, move or deletion has run for Tokens.filesProgressShowDelay (a quick

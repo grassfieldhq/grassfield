@@ -37,6 +37,10 @@
 
 class FolderModel;
 class KJob;
+namespace KIO
+{
+class DirectorySizeJob;
+}
 namespace LaunchGuard {
 struct Facts;
 struct RunPlan;
@@ -399,7 +403,14 @@ public:
     // new folder's URL, or "" and why it was not made (an invalid name at once; a taken name or KIO's error when KIO answers,
     // never from a look at the disk on the GUI thread).
     Q_INVOKABLE void makeFolder(const QUrl &directory, const QString &name, const QJSValue &callback);
-    Q_INVOKABLE void rename(const QUrl &url, const QString &newName, QObject *folder);
+    // `done`, when there is one, is told "" once the item has its name, or the sentence that says why it keeps the old one;
+    // without it a refusal goes to operationFailed.
+    Q_INVOKABLE void rename(const QUrl &url, const QString &newName, QObject *folder, const QJSValue &done = QJSValue());
+    // Why the item's name can't be changed, "" when it can. A server says it only when it is asked.
+    Q_INVOKABLE QString renameUnavailable(const QUrl &url) const;
+    // What a card shows (FolderModel::info) once `from` has become `to`: the item's new name and place, also when a folder above
+    // it moved. Empty when the item is not concerned.
+    Q_INVOKABLE QVariantMap infoAfterMove(const QVariantMap &info, const QList<QUrl> &from, const QList<QUrl> &to) const;
     // What `newName` does to the known extension of the file `url`: {from, to, kept: `newName` with the extension it had}, `to` empty when
     // none is left; an empty map when the extension stays (FileLogic::extensionChange) or when no file can have that name.
     Q_INVOKABLE QVariantMap extensionChange(const QUrl &url, const QString &newName) const;
@@ -449,10 +460,12 @@ public:
     Q_INVOKABLE void drop(const QList<QUrl> &urls, const QUrl &destination, QObject *folder);
     Q_INVOKABLE void undo();
     Q_INVOKABLE void redo();
-    // Recursive size through KIO::directorySize; callback(bytes, files, folders), bytes -1 on error.
-    Q_INVOKABLE void directorySize(const QUrl &url, const QJSValue &callback);
+    // Recursive size through KIO::directorySize; callback(bytes, files, folders), bytes -1 on error. Answers the number that
+    // stopMeasuring() takes: a card that closes or turns to another item leaves no walk through a large folder behind.
+    Q_INVOKABLE int directorySize(const QUrl &url, const QJSValue &callback);
+    Q_INVOKABLE void stopMeasuring(int request);
     // The same for several folders together.
-    Q_INVOKABLE void directorySizes(const QList<QUrl> &folders, const QJSValue &callback);
+    Q_INVOKABLE int directorySizes(const QList<QUrl> &folders, const QJSValue &callback);
 
     // The card of several items (E1.6): what they have in common on the disk (permissions, tags), read on a worker, since a
     // selection has no bound. Returns a request number; sharedRead(request, result) then gives {local, owner, ownedByMe, group,
@@ -634,6 +647,9 @@ signals:
     void windowSizeChanged();
     void focusWindowChanged();
     void activityChanged();
+    // An item has another name or another place, through Files or another application of KIO's (the cards follow it).
+    // All those of one command at once: in "1 becomes 2, 2 becomes 3", a card on the first must not be taken along by the second.
+    void itemsMoved(const QList<QUrl> &from, const QList<QUrl> &to);
     void operationFailed(const QString &message);
     // Something done that nobody asked for this minute: a word in the status bar.
     void noticed(const QString &message);
@@ -737,6 +753,8 @@ private:
     // Every folder pair a job moved, in one call (each pair protected before any is handled); and the registration of the
     // sources while the job runs, so a prune that looks at the disk after the rename cannot drop their entries.
     void styleMovedAll(const QList<QPair<QUrl, QUrl>> &pairs);
+    // What an undo or a redo of Files' own commands renamed: their looks and their cards follow, as when the command was given.
+    void stepsDone(const BatchOps::Steps &steps);
     // The jobs of paste(), moveHere() and drop() once their destination was looked at (at once, or on a worker for a big
     // batch: audit F5).
     // What the Open With menu read of an item (applicationsFor), kept kMenuFactsMs.
@@ -843,6 +861,10 @@ private:
     // Tag state of the items asked about by the menus (selection), probed once per few seconds.
     mutable TagStore::Cache m_tagCache;
     int m_tagRevision = 0;
+    // The folder sizes being measured, by the number directorySize() answered.
+    int reportSize(KIO::DirectorySizeJob *job, const QJSValue &callback);
+    QHash<int, QPointer<KJob>> m_measures;
+    int m_lastMeasure = 0;
     FactsReader m_facts;
     int m_factsRevision = 0;
 

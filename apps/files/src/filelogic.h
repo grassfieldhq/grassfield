@@ -193,6 +193,9 @@ struct ExtensionChange {
 };
 std::optional<ExtensionChange> extensionChange(const QString &name, const QString &newName);
 
+// The folder an item is in, as a card says it: a path, or the address of a folder elsewhere.
+QString placeOf(const QUrl &url);
+
 // Characters to preselect when renaming: the name without its last extension; whole name for folders
 // and for dot files without another dot.
 int baseNameLength(const QString &name, bool isDir);

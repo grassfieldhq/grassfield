@@ -237,6 +237,27 @@ TEST(BatchOps, ARevertThatFailsToo_ReportsWhatStayedDone)
     EXPECT_TRUE(f.applied.isEmpty());
 }
 
+TEST(BatchOps, WhereTheItemsOfACommandEnd)
+{
+    using Kind = BatchOps::Step::Kind;
+    using Moves = QList<QPair<QString, QString>>;
+    // a and b take each other's name, through a name of passage; the folder and the link made on the way are not moves.
+    const BatchOps::Steps steps{{Kind::Mkdir, {}, QStringLiteral("/d")},
+                                {Kind::Rename, QStringLiteral("/a"), QStringLiteral("/t")},
+                                {Kind::Rename, QStringLiteral("/b"), QStringLiteral("/a")},
+                                {Kind::Rename, QStringLiteral("/t"), QStringLiteral("/b")},
+                                {Kind::Link, QStringLiteral("/b"), QStringLiteral("/l")},
+                                {Kind::Rename, QStringLiteral("/c"), QStringLiteral("/d/c")}};
+    const Moves there{{QStringLiteral("/a"), QStringLiteral("/b")}, {QStringLiteral("/b"), QStringLiteral("/a")}, {QStringLiteral("/c"), QStringLiteral("/d/c")}};
+    EXPECT_EQ(BatchOps::moves(steps), there);
+    const Moves back = BatchOps::moves(BatchOps::inverse(steps));
+    ASSERT_EQ(back.size(), 3);
+    for (const auto &move : there)
+        EXPECT_TRUE(back.contains({move.second, move.first})) << move.first.toStdString();
+    // Gone and come back: nothing moved.
+    EXPECT_TRUE(BatchOps::moves({{Kind::Rename, QStringLiteral("/a"), QStringLiteral("/t")}, {Kind::Rename, QStringLiteral("/t"), QStringLiteral("/a")}}).isEmpty());
+}
+
 TEST(BatchOps, WithoutRenameNoreplaceTheNameIsLookedAtFirst)
 {
     QString why;

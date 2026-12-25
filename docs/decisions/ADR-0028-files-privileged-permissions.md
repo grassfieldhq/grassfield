@@ -8,7 +8,7 @@ history") · Date: 2026-10-26 · Decider: integrator
 ## Context
 - Owner goal (2026-10-26, `docs/specs/files.md` FP-60, FP-61): in Get Info, the owner, the group and the permissions can be
   changed (section "Sharing & Permissions"); "what needs rights goes through polkit, with an ADR and an opus review".
-- Files shows owner, group and permissions read-only today (`apps/files/qml/InfoWindow.qml`).
+- Files shows owner, group and permissions read-only today (`apps/files/qml/InfoWindow.qml`, since E2.6 `InfoCard.qml`).
 - macOS: Sharing & Permissions lists the owner, the group and everyone with a privilege each (Read & Write, Read only,
   Write only, No Access), +/− for users and groups, "Apply to enclosed items", and a padlock that asks for an
   administrator before changes to items the user does not own.

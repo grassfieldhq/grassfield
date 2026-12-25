@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// One line of a card's Sharing & Permissions (InfoWindow, SharedInfoWindow): who, and what they may do. The group's name is a
+// One line of a card's Sharing & Permissions (InfoCard, SharedInfoCard): who, and what they may do. The group's name is a
 // pop-up when the item can be given to another of the user's groups.
 Item {
     id: root

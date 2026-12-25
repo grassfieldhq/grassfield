@@ -1824,6 +1824,8 @@ QVariantMap FolderModel::info(int row) const
     // A folder's own info carries its title ("Computer", "Trash", the home folder's name); a tag search shows its folder.
     m[QStringLiteral("name")] = row < 0 && !isSearch() ? title() : item.text();
     m[QStringLiteral("url")] = item.url();
+    // The folder that is shown, not an item in it: its name is not changed from inside.
+    m[QStringLiteral("shownFolder")] = row < 0;
     m[QStringLiteral("iconName")] = resolvedIconName(item);
     m[QStringLiteral("thumbnail")] = thumbnailFor(m_small, item.url());
     m[QStringLiteral("largeThumbnail")] = thumbnailFor(m_large, item.url());
@@ -1835,8 +1837,7 @@ QVariantMap FolderModel::info(int row) const
     m[QStringLiteral("bytes")] = QLocale().toString(size);
     // Which state of the file this is (FilesApp::factsOf).
     m[QStringLiteral("stamp")] = QStringLiteral("%1-%2").arg(item.time(KFileItem::ModificationTime).toMSecsSinceEpoch()).arg(size);
-    const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-    m[QStringLiteral("where")] = parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString();
+    m[QStringLiteral("where")] = FileLogic::placeOf(item.url());
     m[QStringLiteral("created")] = FileLogic::formatDate(item.time(KFileItem::CreationTime), now);
     m[QStringLiteral("modified")] = FileLogic::formatDate(item.time(KFileItem::ModificationTime), now);
     m[QStringLiteral("accessed")] = FileLogic::formatDate(item.time(KFileItem::AccessTime), now);

@@ -5,11 +5,11 @@ import "TagColors.js" as TagColors
 
 // The card of several items (R-6.13.8; audit of 25 December 2026, E1.6): how many they are, what they weigh together, their first
 // and last dates, and the tags and permissions they share. A value they do not share says so; a change is made to all of them.
-// One item has its own card (InfoWindow).
-Window {
+// One item has its own card (InfoCard).
+Item {
     id: root
     // The window's device pixels per logical pixel, and the app border as whole device pixels (PixelGrid, ADR-0073).
-    property real pixelRatio: PixelGrid.ratio(root, Screen.devicePixelRatio)
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property real hairline: PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)
 
     required property var app
@@ -23,17 +23,21 @@ Window {
     property var shared: null
     property int request: -1
 
-    title: qsTr("%1 Card").arg(root.heading)
-    width: Tokens.filesInfoWindowWidth
-    height: Tokens.filesInfoWindowHeight
-    minimumWidth: Tokens.filesInfoWindowWidth
-    minimumHeight: Tokens.filesInfoWindowHeight / 2
-    color: Appearance.windowFill
-    visible: true
+    // As InfoCard's, for the window. Nothing is typed here and no question asked.
+    property real topMargin: 0
+    property alias scrolled: page.contentY
+    readonly property string title: qsTr("%1 Card").arg(root.heading)
+    readonly property bool asking: false
+    function commit(): bool {
+        return true;
+    }
 
-    onClosing: Qt.callLater(root.destroy)
+    // The folders' size being measured (FilesApp.directorySizes).
+    property int measuring: 0
+    Component.onDestruction: root.app.stopMeasuring(root.measuring)
 
     function measure(): void {
+        root.app.stopMeasuring(root.measuring);
         if (root.info.bytes < 0)
             return;
         if (root.info.measure.length === 0) {
@@ -41,7 +45,10 @@ Window {
             return;
         }
         root.size = qsTr("Calculating…");
-        root.app.directorySizes(root.info.measure, (bytes, files, folders) => {
+        root.measuring = root.app.directorySizes(root.info.measure, (bytes, files, folders) => {
+            // The card may be gone by then.
+            if (!root)
+                return;
             // A folder that can't be read: what is known is said, and that it is not all.
             if (bytes < 0) {
                 root.size = root.info.files > 0 ? qsTr("%1 without the folders").arg(root.app.formatSize(root.info.bytes)) : qsTr("Unknown");
@@ -57,9 +64,16 @@ Window {
         root.request = root.app.readShared(root.info.urls);
     }
 
+    // The same items, one of them changed.
+    property bool ready: false
+    onInfoChanged: {
+        if (root.ready)
+            root.measure();
+    }
     Component.onCompleted: {
         root.measure();
         root.readShared();
+        root.ready = true;
     }
 
     Connections {
@@ -75,13 +89,6 @@ Window {
         function onPermissionsChanged(url: url): void {
             Qt.callLater(root.readShared);
         }
-    }
-
-    Shortcut {
-        sequences: [StandardKey.Close, "Escape"]
-        // Only while this window is the key window (InfoWindow).
-        enabled: root.app.focusWindow === root
-        onActivated: root.close()
     }
 
     readonly property string mixed: qsTr("Mixed", "several items: a value they do not share")
@@ -104,7 +111,7 @@ Window {
         {label: qsTr("Modified:"), value: root.info.modified}
     ]
 
-    // The labels' column, as InfoWindow's.
+    // The labels' column, as InfoCard's.
     FontMetrics {
         id: labelMetrics
         font.family: Appearance.fontFamily
@@ -125,22 +132,10 @@ Window {
         {id: "3", text: qsTr("Read & Write")}, {id: "1", text: qsTr("Read only")}, {id: "2", text: qsTr("Write only")}, {id: "0", text: qsTr("No Access")}
     ]
 
-    // ADR-0015: the window draws its own chrome (InfoWindow).
-    property string gfChromeRole: "info"
-
-    UnifiedToolbar {
-        id: chrome
-        width: parent.width
-        window: root
-        style: "titlebar"
-        title: root.title
-        doubleClickAction: root.app.titlebarDoubleClick
-        canMinimize: root.app.canMinimize
-    }
-
     PageFlick {
+        id: page
         anchors.fill: parent
-        anchors.topMargin: chrome.height
+        anchors.topMargin: root.topMargin
         contentHeight: content.implicitHeight + 2 * Tokens.spacingLg
 
         Column {

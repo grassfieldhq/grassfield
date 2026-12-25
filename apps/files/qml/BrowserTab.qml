@@ -859,18 +859,15 @@ FocusScope {
         Qt.callLater(root.focusView);
     }
 
-    function getInfo(): void {
+    // What a card says of the selection: one item, several in one card (R-6.13.8), or the folder when nothing is selected.
+    function cardInfo(): var {
         const m = root.activeFolder;
         const rows = m.selectedRows();
-        if (rows.length === 0) {
-            root.win.showInfo(m.info(-1));
-            return;
-        }
-        // Several items: one card for all of them (R-6.13.8).
-        if (rows.length === 1)
-            root.win.showInfo(m.info(rows[0]));
-        else
-            root.win.showSharedInfo(m.sharedInfo());
+        return rows.length > 1 ? m.sharedInfo() : m.info(rows.length === 1 ? rows[0] : -1);
+    }
+
+    function getInfo(): void {
+        root.win.showInfo(root.cardInfo(), false);
     }
 
     // Whether Customize Folder applies to the selection (local folders only).
@@ -1425,6 +1422,7 @@ FocusScope {
             items.push({id: "listColumns", text: qsTr("List Columns"), submenu: root.listColumnItems()});
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+Shift+."), checked: root.app.showHidden});
         items.push({id: "preview", text: root.previewShown ? qsTr("Hide Preview") : qsTr("Show Preview"), shortcut: qsTr("Ctrl+Shift+P")});
+        items.push({id: "selectionCard", text: root.win.selectionCard ? qsTr("Hide Selection Card") : qsTr("Show Selection Card"), shortcut: qsTr("Ctrl+Alt+I")});
         items.push({separator: true});
         items.push({id: "viewOptions", text: qsTr("View Options"), shortcut: qsTr("Ctrl+J")});
         items.push({id: "settings", text: qsTr("Files Settings…"), shortcut: qsTr("Ctrl+,")});
@@ -1675,6 +1673,9 @@ FocusScope {
             break;
         case "preview":
             root.togglePreview();
+            break;
+        case "selectionCard":
+            root.win.toggleSelectionCard();
             break;
         case "settings":
             root.win.manager.openSettings(root.win);

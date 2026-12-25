@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// One line of a card (InfoWindow, SharedInfoWindow): a label and its value, or a section header. A line without a value takes no
+// One line of a card (InfoCard, SharedInfoCard): a label and its value, or a section header. A line without a value takes no
 // room.
 Item {
     id: line

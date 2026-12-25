@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The closed padlock of a card's Sharing & Permissions (InfoWindow, SharedInfoWindow) with why nothing can be changed here.
+// The closed padlock of a card's Sharing & Permissions (InfoCard, SharedInfoCard) with why nothing can be changed here.
 Row {
     id: root
     objectName: "cardLock"

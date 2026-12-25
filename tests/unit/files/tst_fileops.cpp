@@ -10,10 +10,12 @@
 #include "runmode.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJSEngine>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -30,6 +32,7 @@
 #include <gtest/gtest.h>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace
 {
@@ -94,6 +97,12 @@ protected:
         // Other tests of this binary may have left commands in KIO's history: what counts is what changes.
         m_kioUndoBefore = KIO::FileUndoManager::self()->isUndoAvailable();
         m_serialBefore = KIO::FileUndoManager::self()->currentCommandSerialNumber();
+    }
+    // KIO has this test's own command in its history (another test's may be there already).
+    bool kioRecorded() const
+    {
+        const auto *kio = KIO::FileUndoManager::self();
+        return kio->isUndoAvailable() && kio->currentCommandSerialNumber() != m_serialBefore;
     }
     QString d(const char *name = "") const { return m_dir.filePath(QString::fromLatin1(name)); }
     QTemporaryDir m_dir;
@@ -441,6 +450,147 @@ TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
+// A card's Name field (docs/specs/files.md "The card's name"): the command answers whoever asked, and only them.
+TEST_F(FileOps, ARenameAnswersWhoeverAsked)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("out"), engine.newArray());
+    const QJSValue record = engine.evaluate(QStringLiteral("(function (sentence) { out.push(sentence); })"));
+    ASSERT_TRUE(record.isCallable());
+    const auto answers = [&] { return engine.globalObject().property(QStringLiteral("out")).toVariant().toStringList(); };
+
+    write(d("letter.txt"), "l");
+    write(d("taken.txt"), "t");
+    app.rename(url(d("letter.txt")), QStringLiteral("report.txt"), nullptr, record);
+    ASSERT_TRUE(waitFor([&] { return answers().size() == 1; }));
+    EXPECT_EQ(answers().constLast(), QString()) << "it has its name";
+    EXPECT_EQ(read(d("report.txt")), QByteArray("l"));
+    EXPECT_FALSE(present(d("letter.txt")));
+
+    // The name it has already: answered, or the field would wait for ever.
+    app.rename(url(d("report.txt")), QStringLiteral("report.txt"), nullptr, record);
+    ASSERT_EQ(answers().size(), 2);
+    EXPECT_EQ(answers().constLast(), QString());
+    app.rename(url(d("report.txt")), QStringLiteral("taken.txt"), nullptr, record);
+    ASSERT_EQ(answers().size(), 3);
+    EXPECT_TRUE(answers().constLast().contains(QStringLiteral("already taken"))) << answers().constLast().toStdString();
+    app.rename(url(d("report.txt")), QStringLiteral("a/b"), nullptr, record);
+    ASSERT_EQ(answers().size(), 4);
+    EXPECT_TRUE(answers().constLast().contains(QStringLiteral("can’t be used"))) << answers().constLast().toStdString();
+    // Gone since the card was opened: the reason is KIO's.
+    app.rename(url(d("letter.txt")), QStringLiteral("other.txt"), nullptr, record);
+    ASSERT_TRUE(waitFor([&] { return answers().size() == 5; }));
+    EXPECT_FALSE(answers().constLast().isEmpty());
+    EXPECT_TRUE(told.messages.isEmpty()) << "said once, in the card: " << told.messages.join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(read(d("report.txt")), QByteArray("l"));
+    EXPECT_EQ(read(d("taken.txt")), QByteArray("t"));
+
+    // Nobody to answer (a view): the window says it.
+    app.rename(url(d("report.txt")), QStringLiteral("taken.txt"), nullptr);
+    EXPECT_EQ(told.messages.size(), 1);
+}
+
+TEST_F(FileOps, ARenamedItemIsFollowedByWhateverShowsIt)
+{
+    if (!QDBusConnection::sessionBus().isConnected())
+        GTEST_SKIP() << "KIO says what it moves on the session bus, and there is none here";
+    FilesApp app(QList<QUrl>{});
+    QList<std::pair<QUrl, QUrl>> moves;
+    QObject::connect(&app, &FilesApp::itemsMoved, &app, [&](const QList<QUrl> &from, const QList<QUrl> &to) {
+        ASSERT_EQ(from.size(), to.size());
+        for (qsizetype i = 0; i < from.size(); ++i)
+            moves.append({from.at(i), to.at(i)});
+    });
+    write(d("one.txt"), "1");
+    write(d("a.txt"), "a");
+    write(d("b.txt"), "b");
+    // One item, by KIO; and its undo, which puts the old name back.
+    app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return moves.contains({url(d("one.txt")), url(d("uno.txt"))}); }));
+    ASSERT_TRUE(waitFor([&] { return kioRecorded(); }));
+    app.undo();
+    ASSERT_TRUE(waitFor([&] { return moves.contains({url(d("uno.txt")), url(d("one.txt"))}); }));
+    // Several at once, by Files itself, which KIO knows nothing about.
+    QVariantMap add;
+    add.insert(QStringLiteral("mode"), 1);
+    add.insert(QStringLiteral("addText"), QStringLiteral("-x"));
+    ASSERT_EQ(app.renameItems({url(d("a.txt")), url(d("b.txt"))}, add, nullptr), QString());
+    EXPECT_TRUE(moves.contains({url(d("a.txt")), url(d("a-x.txt"))}));
+    EXPECT_TRUE(moves.contains({url(d("b.txt")), url(d("b-x.txt"))}));
+    app.undo();
+    EXPECT_TRUE(moves.contains({url(d("b-x.txt")), url(d("b.txt"))}));
+}
+
+TEST_F(FileOps, ACardGoesWithItsItem)
+{
+    FilesApp app(QList<QUrl>{});
+    const QVariantMap info{{QStringLiteral("url"), url(QStringLiteral("/data/work/letter.txt"))}, {QStringLiteral("name"), QStringLiteral("letter.txt")},
+                           {QStringLiteral("where"), QStringLiteral("/data/work")}, {QStringLiteral("size"), 12}};
+    QVariantMap now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt"))}, {url(QStringLiteral("/data/old/report.txt"))});
+    EXPECT_EQ(now.value(QStringLiteral("url")).toUrl(), url(QStringLiteral("/data/old/report.txt")));
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("report.txt"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data/old"));
+    EXPECT_EQ(now.value(QStringLiteral("size")).toInt(), 12) << "the rest of the card stays";
+    // A folder above it: the item keeps its name, and has another place. The addresses may end with a slash.
+    now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/"))}, {url(QStringLiteral("/data/done"))});
+    EXPECT_EQ(now.value(QStringLiteral("url")).toUrl(), url(QStringLiteral("/data/done/letter.txt")));
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("letter.txt"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data/done"));
+    // Not this item: a neighbour whose name begins alike, a folder beside its own.
+    EXPECT_TRUE(app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt.bak"))}, {url(QStringLiteral("/data/x"))}).isEmpty());
+    EXPECT_TRUE(app.infoAfterMove(info, {url(QStringLiteral("/data/wor"))}, {url(QStringLiteral("/data/x"))}).isEmpty());
+    // Numbers shifted by one: the item takes its own new name, and is not taken along by the next.
+    now = app.infoAfterMove(info, {url(QStringLiteral("/data/work/letter.txt")), url(QStringLiteral("/data/work/2.txt"))},
+                            {url(QStringLiteral("/data/work/2.txt")), url(QStringLiteral("/data/work/3.txt"))});
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("2.txt"));
+    // A place's title is not its name on the disk: it stays.
+    const QVariantMap home{{QStringLiteral("url"), url(QStringLiteral("/data/alex"))}, {QStringLiteral("name"), QStringLiteral("Home")}};
+    now = app.infoAfterMove(home, {url(QStringLiteral("/data/alex"))}, {url(QStringLiteral("/data/sam"))});
+    EXPECT_EQ(now.value(QStringLiteral("name")).toString(), QStringLiteral("Home"));
+    EXPECT_EQ(now.value(QStringLiteral("where")).toString(), QStringLiteral("/data"));
+}
+
+TEST_F(FileOps, WhyANameCannotBeChanged)
+{
+    FilesApp app(QList<QUrl>{});
+    write(d("shut/f.txt"));
+    EXPECT_EQ(app.renameUnavailable(url(d("shut/f.txt"))), QString());
+    // The folder decides, not the item: a read-only item has a name that can be changed.
+    ASSERT_TRUE(setMode(d("shut/f.txt"), 0444));
+    EXPECT_EQ(app.renameUnavailable(url(d("shut/f.txt"))), QString());
+    EXPECT_FALSE(app.renameUnavailable(QUrl(QStringLiteral("trash:/0-f.txt"))).isEmpty());
+    EXPECT_EQ(app.renameUnavailable(QUrl(QStringLiteral("sftp://host/f.txt"))), QString()) << "a server says it when it is asked";
+    if (::geteuid() == 0)
+        GTEST_SKIP() << "a read-only folder holds nothing back from root";
+    ASSERT_TRUE(setMode(d("shut"), 0555));
+    EXPECT_FALSE(app.renameUnavailable(url(d("shut/f.txt"))).isEmpty());
+    ASSERT_TRUE(setMode(d("shut"), 0755));
+}
+
+TEST_F(FileOps, AMeasureThatIsStoppedAnswersNothing)
+{
+    FilesApp app(QList<QUrl>{});
+    QJSEngine engine;
+    engine.globalObject().setProperty(QStringLiteral("out"), engine.newArray());
+    const QJSValue first = engine.evaluate(QStringLiteral("(function (bytes) { out.push('first ' + bytes); })"));
+    const QJSValue second = engine.evaluate(QStringLiteral("(function (bytes) { out.push('second ' + bytes); })"));
+    const auto answers = [&] { return engine.globalObject().property(QStringLiteral("out")).toVariant().toStringList(); };
+    write(d("big/one"), "12345");
+    const int walk = app.directorySize(url(d("big")), first);
+    const int other = app.directorySizes({url(d("big"))}, second);
+    EXPECT_NE(walk, other);
+    app.stopMeasuring(walk);
+    ASSERT_TRUE(waitFor([&] { return !answers().isEmpty(); }));
+    // Time for the first one to answer too, had it gone on.
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(answers(), QStringList{QStringLiteral("second 5")});
+    // One that has answered, one there never was: nothing to stop.
+    app.stopMeasuring(other);
+    app.stopMeasuring(0);
+}
+
 TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
 {
     FilesApp app(QList<QUrl>{});
@@ -451,7 +601,7 @@ TEST_F(FileOps, UndoFollowsTheOrderOfTheCommandsWhoeverRecordedThem)
     // A single rename (a KIO job, recorded by KIO), then a batch (Files' own command), then a link (Make Link).
     app.rename(url(d("one.txt")), QStringLiteral("uno.txt"), nullptr);
     ASSERT_TRUE(waitFor([&] { return present(d("uno.txt")); }));
-    ASSERT_TRUE(waitFor([&] { return KIO::FileUndoManager::self()->isUndoAvailable(); }));
+    ASSERT_TRUE(waitFor([&] { return kioRecorded(); }));
     QVariantMap add;
     add.insert(QStringLiteral("mode"), 1);
     add.insert(QStringLiteral("addText"), QStringLiteral("-x"));

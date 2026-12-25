@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// The colour tags of a card (InfoWindow, SharedInfoWindow): a click adds or removes one (user.xdg.tags). Items that can't carry
+// The colour tags of a card (InfoCard, SharedInfoCard): a click adds or removes one (user.xdg.tags). Items that can't carry
 // tags (remote, in the Trash, links, volumes without extended attributes) show the row disabled, the reason under it and in a
 // tooltip.
 Item {

@@ -6,6 +6,13 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: change a file's name in its card. A name that can't be used is refused there, with the reason.
+- New, Files: a card that shows whatever you select, beside the list (View > Show Selection Card, Ctrl+Alt+I). It turns with the arrows,
+  shows what several items have in common, and closes with its window.
+- Fixed, Files: a card goes on when its item is renamed or moved, by Files, an Undo or another application. It kept the old name, and its
+  tags and permissions no longer worked.
+- Fixed, Files: Esc on a question asked in a card answered it and closed the card too. It only answers now.
+- Fixed, Files: on a disk that can't keep a folder's colour itself, folders renamed together keep their own, also after an Undo.
 - New, Files: the card and the preview pane say what the file itself carries: the camera of a photo, its settings and the day it was taken; how
   long a film or a song lasts, its title, artist and album; how many pages a PDF has. Films, songs and PDFs are read apart from Files, by a
   program that sees nothing else.

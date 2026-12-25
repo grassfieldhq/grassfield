@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The comment of a card (InfoWindow; user.xdg.comment, docs/specs/files.md "Comments"): a field of a few lines that grows with
+// The comment of a card (InfoCard; user.xdg.comment, docs/specs/files.md "Comments"): a field of a few lines that grows with
 // what is typed, then scrolls. What was typed is kept when the field loses the keyboard, with Ctrl+Return, and when the card
 // closes; Esc puts back what the item has. An item that can't carry one shows the field read-only, with the reason.
 Item {
