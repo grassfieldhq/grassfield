@@ -45,6 +45,8 @@ SettingsPage {
             shuffle: root.store.value("wallpaper.shuffle"),
             videoOnBattery: root.store.value("wallpaper.videoOnBattery"),
             online: {provider: root.store.value("wallpaper.online.provider")},
+            artwork: root.store.value("wallpaper.artwork"),
+            artworkVariant: root.store.value("wallpaper.artworkVariant"),
             outputs: root.store.value("wallpaper.outputs")
         })
     // The settings that apply to the chosen display (the top level for All Displays).
@@ -61,11 +63,10 @@ SettingsPage {
     readonly property bool shuffle: root.eff.shuffle
     readonly property bool videoOnBattery: root.store.value("wallpaper.videoOnBattery")
     readonly property string provider: root.store.value("wallpaper.online.provider")
-    // The Grassfield artworks (ADR-0040 step 2): which one the artwork source draws and which variant shows (stored values,
-    // normalised: an unknown one reads as the default).
-    readonly property var artworkCfg: WallpaperConfig.normalize({artwork: root.store.value("wallpaper.artwork"), artworkVariant: root.store.value("wallpaper.artworkVariant")})
-    readonly property string artwork: root.artworkCfg.artwork
-    readonly property string artworkVariant: root.artworkCfg.artworkVariant
+    // The Grassfield artworks (ADR-0040 step 2): which one the artwork source draws and which variant shows, on the chosen
+    // display (an unknown stored value reads as the default).
+    readonly property string artwork: root.eff.artwork
+    readonly property string artworkVariant: root.eff.artworkVariant
     // The four artworks, each tile drawn in the current appearance (so each shows the look it will have).
     readonly property var artworkModel: [{id: "grassfield", text: qsTr("Grassfield")}, {id: "meadow", text: qsTr("Meadow")}, {id: "rows", text: qsTr("Field Rows")}, {id: "ridgeline", text: qsTr("Ridgeline")}]
     // The choice of variant: Time of Day for the Grassfield artwork only.
@@ -299,12 +300,11 @@ SettingsPage {
     function writeFields(entries: var): bool {
         if (root.currentDisplay === null)
             return root.store.setMany(entries);
-        const perDisplay = ["source", "path", "color", "fit", "interval", "shuffle"];
         const fields = {};
         const next = {};
         for (const k of Object.keys(entries)) {
             const name = k.substring("wallpaper.".length);
-            if (perDisplay.indexOf(name) >= 0)
+            if (WallpaperConfig.OUTPUT_KEYS.indexOf(name) >= 0)
                 fields[name] = entries[k];
             else
                 next[k] = entries[k];
@@ -323,8 +323,7 @@ SettingsPage {
         root.store.set("wallpaper.outputs", WallpaperConfig.withOutput(root.stored.outputs, root.currentDisplay, null));
     }
 
-    // An artwork tile: the artwork source and which artwork (wallpaper.artwork is not per display: it applies everywhere the
-    // artwork shows).
+    // An artwork tile: the artwork source and which artwork, for the chosen display.
     function useArtwork(name: string): void {
         root.choose({"wallpaper.source": "builtin", "wallpaper.artwork": name}, "", "");
     }
@@ -865,7 +864,7 @@ SettingsPage {
                         model: root.variantModel
                         // Time of Day on another artwork reads as Automatic (WallpaperConfig.artworkVariantFor).
                         value: root.variantModel.some(m => m.id === root.artworkVariant) ? root.artworkVariant : "automatic"
-                        onPicked: id => root.store.set("wallpaper.artworkVariant", id)
+                        onPicked: id => root.writeFields({"wallpaper.artworkVariant": id})
                     }
 
                     ComboBox {

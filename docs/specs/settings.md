@@ -567,7 +567,7 @@ One model, `ui/Grassfield/Ui/DisplayScope.js`: the key itself is the "All Displa
 | `dock.form` (Horizon line, Mist shelf or Open air) | global | cahier des charges R-4.2.6: one form, applied live |
 | `dock.allDisplays` (a Dock on every display or one that follows the pointer) | global | the scope choice itself |
 | other `dock.*` (apps, folders, recents, behaviour) | global | what the Dock holds is one list (not macOS to split) |
-| `wallpaper.*` source, path, colour, fit, interval, shuffle | per display (`wallpaper.outputs`) | done earlier (URR-015, URR-034), unchanged |
+| `wallpaper.*` source, path, colour, fit, interval, shuffle, artwork, artworkVariant | per display (`wallpaper.outputs`) | done earlier (URR-015, URR-034); the artwork and its variant since the second audit (A2b-19) |
 | `menubar.autoHide`, `menubar.showBackground` | per display (`menubar.outputs`) | done: Menu Bar pane "Menu Bar settings for" (`MenuBarPage.qml`); the shell reads `Settings.menubarForScreen` |
 | `menubar.show*`, clock options, `recentItems`, tray | global | the bar's contents are one list; hiding an item on one display only is not a macOS behaviour |
 | `hotCorners.*` | per display (`hotCorners.outputs`) | done: Screen Corners sheet "Screen Corners for"; `HotCorners.actionFor(corner, screen)` |

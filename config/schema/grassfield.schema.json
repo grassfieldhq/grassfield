@@ -1836,6 +1836,24 @@
               },
               "shuffle": {
                 "type": "boolean"
+              },
+              "artwork": {
+                "type": "string",
+                "enum": [
+                  "grassfield",
+                  "meadow",
+                  "rows",
+                  "ridgeline"
+                ]
+              },
+              "artworkVariant": {
+                "type": "string",
+                "enum": [
+                  "timeOfDay",
+                  "automatic",
+                  "light",
+                  "dark"
+                ]
               }
             },
             "required": [

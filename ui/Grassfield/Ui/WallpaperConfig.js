@@ -19,6 +19,8 @@ const FITS = ["fill", "fit", "stretch", "center", "tile"];
 // Interval name to milliseconds ("login" changes the picture once, at shell start: 0 means no timer).
 const INTERVALS = {"login": 0, "5s": 5000, "1m": 60000, "5m": 300000, "15m": 900000, "30m": 1800000, "1h": 3600000, "1d": 86400000};
 const INTERVAL_NAMES = ["login", "5s", "1m", "5m", "15m", "30m", "1h", "1d"];
+// What a display may have of its own (wallpaper.outputs); the rest is every display's.
+const OUTPUT_KEYS = ["source", "path", "color", "fit", "interval", "shuffle", "artwork", "artworkVariant"];
 const MAX_PATH_BYTES = 4096;
 const MAX_OUTPUTS = 16;
 const MAX_NAME_CHARS = 128;
@@ -159,11 +161,12 @@ function validDisplay(d) {
     return d.name !== "" || (d.model !== "" && d.serial !== "");
 }
 
-// Reason ("" when valid) for one overrides entry: {display: {name, model, serial}, source?, path?, color?, fit?, interval?, shuffle?}.
+// Reason ("" when valid) for one overrides entry: {display: {name, model, serial}, source?, path?, color?, fit?, interval?, shuffle?,
+// artwork?, artworkVariant?}.
 function outputProblem(entry) {
     if (!isPlainObject(entry))
         return "not-an-object";
-    const known = ["display", "source", "path", "color", "fit", "interval", "shuffle"];
+    const known = ["display"].concat(OUTPUT_KEYS);
     for (const key of Object.keys(entry)) {
         if (known.indexOf(key) < 0)
             return "unknown key " + key;
@@ -182,6 +185,10 @@ function outputProblem(entry) {
         return "interval";
     if ("shuffle" in entry && typeof entry.shuffle !== "boolean")
         return "shuffle";
+    if ("artwork" in entry && !oneOf(ARTWORKS, entry.artwork))
+        return "artwork";
+    if ("artworkVariant" in entry && !oneOf(ARTWORK_VARIANTS, entry.artworkVariant))
+        return "artworkVariant";
     return "";
 }
 
@@ -220,7 +227,7 @@ function sameDisplay(a, b) {
 // Copy of a valid outputs entry with only its known keys (the stored object is never handed on as it is).
 function cleanOutput(entry) {
     const out = {display: {name: entry.display.name, model: entry.display.model, serial: entry.display.serial}};
-    for (const key of ["source", "path", "color", "fit", "interval", "shuffle"]) {
+    for (const key of OUTPUT_KEYS) {
         if (key in entry)
             out[key] = entry[key];
     }
@@ -292,7 +299,7 @@ function resolve(cfg, display) {
         shuffle: base.shuffle,
         videoOnBattery: base.videoOnBattery,
         provider: base.online.provider,
-        // The artwork and its variant are chosen for every display (Settings > Wallpaper's Grassfield section, ADR-0040 step 2).
+        // Which artwork the builtin source draws, and its variant (Settings > Wallpaper's Grassfield section, ADR-0040 step 2).
         artwork: base.artwork,
         artworkVariant: base.artworkVariant,
         moving: base.moving
@@ -300,7 +307,7 @@ function resolve(cfg, display) {
     for (const entry of base.outputs) {
         if (!sameDisplay(entry.display, display))
             continue;
-        for (const key of ["source", "path", "color", "fit", "interval", "shuffle"]) {
+        for (const key of OUTPUT_KEYS) {
             if (key in entry)
                 out[key] = key === "color" ? entry[key].toLowerCase() : entry[key];
         }
@@ -332,13 +339,12 @@ function withOutput(list, display, fields) {
     return next;
 }
 
-// True when the display has a wallpaper of its own: its entry chooses a source or a path (a picture, a video, a colour, the
-// artwork). An entry that only sets Fit, Colour, interval or shuffle follows All Displays for the wallpaper itself.
+// True when the display has a wallpaper of its own: its entry chooses a source, a path or an artwork. An entry that only sets Fit, Colour, interval or shuffle follows All Displays for the wallpaper itself.
 function sourceOverridden(list, display) {
-    return normalizeOutputs(list).some(e => sameDisplay(e.display, display) && ("source" in e || "path" in e));
+    return normalizeOutputs(list).some(e => sameDisplay(e.display, display) && ("source" in e || "path" in e || "artwork" in e));
 }
 
-// The stored list with the source and path of the display's entry removed (the display follows All Displays again); what it set
+// The stored list with the source, path and artwork of the display's entry removed (the display follows All Displays again); what it set
 // besides (Fit, Colour, interval, shuffle) stays. An entry left with nothing but its display is removed.
 function withoutSource(list, display) {
     const out = [];
@@ -350,6 +356,7 @@ function withoutSource(list, display) {
         const kept = Object.assign({}, entry);
         delete kept.source;
         delete kept.path;
+        delete kept.artwork;
         if (Object.keys(kept).some(k => k !== "display"))
             out.push(cleanOutput(kept));
     }

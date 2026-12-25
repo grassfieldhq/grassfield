@@ -174,7 +174,7 @@ Option A2 (helper process), V1b for video, C1 for the lock and D1 for the menu b
 | `wallpaper.interval` | `login` \| `5s` \| `1m` \| `5m` \| `15m` \| `30m` \| `1h` \| `1d` | `1h` | folder only; "when waking from sleep" is deferred (it needs a resume signal from the security module) |
 | `wallpaper.shuffle` | bool | true | folder: random order without repeats until every picture was shown; false = name order |
 | `wallpaper.videoOnBattery` | bool | false | video: keep playing on battery (owner question 3) |
-| `wallpaper.outputs` | array (≤ 16) of `{display: {name, model, serial}, source?, path?, color?, fit?, interval?, shuffle?}` | `[]` | per-display overrides; omitted fields come from the top level ("All Displays") |
+| `wallpaper.outputs` | array (≤ 16) of `{display: {name, model, serial}, source?, path?, color?, fit?, interval?, shuffle?, artwork?, artworkVariant?}` | `[]` | per-display overrides; omitted fields come from the top level ("All Displays") |
 
 - **Display identity.** Serial and model when the serial is not empty, else the connector name. The shell (`ShellScreen`)
   and the Settings app (`QScreen`) see the same three strings. An override for a display that is not connected stays
