@@ -136,12 +136,10 @@ FocusScope {
                 Accessible.name: tile.modelData.toplevel.title
                 Accessible.onPressAction: root.choose(tile.index)
 
-                // The keyboard's and the pointer's window: the neutral selection of an item on glass (one role, ADR-0039 step 12, G6).
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -Tokens.spacingXs
-                    radius: Tokens.radiusHighlight
-                    color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
+                // The window that Return or a click places: the one selection ring, as every chosen item a keyboard moves through
+                // (docs/design-system.md section 12.13). A plate of the hover ink told it before, at 1.72:1 (audit of 2026-12-25, A11-52).
+                SelectionRing {
+                    shapeRadius: Tokens.radiusHighlight
                     visible: tile.highlighted
                 }
 
