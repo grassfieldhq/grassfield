@@ -352,7 +352,7 @@ Installation officielle, Omarchy 4.6.3. C'est la liste à rejouer pour mesurer u
 | Données | | csv, tsv, json, plist | sqlite, mdb, dbf, sas7bdat |
 
 **Comment c'est mesuré.** Un petit programme, lié aux sources de l'app, appelle `PreviewApp::inspect()` puis
-`PreviewImageProvider::requestImage()` pour une image, `QPdfDocument` pour un PDF, `QMediaPlayer` jusqu'à la première
-image ou au premier son pour un média. Un processus par fichier, quatre à la fois, 25 secondes au plus. Un format compte
-comme affiché dès qu'un de ses fichiers s'affiche. Le banc de l'annexe A de l'audit de Fichiers
-(`docs/testing/files-audit-2026-12-25.md`, PR n° 138) suffit pour le compiler.
+`PreviewImageProvider::requestImage()` pour une image, `QPdfDocument` pour un PDF, `QMediaPlayer` pour un média (une
+première image décodée pour une vidéo, une piste reconnue pour un son). Un processus par fichier, quatre à la fois,
+25 secondes au plus. Un format compte comme affiché dès qu'un de ses fichiers s'affiche. Le banc de l'annexe A de
+l'audit de Fichiers (`docs/testing/files-audit-2026-12-25.md`, PR n° 138) prépare de quoi le compiler.
