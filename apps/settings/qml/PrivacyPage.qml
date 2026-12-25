@@ -74,7 +74,7 @@ SettingsPage {
                 {key: "screenshot", section: "privacy-screenshots", text: qsTr("Screenshots"), glyph: "capture-screen"},
                 {key: "screencast", section: "privacy-screen-sharing", text: qsTr("Screen Sharing"), glyph: "screen-share"},
                 {key: "remoteDesktop", section: "privacy-remote-desktop", text: qsTr("Remote Desktop"), glyph: "remote-desktop"},
-                {key: "wallpaper", section: "privacy-wallpaper", text: qsTr("Wallpaper Changes"), glyph: "wallpaper"},
+                {key: "wallpaper", section: "privacy-wallpaper", text: qsTr("Wallpaper Changes"), glyph: "paintbrush"},
                 {key: "background", section: "privacy-background", text: qsTr("Background Apps"), glyph: "background"}]
                 .filter(c => !Privacy.portalMissing(grants.state, c.key))
 

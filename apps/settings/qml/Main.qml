@@ -4,6 +4,8 @@ import Grassfield.Ui
 import "MouseTrackpad.js" as MouseTrackpad
 import "NavHistory.js" as NavHistory
 import "Power.js" as Power
+import "Restore.js" as Restore
+import "Senders.js" as Senders
 import "Users.js" as Users
 
 // Grassfield Settings: sidebar with search and sections on the left, detail pane on the right (cahier des charges § 6.3,
@@ -31,7 +33,7 @@ Window {
     // The title of the shown section (the toolbar's title, once the pane's heading has scrolled away; headingInView).
     readonly property string sectionTitle: {
         if (root.notificationApp !== "")
-            return root.notificationApp;
+            return Senders.shownName(root.notificationApp);
         for (const e of root.sections) {
             if (e.id === root.selectedId)
                 return e.title;
@@ -101,10 +103,10 @@ Window {
         }
         return "";
     }
-    // The reasons are sentence fragments; a trailing full stop (a JavaScript engine message) is dropped so that the
-    // sentences around them never show two.
-    readonly property string bannerText: cfg.blocked
-        ? qsTr("grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.").arg(root.fragment(cfg.error))
+    // A damaged settings file: said in plain words, with what the person can do under it (the banner's buttons); the reason itself, a
+    // sentence fragment, is behind Show Details. A trailing full stop (a JavaScript engine message) is dropped from a fragment so that
+    // the sentences around it never show two.
+    readonly property string bannerText: cfg.blocked ? qsTr("Your settings file is damaged, so nothing can be changed here for now. Your desktop keeps the last settings it could read.")
         : cfg.writeError !== "" ? qsTr("The change could not be saved: %1.").arg(root.fragment(cfg.writeError)) : ""
 
     function fragment(reason: string): string {
@@ -433,8 +435,40 @@ Window {
             const made = place.item as QtObject;
             for (const name of Object.keys(signals))
                 made[name].connect(signals[name]);
+            root.bindFoot(place.item as SettingsPage, place.page);
             root.pageLoaded(place);
         }
+    }
+
+    // Back to the original settings, pane by pane or all of them from General (Restore.js): what the pane's foot shows, and what brings
+    // back what was there before ({pane: {key: value}}), for as long as the window lives.
+    property var restored: ({})
+
+    function restore(pane: string): void {
+        const keys = Restore.changed(pane, k => cfg.value(k));
+        const before = {};
+        for (const key of keys)
+            before[key] = cfg.value(key);
+        if (cfg.setMany(Restore.originals(keys)))
+            root.restored = Object.assign({}, root.restored, {[pane]: before});
+    }
+
+    function undoRestore(pane: string): void {
+        if (root.restored[pane] !== undefined && cfg.setMany(root.restored[pane])) {
+            const left = Object.assign({}, root.restored);
+            delete left[pane];
+            root.restored = left;
+        }
+    }
+
+    function bindFoot(page: SettingsPage, pane: string): void {
+        if (page === null || Restore.keysOf(pane).length === 0)
+            return;
+        page.foot.everything = pane === "general";
+        page.foot.changed = Qt.binding(() => Restore.changed(pane, k => cfg.value(k)).length > 0);
+        page.foot.undoable = Qt.binding(() => root.restored[pane] !== undefined);
+        page.foot.restoreRequested.connect(() => restoreSheet.made().openFor(pane));
+        page.foot.undoRequested.connect(() => root.undoRestore(pane));
     }
 
     ConfigStore {
@@ -555,6 +589,9 @@ Window {
         onTriggered: root.readPointers()
     }
 
+    readonly property bool canGoBack: NavHistory.canBack(root.navState)
+    readonly property bool canGoForward: NavHistory.canForward(root.navState)
+
     function navBack(): void {
         if (root.sheetShown())
             return;
@@ -583,7 +620,7 @@ Window {
         search.selectAll();
     }
 
-    // Global menu (T1). Its shortcuts duplicate the two below; see GlobalMenu.qml for the single dispatch.
+    // Global menu (T1). Its shortcuts duplicate those below; see GlobalMenu.qml for the single dispatch.
     Loader {
         active: root.globalMenu
         sourceComponent: GlobalMenu {
@@ -601,6 +638,38 @@ Window {
         sequence: "Ctrl+W"
         onActivated: root.close()
         onActivatedAmbiguously: root.close()
+    }
+
+    // The pane before, and the one after: the keys of Files and of the Store, and the mouse's side buttons (audit 2, A2b-22).
+    Shortcut {
+        sequences: ["Ctrl+[", "Alt+Left"]
+        enabled: root.canGoBack
+        onActivated: root.navBack()
+        onActivatedAmbiguously: root.navBack()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+]", "Alt+Right"]
+        enabled: root.canGoForward
+        onActivated: root.navForward()
+        onActivatedAmbiguously: root.navForward()
+    }
+
+    // As in Files (HistoryButtons.qml): over the whole window, and nothing under it loses a click or a hover.
+    Item {
+        anchors.fill: parent
+        z: 1
+
+        TapHandler {
+            acceptedButtons: Qt.BackButton
+            acceptedDevices: PointerDevice.Mouse
+            onTapped: root.navBack()
+        }
+        TapHandler {
+            acceptedButtons: Qt.ForwardButton
+            acceptedDevices: PointerDevice.Mouse
+            onTapped: root.navForward()
+        }
     }
 
     // Whether the sidebar's (or the search's) line stands for what is shown: the place, the pane, or the hub of the sub-pane.
@@ -694,17 +763,19 @@ Window {
                 bottom: panel.bottom
                 // Where the rows stood in the floating panel of before: the window's inset, then the sidebar's own; less the room
                 // of the focus ring, which the list would clip (its own margins below).
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset - Tokens.controlFocusOutline
-                rightMargin: Tokens.settingsSidebarInset - Tokens.controlFocusOutline
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.settingsSidebarInset - list.ringRoom
+                rightMargin: Tokens.settingsSidebarInset - list.ringRoom
                 bottomMargin: Tokens.windowSidebarPanelInset
             }
+            // The keyboard's ring with its gap, whole on every side of a row (audit 2, A2b-23: the list cut it on the left and the right).
+            readonly property real ringRoom: Tokens.controlFocusOutline + Tokens.controlFocusGap
             model: root.filtered
             spacing: 0
             // Room for the focus ring outside the rows, on every side (the list clips).
-            topMargin: Tokens.controlFocusOutline
-            bottomMargin: Tokens.controlFocusOutline
-            leftMargin: Tokens.controlFocusOutline
-            rightMargin: Tokens.controlFocusOutline
+            topMargin: list.ringRoom
+            bottomMargin: list.ringRoom
+            leftMargin: list.ringRoom
+            rightMargin: list.ringRoom
             clip: true
             // The wheel and two-finger scrolling move the list, stopping at the ends; the mouse never drags it, so a
             // click on a row always selects it. The shared overlay scroll bar sits on the right edge (faint when idle).
@@ -722,11 +793,11 @@ Window {
             // Not before the list has room for that row: while the window is still being laid out its height is none or below
             // zero, and the row "contained" in it would leave the rows above it scrolled away once the list has its height.
             function showSelected(): void {
-                if (list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                if (list.height < Tokens.settingsSidebarItemHeight + 2 * list.ringRoom)
                     return;
                 for (let i = 0; i < root.filtered.length; i++) {
                     if (root.isShown(root.filtered[i].id)) {
-                        const ring = Tokens.controlFocusOutline;
+                        const ring = list.ringRoom;
                         const inView = row => row !== null && row.y + row.height - Tokens.settingsSidebarItemHeight - ring >= list.contentY
                             && row.y + row.height + ring <= list.contentY + list.height;
                         // Already in view: nothing moves (a scroll under way, by the wheel or the keys, goes on).
@@ -777,7 +848,7 @@ Window {
                     Qt.callLater(list.placeOnce);
             }
             function placeOnce(): void {
-                if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * Tokens.controlFocusOutline)
+                if (list.placed || list.height < Tokens.settingsSidebarItemHeight + 2 * list.ringRoom)
                     return;
                 list.placed = true;
                 list.showSelected();
@@ -835,7 +906,7 @@ Window {
                 readonly property string hubTitle: entry.searching && entry.modelData.parent !== undefined ? root.titleOf(entry.modelData.parent) : ""
                 readonly property string spokenTitle: entry.hubTitle !== "" ? qsTr("%1, in %2").arg(entry.modelData.title).arg(entry.hubTitle) : entry.modelData.title
 
-                width: ListView.view.width - 2 * Tokens.controlFocusOutline
+                width: ListView.view.width - 2 * list.ringRoom
                 height: Tokens.settingsSidebarItemHeight + entry.gap
                 Accessible.role: Accessible.ListItem
                 Accessible.name: countBadge.count > 0 ? entry.spokenTitle + ", " + countBadge.spoken : entry.spokenTitle
@@ -985,7 +1056,7 @@ Window {
                 ToolButton {
                     capsule: true
                     navigation: "back"
-                    enabled: NavHistory.canBack(root.navState)
+                    enabled: root.canGoBack
                     accessibleName: qsTr("Back")
                     onClicked: root.navBack()
                 }
@@ -993,7 +1064,7 @@ Window {
                 ToolButton {
                     capsule: true
                     navigation: "forward"
-                    enabled: NavHistory.canForward(root.navState)
+                    enabled: root.canGoForward
                     accessibleName: qsTr("Forward")
                     onClicked: root.navForward()
                 }
@@ -1076,6 +1147,57 @@ Window {
             }
         }
 
+        // What a damaged settings file leaves the person to do (audit 2, A1-19), under the banner: never a dead end.
+        Column {
+            id: repairs
+            visible: cfg.blocked
+            x: Tokens.spacingLg
+            y: banner.y + banner.height + Tokens.spacingMd
+            width: parent.width - 2 * Tokens.spacingLg
+            spacing: Tokens.spacingSm
+            property bool detailsShown: false
+
+            Flow {
+                width: parent.width
+                spacing: Tokens.spacingSm
+
+                Button {
+                    objectName: "repairLast"
+                    // Read again each time the file is found damaged.
+                    visible: cfg.blocked && cfg.last() !== null
+                    push: true
+                    primary: true
+                    text: qsTr("Go Back to My Last Settings")
+                    onClicked: cfg.repair(false)
+                }
+                Button {
+                    objectName: "repairAll"
+                    push: true
+                    text: qsTr("Reset Everything…")
+                    onClicked: resetSheet.made().open()
+                }
+                Button {
+                    push: true
+                    text: repairs.detailsShown ? qsTr("Hide Details") : qsTr("Show Details")
+                    onClicked: repairs.detailsShown = !repairs.detailsShown
+                }
+            }
+
+            Text {
+                objectName: "repairDetails"
+                visible: repairs.detailsShown
+                width: parent.width
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyCaptionLineHeight
+                text: cfg.path + "\n" + root.fragment(cfg.error)
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
+        }
+
         // The toolbar's edge: a hairline once the page's content has scrolled under the toolbar (ADR-0039 D3, Files' behaviour;
         // until ADR-0024's scroll-edge glass), above the page.
         Rectangle {
@@ -1112,7 +1234,7 @@ Window {
         Item {
             id: pageArea
             anchors {
-                top: banner.visible ? banner.bottom : detailToolbar.bottom
+                top: repairs.visible ? repairs.bottom : banner.visible ? banner.bottom : detailToolbar.bottom
                 left: parent.left
                 right: parent.right
                 bottom: parent.bottom
@@ -1631,11 +1753,51 @@ Window {
         given: ({store: cfg, backend: root.backend})
     }
 
+    // A pane's Restore Original Settings…: asked first, and undone from the same place.
+    LazySheet {
+        id: restoreSheet
+        form: Component {
+            Sheet {
+                id: restoring
+                property string pane: ""
+                title: restoring.pane === "general" ? qsTr("Restore all the original settings?") : qsTr("Restore the original settings of “%1”?").arg(root.titleOf(restoring.pane))
+                message: {
+                    const kept = restoring.pane === "general" ? qsTr("The computer’s own settings (network, displays, keyboard, date, accounts), the apps and folders in the Dock and the clipboard history stay as they are.")
+                        : restoring.pane === "desktop" ? qsTr("The apps and folders in the Dock stay.") : restoring.pane === "search" ? qsTr("The clipboard history stays as it is.") : "";
+                    return [restoring.pane === "general" ? qsTr("What you chose in every pane goes back to how it was at first.") : qsTr("What you chose in this pane goes back to how it was at first."), kept,
+                        qsTr("You can undo it at the end of the pane.")].filter(t => t !== "").join(" ");
+                }
+                confirmText: qsTr("Restore")
+
+                function openFor(pane: string): void {
+                    restoring.pane = pane;
+                    restoring.open();
+                }
+
+                onAccepted: root.restore(restoring.pane)
+            }
+        }
+    }
+
+    // The damaged settings file's Reset Everything….
+    LazySheet {
+        id: resetSheet
+        form: Component {
+            Sheet {
+                title: qsTr("Reset every setting of Grassfield?")
+                message: qsTr("Everything goes back to how it was at first, the apps in the Dock too. The damaged file is kept beside the new one.")
+                confirmText: qsTr("Reset Everything")
+                destructive: true
+                onAccepted: cfg.repair(true)
+            }
+        }
+    }
+
     // Every sheet of the window, made or not.
     readonly property list<LazySheet> sheets: [batteryInfo, wifiPassword, joinNetwork, networkDetails, forgetNetwork, bluetoothDevice, forgetDevice,
         displayKeep, displayArrange, printerSheet, removePrinter, addPrinter, keyboardShortcuts, inputSources, layoutPicker,
         volumesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
-        removeAccount, renameAccount, revokeAdmin]
+        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet]
 }

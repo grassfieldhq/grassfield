@@ -157,7 +157,7 @@ function asksForAction(query) {
 // Every page, once: `group` (the sidebar's groups) or `parent` (the hub that opens a sub-pane), its name, its symbol, its translated
 // keywords and `also`, the everyday words of both languages (someone who works in French types "wifi password" too), and `asks`, the
 // phrases this page before any other is the answer to (typed whole they count more than a word found among another page's). One symbol,
-// one meaning (UI audit of 2026-12-09, 5.10). A function: a language change reads the names again.
+// one meaning (UI audit of 2026-12-09, 5.10): only two panes about the same thing, of one name, share theirs (the two Keyboards). A function: a language change reads the names again.
 function pages() {
     return [
         {id: "wifi", group: 1, title: qsTranslate("Main", "Wi-Fi"), icon: "wifi-3", keywords: qsTranslate("Main", "wireless network internet networkmanager"), also: "wifi wlan connexion sans fil réseau hidden network réseau masqué hotspot mot de passe wifi password"},
@@ -204,12 +204,12 @@ function pages() {
         {id: "accessibility-motion", parent: "accessibility", title: qsTranslate("Main", "Motion"), icon: "motion", keywords: qsTranslate("Main", "accessibility reduce motion animations"), also: "reduced motion animation"},
         {id: "accessibility-alerts", parent: "accessibility", title: qsTranslate("Main", "Alerts"), icon: "flag", keywords: qsTranslate("Main", "accessibility hearing deaf alert sound flash screen edge visual alert"), also: ""},
         {id: "accessibility-keyboard", parent: "accessibility", title: qsTranslate("Main", "Keyboard"), icon: "keyboard", keywords: qsTranslate("Main", "accessibility sticky keys slow keys"), also: "key repeat répétition des touches"},
-        {id: "accessibility-screen-reader", parent: "accessibility", title: qsTranslate("Main", "Screen Reader"), icon: "volume-3", keywords: qsTranslate("Main", "accessibility screen reader speech voice read aloud blind orca"), also: "lecteur d’écran aveugle non-voyant malvoyant cécité voix synthèse vocale lire l’écran lire à voix haute text to speech tts narrator talkback voiceover braille", asks: ["lecteur d’écran", "screen reader", "aveugle", "blind"]},
+        {id: "accessibility-screen-reader", parent: "accessibility", title: qsTranslate("Main", "Screen Reader"), icon: "speaker", keywords: qsTranslate("Main", "accessibility screen reader speech voice read aloud blind orca"), also: "lecteur d’écran aveugle non-voyant malvoyant cécité voix synthèse vocale lire l’écran lire à voix haute text to speech tts narrator talkback voiceover braille", asks: ["lecteur d’écran", "screen reader", "aveugle", "blind"]},
         {id: "privacy-location", parent: "privacy", title: qsTranslate("Main", "Location Services"), icon: "location", keywords: qsTranslate("Main", "privacy location where apps allow"), also: "gps position géolocalisation"},
         {id: "privacy-background", parent: "privacy", title: qsTranslate("Main", "Background Apps"), icon: "background", keywords: qsTranslate("Main", "privacy background apps running allow"), also: ""},
         {id: "privacy-camera", parent: "privacy", title: qsTranslate("Main", "Camera"), icon: "camera", keywords: qsTranslate("Main", "privacy camera webcam video apps allow"), also: ""},
         {id: "privacy-screenshots", parent: "privacy", title: qsTranslate("Main", "Screenshots"), icon: "capture-screen", keywords: qsTranslate("Main", "privacy screenshots capture screen at any time apps allow"), also: "capture d’écran screen capture"},
-        {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "wallpaper", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
+        {id: "privacy-wallpaper", parent: "privacy", title: qsTranslate("Main", "Wallpaper Changes"), icon: "paintbrush", keywords: qsTranslate("Main", "privacy change wallpaper apps allow"), also: ""},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTranslate("Main", "Remote Desktop"), icon: "remote-desktop", keywords: qsTranslate("Main", "privacy remote desktop control saved choices"), also: ""},
         {id: "privacy-screen-sharing", parent: "privacy", title: qsTranslate("Main", "Screen Sharing"), icon: "screen-share", keywords: qsTranslate("Main", "privacy screen sharing recording window saved choices"), also: ""}
     ];

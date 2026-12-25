@@ -147,7 +147,7 @@ TestCase {
     // One is made the first time it is asked for and kept; its content, the first time it opens (Sheet.bodyComponent).
     function test_noSheetExistsBeforeItIsAskedFor() {
         const t = make(touchpad);
-        compare(t.win.sheets.length, 41, "35, and the six of Users (ADR-0077)");
+        compare(t.win.sheets.length, 43, "35, the six of Users (ADR-0077), Restore Original Settings… and the damaged file's Reset Everything…");
         verify(t.win.sheets.every(s => s.sheet === null && !s.shown), "none with the window");
         verify(find(t.win.contentItem, i => i.focusBack !== undefined && i.confirmText !== undefined) === null, "none in its content");
         const lazy = [];
@@ -593,6 +593,59 @@ TestCase {
         picker.close();
     }
 
+    // A search leads to the setting itself (audit 2, A13-13, A13-14): its row is scrolled to and marked for a moment, or its sheet opens; the
+    // arrows pass over a place without opening a sheet.
+    function test_aSearchLeadsToThePlace() {
+        const t = make(testCase.touchpad);
+        t.win.select("search#clipboard");
+        tryVerify(() => t.win.pageItem.title === "Search", 5000);
+        const row = findDeep(t.win.pageItem, i => i.place === "clipboard");
+        tryVerify(() => row.marked, 1000, "marked");
+        verify(row.mapToItem(t.win.pageItem, 0, 0).y + row.height <= t.win.pageItem.height, "in view");
+        compare(t.win.selectedId, "search");
+        tryVerify(() => !row.marked, 5000, "for a moment");
+        // Asked again on the page already there.
+        t.win.pageItem.contentY = 0;
+        t.win.select("search#clipboard");
+        tryVerify(() => row.marked && t.win.pageItem.contentY > 0, 1000);
+        t.win.select("wallpaper#screen-saver");
+        tryVerify(() => shownSheet(t.win) !== null, 5000);
+        compare(shownSheet(t.win).title, "Screen Saver");
+        shownSheet(t.win).close();
+        // The arrows, on the list of results.
+        t.win.searchField.text = "screen saver";
+        compare(t.win.filtered[0].id, "wallpaper#screen-saver");
+        verify(t.win.isShown("wallpaper#screen-saver") && !t.win.isShown("wallpaper"), "the result chosen, not its page");
+        t.win.stepTo("wallpaper#screen-saver");
+        wait(50);
+        compare(shownSheet(t.win), null, "no sheet under the arrows");
+        t.win.searchField.text = "";
+        // Their own account's password, once the accounts are known; a stale or foreign place opens the page alone.
+        const other = make(testCase.touchpad, {startSection: "search#clipboard"});
+        const first = findDeep(other.win.pageItem, i => i.place === "clipboard");
+        tryVerify(() => first.marked, 2000, "asked for by another process, at the start");
+        compare(other.win.placeOf("search#nothing"), "");
+        compare(other.win.placeOf("notifications/a#b"), "", "an app may be called anything");
+        compare(other.win.paneOf("notifications/a#b"), "notifications/a#b");
+    }
+
+    // Back and forward from the keyboard (audit 2, A2b-22), as in Files and the Store.
+    function test_backAndForwardKeys() {
+        const t = make(testCase.touchpad);
+        showPage(t.win, "general");
+        showPage(t.win, "storage");
+        t.win.requestActivate();
+        tryVerify(() => t.win.active, 2000);
+        keyClick(Qt.Key_Left, Qt.AltModifier);
+        compare(t.win.selectedId, "general");
+        keyClick(Qt.Key_Right, Qt.AltModifier);
+        compare(t.win.selectedId, "storage");
+        keyClick(Qt.Key_BracketLeft, Qt.ControlModifier);
+        compare(t.win.selectedId, "general");
+        keyClick(Qt.Key_BracketRight, Qt.ControlModifier);
+        compare(t.win.selectedId, "storage");
+    }
+
     // The window names no page and no sheet as a type (audit 2, A9-05): a type named in Main.qml, in a cast too, is read with everything
     // it uses before the window's first frame, whether its pane is ever opened or not.
     function test_theWindowReadsOnlyThePaneItShows() {
@@ -721,11 +774,12 @@ TestCase {
         wait(50);
         verify(glyphs().every(g => Qt.colorEqual(g.ink, Appearance.windowSecondary)), "not key: every symbol in the secondary ink");
         other.close();
-        // One symbol, one meaning: no two sections share a symbol (Q-42 made Calm and the former Quiet one pane).
+        // One symbol, one meaning: no two sections share a symbol (Q-42 made Calm and the former Quiet one pane), but the two Keyboards:
+        // the same thing and the same name (audit 2, A2b-13: Accessibility's wore a door key).
         const seen = {};
         for (const s of t.win.sections) {
-            verify(seen[s.icon] === undefined, "\"" + s.icon + "\" means " + seen[s.icon] + " and " + s.id);
-            seen[s.icon] = s.id;
+            verify(seen[s.icon] === undefined || seen[s.icon].title === s.title, "\"" + s.icon + "\" means " + (seen[s.icon] ?? {}).id + " and " + s.id);
+            seen[s.icon] = s;
         }
         // The former ids of Calm open it.
         compare(t.win.paneOf("focus"), "calm");
@@ -751,7 +805,7 @@ TestCase {
         compare(hubOf(access).text, "Accessibility");
         compare(access.Accessible.name, "Keyboard, in Accessibility");
         compare(own.Accessible.name, "Keyboard");
-        verify(own.modelData.icon !== access.modelData.icon, "two symbols for two meanings");
+        compare(access.modelData.icon, "keyboard", "a keyboard, not a key (A2b-13): the hub's name tells the two apart");
         t.win.searchField.text = "";
     }
 

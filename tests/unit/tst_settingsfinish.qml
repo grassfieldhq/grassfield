@@ -161,10 +161,17 @@ TestCase {
     function test_errorNoteIsInTheWindowsSecondary() {
         const component = Qt.createComponent(Qt.resolvedUrl("../../apps/settings/qml/ErrorNote.qml"));
         compare(component.status, Component.Ready, component.errorString());
-        const note = createTemporaryObject(component, tc, {system: {errors: {"x": "-"}}, tag: "x"});
+        const note = createTemporaryObject(component, tc, {system: {errors: {"x": "-"}}, tag: "x", what: "The brightness could not be changed"});
         verify(note !== null);
         verify(note.visible, "a failed action shows its line");
         verify(Qt.colorEqual(note.color, Appearance.windowSecondary));
+        // What failed, why, and what to do, with one full stop (audit 2, A7-08).
+        compare(note.text, "The brightness could not be changed. Try again in a moment.");
+        note.system = {errors: {"x": "timed out"}};
+        compare(note.text, "The brightness could not be changed: timed out. Try again in a moment.");
+        note.system = {errors: {"x": "the system said no."}};
+        note.advice = "";
+        compare(note.text, "The brightness could not be changed: the system said no.");
     }
 
     // Text size reaches every app's text (ADR-0039 Q7, step 18): Settings' explanations, legends and charts follow it with their

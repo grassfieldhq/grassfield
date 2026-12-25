@@ -10,7 +10,7 @@ SettingsGroup {
     required property var backend
     required property var system
 
-    readonly property string stateFile: root.backend.grassfieldStateDir + "/airplane.json"
+    readonly property string stateFile: String(root.backend?.grassfieldStateDir ?? "") + "/airplane.json"
     property bool on: false
     // The state asked for while the shell has not answered.
     property var asked: null

@@ -23,7 +23,7 @@ SettingsPage {
         SettingsRow {
             navigation: true
             title: qsTr("Screen Reader")
-            symbol: "volume-3"
+            symbol: "speaker"
             onClicked: root.open("accessibility-screen-reader")
         }
         SettingsRow {

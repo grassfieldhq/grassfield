@@ -496,6 +496,6 @@ TestCase {
         verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("No app can ask for this on this computer") >= 0));
         const b = make(categoryComp, {key: "background"});
         answer(b);
-        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("may run in the background when they ask") >= 0), "its portal is there");
+        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("asked to stay open in the background") >= 0), "its portal is there");
     }
 }

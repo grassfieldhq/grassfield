@@ -48,7 +48,7 @@ SettingsPage {
 
         SettingsRow {
             title: qsTr("Orca")
-            symbol: "volume-3"
+            symbol: "speaker"
             subtitle: root.installing ? qsTr("Installing… This can take a few minutes.") : qsTr("The screen reader is not installed. Installing it needs the internet and an administrator’s password.")
 
             Spinner {
