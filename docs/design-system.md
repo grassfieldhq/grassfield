@@ -826,6 +826,17 @@ The forms of the custom layouts. Their tokens name this section as their source.
 - **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
   tiles pinned to the screen's top edge.
 
+### 12.24 Window tools (R-6.14.9, ADR-0079; lot 10)
+- **A kept window** wears nothing: Keep on Top is a checked row of the window's menus (`docs/specs/window-tools.md` § 1). No mark on the window,
+  and no line along its top (Q-44).
+- **A live miniature** is a floating card of the panel class (4.3): the window's own picture, opaque, with the panel's corner, its matt edge
+  and its shadow, as the capture thumbnail's. No frame, no title and no controls at rest: under the pointer, Close at its top left and
+  Smaller and Larger at its top right, in two capsules of Mist. It fades in and out on `motion.fast`.
+- **The part picker** is the capture frame's: the veil round the part, its white edge, one line of advice on Mist (menu class) at the
+  window's lower edge, over the frame's top when the frame reaches it.
+- **The test** (R-0.4): the habit is a small picture that stays in view; the form is a card without a bar, a play button or a tail to
+  grab.
+
 ---
 
 ## 13. Words

@@ -20,6 +20,7 @@ import qs.layouts
 import qs.lib
 import qs.apps
 import qs.menubar
+import qs.miniature
 import qs.notifications
 import qs.osd
 import qs.overview
@@ -787,7 +788,7 @@ ShellRoot {
             // The session lock owns the screen and the keyboard: the toolbar closes and does not open.
             locked: SessionState.locked
             // The floating thumbnail steps aside for the other full-attention surfaces.
-            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open || layoutEditor.open
+            attention: (root.overviewSurface ? root.overviewSurface.open : false) || (root.appsSurface ? root.appsSurface.open : false) || (root.searchSurface ? root.searchSurface.open : false) || switcher.open || layoutEditor.open || partPicker.open
         }
     }
     readonly property var captureSurface: captureLoader.item
@@ -799,6 +800,11 @@ ShellRoot {
     }
     // The Layout Strip of a drag (TL40): asked for by the plugin, drawn on the display the window is dragged on.
     LayoutStripHost {}
+    // The live miniatures of windows, and the frame that chooses a part of one (docs/specs/window-tools.md § 2).
+    MiniatureHost {}
+    PartPickerHost {
+        id: partPicker
+    }
     // The active layout's keys (TL38: bindings.lua), and the Settings app's Edit Layouts… button. The layout chosen by a key shows on
     // the OSD's card.
     IpcHandler {
@@ -1003,6 +1009,14 @@ ShellRoot {
         }
     }
     Connections {
+        target: partPicker
+
+        function onOpenChanged(): void {
+            if (partPicker.open)
+                early.opened();
+        }
+    }
+    Connections {
         target: root.searchSurface
 
         function onOpenChanged(): void {
@@ -1177,8 +1191,8 @@ ShellRoot {
         }
     }
 
-    // Opening Overview, Apps, Search, the app switcher, the capture toolbar or the Layout Editor closes the others: the keyboard follows the visible
-    // top surface.
+    // Opening Overview, Apps, Search, the app switcher, the capture toolbar, the Layout Editor or the part picker closes the others: the
+    // keyboard follows the visible top surface.
     ExclusiveSurfaces {
         surfaces: [
             {target: root.overviewSurface, close: () => root.overviewSurface.requestCloseForOther()},
@@ -1186,7 +1200,8 @@ ShellRoot {
             {target: root.searchSurface, close: () => root.searchSurface.hide()},
             {target: switcher, close: () => switcher.cancel()},
             {target: root.captureSurface, close: () => root.captureSurface.hide()},
-            {target: layoutEditor, close: () => layoutEditor.hide()}
+            {target: layoutEditor, close: () => layoutEditor.hide()},
+            {target: partPicker, close: () => partPicker.hide()}
         ]
     }
 

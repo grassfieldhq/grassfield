@@ -30,7 +30,7 @@ TestCase {
             tileWord: "window", tileFmt: "Move Window: %1", arrangeFmt: "Arrange Windows: %1", places: places, layouts: layouts,
             activeLayout: "Active Layout", nextLayout: "Next Layout", editLayouts: "Edit Layouts…", layoutWords: ["zones"],
             nextDisplay: "Move Window to Next Display", previousDisplay: "Move Window to Previous Display", displayWords: ["monitor"],
-            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
+            minimize: "Minimize Window", minimizeWords: [], keepOn: "Keep Window on Top", keepOff: "Stop Keeping Window on Top", keepWords: [], miniature: "Open Live Miniature", closeMiniatures: "Close Live Miniatures", miniatureWords: [], enterFullscreen: "Enter Full Screen", exitFullscreen: "Exit Full Screen", fullscreenWords: [],
             stateOn: "On", stateOff: "Off", stateOnUntil: "On until %1", wifiTurnOn: "Turn Wi-Fi On", wifiTurnOff: "Turn Wi-Fi Off", wifiWords: ["wifi"],
             bluetoothTurnOn: "Turn Bluetooth On", bluetoothTurnOff: "Turn Bluetooth Off", bluetoothWords: [],
             airplaneTurnOn: "Turn Airplane Mode On", airplaneTurnOff: "Turn Airplane Mode Off", airplaneWords: [],
@@ -50,11 +50,11 @@ TestCase {
     }
 
     function ctx(extra) {
-        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, canKeep: true, kept: false, fullscreen: false}, extra || {});
+        return Object.assign({hasTarget: true, canTile: true, canArrange: true, canMoveOutput: true, canMinimize: true, canKeep: true, kept: false, hasMiniature: false, fullscreen: false}, extra || {});
     }
 
     function winAct() {
-        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), fullscreen: rec("fullscreen")};
+        return {tile: rec("tile"), arrange: rec("arrange"), nextOutput: rec("nextOutput"), minimize: rec("minimize"), keep: rec("keep"), miniature: () => calls.push("miniature"), fullscreen: rec("fullscreen")};
     }
 
     function togState(extra) {
@@ -213,6 +213,18 @@ TestCase {
         verify(runId(r, "win.keep"));
         compare(calls, ["keep:true", "keep:false"]);
         verify(!runId(reg(Builtin.windowCommands(words(), ctx({canKeep: false}), winAct(), refuses)), "win.keep"), "nothing without the plugin's keep-on-top");
+    }
+
+    function test_liveMiniaturesOpenAndClose() {
+        const acts = {nextLayout: () => {}, editLayouts: () => {}, closeMiniatures: () => calls.push("close all")};
+        const r = (has, open) => reg(Builtin.windowCommands(words(), ctx({hasMiniature: has}), winAct(), refuses)
+            .concat(Builtin.layoutCommands(words(), {canArrange: true, canEditLayouts: true, miniatures: open}, acts, refuses)));
+        calls = [];
+        verify(runId(r(false, 0), "win.miniature"));
+        verify(!runId(r(false, 0), "miniatures.close"), "none is open");
+        verify(!runId(r(true, 1), "win.miniature"), "the window has one");
+        verify(runId(r(true, 1), "miniatures.close"));
+        compare(calls, ["miniature", "close all"]);
     }
 
     function test_windowCommandsDroppedWithoutTarget() {

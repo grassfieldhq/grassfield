@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
+import "HyprReplies.js" as HyprReplies
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -1824,6 +1825,19 @@ Singleton {
             }
         }
         return root.splitShown(screenName);
+    }
+
+    // Whether the window is hidden from captures (the window rule no_screen_share: capture_privacy.lua, protected classes), asked of
+    // Hyprland: `then(hidden)` runs once, false when Hyprland did not say. A live miniature is refused for such a window.
+    function askHiddenFromCaptures(toplevel: var, then: var): void {
+        const address = Minimized.normalizeAddress(addressOf(toplevel));
+        const query = address !== "" ? hyprQuery.createObject(root, {line: "getprop address:0x" + address + " no_screen_share", path: Hyprland.requestSocketPath || ""}) : null;
+        if (query)
+            query.answered.connect(reply => then(HyprReplies.isYes(reply)));
+    }
+    Component {
+        id: hyprQuery
+        HyprQuery {}
     }
 
     // Windows on the output's currently shown workspace.

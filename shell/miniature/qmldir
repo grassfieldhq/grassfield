@@ -1,0 +1,6 @@
+module qs.miniature
+MiniatureHost 1.0 MiniatureHost.qml
+MiniatureWindow 1.0 MiniatureWindow.qml
+MiniaturePicture 1.0 MiniaturePicture.qml
+PartPicker 1.0 PartPicker.qml
+PartPickerHost 1.0 PartPickerHost.qml

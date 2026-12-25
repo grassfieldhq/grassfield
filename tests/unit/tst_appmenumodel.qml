@@ -258,14 +258,22 @@ TestCase {
     function test_keepOnTopIsAWindowRow() {
         const popover = tools => model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: [], tools: tools}).rows.find(r => r.id === "keepOnTop");
         const menu = extra => model.windowMenu(ctx(extra)).find(i => i.id === "keepOnTop");
-        for (const row of [popover({canKeep: true, kept: false}), menu({tools: {canKeep: true, kept: false}})]) {
+        for (const row of [popover({canKeep: true, kept: false, miniature: ""}), menu({tools: {canKeep: true, kept: false, miniature: ""}})]) {
             compare(row.text, "Keep on Top");
             compare(row.checked, false);
             verify(row.enabled, "whatever the window's tile");
         }
-        verify(popover({canKeep: true, kept: true}).checked && menu({tools: {canKeep: true, kept: true}}).checked);
-        verify(!popover({canKeep: false, kept: false}) && !menu({tools: {canKeep: false, kept: false}}) && !popover(undefined) && !menu({}));
-        verify(!menu({tools: {canKeep: true, kept: false}, displayOnly: true}).enabled, "no window is key");
+        verify(popover({canKeep: true, kept: true, miniature: ""}).checked && menu({tools: {canKeep: true, kept: true, miniature: ""}}).checked);
+        verify(!popover({canKeep: false, kept: false, miniature: ""}) && !menu({tools: {canKeep: false, kept: false, miniature: ""}}) && !popover(undefined) && !menu({}));
+        verify(!menu({tools: {canKeep: true, kept: false, miniature: ""}, displayOnly: true}).enabled, "no window is key");
+    }
+
+    function test_liveMiniatureSubmenu() {
+        const rows = miniature => model.windowMenu(ctx({tools: {canKeep: false, kept: false, miniature: miniature}})).find(i => i.id === "miniatureMenu").submenu;
+        compare(rows("").map(r => [r.id, r.checked]), [["miniatureWhole", false], ["miniaturePart", false]], "with or without the plugin");
+        compare(rows("part").filter(r => !r.separator).map(r => [r.id, r.checked === true]), [["miniatureWhole", false], ["miniaturePart", true], ["miniatureClose", false]]);
+        verify(rows("whole")[0].checked);
+        compare(model.tilingPopover({alt: false, tileable: false, canArrange: true, fullscreen: false, outputs: [], tools: {canKeep: true, kept: false, miniature: ""}}).rows.map(r => r.id).slice(-2), ["keepOnTop", "miniatureMenu"]);
     }
 
     function test_tilingPopoverGreysWhatTheWindowCannotDo() {

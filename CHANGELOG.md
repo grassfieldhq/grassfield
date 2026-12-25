@@ -15,7 +15,9 @@ Format: one section per version, newest first.
   same port or another one, its desktops return to it and their tiled windows take their places again.
 
 - New: window tools (ADR-0079, lot 10). Keep on Top, in the Window menu and the menu of a window's zoom button, keeps a window above
-  the others of its desktop, but never above a full-screen one.
+  the others of its desktop, but never above a full-screen one. Live Miniature, in the same menus, is a small floating picture of a
+  window, or of a part of it, that follows it: drag it anywhere, change its size with the wheel, click it to bring the window forward. Up
+  to three at once; none for a window hidden from captures, and none while the session is locked.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

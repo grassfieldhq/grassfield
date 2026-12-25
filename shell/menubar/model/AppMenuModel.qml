@@ -253,12 +253,18 @@ QtObject {
     }
 
     // The window tools (cahier des charges R-6.14.9; services/WindowTools.menuOf): Keep on Top, checked while the window is kept above
-    // the others; with the plugin's keep-on-top only. None without `tools` in ctx.
+    // the others, with the plugin's keep-on-top only; Live Miniature › of the whole window or a part of it, the one that shows checked,
+    // and Close Miniature once there is one. None without `tools` in ctx.
     function windowToolRows(tools: var, enabled: bool): var {
         if (!tools)
             return [];
         const glyph = {zones: [], own: -1};
-        return tools.canKeep === true ? [{id: "keepOnTop", text: qsTr("Keep on Top"), glyph: glyph, checked: tools.kept === true, enabled: enabled}] : [];
+        const miniature = [
+            {id: "miniatureWhole", text: qsTr("Whole Window"), glyph: glyph, checked: tools.miniature === "whole", enabled: enabled},
+            {id: "miniaturePart", text: qsTr("Part of Window…"), glyph: glyph, checked: tools.miniature === "part", enabled: enabled}
+        ].concat(tools.miniature !== "" ? [{separator: true}, {id: "miniatureClose", text: qsTr("Close Miniature"), glyph: glyph, enabled: true}] : []);
+        return (tools.canKeep === true ? [{id: "keepOnTop", text: qsTr("Keep on Top"), glyph: glyph, checked: tools.kept === true, enabled: enabled}] : [])
+            .concat([{id: "miniatureMenu", text: qsTr("Live Miniature"), glyph: glyph, enabled: enabled, submenu: miniature}]);
     }
 
     // A desktop as the menus name it: its label (its own name or "Desktop N", cahier des charges § 6.4), else "Desktop N" by its

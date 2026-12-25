@@ -9,11 +9,14 @@ import qs.platform
 Singleton {
     id: root
 
-    // What the rows say about `toplevel` (null: none): {canKeep, kept}.
+    // What the rows say about `toplevel` (null: none): {canKeep, kept, miniature: "" none, "whole",
+    // "part"}.
     function menuOf(toplevel: var): var {
+        const miniature = toplevel ? Miniatures.entryOf(toplevel) : null;
         return {
             canKeep: Compositor.canKeepOnTop,
-            kept: toplevel ? Compositor.isKept(toplevel) : false
+            kept: toplevel ? Compositor.isKept(toplevel) : false,
+            miniature: miniature === null ? "" : miniature.part === null ? "whole" : "part"
         };
     }
 
@@ -22,6 +25,15 @@ Singleton {
         switch (item.id) {
         case "keepOnTop":
             Compositor.keepOnTop(toplevel, !Compositor.isKept(toplevel));
+            return true;
+        case "miniatureWhole":
+            Miniatures.show(toplevel, null);
+            return true;
+        case "miniaturePart":
+            Miniatures.choosePart(toplevel);
+            return true;
+        case "miniatureClose":
+            Miniatures.close(Miniatures.entryOf(toplevel));
             return true;
         }
         return false;

@@ -82,6 +82,7 @@ Scope {
             displayWords: [qsTr("monitor"), qsTr("screen")],
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
             keepOn: qsTr("Keep Window on Top"), keepOff: qsTr("Stop Keeping Window on Top"), keepWords: [qsTr("keep on top"), qsTr("above the others")],
+            miniature: qsTr("Open Live Miniature"), closeMiniatures: qsTr("Close Live Miniatures"), miniatureWords: [qsTr("miniature"), qsTr("floating picture")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
             stateOn: qsTr("On"), stateOff: qsTr("Off"), stateOnUntil: qsTr("On until %1"),
             wifiTurnOn: qsTr("Turn Wi-Fi On"), wifiTurnOff: qsTr("Turn Wi-Fi Off"), wifiWords: [qsTr("wifi"), qsTr("wireless"), qsTr("network")],
@@ -126,6 +127,7 @@ Scope {
             canMinimize: top !== null && !inFull && !Compositor.inSplit(top),
             canKeep: Compositor.canKeepOnTop && !inFull,
             kept: top !== null && Compositor.isKept(top),
+            hasMiniature: top !== null && Miniatures.entryOf(top) !== null,
             fullscreen: inFull
         };
         const actWindow = {
@@ -135,6 +137,7 @@ Scope {
             nextOutput: direction => root.withWindow(w => Compositor.moveToNextOutput(w, direction)),
             minimize: () => root.withWindow(w => Compositor.minimize(w)),
             keep: on => root.withWindow(w => Compositor.keepOnTop(w, on)),
+            miniature: () => root.withWindow(w => Miniatures.show(w, null)),
             fullscreen: () => root.withWindow(w => Compositor.toggleFullscreen(w))
         };
         const stateToggles = {
@@ -155,9 +158,10 @@ Scope {
         };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
             .concat(Builtin.windowCommands(t, ctx, actWindow, refuses))
-            .concat(Builtin.layoutCommands(t, {canArrange: Compositor.canArrange, canEditLayouts: Layouts.canEdit}, {
+            .concat(Builtin.layoutCommands(t, {canArrange: Compositor.canArrange, canEditLayouts: Layouts.canEdit, miniatures: Miniatures.open.length}, {
                 nextLayout: () => Layouts.cycle(root.screenName !== "" ? root.screenName : Compositor.activeScreenName, false),
-                editLayouts: () => Layouts.edit(root.screenName, "")
+                editLayouts: () => Layouts.edit(root.screenName, ""),
+                closeMiniatures: () => Miniatures.closeAll()
             }, refuses))
             .concat(Builtin.toggleCommands(t, stateToggles, actToggles, refuses));
     }

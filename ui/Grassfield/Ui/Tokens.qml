@@ -4031,6 +4031,25 @@ QtObject {
     // the battery is critical at this charge or less while it does not charge: the menu bar's critical glyph (the exclamation beside an empty body, R-8.4) and the spoken word, at grassfield-battery-watch's very low warning [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/menubar.md]
     readonly property int batteryCriticalPercent: 5
 
+    // R-6.14.9, ADR-0079 section 4: live miniatures open at once, so that their captures stay in the idle and memory budgets P1 and P2 [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureMaxOpen: 3
+    // R-6.14.9, ADR-0079 section 4: the longer side of a new live miniature, logical px: about a sixth of a 1920-wide display, enough to follow a video or a progress, beside the work and not over it [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSide: 320
+    // R-6.14.9, ADR-0079 section 4: the smallest longer side of a live miniature, logical px: half of a new one [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideMin: 160
+    // R-6.14.9, ADR-0079 section 4: the largest longer side of a live miniature, logical px: twice a new one; past that the window itself is the better view [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideMax: 640
+    // R-6.14.9, ADR-0079 section 4: what one press of Smaller or Larger, or one wheel step, adds to the longer side, logical px: ten steps from a new miniature to the largest [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureSideStep: 32
+    // R-6.14.9, ADR-0079 section 4: the least width of a live miniature, logical px, whatever the shape of the part it shows: its buttons fit side by side [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureWidthMin: 112
+    // R-6.14.9, ADR-0079 section 4: the least height of a live miniature, logical px, whatever the shape of the part it shows: one row of its buttons [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureHeightMin: 40
+    // R-6.14.9, ADR-0079 section 4: the smallest part of a window a live miniature can show, logical px of the window on each side: under it nothing is told apart [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniaturePartMin: 64
+    // R-6.14.9, ADR-0079 section 4: what an arrow key moves or resizes the frame of the part picker by, logical px [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniaturePartStep: 16
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]

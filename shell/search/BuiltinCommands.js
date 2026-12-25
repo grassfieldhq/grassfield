@@ -78,7 +78,7 @@ const LAYOUTS = ["left-right", "right-left", "top-bottom", "bottom-top", "quarte
 
 // For the window that was active when Search opened. `ctx`: {hasTarget (it still exists), canTile, canArrange, canMoveOutput
 // (the plugin's tile-hover and another output), canMinimize, fullscreen}; `act`: {tile(place), arrange(layout), nextOutput(
-// direction), minimize(), keep(on), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
+// direction), minimize(), keep(on), miniature(), fullscreen()}, each acting on that remembered window only (BuiltinCommands.qml resolves it by its
 // address and drops it when it closed). `t`: {subtitle, tileFmt, arrangeFmt, places{}, layouts{}, ...}. Unavailable (hidden by Commands.match)
 // without the plugin feature, never faked.
 function windowCommands(t, ctx, act, refuses) {
@@ -110,19 +110,23 @@ function windowCommands(t, ctx, act, refuses) {
         () => act.minimize(), ctx.canMinimize));
     out.push(win("win.keep", ctx.kept ? t.keepOff : t.keepOn, t.keepWords, ["keep on top", "always on top", "above"], "zoom-glyph",
         () => act.keep(!ctx.kept), ctx.canKeep === true));
+    out.push(win("win.miniature", t.miniature, t.miniatureWords, ["live miniature", "picture in picture", "thumbnail"], "capture-window",
+        () => act.miniature(), ctx.hasMiniature !== true));
     out.push(win("win.fullscreen", ctx.fullscreen ? t.exitFullscreen : t.enterFullscreen, t.fullscreenWords, ["full screen", "fullscreen"], "zoom-glyph",
         () => act.fullscreen(), true));
     return out;
 }
 
-// The layouts themselves, whatever the window: the next active layout of the desktop, the Layout Editor. `ctx`: {canArrange,
-// canEditLayouts}; `act`: {nextLayout(), editLayouts()}.
+// Whatever the window: the next active layout of the desktop, the Layout Editor, the live miniatures. `ctx`: {canArrange,
+// canEditLayouts, miniatures (how many are open)}; `act`: {nextLayout(), editLayouts(), closeMiniatures()}.
 function layoutCommands(t, ctx, act, refuses) {
     const lay = (id, title, words, wordsEn, run, available) =>
         _entry({id: id, title: title, subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: "zoom-glyph", kind: KIND_WINDOW, run: run, available: available}, refuses);
     return [
         lay("layout.next", t.nextLayout, t.layoutWords, ["next layout", "active layout", "zones"], () => act.nextLayout(), ctx.canArrange),
-        lay("layout.edit", t.editLayouts, t.layoutWords, ["edit layouts", "layout editor", "zones", "snap"], () => act.editLayouts(), ctx.canEditLayouts)
+        lay("layout.edit", t.editLayouts, t.layoutWords, ["edit layouts", "layout editor", "zones", "snap"], () => act.editLayouts(), ctx.canEditLayouts),
+        _entry({id: "miniatures.close", title: t.closeMiniatures, subtitle: t.subtitleWindow, words: t.miniatureWords, wordsEn: ["close live miniatures", "picture in picture"],
+            glyph: "capture-window", kind: KIND_WINDOW, run: () => act.closeMiniatures(), available: ctx.miniatures > 0}, refuses)
     ];
 }
 
