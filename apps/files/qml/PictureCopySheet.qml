@@ -40,7 +40,7 @@ Sheet {
                 id: format
                 objectName: "copyFormat"
                 accessibleName: qsTr("Format")
-                model: [{id: "jpeg", text: "JPEG"}, {id: "png", text: "PNG"}, {id: "webp", text: "WebP"}]
+                model: [{id: "jpeg", text: qsTr("JPEG")}, {id: "png", text: qsTr("PNG")}, {id: "webp", text: qsTr("WebP")}]
                 value: "jpeg"
                 onPicked: id => format.value = id
             }
