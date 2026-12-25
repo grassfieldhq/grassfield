@@ -47,7 +47,7 @@ QtObject {
                 entries.push({dir: dir, hidden: true});
                 continue;
             }
-            const e = General.parseDesktopEntry(r.text, Qt.locale().name);
+            const e = General.parseDesktopEntry(r.text, Qt.uiLanguage || Qt.locale().name);
             entries.push({dir: dir, hidden: e.hidden});
             if (!named && !e.hidden) {
                 found = {name: e.name !== "" ? e.name : app, icon: e.icon, host: false};

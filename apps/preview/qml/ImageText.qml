@@ -96,9 +96,9 @@ Item {
             if (request === root.languagesRequest) {
                 root.languagesRequest = 0;
                 root.languagesState = 2;
-                root.languages = TextInImages.chooseLanguages(TextInImages.parseLanguages(exitCode === 0 ? output : ""), Qt.locale().name);
+                root.languages = TextInImages.chooseLanguages(TextInImages.parseLanguages(exitCode === 0 ? output : ""), (Qt.uiLanguage || Qt.locale().name));
                 if (root.languages === "")
-                    console.info("grassfield-preview: no tesseract language data for " + Qt.locale().name + " or English: no text selection in images");
+                    console.info("grassfield-preview: no tesseract language data for " + (Qt.uiLanguage || Qt.locale().name) + " or English: no text selection in images");
                 root.readText();
             } else if (request === root.textRequest) {
                 root.textRequest = 0;

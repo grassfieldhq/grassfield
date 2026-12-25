@@ -4,6 +4,8 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QJsonObject>
+#include <QLibraryInfo>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QString>
@@ -36,6 +38,15 @@ inline QString translationsDir()
 {
     const QString dir = devSession() ? qEnvironmentVariable("GRASSFIELD_TRANSLATIONS_DIR") : QString();
     return dir.isEmpty() ? QStringLiteral("/usr/share/grassfield/translations") : dir;
+}
+
+// The language of the words, as a locale: "fr_FR" for "fr". What names a language or picks a translated name (a desktop entry's
+// Name[fr], a keyboard layout's) reads this one, never the default locale, whose formats may be another region's (applyRegion).
+inline QLocale uiLocale()
+{
+    QString lang = systemLanguage();
+    lang.replace(QLatin1Char('-'), QLatin1Char('_'));
+    return QLocale(lang.section(QLatin1Char('.'), 0, 0).section(QLatin1Char('@'), 0, 0));
 }
 
 // Loads grassfield_<lang>.qm ("fr_FR" falls back to "fr") and installs it on the application.
@@ -86,9 +97,27 @@ inline QLocale formatsLocale(const QString &language, const QString &formats)
     return pair.language() == words.language() && pair.territory() == chosen.territory() ? pair : chosen;
 }
 
-// Call before creating the QML engine.
+// The region chosen in Settings (`region.formats` of grassfield.json, `config`) for the dates, the times and the numbers of an app:
+// one region for the whole session, as the shell's Translator.formats. Each app calls it where it reads its settings, at its start
+// and at every change of the file. What is already on screen follows when it is next drawn.
+inline void applyRegion(const QJsonObject &config)
+{
+    const QString formats = config.value(QStringLiteral("region")).toObject().value(QStringLiteral("formats")).toString();
+    QLocale::setDefault(formatsLocale(systemLanguage(), formats));
+}
+
+// Call before creating the QML engine. Qt's own words come with ours (the command line's help, Qt's dialogs): one language per
+// screen.
 inline void installForApplication()
 {
+    const QLocale language = uiLocale();
+    if (language.language() != QLocale::English && language.language() != QLocale::C) {
+        auto *qt = new QTranslator(QCoreApplication::instance());
+        if (qt->load(language, QStringLiteral("qtbase"), QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+            QCoreApplication::installTranslator(qt);
+        else
+            delete qt;
+    }
     install(systemLanguage());
 }
 
