@@ -1,6 +1,6 @@
 .pragma library
 
-// Pure logic of per-output brightness (ADR-0045 OC-4): which output a brightness key or Quick Settings' Display slider acts
+// Pure logic of per-output brightness (ADR-0045 OC-4): which output a brightness key or each of Quick Settings' Display sliders acts
 // on, and the one-command-at-a-time queue of an external display driven over DDC/CI by Omarchy's
 // `omarchy-brightness-display-ddc <monitor> [N%|+N%|N%-]` (Brightness.qml runs it; tests/unit/tst_brightnesslogic.qml).
 //
@@ -281,16 +281,14 @@ function keyTarget(active, names, backlight, ddc) {
     return {kind: "none", output: a};
 }
 
-// The output Quick Settings' Display slider drives. It is the built-in display's, and on a
-// computer without one the main display's: the backlight when there is one, else the main display (ADR-0044) when it answers
-// DDC/CI, else none (the module hides). `main`: MainDisplay.screenName ("" unknown).
-function sliderTarget(names, backlight, ddc, main) {
-    if (backlight === true)
-        return {kind: "backlight", output: builtIn(names)};
-    const m = typeof main === "string" ? main : "";
-    if (m !== "" && !isBuiltIn(m) && answers(ddc, m))
-        return {kind: "ddc", output: m};
-    return {kind: "none", output: ""};
+// What Quick Settings' Display sliders drive, one a display whose brightness can be set (A11-45): [{kind, output}], the built-in
+// display's backlight first, then the external displays that answer DDC/CI, the main one (ADR-0044; `main`: MainDisplay.screenName, ""
+// unknown) before the others in their own order. [] when none can (the rows hide).
+function sliderTargets(names, backlight, ddc, main) {
+    const out = backlight === true ? [{kind: "backlight", output: builtIn(names)}] : [];
+    const external = (Array.isArray(names) ? names : []).filter(n => !isBuiltIn(n) && answers(ddc, n));
+    const first = external.filter(n => n === main);
+    return out.concat(first.concat(external.filter(n => n !== main)).map(n => ({kind: "ddc", output: n})));
 }
 
 // The entries of the outputs still connected: one that went away is forgotten at once, before anything else is looked up, so a

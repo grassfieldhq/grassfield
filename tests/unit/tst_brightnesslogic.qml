@@ -250,13 +250,14 @@ TestCase {
     }
 
     // Quick Settings' Display: the built-in display's, else the main display's when it answers.
-    function test_sliderTarget() {
-        const ddc = {"DP-1": okEntry(40), "DP-2": Object.assign(Logic.fresh(), {status: "none"})};
-        compare(Logic.sliderTarget(["eDP-1", "DP-1"], true, ddc, "DP-1"), {kind: "backlight", output: "eDP-1"});
-        compare(Logic.sliderTarget(["DP-1", "DP-2"], false, ddc, "DP-1"), {kind: "ddc", output: "DP-1"});
-        compare(Logic.sliderTarget(["DP-1", "DP-2"], false, ddc, "DP-2"), {kind: "none", output: ""});
-        compare(Logic.sliderTarget(["DP-1"], false, ddc, ""), {kind: "none", output: ""});
-        compare(Logic.sliderTarget([], false, {}, undefined), {kind: "none", output: ""});
+    // A11-45: one slider a display whose brightness can be set.
+    function test_sliderTargets() {
+        const ddc = {"DP-1": {status: "ok", level: 40}, "DP-2": {status: "none", level: -1}, "DP-3": {status: "ok", level: 70}};
+        compare(Logic.sliderTargets(["eDP-1", "DP-3", "DP-1"], true, ddc, "DP-1"), [{kind: "backlight", output: "eDP-1"}, {kind: "ddc", output: "DP-1"}, {kind: "ddc", output: "DP-3"}]);
+        compare(Logic.sliderTargets(["DP-3", "DP-1", "DP-2"], false, ddc, "DP-2"), [{kind: "ddc", output: "DP-3"}, {kind: "ddc", output: "DP-1"}], "a display that does not answer has none");
+        compare(Logic.sliderTargets(["eDP-1"], true, {}, "eDP-1"), [{kind: "backlight", output: "eDP-1"}]);
+        compare(Logic.sliderTargets(["DP-2"], false, ddc, "DP-2"), []);
+        compare(Logic.sliderTargets([], false, {}, undefined), []);
     }
 
     // New external outputs are asked once; built-in and odd names never; an output that went away is forgotten (a replug asks
