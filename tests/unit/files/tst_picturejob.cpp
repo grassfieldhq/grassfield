@@ -1,6 +1,7 @@
 // Copies of pictures and PDFs, made beside the originals (apps/files/src/picturejob.h), and their Undo and Redo in Files. The child
 // process is this binary (main, tst_kiodialogs.cpp). Real files in a scratch folder; part of files-kio-tests.
 #include "filesapp.h"
+#include "foldermodel.h"
 #include "picturejob.h"
 
 #include <QCoreApplication>
@@ -12,8 +13,11 @@
 #include <QImageReader>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QUrl>
 
 #include <KIO/FileUndoManager>
+
+#include <algorithm>
 
 #include <gtest/gtest.h>
 
@@ -233,4 +237,24 @@ TEST_F(PictureJobs, APdfIsNamedAfterItsPicture)
     app.createPdf({url("Pictures.pdf")});
     waitFor([&] { return false; }, 200);
     EXPECT_EQ(names().size(), 4);
+}
+
+// The copies are selected together, also the ones the folder already lists when the last one is made.
+TEST_F(PictureJobs, TheCopiesAreSelected)
+{
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(m_dir.path()));
+    ASSERT_TRUE(waitFor([&] { return model.rowForUrl(url("Limbe.png")) >= 0; }));
+    model.select(model.rowForUrl(url("Limbe.png")), 0);
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 2.png")));
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 3.png")));
+    ASSERT_TRUE(waitFor([&] { return model.rowForUrl(url("Kribi 2.png")) >= 0 && model.rowForUrl(url("Kribi 3.png")) >= 0; }));
+    ASSERT_TRUE(QFile::copy(d("Kribi.png"), d("Kribi 4.png")));
+    const QList<QUrl> made{url("Kribi 2.png"), url("Kribi 3.png"), url("Kribi 4.png")};
+    model.expectAll(made);
+    EXPECT_TRUE(waitFor([&] {
+        QList<QUrl> selected = model.selectedUrls();
+        std::sort(selected.begin(), selected.end());
+        return selected == made;
+    })) << model.selectedCount();
 }
