@@ -90,7 +90,8 @@ TerminalApp::TerminalApp(const Launch &launch, QObject *parent)
 
 TerminalApp::~TerminalApp()
 {
-    qDeleteAll(m_sessions); // before what they tell their news to
+    // Each one leaves the list as it goes.
+    qDeleteAll(std::exchange(m_sessions, {})); // before what they tell their news to
 }
 
 QObject *TerminalApp::focusWindow() const
@@ -162,9 +163,7 @@ Session *TerminalApp::newSession(const QString &directory, bool launched, const 
 {
     Session::Request request;
     request.environment = m_launch.environment;
-    request.directory = directory.isEmpty() ? m_launch.directory : QFile::encodeName(directory);
-    if (request.directory.isEmpty() || !QFileInfo(QFile::decodeName(request.directory)).isDir())
-        request.directory = QFile::encodeName(QDir::homePath());
+    request.directory = QFile::encodeName(!directory.isEmpty() && QFileInfo(directory).isDir() ? directory : QDir::homePath());
     request.integration = QByteArrayLiteral("/usr/share/ghostty");
     request.adopt = [this](pid_t pid, const std::function<void()> &done) { m_scopes.adopt(pid, done); };
     if (launched) {
@@ -189,7 +188,7 @@ Session *TerminalApp::newSession(const QString &directory, bool launched, const 
         session->setColors(m_colors);
     m_announcer.watch(session);
     if (!text.isEmpty())
-        session->feed(text.toUtf8());
+        session->feed(text.toUtf8() + "\x1b[0m\r\n\x1b[2m" + tr("Text from an earlier session").toUtf8() + "\x1b[0m\r\n");
     return session;
 }
 
@@ -199,6 +198,14 @@ void TerminalApp::endSession(Session *session)
         return;
     m_announcer.forget(session);
     session->deleteLater();
+}
+
+QString TerminalApp::shownPath(const QString &directory)
+{
+    const QString home = QDir::homePath();
+    if (directory == home || directory.startsWith(home + QLatin1Char('/')))
+        return QLatin1Char('~') + Session::cleanText(directory.mid(home.size()), 4096);
+    return Session::cleanText(directory, 4096);
 }
 
 // --- colours and fonts ---------------------------------------------------------------------------------------------------

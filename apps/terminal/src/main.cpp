@@ -80,14 +80,14 @@ int answer(int argc, char *argv[], const QList<QByteArray> &arguments)
 
 // The folder of a launch: the one it names, else the one it was started in, which says nothing when it is the root (systemd) or
 // the home folder (a launcher). Empty for none.
-QByteArray launchFolder(const QByteArray &asked)
+QString launchFolder(const QByteArray &asked)
 {
     const QString here = QDir::currentPath();
     if (asked.isEmpty())
-        return here == QLatin1String("/") || here == QDir::homePath() ? QByteArray() : QFile::encodeName(here);
+        return here == QLatin1String("/") || here == QDir::homePath() ? QString() : here;
     const QString folder = QDir::cleanPath(QDir(here).absoluteFilePath(QFile::decodeName(asked)));
     if (QFileInfo(folder).isDir())
-        return QFile::encodeName(folder);
+        return folder;
     qWarning("grassfield-terminal: %s is not a folder; opening the home folder", asked.constData());
     return {};
 }
@@ -137,14 +137,13 @@ int main(int argc, char *argv[])
     app.setQuitOnLastWindowClosed(false);
 
     launch.command = options.command;
-    launch.directory = launchFolder(options.workingDirectory);
     launch.title = terminal::Session::cleanText(options.title, 256);
     launch.hold = options.hold;
     launch.single = options.ownProcess();
 
     terminal::TerminalInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
-    const QString folder = QFile::decodeName(launch.directory);
+    const QString folder = launchFolder(options.workingDirectory);
     if (!launch.single && bus.isConnected()
         && terminal::claimOrHandOver(bus, &instance, options.dropDown, folder, qEnvironmentVariable("XDG_ACTIVATION_TOKEN")) == terminal::Claim::Leave)
         return 0;

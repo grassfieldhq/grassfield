@@ -1,5 +1,6 @@
 #include "windowstate.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -91,18 +92,26 @@ bool WindowState::save(const QVariantList &windows)
     return write(clean(windows), 0);
 }
 
-bool WindowState::write(const QVariantList &windows, int attempts) const
+bool WindowState::write(const QVariantList &windows, int attempts)
 {
-    if (windows.isEmpty())
+    if (windows.isEmpty()) {
+        m_written.clear();
         return !QFile::exists(m_file) || QFile::remove(m_file);
-    QDir().mkpath(QFileInfo(m_file).absolutePath());
-    QSaveFile file(m_file);
+    }
     const QByteArray bytes = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
                                                        {QStringLiteral("attempts"), attempts},
                                                        {QStringLiteral("windows"), QJsonArray::fromVariantList(windows)}})
                                  .toJson(QJsonDocument::Compact);
+    const QByteArray digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+    if (digest == m_written)
+        return true;
+    QDir().mkpath(QFileInfo(m_file).absolutePath());
+    QSaveFile file(m_file);
     // Private before a byte is in it, whatever the mode of the file it takes the place of.
-    return file.open(QIODevice::WriteOnly) && file.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && file.write(bytes) == bytes.size() && file.commit();
+    if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner) || file.write(bytes) != bytes.size() || !file.commit())
+        return false;
+    m_written = digest;
+    return true;
 }
 
 } // namespace terminal

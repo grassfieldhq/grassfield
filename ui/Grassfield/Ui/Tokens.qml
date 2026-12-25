@@ -4207,6 +4207,8 @@ QtObject {
     readonly property int terminalTabPlusGlyph: filesTabPlusGlyph
     // Terminal: the close button of a tab, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalTabCloseSize: filesTabCloseSize
+    // Terminal: how far a press moves before it drags a tab, px: Files' tab strip [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
+    readonly property int terminalTabDragThreshold: filesDragThreshold
     // Terminal: under this width, px, a tab shows no close button and keeps its title: about twelve letters [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]
     readonly property int terminalTabMinWidth: 96
     // Terminal: the command palette, px: the longest French command with its two keys on one line [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/terminal.md]

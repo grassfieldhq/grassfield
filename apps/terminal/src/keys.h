@@ -19,7 +19,8 @@ class Keys : public QObject
     Q_OBJECT
     // The keys of each action by its id, as texts: {"new-tab": ["Ctrl+Shift+T"]}.
     Q_PROPERTY(QVariantMap bindings READ bindings WRITE setBindings NOTIFY bindingsChanged)
-    // The next press is told with recorded() and does nothing else (the settings window, "press the new keys").
+    // Keys that can be an action's are told with recorded() and do nothing else (the settings, "press the new keys"); the others,
+    // Tab, Return and Escape first, still serve the window that asks.
     Q_PROPERTY(bool recording READ recording WRITE setRecording NOTIFY recordingChanged)
 
 public:
@@ -46,7 +47,7 @@ public:
 signals:
     void bindingsChanged();
     void recordingChanged();
-    void recorded(const QString &keys); // empty: Escape, or keys that cannot be an action's
+    void recorded(const QString &keys);
 
 private:
     Act m_act;

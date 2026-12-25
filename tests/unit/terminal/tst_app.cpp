@@ -193,7 +193,7 @@ TEST(Keys, AnActionTakesThePressAndTheRestGoesOn)
     EXPECT_FALSE(keys.eventFilter(&field, &theirs));
 }
 
-TEST(Keys, ThePressToRecordDoesNothingElse)
+TEST(Keys, WhatIsRecordedDoesNothingElse)
 {
     Keys keys;
     keys.setBindings({{QStringLiteral("next-tab"), QStringList{QStringLiteral("Ctrl+Tab")}}});
@@ -203,14 +203,20 @@ TEST(Keys, ThePressToRecordDoesNothingElse)
     QObject::connect(&keys, &Keys::recorded, [&](const QString &text) { told << text; });
     QWindow window;
     keys.setRecording(true);
-    QKeyEvent control = press(Qt::Key_Control, Qt::ControlModifier), tab = press(Qt::Key_Tab, Qt::ControlModifier), escape = press(Qt::Key_Escape, Qt::NoModifier);
-    EXPECT_TRUE(keys.eventFilter(&window, &control));
-    EXPECT_TRUE(keys.recording()) << "a modifier alone waits for its key";
+    QKeyEvent tab = press(Qt::Key_Tab, Qt::ControlModifier), held(QEvent::KeyPress, Qt::Key_Tab, Qt::ControlModifier, QString(), true);
     EXPECT_TRUE(keys.eventFilter(&window, &tab));
-    EXPECT_FALSE(keys.recording());
-    keys.setRecording(true);
-    EXPECT_TRUE(keys.eventFilter(&window, &escape));
-    EXPECT_EQ(told, (QStringList{QStringLiteral("Ctrl+Tab"), QString()}));
+    EXPECT_TRUE(keys.eventFilter(&window, &held));
+    // A modifier alone, and the keys that go from button to button and close the window that asks.
+    for (const QKeyCombination other : {QKeyCombination(Qt::ControlModifier, Qt::Key_Control), QKeyCombination(Qt::Key_Tab), QKeyCombination(Qt::Key_Return),
+                                        QKeyCombination(Qt::Key_Escape), QKeyCombination(Qt::Key_A)}) {
+        QKeyEvent passes = press(other.key(), other.keyboardModifiers());
+        EXPECT_FALSE(keys.eventFilter(&window, &passes));
+    }
+    QObject button;
+    QKeyEvent escape(QEvent::ShortcutOverride, Qt::Key_Escape, Qt::NoModifier), close(QEvent::ShortcutOverride, Qt::Key_W, Qt::ControlModifier);
+    EXPECT_FALSE(keys.eventFilter(&button, &escape));
+    EXPECT_TRUE(keys.eventFilter(&button, &close)) << "Ctrl+W is being recorded, not closing the window";
+    EXPECT_EQ(told, QStringList{QStringLiteral("Ctrl+Tab")});
     EXPECT_EQ(acted, 0);
 }
 
@@ -297,6 +303,24 @@ TEST(WindowState, ComesBackAsItWas)
     EXPECT_TRUE(WindowState(file).save({}));
     EXPECT_FALSE(QFile::exists(file)) << "closed by the person: nothing to bring back";
     EXPECT_TRUE(WindowState(file).load().isEmpty());
+}
+
+TEST(WindowState, NothingChangedNothingWritten)
+{
+    QTemporaryDir dir;
+    const QString file = dir.filePath(QStringLiteral("terminal-windows.json"));
+    WindowState state(file);
+    ASSERT_TRUE(state.save(oneWindow(kPane)));
+    write(file, "ours is not written again");
+    EXPECT_TRUE(state.save(oneWindow(kPane)));
+    EXPECT_TRUE(WindowState(file).load().isEmpty());
+    QVariantList other = oneWindow(kPane);
+    other += oneWindow(kPane);
+    EXPECT_TRUE(state.save(other));
+    EXPECT_EQ(state.load().size(), 2);
+    EXPECT_TRUE(state.save(other)) << "after a load, the count of attempts starts again";
+    EXPECT_EQ(WindowState(file).load().size(), 2);
+    EXPECT_EQ(WindowState(file).load().size(), 2);
 }
 
 TEST(WindowState, WindowsThatBringTheAppDownStayAway)
@@ -473,6 +497,28 @@ TEST(Backend, CopiedFilesArePastedAsPaths)
     EXPECT_EQ(b.app->clipboardText(), QStringLiteral("'/tmp/a b' /tmp/c"));
     b.app->copyText(QStringLiteral("text"));
     EXPECT_EQ(b.app->clipboardText(), QStringLiteral("text"));
+}
+
+TEST(Backend, APaneOpensWhereItIsAskedAndAtHomeOtherwise)
+{
+    Backend b;
+    std::unique_ptr<Session> here(b.app->newSession(QStringLiteral("/usr"), false, QString())), nowhere(b.app->newSession(QString(), false, QString())),
+        gone(b.app->newSession(QStringLiteral("/no/such/folder"), false, QStringLiteral("\x1b[31mlast\x1b[0m week")));
+    EXPECT_EQ(here->currentDirectory(), QStringLiteral("/usr"));
+    EXPECT_EQ(nowhere->currentDirectory(), QDir::homePath());
+    EXPECT_EQ(gone->currentDirectory(), QDir::homePath());
+    EXPECT_EQ(gone->plainText().trimmed(), QStringLiteral("last week\nText from an earlier session"));
+    EXPECT_EQ(TerminalApp::shownPath(QDir::homePath()), QStringLiteral("~"));
+    EXPECT_EQ(TerminalApp::shownPath(QDir::homePath() + QStringLiteral("/a b")), QStringLiteral("~/a b"));
+    EXPECT_EQ(TerminalApp::shownPath(QDir::homePath() + QStringLiteral("2/a\nb")), QDir::homePath() + QStringLiteral("2/a b"));
+}
+
+TEST(Backend, GoesWithAllItsPanes)
+{
+    Backend b;
+    for (int i = 0; i < 5; ++i)
+        b.app->newSession(QString(), false, QString());
+    b.app.reset(); // the sanitizers look at this one
 }
 
 TEST(Backend, OnlyKnownLinksAreFollowed)

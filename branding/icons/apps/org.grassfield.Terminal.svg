@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Grassfield Terminal: the prompt on a light tile, its chevron in ink and the horizon line in the brand green where the next word
+       goes (ADR-0078, the grammar of the own app icons of ADR-0040; no dark screen and no window frame, away from the icons
+       of other terminals). CC-BY-SA-4.0, see branding/LICENSES.md. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6F8F6"/>
+      <stop offset="1" stop-color="#DCE4DE"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="104" height="104" rx="23.4" fill="url(#tile)"/>
+  <rect x="12.5" y="12.5" width="103" height="103" rx="22.9" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>
+  <path d="M37 43L58 62L37 81" fill="none" stroke="#2B2E35" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="62" y="78" width="34" height="9" rx="4.5" fill="#4FB36B"/>
+</svg>

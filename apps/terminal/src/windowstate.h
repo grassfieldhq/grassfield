@@ -22,6 +22,7 @@ public:
     // The windows to bring back, each value checked. Every call counts as an attempt until save(): after two that never came to a
     // save (the app fell over while it brought them back) there are none.
     QVariantList load();
+    // Writes nothing when nothing has changed since the last time.
     bool save(const QVariantList &windows);
 
     static constexpr int kAttempts = 2;
@@ -32,8 +33,9 @@ public:
     static QVariantList clean(const QVariantList &windows);
 
 private:
-    bool write(const QVariantList &windows, int attempts) const;
+    bool write(const QVariantList &windows, int attempts);
     QString m_file;
+    QByteArray m_written; // the digest of what is in the file
 };
 
 } // namespace terminal

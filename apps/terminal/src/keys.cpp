@@ -152,9 +152,11 @@ bool Keys::eventFilter(QObject *watched, QEvent *event)
     if (type != QEvent::KeyPress && type != QEvent::ShortcutOverride)
         return false;
     const auto *key = static_cast<QKeyEvent *>(event);
+    const QKeyCombination keys = plain(key->key(), key->modifiers());
+    const bool records = m_recording && usable(keys);
     // Asked of whoever has the keyboard, before Qt looks for a shortcut of a menu. A pane keeps every key: its program's, or ours.
     if (type == QEvent::ShortcutOverride) {
-        if (!m_recording && !qobject_cast<TerminalView *>(watched) && actionOf(*key).isEmpty())
+        if (!records && !qobject_cast<TerminalView *>(watched) && (m_recording || actionOf(*key).isEmpty()))
             return false;
         event->accept();
         return true;
@@ -163,12 +165,9 @@ bool Keys::eventFilter(QObject *watched, QEvent *event)
     if (!window)
         return false;
     if (m_recording) {
-        if (modifierAlone(key->key()) || key->isAutoRepeat())
-            return true;
-        setRecording(false);
-        const QKeyCombination keys = plain(key->key(), key->modifiers());
-        emit recorded(usable(keys) ? QKeySequence(keys).toString(QKeySequence::PortableText) : QString());
-        return true;
+        if (records && !key->isAutoRepeat())
+            emit recorded(QKeySequence(keys).toString(QKeySequence::PortableText));
+        return records;
     }
     const QString action = actionOf(*key);
     return !action.isEmpty() && m_act && m_act(window, action, key->isAutoRepeat());

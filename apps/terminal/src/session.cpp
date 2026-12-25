@@ -1100,7 +1100,7 @@ void Session::find(const QString &needle)
         ghostty_search_set(m_search, GHOSTTY_SEARCH_OPT_NEEDLE, bytes.isEmpty() ? nullptr : &s);
     }
     m_searching = !bytes.isEmpty();
-    m_searchStep = 0;
+    m_searchStep = 1; // to the most recent match, as soon as there is one
     m_matchCount = 0;
     m_matchIndex = -1;
     if (m_searching)

@@ -23,7 +23,6 @@ namespace terminal {
 struct Launch {
     Environment environment; // the session's own, before the app changed anything in it
     QList<QByteArray> command;
-    QByteArray directory;
     QString title;
     bool hold = false;
     // A process for one command, one identity or --hold (ADR-0078 section 4): it takes no request of the bus and keeps no windows.
@@ -54,10 +53,13 @@ public:
     bool single() const { return m_launch.single; }
     QString fixedTitle() const { return m_launch.title; }
 
-    // A pane's program in `directory` (the launch's own when empty): the person's shell, or with `launched` the command this process
+    // A pane's program in `directory` (the home folder when empty): the person's shell, or with `launched` the command this process
     // was started for. It starts when its view gives it a size. `text`: what the pane held, brought back.
     Q_INVOKABLE terminal::Session *newSession(const QString &directory, bool launched, const QString &text);
     Q_INVOKABLE void endSession(terminal::Session *session);
+    // A folder as a person reads it: "~/Projects".
+    Q_INVOKABLE static QString shownPath(const QString &directory);
+    Q_INVOKABLE static QString localPath(const QUrl &url) { return url.toLocalFile(); }
 
     // Whether a theme file's ground is dark; `otherwise` without a file or a ground in it.
     Q_INVOKABLE bool isDark(const QString &themeFile, bool otherwise) const;

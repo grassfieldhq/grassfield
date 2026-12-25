@@ -36,6 +36,14 @@ Session::Request request(const QList<QByteArray> &command = {})
     return r;
 }
 
+// For what a test feeds itself: a real shell would write its prompt in the middle of it.
+Session::Request silent()
+{
+    Session::Request r = request();
+    setEnvironmentValue(r.environment, "SHELL", "/usr/bin/cat");
+    return r;
+}
+
 // A session with its program running, 80 by 24.
 struct Running {
     explicit Running(const Session::Request &r) : session(r) { session.resize(80, 24, 8, 16); }
@@ -175,7 +183,7 @@ TEST(Session, ProgressIsFollowedAndEndsAtThePrompt)
 
 TEST(Session, CommandsAreReadFromThePromptAndTimed)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 10, 8, 16);
     QString command;
     int code = -2;
@@ -287,7 +295,7 @@ TEST(Session, APasteThatCouldRunIsAskedFirst)
 
 TEST(Session, SelectionsAreCopiedAsText)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(20, 5, 8, 16);
     s.feed("a line that is longer than the pane   \r\n\x1b[31mred\x1b[0m");
     EXPECT_FALSE(s.hasSelection());
@@ -302,7 +310,7 @@ TEST(Session, SelectionsAreCopiedAsText)
 
 TEST(Session, TheLastOutputIsSelected)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 12, 8, 16);
     const auto command = [&](const char *typed, const char *printed) {
         s.feed(QByteArray("\x1b]133;A\x1b\\$ \x1b]133;B\x1b\\") + typed + "\r\n\x1b]133;C\x1b\\" + printed + "\r\n\x1b]133;D;0\x1b\\");
@@ -317,15 +325,12 @@ TEST(Session, TheLastOutputIsSelected)
 
 TEST(Session, WordsAreFoundInTheHistory)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 5, 8, 16);
     for (int i = 0; i < 300; ++i)
         s.feed("line " + QByteArray::number(i) + (i % 100 == 0 ? " needle\r\n" : "\r\n"));
     s.find(QStringLiteral("Needle"));
-    EXPECT_TRUE(waitFor([&] { return s.matchCount() == 3; }));
-    EXPECT_EQ(s.matchIndex(), -1);
-    s.findNext(true);
-    EXPECT_TRUE(waitFor([&] { return s.matchIndex() == 0; }));
+    EXPECT_TRUE(waitFor([&] { return s.matchCount() == 3 && s.matchIndex() == 0; })) << "the most recent one, at once";
     QList<RowSpan> seen = s.visibleMatches();
     ASSERT_EQ(seen.size(), 1);
     EXPECT_TRUE(seen.constFirst().current);
@@ -343,7 +348,7 @@ TEST(Session, WordsAreFoundInTheHistory)
 
 TEST(Session, ClearForgetsTheHistory)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 5, 8, 16);
     for (int i = 0; i < 50; ++i)
         s.feed("secret " + QByteArray::number(i) + "\r\n");
@@ -354,7 +359,7 @@ TEST(Session, ClearForgetsTheHistory)
 
 TEST(Session, HistoryIsKeptWithinItsLimit)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 5, 8, 16);
     s.setHistory(0);
     for (int i = 0; i < 50; ++i)
@@ -364,12 +369,12 @@ TEST(Session, HistoryIsKeptWithinItsLimit)
 
 TEST(Session, StyledTextComesBackAsItWas)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(40, 5, 8, 16);
     for (int i = 0; i < 20; ++i)
         s.feed("\x1b[1;32mgreen " + QByteArray::number(i) + "\x1b[0m plain\r\n");
     const QByteArray all = s.styledText(1 << 20);
-    Session again(request());
+    Session again(silent());
     again.resize(40, 5, 8, 16);
     again.feed(all);
     EXPECT_EQ(again.plainText().trimmed(), s.plainText().trimmed());
@@ -381,7 +386,7 @@ TEST(Session, StyledTextComesBackAsItWas)
 
 TEST(Session, AHeldFrameIsNotDrawnHalfway)
 {
-    Session s(request());
+    Session s(silent());
     s.resize(20, 3, 8, 16);
     const auto firstCell = [&] {
         Session::Frame frame(&s);
