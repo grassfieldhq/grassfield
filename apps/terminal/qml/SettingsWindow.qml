@@ -180,7 +180,7 @@ Window {
             }
 
             Group {
-                title: qsTr("Colors")
+                title: qsTr("Colours")
 
                 Setting {
                     title: qsTr("In the light appearance")
@@ -263,7 +263,7 @@ Window {
             }
 
             Group {
-                title: qsTr("Behavior")
+                title: qsTr("Behaviour")
 
                 Switched {
                     title: qsTr("Say when a long command ends")
@@ -339,8 +339,10 @@ Window {
                 title: qsTr("Keys")
 
                 Setting {
+                    readonly property int others: Object.keys(root.settings.keys).length
+
                     title: qsTr("Keys of the commands")
-                    detail: Object.keys(root.settings.keys).length === 0 ? qsTr("Every command can have other keys, or none.") : qsTr("%n commands have other keys.", "", Object.keys(root.settings.keys).length)
+                    detail: others === 0 ? qsTr("Every command can have other keys, or none.") : others === 1 ? qsTr("1 command has other keys.") : qsTr("%n commands have other keys.", "", others)
 
                     Button {
                         push: true

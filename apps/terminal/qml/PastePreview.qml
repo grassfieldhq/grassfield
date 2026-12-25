@@ -24,7 +24,8 @@ Rectangle {
         wrapMode: Text.WrapAnywhere
         text: {
             const start = root.text.slice(0, root.limit).replace(/\r\n?/g, "\n").split("\n").map(line => DisplayName.text(line)).join("\n");
-            return root.text.length > root.limit ? start + "\n" + qsTr("… and %n more characters", "", root.text.length - root.limit) : start;
+            const more = root.text.length - root.limit;
+            return more > 0 ? start + "\n" + (more === 1 ? qsTr("… and 1 more character") : qsTr("… and %n more characters", "", more)) : start;
         }
         color: Appearance.colors.text
         font.family: Tokens.typographyMonoFamily
