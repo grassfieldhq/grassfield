@@ -5508,8 +5508,14 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
     // started after two seconds, and its window then showed no amounts at all. A paste that is a rename, or of data, has none.
     if (auto *paste = qobject_cast<KIO::PasteJob *>(job)) {
         connect(paste, &KIO::PasteJob::copyJobStarted, this, [this, tracked = QPointer<KJob>(job)](KIO::CopyJob *copy) {
-            if (!tracked || !copy || !m_progress.contains(tracked))
+            if (!tracked || !copy)
                 return;
+            // Stopped before it had started its copy: KIO starts it all the same, a moment later. It is held, then stopped too.
+            if (!m_progress.contains(tracked)) {
+                copy->suspend();
+                QTimer::singleShot(0, copy, [copy] { copy->kill(); });
+                return;
+            }
             followAmounts(tracked, copy);
             // Paused, or waiting for its turn, before it had started its copy.
             if (tracked->isSuspended())

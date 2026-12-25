@@ -1028,8 +1028,24 @@ TEST_F(FileOps, APausedCopyWaitsAndGivesItsTurn)
     EXPECT_EQ(states(), "running waiting");
     app.cancelJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
     ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
-    EXPECT_FALSE(present(d("other/1")));
     EXPECT_EQ(QDir(d("other/first")).entryList(QDir::Files).size(), 40);
+    waitFor([] { return false; }, 300);
+    EXPECT_FALSE(present(d("other/1"))) << "stopped before it had started";
+
+    // Stopped once it waits.
+    app.transfer({url(d("first"))}, url(d("other/first")), nullptr, false);
+    app.transfer({url(d("to/first/2"))}, url(d("other")), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return app.jobs().size() == 2; }));
+    app.pauseJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    app.pauseJob(app.jobs().constLast().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(states(), "paused paused");
+    EXPECT_FALSE(present(d("other/2")));
+    for (int left = 2; left > 0; --left)
+        app.cancelJob(app.jobs().constFirst().toMap().value(QStringLiteral("id")).toInt());
+    waitFor([] { return false; }, 300);
+    EXPECT_TRUE(app.jobs().isEmpty());
+    EXPECT_FALSE(present(d("other/2")));
     app.setOneTransferAtATime(before);
 }
 
