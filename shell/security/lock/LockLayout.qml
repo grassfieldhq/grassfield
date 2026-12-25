@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland // layering-exception: ADR-0021 security
 import Quickshell.Io
-import "../../platform/InputSource.js" as Sources
+import "../../lib/InputSource.js" as Sources
 
 // The keyboard layout in use while the session is locked (the audit of 2026-12-24, A3-19): with two layouts or more the lock shows its
 // code beside the field ("FR", "US", the menu bar's label), so a password typed on the wrong one is not a mystery, and a click takes
