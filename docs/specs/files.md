@@ -1248,7 +1248,7 @@ or Save panel, the Trash or Applications.
   read and written by a child process of Files, one for each copy, with at most 3 GB of memory, 60 seconds and no other open file than the one it writes:
   a picture that breaks its reader costs no window. The file is made without a name, then takes the first one free ("Kribi.jpg", "Kribi 2.jpg"): nothing is
   replaced and nothing half made is seen. On a disk without unnamed files (FAT, exFAT) it has a hidden name meanwhile. Measured in the bench on a photo of
-  48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.7 s for a WebP of the same size.
+  48 million pixels: 0.6 s for a JPEG of the same size, 0.5 s for a PNG of 800 pixels, 5.5 s for a PNG and 5.6 s for a WebP of the same size.
 - **Undo** removes the copies, Redo makes them again. A copy that was changed or tagged since stays, and so does one whose original is gone; both are said
   (R-6.13.7). One that was renamed or moved is left where it is. What a Stop, or one picture that can't be read, left made is a step too.
 
