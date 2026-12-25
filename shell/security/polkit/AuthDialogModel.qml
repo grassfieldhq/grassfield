@@ -1,3 +1,6 @@
+// The context of this file's sentences, for the functions that write them when a control of Grassfield.Ui calls: this process is loaded by
+// qs: addresses, which qsTr() does not read (docs/specs/i18n.md). Qt keeps the line only beside a property bound to a qsTr().
+pragma Translator: "AuthDialogModel"
 import QtQuick
 import Grassfield.Ui
 
@@ -28,7 +31,10 @@ QtObject {
     // Grassfield Store's request (ADR-0037 b.1, SD2), {verb: "install" | "remove", packages: [names]}, else null: the message
     // says it in plain words ("Install …", "Remove …") and the sheet adds the program's path under the action ID.
     readonly property var storeRequest: flow ? storeRequestOf(flow.actionId, flow.message) : null
-    readonly property string message: storeRequest ? storeMessage(storeRequest) : flow ? plainLine(flow.message, maxMessageLength) : ""
+    // The program pkexec runs as root when the action is pkexec's own (it has no French): its path, else "".
+    readonly property string execProgram: flow ? execProgramOf(flow.actionId, flow.message) : ""
+    readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(execProgram)
+        : flow ? plainLine(flow.message, maxMessageLength) : ""
     readonly property string actionId: flow ? plainLine(flow.actionId, maxDetailLength) : ""
     // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "":
     // an identifier, shown under the sheet's Details.
@@ -44,6 +50,14 @@ QtObject {
     readonly property var identities: flow && flow.identities ? flow.identities : []
     readonly property var selectedIdentity: flow ? flow.selectedIdentity : null
     readonly property string identityName: identityLabel(selectedIdentity)
+    // The session's own account (its login name, given by the agent), "" when it is not known.
+    property string sessionUser: ""
+    // Whose password is asked: the person's own, or another account's (a standard account: an administrator's). Not known: the own one.
+    readonly property bool asksOther: identityIsOther(selectedIdentity, sessionUser)
+    // The sentence over the field, which names the person when it is not the one in front of the screen: they typed their own password,
+    // and each try counted against the administrator's account.
+    readonly property string passwordSentence: asksOther ? qsTr("An administrator’s password is needed: %1.").arg(identityName) : qsTr("Enter your password to allow this.")
+    readonly property string fieldName: prompt !== "" ? prompt : asksOther ? qsTr("Password of %1").arg(identityName) : qsTr("Password")
     readonly property bool responseRequired: !!flow && flow.isResponseRequired === true
     readonly property bool responseVisible: !!flow && flow.responseVisible === true
     readonly property string prompt: flow ? cleanPrompt(plainLine(flow.inputPrompt, maxDetailLength)) : ""
@@ -224,6 +238,24 @@ QtObject {
         return qsTr("This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.").arg(at);
     }
 
+    // A refused password: the session's one sentence for it (the lock, the login screen and this sheet).
+    readonly property string refusedText: qsTr("Incorrect password. Try again.")
+    property var lockoutSeconds: null
+
+    // After ten refusals in a row pam_faillock refuses the right password too, for two minutes: the sheet says so (the lock's sentence).
+    function refusal(): string {
+        const seconds = root.lockoutSeconds && root.selectedIdentity ? root.lockoutSeconds(loginOf(root.selectedIdentity)) : 0;
+        if (!(seconds > 0))
+            return root.refusedText;
+        const minutes = Math.ceil(seconds / 60);
+        return minutes === 1 ? qsTr("Too many wrong passwords. Try again in 1 minute.") : qsTr("Too many wrong passwords. Try again in %n minutes.", "", minutes);
+    }
+
+    // The login name of a person's identity, "" for a group or none.
+    function loginOf(identity: var): string {
+        return identity && identity.isGroup !== true ? String(identity.string || "").replace(/^unix-user:/, "") : "";
+    }
+
     // The dialog must empty its password field (after every attempt and outcome).
     signal clearRequested
     // A wrong password: shake.
@@ -284,9 +316,29 @@ QtObject {
         return request.verb === "install" ? qsTr("Install %1").arg(names) : qsTr("Remove %1").arg(names);
     }
 
-    // "Password: " → "Password"
+    // "Password: " → "", pam_unix's plain prompt, which it writes in English here: the field then has Grassfield's own words
+    // (fieldName). Any other prompt is PAM's ("Code: " → "Code").
     function cleanPrompt(text: string): string {
-        return text.replace(/[:\s]+$/, "");
+        const t = text.replace(/[:\s]+$/, "");
+        return t === "Password" ? "" : t;
+    }
+
+    // Whether `identity` (Quickshell's: `string` is its login name, `isGroup` says it is a group) is another account than the
+    // session's. Not known, either of them: not another.
+    function identityIsOther(identity: var, user: string): bool {
+        const name = loginOf(identity);
+        return user !== "" && (name !== "" ? name !== user : !!identity && identity.isGroup === true);
+    }
+
+    // pkexec's own action and its whole sentence for the super user, as pkexec writes it; anything else is shown as polkit gives it.
+    readonly property string execActionId: "org.freedesktop.policykit.exec"
+    readonly property var execPattern: /^Authentication is needed to run `([^`'\u0000-\u001f\u007f-\u009f]{1,200})' as the super user$/
+
+    function execProgramOf(actionId: var, message: var): string {
+        if (actionId !== root.execActionId || typeof message !== "string")
+            return "";
+        const m = root.execPattern.exec(message);
+        return m ? plainLine(m[1], maxDetailLength) : "";
     }
 
     function submit(password: string): bool {
@@ -337,11 +389,10 @@ QtObject {
             }
         }
 
-        // A refused password: the session's one sentence for it (the lock, the login screen and this sheet).
         function onAuthenticationFailed(): void {
             root.priv.submitted = false;
             root.priv.answered = false;
-            root.priv.error = qsTr("Incorrect password. Try again.");
+            root.priv.error = root.refusal();
             root.clearRequested();
             root.failed();
         }

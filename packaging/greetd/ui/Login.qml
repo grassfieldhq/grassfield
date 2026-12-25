@@ -1,3 +1,4 @@
+pragma Translator: "Login" // docs/specs/i18n.md
 import QtQuick
 import Quickshell.Services.Greetd
 import "Login.js" as Logic

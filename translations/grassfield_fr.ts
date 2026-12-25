@@ -1160,7 +1160,7 @@
     </message>
     <message>
         <source>%1 KB</source>
-        <translation>%1 Ko</translation>
+        <translation>%1 ko</translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -1994,14 +1994,6 @@
         <translation>Thème d’icônes</translation>
     </message>
     <message>
-        <source>Live previews</source>
-        <translation>Aperçus en direct</translation>
-    </message>
-    <message>
-        <source>Full keeps window previews and moving wallpapers live, Balanced refreshes them less often, Reduced shows still images.</source>
-        <translation>Complet garde les aperçus des fenêtres et les fonds d’écran animés en direct, Équilibré les actualise moins souvent, Réduit affiche des images fixes.</translation>
-    </message>
-    <message>
         <source>Density</source>
         <translation>Densité</translation>
     </message>
@@ -2068,6 +2060,14 @@
     <message>
         <source>Transparency</source>
         <translation>Transparence</translation>
+    </message>
+    <message>
+        <source>Effects</source>
+        <translation>Effets</translation>
+    </message>
+    <message>
+        <source>Full keeps window previews and moving wallpapers live and blurs the most. Balanced refreshes them less often. Reduced shows still images and does not blur.</source>
+        <translation>Complet garde en direct les aperçus de fenêtres et les fonds animés, avec le flou le plus doux. Équilibré les rafraîchit moins souvent. Réduit montre des images fixes, sans flou.</translation>
     </message>
     <message>
         <source>Full</source>
@@ -2351,10 +2351,6 @@
         <translation>Une application souhaite effectuer des modifications.</translation>
     </message>
     <message>
-        <source>Enter your password to allow this.</source>
-        <translation>Saisissez votre mot de passe pour l’autoriser.</translation>
-    </message>
-    <message>
         <source>Follow the instruction below, or wait for the password field.</source>
         <translation>Suivez l’instruction ci-dessous ou attendez le champ du mot de passe.</translation>
     </message>
@@ -2365,10 +2361,6 @@
     <message>
         <source>Authenticate as %1</source>
         <translation>S’authentifier en tant que %1</translation>
-    </message>
-    <message>
-        <source>Password</source>
-        <translation>Mot de passe</translation>
     </message>
     <message>
         <source>Action</source>
@@ -2390,12 +2382,32 @@
 <context>
     <name>AuthDialogModel</name>
     <message>
+        <source>Run “%1” with administrator rights</source>
+        <translation>Lancer «&#xa0;%1&#xa0;» avec les droits d’administrateur</translation>
+    </message>
+    <message>
         <source>Grassfield Store installs them with administrator rights.</source>
         <translation>Grassfield Store les installe avec les droits d’administrateur.</translation>
     </message>
     <message>
         <source>Grassfield Store removes them with administrator rights.</source>
         <translation>Grassfield Store les supprime avec les droits d’administrateur.</translation>
+    </message>
+    <message>
+        <source>An administrator’s password is needed: %1.</source>
+        <translation>Il faut le mot de passe d’un administrateur&#xa0;:&#xa0;%1.</translation>
+    </message>
+    <message>
+        <source>Enter your password to allow this.</source>
+        <translation>Saisissez votre mot de passe pour l’autoriser.</translation>
+    </message>
+    <message>
+        <source>Password of %1</source>
+        <translation>Mot de passe de&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
     </message>
     <message>
         <source>This request arrived at %1, while the screen was locked. Click the alert to answer it.</source>
@@ -2416,6 +2428,17 @@
     <message>
         <source>This request arrived at %1, just as the screen was unlocked. Click the alert to answer it.</source>
         <translation>Cette demande est arrivée à %1, au moment où l’écran a été déverrouillé. Cliquez sur l’alerte pour y répondre.</translation>
+    </message>
+    <message>
+        <source>Too many wrong passwords. Try again in 1 minute.</source>
+        <translation>Trop de mots de passe incorrects. Réessayez dans 1 minute.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Too many wrong passwords. Try again in %n minutes.</source>
+        <translation>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minute.</numerusform>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minutes.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Install %1</source>
@@ -6582,11 +6605,11 @@
     </message>
     <message>
         <source>100 KB to 1 MB</source>
-        <translation>100 Ko à 1 Mo</translation>
+        <translation>100 ko à 1 Mo</translation>
     </message>
     <message>
         <source>Less than 100 KB</source>
-        <translation>Moins de 100 Ko</translation>
+        <translation>Moins de 100 ko</translation>
     </message>
     <message>
         <source>Zero bytes</source>
@@ -6635,7 +6658,7 @@
     </message>
     <message>
         <source>%1 KB</source>
-        <translation>%1 Ko</translation>
+        <translation>%1 ko</translation>
     </message>
     <message>
         <source>%1 MB</source>
@@ -7489,7 +7512,7 @@
     </message>
     <message>
         <source>KB</source>
-        <translation>Ko</translation>
+        <translation>ko</translation>
     </message>
     <message>
         <source>MB</source>
@@ -10644,6 +10667,14 @@
 <context>
     <name>Lock</name>
     <message>
+        <source>Fingerprint not recognised. Try again, or enter your password.</source>
+        <translation>Empreinte non reconnue. Réessayez, ou saisissez votre mot de passe.</translation>
+    </message>
+    <message>
+        <source>Fingerprint not recognised. Enter your password.</source>
+        <translation>Empreinte non reconnue. Saisissez votre mot de passe.</translation>
+    </message>
+    <message>
         <source>Authentication service unavailable. The session stays locked.</source>
         <translation>Service d’authentification indisponible. La session reste verrouillée.</translation>
     </message>
@@ -10656,8 +10687,8 @@
         <translation>dev&#xa0;: vérification du mot de passe désactivée</translation>
     </message>
     <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
+        <source>The login screen for another person could not be opened. This session stays locked.</source>
+        <translation>L’écran de connexion pour une autre personne n’a pas pu s’ouvrir. Cette session reste verrouillée.</translation>
     </message>
 </context>
 <context>
@@ -10680,6 +10711,17 @@
     <message>
         <source>Incorrect password. Try again.</source>
         <translation>Mot de passe incorrect. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Too many wrong passwords. Try again in 1 minute.</source>
+        <translation>Trop de mots de passe incorrects. Réessayez dans 1 minute.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Too many wrong passwords. Try again in %n minutes.</source>
+        <translation>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minute.</numerusform>
+            <numerusform>Trop de mots de passe incorrects. Réessayez dans&#xa0;%n minutes.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Too many attempts. Try again later.</source>
@@ -10849,6 +10891,29 @@
     <message>
         <source>Set the message</source>
         <translation>Régler le message</translation>
+    </message>
+</context>
+<context>
+    <name>LockView</name>
+    <message>
+        <source>Keyboard layout: %1. Press to switch.</source>
+        <translation>Disposition du clavier&#xa0;:&#xa0;%1. Appuyez pour changer.</translation>
+    </message>
+    <message>
+        <source>Or touch the fingerprint reader</source>
+        <translation>Ou posez le doigt sur le lecteur d’empreintes</translation>
+    </message>
+    <message>
+        <source>Change user: another person opens their session, this one stays locked</source>
+        <translation>Changer d’utilisateur&#xa0;: une autre personne ouvre sa session, celle-ci reste verrouillée</translation>
+    </message>
+    <message>
+        <source>Opening the login screen…</source>
+        <translation>Ouverture de l’écran de connexion…</translation>
+    </message>
+    <message>
+        <source>Change User</source>
+        <translation>Changer d’utilisateur</translation>
     </message>
 </context>
 <context>
@@ -15849,14 +15914,6 @@
         <translation>un service Bluetooth</translation>
     </message>
     <message>
-        <source>Enter your password for the server “%1”.</source>
-        <translation>Saisissez votre mot de passe pour le serveur «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Enter your name and password for the server “%1”.</source>
-        <translation>Saisissez votre nom et votre mot de passe pour le serveur «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
         <source>Asked by the file service for an app.</source>
         <translation>Demandé par le service de fichiers pour une app.</translation>
     </message>
@@ -15939,6 +15996,14 @@
     <message>
         <source>The passwords do not match. Type the new password again in both fields.</source>
         <translation>Les mots de passe ne correspondent pas. Tapez à nouveau le nouveau mot de passe dans les deux champs.</translation>
+    </message>
+    <message>
+        <source>Enter your password for this server.</source>
+        <translation>Saisissez votre mot de passe pour ce serveur.</translation>
+    </message>
+    <message>
+        <source>Enter your name and password for this server.</source>
+        <translation>Saisissez votre nom et votre mot de passe pour ce serveur.</translation>
     </message>
     <message>
         <source>The name or password was not accepted. Try again.</source>
@@ -21853,6 +21918,25 @@
     <message>
         <source>Data sent/sec:</source>
         <translation>Données envoyées/s&#xa0;:</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <source>Change how this computer looks and works.</source>
+        <translation>Changer l’aspect et le fonctionnement de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Open this page first, for example wifi or appearance.</source>
+        <translation>Ouvrir d’abord cette page, par exemple wifi ou appearance.</translation>
+    </message>
+    <message>
+        <source>With --section=wallpaper: the display whose background to change.</source>
+        <translation>Avec --section=wallpaper&#xa0;: l’écran dont changer le fond.</translation>
+    </message>
+    <message>
+        <source>Open About Grassfield.</source>
+        <translation>Ouvrir «&#xa0;À propos de Grassfield&#xa0;».</translation>
     </message>
 </context>
 <context>

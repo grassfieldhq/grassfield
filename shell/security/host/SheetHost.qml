@@ -48,6 +48,17 @@ Scope {
         id: authAgent
         queue: sheetQueue
         iconSource: name => root.themeIcon(name)
+        sessionUser: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""
+        lockoutSeconds: user => {
+            faillock.user = user;
+            return faillock.waitSeconds();
+        }
+    }
+    // pam_faillock's count of the refused passwords of the account asked (its own tally only: another account's cannot be read), for
+    // the sheet's sentence after a refusal.
+    Faillock {
+        id: faillock
+        service: "system-auth"
     }
     // Password prompts of gcr's callers, NetworkManager's secrets, KIO's passwords and Bluetooth pairing through
     // grassfield-prompter (ADR-0035 D-9, D-11, D-12). In a dev session it connects only to the test socket

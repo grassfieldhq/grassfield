@@ -139,13 +139,18 @@ expect("Show password reveals a network's password field only (the secret sheet'
        sheet.count("reveal:") == 1 and re.search(r"reveal:\s*root\.model\.network\s*&&\s*root\.model\.showPassword\s*\n", sheet) is not None
        and re.search(r"copyable:\s*false\s*\n", sheet) is not None)
 expect("a NetworkManager request is always held (decision 9-28)",
-       re.search(r"root\.heldByLock = sheetModel\.active && \(typing \|\| waited \|\| confirm \|\| network \|\|", agent) is not None)
+       re.search(r"root\.heldByLock = sheetModel\.active && !again && \(typing \|\| waited \|\| confirm \|\| network \|\|", agent) is not None)
 expect("a KIO request is always held (decision 9-38)",
-       re.search(r"root\.heldByLock = sheetModel\.active && \(typing \|\| waited \|\| confirm \|\| network \|\| server \|\|", agent) is not None
+       re.search(r"root\.heldByLock = sheetModel\.active && !again && \(typing \|\| waited \|\| confirm \|\| network \|\| server \|\|", agent) is not None
        and re.search(r'const server = sheetModel\.active && sheetModel\.request\.kind === "kio";', agent) is not None)
 expect("a Bluetooth pairing step is always held (decision 10-7)",
-       re.search(r"root\.heldByLock = sheetModel\.active && \(typing \|\| waited \|\| confirm \|\| network \|\| server \|\| pairing \|\|", agent) is not None
+       re.search(r"root\.heldByLock = sheetModel\.active && !again && \(typing \|\| waited \|\| confirm \|\| network \|\| server \|\| pairing \|\|", agent) is not None
        and re.search(r'const pairing = sheetModel\.active && sheetModel\.request\.kind === "bluetooth";', agent) is not None)
+expect("only the same password question asked again keeps the keyboard (the audit of 2026-12-24, A1-22): in the linger of the password just sent, nothing else waiting, Prompter.sameAsked",
+       re.search(r'return root\.lingering && root\.lingerWhy === "sent" && root\.requestCount === 1 && !root\.queue\.polkitPresent\s*&& !SheetSession\.saverShown && Prompter\.sameAsked\(root\.sentRequest, request\);', agent) is not None
+       and len(re.findall(r"root\.askingAgain = true;", agent)) == 1 and len(re.findall(r"root\.askAgain\(", agent)) == 1
+       and re.search(r"if \(root\.asksAgain\(request\)\)\s*root\.askAgain\(request\);", agent) is not None
+       and re.search(r"const again = root\.askingAgain && sheetModel\.active && !SheetSession\.locked && !SheetSession\.saverShown;", agent) is not None)
 expect("a Bluetooth code shown has no OK, only Cancel (decision 10-6)",
        re.search(r"visible:\s*!root\.model\.displaysCode\s*\n", sheet) is not None
        and re.search(r'if \(mode === "display-pin" \|\| mode === "display-passkey"\)\s*\n\s*return "";', code(read("shell/security/secret/Prompter.js"))) is not None)
