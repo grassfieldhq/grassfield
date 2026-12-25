@@ -1924,7 +1924,7 @@ window still on `special:minimized` (`scripts/nestctl -j clients`), keys typed w
 The picture of a drag and drop stays where it was taken (audit of 2026-12-25, A4-14; `DragIcon.cpp`, `core/DragIcon.hpp`, `tests/DragIconTest.cpp`).
 Hyprland 0.57.2 draws it at the pointer plus the offset of the picture surface's last commit; an offset is relative to the buffer before it, and Qt sends
 the whole one once, then (0, 0) with each frame, so every picture dragged from a Qt app jumped until its corner was at the pointer. The plugin adds the
-offsets of that surface up and leaves the sum in the surface's state. Every other surface is let go at its first commit. Without the plugin the picture
+offsets of that surface up and leaves the sum in the surface's state. Every other surface is let go at its first commit with a role (Qt commits the picture once before it starts the drag). Without the plugin the picture
 is drawn as Hyprland does.
 
 ## Known limitations (honest, user-visible gaps vs macOS)

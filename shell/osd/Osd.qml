@@ -178,7 +178,8 @@ Singleton {
 
     Timer {
         id: hideTimer
-        interval: Tokens.osdHideDelay
+        // Words nobody waited for take longer to read than a level.
+        interval: root.kind === "notice" ? 2 * Tokens.osdHideDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 

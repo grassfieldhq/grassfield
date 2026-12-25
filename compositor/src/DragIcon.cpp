@@ -4,6 +4,7 @@
 #include "core/DragIcon.hpp"
 
 #include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/protocols/types/SurfaceRole.hpp>
 
 #include <cstdint>
 #include <map>
@@ -11,7 +12,7 @@
 namespace gf::dragIcon {
 
     namespace {
-        // A surface that is new, until its first commit says what it is, and a drag's picture until it is destroyed.
+        // A surface that is new, until a commit says what it is, and a drag's picture until it is destroyed.
         struct SWatch {
             WP<CWLSurfaceResource> surface;
             CHyprSignalListener    commit;
@@ -32,7 +33,7 @@ namespace gf::dragIcon {
             return s;
         }
 
-        // Hyprland marks the first commit of a surface given to wl_data_device.start_drag (0.57); a Hyprland without the mark (0.56)
+        // Hyprland marks the next commit of a surface given to wl_data_device.start_drag (0.57); a Hyprland without the mark (0.56)
         // is left as it is.
         template <typename State>
         bool marksPicture(const State& state) {
@@ -53,15 +54,15 @@ namespace gf::dragIcon {
                 return;
             }
             auto& state = surface->m_current;
-            if (!w.picture) {
-                w.picture = marksPicture(state);
-                if (!w.picture) {
-                    w.done = true;
-                    return;
-                }
+            w.picture   = w.picture || marksPicture(state);
+            // Qt commits the picture once before it starts the drag: a surface without a role yet can still be one.
+            if (!w.picture && (!surface->m_role || surface->m_role->role() != SURFACE_ROLE_UNASSIGNED)) {
+                w.done = true;
+                return;
             }
             const auto at = w.offset.commit(state.updated.bits.offset, {state.offset.x, state.offset.y});
-            state.offset  = Vector2D{at.x, at.y};
+            if (w.picture)
+                state.offset = Vector2D{at.x, at.y};
         }
 
         void onNewSurface(const SP<CWLSurfaceResource>& surface) {

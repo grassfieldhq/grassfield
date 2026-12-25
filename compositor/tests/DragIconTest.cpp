@@ -17,6 +17,16 @@ TEST(DragIcon, QtSendsTheOffsetOnceThenZeroWithEachFrame) {
     EXPECT_EQ(at.y, -36);
 }
 
+// As recorded from Qt 6.12: a first commit at (0, 0) before start_drag, then the hot spot, then nothing more.
+TEST(DragIcon, TheCommitBeforeTheDragCounts) {
+    COffset offset;
+    offset.commit(true, {0, 0});
+    offset.commit(true, {-56, -40});
+    const auto at = offset.commit(false, {-56, -40});
+    EXPECT_EQ(at.x, -56);
+    EXPECT_EQ(at.y, -40);
+}
+
 TEST(DragIcon, MovesAddUpAndACommitWithoutOneChangesNothing) {
     COffset offset;
     offset.commit(true, {-10, -10});
