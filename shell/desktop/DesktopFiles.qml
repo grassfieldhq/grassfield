@@ -476,7 +476,7 @@ Scope {
             break;
         case "ask":
             askedLauncher = {name: name, launcher: launcher};
-            Popups.confirm(qsTr("Open “%1”?").arg(DisplayName.text(name)), launcherQuestion(launcher, file).join("\n"), qsTr("Open"), "desktoplauncher", {}, true);
+            Popups.confirm(qsTr("Open “%1”?").arg(DisplayName.text(name)), launcherQuestion(launcher, file).join("\n\n"), qsTr("Open"), "desktoplauncher", {}, true);
             break;
         default:
             openAsText(path(name));
