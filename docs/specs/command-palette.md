@@ -149,6 +149,9 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 
 **Built by S1, S3 and S6, and what is left (integrator decisions, 2026-11-23):**
 - **Start Screen Saver** is built (`Saver.start()`, in process: Search signals, `shell.qml` connects it; no new IPC function). **Sleep Displays is not offered**: displays-off lives in the security idle module (`shell/security/idle`), so it is a separate security-engineer slice (a function the UI may call, then the command), outside S1.
+- **Stay Awake** (lot 9, ADR-0079 section 3.4; docs/specs/controlcenter.md "Stay Awake"): `set.awake` turns it on until it is turned off,
+  or off (its subtitle says until when); `set.awake.halfhour`, `set.awake.hour` and `set.awake.twohours` turn it on for that long,
+  offered while it is off. Like every built-in command, nothing runs while the session is locked.
 - **Calm for 1 hour / until tomorrow** (Do Not Disturb before lot 5; Calm, the one mode, since Q-42; the commands `set.calm`, `set.calm.hour`, `set.calm.tomorrow`; "quiet", "do not disturb" and "focus" stay keywords) keeps its deadline in `$stateDir/calm-until.json` (0600), read back at start; a deadline in the past turns Calm off, one in the future is re-armed (`shell/notifications/CalmMode.js`, tokens `notification.calmForMs`, `calmTomorrowHour` = 8, `calmCheckMs`). The deadline is not a settings key (no schema change); a settings key would let the Settings app show "until 3:00 PM" and is a follow-up if wanted.
 - **Follow-up, window commands:** "Move to <display>" per named output (names as Settings > Displays gives them; today only Next and Previous Display), and the Layouts section's zones (Left Third, Middle Third, Right Third, the quarter columns: `placeInZone`, capability `tiling-layouts`). Neither is in S3.
 

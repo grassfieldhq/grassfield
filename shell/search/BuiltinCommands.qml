@@ -11,7 +11,7 @@ import "../platform/Minimized.js" as Minimized
 
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
 // Toggle Appearance, Trash, Show Desktop, volume and media; window commands for the window that was active when Search opened;
-// the Wi-Fi, Bluetooth, Airplane Mode, Calm and Night Light toggles. This file owns the qsTr calls and the services;
+// the Wi-Fi, Bluetooth, Airplane Mode, Calm, Night Light and Stay Awake toggles. This file owns the qsTr calls and the services;
 // BuiltinCommands.js decides (titles that follow the state, availability, the guard under the lock). Every command calls the
 // function Control Center, the menu bar, the Window menu or the keys already call: no new privilege, no compositor request of
 // its own. `entries` is a provider for Commands.build; it is rebuilt when a state it reads changes.
@@ -100,7 +100,10 @@ Scope {
             calmTurnOn: qsTr("Turn Calm On"), calmTurnOff: qsTr("Turn Calm Off"),
             calmHour: qsTr("Calm for 1 Hour"), calmTomorrow: qsTr("Calm Until Tomorrow"),
             calmName: qsTr("calm"), calmWords: [qsTr("quiet"), qsTr("do not disturb"), qsTr("focus"), qsTr("silence"), qsTr("notifications")],
-            nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")]
+            nightLightTurnOn: qsTr("Turn Night Light On"), nightLightTurnOff: qsTr("Turn Night Light Off"), nightLightWords: [qsTr("warm colors"), qsTr("blue light")],
+            awakeTurnOn: qsTr("Turn Stay Awake On"), awakeTurnOff: qsTr("Turn Stay Awake Off"),
+            awakeHalfHour: qsTr("Stay Awake for 30 Minutes"), awakeHour: qsTr("Stay Awake for 1 Hour"), awakeTwoHours: qsTr("Stay Awake for 2 Hours"),
+            awakeName: qsTr("stay awake"), awakeWords: [qsTr("keep the display on"), qsTr("prevent sleep")]
         };
         const refuses = () => SessionState.refuses("search");
         const top = root.windowTop;
@@ -162,7 +165,8 @@ Scope {
             bluetooth: {available: BluetoothState.available, on: BluetoothState.enabled},
             airplane: {available: Connectivity.airplaneAvailable, on: Connectivity.airplane},
             calm: {available: true, on: Notifications.calm, until: Notifications.calmUntil, untilText: root.untilText(Notifications.calmUntil)},
-            nightLight: {available: NightShift.available, on: NightShift.on}
+            nightLight: {available: NightShift.available, on: NightShift.on},
+            awake: {on: StayAwake.on, until: StayAwake.until, untilText: StayAwake.untilText}
         };
         const actToggles = {
             wifi: on => Connectivity.toggleWifi(on),
@@ -171,7 +175,9 @@ Scope {
             // Notifications keeps the deadline (saved, so a restart keeps it) and ends Calm on time.
             calm: on => Notifications.setCalm(on),
             calmFor: kind => Notifications.setCalmFor(kind),
-            nightLight: on => NightShift.setOn(on)
+            nightLight: on => NightShift.setOn(on),
+            awake: on => StayAwake.setOn(on),
+            awakeFor: choice => StayAwake.start(choice)
         };
         return Builtin.systemCommands(t, stateSystem, actSystem, refuses)
             .concat(Builtin.captureCommands(t, stateCapture, actCapture, refuses))

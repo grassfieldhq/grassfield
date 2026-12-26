@@ -13,7 +13,8 @@
 #   5. the device toggles (Wi-Fi, Bluetooth, Airplane Mode) pressed that way only reach the dev guard: nothing is applied to
 #      the machine, a "dev guard" line is logged (no device is touched in the nested session; UI state only);
 #   6. Night Shift is shown if and only if the helper and hyprsunset are installed (`nightShift` is `hidden` otherwise).
-#      Its switch is not operated: in a dev session it is suppressed by the dev guard.
+#      Its switch is not operated: in a dev session it is suppressed by the dev guard;
+#   7. Stay Awake (R-6.14.8): turned on from Search, the menu bar has its item, whose menu's Turn Off turns it off.
 # The transparency slider itself is not dragged (no coordinates are exposed): the IPC hook calls the setter the slider calls.
 # Captures: $VS_SHOTS/flow-quicksettings-*.en.png.
 # Run (bare command, starts a nested session when none is up, cleans up after itself):  tests/visual/flow-quicksettings.sh
@@ -112,6 +113,26 @@ fi
 ns=$(fl_cc .nightShift)
 fl_check "Night Shift is '$ns' (expected to match $want: helper and hyprsunset present or not)" bash -c '[[ $1 =~ $2 ]]' _ "$ns" "$want"
 fl_shot nightshift >/dev/null
+
+# 7. Stay Awake: Search turns it on, the menu bar's item says so and turns it off
+awake_item() { vs_ipc menubar statusState "$VS_OUTPUT" | grep -q '"Stay Awake, '; }
+no_awake_item() { ! awake_item; }
+fl_tap Escape
+vs_sleep 0.5
+fl_check "no Stay Awake item while it is off" no_awake_item
+vs_ipc search open "stay awake" >/dev/null
+vs_sleep 1
+fl_tap Return
+fl_check_wait "Search turns Stay Awake on, until it is turned off" 5 cc_is .stayAwake always
+fl_check_wait "the menu bar shows its item" 5 awake_item
+vs_ipc menubar open stayawake "$VS_OUTPUT" >/dev/null
+fl_check_wait "the item opens its menu" 5 kind_is "stayawake@$VS_OUTPUT"
+fl_shot stay-awake-menu >/dev/null
+fl_tap Down
+fl_tap Return
+fl_check_wait "Turn Off turns it off" 5 cc_is .stayAwake ""
+fl_check_wait "and the item is gone" 5 no_awake_item
+open_qs
 
 # 1 again. Escape closes
 fl_tap Escape

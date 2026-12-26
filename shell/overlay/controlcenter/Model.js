@@ -148,3 +148,13 @@ function failReasonKey(reason) {
     default: return "unknown";
     }
 }
+
+// The columns of the grid (docs/design-system.md section 12.12).
+const COLUMNS = 4;
+
+// How wide the toggles' last tile is after `cells` cells of 2x1 and 1x1 tiles: what is left of the row they end in, so no hole
+// closes the grid; a row of its own when nothing is left, or one cell only (its state is in words, which take two at least).
+function closingCols(cells) {
+    const left = COLUMNS - cells % COLUMNS;
+    return left === 1 ? COLUMNS : left;
+}

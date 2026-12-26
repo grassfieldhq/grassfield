@@ -95,12 +95,13 @@ ShellRoot {
         property: "compositorLocked"
         value: Clipboard.helperLocked
     }
-    // Applications' org.freedesktop.ScreenSaver inhibitors (GF-016, served by the menu bridge to this process): leased to the
-    // security process's idle module (`idle inhibit`), renewed while they last.
+    // Applications' org.freedesktop.ScreenSaver inhibitors (GF-016, served by the menu bridge to this process) and Stay Awake
+    // (ADR-0079 section 3.4): leased to the security process's idle module (`idle inhibit`), renewed while they last.
+    readonly property bool idleInhibited: MenuBridge.screenSaverInhibited || StayAwake.on
     Binding {
         target: LockClient
         property: "busInhibited"
-        value: MenuBridge.screenSaverInhibited
+        value: root.idleInhibited
     }
     // Where the lock's clouds came to rest (published with the lock state): the desktop draws them there (ADR-0040 step 9).
     Connections {
@@ -733,7 +734,7 @@ ShellRoot {
     // The screen saver (ADR-0032): the applications' inhibitors keep it off; nothing in it moves while the displays are off.
     Saver {
         id: saver
-        busInhibited: MenuBridge.screenSaverInhibited
+        busInhibited: root.idleInhibited
         displaysOff: LockClient.displaysOff
     }
     // While it shows, notification banners wait (UI audit 2026-12-09, 10.3): no sender or preview on an unattended screen.

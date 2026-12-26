@@ -4100,6 +4100,15 @@ QtObject {
     // R-6.14.9, ADR-0079 section 4: a row of the sets, px: the set's name and its apps under it, two lines of text and their air [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetRowHeight: 44
 
+    // Stay Awake's "30 Minutes" choice lasts this long, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeHalfHourMs: 1800000
+    // Stay Awake's "1 Hour" choice, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeHourMs: 3600000
+    // Stay Awake's "2 Hours" choice, ms [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeTwoHoursMs: 7200000
+    // ms between two looks at Stay Awake's end, at most: the lease's own renewal period (a timer can be stretched by late frames and does not count the time asleep, so the end is looked at, not trusted to one long timer) [ref: docs/cahier-des-charges.md R-6.14.8; docs/specs/controlcenter.md § Stay Awake; ADR-0079 section 3]
+    readonly property int stayAwakeCheckMs: 60000
+
     // Activity (docs/design-system.md section 13): the default window width, px: the CPU tab's eight default columns without a scroll (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]
     readonly property int activityWindowWidth: 980
     // Activity (docs/design-system.md section 13): the default window height, px (ADR-0038); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/activity.md § Window and navigation; ADR-0038]

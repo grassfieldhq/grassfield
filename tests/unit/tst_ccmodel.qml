@@ -157,6 +157,15 @@ TestCase {
         return xhr.responseText;
     }
 
+    // Stay Awake, the last toggle, closes the grid: what is left of the row, never one cell (its state is in words).
+    function test_closingCols() {
+        compare(Model.closingCols(12), 4, "every toggle: a row of its own");
+        compare(Model.closingCols(11), 4, "one cell left: a row of its own");
+        compare(Model.closingCols(10), 2);
+        compare(Model.closingCols(9), 3);
+        compare(Model.closingCols(4), 4);
+    }
+
     // M6 (UI audit of 2026-12-12): the panel's height glides when a detail opens or closes, a list's height glides when it gains
     // or loses rows (one owner per change, motion.normal on the standard curve; at once under Reduce Motion), and the lists hold
     // their order while the pointer or the keyboard is on them.

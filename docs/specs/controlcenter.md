@@ -29,7 +29,9 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   1. The toggles, a Flow declared in row order (so Tab follows rows): Wi-Fi, Bluetooth, Calm (the moon) and Appearance (its
      own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too)
      as 2x1 tiles, then
-     Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles. A toggle with nothing behind it (no Wi-Fi device or
+     Airplane Mode, Plateaus, Night Light and Low Power Mode as 1x1 tiles, then Stay Awake (the cup), which closes the grid: as
+     wide as what its row has left, two cells at least, or a row of its own (`Model.closingCols`), so that it never adds a hole
+     and its state has room for its words. A toggle with nothing behind it (no Wi-Fi device or
      NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
   2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
@@ -49,7 +51,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
 - **A toggle tile** (`ToggleTile.qml`: a `Tile` holding a `RadioRow`). The disk (`quicksettings.iconDisk` 36) sits in the
   tile's rounded end, concentric with it (13.5 from the edges). 2x1: the disk, the name (Inter 13/600, the headline role) and
-  the state (Inter 12/400, the callout role, secondary colour); a toggle with a detail (Wi-Fi, Bluetooth, Appearance) shows a
+  the state (Inter 12/400, the callout role, secondary colour); a toggle with a detail (Wi-Fi, Bluetooth, Appearance, Stay Awake) shows a
   chevron right after its state whenever the state leaves it room on its line (it never takes room from a word: "Automatique"
   fills a 2x1 line). 1x1: the disk alone, the name and the state in a tooltip (menu class) and in the accessible name.
   At rest the tile takes the text colour at `quicksettings.tileFillOpacityLight` / `Dark` (6 % / 10 %) inside and
@@ -59,9 +61,9 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   colour; off, the glyph stands alone on the tile; the state line (2x1) and the accessible name say it in words. A2
   (`tests/unit/tst_quicksettings.qml`): the glyph holds 3:1 on its disk and the name and the state 4.5:1 on a tile at rest
   and on, over the panel's Mist at its floor on a black and a white wallpaper, in every accent and both appearances.
-- **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists) or Appearance (Appearance + Material)
-  shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the title role), power switch
-  (Wi-Fi, Bluetooth), then the list; Sound's two lists each under Grassfield.Ui's section header ("Output", "Input":
+- **Detail in place** (12.12): opening Wi-Fi, Bluetooth, Sound (output and input lists), Appearance (Appearance + Material) or
+  Stay Awake (its durations) shows the detail in the same panel instead of the tiles: back button, title (Inter 15/600, the
+  title role), power switch (Wi-Fi, Bluetooth, Stay Awake), then the list; Sound's two lists each under Grassfield.Ui's section header ("Output", "Input":
   `SectionHeader`, Inter 13/600 at the rows' label inset, docs/design-system.md section 12.21). Esc and the Left key go back first, then Esc closes; focus returns to the tile (or the
   sound chevron) that opened it. Each section's list is made when it is opened and let go when it closes (a Loader per
   section), and the whole panel is made once in the background four seconds after start and let go (`Overlay.qml`
@@ -99,7 +101,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
   (`Slider.verticalKeys: false`). Space toggles a tile; Return too, except on a tile with a detail (Wi-Fi, Bluetooth,
-  Appearance), where Return opens it, and so does Right on the last tile of a row. Left (or Esc) goes back in a detail, then Esc
+  Appearance, Stay Awake), where Return opens it, and so does Right on the last tile of a row. Left (or Esc) goes back in a detail, then Esc
   closes; at the panel's edge Left/Right step to the menu bar's previous or next status menu. The focus ring (3 px outside,
   keyboard only) follows each tile's corner.
 - Not built (no backend or out of scope): file sharing between devices, display mirroring, a screenshot tile, an edit mode.
@@ -110,7 +112,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 - Battery (§5.2 duty; hidden without a laptop battery): the battery's line on the panel (lot 6; it was a 4x2 module) with the percentage, the power source (Power Adapter or Battery) and the time remaining or until full, and a 1x1 toggle tile, Low Power Mode (the power-saver profile of power-profiles-daemon through `PowerProfiles`; off returns to Balanced). `shell/services/Battery.qml`, logic in Grassfield.Ui's `BatteryLogic.js` (shared with the menu bar, the Battery widget and Settings › Battery: one wording of the states, one duration, the low and critical levels; UI audit 2026-12-09 § 10.6), test `tests/unit/tst_battery.qml`. The line reads "Power Adapter · 1:12 until full" (the source, then `BatteryLogic.stateText`) and shows the menu bar's level glyph. The dev guard refuses the profile change. When the power source changes, the service runs `omarchy-powerprofiles-set autodetect`, so the profile Omarchy remembers for that source applies (Settings > Battery > Low Power Mode sets the two; Omarchy's own shell did the same); never in a dev session.
 - Night Light: a 1x1 toggle tile (lot 6; it was a switch on the Display module's title line), driving `packaging/bin/grassfield-nightshift on|off|status` (interface unchanged: `status` prints `on` or `off`; hyprsunset behind it). Hidden when the helper or hyprsunset is missing. The state is read each time Quick Settings opens and after each change (no event source). The dev guard refuses the change (hyprsunset is the owner's). A change the helper reports as failed is said by the shell's failure notice (`Failures`). `shell/services/NightShift.qml`.
 - Slider IPC (acceptance CC5/6): `qs ipc call controlcenter volume <0..1>` and `brightness <0..1>` make the same calls as the sliders (the dev guard answers `refused: dev guard`); `volumeLevel` and `brightnessLevel` read what the sliders show. Volume scale: PipeWire stores a linear channel volume; `wpctl`, pavucontrol and the volume keys use the cubic one (`wpctl get-volume` 0.50 is linear 0.125), and Quickshell's `PwNodeAudio.volume` already speaks the cubic one (measured nested: raw 0.007994, `wpctl` 0.20, `PwNodeAudio.volume` 0.20). The shell reads and writes it as is everywhere (sliders, menu bar label, OSD, `volumeLevel`; `Audio.qml`), so the slider is perceptual and equals `wpctl`; `volumeLevel` reads the real sink even under visual fixtures (`Audio.deviceVolume`), not the fixed 0.50. Test hooks: refused (`refused`) outside a dev session (docs/specs/security.md "IPC surface", SEC-04). Test: `tests/shell/cc_sliders_ipc.sh` (nested). The write half of the acceptance is the owner's L2 check with the sliders themselves (drag, then `wpctl get-volume @DEFAULT_AUDIO_SINK@` / `brightnessctl -m get`).
-- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, calm, nightShift}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
+- State IPC (dev only, read-only): `qs ipc call controlcenter state` answers JSON `{appearance, dark, transparency, reduceTransparency, reduceMotion, calm, nightShift, stayAwake}` (`nightShift` is `hidden` without the helper or hyprsunset, else `on`/`off`; `stayAwake` is "" while off, else its choice), what the shell applies. Used by `tests/visual/flow-quicksettings.sh` and `flow-settings.sh`.
 - Sound: output and input device lists (PipeWire), default checked; an empty list says "No output devices" or "No input devices" (StateMessage); the last row, "Sound Settings…", opens that pane.
 - Dev guard (`GRASSFIELD_DEV=1`): Wi-Fi/Bluetooth/airplane toggles, connects, device switches and mute are not executed (logged as `dev guard: ... suppressed`, a "dev: not applied" line appears at the panel's foot); nothing ever changes the owner's audio (volume, mute, default output or input, volume keys), brightness, keyboard backlight or the Now Playing transport: every audio write goes through `Audio.backendWrite()`, which refuses before touching the backend (no exception path; `tests/shell/audio_dev_guard.sh`). A slider whose change is refused snaps back to the real value.
 - Known gaps: Bluetooth device lists are not exercised in the dev session guard keyboard backlight and Bluetooth device rows unverified on this hardware (no kbd LED, no paired devices).
@@ -119,6 +121,41 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 
 ## Auto appearance (CC8, owner decision 2026-10-23)
 Appearance offers Light, Dark and Auto in Quick Settings (Appearance detail) and in Settings > Appearance; the same `appearance` key (`dark|light|auto`) in both. Auto is light by day and dark at night. Grassfield has no location service, so it uses a fixed local schedule, dark from 19:00 to 07:00 (tokens `autoAppearance.darkFromHour` 19 and `darkToHour` 7, local clock). The rule is one pure function (`ui/Grassfield/Ui/AutoAppearance.js`; C++ copy `apps/autoappearance.h` for Files and Preview, kept equal to the tokens by `tests/shell/auto_appearance_tokens.sh`). The shell, Settings, Files and Preview re-evaluate it every `autoAppearance.recheckInterval` (60 s) only while the setting is "auto", so every surface switches within a minute of the boundary. The Quick Settings Appearance tile's state shows Light, Dark or Auto; its glyph shows the appearance in effect. With Settings > Appearance > Terminal and Developer Apps > Match Appearance on, Omarchy's theme follows each of these switches too (`shell/services/TerminalTheme.qml`, after `autoAppearance.terminalSettleMs`; ADR-0045 OC-11, docs/specs/settings.md).
+
+## Stay Awake
+The cahier des charges R-6.14.8 and ADR-0079 section 3.4 (lot 9). While it is on, the displays stay on and the session does not
+lock, sleep or show the screen saver by itself. **Security-sensitive (R12): see the end of this section.**
+
+- **On.** The tile's disk turns it on until it is turned off. Its detail lists 30 Minutes, 1 Hour, 2 Hours and Until Turned Off
+  (tokens `stayAwake.*`): picking one starts it for that long from now, also while it is on; the one in force is checked and
+  says when it ends ("Until 14:30", in the region's short time). A sentence under the list says what it does and what ends it.
+  Search has the same: "Turn Stay Awake On" (or Off, with its end), "Stay Awake for 30 Minutes", "for 1 Hour", "for 2 Hours"
+  (`set.awake`, `set.awake.halfhour`, `.hour`, `.twohours`; the timed ones only while it is off, as Calm's). It cannot be turned
+  on while the session is locked.
+- **While it is on**, the menu bar has its item, the cup, on every display (docs/specs/menubar.md): its menu says until when, and
+  Turn Off. The item cannot be hidden, in Settings or by a crowded bar.
+- **What ends it**: being turned off (the tile, the detail's switch, the menu bar, Search); its time; the session reading locked
+  (`SessionState.locked`), whatever locked it: the person, the lid, the lock before sleep, or a security process that no longer
+  answers (fail closed); on battery, the low battery warning. The battery is counted as grassfield-battery-watch counts it, by
+  the tokens `battery.lowPercent` and `battery.criticalPercent`: turned on when the battery is already low, it lasts until the
+  next warning (very low); the charger starts the count again. An unlock, or the charger plugged in, never turns it back on.
+- **Nothing is stored**: it ends with the session, and with the shell (a crash or a restart).
+- **How.** `shell/services/StayAwake.qml` (decisions in `StayAwakeLogic.js`) only holds the state. `shell.qml` makes one value of
+  it and of the applications' `org.freedesktop.ScreenSaver` inhibitors, for the screen saver (`Saver.busInhibited`) and for the
+  lease that `LockClient` renews (`idle inhibit 150` every 60 s, `idle inhibit 0` at the end; docs/specs/security.md, "Lock state
+  across processes"). Its end is looked at at least every `stayAwake.checkMs`, on the monotonic clock and on the wall clock, the
+  first of the two to say so ending it: a clock set back prolongs nothing, and time asleep counts.
+- **Choice** where the ADR is silent: the disk turns it on without an end (a switch does what it says; the durations are one
+  press away, on the text and the chevron); the menu bar item opens a menu rather than turning it off at the first click, so
+  that looking at what the cup is changes nothing.
+- **For the R12 review.** Stay Awake can delay the idle dim, the idle lock, the displays' power-off for lack of input, the
+  automatic sleep and the screen saver, for as long as the person asked, with no limit for "Until Turned Off". That is all the
+  existing lease does for a video player, and no more: `shell/security/` is not changed and does not know Stay Awake; its bound of
+  150 s per call (`IdleModel.inhibitLeaseMs`) still holds, so a shell that hangs, crashes or is stopped gives the idle lock back
+  within 150 s. It cannot delay or refuse a lock that is asked for (Super+Ctrl+Q, the Grassfield menu, a corner, Search), the lid,
+  or the lock before sleep: none of them reads the lease. It cannot unlock, and it does not outlive a lock. New exposure: an
+  unattended session that would have locked stays open while it is on. What stands against it: the item that is always in the
+  menu bar, the end on any lock and at the low battery warning, and no way to turn it on by a setting, at login or over IPC.
 
 ## Purpose and non-goals
 Quick settings backed by real services only (§5.8): NetworkManager (Quickshell Networking), BlueZ (Quickshell
@@ -143,6 +180,7 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
 8. CC8 Material: transparency slider (`material.transparency`, 0–1) and appearance (Light/Dark/Auto).
 9. CC9 Keyboard: Tab/arrow navigation across tiles, Space toggles, Esc closes; every control has Accessible.name.
 10. CC10 All values update live from the services (no polling except what the service APIs require).
+11. CC11 Stay Awake tile: until turned off, 30 minutes, 1 hour or 2 hours (R-6.14.8; "Stay Awake" above).
 
 ## Acceptance criteria
 | ID | Test | Level |
@@ -151,6 +189,9 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
 | CC8 | slider at 0 / 0.25 / 0.6 → 3 screenshots, A2 contrast script passes | L1 |
 | CC9 | keyboard-only scenario reaches every control | L1 |
 | CC1–3 | owner checks with real hardware | L2† |
+| CC11 | `tests/unit/tst_stayawake.qml` (durations, end, battery); `tests/shell/stay_awake.sh` (the real services, the calls to the security process: the lease and nothing else, renewed, ended by each cause, fail closed); `tst_searchbuiltin.qml`, `tst_ccmodel.qml` `test_closingCols` | L0 |
+| CC11 | `tests/visual/flow-quicksettings.sh` step 7: on from Search, the menu bar's item and its menu, Turn Off | nested, not run |
+| CC11 | Stay Awake on past `lock.idleMinutes`: neither dim nor lock; then Super+Ctrl+Q locks at once and the item is gone after the unlock; a suspend locks first; `kill -9` of the shell while it is on: the idle lock comes back | L2†, not run |
 
 ## Degraded behavior
 Missing service → tile hidden with a note in the spec, never a fake toggle.

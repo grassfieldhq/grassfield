@@ -95,6 +95,7 @@ TestCase {
             CC.ToggleTile { objectName: "plateaus"; cols: 1; title: "Plateaus" }
             CC.ToggleTile { objectName: "nightLight"; cols: 1; title: "Night Light" }
             CC.ToggleTile { objectName: "lowPower"; cols: 1; title: "Low Power Mode" }
+            CC.ToggleTile { objectName: "stayAwake"; cols: 4; title: "Stay Awake" }
         }
     }
 
@@ -153,6 +154,8 @@ TestCase {
         compare(at("plateaus"), [1, 2]);
         compare(at("nightLight"), [2, 2]);
         compare(at("lowPower"), [3, 2]);
+        compare(at("stayAwake"), [0, 3], "a row of its own under full rows");
+        compare(childNamed(flow, "stayAwake").width, Tokens.panelControlCenterWidth);
         compare(childNamed(flow, "wifi").width, 2 * Tokens.quicksettingsCell + Tokens.quicksettingsGap);
         // A toggle with nothing behind it is not shown: the others close up, no hole is left.
         childNamed(flow, "bluetooth").available = false;
@@ -164,7 +167,7 @@ TestCase {
         compare(at("lowPower"), [0, 2]);
         // The order is the source's too (Tab follows the rows).
         const qs = code("shell/overlay/QuickSettings.qml");
-        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower"]
+        const order = ["id: wifi", "id: bluetooth", "id: calm", "id: appearance", "id: airplane", "PlateausToggle {", "id: nightLight", "id: lowPower", "id: stayAwake"]
             .map(s => qs.indexOf(s));
         for (let i = 0; i < order.length; i++)
             verify(order[i] > 0 && (i === 0 || order[i] > order[i - 1]), "toggle " + i + " in row order");

@@ -15,12 +15,12 @@ import "SaverModel.js" as SaverModel
 // display power-off keep their own timers (shell/security/idle, untouched); while the session is locked the saver is hidden
 // (the session-lock surfaces cover every layer anyway) and after the unlock it waits for its delay again. A Wayland idle
 // inhibitor (respectInhibitors) or an application's org.freedesktop.ScreenSaver inhibitor (`busInhibited`, bound in shell.qml
-// as the idle lock's) keeps it off. While it shows, notification banners wait (shell.qml binds Notifications.bannersHeld to
+// as the idle lock's), or Stay Awake with it (ADR-0079 section 3.4), keeps it off. While it shows, notification banners wait (shell.qml binds Notifications.bannersHeld to
 // `shown`): no sender and no preview on an unattended screen; they show once it ends.
 Scope {
     id: root
 
-    // Applications' org.freedesktop.ScreenSaver inhibitors, served by the menu bridge (GF-016).
+    // Applications' org.freedesktop.ScreenSaver inhibitors, served by the menu bridge (GF-016), or Stay Awake.
     property bool busInhibited: false
     // The idle module switched the displays off (bound in shell.qml): nobody sees the saver, the slideshow stops preparing
     // pictures until the input that ends it.

@@ -115,7 +115,8 @@ function fold(s) {
     return f;
 }
 
-// Available entries matching the query, best first (stable for equal scores): [{cmd, score}].
+// Available entries matching the query, best first, equal scores in the registry's order (`at`: the engine's own sort is not
+// stable): [{cmd, score, at}].
 function match(registry, query) {
     const q = Ranking.norm(query);
     const hits = [];
@@ -124,9 +125,9 @@ function match(registry, query) {
             continue;
         const s = score(e, q);
         if (s > 0)
-            hits.push({cmd: e, score: s});
+            hits.push({cmd: e, score: s, at: hits.length});
     }
-    hits.sort((a, b) => b.score - a.score);
+    hits.sort((a, b) => b.score - a.score || a.at - b.at);
     return hits;
 }
 

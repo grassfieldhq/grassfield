@@ -584,6 +584,8 @@ Variants {
                     return batteryMenu;
                 case "screenshare":
                     return screenShareMenu;
+                case "stayawake":
+                    return stayAwakeMenu;
                 case "input":
                     return inputMenu;
                 case "controlcenter":
@@ -685,6 +687,11 @@ Variants {
         Component {
             id: screenShareMenu
             ScreenShareMenu {}
+        }
+
+        Component {
+            id: stayAwakeMenu
+            StayAwakeMenu {}
         }
 
         Component {

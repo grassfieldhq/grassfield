@@ -4609,6 +4609,38 @@
         <translation>lumière bleue</translation>
     </message>
     <message>
+        <source>Turn Stay Awake On</source>
+        <translation>Activer Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Turn Stay Awake Off</source>
+        <translation>Désactiver Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 30 Minutes</source>
+        <translation>Rester éveillé pendant 30 minutes</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 1 Hour</source>
+        <translation>Rester éveillé pendant 1 heure</translation>
+    </message>
+    <message>
+        <source>Stay Awake for 2 Hours</source>
+        <translation>Rester éveillé pendant 2 heures</translation>
+    </message>
+    <message>
+        <source>stay awake</source>
+        <translation>rester éveillé</translation>
+    </message>
+    <message>
+        <source>keep the display on</source>
+        <translation>garder l’écran allumé</translation>
+    </message>
+    <message>
+        <source>prevent sleep</source>
+        <translation>empêcher la mise en veille</translation>
+    </message>
+    <message>
         <source>Are you sure you want to permanently erase the items in the Trash?</source>
         <translation>Voulez-vous vraiment effacer définitivement les éléments de la corbeille&#xa0;?</translation>
     </message>
@@ -12016,6 +12048,10 @@
         <translation>Partage d’écran</translation>
     </message>
     <message>
+        <source>Stay Awake, %1</source>
+        <translation>Rester éveillé, %1</translation>
+    </message>
+    <message>
         <source>Screen Capture</source>
         <translation>Capture d’écran</translation>
     </message>
@@ -14567,6 +14603,10 @@
     <message>
         <source>Appearance</source>
         <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Stay Awake</source>
+        <translation>Rester éveillé</translation>
     </message>
     <message>
         <source>Quick Settings</source>
@@ -18125,6 +18165,59 @@
     <message>
         <source>Details</source>
         <translation>Détails</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwake</name>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Until %1</source>
+        <translation>Jusqu’à %1</translation>
+    </message>
+    <message>
+        <source>Until turned off</source>
+        <translation>Sans limite</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwakeList</name>
+    <message>
+        <source>30 Minutes</source>
+        <translation>30 minutes</translation>
+    </message>
+    <message>
+        <source>1 Hour</source>
+        <translation>1 heure</translation>
+    </message>
+    <message>
+        <source>2 Hours</source>
+        <translation>2 heures</translation>
+    </message>
+    <message>
+        <source>Until Turned Off</source>
+        <translation>Jusqu’à l’arrêt</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself. Locking the screen or a low battery ends it.</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul. Le verrouillage de l’écran ou une batterie faible y met fin.</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself. Locking the screen ends it.</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul. Le verrouillage de l’écran y met fin.</translation>
+    </message>
+</context>
+<context>
+    <name>StayAwakeMenu</name>
+    <message>
+        <source>Stay Awake</source>
+        <translation>Rester éveillé</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Désactiver</translation>
     </message>
 </context>
 <context>
