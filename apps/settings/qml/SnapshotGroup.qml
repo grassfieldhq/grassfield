@@ -18,7 +18,7 @@ SettingsGroup {
 
     SettingsRow {
         place: "snapshots"
-        title: qsTr("Snapshots of the system")
+        title: qsTr("Saved snapshots")
         subtitle: root.available ? qsTr("A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.")
             : qsTr("This computer saves no snapshots: its start-up disk was not prepared for them when Omarchy was installed.")
 

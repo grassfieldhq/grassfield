@@ -6532,7 +6532,7 @@
     </message>
     <message>
         <source>“%1” was not used: %2.</source>
-        <translation>«00A0%100A0» n’a pas été utilisé00A0:&#xa0;%2.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été utilisé&#xa0;:&#xa0;%2.</translation>
     </message>
     <message>
         <source>The change was not applied: the Grassfield shell did not answer.</source>
@@ -6588,7 +6588,7 @@
     </message>
     <message>
         <source>None: the display’s own colours</source>
-        <translation>Aucun00A0: les couleurs propres à l’écran</translation>
+        <translation>Aucun&#xa0;: les couleurs propres à l’écran</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -19883,8 +19883,8 @@
         <translation>Instantanés du système</translation>
     </message>
     <message>
-        <source>Snapshots of the system</source>
-        <translation>Instantanés du système</translation>
+        <source>Saved snapshots</source>
+        <translation>Instantanés enregistrés</translation>
     </message>
     <message>
         <source>A picture of the system and its apps, saved before each update; the last five are kept. Your documents are not in it.</source>
@@ -21125,11 +21125,11 @@
     </message>
     <message>
         <source>Déjà Dup keeps it: open it to see when the last copy was made, or to get a file back.</source>
-        <translation>Déjà Dup la garde00A0: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
+        <translation>Déjà Dup la garde&#xa0;: ouvrez-la pour voir la date de la dernière copie, ou pour retrouver un fichier.</translation>
     </message>
     <message>
         <source>Nothing copies your documents elsewhere by itself: system snapshots keep the system only. Déjà Dup, a free app, can do it each day or each week, onto a disk you plug in or another computer.</source>
-        <translation>Rien ne copie vos documents ailleurs tout seul00A0: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
+        <translation>Rien ne copie vos documents ailleurs tout seul&#xa0;: les instantanés ne gardent que le système. Déjà Dup, une app gratuite, peut le faire chaque jour ou chaque semaine, sur un disque que vous branchez ou un autre ordinateur.</translation>
     </message>
 </context>
 <context>
