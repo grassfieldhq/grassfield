@@ -168,8 +168,8 @@ Scope {
     readonly property string home: Quickshell.env("HOME")
     // Dev/test knobs: file results are limited to this root ($HOME; in a dev session GRASSFIELD_SEARCH_ROOT or the dev apps-home's
     // files folder, Apps.searchRoot) and plocate can use
-    // another database, so tests do not depend on the owner's index.
-    readonly property string filesRoot: Apps.searchRoot
+    // another database, so tests do not depend on the owner's index (a test sets its own root).
+    property string filesRoot: Apps.searchRoot
     readonly property string plocateDb: Mode.devValue("SEARCH_PLOCATE_DB")
     // Dev session: the dev apps-home, never the owner's recent files.
     readonly property string dataHome: Apps.dataHome
@@ -482,10 +482,13 @@ Scope {
     // True while only async file results changed: keep the user's selection.
     property bool fileHitsOnly: false
 
-    // ---- files (localsearch, plocate fallback) -------------------------------------------
+    // ---- files (localsearch and plocate together, then the disk: ADR-0027, amendment 1) --
 
     property int fileSeq: 0
     property var liveSearches: []
+    // What the running search has found so far, and whether the disk was not read to the end (its 2 s, or too many matches).
+    property var filePaths: []
+    property bool filesStopped: false
 
     Timer {
         id: fileTimer
@@ -498,7 +501,7 @@ Scope {
 
         Process {
             id: proc
-            // `localsearch` first, then `plocate` when it yields nothing or is unusable.
+            // "localsearch" or "plocate": asked at the same time.
             property int seq: 0
             property string term: ""
             property string stage: "localsearch"
@@ -508,11 +511,37 @@ Scope {
         }
     }
 
+    // The disk (find): what an index does not know yet or skips. Read line by line, so that a common word is stopped at
+    // Files.DISK_LINES instead of filling the shell's memory.
+    Component {
+        id: diskProc
+
+        Process {
+            id: disk
+            property int seq: 0
+            property string term: ""
+            property string stage: "disk"
+            property var lines: []
+            stdout: SplitParser {
+                onRead: line => {
+                    if (disk.lines.length < Files.DISK_LINES && disk.lines.push(line) === Files.DISK_LINES)
+                        disk.running = false;
+                }
+            }
+            onExited: code => {
+                if (disk.seq === root.fileSeq)
+                    root.filesStopped = code === Files.TIMED_OUT || disk.lines.length >= Files.DISK_LINES;
+                root.filesFinished(disk, disk.lines.join("\n"));
+            }
+        }
+    }
+
     function spawnSearch(seq: int, term: string, stage: string): void {
         const argv = stage === "localsearch"
             ? ["timeout", "2", "localsearch", "search", "-f", "-l", String(Ranking.FILE_CANDIDATES), "--", term]
-            : ["timeout", "2", "plocate", "-i", "-b", "-l", "1500"].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term]);
-        const p = searchProc.createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
+            : stage === "plocate" ? ["timeout", "2", "plocate", "-i", "-b", "-l", String(Files.DISK_LINES)].concat(plocateDb !== "" ? ["-d", plocateDb] : [], ["--", term])
+            : Files.diskArgv(term, filesRoot);
+        const p = (stage === "disk" ? diskProc : searchProc).createObject(root, {seq: seq, term: term, stage: stage, command: argv}) as Process;
         // Reassigned, not pushed: a mutated array does not notify, and filesPending must see the search start.
         liveSearches = liveSearches.concat([p]);
         p.running = true;
@@ -523,7 +552,10 @@ Scope {
         if (!showDocuments || term.length < 2 || term.startsWith("-"))
             return;
         fileSeq++;
+        filePaths = [];
+        filesStopped = false;
         spawnSearch(fileSeq, term, "localsearch");
+        spawnSearch(fileSeq, term, "plocate");
     }
 
     function cancelFiles(): void {
@@ -543,12 +575,15 @@ Scope {
         // More candidates than are shown: the ranking (junk names, generated folders, depth, XDG folders, usage) keeps the best.
         const limit = Ranking.FILE_CANDIDATES;
         const paths = proc.stage === "localsearch" ? Files.parseLocalsearch(text, filesRoot, limit) : Files.parsePlocate(text, proc.term, filesRoot, limit);
-        if (paths.length === 0 && proc.stage === "localsearch") {
-            spawnSearch(proc.seq, proc.term, "plocate");
+        // Both indexes have answered: the disk completes them, whatever they said.
+        if (proc.stage !== "disk" && liveSearches.every(p => p.seq !== proc.seq))
+            spawnSearch(proc.seq, proc.term, "disk");
+        const more = paths.filter(p => filePaths.indexOf(p) < 0);
+        if (more.length === 0)
             return;
-        }
+        filePaths = filePaths.concat(more);
         const t0 = Date.now();
-        fileHits = Ranking.rankFiles(paths, proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles);
+        fileHits = Ranking.rankFiles(filePaths, proc.term, {home: filesRoot, xdgDirs: xdgDirs, usage: usage, now: t0}, Tokens.searchMaxFiles);
         fileHitsOnly = true;
         compute();
         fileHitsOnly = false;

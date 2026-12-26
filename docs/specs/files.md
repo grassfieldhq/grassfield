@@ -301,7 +301,8 @@ selection").
 | F4/F5/F8/F9/F10/F13 | nested screenshots: icon view with thumbnails, list sorted by date, columns, Get Info, item menu, two tabs with Trash, light icon/list, search, hidden files | L1 |
 | F11 | nested: drag of a file onto a folder moved it (sandbox), Ctrl+Z moved it back | L1 |
 | F14 | nested, private bus with the bridge: File, Edit, View, Go in the bar; File > New Folder and Edit > Undo clicked with the pointer created and removed the folder (sandbox); Open With lists the selection's applications; `tests/integration/global_menus.sh` covers the same T1 path with Preview | L1 |
-| Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, fallback, no match vs error, Contents needs the index), superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, 16 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| Search (ADR-0027): location round trips, criteria on facts, saved search JSON and file names, the walk, localsearch and plocate stand-ins (root and hidden filtering, no match vs error, Contents needs the index), the disk completing both (a file newer than the database, a folder the index skips, each path once), a program that hangs, the bound that stopped it, superseded runs, the saved searches store (0600, same name replaces), an empty smart folder asks for nothing | `tests/unit/files/tst_search.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
+| What a search lacks is said with the status bar hidden: in the empty view, above the results, never while it runs; the home folder is offered once (E1.1) | `tests/unit/tst_filesbrowser.qml` (`test_aSearchSaysWhatItLacks`, `test_searchScopesAreTwoPlaces`) | L0 |
 | A space in a typed name (E1.5): "Photo 7" is typed whole, Glance stays shut; Space alone, or once the typing has rested, opens it | `tests/unit/tst_filesbrowser.qml` (`test_spaceInATypedName`) | L0 |
 | Search as you type: nothing before typing rests, one history entry refined in place, emptied back to the folder | `tests/unit/tst_filesbrowser.qml` (`test_searchAsYouType`) | L0 |
 | Go menu (FP-75..77): Go to Folder targets and matches, a file's path opening its folder with the file selected (real files under `GRASSFIELD_TEST_TMP`), Connect to Server addresses and refusals (no password kept, no file: or trash:), recent lists, place shortcuts | `tests/unit/files/tst_navlogic.cpp` (gtest, 5 tests) | L0 |
@@ -309,7 +310,7 @@ selection").
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, 5 tests, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
 | Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
-| Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of This Computer, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
+| Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of the home folder, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
 | F5 mount/eject, removable media | not testable without a removable device | L2 (owner) |
 
@@ -342,7 +343,7 @@ selection").
   list: local folders and servers, newest first, at most 10), `servers/recent` and `servers/favorites` (Connect to Server:
   at most 20 each, the URL without any password, decision F-9).
 - Search location `grassfield-search:/?q=<text>&in=<local folder URL>&c=<attribute>:<op>:<unit>:<value>…` (ADR-0027;
-  Files-internal like a tag search: `in` absent searches This Computer, each `c` is a filter row, all percent-encoded).
+  Files-internal like a tag search: `in` absent searches the home folder, each `c` is a filter row, all percent-encoded).
 - Saved searches: one JSON file per search in `$XDG_DATA_HOME/grassfield/saved-searches/` (folder 0700, files 0600,
   written atomically; ADR-0020): `{"version":1,"name":…,"scope":"computer"|<folder URL>,"query":…,"filters":[{attribute,
   op, value, unit}],"sidebar":bool}`; at most 200 files of 64 KiB are read, a file that is not version 1 JSON is left as
@@ -497,8 +498,9 @@ installed (not built here).
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
-- Search (ADR-0027) finds names through localsearch, then plocate, then a bounded walk of the home folder
-  (200 000 items, 2000 results, 32 levels); contents only where localsearch indexed them; results do not update live
+- Search (ADR-0027, amendment 1) finds names through localsearch and plocate, asked together, and always completes them with
+  a bounded walk of the scope (200 000 items, 2000 results, 32 levels), so a file no index knows yet is found; contents only
+  where localsearch indexed them. A bound that stopped it is said (F-14). Results do not update live
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
   (F-14). Recents lists what `recently-used.xbel` holds (files
   opened by applications that write it), not every file opened; a recent file renamed while no Recents view is open
@@ -674,8 +676,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 ### Search
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
-| FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "This Computer", F-12) | done (combined PR 3–5): ⌘F searches This Computer as one types (250 ms), "Searching “This Computer”", the scope bar measured on Finder-Search; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
-| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the status bar without it | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
+| FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "Home", F-14) | done (combined PR 3–5; E1.1): ⌘F searches the home folder as one types (250 ms), "Searching “Home”", the scope bar; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
+| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the view without it (E1.1) | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
 | FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |
@@ -736,14 +738,19 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   carries job progress and notices (a search stopped early) until the progress window exists (FP-68, PR 5): from PR 2
   to PR 5 it shows itself while a job runs or a notice is up, whatever the setting, so nothing is hidden; FP-68 then
   takes the progress. Combined PR 3–5: the copy window takes KIO's jobs; the status bar still shows itself for a notice and
-  while Compress or Expand runs (bsdtar's jobs are no KIO jobs).
+  while Compress or Expand runs (bsdtar's jobs are no KIO jobs). E1.1 (audit of 2026-12-25, R-6.13.3): what a search lacks is
+  no longer said there but where one looks (F-14).
 - **F-13 Show Original and reload** (combined PR 3–5): ⌘R is the Finder's Show Original when one alias is selected; with
   anything else it reloads the folder, as before, and F5 always reloads (the PC habit).
-- **F-14 Search scope** (combined PR 3–5): typing in a browser window's field searches This Computer (the Finder's
-  default), a search location in the tab's history refined in place; the Open and Save panels keep filtering the shown
+- **F-14 Search scope** (combined PR 3–5; E1.1, R-6.13.4): typing in a browser window's field searches the home folder and
+  says so: the scope is named "Home", the sidebar's word for it, and not a computer it never read whole. The folder the
+  search started from is the other choice (none when it is the home folder itself). While results are shown and the search
+  still runs, the scope bar says "Searching…" over a horizon line; an empty view says it itself. A search that could not see
+  everything says what it lacks and what to do: under "No results", or on a line above the results (`SearchNotice.qml`).
+  It is a search location in the tab's history refined in place; the Open and Save panels keep filtering the shown
   folder by name (a panel picks in one folder; a search in it later).
 - **F-12 Names**: no Apple trademark in the UI (master-prompt §14): "This Mac" is "This Computer" (« Cet ordinateur »), as
-  in the system menu's About This Computer; Quick Look is Glance; Archive Utility has no name of its own (Files expands).
+  in the system menu's About This Computer, except as a search's scope, which is "Home" (F-14, E1.1); Quick Look is Glance; Archive Utility has no name of its own (Files expands).
 - **F-15 Names in menus** (owner report 2026-11-07, "the context menu grows too wide when the file name is long"): an
   item's name inside a menu label (Compress “name”, Glance at “name”, Copy “name”) is drawn shortened in its
   middle to `menu.nameMaxWidth` (160 pt), its start, its extension and the words around it kept, as the Finder truncates long

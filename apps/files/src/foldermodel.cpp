@@ -476,18 +476,17 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_search, &SearchRunner::found, this, &FolderModel::addResults);
     connect(m_search, &SearchRunner::done, this, [this](bool limited, int visited) {
         qCDebug(lcFiles) << "tag search" << m_url.toDisplayString() << rowCount() << "matches," << visited << "entries visited, limited" << limited << "in" << m_listTimer.elapsed() << "ms";
-        m_searchLimited = limited;
+        m_searchLacks = limited ? FileSearch::TooManyItems : 0;
         m_loading = false;
         emit loadingChanged();
     });
     // The search of a search location (ADR-0027), the same way.
     m_fileSearch = new FileSearchRunner(this);
     connect(m_fileSearch, &FileSearchRunner::found, this, &FolderModel::addResults);
-    connect(m_fileSearch, &FileSearchRunner::done, this, [this](int backend, bool limited, bool contentsUnavailable) {
-        qCDebug(lcFiles) << "search" << m_url.toDisplayString() << rowCount() << "matches, backend" << backend << "limited" << limited << "in" << m_listTimer.elapsed() << "ms";
-        m_searchLimited = limited;
+    connect(m_fileSearch, &FileSearchRunner::done, this, [this](int backend, int lacks) {
+        qCDebug(lcFiles) << "search" << m_url.toDisplayString() << rowCount() << "matches, backend" << backend << "lacks" << lacks << "in" << m_listTimer.elapsed() << "ms";
+        m_searchLacks = lacks;
         m_searchBackend = backend;
-        m_searchContentsUnavailable = contentsUnavailable;
         m_loading = false;
         emit loadingChanged();
     });
@@ -600,6 +599,22 @@ QUrl FolderModel::searchBase() const
         return QUrl::fromLocalFile(root.isEmpty() ? QDir::homePath() : root);
     }
     return TagLogic::searchFolder(m_url);
+}
+
+QString FolderModel::searchLack() const
+{
+    if (m_searchLacks & FileSearch::NoContents)
+        return tr("Searching the contents of files needs the search index (localsearch), which isn’t available.");
+    if (m_searchLacks & FileSearch::TooManyResults)
+        return tr("Only the first %1 results are shown: add words or rules to narrow the search.").arg(QLocale().toString(FileSearch::kMaxResults));
+    if (m_searchLacks & FileSearch::TooManyItems)
+        return tr("The search stopped before the end, there are too many items here: search in a smaller folder to see everything.");
+    return QString();
+}
+
+bool FolderModel::searchUnanswered() const
+{
+    return m_searchLacks & FileSearch::NoContents;
 }
 
 bool FolderModel::isRecents() const
@@ -751,11 +766,11 @@ QString FolderModel::title() const
     if (isRecents())
         return tr("Recents");
     if (isFileSearch()) {
-        // The Finder's "Searching “This Mac”": the scope in the title (F-12: "This Computer").
+        // The scope in the title, by the name the scope bar gives it.
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
             return tr("Searching “%1”").arg(FileLogic::displayName(QFileInfo(query->folder.toLocalFile()).fileName()));
-        return tr("Searching “%1”").arg(tr("This Computer"));
+        return tr("Searching “%1”").arg(tr("Home"));
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
@@ -2101,7 +2116,7 @@ void FolderModel::startSearch()
     }
     const QString tag = TagLogic::searchTag(m_url);
     const QUrl folder = TagLogic::searchFolder(m_url);
-    m_searchLimited = false;
+    m_searchLacks = 0;
     if (!folder.isLocalFile()) {
         // FilesApp only builds searches of local folders; a typed location may name anything.
         setError(tr("Tags are only searched in local folders."));
@@ -2118,8 +2133,7 @@ void FolderModel::startSearch()
 
 void FolderModel::startFileSearch()
 {
-    m_searchLimited = false;
-    m_searchContentsUnavailable = false;
+    m_searchLacks = 0;
     const auto query = SearchLogic::fromUrl(m_url);
     if (!query) {
         setError(tr("This search can’t be read."));

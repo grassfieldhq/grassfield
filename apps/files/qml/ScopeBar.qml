@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// The scope bar of a search location (ADR-0027): "Search:", This Computer and the folder the
+// The scope bar of a search location (ADR-0027): "Search:", the home folder and the folder the
 // search started from as pills (the chosen one filled), Save (a push button) and + (a compact icon button) at the trailing edge. Below it, the filter rows the +
 // adds (Kind, dates, Name, Contents, Size, Tags), each with its pop-ups, its value and its - and + buttons. Measured on
 // Finder-Search (tokens files.scope*); the rows have no reference capture (tokens marked estimate).
@@ -25,6 +25,11 @@ Item {
     readonly property var query: root.tab !== null && root.tab.fileSearch ? root.tab.searchQuery : ({valid: false})
     readonly property var rows: root.query.valid ? root.query.criteria : []
     readonly property url scopeFolder: root.tab !== null ? root.tab.searchScopeFolder : ""
+    // Results are below and the search still runs (the disk completes what the index gave first); an empty view says so itself.
+    readonly property bool searching: root.visible && root.tab !== null && !!root.tab.folder && root.tab.folder.loading === true && root.tab.folder.count > 0
+    property bool searchingShown: false
+    onSearchingChanged: if (!root.searching)
+        root.searchingShown = false
     readonly property bool inFolder: root.query.valid && String(root.query.folder) !== ""
 
     visible: root.query.valid
@@ -135,7 +140,7 @@ Item {
 
             ScopePill {
                 anchors.verticalCenter: parent.verticalCenter
-                label: qsTr("This Computer")
+                label: qsTr("Home")
                 selected: !root.inFolder
                 onActivated: root.tab.setSearchScope("")
             }
@@ -158,6 +163,19 @@ Item {
             anchors.rightMargin: Tokens.filesScopeTrailingInset
             anchors.verticalCenter: parent.verticalCenter
             spacing: Tokens.filesScopeButtonGap
+
+            // The wait takes the horizon line (Q-53), at the bar's foot, and a word.
+            Text {
+                objectName: "searchingText"
+                textFormat: Text.PlainText
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.searchingShown
+                rightPadding: Tokens.spacingSm
+                text: qsTr("Searching…")
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyCaptionSize
+            }
 
             // Save, the shared push button, and +, the compact icon button (UI audit of 2026-12-12, K3 and K14: they were filled
             // rectangles of the bar's own, 20 px tall, their ring on any focus).
@@ -201,6 +219,21 @@ Item {
         width: parent.width
         height: root.hairline
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+    }
+
+    Timer {
+        interval: Tokens.filesLoadingDelay
+        running: root.searching && !root.searchingShown
+        onTriggered: root.searchingShown = true
+    }
+
+    HorizonProgress {
+        objectName: "searchProgress"
+        anchors.bottom: parent.bottom
+        width: parent.width
+        visible: root.searchingShown
+        indeterminate: true
+        accessibleName: qsTr("Searching…")
     }
 
     // One filter row: attribute, operator, value (a field, a number and its unit, a date, a kind) and the - and + buttons.

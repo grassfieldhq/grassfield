@@ -1040,10 +1040,18 @@ Window {
             onSaveRequested: browserWin.openSaveSearch()
         }
 
+        // What the search shown could not look at (R-6.13.3): never in the status bar alone, hidden by default.
+        SearchNotice {
+            id: searchNotice
+            anchors.top: scopeBar.bottom
+            width: parent.width
+            model: browserWin.folder
+        }
+
         // Error banner
         Rectangle {
             id: banner
-            anchors.top: scopeBar.bottom
+            anchors.top: searchNotice.bottom
             anchors.topMargin: visible ? Tokens.spacingSm : 0
             x: Tokens.spacingMd
             width: parent.width - 2 * Tokens.spacingMd
@@ -1156,15 +1164,9 @@ Window {
                     const chosen = f.selectedCount > 0 ? qsTr("%n of %1 selected", "", f.selectedCount).arg(total) : total;
                     // The selection and what it weighs (R-6.13.8).
                     const items = f.selectedCount > 0 && f.selectedSizeText ? qsTr("%1 (%2)", "a selection and its size").arg(chosen).arg(f.selectedSizeText) : chosen;
-                    // A search: still running, or stopped by its bounds (TagSearch, FileSearch) before it saw everything.
+                    // A search still running; what a finished one lacks is said above the results (SearchNotice).
                     if (f.isSearch && f.loading)
                         return qsTr("%1, searching…").arg(items);
-                    if (f.isFileSearch && f.searchContentsUnavailable)
-                        return qsTr("Contents can’t be searched: the search index (localsearch) isn’t available.");
-                    if (f.isFileSearch && f.searchLimited)
-                        return qsTr("%1 (the search stopped early: add words or rules to narrow it)").arg(items);
-                    if (f.isSearch && f.searchLimited)
-                        return qsTr("%1 (the search stopped early: the folder holds too many items)").arg(items);
                     return f.freeSpace >= 0 ? qsTr("%1, %2 available").arg(items).arg(browserWin.app.formatSize(f.freeSpace)) : items;
                 }
             }
