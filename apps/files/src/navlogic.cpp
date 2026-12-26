@@ -81,7 +81,8 @@ QUrl serverUrl(const QString &text)
             return {};
         t.prepend(QStringLiteral("smb://"));
     }
-    QUrl url(t, QUrl::StrictMode);
+    // Tolerant: a share is often called "Documents communs", and nobody types %20.
+    QUrl url(t, QUrl::TolerantMode);
     if (!url.isValid())
         return {};
     QString scheme = url.scheme().toLower();

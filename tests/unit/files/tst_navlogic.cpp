@@ -90,6 +90,7 @@ TEST(ConnectToServer, AddressesAndRefusals)
     // As offices, Windows and NAS manuals write them.
     EXPECT_EQ(serverUrl(QStringLiteral("\\\\nas\\photos")).toString(), QStringLiteral("smb://nas/photos"));
     EXPECT_EQ(serverUrl(QStringLiteral("\\\\nas\\photos\\été 2026")).path(), QStringLiteral("/photos/été 2026"));
+    EXPECT_EQ(serverUrl(QStringLiteral("smb://nas/Documents communs")).path(), QStringLiteral("/Documents communs"));
     EXPECT_EQ(serverUrl(QStringLiteral("//nas/photos")).toString(), QStringLiteral("smb://nas/photos"));
     EXPECT_EQ(serverUrl(QStringLiteral("cifs://nas/photos")).toString(), QStringLiteral("smb://nas/photos"));
     EXPECT_EQ(serverUrl(QStringLiteral("davs://cloud.example.org/remote.php")).scheme(), QStringLiteral("webdavs"));
