@@ -1,5 +1,6 @@
 import QtQuick
 import QtTest
+import Grassfield.Ui
 import "../../apps/files/qml"
 
 // grassfield-files gallery view (apps/files/qml/GalleryView.qml) on a stand-in listing: the first item is shown once
