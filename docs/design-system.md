@@ -804,8 +804,8 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
   Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
 
-### 12.23 Layouts and zones (R-6.14.2 to R-6.14.4, ADR-0079; planned, lot 8)
-The forms of the custom layouts. Their tokens arrive with lot 8, each with this section as its source.
+### 12.23 Layouts and zones (R-6.14.2 to R-6.14.4, ADR-0079; lot 8)
+The forms of the custom layouts. Their tokens name this section as their source.
 
 - **A zone on the desktop** (Shift held during a move, the editor): a plate of Highland Mist (panel class) with a window's corner
   (section 6), as far from its neighbours as tiled windows are (the margins setting), so what one sees is the window's future
@@ -818,6 +818,10 @@ The forms of the custom layouts. Their tokens arrive with lot 8, each with this 
   round-ended handle in the middle of the gap between two zones, longer under the pointer, with the focus ring at the keyboard
   and both sizes beside it while it moves. It is not the horizon line, which says a progress or a wait (12.22). The actions sit
   in one Mist panel at the bottom: the name (a field), Split, Merge, Undo, Cancel, Save. No heading in Fraunces: it is a tool.
+  The zone or divider that the actions act on wears the drop ring's colour and weight; the panel steps to the top of the work area
+  when what is chosen from the keyboard would lie under it, and moves where the pointer drags it. Mist never lies on Mist in one
+  surface: the panel, the New menu and the question stand on an opaque ground of the class's own colour, so no zone's text shows
+  through.
 - **Material opaque, Reduce Transparency, Increase Contrast**: opaque plates with the class's outline.
 - **The test** (R-0.4): the habit is to drop a window in a place; the form is plates of Mist with Grassfield's rings, never a sheet of grey
   tiles pinned to the screen's top edge.

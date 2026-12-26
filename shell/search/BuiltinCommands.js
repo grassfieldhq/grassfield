@@ -96,6 +96,12 @@ function windowCommands(t, ctx, act, refuses) {
         out.push(win("win.arrange." + layout, t.arrangeFmt.arg(name), [t.tileWord, name], ["window", "arrange", "tile", "layout"],
             "zoom-glyph", () => act.arrange(layout), ctx.canArrange));
     }
+    // The person's own layouts, then the active one's commands (docs/specs/tiling.md TL36, TL38).
+    for (const layout of ctx.ownLayouts || [])
+        out.push(win("win.arrange." + layout.id, t.arrangeFmt.arg(layout.name), [t.tileWord, layout.name], ["window", "arrange", "tile", "layout"],
+            "zoom-glyph", () => act.arrange(layout.id), ctx.canArrange));
+    out.push(win("win.arrange.active", t.arrangeFmt.arg(t.activeLayout), [t.tileWord, t.activeLayout], ["window", "arrange", "active layout"],
+        "zoom-glyph", () => act.arrangeActive(), ctx.canArrange));
     out.push(win("win.display.next", t.nextDisplay, t.displayWords, ["move window to next display", "monitor", "screen"], "display",
         () => act.nextOutput("right"), ctx.canMoveOutput));
     out.push(win("win.display.previous", t.previousDisplay, t.displayWords, ["move window to previous display", "monitor", "screen"], "display",
@@ -105,6 +111,17 @@ function windowCommands(t, ctx, act, refuses) {
     out.push(win("win.fullscreen", ctx.fullscreen ? t.exitFullscreen : t.enterFullscreen, t.fullscreenWords, ["full screen", "fullscreen"], "zoom-glyph",
         () => act.fullscreen(), true));
     return out;
+}
+
+// The layouts themselves, whatever the window: the next active layout of the desktop, the Layout Editor. `ctx`: {canArrange,
+// canEditLayouts}; `act`: {nextLayout(), editLayouts()}.
+function layoutCommands(t, ctx, act, refuses) {
+    const lay = (id, title, words, wordsEn, run, available) =>
+        _entry({id: id, title: title, subtitle: t.subtitleWindow, words: words, wordsEn: wordsEn, glyph: "zoom-glyph", kind: KIND_WINDOW, run: run, available: available}, refuses);
+    return [
+        lay("layout.next", t.nextLayout, t.layoutWords, ["next layout", "active layout", "zones"], () => act.nextLayout(), ctx.canArrange),
+        lay("layout.edit", t.editLayouts, t.layoutWords, ["edit layouts", "layout editor", "zones", "snap"], () => act.editLayouts(), ctx.canEditLayouts)
+    ];
 }
 
 // ---- S6: toggles ----------------------------------------------------------------------------------------------------

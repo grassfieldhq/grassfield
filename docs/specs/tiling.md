@@ -517,9 +517,29 @@ Each requirement says what is built. The payloads and the token values are fixed
   Windows and Search. Split a zone, merge two neighbours whose union is a rectangle, move a divider (it stops on halves, thirds and
   quarters, never under the minimum size); undo, duplicate, rename, remove, reset. Whole keyboard path, a name and a size for each
   zone and divider. Written on Save only. Refused while locked (TL34).
+  As built (8b): `shell/layouts/`. `LayoutEditor.qml` is the editor itself (no compositor, no settings: `tst_layouteditor.qml`);
+  every move is a function of `shell/lib/WindowLayouts.js`, and a zone is drawn where the plugin places a window (`frameOf`, the
+  same arithmetic). `LayoutEditorHost.qml` opens and closes it; `LayoutEditorWindow.qml`, built only while it is open, holds two
+  surfaces: the **ground** (`grassfield-layouts-ground`, Top layer, the display's wallpaper over the windows, under the menu bar and
+  the Dock by a layer rule, over everything while a full-screen window hides them) and the **editor** (`grassfield-layouts`, Overlay, no
+  exclusive zone: the compositor gives it the work area). No window moves. Keys: Tab and Shift+Tab go through the zones and
+  dividers, C and R split into columns and rows, the arrows move a divider by `tiling.editorStep` (1 with Shift), Delete merges, Ctrl+Z
+  undoes, Return saves, Esc cancels and asks first when something changed. A display with no layout of the person's starts from
+  a copy of its active one. The lock, a full-attention surface or the display going away closes it; its changes wait and the next
+  opening goes on with them, unless the stored layouts changed meanwhile. It does not open under a security sheet. Entry points:
+  the layout menu and the Window menu (Edit Layouts…), Search, Settings › Windows (IPC `layouts edit`).
+  `tests/shell/layout_editor_service.sh` runs the host offscreen. Not verified yet on a compositor: the layer order, the blur, the work area.
 - **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop as its name is, ADR-0070),
   else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
   the layout menu, Search and keys checked against `bindings.lua`, `forwarding.lua` and Omarchy's.
+  As built (8b): the service `shell/services/Layouts.qml` (the person's layouts before the class's, the active one, the next one);
+  the built-in catalogue is `shell/lib/layouts/LayoutCatalogue.qml`. Without the plugin the person's layouts are passed over and the
+  choices of them stay kept; a layout removed in the editor takes its choices with it (`Layouts.save`). The layout menu and the Window menu have Active Layout › (the
+  layouts, the active one checked; Arrange Windows; Next Layout; Use on All Desktops of This Display, which also drops the own choices
+  of that display's desktops) then Edit Layouts…. Super+Ctrl+O arranges the windows in the active layout, Super+Ctrl+P and
+  Super+Ctrl+Shift+P make the next and the previous one active, by key position (free in `bindings.lua`, `forwarding.lua` and
+  `system.lua`; Omarchy's own bindings are not loaded in the session, `docs/specs/compat.md`); the OSD's card names the layout now
+  active (`docs/specs/osd.md` O11). A layout that no longer exists is no choice.
 - **TL39** Shift during a move (8c). Shift held during any move that tiles (TL16) shows the active layout's zones on the display under the
   pointer, at once; the release places the window in the lit zone. Near a boundary both zones light up when their union is a
   rectangle, and the window takes both. Alt keeps TL18; with both held, Shift wins. A switch in Settings, on.

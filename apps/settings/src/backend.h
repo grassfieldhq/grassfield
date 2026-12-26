@@ -185,6 +185,9 @@ public:
     // GRASSFIELD_UPDATE_CHECK_CMD the checker, and its cache lies under the dev state (ADR-0033 "Dev sessions").
     Q_INVOKABLE void askShellToCheck(const QString &tag);
     Q_INVOKABLE void runUpdateChecker(const QString &tag);
+    // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the Layout Editor on the active display (`layouts edit`).
+    // finished(tag, true, "ok") when it did; "locked" or "unavailable" when it did not, and finished(tag, false, ...) without a shell.
+    Q_INVOKABLE void askShellForLayoutEditor(const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -328,6 +331,9 @@ private:
     QSet<QString> m_changedMeanwhile;
     bool wallpaperAllowed(const QStringList &argv) const;
     void onPath(const QString &path);
+    // Runs `qs` with `call` (shellIpcArgs() and the function's target, name and arguments; empty: no shell to ask); the answer is
+    // finished(tag, ...).
+    void askShell(const QStringList &call, const QString &tag);
     // What a process ends when it finishes: nothing, its query (m_queries) or its action (m_actions).
     enum class Track { None, Query, Action };
     void start(const QStringList &argv, const QString &tag, int timeoutMs, Track track);

@@ -161,6 +161,10 @@ bind("SUPER + CTRL + ALT + SHIFT + DOWN", "Arrange the windows bottom and in qua
 bind("SUPER + CTRL + ALT + LEFT", "Move the window to the display on the left", shell("windows", "nextOutput left"))
 bind("SUPER + CTRL + ALT + RIGHT", "Move the window to the display on the right", shell("windows", "nextOutput right"))
 bind("SUPER + CTRL + code:46", "Show the tiling options of the window", shell("windows", "tilePopover"))
+-- The active layout of the desktop (docs/specs/tiling.md TL38), by key position too (keycodes 32 and 33: O and P, beside U and I).
+bind("SUPER + CTRL + code:32", "Arrange the windows in the active layout", shell("layouts", "arrange"))
+bind("SUPER + CTRL + code:33", "Use the next layout on this desktop", shell("layouts", "next"))
+bind("SUPER + CTRL + SHIFT + code:33", "Use the previous layout on this desktop", shell("layouts", "previous"))
 bind("SUPER + T", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + M", "Minimize window", shell("windows", "minimize"))
 bind("SUPER + H", "Hide app", in_switcher_else("hide", shell("windows", "hide")))

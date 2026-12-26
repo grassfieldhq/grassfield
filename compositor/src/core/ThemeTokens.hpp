@@ -213,6 +213,18 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingMinZoneSpan = 12;
     // the longest name a layout of the person takes, in characters, as a desktop's (overview.desktopNameMax): the Layout Editor's field stops there, a longer stored name is cut on read (R-6.14.2, R-8.5; ADR-0079 section 2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutNameMax = 40;
+    // the Layout Editor's arrow keys move a divider by this, in 1/120 of the work area (half a twelfth: five presses go from a third to a little under a half); Shift moves it by one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingEditorStep = 5;
+    // a dragged divider of the Layout Editor stops on the halves, thirds and quarters and on the other dividers within this, in 1/120 of the work area (about 32 px of a 1920 px display) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingEditorSnap = 2;
+    // the Layout Editor's divider handle across its line, px: it lies in the margin between two zones (tiling.margin, 8) with a pixel of wallpaper on each side [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingDividerThickness = 6;
+    // the Layout Editor's divider handle along its line, px: a short round-ended bar, never the whole edge [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingDividerLength = 40;
+    // the same handle under the pointer, at the keyboard and while it moves, px: longer, so the state is told by shape and not by colour alone (R-8.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingDividerLengthActive = 64;
+    // the Layout Editor's name field, px: a layout's name of tiling.layoutNameMax letters scrolls in it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
+    inline constexpr int kTilingEditorNameWidth = 200;
     // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftRight[][4] = {{0, 0, 6, 12}, {6, 0, 6, 12}};
     // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]

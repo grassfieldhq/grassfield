@@ -1593,60 +1593,8 @@
         <translation>Super+Ctrl+Alt+Maj+Bas</translation>
     </message>
     <message>
-        <source>Left &amp; Right</source>
-        <translation>Gauche et droite</translation>
-    </message>
-    <message>
-        <source>Right &amp; Left</source>
-        <translation>Droite et gauche</translation>
-    </message>
-    <message>
-        <source>Top &amp; Bottom</source>
-        <translation>Haut et bas</translation>
-    </message>
-    <message>
-        <source>Bottom &amp; Top</source>
-        <translation>Bas et haut</translation>
-    </message>
-    <message>
         <source>Quarters</source>
         <translation>Quarts</translation>
-    </message>
-    <message>
-        <source>Left &amp; Quarters</source>
-        <translation>Gauche et quarts</translation>
-    </message>
-    <message>
-        <source>Right &amp; Quarters</source>
-        <translation>Droite et quarts</translation>
-    </message>
-    <message>
-        <source>Top &amp; Quarters</source>
-        <translation>Haut et quarts</translation>
-    </message>
-    <message>
-        <source>Bottom &amp; Quarters</source>
-        <translation>Bas et quarts</translation>
-    </message>
-    <message>
-        <source>Two Thirds &amp; One Third</source>
-        <translation>Deux tiers et un tiers</translation>
-    </message>
-    <message>
-        <source>Thirds</source>
-        <translation>Tiers</translation>
-    </message>
-    <message>
-        <source>Quarter, Half &amp; Quarter</source>
-        <translation>Quart, moitié et quart</translation>
-    </message>
-    <message>
-        <source>Four Columns</source>
-        <translation>Quatre colonnes</translation>
-    </message>
-    <message>
-        <source>Stacked Thirds</source>
-        <translation>Tiers superposés</translation>
     </message>
     <message>
         <source>Built-in Display</source>
@@ -1655,6 +1603,26 @@
     <message>
         <source>Move to %1</source>
         <translation>Déplacer vers %1</translation>
+    </message>
+    <message>
+        <source>Arrange Windows</source>
+        <translation>Disposer les fenêtres</translation>
+    </message>
+    <message>
+        <source>Next Layout</source>
+        <translation>Disposition suivante</translation>
+    </message>
+    <message>
+        <source>Use on All Desktops of This Display</source>
+        <translation>Utiliser sur tous les bureaux de cet écran</translation>
+    </message>
+    <message>
+        <source>Active Layout</source>
+        <translation>Disposition active</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
     </message>
     <message>
         <source>Move Window to Desktop</source>
@@ -1755,6 +1723,14 @@
     <message>
         <source>Left</source>
         <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+O</source>
+        <translation>Super+Ctrl+O</translation>
+    </message>
+    <message>
+        <source>Super+Ctrl+P</source>
+        <translation>Super+Ctrl+P</translation>
     </message>
     <message>
         <source>Right</source>
@@ -2750,6 +2726,14 @@
         <translation>K</translation>
     </message>
     <message>
+        <source>O</source>
+        <translation>O</translation>
+    </message>
+    <message>
+        <source>P</source>
+        <translation>P</translation>
+    </message>
+    <message>
         <source>L</source>
         <translation>L</translation>
     </message>
@@ -2872,6 +2856,18 @@
     <message>
         <source>Show the tiling options of the window</source>
         <translation>Afficher les options de disposition de la fenêtre</translation>
+    </message>
+    <message>
+        <source>Arrange the windows in the active layout</source>
+        <translation>Disposer les fenêtres dans la disposition active</translation>
+    </message>
+    <message>
+        <source>Use the next layout on this desktop</source>
+        <translation>Utiliser la disposition suivante sur ce bureau</translation>
+    </message>
+    <message>
+        <source>Use the previous layout on this desktop</source>
+        <translation>Utiliser la disposition précédente sur ce bureau</translation>
     </message>
     <message>
         <source>Minimize window</source>
@@ -4259,6 +4255,30 @@
     <message>
         <source>Bottom &amp; Quarters</source>
         <translation>Bas et quarts</translation>
+    </message>
+    <message>
+        <source>Active Layout</source>
+        <translation>Disposition active</translation>
+    </message>
+    <message>
+        <source>Next Layout</source>
+        <translation>Disposition suivante</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
+    </message>
+    <message>
+        <source>layouts</source>
+        <translation>dispositions</translation>
+    </message>
+    <message>
+        <source>zones</source>
+        <translation>zones</translation>
+    </message>
+    <message>
+        <source>tiling</source>
+        <translation>mosaïque</translation>
     </message>
     <message>
         <source>Move Window to Next Display</source>
@@ -10116,6 +10136,208 @@
     </message>
 </context>
 <context>
+    <name>LayoutCatalogue</name>
+    <message>
+        <source>Left &amp; Right</source>
+        <translation>Gauche et droite</translation>
+    </message>
+    <message>
+        <source>Right &amp; Left</source>
+        <translation>Droite et gauche</translation>
+    </message>
+    <message>
+        <source>Top &amp; Bottom</source>
+        <translation>Haut et bas</translation>
+    </message>
+    <message>
+        <source>Bottom &amp; Top</source>
+        <translation>Bas et haut</translation>
+    </message>
+    <message>
+        <source>Quarters</source>
+        <translation>Quarts</translation>
+    </message>
+    <message>
+        <source>Left &amp; Quarters</source>
+        <translation>Gauche et quarts</translation>
+    </message>
+    <message>
+        <source>Right &amp; Quarters</source>
+        <translation>Droite et quarts</translation>
+    </message>
+    <message>
+        <source>Top &amp; Quarters</source>
+        <translation>Haut et quarts</translation>
+    </message>
+    <message>
+        <source>Bottom &amp; Quarters</source>
+        <translation>Bas et quarts</translation>
+    </message>
+    <message>
+        <source>Two Thirds &amp; One Third</source>
+        <translation>Deux tiers et un tiers</translation>
+    </message>
+    <message>
+        <source>Thirds</source>
+        <translation>Tiers</translation>
+    </message>
+    <message>
+        <source>Quarter, Half &amp; Quarter</source>
+        <translation>Quart, moitié et quart</translation>
+    </message>
+    <message>
+        <source>Four Columns</source>
+        <translation>Quatre colonnes</translation>
+    </message>
+    <message>
+        <source>Stacked Thirds</source>
+        <translation>Tiers superposés</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutEditor</name>
+    <message>
+        <source>Layout Editor</source>
+        <translation>Éditeur de dispositions</translation>
+    </message>
+    <message>
+        <source>My Layout</source>
+        <translation>Ma disposition</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Split into columns</source>
+        <translation>Zone partagée en colonnes</translation>
+    </message>
+    <message>
+        <source>Split into rows</source>
+        <translation>Zone partagée en rangées</translation>
+    </message>
+    <message>
+        <source>Merged</source>
+        <translation>Zones fusionnées</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 et %2</translation>
+    </message>
+    <message>
+        <source>Zone %1 of %2</source>
+        <translation>Zone %1 sur %2</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Divider between columns</source>
+        <translation>Séparateur entre les colonnes</translation>
+    </message>
+    <message>
+        <source>Divider between rows</source>
+        <translation>Séparateur entre les rangées</translation>
+    </message>
+    <message>
+        <source>Your layouts</source>
+        <translation>Vos dispositions</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nouvelle</translation>
+    </message>
+    <message>
+        <source>You can have %1 layouts.</source>
+        <translation>Vous pouvez avoir %1 dispositions.</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Dupliquer</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+    <message>
+        <source>Layout name</source>
+        <translation>Nom de la disposition</translation>
+    </message>
+    <message>
+        <source>Split into Columns</source>
+        <translation>Partager en colonnes</translation>
+    </message>
+    <message>
+        <source>Split into Rows</source>
+        <translation>Partager en rangées</translation>
+    </message>
+    <message>
+        <source>Merge</source>
+        <translation>Fusionner</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Défaire</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>You have no layout of your own. Choose New to make one.</source>
+        <translation>Vous n’avez aucune disposition à vous. Choisissez Nouvelle pour en créer une.</translation>
+    </message>
+    <message>
+        <source>Tab goes through zones and dividers. C splits a zone into columns, R into rows. On a divider, the arrows move it, Shift makes them finer, and Delete merges its two zones.</source>
+        <translation>Tab parcourt les zones et les séparateurs. C partage une zone en colonnes, R en rangées. Sur un séparateur, les flèches le déplacent, Maj les rend plus fines et Suppr fusionne ses deux zones.</translation>
+    </message>
+    <message>
+        <source>One Zone</source>
+        <translation>Une zone</translation>
+    </message>
+    <message>
+        <source>New layout from</source>
+        <translation>Nouvelle disposition à partir de</translation>
+    </message>
+    <message>
+        <source>Do you want to save your layouts?</source>
+        <translation>Voulez-vous enregistrer vos dispositions&#xa0;?</translation>
+    </message>
+    <message>
+        <source>If you don’t save, the changes you made are lost.</source>
+        <translation>Si vous n’enregistrez pas, vos modifications seront perdues.</translation>
+    </message>
+    <message>
+        <source>Don’t Save</source>
+        <translation>Ne pas enregistrer</translation>
+    </message>
+    <message>
+        <source>Continue Editing</source>
+        <translation>Continuer</translation>
+    </message>
+</context>
+<context>
     <name>LayoutPickerSheet</name>
     <message>
         <source>Add an Input Source</source>
@@ -10548,10 +10770,6 @@
         <translation>Fenêtres</translation>
     </message>
     <message>
-        <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts suggestions margins plateaus window groups compositor extension rebuild</source>
-        <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
-    </message>
-    <message>
         <source>monitor screen resolution refresh scale arrangement brightness external display ddc</source>
         <translation>moniteur écran résolution rafraîchissement échelle disposition luminosité écran externe ddc</translation>
     </message>
@@ -10622,6 +10840,10 @@
     <message>
         <source>dark light theme transparency material motion icons tint terminal</source>
         <translation>sombre clair thème transparence matière animation apparence icônes teinte terminal développement</translation>
+    </message>
+    <message>
+        <source>window minimize animation fold shrink controls capsule left right titlebar title bar double-click tile tiling layouts layout editor zones suggestions margins plateaus window groups compositor extension rebuild</source>
+        <translation>fenêtre réduire animation repli rétrécissement commandes capsule gauche droite barre de titre double-clic mosaïque disposer dispositions éditeur zones suggestions marges plateaux groupes de fenêtres extension compositeur recompiler</translation>
     </message>
     <message>
         <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
@@ -12481,6 +12703,10 @@
     <message>
         <source>Input source %1</source>
         <translation>Source de saisie&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Active layout %1</source>
+        <translation>Disposition active&#xa0;: %1</translation>
     </message>
     <message>
         <source>Keyboard Brightness</source>
@@ -19125,10 +19351,6 @@
         <source>%1, zone %2 of %3</source>
         <translation>%1, zone %2 sur %3</translation>
     </message>
-    <message>
-        <source>Full Screen</source>
-        <translation>Plein écran</translation>
-    </message>
 </context>
 <context>
     <name>TilingSuggestions</name>
@@ -20634,6 +20856,14 @@
         <translation>Fenêtres</translation>
     </message>
     <message>
+        <source>The Layout Editor needs the Grassfield compositor extension.</source>
+        <translation>L’éditeur de dispositions nécessite l’extension de compositeur Grassfield.</translation>
+    </message>
+    <message>
+        <source>The Layout Editor could not open.</source>
+        <translation>L’éditeur de dispositions n’a pas pu s’ouvrir.</translation>
+    </message>
+    <message>
         <source>Minimized window animation</source>
         <translation>Animation de réduction des fenêtres</translation>
     </message>
@@ -20712,6 +20942,18 @@
     <message>
         <source>Show layouts when hovering over the zoom button</source>
         <translation>Afficher les dispositions au survol du bouton de zoom</translation>
+    </message>
+    <message>
+        <source>Window layouts</source>
+        <translation>Dispositions de fenêtres</translation>
+    </message>
+    <message>
+        <source>Draw your own zones, up to eight in a layout. They come first in the layout menu.</source>
+        <translation>Dessinez vos propres zones, jusqu’à huit par disposition. Elles viennent en premier dans le menu des dispositions.</translation>
+    </message>
+    <message>
+        <source>Edit Layouts…</source>
+        <translation>Modifier les dispositions…</translation>
     </message>
     <message>
         <source>Suggest windows to fill the rest of a layout</source>

@@ -272,6 +272,47 @@ TestCase {
     }
 
     // The Layouts section (TL27, T1a, T1f): the catalogue of the window's output class, after Fill & Arrange, with tiling-layouts.
+    // The person's own layouts, the active one, the editor (docs/specs/tiling.md TL36-TL38): nothing of them without the plugin's
+    // tiling-layouts, and no Edit Layouts… without tiling-custom-layouts (`canEdit`).
+    function test_ownLayoutsAndTheActiveOne() {
+        const own = [{id: "user-1", name: "Desk", zones: [[0, 0, 4.8, 12], [4.8, 0, 7.2, 12]]}];
+        const offered = own.concat([{id: "thirds", name: "Thirds", zones: Tokens.tilingLayoutThirds}]);
+        const layouts = {own: own, offered: offered, active: "user-1", desktop: 3, screenName: "DP-1", canEdit: true};
+        const ctx = {alt: false, tileable: true, canArrange: true, canLayouts: true, outputClass: "small", fullscreen: false, outputs: [], layouts: layouts};
+        const p = model.tilingPopover(ctx);
+        compare(p.layouts.map(l => l.id), ["user-1", "left-right", "wide-left", "left-quarters", "quarters"]);
+        compare(p.layouts[0].text, "Desk");
+        compare(p.layouts[0].zones, own[0].zones);
+        compare(p.rows.map(r => r.id).slice(0, 2), ["activeLayoutMenu", "editLayouts"]);
+        const sub = p.rows[0].submenu;
+        compare(sub.map(i => i.separator ? "-" : i.id), ["activeLayout", "activeLayout", "-", "arrangeActive", "nextLayout", "layoutForDisplay"]);
+        compare(sub.filter(i => i.checked).map(i => i.layout), ["user-1"]);
+        compare(sub[5].layout, "user-1", "the display takes the desktop's layout");
+        compare(p.rows[1].layout, "user-1", "the editor opens on it");
+        // The plugin's word on a zone too narrow for the window greys it, theirs as the built-in ones.
+        const narrow = model.tilingPopover(Object.assign({}, ctx, {fit: {zones: ["0,0,4.8,12"], places: []}})).layouts[0];
+        compare(narrow.disabledZones, [0]);
+        verify(narrow.enabled);
+        // A window that cannot be tiled arranges nothing; which layout is active can still be chosen.
+        const full = model.tilingPopover(Object.assign({}, ctx, {tileable: false})).rows[0].submenu;
+        verify(!full[3].enabled && full[0].enabled && full[4].enabled);
+        verify(model.tilingPopover(Object.assign({}, ctx, {layouts: Object.assign({}, layouts, {canEdit: false})})).rows.every(r => r.id !== "editLayouts"));
+        verify(model.tilingPopover(Object.assign({}, ctx, {canLayouts: false})).rows.every(r => r.id !== "activeLayoutMenu" && r.id !== "editLayouts"));
+    }
+
+    // The Window menu has them too, between Move & Resize and the displays (TL25).
+    function test_windowMenuHasTheActiveLayout() {
+        const w = {title: "A"};
+        const layouts = {own: [], offered: [{id: "thirds", name: "Thirds", zones: Tokens.tilingLayoutThirds}], active: "thirds", desktop: 3, screenName: "DP-1", canEdit: true};
+        const ctx = {hasApp: true, appName: "App", entry: null, singleMain: false, windows: [{ref: w, title: "A", focused: true, minimized: false}], focusedWindow: w, fullscreen: false, maximized: false,
+            windowSpaceId: 3, othersCount: 0, hiddenCount: 0, spaces: [], newSpaceId: 4, canTile: true, canArrange: true, canLayouts: true, layouts: layouts, outputs: []};
+        const ids = model.windowMenu(ctx).map(i => i.id);
+        const at = ids.indexOf("activeLayoutMenu");
+        verify(at > ids.indexOf("moveResize"));
+        compare(ids[at + 1], "editLayouts");
+        verify(model.windowMenu(Object.assign({}, ctx, {layouts: null})).every(i => i.id !== "activeLayoutMenu"));
+    }
+
     function test_tilingPopoverLayoutsFollowTheOutputClass() {
         const p = cls => model.tilingPopover({alt: false, tileable: true, canArrange: true, canLayouts: true, outputClass: cls, fullscreen: false, outputs: []});
         compare(p("small").layouts.map(l => l.id).join(","), "left-right,wide-left,left-quarters,quarters");
