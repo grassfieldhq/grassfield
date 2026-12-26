@@ -41,6 +41,9 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
     bound (dictation without Voxtype, the input sources with one layout). An application's own letters are not listed: the sheet says it in one sentence.
 13. **KS13 A held key** repeats after half a second (Omarchy ships a quarter: a slow or shaking hand doubled letters); Settings and the
     person's own `input.lua` change it. Hyprland takes at most 2000 ms, and so do the file and Settings.
+14. **KS14 A slow start** loses no shortcut. Hyprland 0.57 stops a configuration that takes more than 1.5 s to read and goes on with what it read; the
+    shortcuts come late in it. `config/hypr/grassfield/whole.lua`, loaded first, sees it once the reading has ended and has it read again
+    (everything is in memory by then), twice at most per session.
 
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from
@@ -53,7 +56,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
 `tests/shell/key_layouts.py` presses the session's binds on every layout Settings offers, as Hyprland matches them: one action per press, every
 action reachable, the right digit or sign received, two layouts at once. It keeps `tests/unit/data/binds.json`, which the list's tests read
 (`tst_settingsstore.qml`, `tst_shortcutlist.qml`). Also `bindings_forward.sh`, `bindings_inprocess.sh`, `session_input.sh`, `tst_shortcuts.qml`,
-`tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`.
+`tst_windowtiling.qml` (`desktopTarget`), `tst_settingskeyboard.qml`; `config_whole.sh` (KS14).
 
 ## Known limitations
 - Fifteen variants (phonetic alphabets without Q or W, layouts for programmers or for one hand) have no key left for one action; the test names them.
