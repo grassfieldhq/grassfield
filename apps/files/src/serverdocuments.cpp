@@ -282,6 +282,24 @@ ServerDocumentKeeper::Seen ServerDocumentKeeper::seen(const QString &path)
     return {qint64(st.st_size), qint64(st.st_mtim.tv_sec) * 1000000000 + st.st_mtim.tv_nsec, quint64(st.st_ino)};
 }
 
+// Something the server does not have and a person may want back: a folder the app made, or what an app that stopped short put
+// aside to recover the work (newer than the documents). Its locks, and the backups it made at each save, are not.
+bool ServerDocumentKeeper::holdsMore(const QString &dir, const Folder &folder)
+{
+    QDateTime newest;
+    for (const Document &d : folder.documents)
+        newest = std::max(newest, QFileInfo(dir + QLatin1Char('/') + d.name).lastModified());
+    const QFileInfoList all = QDir(dir).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
+    return std::any_of(all.cbegin(), all.cend(), [&](const QFileInfo &info) {
+        if (info.isDir() && !info.isSymLink())
+            return true;
+        const QString name = info.fileName();
+        if (!isScratch(name) || info.isSymLink() || info.size() == 0 || name.contains(QLatin1String("lock"), Qt::CaseInsensitive))
+            return false;
+        return !newest.isValid() || info.lastModified() > newest;
+    });
+}
+
 void ServerDocumentKeeper::look()
 {
     if (m_sending) {
@@ -341,11 +359,10 @@ void ServerDocumentKeeper::look()
             send(folder.id, d.name);
             return; // one at a time: finished() looks again
         }
-        // A copy of an earlier session that the server holds whole: no app has it open any more. A folder the app made in it
-        // stays, with all it holds.
-        if (allSent && folder.session != m_session && QDir(dir).entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty()) {
+        // A copy of an earlier session that the server holds whole: no app has it open any more.
+        if (allSent && folder.session != m_session) {
             m_watcher.removePath(dir);
-            if (QDir(dir).removeRecursively())
+            if (!holdsMore(dir, folder) && QDir(dir).removeRecursively())
                 QFile::remove(m_root + QLatin1Char('/') + folder.id + QStringLiteral(".json"));
             continue;
         }

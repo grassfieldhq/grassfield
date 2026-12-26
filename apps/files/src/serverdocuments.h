@@ -132,6 +132,7 @@ private:
         qint64 again = 0; // not before (m_clock)
     };
     void look();
+    static bool holdsMore(const QString &dir, const ServerDocuments::Folder &folder);
     void attend(KIO::Job *job) const;
     void send(const QString &id, const QString &name);
     void stat(const QUrl &url, const std::function<void(int error, const QString &text, qint64 size, qint64 time)> &then);

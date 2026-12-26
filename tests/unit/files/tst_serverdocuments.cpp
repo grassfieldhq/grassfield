@@ -135,6 +135,28 @@ TEST_F(ServerDocumentsTest, WhatCannotBeSentStaysIsToldAndGoesLater)
     EXPECT_EQ(records(), 0);
 }
 
+// What an app that stopped short put aside to recover the work is newer than the document: it is not thrown away.
+TEST_F(ServerDocumentsTest, WhatAnAppPutAsideToRecoverTheWorkStays)
+{
+    const QString copy = open("rapport.txt");
+    ASSERT_FALSE(copy.isEmpty());
+    const QString dir = QFileInfo(copy).path();
+    const auto pass = [this] {
+        ServerDocumentKeeper keeper(root(), QStringLiteral("another session"));
+        quick(keeper);
+        QSignalSpy nothing(&keeper, &ServerDocumentKeeper::nothingLeft);
+        return keeper.start() && waitFor([&] { return nothing.count() > 0; });
+    };
+    waitFor([] { return false; }, 30);
+    write(dir + QStringLiteral("/.rapport.txt.swp"), "what was typed and never saved");
+    write(dir + QStringLiteral("/.~lock.rapport.txt#"), "awa");
+    ASSERT_TRUE(pass());
+    EXPECT_EQ(read(dir + QStringLiteral("/.rapport.txt.swp")), "what was typed and never saved");
+    ASSERT_TRUE(QFile::remove(dir + QStringLiteral("/.rapport.txt.swp")));
+    ASSERT_TRUE(pass());
+    EXPECT_FALSE(QFileInfo::exists(dir)) << "a lock alone is nothing";
+}
+
 TEST_F(ServerDocumentsTest, ARefusalIsToldOnceAndTheDocumentGoesWhenItCan)
 {
     if (::geteuid() == 0)
