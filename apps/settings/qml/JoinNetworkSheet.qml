@@ -63,6 +63,16 @@ Sheet {
             root.form.passwordField.text = "";
     }
 
+    // The same form again after a join that failed, as it was filled in, with why under it; only the password is typed again (it
+    // stays nowhere). `net` is what `join` gave.
+    function reopen(net: var, reason: string): void {
+        if (root.form === null || (root.net !== null && root.net.hex !== net.hex))
+            return;
+        root.open();
+        root.errorText = qsTr("“%1” was not joined: %2").arg(net.label).arg(reason);
+        (root.form.passwordField.visible ? root.form.passwordField : root.form.nameField).forceActiveFocus();
+    }
+
     function openFor(net: var): void {
         root.net = net;
         root.certificate = "";

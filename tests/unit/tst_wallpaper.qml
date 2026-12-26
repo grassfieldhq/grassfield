@@ -28,7 +28,7 @@ TestCase {
         compare(props.artwork.enum, WallpaperConfig.ARTWORKS);
         compare(props.artworkVariant.enum, WallpaperConfig.ARTWORK_VARIANTS);
         compare(Object.keys(props).sort(), Object.keys(WallpaperConfig.WALLPAPER_DEFAULTS).sort());
-        compare(Object.keys(props.outputs.items.properties).sort(), ["color", "display", "fit", "interval", "path", "shuffle", "source"]);
+        compare(Object.keys(props.outputs.items.properties).sort(), ["display"].concat(WallpaperConfig.OUTPUT_KEYS).sort());
         compare(read("../../config/defaults/grassfield.json").wallpaper, WallpaperConfig.WALLPAPER_DEFAULTS);
     }
 
@@ -103,10 +103,24 @@ TestCase {
         verify(!WallpaperConfig.validColor(0xa1b2c3));
     }
 
+    // A2b-19: the artwork and its variant are a display's own, like its picture or its colour.
+    function test_artworkOfOneDisplay() {
+        const cfg = {source: "builtin", artwork: "grassfield", artworkVariant: "timeOfDay", outputs: [{display: panel, source: "builtin", artwork: "meadow", artworkVariant: "light"}]};
+        compare(WallpaperConfig.resolve(cfg, panel).artwork, "meadow");
+        compare(WallpaperConfig.resolve(cfg, panel).artworkVariant, "light");
+        compare(WallpaperConfig.resolve(cfg, {name: "HDMI-A-9", model: "", serial: ""}).artwork, "grassfield");
+        verify(WallpaperConfig.sourceOverridden([{display: panel, artwork: "rows"}], panel));
+        verify(!WallpaperConfig.sourceOverridden([{display: panel, artworkVariant: "dark"}], panel));
+        compare(WallpaperConfig.withoutSource(cfg.outputs, panel), [{display: panel, artworkVariant: "light"}]);
+    }
+
     function test_outputsValidation() {
         compare(WallpaperConfig.outputsProblem([]), "");
         compare(WallpaperConfig.outputsProblem([{display: panel, fit: "tile"}]), "");
         verify(WallpaperConfig.outputsProblem("x") !== "");
+        compare(WallpaperConfig.outputsProblem([{display: panel, artwork: "meadow", artworkVariant: "dark"}]), "");
+        verify(WallpaperConfig.outputsProblem([{display: panel, artwork: "dune"}]) !== "");
+        verify(WallpaperConfig.outputsProblem([{display: panel, artworkVariant: "noon"}]) !== "");
         verify(WallpaperConfig.outputsProblem([{}]) !== "", "display is required");
         verify(WallpaperConfig.outputsProblem([{display: {name: "", model: "m", serial: ""}}]) !== "", "no identity");
         verify(WallpaperConfig.outputsProblem([{display: panel, bogus: 1}]) !== "");

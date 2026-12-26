@@ -334,4 +334,18 @@ Singleton {
             root.keyboardStep("down");
         }
     }
+
+    // Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use: the layouts, then the methods.
+    IpcHandler {
+        target: "input"
+        Component.onCompleted: Shortcuts.attach(this)
+
+        function previous(): void {
+            InputSource.stepSource(-1);
+        }
+
+        function next(): void {
+            InputSource.stepSource(1);
+        }
+    }
 }

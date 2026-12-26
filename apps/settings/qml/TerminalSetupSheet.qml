@@ -17,6 +17,8 @@ Sheet {
     // The setup started (the pane may say that it waits for the terminal).
     signal launched(string setupId)
 
+    readonly property string inputText: qsTr("Omarchy installs the input method in a Terminal window and asks for your password there. Then Ctrl+Space changes from your keyboard to it and back, and the menu bar shows which one is in use.")
+
     readonly property var texts: ({
             "fingerprint-setup": {title: qsTr("Set Up Fingerprint"),
                 message: qsTr("Omarchy installs the fingerprint reader’s driver, enrols your right index finger and turns fingerprint on for the lock screen, administrator prompts and sudo. It runs in a Terminal window because it installs software and changes how this computer checks who you are; it asks for your password there.")},
@@ -39,7 +41,16 @@ Sheet {
             "dictation-model": {title: qsTr("Choose a Speech Model"),
                 message: qsTr("Voxtype lists its speech models in a Terminal window: larger ones recognise more and are slower. The one you choose is downloaded and used from then on.")},
             "dictation-remove": {title: qsTr("Remove Dictation"),
-                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")}
+                message: qsTr("Omarchy stops Voxtype and removes it with its speech models and settings, in a Terminal window.")},
+            "openvpn-setup": {title: qsTr("Install OpenVPN"),
+                message: qsTr("OpenVPN files need one more piece of software. Omarchy installs it in a Terminal window and asks for your password there. Then add the file again here.")},
+            "input-mozc": {title: qsTr("Write in Japanese"), message: root.inputText},
+            "input-pinyin": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-chewing": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-cangjie5": {title: qsTr("Write in Chinese"), message: root.inputText},
+            "input-hangul": {title: qsTr("Write in Korean"), message: root.inputText},
+            "firewall-on": {title: qsTr("Turn the Firewall On"),
+                message: qsTr("The firewall then refuses the connections that other devices start; yours still work. Only an administrator can turn it on, so a Terminal window opens and asks for your password.")}
         })
 
     // The Omarchy command (or Omarchy's launcher) that is not installed, "" when all are (ADR-0045 OC-0.3: looked for when the

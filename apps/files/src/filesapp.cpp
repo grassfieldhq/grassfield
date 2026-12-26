@@ -430,6 +430,11 @@ void FilesApp::readAppearance()
     QString doubleClick = root.value(QStringLiteral("windows")).toObject().value(QStringLiteral("titlebarDoubleClick")).toString();
     if (doubleClick != QLatin1String("minimize") && doubleClick != QLatin1String("none"))
         doubleClick = QStringLiteral("zoom");
+    const bool oneClick = root.value(QStringLiteral("pointer")).toObject().value(QStringLiteral("openWithOneClick")).toBool(false);
+    if (oneClick != m_openWithOneClick) {
+        m_openWithOneClick = oneClick;
+        emit appearanceChanged();
+    }
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
     if (doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize) {
         m_titlebarDoubleClick = doubleClick;
@@ -3948,6 +3953,14 @@ void FilesApp::completeFolder(const QString &text, const QUrl &base)
 QString FilesApp::completedText(const QString &text, const QUrl &base, const QString &match) const
 {
     return NavLogic::completedText(NavLogic::completionTarget(text, base.isLocalFile() ? base.toLocalFile() : QString(), QDir::homePath()), match);
+}
+
+QVariantList FilesApp::startWindows() const
+{
+    QVariantList out;
+    for (const NavLogic::StartWindow &window : NavLogic::startWindows(m_initialUrls, m_selectInitial))
+        out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
+    return out;
 }
 
 QVariantMap FilesApp::goToTarget(const QString &text, const QUrl &base) const

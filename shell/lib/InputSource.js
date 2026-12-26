@@ -194,6 +194,31 @@ function activeIndex(all, names, name, previous) {
     return fit.find(i => i !== previous) ?? fit[0];
 }
 
+// The Input menu's rows: the keyboard's layouts, then the input methods (InputMethods.engines: "mozc"), as Omarchy orders them.
+// [{kind: "layout", at}, {kind: "method", id}]; `at` is the position in the layouts' list.
+function entries(sourcesList, engines) {
+    return sourcesList.map((s, i) => ({kind: "layout", at: i})).concat((engines || []).map(id => ({kind: "method", id: id})));
+}
+
+// The position of the one in use: the input method while one is on, else the layout.
+function activeEntry(sourcesList, engines, active, engine) {
+    const at = (engines || []).indexOf(engine);
+    return at >= 0 ? sourcesList.length + at : active;
+}
+
+// A line of Omarchy's reader of fcitx5 (default/input-methods/indicator.py): {current, label}, null for anything else.
+function parseMethodState(line) {
+    let json;
+    try {
+        json = JSON.parse(String(line));
+    } catch (e) {
+        return null;
+    }
+    if (!json || typeof json !== "object" || !Array.isArray(json.methods) || typeof json.current !== "string")
+        return null;
+    return {current: json.current.substring(0, 64), label: typeof json.label === "string" ? json.label : ""};
+}
+
 // The position `by` steps from `index` (-1 previous, 1 next), around the list.
 function stepIndex(index, count, by) {
     if (count <= 0)

@@ -4,8 +4,8 @@ import Grassfield.Ui
 import "Keyboard.js" as Keyboard
 
 // Keyboard (docs/audits/settings-parity-2026-10-26.md § Keyboard): Key repeat rate and Delay until
-// repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (the Grassfield shortcuts,
-// read-only, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
+// repeat side by side; how menus show shortcuts (keyboard.shortcutStyle) and Keyboard Shortcuts… (the Grassfield shortcuts
+// and the person's changes to them, in a sheet); Text Input > Input Sources with Edit…. The repeat and the layouts go to the Grassfield-owned
 // keyboard.lua next to grassfield.json (Keyboard.js), which holds only what was chosen here: the session's values (Omarchy's
 // 40 and 250, the layout of /etc/vconsole.conf) are shown until then. The shell has Hyprland read its configuration again when
 // the file changes (ADR-0031 amendment), so a choice applies at once; the user's own input.lua still wins.
@@ -17,7 +17,8 @@ SettingsPage {
 
     // Main.qml opens the sheets; the Input Sources sheet hands its changes back (setSources). setupRequested: Dictation's
     // Omarchy commands in its terminal (TerminalSetupSheet, ADR-0045 OC-5).
-    signal shortcutsRequested(var shortcuts)
+    // `binds`: the compositor's answer, "" for none; `signs`: what each key of the keyboard types (OwnShortcuts), null when not known.
+    signal shortcutsRequested(string binds, var signs)
     signal sourcesRequested(var sources, var layouts)
     signal setupRequested(string id)
 
@@ -31,12 +32,17 @@ SettingsPage {
     property var choices: ({})
     property string writeError: ""
 
-    readonly property var shortcuts: {
-        const file = root.backend.readText(root.backend.bindingsFile);
-        // The keys forwarded to the focused application (word and line navigation, Command+[ ]) live next to it.
-        const forwarded = root.backend.readText(root.backend.bindingsFile.replace(/bindings\.lua$/, "forwarding.lua"));
-        return file.ok ? Bindings.parse(file.text + "\n" + (forwarded.ok ? forwarded.text : "")) : [];
+    // Keyboard Shortcuts…: the keys the session really has, as the compositor gives them (`hyprctl binds -j`), asked when the button is
+    // pressed, so a choice made here is in them.
+    Connections {
+        target: root.backend
+
+        function onFinished(tag: string, ok: bool, output: string): void {
+            if (tag === "keyboard.binds")
+                root.shortcutsRequested(ok ? output : "", null);
+        }
     }
+
     readonly property var layouts: Keyboard.parseLayouts(root.backend.readText("/usr/share/X11/xkb/rules/base.lst").text,
         typeof root.backend.layoutNames === "function" ? root.backend.layoutNames() : {})
     readonly property var sources: root.choices.sources ?? Keyboard.sessionSources(root.backend.readText("/etc/vconsole.conf").text)
@@ -132,7 +138,7 @@ SettingsPage {
             Button {
                 push: true
                 text: qsTr("Keyboard Shortcuts…")
-                onClicked: root.shortcutsRequested(root.shortcuts)
+                onClicked: root.backend.query(["hyprctl", "binds", "-j"], "keyboard.binds", 5000, true)
             }
         }
     }

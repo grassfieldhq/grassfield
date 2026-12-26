@@ -139,6 +139,8 @@ Singleton {
     readonly property int pointerSize: store.pointerSize
     readonly property string pointerOutlineColor: store.pointerOutlineColor
     readonly property string pointerFillColor: store.pointerFillColor
+    readonly property int doubleClickMs: store.doubleClickMs
+    readonly property bool openWithOneClick: store.openWithOneClick
 
     // Wallpaper settings (ADR-0016), complete and valid; see ui/Grassfield/Ui/WallpaperConfig.js.
     readonly property var wallpaper: store.wallpaper

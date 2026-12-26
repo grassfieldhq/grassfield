@@ -12,6 +12,8 @@ SettingsPage {
     id: root
 
     required property var backend
+    // The settings store: the clicks' own keys (ClickGroup).
+    required property var store
 
     // Set Up Bluetooth Trackpad… opens Bluetooth (Main.qml).
     signal openRequested(string id)
@@ -118,6 +120,11 @@ SettingsPage {
                 onToggled: c => root.change("natural_scroll", c)
             }
         }
+    }
+
+    ClickGroup {
+        visible: root.tab === "point"
+        store: root.store
     }
 
     // The gestures of the session (config/hypr/grassfield/bindings.lua).

@@ -24,7 +24,7 @@ Item {
     signal tabPicked(string id)
 
     readonly property bool trackpad: root.device === "trackpad"
-    readonly property real cardWidth: (root.width - 2 * Tokens.settingsGestureCardInset - Tokens.settingsGestureCardGap) / 2
+    readonly property real cardWidth: (root.width - Tokens.settingsGestureCardGap) / 2
     readonly property color line: Appearance.withAlpha(Appearance.colors.text, Tokens.settingsDeviceLineOpacity)
     // The desktop picture's drawing, in fractions of the card (Grassfield's own; not a UI surface, as GrassfieldArtwork).
     readonly property var art: ({
@@ -72,8 +72,8 @@ Item {
     onGestureChanged: root.stroke = 0
 
     Rectangle {
+        // From the groups' own edge to their other one (audit 2, A2a-51).
         id: deviceCard
-        x: Tokens.settingsGestureCardInset
         y: -Tokens.settingsContentTop
         width: root.cardWidth
         height: Tokens.settingsGestureCardHeight

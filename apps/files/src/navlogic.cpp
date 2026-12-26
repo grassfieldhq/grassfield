@@ -146,6 +146,27 @@ GoToTarget goToTarget(const QUrl &location)
     return {};
 }
 
+QList<StartWindow> startWindows(const QList<QUrl> &locations, bool select)
+{
+    QList<StartWindow> windows;
+    for (const QUrl &location : locations) {
+        const QUrl item = location.adjusted(QUrl::StripTrailingSlash | QUrl::NormalizePathSegments);
+        // A root has no folder above it: it is shown itself.
+        if (!select || item.path().isEmpty() || item.path() == QLatin1String("/")) {
+            windows.append({location, {}});
+            continue;
+        }
+        const QUrl parent = item.adjusted(QUrl::RemoveFilename);
+        const QUrl folder = parent.path() == QLatin1String("/") ? parent : parent.adjusted(QUrl::StripTrailingSlash);
+        const auto it = std::find_if(windows.begin(), windows.end(), [&folder](const StartWindow &w) { return w.folder == folder && !w.select.isEmpty(); });
+        if (it == windows.end())
+            windows.append({folder, {item}});
+        else if (!it->select.contains(item))
+            it->select.append(item);
+    }
+    return windows;
+}
+
 QUrl canonicalUrl(const QUrl &url)
 {
     if (url.scheme() != QLatin1String("trash") || !url.host().isEmpty() || !url.userInfo().isEmpty() || url.port() != -1)

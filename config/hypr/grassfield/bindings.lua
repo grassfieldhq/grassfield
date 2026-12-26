@@ -60,10 +60,20 @@ local function security(target, fn)
   return hl.dsp.exec_cmd(request)
 end
 
+-- The person's own shortcuts (Settings > Keyboard, ADR-0083): shortcuts.lua beside keyboard.lua. Without the module every bind keeps its keys.
+local own_ok, own = pcall(require, "grassfield.shortcuts")
+if not own_ok then own = nil end
+
 local function bind(keys, description, dispatcher, opts)
   opts = opts or {}
   opts.description = description
-  hl.bind(keys, dispatcher, opts)
+  for _, now in ipairs(own and own.keys(keys, description) or { keys }) do hl.bind(now, dispatcher, opts) end
+end
+
+-- Second keys for an action (not in the shortcut sheet, which lists the literal bind() lines): there while its first ones are.
+local function also(keys, first, description, dispatcher)
+  if own and (not own.untouched(first, description) or own.given[own.canonical(keys)]) then return end
+  hl.bind(keys, dispatcher, { description = description })
 end
 
 -- App switcher (Super+Tab, Super as ⌘; shell/switcher; docs/specs/switcher.md, Key handling). No key map (submap) is used: the
@@ -240,11 +250,11 @@ for space = 1, 9 do
   bind("SUPER + CTRL + SHIFT + " .. code, "Move the window to Space " .. space, hl.dsp.window.move({ workspace = tostring(space), follow = true }))
 end
 if type(input) == "table" and input.control_changes_desktop and input.control_changes_desktop() then
-  -- hl.bind, not bind(): the shortcut sheet lists the literal bind() lines, and these are second keys for the same action.
-  hl.bind("CTRL + LEFT", hl.dsp.focus({ workspace = "r-1" }), { description = "Previous Space" })
-  hl.bind("CTRL + RIGHT", hl.dsp.focus({ workspace = "r+1" }), { description = "Next Space" })
+  also("CTRL + LEFT", "SUPER + ALT + LEFT", "Previous Space", hl.dsp.focus({ workspace = "r-1" }))
+  also("CTRL + RIGHT", "SUPER + ALT + RIGHT", "Next Space", hl.dsp.focus({ workspace = "r+1" }))
   for space = 1, 9 do
-    hl.bind("CTRL + code:" .. tostring(space + 9), hl.dsp.focus({ workspace = tostring(space) }), { description = "Switch to Space " .. space })
+    local code = "code:" .. tostring(space + 9)
+    also("CTRL + " .. code, "SUPER + CTRL + " .. code, "Switch to Space " .. space, hl.dsp.focus({ workspace = tostring(space) }))
   end
 end
 
@@ -261,9 +271,14 @@ local layouts = 0
 if type(kb_layout) == "string" and kb_layout ~= "" then
   for _ in (kb_layout .. ","):gmatch("([^,]*),") do layouts = layouts + 1 end
 end
-if layouts >= 2 then
-  bind("CTRL + SPACE", "Previous input source", hl.dsp.exec_cmd("hyprctl switchxkblayout all prev"), { locked = true })
-  bind("CTRL + ALT + SPACE", "Next input source", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true })
+-- An input method (Japanese, Chinese, Korean: fcitx5's, ADR-0083) counts as a source: with one, the shell steps through the layouts and
+-- the methods (InputSource.stepSource), since Hyprland knows only the layouts. The shell has this file read again when the first one comes.
+local methods = (not dev_session and type(input) == "table" and input.input_methods) and input.input_methods() or 0
+if layouts + methods >= 2 then
+  local previous, following = hl.dsp.exec_cmd("hyprctl switchxkblayout all prev"), hl.dsp.exec_cmd("hyprctl switchxkblayout all next")
+  if methods > 0 then previous, following = shell("input", "previous"), shell("input", "next") end
+  bind("CTRL + SPACE", "Previous input source", previous, { locked = true })
+  bind("CTRL + ALT + SPACE", "Next input source", following, { locked = true })
 end
 
 -- Dictation (ADR-0045 OC-5, Settings > Keyboard > Dictation): Ctrl-Super-X starts and stops Omarchy's voxtype. Omarchy 4.0.6's own
@@ -328,12 +343,12 @@ bind("SUPER + CTRL + H", "Notification Center", shell("notifications", "toggleCe
 bind("SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 -- The numeric keypad's 5 does the same (<KP5>, keycode 84: KP_5 with NumLock on, KP_Begin without; a keycode is the same in
 -- both states). hl.bind, not bind(): Settings > Keyboard lists the literal bind() lines, and this is the same shortcut.
-hl.bind("SUPER + SHIFT + code:84", shell("capture", "toggle"), { description = "Screenshot and recording options" })
+also("SUPER + SHIFT + code:84", "SUPER + SHIFT + code:14", "Screenshot and recording options", shell("capture", "toggle"))
 bind("SUPER + ALT + ESCAPE", "Force Quit Applications", shell("menubar", "panel forcequit ''"))
 -- The keyboard shortcuts sheet: Super+/ (the key that carries the slash: with Shift on a layout such as AZERTY).
 bind("SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
-hl.bind("SUPER + SHIFT + slash", shell("menubar", "panel shortcuts ''"), { description = "Keyboard shortcuts" })
-hl.bind("SUPER + SHIFT + colon", shell("menubar", "panel shortcuts ''"), { description = "Keyboard shortcuts" })
+also("SUPER + SHIFT + slash", "SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
+also("SUPER + SHIFT + colon", "SUPER + slash", "Keyboard shortcuts", shell("menubar", "panel shortcuts ''"))
 
 -- Keyboard access to the menu bar, its status menus and the Dock (gate A1): Ctrl+F2, Ctrl+F8 and Ctrl+F3.
 bind("CTRL + F2", "Focus the menu bar", shell("menubar", "open system ''"))

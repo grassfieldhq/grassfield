@@ -4,11 +4,13 @@ import QtQuick.Window
 import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
+import qs.platform
 import qs.services
 import "../services/PopupKinds.js" as PopupKinds
 
 // Keyboard Shortcuts (Super+/, the Grassfield menu; docs/specs/menubar.md): every key of the session, by group, with a search
-// field. The keys are read from the session's own bindings files, so the sheet cannot name a key that does something else.
+// field. The keys are read from the session's own bindings files and the person's changes to them (Settings > Keyboard), so the
+// sheet cannot name a key that does something else.
 Dialog {
     id: root
 
@@ -47,7 +49,7 @@ Dialog {
             listHeight: PopupKinds.listRoom({wanted: Tokens.panelShortcutsListHeight, least: Tokens.menuItemHeight * 4, output: root.Window.height > 0 ? root.Window.height : Infinity, bar: Tokens.menubarHeight, margin: Tokens.panelPopupMargin, chrome: root.chrome})
             width: parent.width
             focus: true
-            shortcuts: Bindings.parse(bindingsFile.text() + "\n" + forwardingFile.text())
+            shortcuts: OwnShortcuts.shown(Bindings.parse(bindingsFile.text() + "\n" + forwardingFile.text()), SessionConfig.ownShortcuts)
         }
     ]
 

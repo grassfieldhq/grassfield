@@ -1599,6 +1599,10 @@ QtObject {
     readonly property int settingsPickerWidth: 150
     // the system panes (Wi-Fi, Network, VPN, Bluetooth, Battery) poll every this many ms only when the service's change signals cannot be followed (no system bus, a test's backend), ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Functional requirements]
     readonly property int settingsSystemRefreshMs: 4000
+    // About pane: how long the line under Copy says that the facts were copied, ms, then says again what Copy does (audit 2, A2a-36) [ref: docs/cahier-des-charges.md; docs/specs/settings.md § Functional requirements]
+    readonly property int settingsCopiedNoteMs: 4000
+    // Sharing pane: after Remote Login is switched on, the service's state is read again this often, ms, until systemd no longer says that it is starting (audit 2, A2a-26) [ref: docs/cahier-des-charges.md; docs/specs/settings.md § Functional requirements]
+    readonly property int settingsSharingRereadMs: 1000
     // Displays pane: the height of the arrangement preview, px; kept from the pane's first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
     readonly property int settingsDisplayPreviewHeight: 150
     // Displays pane: the smallest edge of a display's rectangle in the arrangement preview, px, so a small display can still be grabbed (density.minHit) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/settings.md § Group 2: Hardware]
@@ -2045,8 +2049,6 @@ QtObject {
     readonly property int settingsInputReloadMs: 500
     // Mouse and Trackpad: the two cards at the pane's top, 142 tall (window 52-194) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardHeight: 142
-    // the cards 4 in from the groups' edges (256 and 716 in the window, the groups 252-720) [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
-    readonly property int settingsGestureCardInset: spacingXs
     // the device card and the gesture's picture 10 apart [ref: docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad]
     readonly property int settingsGestureCardGap: 10
     // the picture role (docs/design-system.md section 6.1): a gesture's small picture [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

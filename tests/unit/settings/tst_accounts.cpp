@@ -368,6 +368,27 @@ TEST(Accounts, ValidActions)
     EXPECT_FALSE(sessionAction(create));
 }
 
+// A1-07: the new account starts in the language of whoever makes it, kept by AccountsService; without it the account is made all the
+// same, and nothing but a locale's name goes there.
+TEST(Accounts, CreateKeepsTheNewAccountsLanguage)
+{
+    const auto create = [](const QVariant &language) {
+        return op({{QStringLiteral("op"), QStringLiteral("account.create")}, {QStringLiteral("name"), QStringLiteral("dana")}, {QStringLiteral("fullName"), QStringLiteral("Dana Glen")},
+                   {QStringLiteral("password"), QStringLiteral("correct horse")}, {QStringLiteral("admin"), false}, {QStringLiteral("language"), language}});
+    };
+    FakeAccounts bus;
+    Host host;
+    EXPECT_EQ(runAccountAction(bus, create(QStringLiteral("fr_FR.UTF-8")), host.make()), QString());
+    const Call set = bus.last(QStringLiteral("SetLanguage"));
+    EXPECT_EQ(set.path, bus.pathOf(QStringLiteral("dana")));
+    EXPECT_EQ(set.args, QVariantList{QStringLiteral("fr_FR.UTF-8")});
+    FakeAccounts plain;
+    EXPECT_EQ(runAccountAction(plain, create(QString()), host.make()), QString());
+    EXPECT_FALSE(plain.called(QStringLiteral("SetLanguage")));
+    for (const QVariant &bad : {QVariant(QStringLiteral("fr")), QVariant(QStringLiteral("fr_FR.UTF-8; id")), QVariant(QStringLiteral("../../etc")), QVariant(3)})
+        EXPECT_FALSE(validAccountAction(create(bad)));
+}
+
 TEST(Accounts, InvalidActionSendsNothing)
 {
     FakeAccounts bus;

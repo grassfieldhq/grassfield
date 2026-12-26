@@ -66,6 +66,33 @@ QStringList thumb(const QString &tool, const QString &width, const QString &out,
 
 } // namespace
 
+// Keyboard > Input Sources (ADR-0083): fcitx5 is given the input methods to have, or asked to keep them; nothing else through busctl.
+TEST(SystemGuard, InputMethodCalls)
+{
+    const QStringList controller{QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.fcitx.Fcitx5"),
+                                 QStringLiteral("/controller"), QStringLiteral("org.fcitx.Fcitx.Controller1")};
+    const auto call = [&](std::initializer_list<const char *> rest) {
+        QStringList argv = controller;
+        for (const char *word : rest)
+            argv << QString::fromUtf8(word);
+        return argv;
+    };
+    EXPECT_TRUE(isAllowedAction(call({"Save"})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", ""})));
+    EXPECT_TRUE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Mon groupe", "fr-bepo", "2", "keyboard-fr", "", "hangul", "us"})));
+    EXPECT_FALSE(isAllowedAction(call({"Exit"})));
+    EXPECT_FALSE(isAllowedAction(call({"Save", "x"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "0"})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "2", "keyboard-fr", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "keyboard-fr", "", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "Default", "fr", "1", "--host=x", ""})));
+    EXPECT_FALSE(isAllowedAction(call({"SetInputMethodGroupInfo", "ssa(ss)", "--host=x", "fr", "1", "mozc", ""})));
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("busctl"), QStringLiteral("--user"), QStringLiteral("list")}));
+    QStringList system = call({"Save"});
+    system[1] = QStringLiteral("--system");
+    EXPECT_FALSE(isAllowedAction(system));
+}
+
 TEST(WallpaperGuard, AcceptsTheVectorsThePageUses)
 {
     EXPECT_TRUE(isWallpaperQuery({kTool, QStringLiteral("formats")}, installed()));
@@ -193,6 +220,15 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("--print-id"), QStringLiteral("rm")}));
     EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("xdg-terminal-exec"), QStringLiteral("-e"), QStringLiteral("sh")}));
+}
+
+// Keyboard Shortcuts… reads the session's own keys, with these very words and no others.
+TEST(QueryGuard, TheKeysOfTheSessionAreAQuery)
+{
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("dispatch"), QStringLiteral("exit")}));
 }
 
 // Wi-Fi and Bluetooth are read over D-Bus now: the only queries left are Sound's, the About pane's.
@@ -380,15 +416,45 @@ TEST(PrinterGuard, TheReadsAreExactAndChangeNothing)
         return out;
     };
     for (const QStringList &ok : {q({"lpstat", "-l", "-p"}), q({"lpstat", "-d"}), q({"lpstat", "-v"}), q({"lpstat", "-a"}), q({"lpstat", "-l", "-e"}),
-                                  q({"lpoptions", "-p", "GF_Office", "-l"})})
+                                  q({"lpoptions", "-p", "GF_Office", "-l"}), q({"lpq", "-l", "-P", "GF_Office"})})
         EXPECT_TRUE(isReadOnlyQuery(ok)) << ok.join(QLatin1Char(' ')).toStdString();
     for (const QStringList &no : {q({"lpstat"}), q({"lpstat", "-p", "-l"}), q({"lpstat", "-t"}), q({"lpstat", "-h", "evil.example", "-p"}), q({"lpstat", "-e"}), q({"lpstat", "-e", "-l"}),
                                   q({"lpoptions", "-l"}), q({"lpoptions", "-p", "GF_Office"}), q({"lpoptions", "-d", "GF_Office"}), q({"lpoptions", "-p", "-x", "-l"}),
-                                  q({"lpoptions", "-p", "GF_Office", "-o", "PageSize=A4"}), q({"lpadmin", "-x", "GF_Office"}), q({"lp", "/etc/passwd"}), q({"cancel", "-a"})})
+                                  q({"lpoptions", "-p", "GF_Office", "-o", "PageSize=A4"}), q({"lpadmin", "-x", "GF_Office"}), q({"lp", "/etc/passwd"}), q({"cancel", "-a"}),
+                                  q({"lpq"}), q({"lpq", "-a", "-l"}), q({"lpq", "-l", "-P", "-h"}), q({"lpq", "-l", "-P", "GF_Office", "+5"})})
         EXPECT_FALSE(isReadOnlyQuery(no)) << no.join(QLatin1Char(' ')).toStdString();
     EXPECT_FALSE(isActionProgram(QStringLiteral("lpstat")));
     EXPECT_FALSE(isActionProgram(QStringLiteral("lpadmin")));
-    EXPECT_FALSE(isActionProgram(QStringLiteral("lp")));
+}
+
+// A computer without a printer (A2a-32): lpstat's exit status 1 with "No destinations added." is an empty list; CUPS not running,
+// another error, another program or another status is a failure.
+TEST(PrinterGuard, NoDestinationsIsAnEmptyAnswer)
+{
+    const QStringList list{QStringLiteral("lpstat"), QStringLiteral("-l"), QStringLiteral("-p")};
+    EXPECT_TRUE(isEmptyAnswer(list, 1, "lpstat: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer(list, 1, "lpstat: Scheduler is not running.\n"));
+    EXPECT_FALSE(isEmptyAnswer(list, 1, ""));
+    EXPECT_FALSE(isEmptyAnswer(list, 2, "lpstat: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer({QStringLiteral("lpq")}, 1, "lpq: No destinations added.\n"));
+    EXPECT_FALSE(isEmptyAnswer({}, 1, "lpstat: No destinations added.\n"));
+}
+
+// A printer's sheet (A2a-33): CUPS's own test page to one queue, one waiting document cancelled; nothing else prints or cancels.
+TEST(PrinterGuard, TheTestPageAndOneJobOnly)
+{
+    const auto q = [](std::initializer_list<const char *> args) {
+        QStringList out;
+        for (const char *a : args)
+            out << QString::fromLatin1(a);
+        return out;
+    };
+    for (const QStringList &ok : {q({"lp", "-d", "GF_Office", "/usr/share/cups/data/testprint"}), q({"cancel", "GF_Office-1"}), q({"cancel", "HP-2-31"})})
+        EXPECT_TRUE(isAllowedAction(ok)) << ok.join(QLatin1Char(' ')).toStdString();
+    for (const QStringList &no : {q({"lp"}), q({"lp", "/etc/passwd"}), q({"lp", "-d", "GF_Office", "/etc/passwd"}), q({"lp", "-d", "-h", "/usr/share/cups/data/testprint"}),
+                                  q({"lp", "-d", "GF_Office", "/usr/share/cups/data/testprint", "/etc/passwd"}), q({"cancel"}), q({"cancel", "-a"}), q({"cancel", "GF_Office"}),
+                                  q({"cancel", "GF_Office-0"}), q({"cancel", "-1"}), q({"cancel", "GF_Office-1", "GF_Office-2"}), q({"cancel", "a b-1"})})
+        EXPECT_FALSE(isAllowedAction(no)) << no.join(QLatin1Char(' ')).toStdString();
 }
 
 TEST(PrinterGuard, OnlyTheUsersDefaultsAreActions)
@@ -553,14 +619,66 @@ TEST(ActionGuard, OmarchyLanguageMayWaitForItsPrompt)
     EXPECT_EQ(actionTimeoutMs({}, 15000), 15000);
 }
 
+// VPN > Add from File… (A2a-09): the kind by what the file says, a name Linux takes for the interface, nmcli's answer.
+TEST(VpnFile, KindNameAndUuid)
+{
+    const QByteArray wg("# office\r\n [Interface] \r\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\r\nAddress = 10.9.0.2/32\r\n");
+    EXPECT_EQ(vpnFileKind(wg), QStringLiteral("wireguard"));
+    EXPECT_EQ(vpnFileKind("[Interface]\nAddress = 10.9.0.2/32\n"), QString()) << "no key: nothing to connect with";
+    EXPECT_EQ(vpnFileKind("client\ndev tun\nremote vpn.example.org 1194\n<ca>\n</ca>\n"), QStringLiteral("openvpn"));
+    EXPECT_EQ(vpnFileKind("dear client, the remote office is open\n"), QString());
+    EXPECT_EQ(vpnFileKind(""), QString());
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("wg0")), QStringLiteral("wg0"));
+    EXPECT_EQ(vpnInterfaceName(QString::fromUtf8("Mon VPN du bureau à Douala")), QStringLiteral("Mon-VPN-du-bure"));
+    EXPECT_EQ(vpnInterfaceName(QString::fromUtf8("Été (2)")), QStringLiteral("Ete-2"));
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("--..")), QStringLiteral("vpn"));
+    EXPECT_EQ(vpnInterfaceName(QStringLiteral("default")), QStringLiteral("vpn"));
+    EXPECT_EQ(importedUuid(QStringLiteral("Connection 'my (old) wg' (0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0) successfully added.\n")),
+              QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"));
+    EXPECT_EQ(importedUuid(QStringLiteral("Error: failed to import")), QString());
+}
+
+// Network > Proxy (A2a-10): values that go into a shell file and dconf's text as they are.
+TEST(ProxyGuard, OnlyPlainValues)
+{
+    for (const char *yes : {"proxy.example.org", "10.0.0.1", "proxy", "a-b.c"})
+        EXPECT_TRUE(isProxyHost(QString::fromLatin1(yes))) << yes;
+    for (const char *no : {"", "-a", "a b", "a'b", "http://proxy", "proxy:3128", "a..b", "a$(id)"})
+        EXPECT_FALSE(isProxyHost(QString::fromLatin1(no))) << no;
+    EXPECT_TRUE(isProxyPort(3128));
+    EXPECT_FALSE(isProxyPort(0));
+    EXPECT_FALSE(isProxyPort(65536));
+    EXPECT_TRUE(isProxyScript(QStringLiteral("http://wpad.example.org/proxy.pac?x=1")));
+    for (const char *no : {"", "ftp://x/p.pac", "file:///etc/passwd", "http://a:b@x/p.pac", "http://x/p.pac' ; id", "http://x/$(id)", "http://x/`id`", "http://x/a b"})
+        EXPECT_FALSE(isProxyScript(QString::fromLatin1(no))) << no;
+    for (const char *yes : {"localhost", "*.example.org", ".example.org", "10.0.0.0/8", "::1", "fe80::/10", "192.168.1.4"})
+        EXPECT_TRUE(isProxyException(QString::fromLatin1(yes))) << yes;
+    for (const char *no : {"", "*", "a b", "a'b", "$x", "a,b"})
+        EXPECT_FALSE(isProxyException(QString::fromLatin1(no))) << no;
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("list-recursively"), QStringLiteral("org.gnome.system.proxy")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("list-recursively")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("gsettings"), QStringLiteral("set"), QStringLiteral("org.gnome.system.proxy"), QStringLiteral("mode"), QStringLiteral("none")}));
+}
+
+// Storage > Trash > Empty… (A2a-39): exactly GLib's command for it.
+TEST(ActionGuard, GioEmptiesTheTrashAndNothingElse)
+{
+    const QString gio = QStringLiteral("gio");
+    EXPECT_TRUE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty")}));
+    EXPECT_FALSE(isAllowedAction({gio}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("open"), QStringLiteral("/home/u/x")}));
+    EXPECT_FALSE(isAllowedAction({gio, QStringLiteral("trash"), QStringLiteral("--empty"), QStringLiteral("/home/u/x")}));
+}
+
 TEST(ActionGuard, OnlyTheNamedProgramsRun)
 {
     // xdg-open opens the attribution links of the wallpaper page (by bare name, never a path or a shell); omarchy-language is
     // Language & Region's (one code, ActionGuard.OmarchyLanguageTakesOneCodeOnly).
-    for (const char *ok : {"wpctl", "xdg-open", "omarchy-language", "omarchy-powerprofiles-set", "lpoptions", "pw-play"})
+    for (const char *ok : {"wpctl", "xdg-open", "omarchy-language", "omarchy-powerprofiles-set", "lpoptions", "lp", "cancel", "pw-play"})
         EXPECT_TRUE(isActionProgram(QString::fromLatin1(ok))) << ok;
     // nmcli and bluetoothctl are gone: Wi-Fi and Bluetooth are D-Bus calls (systembus.h), never commands.
-    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gio", "rm", "env", "nmcli", "bluetoothctl"})
+    for (const char *no : {"", "sh", "bash", "/usr/bin/xdg-open", "xdg-open ", "gvfs-open", "rm", "env", "nmcli", "bluetoothctl"})
         EXPECT_FALSE(isActionProgram(QString::fromLatin1(no))) << no;
 }
 
@@ -773,6 +891,14 @@ TEST(LaunchGuard, RevealInFilesOnlyAFolderOfTheHome)
     for (const char *no : {"/home/uu/Downloads", "/home/u/../v", "/home/u/./x", "/home/u//x", "/home/u/x/", "/etc", "Downloads", "",
                            "/home/u/a\nb", "/home/u/a‮b", "-x", "/"})
         EXPECT_FALSE(isRevealInFiles({files, dd, QString::fromUtf8(no)}, home)) << no;
+    // A file of the home, selected in its folder (A2a-35); the Trash, and nothing else that is not a path.
+    const QString select = QStringLiteral("--select");
+    EXPECT_TRUE(isRevealInFiles({files, select, dd, QString::fromUtf8("/home/u/Téléchargements/grassfield-report-1.txt")}, home));
+    for (const char *no : {"/home/u", "/etc/passwd", "/home/u/../v/x", "trash:/", "-x", ""})
+        EXPECT_FALSE(isRevealInFiles({files, select, dd, QString::fromUtf8(no)}, home)) << no;
+    EXPECT_FALSE(isRevealInFiles({files, dd, select, QStringLiteral("/home/u/x")}, home));
+    EXPECT_TRUE(isRevealInFiles({files, dd, QStringLiteral("trash:/")}, home));
+    EXPECT_FALSE(isRevealInFiles({files, dd, QStringLiteral("trash:/0-x")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({QStringLiteral("grassfield-files"), dd, QStringLiteral("/home/u/Downloads")}, home));
     EXPECT_FALSE(isRevealInFiles({files, QStringLiteral("--info"), QStringLiteral("/home/u/Downloads")}, home));

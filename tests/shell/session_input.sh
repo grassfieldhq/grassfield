@@ -101,19 +101,31 @@ if case == "omarchy-input" then
   end
   say("grassfield-input-keyboard-keys", #bad, "added-configs", #log.config - before)
   say("layout-after", tostring(flat("kb_layout")), "order", tostring(flat("kb_variant")))
+elseif case == "sticky" then
+  -- A8-18: the option joins Omarchy's own, only when chosen and only when its definition is installed.
+  local d = os.getenv("TMPCASE")
+  hl.get_config = function(key) return key == "input.kb_options" and "compose:caps,shift:both_capslock_cancel" or nil end
+  local m = dofile(repo .. "/config/hypr/grassfield/input.lua")
+  local function put(text) local f = io.open(d .. "/keyboard.lua", "w"); f:write(text); f:close(); return d .. "/keyboard.lua" end
+  local def = repo .. "/packaging/xkb/grassfield/compat/grassfield"
+  say("sticky-on", tostring(m.sticky_options(put("return {\n  sticky_keys = true,\n}\n"), def)))
+  m.apply(d .. "/none.lua", d .. "/keyboard.lua", def)
+  say("sticky-applied", tostring(flat("kb_options")))
+  say("sticky-undefined", tostring(m.sticky_options(d .. "/keyboard.lua", d .. "/missing")))
+  say("sticky-off", tostring(m.sticky_options(put("return {\n  sticky_keys = false,\n}\n"), def)))
 elseif case == "pointer-order" then
   -- GF-066: Grassfield's pointer defaults and the Settings file go in BEFORE the user's input.lua, which wins.
   local d = os.getenv("TMPCASE")
   fixture(d .. "/omarchy", 'hl.config({ input = { kb_layout = "fr" } })\n')
   os.execute("mkdir -p " .. d .. "/home/.config/hypr " .. d .. "/cfg")
   local f = io.open(d .. "/cfg/mouse-trackpad.lua", "w")
-  f:write('return { sensitivity = 0.4, natural_scroll = false, tap_to_click = false, secondary_click = "corner", bogus = 1 }\n'); f:close()
+  f:write('return { sensitivity = 0.4, left_handed = true, natural_scroll = false, tap_to_click = false, secondary_click = "corner", bogus = 1 }\n'); f:close()
   f = io.open(d .. "/home/.config/hypr/input.lua", "w"); f:write('hl.config({ input = { sensitivity = 0.9, touchpad = { natural_scroll = true } } })\n'); f:close()
   local m = dofile(repo .. "/config/hypr/grassfield/omarchy.lua")
   local function touch(key) local v; for _, c in ipairs(log.config) do if c.input and c.input.touchpad and c.input.touchpad[key] ~= nil then v = c.input.touchpad[key] end end return v end
   say("applied", tostring(m.input_applied), "problems", #m.problems)
   say("user-wins sensitivity", tostring(flat("sensitivity")), "natural_scroll", tostring(touch("natural_scroll")))
-  say("settings-file tap", tostring(touch("tap_to_click")), "clickfinger", tostring(touch("clickfinger_behavior")), "follow_mouse", tostring(flat("follow_mouse")))
+  say("settings-file tap", tostring(touch("tap_to_click")), "clickfinger", tostring(touch("clickfinger_behavior")), "follow_mouse", tostring(flat("follow_mouse")), "left_handed", tostring(flat("left_handed")))
   -- order of the hl.config calls: kb layout, Grassfield pointer (twice? no: once), then the user's
   local idx = {}
   for i, c in ipairs(log.config) do
@@ -316,6 +328,14 @@ desc="Grassfield's input.lua sets no keyboard key (layout, options, repeat, numl
 check grep -q "^grassfield-input-keyboard-keys 0 added-configs 1$" <<<"$out"
 check grep -q "^layout-after fr " <<<"$out"
 
+out=$(run sticky)
+desc="Sticky Keys joins the options in use, and both Shifts for Caps Lock leaves them (A8-18)"
+check grep -q "^sticky-on compose:caps,grassfield:sticky_keys$" <<<"$out"
+check grep -q "^sticky-applied compose:caps,grassfield:sticky_keys$" <<<"$out"
+desc="Sticky Keys: nothing without its definition, nothing when it is off"
+check grep -q "^sticky-undefined nil$" <<<"$out"
+check grep -q "^sticky-off nil$" <<<"$out"
+
 out=$(run pointer-order OMARCHY_PATH="$tmp/pointer-order/omarchy" GRASSFIELD_CONFIG_HOME="$tmp/pointer-order/cfg")
 desc="GF-066: Grassfield's pointer defaults were applied by the include, before the user's input.lua"
 check grep -q "^applied true problems 0$" <<<"$out"
@@ -323,7 +343,7 @@ check grep -q "^order grassfield-before-user true$" <<<"$out"
 desc="GF-066: the user's input.lua wins over Grassfield's defaults and over the Settings file (sensitivity 0.9, natural scroll on)"
 check grep -q "^user-wins sensitivity 0.9 natural_scroll true$" <<<"$out"
 desc="GF-066: Settings' Mouse & Trackpad file is applied (tap to click off, corner secondary click), invalid keys ignored"
-check grep -q "^settings-file tap false clickfinger false follow_mouse 2$" <<<"$out"
+check grep -q "^settings-file tap false clickfinger false follow_mouse 2 left_handed true$" <<<"$out"
 out=$(run pointer-file)
 desc="GF-066: out-of-range, mistyped and unknown entries of the Settings file keep the defaults"
 check grep -q "^invalid 0 true false two_finger$" <<<"$out"

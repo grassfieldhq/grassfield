@@ -6,6 +6,9 @@ integrator's request of 2026-10-28, on PR #10: the owner's French session showed
   python3 -I tests/ci/desktop_names.py            scan the tracked .desktop files, exit 1 on any missing French value
   python3 -I tests/ci/desktop_names.py --selftest the check on fixed samples
 
+The words a newcomer types to find Settings, Capture and Activity stay in their GenericName or Keywords, in both languages, the
+English ones in the French list too (WORDS, second audit A7-27; Search ranks them, shell/search/Ranking.js).
+
 Whether a French name may be used at all (no banned name) is tests/ci/ui_names.py's. A [Desktop Action] group is not
 required to be localized: the shell shows only the entry's own name. An SDDM theme's metadata.desktop (a [SddmGreeterTheme]
 group and no [Desktop Entry]) is not a desktop entry: nothing shows its name (Grassfield ships none since owner decision Q-30;
@@ -16,6 +19,12 @@ import sys
 from pathlib import Path
 
 LOCALIZED = ("Name", "GenericName", "Comment", "Keywords")
+WORDS = {
+    "org.grassfield.Settings.desktop": (["settings", "preferences", "configuration", "control panel"],
+                                        ["paramètres", "préférences", "configuration", "panneau de configuration", "settings", "preferences"]),
+    "org.grassfield.Screenshot.desktop": (["screenshot", "print screen"], ["capture d’écran", "copie d’écran", "imprim écran", "screenshot"]),
+    "org.grassfield.Activity.desktop": (["task manager", "system monitor"], ["gestionnaire des tâches", "gestionnaire de tâches", "task manager"]),
+}
 
 
 def missing(text):
@@ -45,6 +54,18 @@ def missing(text):
     return [k for k in need if not french.get(k)]
 
 
+def unfound(name, text):
+    """The words of WORDS that this entry's GenericName and Keywords lack, as "word" or "word [fr]"."""
+    said = {"": set(), "[fr]": set()}
+    for raw in text.splitlines():
+        for suffix, words in said.items():
+            for key in ("GenericName", "Keywords"):
+                if raw.startswith(f"{key}{suffix}="):
+                    words.update(w.strip().lower() for w in raw.split("=", 1)[1].split(";") if w.strip())
+    english, french = WORDS.get(name, ([], []))
+    return [w for w in english if w not in said[""]] + [f"{w} [fr]" for w in french if w not in said["[fr]"]]
+
+
 def repo_root():
     return Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
 
@@ -55,9 +76,14 @@ def run(root, files):
         return 1
     bad = 0
     for rel in files:
-        lacks = missing((root / rel).read_text(encoding="utf-8", errors="replace"))
+        text = (root / rel).read_text(encoding="utf-8", errors="replace")
+        lacks = missing(text)
         if lacks:
             print(f"{rel}: no French value for {', '.join(k + '[fr]' for k in lacks)}")
+            bad += 1
+        words = unfound(Path(rel).name, text)
+        if words:
+            print(f"{rel}: no GenericName or Keywords says {', '.join(words)}")
             bad += 1
     if bad:
         print(f"desktop_names: {bad} desktop entr{'y' if bad == 1 else 'ies'} without French values")
@@ -86,6 +112,11 @@ def selftest():
     bad = [(text, want, missing(text)) for text, want in cases if missing(text) != want]
     for text, want, got in bad:
         print(f"selftest FAIL: want {want}, got {got}: {text!r}")
+    name = "org.grassfield.Activity.desktop"
+    full = "GenericName=Task Manager\nKeywords=system monitor;\nKeywords[fr]=gestionnaire des tâches;gestionnaire de tâches;task manager;\n"
+    if unfound(name, full) or unfound(name, full.replace("[fr]", "[de]")) != ["gestionnaire des tâches [fr]", "gestionnaire de tâches [fr]", "task manager [fr]"] or unfound("x.desktop", ""):
+        print("selftest FAIL: the words of an entry")
+        bad.append(("words", [], []))
     if run(Path("."), []) != 1:
         print("selftest FAIL: a scan of 0 files must exit 1")
         bad.append(("zero files", [], []))

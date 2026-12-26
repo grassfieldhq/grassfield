@@ -789,8 +789,13 @@ FocusScope {
                     root.model.select(cell.row, 0, true);
                 collapseOnRelease = false;
             }
+            // Open with one click (Settings > Mouse): a plain click that was no drag opens; with Shift or Control it selects.
+            onClicked: event => {
+                if (root.tab.app.openWithOneClick && event.button === Qt.LeftButton && (event.modifiers & (Qt.ShiftModifier | Qt.ControlModifier)) === 0)
+                    root.tab.activate(cell.row, root.model, event.modifiers);
+            }
             onDoubleClicked: event => {
-                if (event.button === Qt.LeftButton)
+                if (event.button === Qt.LeftButton && !root.tab.app.openWithOneClick)
                     root.tab.activate(cell.row, root.model, event.modifiers);
             }
             drag.onActiveChanged: {

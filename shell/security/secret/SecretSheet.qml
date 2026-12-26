@@ -51,7 +51,8 @@ FocusScope {
     readonly property real frameOpacity: frame.opacity
     readonly property real pad: frame.pad
     // Rendered line caps of the caller's text (elided past them; assistive technologies read the whole block).
-    readonly property int titleLines: 2
+    // A network's sentence holds the network's name: three lines, so a French one is not cut (audit 2, A2a-01).
+    readonly property int titleLines: root.model.network ? 3 : 2
     readonly property int messageLines: 3
     readonly property int descriptionLines: 6
     readonly property int warningLines: 2

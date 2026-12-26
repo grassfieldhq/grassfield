@@ -480,6 +480,7 @@ namespace gf::prompter {
         view.ssid     = request->ask.ssid;
         view.security = nm::securityName(request->ask.security);
         view.identity = request->ask.identity;
+        view.retry    = request->ask.retry;
         send(nmPromptMessage(view)); // may drop the shell, which then refuses this request too (NmAgent checks)
         return id;
     }

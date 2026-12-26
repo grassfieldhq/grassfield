@@ -29,6 +29,9 @@ const NAMES = {
     "code:46": QT_TRANSLATE_NOOP("Bindings", "L"),
     // The 5 key of the capture toolbar (Shift-Super-5), by keycode likewise.
     "code:14": QT_TRANSLATE_NOOP("Bindings", "5"),
+    // The keys a person may give to an action (OwnShortcuts.js).
+    "HOME": QT_TRANSLATE_NOOP("Bindings", "Home"), "END": QT_TRANSLATE_NOOP("Bindings", "End"),
+    "PAGE_UP": QT_TRANSLATE_NOOP("Bindings", "Page Up"), "PAGE_DOWN": QT_TRANSLATE_NOOP("Bindings", "Page Down"),
     "mouse:272": QT_TRANSLATE_NOOP("Bindings", "Left Mouse Button"),
     "mouse:273": QT_TRANSLATE_NOOP("Bindings", "Right Mouse Button")
 };
