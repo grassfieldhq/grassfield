@@ -99,7 +99,8 @@
     "showIcons": true,
     "iconSize": "medium",
     "sortBy": "none",
-    "showVolumes": true
+    "showVolumes": true,
+    "groupKinds": false
   },
   "desktops": {
     "names": []

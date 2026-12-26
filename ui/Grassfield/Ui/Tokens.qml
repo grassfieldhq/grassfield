@@ -2224,6 +2224,8 @@ QtObject {
     readonly property int desktopIconLabelShadowOffsetY: 0
     // the backing of the inline rename field (color.*.fieldFill at this opacity), so a name being edited reads over any wallpaper (was materialBodyOpacity) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconRenameFillOpacity: opacityO85
+    // the plate behind an open group of the desktop, its tile and its files: a quiet neutral fill over the wallpaper that says which files are of the group, under the selection's plate (0.2) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
+    readonly property real desktopIconGroupPlateOpacity: opacityO10
     // the ground of the tile that says how many items a full desktop does not show (color.*.fieldFill at this opacity): its symbol reads over any wallpaper, as the rename field does [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]
     readonly property real desktopIconMoreFillOpacity: opacityO85
     // the rubber band's fill: the accent at this opacity, the icons under it still visible (docs/design-system.md section 12.18: selection in accent) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.18 Desktop; docs/specs/desktop.md § Desktop icons v1 · shell-engineer]

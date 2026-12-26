@@ -30,10 +30,30 @@ TestCase {
 
     function test_desktopMenu() {
         const m = menu({kind: "desktop"});
-        compare(ids(m), ["newFolder", "getInfo", "wallpaper", "editWidgets", "cleanUp", "cleanUpByMenu", "iconSizeMenu"]);
+        compare(ids(m), ["newFolder", "getInfo", "wallpaper", "editWidgets", "cleanUp", "cleanUpByMenu", "groupKinds", "iconSizeMenu"]);
         const by = m.model.find(i => i.id === "cleanUpByMenu").submenu.filter(i => !i.separator).map(i => i.id);
         compare(by, ["cleanUpBy:name", "cleanUpBy:kind", "cleanUpBy:modified", "cleanUpBy:created", "cleanUpBy:size", "keepOrder"]);
         m.destroy();
+    }
+
+    // A11-49: the files grouped by kind: a row of the desktop's menu, and the menu of a group.
+    function test_groupByKind() {
+        const off = menu({kind: "desktop"});
+        const row = m => m.model.find(i => i.id === "groupKinds");
+        compare(row(off).text, "Group by Kind");
+        compare(row(off).checked, false);
+        off.destroy();
+        const on = menu({kind: "desktop", groupKinds: true});
+        compare(row(on).checked, true);
+        compare(on.model.find(i => i.id === "cleanUp").enabled, false, "the desktop places the icons itself");
+        on.destroy();
+        const closed = menu({kind: "group", groupKinds: true, showKeyHints: true});
+        compare(ids(closed), ["open", "groupKinds"]);
+        compare([closed.model[0].text, closed.model[0].shortcut], ["Open", "Return"]);
+        closed.destroy();
+        const open = menu({kind: "group", groupKinds: true, groupOpen: true});
+        compare(open.model[0].text, "Close");
+        open.destroy();
     }
 
     // Audit of 2026-12-24: the desktop's last change can be taken back, by name, first in its menu.
