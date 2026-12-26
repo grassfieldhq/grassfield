@@ -452,6 +452,18 @@ TestCase {
         // The pictures of the selection Files can turn, and what was turned.
         property var rotatable: []
         property var turned: []
+        // The person's own actions, and those that were run.
+        property var ownActions: []
+        property var ranActions: []
+        function userActions(urls: var, folder: var): var {
+            return fakeApp.ownActions;
+        }
+        function runUserAction(file: string, urls: var, shown: url): void {
+            fakeApp.ranActions = fakeApp.ranActions.concat([[file, urls.length]]);
+        }
+        function openActionsFolder(): url {
+            return "file:///actions";
+        }
         function rotatableImages(urls: var): var {
             return urls.filter(url => fakeApp.rotatable.includes(String(url)));
         }
@@ -1627,6 +1639,29 @@ TestCase {
     }
 
     // Quick Actions, in the item menu of pictures Files can turn: all of the selection, or none.
+    // The person's own actions come after Files' own, with their folder; they run with the whole selection (ADR-0088).
+    function test_theActionsOfThePerson() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.selected = [0, 1];
+        folder.selectedCount = 2;
+        const quick = () => tab.itemMenu(folder).find(i => i.id === "quickActions");
+        verify(!quick(), "none: nothing to show");
+        compare(tab.quickActionItems(folder, true).map(i => i.id), ["actionsFolder"]);
+        fakeApp.ownActions = [{file: "small.sh", name: "Make Smaller"}];
+        compare(quick().submenu.map(i => i.separator ? "-" : i.id), ["action:small.sh", "-", "actionsFolder"]);
+        fakeApp.rotatable = folder.selectedUrls().map(String);
+        compare(quick().submenu.map(i => i.separator ? "-" : i.id), ["rotateLeft", "rotateRight", "-", "action:small.sh", "-", "actionsFolder"]);
+        fakeApp.ranActions = [];
+        tab.runAction("action:small.sh", folder);
+        compare(fakeApp.ranActions, [["small.sh", 2]]);
+        tab.runAction("actionsFolder", folder);
+        compare(String(tab.url), "file:///actions");
+        fakeApp.rotatable = [];
+        fakeApp.ownActions = [];
+    }
+
     function test_quickActionsOfPictures() {
         const files = test.openFiles(false);
         const tab = files.windows[0].tab;

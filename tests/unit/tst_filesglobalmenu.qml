@@ -196,7 +196,7 @@ TestCase {
         const tab = fakeWin.tab;
         const ran = [];
         fakeWin.tab = Object.assign({}, tab, {
-            quickActions: f => f.selectedUrls().includes("file:///sandbox/item3") ? [{id: "rotateLeft", text: "Rotate Left"}, {id: "rotateRight", text: "Rotate Right"}] : [],
+            quickActionItems: (f, withFolder) => (f.selectedUrls().includes("file:///sandbox/item3") ? [{id: "rotateLeft", text: "Rotate Left"}, {id: "rotateRight", text: "Rotate Right"}, {separator: true}] : []).concat(withFolder ? [{id: "actionsFolder", text: "Open Actions Folder"}] : []),
             runAction: (id, f) => ran.push(id)
         });
         const bar = createTemporaryObject(menuComponent, test);
@@ -204,17 +204,20 @@ TestCase {
         const menu = findMenu(bar, "Quick Actions");
         verify(menu !== null);
         select([0], {0: false});
-        verify(!menu.enabled);
+        compare(Array.from(menu.items).map(i => i.text), ["Open Actions Folder"], "where the person's own go is always there");
         // One item to one item: the count stays 1.
         folderItem.rows = [3];
         folderItem.selectedCount = 0;
         folderItem.selectedCount = 1;
         verify(menu.enabled);
-        compare(Array.from(menu.items).map(i => i.text), ["Rotate Left", "Rotate Right"]);
+        compare(Array.from(menu.items).map(i => i.text), ["Rotate Left", "Rotate Right", "", "Open Actions Folder"]);
+        verify(menu.items[2].separator);
         findAny(bar, "Rotate Right").triggered();
         compare(ran, ["rotateRight"]);
         select([], {});
-        verify(!menu.enabled);
+        verify(menu.enabled);
+        findAny(bar, "Open Actions Folder").triggered();
+        compare(ran, ["rotateRight", "actionsFolder"]);
         fakeWin.tab = tab;
     }
 

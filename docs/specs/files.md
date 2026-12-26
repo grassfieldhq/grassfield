@@ -1341,6 +1341,24 @@ or Save panel, the Trash or Applications.
 - **Undo** removes the copies, Redo makes them again. A copy that was changed or tagged since stays, and so does one whose original is gone; both are said
   (R-6.13.7). One that was renamed or moved is left where it is. What a Stop, or one picture that can't be read, left made is a step too.
 
+## Actions of your own
+
+R-6.13.3, R-6.13.6, R-6.13.9 (audit of 2026-12-25, E3.4; ADR-0088). A program or a script in `~/.local/share/grassfield/actions` is an action: Quick Actions lists it after
+those of Files, in the item menu, in the preview pane's strip and in File, for the items it takes.
+
+- **File > Quick Actions > Open Actions Folder** is always there. It makes the folder, for the person alone, with a text that explains it and holds an example.
+- **What a script says of itself**, in comments (`#` or `//`) of its first 4 KiB: `grassfield-name:` (and `grassfield-name[fr]:`), `grassfield-types:` (kinds of items, separated by commas: `image/*`,
+  `application/pdf`, `inode/directory`) and `grassfield-items:` (`1`, `2+`, `1-5`). Without them, the action has its file's name and takes any item. Every selected item must be
+  of one of the kinds. The list follows the folder.
+- **The question**: before an action runs for the first time, and each time its program has changed, a sheet says its file and what it can do. Cancel is the
+  default. The answer is kept on the file itself (`user.grassfield.approved`), for that file as it is.
+- **Refused, with the reason**: a program that others can change (or whose folder they can), one that is not what its name says or is for another computer, too many items for one
+  start (1 MiB of names).
+- **What it gets**: the items by their whole path, as its arguments; the folder shown in `GRASSFIELD_FOLDER`; the home folder as its working folder; nothing to read.
+- **While it runs** it has a line in the window of the transfers, with Stop: the program and what it started are asked to end, then ended after 3 seconds. A
+  failure says the last five lines it wrote. What it did is not in Undo.
+- **Not there** for items on a server, in the Trash or in Applications, nor in an Open or Save panel.
+
 ## New files
 
 R-6.13.7, R-6.13.9 (audit of 2026-12-25, E2.10). New File, in the menu of a folder's background, the toolbar's Action menu and File, makes a file in the

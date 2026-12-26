@@ -1,4 +1,5 @@
 #include "filesapp.h"
+#include "actionjob.h"
 #include "applicationslogic.h"
 #include "archivelogic.h"
 #include "appscope.h"
@@ -263,9 +264,17 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
     , m_windowsStore(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-windows.json"))
     , m_templates(Templates::userFolder())
+    , m_userActions(UserActions::userFolder())
 {
     m_rotations.setMaxThreadCount(1);
     connect(&m_templates, &Templates::changed, this, &FilesApp::templatesChanged);
+    connect(&m_userActions, &UserActions::changed, this, &FilesApp::userActionsChanged);
+    m_userActions.refresh();
+    // A folder made by hand since: seen when the person comes back.
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive && !m_userActions.watched())
+            m_userActions.refresh();
+    });
     m_templates.refresh();
     // What a Files that was killed during a Compress or an Expand left in its staging names (".grassfield-expand-…", not
     // marked yet), removed off the GUI thread (second counter-review of fd5823de, m2).
@@ -2712,6 +2721,165 @@ QUrl FilesApp::openTemplatesFolder()
     return QUrl::fromLocalFile(m_templates.folder());
 }
 
+QVariantList FilesApp::userActions(const QList<QUrl> &urls, QObject *folder) const
+{
+    QVariantList out;
+    if (m_userActions.list().isEmpty() || urls.isEmpty())
+        return out;
+    // The kinds of the items, as their names say them (a menu is made at every selection: nothing is opened). Ten thousand pictures have one name
+    // for their kind: it is asked once for each ending.
+    static const QMimeDatabase database;
+    const auto *listing = asFolder(folder);
+    QHash<QString, QString> kinds;
+    QSet<QString> types;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile() || LaunchGuard::insideStaging(url.toLocalFile()))
+            return out;
+        const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
+        if (item.isNull() ? QFileInfo(url.toLocalFile()).isDir() : item.isDir()) {
+            types.insert(QStringLiteral("inode/directory"));
+            continue;
+        }
+        const QString name = url.fileName();
+        const QString ending = name.contains(QLatin1Char('.')) ? name.section(QLatin1Char('.'), -2) : name;
+        auto kind = kinds.constFind(ending);
+        if (kind == kinds.cend())
+            kind = kinds.insert(ending, database.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name());
+        types.insert(*kind);
+    }
+    for (const UserActions::Action &action : m_userActions.list()) {
+        if (UserActions::takes(action, types, int(urls.size())))
+            out.append(QVariantMap{{QStringLiteral("file"), action.file}, {QStringLiteral("name"), action.name}});
+    }
+    return out;
+}
+
+void FilesApp::runUserAction(const QString &file, const QList<QUrl> &urls, const QUrl &shown)
+{
+    const auto it = std::find_if(m_userActions.list().cbegin(), m_userActions.list().cend(), [&file](const UserActions::Action &one) { return one.file == file; });
+    if (it == m_userActions.list().cend()) {
+        emit operationFailed(tr("“%1” is no longer in the Actions folder.").arg(FileLogic::displayName(file)));
+        return;
+    }
+    const UserActions::Action action = *it;
+    const QString name = FileLogic::displayName(action.name);
+    if (refuseAsRoot(name))
+        return;
+    QStringList items;
+    qint64 weight = 0;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile() || LaunchGuard::insideStaging(url.toLocalFile()))
+            return;
+        items << url.toLocalFile();
+        weight += QFile::encodeName(items.constLast()).size() + 1 + qint64(sizeof(char *));
+    }
+    if (items.isEmpty())
+        return;
+    const QString refused = tr("“%1” didn’t run.").arg(FileLogic::displayName(name));
+    if (weight > ActionJob::kMaxArguments) {
+        m_prompts->tell(refused, tr("It can’t take that many items at once. Select fewer of them, or their folder."));
+        return;
+    }
+    LaunchGuard::Facts facts;
+    switch (UserActions::look(action, m_userActions.folder(), &facts)) {
+    case UserActions::Trouble::None:
+        break;
+    case UserActions::Trouble::Gone:
+        m_prompts->tell(refused, tr("Its program is no longer in the Actions folder."));
+        m_userActions.refresh();
+        return;
+    case UserActions::Trouble::Unsafe:
+        logDecision("action refused: others can change it", LaunchGuard::verdict(facts), facts);
+        m_prompts->tell(refused, tr("Its program, or the Actions folder, belongs to someone else or can be changed by other users of this computer."));
+        return;
+    case UserActions::Trouble::Refused:
+        logDecision("action refused", LaunchGuard::verdict(facts), facts);
+        m_prompts->tell(refused, tr("Its program can’t run on this computer, or isn’t what its name says."));
+        return;
+    }
+    if (launchingBlocked()) {
+        emit operationFailed(tr("Opening files is disabled in this session (GRASSFIELD_FILES_NO_LAUNCH)."));
+        return;
+    }
+    const LaunchGuard::RunPlan plan = LaunchGuard::plan(facts);
+    if (facts.approved && facts.executable && !plan.nameUntrusted) {
+        startUserAction(name, facts.path, items, shown);
+        return;
+    }
+    // New, or changed since: the question of a program that is opened (KioSheetsLogic.openProgram), Cancel by default.
+    logDecision("asked", LaunchGuard::verdict(facts), facts);
+    const QVariantMap request{{QStringLiteral("kind"), QStringLiteral("openProgram")},
+                              {QStringLiteral("what"), QStringLiteral("action")},
+                              {QStringLiteral("name"), name},
+                              {QStringLiteral("file"), FileLogic::displayName(action.file)},
+                              {QStringLiteral("downloaded"), plan.downloaded},
+                              {QStringLiteral("host"), LaunchGuard::originHost(facts)},
+                              {QStringLiteral("allowRun"), false},
+                              {QStringLiteral("copy"), false},
+                              {QStringLiteral("nameUntrusted"), plan.nameUntrusted}};
+    m_prompts->ask(request, nullptr, [this, action, facts, name, refused, items, shown](const QVariantMap &reply) {
+        if (reply.value(QStringLiteral("button")).toString() != QLatin1String("open")) {
+            logDecision("canceled", LaunchGuard::verdict(facts), facts);
+            return;
+        }
+        // What runs is what the question was about.
+        LaunchGuard::Facts now;
+        if (UserActions::look(action, m_userActions.folder(), &now) != UserActions::Trouble::None || !sameFile(now, facts)) {
+            m_prompts->tell(refused, approvalProblem(ProgramLaunch::Approval::Changed));
+            return;
+        }
+        const ProgramLaunch::Approval approval = ProgramLaunch::approve(now.path, now.inode, now.mtimeNs, now.size, !now.executable);
+        if (approval != ProgramLaunch::Approval::Approved) {
+            m_prompts->tell(refused, approvalProblem(approval));
+            return;
+        }
+        logDecision("approved", LaunchGuard::verdict(now), now);
+        startUserAction(name, now.path, items, shown);
+    });
+}
+
+void FilesApp::startUserAction(const QString &name, const QString &program, const QStringList &items, const QUrl &shown)
+{
+    auto *job = new ActionJob(program, items, shown.isLocalFile() ? shown.toLocalFile() : QString(), this);
+    connect(job, &KJob::result, this, [this, job, name] {
+        if (job->error() != KJob::UserDefinedError)
+            return;
+        const QString said = job->lastLines();
+        m_prompts->tell(tr("“%1” didn’t finish.").arg(FileLogic::displayName(name)),
+                        said.isEmpty() ? tr("It ended with an error and wrote nothing about it.") : tr("The last thing it wrote:") + QLatin1Char('\n') + said);
+    });
+    track(job, tr("Running “%1”…").arg(FileLogic::displayName(name)));
+    m_progress[job].detail = countText(tr("With 1 item"), tr("With %n items", "", int(items.size())), items.size());
+    job->start();
+}
+
+QUrl FilesApp::openActionsFolder()
+{
+    const QString folder = m_userActions.folder();
+    if (!QFileInfo(folder).isDir()) {
+        // The person's alone, whatever their umask: what is written there runs.
+        const bool made = QDir().mkpath(QFileInfo(folder).path()) && ::mkdir(QFile::encodeName(folder).constData(), 0700) == 0;
+        if (!made) {
+            emit operationFailed(tr("The Actions folder can’t be created."));
+            return {};
+        }
+        QFile text(folder + QLatin1Char('/') + tr("Read Me") + QStringLiteral(".txt"));
+        if (text.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+            text.write(tr("Each program or script in this folder is an action of Files: it is listed under Quick Actions, and gets the selected items as its "
+                          "arguments.\n\nThe first lines of a script can say its name, the kinds of items it takes and how many. Save this example here as "
+                          "“checksum.sh”:")
+                           .toUtf8()
+                       + "\n\n#!/bin/sh\n# grassfield-name: " + tr("Write a Checksum").toUtf8()
+                       + "\n# grassfield-types: image/*, application/pdf\n# grassfield-items: 1+\nfor file in \"$@\"; do\n    sha256sum \"$file\" > \"$file.sha256\"\ndone\n\n"
+                       + tr("Files asks before it runs an action for the first time, and again when the action has changed. An action can do everything you can do, "
+                            "and Undo doesn’t take back what it did.")
+                             .toUtf8()
+                       + '\n');
+    }
+    m_userActions.refresh();
+    return QUrl::fromLocalFile(folder);
+}
+
 void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
 {
     if (refuseApplicationItems(urls))
@@ -3537,7 +3705,8 @@ void FilesApp::publishJobs()
         const bool transfer = m_transfers.contains(p.id);
         const auto state = transfer ? m_transfers.state(p.id) : TransferQueue::State::Running;
         const bool runs = state == TransferQueue::State::Running;
-        const QString detail = runs                                   ? FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent)
+        const QString detail = !p.detail.isEmpty()                     ? p.detail
+                               : runs                                  ? FileLogic::copyDetail(p.processed, p.total, p.speed, p.percent)
                                : state == TransferQueue::State::Paused ? FileLogic::pausedDetail(p.processed, p.total)
                                                                        : tr("Waiting for its turn");
         // One that does not run shows no sweep: nothing goes on.
@@ -5552,7 +5721,8 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
         }
     });
     connect(job, &KJob::result, this, [this, job, id = progress.id] {
-        if (job->error() && job->error() != KIO::ERR_USER_CANCELED)
+        // An action of the person says it in a sheet, with what it wrote (startUserAction).
+        if (job->error() && job->error() != KIO::ERR_USER_CANCELED && !qobject_cast<ActionJob *>(job))
             emit operationFailed(job->errorString());
         m_jobs.removeAll(job);
         m_jobs.removeIf([](const QPointer<KJob> &p) { return p.isNull(); });

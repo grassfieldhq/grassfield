@@ -78,11 +78,13 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
-    // File > Quick Actions: what can be done to the selected pictures (BrowserTab.quickActions), read again on every selection.
+    // File > Quick Actions: what can be done to the selected items and the folder of the person's own actions (BrowserTab.quickActionItems), read
+    // again on every selection and when that folder changes.
     readonly property var quickActions: {
         const f = bar.folder;
         void (f ? f.selectedCount : 0);
-        return bar.tab && bar.tab.quickActions ? bar.tab.quickActions(f) : [];
+        void bar.app.hasUserActions;
+        return bar.tab && bar.tab.quickActionItems ? bar.tab.quickActionItems(f, true) : [];
     }
 
     // File > New File, made again when the templates change.
@@ -350,7 +352,8 @@ Platform.MenuBar {
                 delegate: Platform.MenuItem {
                     required property var modelData
 
-                    text: modelData.text
+                    separator: modelData.separator === true
+                    text: modelData.separator ? "" : bar.label(modelData.text)
                     onTriggered: bar.tab.runAction(modelData.id, bar.folder)
                 }
 

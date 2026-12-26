@@ -25,6 +25,7 @@
 #include "folderstylestore.h"
 #include "folderviews.h"
 #include "templates.h"
+#include "useractions.h"
 #include "transferqueue.h"
 #include "windowsstore.h"
 #include "glancelink.h"
@@ -135,6 +136,8 @@ class FilesApp : public QObject
     // The person's templates, for New File: [{file, name}]; and whether the session has a folder for them.
     Q_PROPERTY(QVariantList templates READ templates NOTIFY templatesChanged)
     Q_PROPERTY(bool hasTemplatesFolder READ hasTemplatesFolder CONSTANT)
+    // Whether the person has actions of their own (ADR-0088); says when the list of them changes.
+    Q_PROPERTY(bool hasUserActions READ hasUserActions NOTIFY userActionsChanged)
     // Copies and moves one after the other (transfers/oneAtATime), or together.
     Q_PROPERTY(bool oneTransferAtATime READ oneTransferAtATime WRITE setOneTransferAtATime NOTIFY prefsChanged)
     // The share of a window's width the left one of two folders has (view/leftFolderShare); 0: a half.
@@ -289,6 +292,7 @@ public:
     bool columnPreview() const;
     QVariantList templates() const;
     bool hasTemplatesFolder() const { return !m_templates.folder().isEmpty(); }
+    bool hasUserActions() const { return !m_userActions.list().isEmpty(); }
     double leftFolderShare() const;
     void setLeftFolderShare(double share);
     int sidebarWidth() const { return keptWidth(QStringLiteral("view/sidebarWidth")); }
@@ -355,6 +359,14 @@ public:
     // section 2.4), where it is drawn on, cropped, turned. False when it is not one picture, or without that editor.
     Q_INVOKABLE bool canAnnotate(const QList<QUrl> &urls) const;
     Q_INVOKABLE void annotateCopy(const QUrl &url, QObject *folder = nullptr);
+
+    // The person's own actions (ADR-0088, docs/specs/files.md "Actions of your own") that take the items at `urls`: {file, name}. None for an
+    // item that is not on this computer.
+    Q_INVOKABLE QVariantList userActions(const QList<QUrl> &urls, QObject *folder) const;
+    // Runs the one of that file with the items: after a question the first time and each time it has changed. `shown`: the folder shown.
+    Q_INVOKABLE void runUserAction(const QString &file, const QList<QUrl> &urls, const QUrl &shown);
+    // Their folder, made when it is missing, for the person alone, with a text that says how; empty when it can't be made.
+    Q_INVOKABLE QUrl openActionsFolder();
 
     // Makes `parent` the owner of `object` (QObject parent). A tab moved to another window must belong to it: setting an
     // item's visual parent in QML keeps its first owner, whose destruction would take the tab along.
@@ -701,6 +713,7 @@ signals:
     // A folder's own settings changed here (setFolderView, forgetFolderView).
     void folderViewChanged();
     void templatesChanged();
+    void userActionsChanged();
     void windowSizeChanged();
     void focusWindowChanged();
     void activityChanged();
@@ -788,6 +801,8 @@ private:
         qulonglong total = 0;
         qulonglong speed = 0;
         int percent = -1;
+        // For a job that says no amounts (an action of the person): what there is to say of it.
+        QString detail;
         // For the report at the end: the items done, those left where they were (the first kReportItems of them) and how many.
         bool move = false;
         int done = 0;
@@ -981,6 +996,8 @@ private:
     mutable FolderViews m_folderViews;
     WindowsStore m_windowsStore;
     Templates m_templates;
+    void startUserAction(const QString &name, const QString &program, const QStringList &items, const QUrl &shown);
+    UserActions m_userActions;
     bool m_remembersWindows = false;
     TrashAge m_trashAge;
     bool m_keepsTrashAge = false;
