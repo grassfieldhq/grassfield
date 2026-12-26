@@ -20,11 +20,12 @@ unset GRASSFIELD_SESSION
 
 # ---- derive: the two commands swapped, every other line as it is ----------------------------------------------------
 expect_swapped() { # <fixture>: the derived file is the fixture with the two commands replaced, plus a two-line header
-  local want got
+  local want got all
   want=$(sed -e 's|^command = "/usr/share/omarchy/default/splash/greeter|command = "/usr/lib/grassfield/greetd/greeter|' \
     -e 's|^command = "/usr/share/omarchy/default/splash/login-session"$|command = "/usr/lib/grassfield/greetd/login-session"|' "$1")
-  got=$(derive "$1" | tail -n +3)
-  [[ $got == "$want" ]] && derive "$1" | head -n 2 | grep -q '^# Written by grassfield-greetd-start'
+  all=$(derive "$1") # read once: a pipe closed early by head would fail the whole line (pipefail) when the computer is busy
+  got=$(tail -n +3 <<<"$all")
+  [[ $got == "$want" && $(head -n 2 <<<"$all") == *"# Written by grassfield-greetd-start"* ]]
 }
 for f in omarchy-autologin omarchy-no-autologin omarchy-no-general omarchy-reset; do
   desc="derive $f: only the greeter and autologin commands change (vt, text_mode, service, users kept)"
