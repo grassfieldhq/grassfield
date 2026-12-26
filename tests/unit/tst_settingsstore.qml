@@ -537,6 +537,16 @@ TestCase {
         compare(SysInfo.osReleaseValue(os, "ID"), "omarchy");
         compare(SysInfo.osLabel(os), "Omarchy 4.0.4");
         compare(SysInfo.osLabel(""), "");
+        // About This Computer's "based on …".
+        compare(SysInfo.baseSystem(os), "Arch Linux");
+        compare(SysInfo.baseSystem('NAME="EndeavourOS"\nID=endeavouros\nID_LIKE=arch\n'), "Arch Linux");
+        compare(SysInfo.baseSystem('NAME="Ubuntu"\nID=ubuntu\nID_LIKE=debian\n'), "Ubuntu");
+        compare(SysInfo.baseSystem(""), "Linux");
+        // /etc/os-release first, /usr/lib/os-release when it is missing (os-release(5)), "" when neither exists.
+        const reader = files => path => ({exists: files[path] !== undefined, text: files[path] ?? ""});
+        compare(SysInfo.osReleaseText(reader({"/etc/os-release": "ID=a\n", "/usr/lib/os-release": "ID=b\n"})), "ID=a\n");
+        compare(SysInfo.osReleaseText(reader({"/usr/lib/os-release": "ID=b\n"})), "ID=b\n");
+        compare(SysInfo.osReleaseText(reader({})), "");
         compare(SysInfo.cpu("processor\t: 0\nmodel name\t: AMD  Ryzen 7\nprocessor\t: 1\nmodel name\t: AMD Ryzen 7\n"), {model: "AMD Ryzen 7", threads: 2});
         compare(SysInfo.cpu(""), {model: "", threads: 0});
         // About This Computer's processor name on one line (integrator nested pass of 85c2c10).
