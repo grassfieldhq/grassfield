@@ -4,6 +4,53 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## 1.0.0-rc16 (release candidate, 2026-12-26)
+
+The second, complete audit of 25 December (docs/testing/ui-audit-2026-12-25.md: 514 findings, and the state of each). The choices it took are in
+the cahier des charges, section 13 (Q-84 to Q-127), and in docs/testing/decisions-2026-12-26.md for the owner.
+
+Your work is safe:
+
+- A document opened from a server is saved back there; when the server does not answer, the copy stays, a notice says so and the sending
+  goes on later.
+- Files: Undo says what it undoes and gives back what was replaced; Replace moves the former file to the Trash; the Trash says where each item
+  comes from and when; errors say what happened, what was kept and what to do.
+- Closing a memo puts it away, it is kept. A damaged settings file is kept and the last good one is offered.
+- Updates: an older version can always install the newer one; when only Grassfield's server fails, Update Without Grassfield is offered; a failure of
+  the startup files is shown, with Try Again.
+
+Keys, windows, displays:
+
+- Shortcuts can be changed in Settings › Keyboard; every key follows its sign on your keyboard; Super alone opens Apps; Alt+F4 closes a window;
+  sticky keys, a longer delay before a held key repeats.
+- An app no longer comes in front while you type. The windows of a display that is unplugged go back to it when it returns. A window that would cover
+  another exactly opens beside it.
+- Change User on the lock screen: another person opens their session beside yours, which stays locked.
+
+Finding and doing:
+
+- Help, in the Grassfield menu: twelve short pages, without a network. Search leads to them.
+- Search finds a document saved a minute ago, without its accents and in any order of words; it understands everyday sentences, and offers the Store or
+  the web when it finds nothing. Apps can be put in your own order and in folders.
+- Timers and reminders, in words (“timer 10 min”, “remind me at 3 pm to call Awa”); the volume of each app; the world clock (off); hibernate;
+  the trackpad off and on.
+- Settings: snapshots, firmware, fonts, sharing the connection, colour filters, screen rotation, backup, proxy, manual addresses, a VPN from a
+  file, Japanese, Chinese and Korean input, the screen reader, permissions taken back, Restore Original Settings on each page.
+- The desktop shows memory sticks, groups files by kind, and starts an app from its launcher after a question. Pictures and text can be pasted as files.
+- The Viewer crops, resizes, converts, turns, copies, prints and asks a PDF's password. Capture takes a window without what covers it, copies the annotated
+  picture, and its microphone can be chosen. Sharing the screen in a browser asks once.
+- The Store: everyday French words, one password for several apps, where an installation stands, Stop while it downloads.
+- Emoji & Characters: French words, accented letters, signs and currencies; what was copied comes back.
+
+Fixed: the menu bar no longer drops the date before other items; the single Dock follows the display in use; notifications lead to their window;
+widgets keep their place when the display changes; the zoom follows the keyboard; Settings opens with half as much to read; the apps of GTK 4 start
+several times faster on a slow computer; French says one word for one thing, in every app. 470 findings in all.
+
+Security and privacy (three rounds of an independent review; every point of high, medium and low severity is repaired): SECURITY.md and
+docs/specs/security.md say what holds now.
+
+Thank you to euxarist, whose requests are in this version: #101, #111, #112, #113, #117, #118, #120 to #124, #126 to #128, #130, #131, #133 and #134.
+
 ## 1.0.0-rc15 (release candidate, 2026-12-25)
 
 The usage audit of 24 December (docs/testing/ui-audit-2026-12-24.md, owner decisions Q-60 to Q-65). What changes under your hands first:
