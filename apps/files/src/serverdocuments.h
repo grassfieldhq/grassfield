@@ -56,6 +56,8 @@ QList<Folder> read(const QString &root);
 bool write(const QString &root, const Folder &folder);
 QByteArray digest(const QString &path);
 QString pathOf(const QString &root, const Folder &folder, const Document &document);
+// What to call the folder of a working copy (its own name is a number): "Document of the server “nas”"; "" for any other folder.
+QString folderTitle(const QString &path);
 // Whether a server refused because a question of its own had no answer: a password, whether it is the right server. KIO reports as
 // "cancelled" a question that could not be asked.
 bool asksThePerson(int error);

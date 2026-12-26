@@ -13,6 +13,7 @@
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
+#include "serverdocuments.h"
 #include "serversession.h"
 #include "taglogic.h"
 #include "tagsearch.h"
@@ -757,6 +758,9 @@ QString FolderModel::title() const
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
+    const QString copy = m_url.isLocalFile() ? ServerDocuments::folderTitle(m_url.toLocalFile()) : QString();
+    if (!copy.isEmpty())
+        return copy;
     const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"));
     return segments.isEmpty() ? m_url.toDisplayString() : segments.last().label;
 }

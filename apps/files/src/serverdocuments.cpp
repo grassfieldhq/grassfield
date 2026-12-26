@@ -5,6 +5,7 @@
 #include "searchlogic.h"
 #include "taglogic.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -107,6 +108,20 @@ QByteArray digest(const QString &path)
 QString pathOf(const QString &root, const Folder &folder, const Document &document)
 {
     return root + QLatin1Char('/') + folder.id + QLatin1Char('/') + document.name;
+}
+
+QString folderTitle(const QString &path)
+{
+    const QFileInfo info(QDir::cleanPath(path));
+    if (info.path() != root())
+        return QString();
+    const QList<Folder> folders = read(root());
+    for (const Folder &folder : folders) {
+        if (folder.id == info.fileName())
+            return folder.url.host().isEmpty() ? QCoreApplication::translate("ServerDocuments", "Document of a device")
+                                               : QCoreApplication::translate("ServerDocuments", "Document of the server “%1”").arg(folder.url.host());
+    }
+    return QString();
 }
 
 bool asksThePerson(int error)

@@ -19903,6 +19903,14 @@
 <context>
     <name>ServerDocuments</name>
     <message>
+        <source>Document of a device</source>
+        <translation>Document d’un appareil</translation>
+    </message>
+    <message>
+        <source>Document of the server “%1”</source>
+        <translation>Document du serveur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
         <source>%1 (my version of %2)</source>
         <translation>%1 (ma version du&#xa0;%2)</translation>
     </message>

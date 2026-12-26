@@ -1018,8 +1018,10 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     const bool search = TagLogic::isSearchUrl(url);
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
     const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"));
-    for (const FileLogic::Segment &s : segments)
-        out.append(QVariantMap{{QStringLiteral("label"), s.label}, {QStringLiteral("url"), s.url}});
+    for (const FileLogic::Segment &s : segments) {
+        const QString title = s.url.isLocalFile() ? ServerDocuments::folderTitle(s.url.toLocalFile()) : QString();
+        out.append(QVariantMap{{QStringLiteral("label"), title.isEmpty() ? s.label : title}, {QStringLiteral("url"), s.url}});
+    }
     if (search)
         out.append(QVariantMap{{QStringLiteral("label"), TagLogic::displayName(TagLogic::searchTag(url))}, {QStringLiteral("url"), url}});
     return out;

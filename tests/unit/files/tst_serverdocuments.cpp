@@ -252,6 +252,18 @@ TEST_F(ServerDocumentsTest, OneKeeperAndPrivateCopies)
     EXPECT_FALSE(second.start());
 }
 
+// The folder of a copy has a number for a name: Files says whose document it is.
+TEST(ServerDocumentsLogic, TheFolderOfACopyIsCalledByItsServer)
+{
+    const QString root = ServerDocuments::root();
+    ASSERT_TRUE(QDir().mkpath(root + QStringLiteral("/0123")));
+    ASSERT_TRUE(ServerDocuments::write(root, {QStringLiteral("0123"), QUrl(QStringLiteral("smb://nas/projets")), QStringLiteral("s"), {}}));
+    EXPECT_TRUE(ServerDocuments::folderTitle(root + QStringLiteral("/0123/")).contains(QStringLiteral("nas")));
+    EXPECT_EQ(ServerDocuments::folderTitle(root + QStringLiteral("/other")), QString());
+    EXPECT_EQ(ServerDocuments::folderTitle(QDir::homePath()), QString());
+    QDir(root).removeRecursively();
+}
+
 TEST(ServerDocumentsLogic, WhichPlacesAreServersAndWhichAppsReadThem)
 {
     using namespace ServerDocuments;
