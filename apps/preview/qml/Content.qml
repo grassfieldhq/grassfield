@@ -47,6 +47,8 @@ Item {
         }
     }
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
+    // What the note under the view takes of its height: what floats over the foot of the view stands above it.
+    readonly property real noteHeight: noteBar.visible ? noteBar.height : 0
     readonly property var view: loader.item
 
     // The viewers scroll their content (PDF pages, zoomed images): nothing may be drawn over the toolbar.

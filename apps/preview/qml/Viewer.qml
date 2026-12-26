@@ -1114,7 +1114,7 @@ Window {
         anchors {
             horizontalCenter: content.horizontalCenter
             bottom: content.bottom
-            bottomMargin: Tokens.spacingLg
+            bottomMargin: Tokens.spacingLg + content.noteHeight
         }
         spacing: Tokens.spacingSm
 
@@ -1140,7 +1140,7 @@ Window {
         anchors {
             horizontalCenter: content.horizontalCenter
             bottom: content.bottom
-            bottomMargin: Tokens.spacingLg
+            bottomMargin: Tokens.spacingLg + content.noteHeight
         }
     }
 
