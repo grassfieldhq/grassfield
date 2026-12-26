@@ -184,6 +184,9 @@ QVariantMap detail(const StoreApp &app, const AppStreamComponent *component, con
     out.insert(QStringLiteral("packages"), app.packages);
     out.insert(QStringLiteral("desktopId"), app.desktopId);
     out.insert(QStringLiteral("inCatalog"), app.inCatalog);
+    // Whether "no launcher" is known: its AppStream says so, or its installed package has none (SR12). Unknown before Arch's
+    // list is read.
+    out.insert(QStringLiteral("launcherKnown"), app.hasAppStream || app.installed || !app.desktopId.isEmpty());
     out.insert(QStringLiteral("screenshots"), app.screenshots);
     QStringList captions;
     if (component && component->screenshots == app.screenshots && component->screenshotCaptions.size() == app.screenshots.size())
@@ -447,6 +450,39 @@ QColor heroTint(const QImage &icon, double minContrast)
         tint = QColor::fromHslF(h, s, std::max(0.0f, l - 0.02f));
     }
     return tint;
+}
+
+Launcher parseLauncher(const QByteArray &desktopFile)
+{
+    Launcher out;
+    bool inEntry = false;
+    for (const QString &raw : QString::fromUtf8(desktopFile.left(256 * 1024)).split(QLatin1Char('\n'))) {
+        const QString line = raw.trimmed();
+        if (line.startsWith(QLatin1Char('['))) {
+            if (inEntry)
+                break; // its actions have names of their own
+            inEntry = line == QLatin1String("[Desktop Entry]");
+            continue;
+        }
+        const qsizetype eq = line.indexOf(QLatin1Char('='));
+        if (!inEntry || eq <= 0 || line.startsWith(QLatin1Char('#')))
+            continue;
+        const QString key = line.left(eq).trimmed();
+        const QString value = cleanPlainText(unescapeDesktop(line.mid(eq + 1).trimmed()), 200, false);
+        if (key == QLatin1String("Name"))
+            out.name.en = value;
+        else if (key == QLatin1String("Name[fr]"))
+            out.name.fr = value;
+        else if (key == QLatin1String("Comment"))
+            out.comment.en = value;
+        else if (key == QLatin1String("Comment[fr]"))
+            out.comment.fr = value;
+        else if (key == QLatin1String("Icon"))
+            out.icon = value;
+        else if ((key == QLatin1String("NoDisplay") || key == QLatin1String("Hidden")) && value.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0)
+            out.hidden = true;
+    }
+    return out;
 }
 
 std::optional<WebAppEntry> parseWebAppEntry(const QByteArray &desktopFile)

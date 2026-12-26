@@ -92,7 +92,13 @@ Discover and sections (step 2)
 Search (step 2)
 - SR6. Typing in the sidebar field (Ctrl+F focuses it) shows results while typing from the local merged catalog (our catalog,
   AppStream, the `[omarchy]` list): name, keywords, summary and package name, ranked name-prefix first; Esc clears, then
-  leaves the field. Nothing found says which it is (ADR-0080 s4): "Loading apps…" while Arch's list is read or downloaded, "This
+  leaves the field. A query is read as Search and Settings read theirs (`ui/Grassfield/Ui/SearchIndex.js`; `storesearch.cpp`
+  repeats its rules in C++ for the worker; audit 2, A6-02): case, accents, hyphens and spaces do not count ("libre office"), the
+  words come in any order ("gimp photo"), the small words of a sentence are dropped, the session's language's keywords count
+  beside the English ones ("mot de passe", "courrier"), a few everyday words ask for what AppStream says otherwise ("excel",
+  "tableur": spreadsheet; a list of some forty, `everydayWords`), and only when nothing at all matches a slip is forgiven (one
+  letter in a word of four or more, two in one of eight or more: "firefoks"). A package of several apps (LibreOffice) is one
+  result, under the app that names the whole, found by the words of each (A6-03). Nothing found says which it is (ADR-0080 s4): "Loading apps…" while Arch's list is read or downloaded, "This
   computer is offline" or "The list of apps could not be downloaded" with "Try Again" when it is not on this computer, and with a
   list, "No Results for “…”" (« Aucun résultat pour « … » »), the shared StateMessage with the Store's
   scene, a cairn on empty hills (owner decision Q-55; the category, type and Installed pages and the catalogue's loading line
@@ -275,7 +281,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   remove whatever it installed from them.
 
 Installed (step 2 read-only, step 3 actions)
-- SR23. The apps installed from the Store's sources that have a launcher or a catalog entry: explicitly installed packages
+- SR23. An entry the launcher hides (`NoDisplay=true`) is a part of the system, not an app: a package that has only such entries is
+  not listed; an app nothing describes shows the name, sentence and icon of its launcher (audit 2, A6-04). Listed are the
+  apps installed from the Store's sources that have a launcher or a catalog entry: explicitly installed packages
   (`pacman -Qe`) with an AppStream or catalog entry, setups whose packages are present, Omarchy web apps
   (`~/.local/share/applications/*.desktop` whose Exec is `omarchy-launch-webapp`), packages no repository has (`pacman -Qm`:
   "Not from a repository" « Hors dépôts »; while the AUR is on, those installed explicitly that the AUR knows form the

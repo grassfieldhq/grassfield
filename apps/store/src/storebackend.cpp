@@ -114,8 +114,9 @@ QUrl iconSource(const Source &s, const QString &sha256)
     return s.base ? iconUrl(*s.base, sha256) : QUrl();
 }
 
-// The launcher icon of a web app: a file, or an icon name looked up where omarchy-webapp-install puts them.
-QString webAppIcon(const QString &value)
+// The icon of an application entry: a file, or an icon's name looked up where launchers' icons are installed (the largest
+// drawn for it, then the vector one, then the old folder).
+QString entryIcon(const QString &value)
 {
     if (value.isEmpty())
         return {};
@@ -130,6 +131,11 @@ QString webAppIcon(const QString &value)
                 return path;
         }
     }
+    for (const QString &file : {QStringLiteral("/usr/share/pixmaps/%1.png"), QStringLiteral("/usr/share/pixmaps/%1.svg"), QStringLiteral("/usr/share/pixmaps/%1")}) {
+        const QString path = file.arg(value);
+        if (QFileInfo(path).isFile())
+            return path;
+    }
     return {};
 }
 
@@ -143,7 +149,7 @@ QList<view::WebAppEntry> readWebApps()
         const auto entry = view::parseWebAppEntry(readSmall(path, 64 * 1024));
         if (entry) {
             view::WebAppEntry e = *entry;
-            e.icon = webAppIcon(e.icon);
+            e.icon = entryIcon(e.icon);
             e.file = QFileInfo(path).completeBaseName();
             out.append(e);
         }
@@ -207,6 +213,30 @@ QHash<QString, QStringList> readEntries(const QString &pacman, const QString &di
     return out;
 }
 
+// What each of those packages shows (SR23): of its entries, the one that names the whole (mainApp), those the launcher hides
+// left out. A package whose entries are all hidden is a part of the system, not an app: `hidden`.
+void readLaunchers(const QHash<QString, QStringList> &entries, const QString &dir, QHash<QString, PackageLauncher> *launchers, QSet<QString> *hidden)
+{
+    for (auto it = entries.cbegin(); it != entries.cend(); ++it) {
+        QList<PackageLauncher> shown;
+        QStringList names;
+        for (const QString &id : it.value()) {
+            const view::Launcher l = view::parseLauncher(readSmall(dir + QLatin1Char('/') + id, 256 * 1024));
+            if (l.hidden)
+                continue;
+            shown.append({id, l.name, l.comment, l.icon});
+            names.append(l.name.en);
+        }
+        if (shown.isEmpty()) {
+            hidden->insert(it.key());
+            continue;
+        }
+        PackageLauncher main = shown.at(qMax(0, mainApp(names, it.key())));
+        main.icon = entryIcon(main.icon);
+        launchers->insert(it.key(), main);
+    }
+}
+
 // What the Store never removes (removal.h): Omarchy's two package lists, read where Omarchy installs them, and pacman's
 // HoldPkg (pacman-conf; pacman's own default when it cannot be read).
 DenyList readDenyList()
@@ -246,6 +276,7 @@ struct JobInput {
     bool aur = false; // the AUR source is on: the catalog's AUR apps are offered
     bool flathub = false;      // the Flathub source is on: Flathub is added to the user's installation, its apps offered
     bool fetchFlathub = false; // and its AppStream fetched again
+    QString language = QStringLiteral("en"); // the session's, for the search
 };
 
 // Flathub's AppStream in the user's installation is older than the catalog's 6 hours (or not there).
@@ -275,6 +306,7 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
     }
     snap->foreignWithEntry = foreignWithEntry(env::pacman(), snap->foreign);
     snap->entries = readEntries(env::pacman(), env::systemApplications());
+    readLaunchers(snap->entries, env::systemApplications(), &snap->launchers, &snap->hiddenEntries);
     snap->deny = readDenyList();
 
     // Arch's AppStream: installed, else the copy fetched before (refreshed first when asked and online).
@@ -439,7 +471,7 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
         for (const QString &pkg : std::as_const(names)) {
             const auto it = byName.constFind(pkg);
             if (it == byName.constEnd() || !it->installed || !snap->explicitPackages.contains(pkg) || listed.contains(pkg) || ids.contains(pkg)
-                || !isPackageName(pkg))
+                || !isPackageName(pkg) || snap->hiddenEntries.contains(pkg))
                 continue;
             StoreApp a;
             a.id = pkg;
@@ -448,7 +480,7 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
             a.packages = {pkg};
             a.installed = true;
             a.name = LocalizedText{pkg, {}};
-            a.desktopId = snap->entries.value(pkg).value(0);
+            a.desktopId = snap->launchers.value(pkg).id;
             snap->apps.append(a);
         }
     }
@@ -488,13 +520,27 @@ std::shared_ptr<const Snapshot> buildSnapshot(const JobInput &in, const std::ato
         // Open's entry when neither our catalog nor AppStream names one: the package's own (the first by name, f); a
         // setup's, its first package's that has one.
         if (a.desktopId.isEmpty() && (a.source == CatalogSource::Kind::Repo || a.source == CatalogSource::Kind::Aur) && a.installed)
-            a.desktopId = snap->entries.value(a.package).value(0);
+            a.desktopId = snap->launchers.value(a.package).id;
         for (const QString &p : a.packages) {
             if (a.desktopId.isEmpty() && a.source == CatalogSource::Kind::OmarchySetup && a.installed)
-                a.desktopId = snap->entries.value(p).value(0);
+                a.desktopId = snap->launchers.value(p).id;
+        }
+        // An installed app nothing else describes shows as its launcher does (A6-04).
+        if (a.installed && !a.hasAppStream && (a.source == CatalogSource::Kind::Repo || a.source == CatalogSource::Kind::Aur)) {
+            if (const auto it = snap->launchers.constFind(a.package); it != snap->launchers.cend()) {
+                if (a.name.en == a.package && !it->name.isEmpty())
+                    a.name = it->name;
+                if (a.summary.isEmpty())
+                    a.summary = it->comment;
+                if (a.icon.isEmpty())
+                    a.icon = it->icon;
+            }
         }
         snap->index.insert(a.id, i);
     }
+    snap->searchEn = searchIndex(snap->apps, QStringLiteral("en"));
+    if (in.language != QLatin1String("en"))
+        snap->searchLocal = searchIndex(snap->apps, in.language);
     // The tints of the hero and card artwork: the app's icon decoded here, off the GUI thread.
     if (snap->catalog) {
         for (const CatalogSection &section : snap->catalog->sections) {
@@ -1010,12 +1056,20 @@ QVariantList StoreBackend::categoryApps(const QString &id, const QString &kind) 
     return out;
 }
 
+namespace {
+QList<int> searchSnapshot(const Snapshot &s, const QString &query, const QString &language)
+{
+    const QList<SearchEntry> &index = language == QLatin1String("en") ? s.searchEn : s.searchLocal;
+    return index.size() == s.apps.size() ? searchApps(index, query) : searchApps(s.apps, query, language);
+}
+} // namespace
+
 QVariantList StoreBackend::search(const QString &query) const
 {
     QVariantList out;
     if (!m_snapshot)
         return out;
-    for (const int i : searchApps(m_snapshot->apps, query, m_language))
+    for (const int i : searchSnapshot(*m_snapshot, query, m_language))
         out.append(view::summary(m_snapshot->apps.at(i), m_language));
     return out;
 }
@@ -1031,7 +1085,7 @@ void StoreBackend::searchAsync(const QString &query)
     m_searchPool.start([self, generation, snapshot, language, query] {
         QVariantList out;
         if (snapshot && generation == self->m_searchGeneration.load()) {
-            for (const int i : searchApps(snapshot->apps, query, language))
+            for (const int i : searchSnapshot(*snapshot, query, language))
                 out.append(view::summary(snapshot->apps.at(i), language));
         }
         QMetaObject::invokeMethod(&self->m_context, [self, generation, query, out] {
@@ -1086,8 +1140,8 @@ QVariantList StoreBackend::installed() const
     QVariantList arch, omarchy, setups, webApps, foreign, flatpaks;
     QSet<QString> catalogWebUrls;
     for (const StoreApp &a : s.apps) {
-        if (!a.installed)
-            continue;
+        if (!a.installed || (a.source == CatalogSource::Kind::Repo && s.hiddenEntries.contains(a.package)))
+            continue; // a part of the system the launcher hides is no app, whatever describes it (SR23)
         QVariantMap m = view::summary(a, m_language);
         m.insert(QStringLiteral("page"), true);
         if (a.source == CatalogSource::Kind::Repo && s.explicitPackages.contains(a.package))
@@ -1148,13 +1202,14 @@ QVariantList StoreBackend::installed() const
         }
     }
     QStringList names(s.foreignWithEntry.cbegin(), s.foreignWithEntry.cend());
-    names.removeIf([&shown](const QString &n) { return shown.contains(n); });
+    names.removeIf([&shown, &s](const QString &n) { return shown.contains(n) || s.hiddenEntries.contains(n); });
     names.sort();
     for (const QString &n : names) {
+        const PackageLauncher l = s.launchers.value(n);
         foreign.append(QVariantMap{{QStringLiteral("id"), QStringLiteral("package:") + n},
-                                   {QStringLiteral("name"), n},
-                                   {QStringLiteral("summary"), QString()},
-                                   {QStringLiteral("icon"), QString()},
+                                   {QStringLiteral("name"), l.name.isEmpty() ? n : l.name.pick(m_language)},
+                                   {QStringLiteral("summary"), l.comment.pick(m_language)},
+                                   {QStringLiteral("icon"), l.icon.isEmpty() ? QString() : QUrl::fromLocalFile(l.icon).toString()},
                                    {QStringLiteral("kind"), QStringLiteral("foreign")},
                                    {QStringLiteral("installed"), true},
                                    {QStringLiteral("launcher"), true},
@@ -2482,6 +2537,62 @@ void StoreBackend::planGetFlatpak()
     });
 }
 
+QStringList StoreBackend::installedApps() const
+{
+    QStringList apps;
+    for (auto it = m_snapshot->entries.cbegin(); it != m_snapshot->entries.cend(); ++it) {
+        if (!m_snapshot->hiddenEntries.contains(it.key()))
+            apps.append(it.key());
+    }
+    return apps;
+}
+
+QStringList StoreBackend::translationsToAdd() const
+{
+    QStringList out;
+    if (!m_snapshot)
+        return out;
+    const QSet<QString> installed = m_snapshot->installedNames();
+    const QString locale = i18n::systemLanguage();
+    for (const MissingTranslation &t : missingTranslations(installedApps(), locale, m_snapshot->syncNames, installed))
+        out.append(t.package);
+    if (!out.isEmpty()) {
+        if (const QString words = dictionaryPackage(locale, m_snapshot->syncNames, installed); !words.isEmpty())
+            out.append(words);
+    }
+    return out;
+}
+
+void StoreBackend::planTranslations()
+{
+    const QString kind = QStringLiteral("install");
+    const QStringList packages = translationsToAdd();
+    const QString block = packages.isEmpty() ? QStringLiteral("translated") : helperBlock();
+    if (!block.isEmpty()) {
+        emit planReady(kTranslationsApp, kind, {{QStringLiteral("refusal"), QStringLiteral("unavailable")}, {QStringLiteral("detail"), block}});
+        return;
+    }
+    const PlanTools tools = planTools();
+    const bool online = m_online;
+    const bool own = m_operations->running();
+    const QLocale locale = m_formats;
+    const std::shared_ptr<std::atomic_bool> cancel = m_cancel;
+    m_pool.start([this, kind, packages, tools, online, own, locale, cancel] {
+        const FetchCancelScope fetchScope(cancel); // SU-07: a quit aborts its transfers
+        const InstallPlan p = checkInstall(packages, tools, online, own);
+        const QVariantMap out = installPlanMap(p, locale);
+        if (*cancel)
+            return;
+        QMetaObject::invokeMethod(&m_context, [this, kind, out, p] {
+            if (p.refusal == Refusal::None)
+                m_installPlans.insert(kTranslationsApp, p);
+            else
+                m_installPlans.remove(kTranslationsApp);
+            emit planReady(kTranslationsApp, kind, out);
+        }, Qt::QueuedConnection);
+    });
+}
+
 void StoreBackend::plan(const QString &id, const QString &kind)
 {
     if (kind == QLatin1String("update")) {
@@ -2968,6 +3079,44 @@ void StoreBackend::quitWhenIdle()
         for (QWindow *w : QGuiApplication::topLevelWindows())
             w->close();
     }
+    if (m_staleLock)
+        dropWaiting();
+    else
+        checkStaleLock();
+    publishOngoing();
+}
+
+// A lock pacman left behind never goes by itself: what waits for it, with no window to say so, would wait for ever.
+void StoreBackend::dropWaiting()
+{
+    if (!m_quitWhenIdle || windowShown() || m_operations->running())
+        return;
+    const auto waiting = m_operations->items();
+    m_operations->abandonWaiting(QStringLiteral("busy"));
+    for (const Operations::Item &i : waiting) {
+        m_operations->keepResult(i.record.app);
+        notifyEnd(i.record.kind, i.record.name, QStringLiteral("busy"));
+    }
+    leave();
+}
+
+QJsonObject translationsReport(const QString &locale)
+{
+    const QString pacman = env::pacman();
+    QSet<QString> names, installed;
+    for (const SyncPackage &p : Pacman(pacman).syncList()) {
+        names.insert(p.name);
+        if (p.installed)
+            installed.insert(p.name);
+    }
+    QHash<QString, PackageLauncher> launchers;
+    QSet<QString> hidden;
+    readLaunchers(readEntries(pacman, env::systemApplications()), env::systemApplications(), &launchers, &hidden);
+    const QString language = locale.startsWith(QLatin1String("fr")) ? QStringLiteral("fr") : QStringLiteral("en");
+    QJsonArray apps;
+    for (const MissingTranslation &t : missingTranslations(launchers.keys(), locale, names, installed))
+        apps.append(launchers.value(t.app).name.pick(language));
+    return {{QStringLiteral("version"), 1}, {QStringLiteral("apps"), apps}};
 }
 
 } // namespace grassfield::store

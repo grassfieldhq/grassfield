@@ -18,6 +18,7 @@
 #include "plancheck.h"
 #include "removal.h"
 #include "storemodel.h"
+#include "storesearch.h"
 #include "systemupdate.h"
 #include "storeview.h"
 
@@ -42,6 +43,16 @@ namespace grassfield::store {
 inline const QString kGetFlatpakApp = QStringLiteral("store:flatpak");
 // Update All of the Flatpak group (step 4): the operation of all the Flathub updates at once.
 inline const QString kFlatpakUpdatesApp = QStringLiteral("store:flatpak-updates");
+// The translations the installed apps lack (translations.h; Settings > General > Language & Region asks for them): the
+// operation of all of them.
+inline const QString kTranslationsApp = QStringLiteral("store:translations");
+
+// What a package's application entry shows: the entry, and its name, comment and icon (a file, or "").
+struct PackageLauncher {
+    QString id;
+    LocalizedText name, comment;
+    QString icon;
+};
 
 // Everything one load read and made; never changed once built (StoreApp::entry points into `catalog`).
 struct Snapshot {
@@ -61,6 +72,8 @@ struct Snapshot {
     QSet<QString> foreign;          // packages no repository has (pacman -Qm)
     QSet<QString> foreignWithEntry; // those of them that own an application entry
     QHash<QString, QStringList> entries; // package -> the desktop ids of its entries in /usr/share/applications
+    QHash<QString, PackageLauncher> launchers; // package -> what its launcher shows (of several, the one that names the whole)
+    QSet<QString> hiddenEntries;               // packages whose every entry the launcher hides: parts of the system, not apps
     DenyList deny;                       // what is never removed (removal.h)
     QList<view::WebAppEntry> webApps;
     // Flathub (step 3c), while its switch is on and flatpak is there: its AppStream in the user's installation, the apps
@@ -77,7 +90,18 @@ struct Snapshot {
     QList<StoreApp> apps;
     QHash<QString, int> index; // app id -> apps
     QHash<QString, QString> tints; // app id -> hero tint (#rrggbb)
+    // The search's words (storesearch.h): English, and the session's language when it is another.
+    QList<SearchEntry> searchEn, searchLocal;
     bool pacmanRead = false;
+    QSet<QString> installedNames() const // of the repositories' packages
+    {
+        QSet<QString> out;
+        for (const SyncPackage &p : sync) {
+            if (p.installed)
+                out.insert(p.name);
+        }
+        return out;
+    }
     const QList<CatalogCategory> &categories() const { return catalog ? catalog->categories : fallback.categories; }
 };
 
