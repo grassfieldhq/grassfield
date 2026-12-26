@@ -366,6 +366,7 @@
  {"path": "tests/unit/files/tst_archivefolder.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_comparelogic.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_foldercompare.cpp", "layer": "logic"},
+ {"path": "tests/unit/files/tst_foldersync.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_foldergit.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_gitwatch.cpp", "layer": "logic"},
  {"path": "tests/unit/files/tst_glancecopies.cpp", "layer": "logic"},

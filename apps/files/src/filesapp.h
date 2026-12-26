@@ -41,6 +41,7 @@
 #include <functional>
 
 class FolderModel;
+class FolderSync;
 class KJob;
 namespace KIO
 {
@@ -518,6 +519,9 @@ public:
     // FolderCompare, the caller's).
     Q_INVOKABLE QString compareRefusal(const QUrl &left, const QUrl &right) const;
     Q_INVOKABLE QObject *compareFolders(const QUrl &left, const QUrl &right);
+    // Synchronise (docs/specs/files.md, "Synchronising two folders"): what `comparison` has decided is done, as one transfer and one Undo step,
+    // then its folders are compared again. There is no Undo when something on a server was replaced or removed.
+    Q_INVOKABLE void synchronize(QObject *comparison);
     // Rename N Items (docs/specs/files.md, "Renaming several items"): the names the sheet shows (a RenameBatch, the caller's), and the renames to
     // `names`, one for each of `urls`: "", or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was
     // done), ONE undo step, in an order that lets one take the name another one leaves; items on a server are renamed one by one through KIO.
@@ -950,7 +954,14 @@ private:
         QStringList pictures = {};
         PictureCopy::Order order = {};
         QList<PictureJob::Made> made = {};
+        // Two folders brought together: what was put in them goes to the Trash, then what was moved there comes back. There is no way forward: the
+        // folders are compared again.
+        QList<QUrl> copied = {};
+        QList<std::pair<QUrl, QUrl>> trashed = {};
+        QPointer<QObject> comparison = {};
     };
+    void unsynchronize(const CustomCommand &command);
+    void runSync(FolderSync *job, const QString &activity);
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
     void recordCustom(CustomCommand command);
     // Turns the pictures on m_rotations' thread, then tells `done` which of them were. Undo and Redo wait meanwhile: what they

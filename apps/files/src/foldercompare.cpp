@@ -11,8 +11,10 @@
 
 #include <utility>
 
+using CompareLogic::Aim;
 using CompareLogic::Row;
 using CompareLogic::State;
+using CompareLogic::Take;
 
 namespace
 {
@@ -87,6 +89,8 @@ void FolderCompare::stop()
 
 void FolderCompare::again()
 {
+    if (m_busy)
+        return;
     stop();
     m_error.clear();
     m_progress = std::make_shared<Progress>();
@@ -278,8 +282,159 @@ void FolderCompare::setRows(QList<Row> rows)
         m_counts.insert(QLatin1String(kind), counts.value(QLatin1String(kind)));
     m_counts.insert(QStringLiteral("all"), int(m_rows.size()));
     m_counts.insert(QStringLiteral("differences"), int(m_rows.size()) - counts.value(QStringLiteral("same")));
+    propose();
     filter();
     endResetModel();
+}
+
+QString FolderCompare::aim() const
+{
+    switch (m_aim) {
+    case Aim::Compare:
+        break;
+    case Aim::Both:
+        return QStringLiteral("both");
+    case Aim::LikeLeft:
+        return QStringLiteral("likeLeft");
+    case Aim::LikeRight:
+        return QStringLiteral("likeRight");
+    }
+    return QStringLiteral("compare");
+}
+
+void FolderCompare::setAim(const QString &aim)
+{
+    const Aim next = aim == QLatin1String("both") ? Aim::Both : aim == QLatin1String("likeLeft") ? Aim::LikeLeft : aim == QLatin1String("likeRight") ? Aim::LikeRight : Aim::Compare;
+    if (next == m_aim || m_busy)
+        return;
+    m_aim = next;
+    decide();
+}
+
+void FolderCompare::setRemoves(bool on)
+{
+    if (on == m_removes || m_busy)
+        return;
+    m_removes = on;
+    decide();
+}
+
+void FolderCompare::decide()
+{
+    propose();
+    if (rowCount() > 0)
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {TakeRole, TakeTextRole});
+    emit changed();
+}
+
+void FolderCompare::propose()
+{
+    m_takes.clear();
+    m_takes.reserve(m_rows.size());
+    for (const Row &row : std::as_const(m_rows))
+        m_takes << CompareLogic::proposed(row.state, m_aim, m_removes);
+    tellPlan();
+}
+
+void FolderCompare::tellPlan()
+{
+    m_plan = CompareLogic::plan(m_rows, m_takes);
+    const auto side = [](const CompareLogic::Change &change, const QUrl &folder) {
+        return QVariantMap{{QStringLiteral("added"), change.added},
+                           {QStringLiteral("replaced"), change.replaced},
+                           {QStringLiteral("removed"), int(change.removed.size())},
+                           {QStringLiteral("newer"), change.newer},
+                           {QStringLiteral("server"), !folder.isLocalFile()}};
+    };
+    const int items = m_plan.left.added + m_plan.left.replaced + int(m_plan.left.removed.size()) + m_plan.right.added + m_plan.right.replaced + int(m_plan.right.removed.size());
+    m_planSaid = {{QStringLiteral("left"), side(m_plan.left, m_left)}, {QStringLiteral("right"), side(m_plan.right, m_right)}, {QStringLiteral("bytes"), m_plan.left.bytes + m_plan.right.bytes}, {QStringLiteral("size"), FileLogic::formatSize(m_plan.left.bytes + m_plan.right.bytes)}, {QStringLiteral("items"), items}};
+    emit planChanged();
+}
+
+void FolderCompare::turn(int row, int step)
+{
+    if (row < 0 || row >= m_visible.size() || m_busy || m_aim == Aim::Compare)
+        return;
+    const int at = m_visible.at(row);
+    if (!CompareLogic::open(m_rows.at(at).state))
+        return;
+    // From the left folder's side to the right one's: gets the right one's, nothing, gives its own.
+    static const QList<Take> places{Take::Right, Take::Nothing, Take::Left};
+    const int now = int(places.indexOf(m_takes.at(at)));
+    const int next = step == 0 ? (now + 1) % 3 : qBound(0, now + step, 2);
+    if (next == now)
+        return;
+    m_takes[at] = places.at(next);
+    tellPlan();
+    emit dataChanged(index(row, 0), index(row, 0), {TakeRole, TakeTextRole});
+}
+
+QString FolderCompare::takeText(int row) const
+{
+    const Row &r = m_rows.at(row);
+    const Take take = m_takes.at(row);
+    if (m_aim == Aim::Compare || !CompareLogic::open(r.state))
+        return {};
+    if (take == Take::Nothing)
+        return tr("Left as it is");
+    const QString folder = FileLogic::displayName(take == Take::Left ? m_rightName : m_leftName);
+    if (r.state == (take == Take::Left ? State::OnlyRight : State::OnlyLeft))
+        return tr("Removed from “%1”").arg(folder);
+    return r.state == State::OnlyLeft || r.state == State::OnlyRight ? tr("Copied to “%1”").arg(folder) : tr("Replaced in “%1”").arg(folder);
+}
+
+QList<FolderSync::Step> FolderCompare::steps() const
+{
+    using Step = FolderSync::Step;
+    QList<Step> steps;
+    QList<Step> last;
+    for (const bool toRight : {true, false}) {
+        const CompareLogic::Change &change = toRight ? m_plan.right : m_plan.left;
+        const QUrl &from = toRight ? m_left : m_right;
+        const QUrl &to = toRight ? m_right : m_left;
+        const auto urls = [](const QUrl &folder, const QStringList &paths) {
+            QList<QUrl> out;
+            for (const QString &path : paths)
+                out << within(folder, path);
+            return out;
+        };
+        const bool trash = to.isLocalFile();
+        for (const CompareLogic::Change::Copies &copies : change.copies) {
+            const QUrl into = copies.into.isEmpty() ? to : within(to, copies.into);
+            QStringList added = copies.added;
+            QStringList over;
+            QStringList away;
+            for (qsizetype i = 0; i < copies.replacing.size(); ++i) {
+                // Where there is no Trash, a file is written over in one go rather than removed first: it is never missing.
+                const bool writeOver = !trash && copies.over.at(i);
+                (writeOver ? over : added) << copies.replacing.at(i);
+                if (!writeOver)
+                    away << copies.replaced.at(i);
+            }
+            if (!away.isEmpty())
+                steps << Step{trash ? Step::Kind::Trash : Step::Kind::Delete, urls(to, away)};
+            if (!added.isEmpty())
+                steps << Step{Step::Kind::Copy, urls(from, added), into};
+            if (!over.isEmpty())
+                steps << Step{Step::Kind::Replace, urls(from, over), into};
+        }
+        if (!change.removed.isEmpty())
+            last << Step{trash ? Step::Kind::Trash : Step::Kind::Delete, urls(to, change.removed)};
+    }
+    // What only goes, goes when the copies are there.
+    return steps + last;
+}
+
+void FolderCompare::begin()
+{
+    m_busy = true;
+    emit changed();
+}
+
+void FolderCompare::end()
+{
+    m_busy = false;
+    again();
 }
 
 void FolderCompare::filter()
@@ -370,6 +525,13 @@ QVariant FolderCompare::data(const QModelIndex &index, int role) const
         return cell(row, false);
     case LeftUrlRole:
         return onLeft ? placeOf(row, true) : QUrl();
+    case TakeRole:
+        return m_aim == Aim::Compare || !CompareLogic::open(row.state) ? QString()
+            : m_takes.at(m_visible.at(index.row())) == Take::Nothing  ? QStringLiteral("nothing")
+            : m_takes.at(m_visible.at(index.row())) == Take::Left     ? (row.state == State::OnlyRight ? QStringLiteral("remove") : QStringLiteral("right"))
+                                                                      : (row.state == State::OnlyLeft ? QStringLiteral("remove") : QStringLiteral("left"));
+    case TakeTextRole:
+        return takeText(m_visible.at(index.row()));
     case RightUrlRole:
         return onRight ? placeOf(row, false) : QUrl();
     }
@@ -391,5 +553,5 @@ QVariantMap FolderCompare::glanceList(int row) const
 
 QHash<int, QByteArray> FolderCompare::roleNames() const
 {
-    return {{PathRole, "path"}, {FolderRole, "folder"}, {StateRole, "state"}, {SaysRole, "says"}, {LeftTextRole, "leftText"}, {RightTextRole, "rightText"}, {LeftUrlRole, "leftUrl"}, {RightUrlRole, "rightUrl"}};
+    return {{PathRole, "path"}, {FolderRole, "folder"}, {StateRole, "state"}, {SaysRole, "says"}, {LeftTextRole, "leftText"}, {RightTextRole, "rightText"}, {LeftUrlRole, "leftUrl"}, {RightUrlRole, "rightUrl"}, {TakeRole, "take"}, {TakeTextRole, "takeText"}};
 }

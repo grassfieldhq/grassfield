@@ -44,36 +44,10 @@ Item {
         id: hover
     }
 
-    // Over the window's content, under the sign and inside the window, as a cut name's (ElidedText); it exists only while wanted.
-    Timer {
-        id: linger
-        interval: Appearance.duration(Tokens.motionFast)
-    }
-
-    Connections {
-        target: hover
-        function onHoveredChanged(): void {
-            if (!hover.hovered)
-                linger.restart();
-        }
-    }
-
-    Loader {
-        id: tip
-        readonly property Item over: root.Window.contentItem ? root.Window.contentItem : root
-        readonly property point below: tip.active ? root.mapToItem(tip.over, 0, root.height + Tokens.spacingXs) : Qt.point(0, 0)
-        readonly property point above: tip.active ? root.mapToItem(tip.over, 0, -Tokens.spacingXs) : Qt.point(0, 0)
-        parent: tip.over
-        z: Number.MAX_SAFE_INTEGER
-        active: hover.hovered || linger.running
-        x: Math.max(0, Math.min(tip.over.width - tip.width, tip.below.x))
-        y: tip.below.y + tip.height <= tip.over.height ? tip.below.y : Math.max(0, tip.above.y - tip.height)
-
-        sourceComponent: Tooltip {
-            objectName: "gitTip"
-            text: root.name
-            // From false once it exists: the tooltip's delay starts on the change.
-            shown: hover.hovered && tip.status === Loader.Ready
-        }
+    SignTip {
+        sign: root
+        text: root.name
+        wanted: hover.hovered
+        tipName: "gitTip"
     }
 }

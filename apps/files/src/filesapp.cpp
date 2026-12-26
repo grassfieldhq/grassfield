@@ -3211,6 +3211,95 @@ QObject *FilesApp::compareFolders(const QUrl &left, const QUrl &right)
     return compareRefusal(left, right).isEmpty() ? new FolderCompare(left, right) : nullptr; // the window's: JavaScript owns it
 }
 
+void FilesApp::synchronize(QObject *comparison)
+{
+    auto *folders = qobject_cast<FolderCompare *>(comparison);
+    const QList<FolderSync::Step> steps = folders && !folders->busy() && folders->phase() == QLatin1String("done") ? folders->steps() : QList<FolderSync::Step>();
+    if (steps.isEmpty())
+        return;
+    const QVariantMap plan = folders->plan();
+    // The way back is the Trash: no Undo for what changes where there is none, not even for the copies, which others may have changed since.
+    const auto away = [&plan](const char *side) {
+        const QVariantMap change = plan.value(QLatin1String(side)).toMap();
+        return change.value(QStringLiteral("server")).toBool() && change.value(QStringLiteral("added")).toInt() + change.value(QStringLiteral("replaced")).toInt() + change.value(QStringLiteral("removed")).toInt() > 0;
+    };
+    const bool wayBack = !away("left") && !away("right");
+    auto *job = new FolderSync(steps, plan.value(QStringLiteral("bytes")).toLongLong());
+    folders->begin();
+    connect(job, &KJob::result, this, [this, job, wayBack, folders = QPointer<FolderCompare>(folders)] {
+        // Also when it was stopped, or failed half-way: what was done until then can be undone.
+        if (wayBack && !(job->made().isEmpty() && job->trashed().isEmpty())) {
+            CustomCommand command{0, tr("Synchronize"), {}};
+            command.copied = job->made();
+            command.trashed = job->trashed();
+            command.comparison = folders;
+            recordCustom(command);
+        }
+        if (folders)
+            folders->end();
+    });
+    runSync(job, tr("Synchronizing “%1” and “%2”").arg(FileLogic::displayName(folders->leftName()), FileLogic::displayName(folders->rightName())));
+}
+
+void FilesApp::runSync(FolderSync *job, const QString &activity)
+{
+    connect(job, &FolderSync::running, this, [this, job](KJob *step, KIO::CopyJob *copy) {
+        attachDelegate(step);
+        if (copy) {
+            markRemoteCopies(copy);
+            countDone(job, copy);
+        } else {
+            m_places->trashTouched();
+        }
+    });
+    connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
+    track(job, activity);
+    enqueueTransfer(job);
+    job->start();
+}
+
+void FilesApp::unsynchronize(const CustomCommand &command)
+{
+    // What is no longer there needs nothing; looked at on a worker: there may be thousands.
+    const auto there = std::make_shared<QList<QUrl>>();
+    ++m_turning;
+    emit undoChanged();
+    // Its window follows, unless it is busy with something else.
+    QPointer<FolderCompare> folders(qobject_cast<FolderCompare *>(command.comparison.data()));
+    if (folders && folders->busy())
+        folders.clear();
+    if (folders)
+        folders->begin();
+    Workers::run(
+        this,
+        [there, copied = command.copied] {
+            for (const QUrl &url : copied) {
+                const QFileInfo item(url.toLocalFile());
+                if (item.exists() || item.isSymLink())
+                    there->append(url);
+            }
+        },
+        [this, there, folders, trashed = command.trashed] {
+            using Step = FolderSync::Step;
+            QList<QUrl> back;
+            for (const auto &item : trashed)
+                back << item.second;
+            QList<Step> steps;
+            if (!there->isEmpty())
+                steps << Step{Step::Kind::Trash, *there};
+            if (!back.isEmpty())
+                steps << Step{Step::Kind::PutBack, back};
+            auto *job = new FolderSync(steps);
+            connect(job, &KJob::result, this, [this, folders] {
+                --m_turning;
+                if (folders)
+                    folders->end();
+                emit undoChanged();
+            });
+            runSync(job, tr("Undoing the synchronization"));
+        });
+}
+
 QObject *FilesApp::renameBatch(const QList<QUrl> &urls, QObject *folder)
 {
     // What the listing knows of them: nothing is looked at on the disk again.
@@ -4506,6 +4595,13 @@ void FilesApp::undo()
                 return true;
             });
         });
+        return;
+    }
+    if (!command.copied.isEmpty() || !command.trashed.isEmpty()) {
+        m_undoCustom.removeLast();
+        m_redoCustom.clear();
+        m_redoKinds.clear();
+        unsynchronize(command);
         return;
     }
     BatchOps::Failure failure;
@@ -5910,7 +6006,7 @@ void FilesApp::track(KJob *job, const QString &activity, const QString &verb, co
         });
     } else if (auto *copy = qobject_cast<KIO::CopyJob *>(job)) {
         countDone(job, copy);
-    } else {
+    } else if (!qobject_cast<FolderSync *>(job)) { // it adds up its copies itself (runSync)
         forwardSubjobAmounts(job, 40);
     }
     connect(job, &QObject::destroyed, this, [this, job, id = progress.id] {

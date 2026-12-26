@@ -162,6 +162,10 @@ TestCase {
             property bool canReadContents: true
             property string shown: "differences"
             property var counts: ({onlyLeft: 0, onlyRight: 0, newerLeft: 0, newerRight: 0, other: 0, same: 0, all: 0, differences: 0})
+            property string aim: "compare"
+            property bool removes: false
+            property bool busy: false
+            property var plan: ({left: {added: 0, replaced: 0, removed: 0, newer: 0, server: false}, right: {added: 0, replaced: 0, removed: 0, newer: 0, server: false}, bytes: 0, size: "", items: 0})
             function again(): void {}
             function stop(): void {}
         }

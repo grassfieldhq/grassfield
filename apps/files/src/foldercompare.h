@@ -1,6 +1,7 @@
 #pragma once
 
 #include "comparelogic.h"
+#include "foldersync.h"
 
 #include <QAbstractListModel>
 #include <QTimer>
@@ -16,7 +17,8 @@ class ListJob;
 }
 
 // Two folders, on this computer or on servers, and what differs in all they hold (qml/CompareWindow.qml; docs/specs/files.md, "Comparing two
-// folders"). Both are listed by KIO, then compared on a worker; it changes nothing.
+// folders"). Both are listed by KIO, then compared on a worker. It also holds what is decided of each row to bring them together ("Synchronising
+// two folders"); it changes nothing itself: FilesApp::synchronize does, with steps().
 class FolderCompare : public QAbstractListModel
 {
     Q_OBJECT
@@ -39,8 +41,17 @@ class FolderCompare : public QAbstractListModel
     // How many rows of each of these.
     Q_PROPERTY(QVariantMap counts READ counts NOTIFY changed)
 
+    // What is wanted: "compare" (nothing is changed), "both", "likeLeft" or "likeRight"; and whether what only the folder that changes has goes.
+    // Another choice forgets what was decided row by row.
+    Q_PROPERTY(QString aim READ aim WRITE setAim NOTIFY changed)
+    Q_PROPERTY(bool removes READ removes WRITE setRemoves NOTIFY changed)
+    // What is about to be done: {left, right: {added, replaced, removed, newer, server}, bytes, items}. "server": there is no Trash there.
+    Q_PROPERTY(QVariantMap plan READ plan NOTIFY planChanged)
+    // It is being done (FilesApp::synchronize).
+    Q_PROPERTY(bool busy READ busy NOTIFY changed)
+
 public:
-    enum Role { PathRole = Qt::UserRole + 1, FolderRole, StateRole, SaysRole, LeftTextRole, RightTextRole, LeftUrlRole, RightUrlRole };
+    enum Role { PathRole = Qt::UserRole + 1, FolderRole, StateRole, SaysRole, LeftTextRole, RightTextRole, LeftUrlRole, RightUrlRole, TakeRole, TakeTextRole };
 
     // Nothing is compared past this many items in one of the folders: the rest would be said to be missing.
     static constexpr int kMostItems = 200000;
@@ -71,6 +82,21 @@ public:
     QVariantMap counts() const { return m_counts; }
     const QList<CompareLogic::Row> &rows() const { return m_rows; }
 
+    QString aim() const;
+    void setAim(const QString &aim);
+    bool removes() const { return m_removes; }
+    void setRemoves(bool on);
+    QVariantMap plan() const { return m_planSaid; }
+    bool busy() const { return m_busy; }
+    // The row takes one step to the left or to the right (-1, 1): "the left folder gets what the right one has", nothing, "the right folder gets
+    // what the left one has". 0: the next of the three.
+    Q_INVOKABLE void turn(int row, int step);
+    // The plan as the copies and removals to run. Nothing when it is empty.
+    QList<FolderSync::Step> steps() const;
+    // Said by FilesApp when they start, and when they have ended: both are compared again.
+    void begin();
+    void end();
+
     // Both are listed and compared again.
     Q_INVOKABLE void again();
     Q_INVOKABLE void stop();
@@ -79,6 +105,7 @@ public:
 
 signals:
     void changed();
+    void planChanged();
 
 private:
     struct Side {
@@ -105,6 +132,10 @@ private:
     QString cell(const CompareLogic::Row &row, bool left) const;
     QString says(const CompareLogic::Row &row) const;
     static QString kindOf(CompareLogic::State state);
+    QString takeText(int row) const;
+    void propose();
+    void tellPlan();
+    void decide();
 
     const QUrl m_left;
     const QUrl m_right;
@@ -119,5 +150,12 @@ private:
     QVariantMap m_counts;
     QList<CompareLogic::Row> m_rows;
     QList<int> m_visible;
+    CompareLogic::Aim m_aim = CompareLogic::Aim::Compare;
+    bool m_removes = false;
+    // One for each of m_rows.
+    QList<CompareLogic::Take> m_takes;
+    CompareLogic::Plan m_plan;
+    QVariantMap m_planSaid;
+    bool m_busy = false;
     QTimer m_tell;
 };

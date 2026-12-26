@@ -1334,7 +1334,7 @@ on a disk, on a phone or on a server.
 - **View > Compare Folders… (Shift+F3)** compares the two folders shown face to face, or the two folders selected, which have it in their item menu too.
   Two that are the same, one inside the other, and lists that are not folders (Trash, Recents, Applications, a search) are refused with a sentence.
 - **A window** (`CompareWindow.qml`, `src/foldercompare.h`) lists the items that are not the same: the item, the folder it is in, then what each folder has of
-  it: its date and size, with **Newer** before the newer one's, or "Not there". No colour says it alone (R-6.13.14). It changes nothing.
+  it: its date and size, with **Newer** before the newer one's, or "Not there". No colour says it alone (R-6.13.14). Comparing changes nothing.
 - **What is the same**: the same size, and dates at most 2 seconds apart (FAT counts in steps of two). A name written in another Unicode form (NFC, NFD: a disk
   written elsewhere) is the same name. A link is compared by where it points and never followed. A folder that only one has is one row, with how many items
   it holds and what they weigh. The trash at the top of a disk is left out; hidden items are not.
@@ -1345,6 +1345,28 @@ on a disk, on a phone or on a server.
 - **Keys**: the arrows, Page Up, Page Down, Home, End; Return shows the item in its folders, face to face when both have it; Space glances at both; Esc closes.
 - **It never holds the window** (R-6.13.12): both folders are listed together by KIO, then compared on a worker; the horizon line and the sentence at the foot say
   how far it is, and closing the window stops it. More than 200,000 items in one of the folders is refused, not cut short: the rest would be called missing.
+
+## Synchronising two folders
+
+R-6.13.3, R-6.13.7, R-6.13.8, R-6.13.9, R-6.13.12 (audit of 2026-12-25, E3.8). The window that compares two folders also brings them together. It starts at **Only compare**.
+
+- **What they should become** is one choice: **Bring both up to date** (what is missing is copied, the older one is replaced; nothing is removed, and what differs without
+  one being newer is left to the person), **Make the right one like the left one**, or the other way. The last two leave what only the other folder has, unless
+  **Also remove what only “…” has** is on: it never is by itself.
+- **Each row says what happens to it**, between the two folders: an arrow to the one that gets the item, a bin where it is removed, a dash when it is left alone, with its
+  sentence in the tooltip and for a screen reader ("Replaced in “Backup”"). A click goes from one to the next; **Left** and **Right** move it towards a folder: the
+  folder that gets it, even when what it gets is nothing.
+- **Before anything is done**, the foot of the window says how many items are copied, replaced and removed, and what they weigh. When something is replaced or removed, a
+  sheet says how many in which folder, how many of them are newer than what replaces them, and whether they can come back.
+- **Nothing is lost** (R-6.13.7): on this computer, what is replaced or removed goes to the Trash first. One Undo brings both folders back as they were: the copies go to
+  the Trash, what was there comes back. Where there is no Trash, on a server or on a phone, the sheet says that this can't be undone, and what changes there has no
+  Undo step, not even its copies, which others may have changed since. There a file is written over in one go, never removed first.
+- **It is a transfer** (`src/foldersync.h`): in the window of the transfers and in the menu bar, with its progress, Pause and Stop; it goes on when the window is closed,
+  and what could not be copied is in its report. A name taken since the comparison is asked about, as in any copy. It stops at the first failure, and what was done
+  until then can be undone. The copies come first, what is only removed goes last. Copies from a server get their download mark as others do.
+- Then the folders are compared again: what is left is what was not done.
+- What could not be read is never touched, and a row that can't be decided has no sign.
+- A disk or a server that does not keep the dates it is given makes every copy the newer one: the next comparison says so.
 
 ## Quick actions
 

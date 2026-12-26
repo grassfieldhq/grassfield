@@ -34,12 +34,13 @@ enum class State {
 
 struct Row {
     QString path;
-    // Its path in the right folder when it is spelt in another Unicode form there (NFC, NFD: a disk written elsewhere), else "".
+    // Its path in the right folder, or the one it would get there, when it is spelt in another Unicode form (NFC, NFD: a disk written elsewhere),
+    // else "".
     QString otherPath = {};
     State state = State::Same;
     Item left = {};
     Item right = {};
-    // A folder that only one of them has stands for all it holds: how many items, and what the files weigh, as far as it can be read.
+    // A folder that only one of them has, or in the place of a file, stands for all it holds: how many items, and what the files weigh, as far as it can be read.
     int holds = 0;
     qint64 weight = 0;
 };
@@ -57,6 +58,44 @@ QList<int> toRead(const QList<Row> &rows);
 void settle(Row &row, bool same);
 // Whether two regular files hold the same bytes; `read` is told how many were. False as soon as one can't be read or `stop` is set.
 bool sameContents(const QString &left, const QString &right, const std::atomic_bool &stop, const std::function<void(qint64)> &read = {});
+
+// Bringing them together (docs/specs/files.md, "Synchronising two folders"). What is decided of a row: one folder gets what the other one has of
+// it. When that is nothing, the item is removed there.
+enum class Take { Nothing, Left, Right };
+// What is wanted of all the rows: both up to date (nothing is removed, and what differs without one being newer is left to the person), or one
+// made the same as the other.
+enum class Aim { Compare, Both, LikeLeft, LikeRight };
+// `removes`: what only the folder that changes has goes too.
+Take proposed(State state, Aim aim, bool removes);
+// Whether there is something to decide of it.
+bool open(State state);
+
+struct Change {
+    // Copies that go in one folder (its path from the top, "" for the top itself), from the other one: new there, or in the place of an item.
+    struct Copies {
+        QString into;
+        QStringList added;
+        QStringList replacing; // the sources, one for each of
+        QStringList replaced; // the paths in the folder that changes
+        // Which of `replaced` can be written over: a file by a file of the very same name.
+        QList<bool> over;
+    };
+    QList<Copies> copies;
+    QStringList removed;
+    int added = 0;
+    int replaced = 0;
+    // Of them, the ones newer than what replaces them.
+    int newer = 0;
+    qint64 bytes = 0;
+
+    bool empty() const { return copies.isEmpty() && removed.isEmpty(); }
+};
+struct Plan {
+    Change left;
+    Change right;
+};
+// `takes`: one for each of `rows`.
+Plan plan(const QList<Row> &rows, const QList<Take> &takes);
 
 // How to call the two folders so that they are told apart: their names, with as many of the folders above as it takes. The same twice: as given.
 std::pair<QString, QString> names(const QString &left, const QString &right);
