@@ -1234,6 +1234,8 @@ QtObject {
     readonly property int searchClipMoreHit: densityMinHit
     // estimate: how long a row says Copied after the copy button or Ctrl+C (CB-8: a short Copied state) [ref: docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipCopiedMs: 1500
+    // estimate: once the dictation tool says it has finished typing, ms a Return in Search is still taken for its own (its last key can arrive after its state file); a person's Return comes later, after reading the line [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchDictationRestMs: 300
     // the item preview beside the results panel (CB-11) at its widest; narrower when the display leaves less room beside the panel, under the panel below search.clipPreviewMinWidth, never over it (R-8.5; UI audit of 2026-12-09, 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPreviewWidth: 440
     // the narrowest the item preview is drawn beside the results panel; with less room beside it the preview goes under the panel (R-8.5: at 1366 x 768 it is 396 wide beside the panel) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]

@@ -247,6 +247,16 @@ proof; the Actions list names no ⌘K. Rows with Actions today: app, setting (Op
 entry brings, destructive ones last), calculator (Copy), file and recent (Open, Show in Files); the clipboard rows keep the CB-8
 menu. The kind-specific actions of P4 to P7 (Open With, Copy Path, Quit, favorites, quick keys, shortcut) arrive with their slices.
 
+**Dictation** (ADR-0094 D-10, slice 2.6). Search opens with Super+Space, Dictation starts with Ctrl-Super-X, and the words come into the
+field as if they were typed: nothing in Search listens. **Dictation never runs a result.** Voxtype can press Return after what it
+typed (`auto_submit`, or a line's end in `append_text`), and that Return would run the first result unread. So Return does nothing in
+the field and in the Actions while Voxtype says that it is transcribing or streaming, and `search.dictationRestMs` after; the person's
+next Return works as usual. `shell/search/Dictation.qml` reads that in Voxtype's own state file (`$XDG_RUNTIME_DIR/voxtype/state`,
+its default and Omarchy's), only while Search is open, and changes nothing in the tool or its settings. Known limits: another
+dictation tool, or a Voxtype whose `state_file` is moved or disabled, is not recognized, and its Return acts like the person's.
+Omarchy's default Voxtype model (`base.en`) hears English only: for French, choose another model in Settings › Keyboard › Dictation
+and set `language` in Voxtype's file.
+
 ### 3.3 Actions panel
 - A glass list of the `menu` class (the PopupMenu used by the clipboard row menu, SearchPanel.qml:1165) anchored to the
   selected row's right side, with a filter field at its top when it has more than 7 actions (Raycast's searchable panel [R2];
