@@ -130,6 +130,13 @@ function centredTop(m) {
     return Math.max(m.bar + m.margin, (m.output - m.popup) / 2 - m.output * m.raise);
 }
 
+// The top of a popup kept inside the output: `wanted`, its foot `margin` from the bottom edge at the lowest, and never over the menu bar
+// for one that is centred or that opens above its anchor when there is no room below (`free`: the emoji panel at the pointer; audit
+// A4-27). A menu of the bar keeps its own place under it. {wanted, output, popup, free, bar, margin} in px.
+function keptTop(m) {
+    return Math.max(m.free ? m.bar + m.margin : 0, Math.min(m.output - m.popup - m.margin, m.wanted));
+}
+
 // The most a list inside a centred popup may be tall so that the popup fits between the menu bar and the bottom edge: `wanted`, or
 // what is left once the rest of the popup (`chrome`) has its place; never under `least`.
 function listRoom(m) {

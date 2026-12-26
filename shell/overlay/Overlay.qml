@@ -505,7 +505,14 @@ Variants {
             readonly property real dpr: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
 
             // Where it is while open; a leaving panel stays where it was (another popup opening elsewhere moves the anchor).
-            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(Math.max(Popups.align === "center" ? Tokens.menubarHeight + margin : 0, Math.min(win.height - height - margin, wantedY)), dpr))
+            readonly property point placed: Qt.point(PixelGrid.snap(Math.max(margin, Math.min(win.width - width - margin, wantedX)), dpr), PixelGrid.snap(PopupKinds.keptTop({
+                    wanted: wantedY,
+                    output: win.height,
+                    popup: height,
+                    free: Popups.align === "center" || Popups.data.flipY !== undefined,
+                    bar: Tokens.menubarHeight,
+                    margin: margin
+                }), dpr))
             property point heldPlace: Qt.point(0, 0)
             Binding on heldPlace {
                 when: win.open

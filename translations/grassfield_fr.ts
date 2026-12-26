@@ -6412,6 +6412,22 @@
         <translation>Drapeaux</translation>
     </message>
     <message>
+        <source>Letters</source>
+        <translation>Lettres</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Ponctuation</translation>
+    </message>
+    <message>
+        <source>Currencies</source>
+        <translation>Monnaies</translation>
+    </message>
+    <message>
+        <source>Arrows &amp; Mathematics</source>
+        <translation>Flèches et mathématiques</translation>
+    </message>
+    <message>
         <source>All</source>
         <translation>Tous</translation>
     </message>
@@ -6425,6 +6441,39 @@
     <message>
         <source>Search</source>
         <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>no skin tone</source>
+        <translation>aucune</translation>
+    </message>
+    <message>
+        <source>light skin</source>
+        <translation>claire</translation>
+    </message>
+    <message>
+        <source>medium-light skin</source>
+        <translation>assez claire</translation>
+    </message>
+    <message>
+        <source>medium skin</source>
+        <translation>moyenne</translation>
+    </message>
+    <message>
+        <source>medium-dark skin</source>
+        <translation>assez foncée</translation>
+    </message>
+    <message>
+        <source>dark skin</source>
+        <translation>foncée</translation>
+    </message>
+    <message>
+        <source>Skin tone: %1 (%2)</source>
+        <comment>the tone, then its shortcut</comment>
+        <translation>Couleur de peau&#xa0;:&#xa0;%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Ctrl+T</source>
+        <translation>Ctrl+T</translation>
     </message>
     <message>
         <source>Emoji grid</source>
@@ -6441,6 +6490,10 @@
     <message>
         <source>Categories</source>
         <translation>Catégories</translation>
+    </message>
+    <message>
+        <source>Letters and Signs</source>
+        <translation>Lettres et signes</translation>
     </message>
 </context>
 <context>
@@ -6590,6 +6643,14 @@
     <message>
         <source>One of its files is still in use. Close the app that uses it, then eject it again.</source>
         <translation>Un de ses fichiers est encore utilisé. Fermez l’app qui s’en sert, puis éjectez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be inserted</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être inséré</translation>
+    </message>
+    <message>
+        <source>The app did not take it. Click where you type, then choose it again.</source>
+        <translation>L’app ne l’a pas pris. Cliquez là où vous écrivez, puis choisissez-le de nouveau.</translation>
     </message>
     <message>
         <source>The Trash could not be emptied</source>
@@ -9073,6 +9134,10 @@
     <message>
         <source>Cut</source>
         <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Font</source>
