@@ -2358,6 +2358,10 @@
 <context>
     <name>AppsCell</name>
     <message>
+        <source>%1, folder</source>
+        <translation>%1, dossier</translation>
+    </message>
+    <message>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
@@ -2392,6 +2396,89 @@
         <source>Other</source>
         <translation>Autres</translation>
     </message>
+    <message numerus="yes">
+        <source>%n app(s)</source>
+        <translation>
+            <numerusform>%n app</numerusform>
+            <numerusform>%n apps</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>New Folder</source>
+        <translation>Nouveau dossier</translation>
+    </message>
+    <message>
+        <source>As Icons</source>
+        <translation>En icônes</translation>
+    </message>
+    <message>
+        <source>As a List</source>
+        <translation>En liste</translation>
+    </message>
+    <message>
+        <source>Arrange by Name</source>
+        <translation>Ranger par nom</translation>
+    </message>
+    <message>
+        <source>Move to the Top</source>
+        <translation>Mettre en premier</translation>
+    </message>
+    <message>
+        <source>Ctrl+Home</source>
+        <translation>Ctrl+Début</translation>
+    </message>
+    <message>
+        <source>Move Before</source>
+        <translation>Avancer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Left</source>
+        <translation>Ctrl+Gauche</translation>
+    </message>
+    <message>
+        <source>Move After</source>
+        <translation>Reculer d’une place</translation>
+    </message>
+    <message>
+        <source>Ctrl+Right</source>
+        <translation>Ctrl+Droite</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Remove from Dock</source>
+        <translation>Retirer du Dock</translation>
+    </message>
+    <message>
+        <source>Keep in Dock</source>
+        <translation>Garder dans le Dock</translation>
+    </message>
+    <message>
+        <source>Move to Folder</source>
+        <translation>Mettre dans un dossier</translation>
+    </message>
+    <message>
+        <source>New Folder…</source>
+        <translation>Nouveau dossier…</translation>
+    </message>
+    <message>
+        <source>Take out of “%1”</source>
+        <translation>Sortir de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Uninstall…</source>
+        <translation>Désinstaller…</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Take All Apps Out</source>
+        <translation>Sortir toutes les apps</translation>
+    </message>
 </context>
 <context>
     <name>AppsGrid</name>
@@ -2419,8 +2506,28 @@
         <translation>Catégories</translation>
     </message>
     <message>
+        <source>All Apps</source>
+        <translation>Toutes les apps</translation>
+    </message>
+    <message>
+        <source>Folder name</source>
+        <translation>Nom du dossier</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Présentation</translation>
+    </message>
+    <message>
         <source>No results</source>
         <translation>Aucun résultat</translation>
+    </message>
+    <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
     </message>
 </context>
 <context>
@@ -3109,6 +3216,10 @@
     <message>
         <source>Tile the window to the top-left quarter</source>
         <translation>Placer la fenêtre sur le quart supérieur gauche</translation>
+    </message>
+    <message>
+        <source>;</source>
+        <translation>;</translation>
     </message>
     <message>
         <source>Print Screen</source>
@@ -4564,6 +4675,26 @@
     <message>
         <source>hide all windows</source>
         <translation>masquer toutes les fenêtres</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters</source>
+        <translation>Émojis et caractères</translation>
+    </message>
+    <message>
+        <source>emoji</source>
+        <translation>émoji</translation>
+    </message>
+    <message>
+        <source>smiley</source>
+        <translation>smiley</translation>
+    </message>
+    <message>
+        <source>symbol</source>
+        <translation>symbole</translation>
+    </message>
+    <message>
+        <source>special characters</source>
+        <translation>caractères spéciaux</translation>
     </message>
     <message>
         <source>Volume Up</source>
@@ -6814,6 +6945,22 @@
         <translation>Drapeaux</translation>
     </message>
     <message>
+        <source>Letters</source>
+        <translation>Lettres</translation>
+    </message>
+    <message>
+        <source>Punctuation</source>
+        <translation>Ponctuation</translation>
+    </message>
+    <message>
+        <source>Currencies</source>
+        <translation>Monnaies</translation>
+    </message>
+    <message>
+        <source>Arrows &amp; Mathematics</source>
+        <translation>Flèches et mathématiques</translation>
+    </message>
+    <message>
         <source>All</source>
         <translation>Tous</translation>
     </message>
@@ -6827,6 +6974,39 @@
     <message>
         <source>Search</source>
         <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>no skin tone</source>
+        <translation>aucune</translation>
+    </message>
+    <message>
+        <source>light skin</source>
+        <translation>claire</translation>
+    </message>
+    <message>
+        <source>medium-light skin</source>
+        <translation>assez claire</translation>
+    </message>
+    <message>
+        <source>medium skin</source>
+        <translation>moyenne</translation>
+    </message>
+    <message>
+        <source>medium-dark skin</source>
+        <translation>assez foncée</translation>
+    </message>
+    <message>
+        <source>dark skin</source>
+        <translation>foncée</translation>
+    </message>
+    <message>
+        <source>Skin tone: %1 (%2)</source>
+        <comment>the tone, then its shortcut</comment>
+        <translation>Couleur de peau&#xa0;:&#xa0;%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Ctrl+T</source>
+        <translation>Ctrl+T</translation>
     </message>
     <message>
         <source>Emoji grid</source>
@@ -6843,6 +7023,10 @@
     <message>
         <source>Categories</source>
         <translation>Catégories</translation>
+    </message>
+    <message>
+        <source>Letters and Signs</source>
+        <translation>Lettres et signes</translation>
     </message>
 </context>
 <context>
@@ -7004,6 +7188,14 @@
     <message>
         <source>One of its files is still in use. Close the app that uses it, then eject it again.</source>
         <translation>Un de ses fichiers est encore utilisé. Fermez l’app qui s’en sert, puis éjectez-le de nouveau.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be inserted</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être inséré</translation>
+    </message>
+    <message>
+        <source>The app did not take it. Click where you type, then choose it again.</source>
+        <translation>L’app ne l’a pas pris. Cliquez là où vous écrivez, puis choisissez-le de nouveau.</translation>
     </message>
     <message>
         <source>The folder may be full, or you may not be allowed to change it. Nothing was replaced.</source>
@@ -9639,6 +9831,10 @@
     <message>
         <source>Cut</source>
         <translation>Couper</translation>
+    </message>
+    <message>
+        <source>Emoji &amp; Characters…</source>
+        <translation>Émojis et caractères…</translation>
     </message>
     <message>
         <source>Font</source>
@@ -17131,6 +17327,27 @@
         <translation>Voulez-vous vraiment quitter toutes les apps et fermer la session&#xa0;?</translation>
     </message>
     <message>
+        <source>Search the Store</source>
+        <translation>Rechercher dans le Store</translation>
+    </message>
+    <message>
+        <source>Apps to install</source>
+        <translation>Des apps à installer</translation>
+    </message>
+    <message>
+        <source>Search the Web</source>
+        <translation>Rechercher sur Internet</translation>
+    </message>
+    <message>
+        <source>In your browser</source>
+        <translation>Dans votre navigateur</translation>
+    </message>
+    <message>
+        <source>%1 copies the result</source>
+        <comment>a key: Return</comment>
+        <translation>%1 copie le résultat</translation>
+    </message>
+    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -17175,17 +17392,16 @@
         <translation>Réglages › %1</translation>
     </message>
     <message>
-        <source>%1 (Return copies the result)</source>
-        <comment>the typed expression, then a hint</comment>
-        <translation>%1 (Retour copie le résultat)</translation>
-    </message>
-    <message>
         <source>Best Result</source>
         <translation>Meilleur résultat</translation>
     </message>
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
+    </message>
+    <message>
+        <source>No Results for “%1”</source>
+        <translation>Aucun résultat pour «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -17226,6 +17442,18 @@
     <message>
         <source>Ctrl+Return</source>
         <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <source>Shift+Return</source>
+        <translation>Maj+Entrée</translation>
+    </message>
+    <message>
+        <source>Ctrl+Backspace</source>
+        <translation>Ctrl+Retour arrière</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Image</translation>
     </message>
     <message>
         <source>Clipboard</source>
@@ -17484,14 +17712,6 @@
         <translation>Texte mis en forme</translation>
     </message>
     <message>
-        <source>%1 image</source>
-        <translation>Image %1</translation>
-    </message>
-    <message>
-        <source>Image</source>
-        <translation>Image</translation>
-    </message>
-    <message>
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
@@ -17514,6 +17734,13 @@
     <message>
         <source>Clear History…</source>
         <translation>Effacer l’historique…</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n result(s)</source>
+        <translation>
+            <numerusform>%n résultat</numerusform>
+            <numerusform>%n résultats</numerusform>
+        </translation>
     </message>
     <message>
         <source>Clipboard history isn’t available in this session</source>

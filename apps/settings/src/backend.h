@@ -146,6 +146,8 @@ public:
     // changes keep coming (an access point's strength changes at every scan). busSignals turns true once subscribed; until
     // then (no system bus, a test's backend) the pages keep their polls.
     Q_INVOKABLE void followBus(const QString &what);
+    // The Edit menu's Emoji & Characters… (apps/shellcall.h).
+    Q_INVOKABLE void openEmojiPanel();
 
     // {exists: bool, ok: bool, text: string}. Reads at most 4 MiB.
     Q_INVOKABLE QVariantMap readText(const QString &path) const;

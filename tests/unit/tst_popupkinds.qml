@@ -245,4 +245,16 @@ TestCase {
         compare((dialog.match(/focus: !root\.cancelFirst/g) || []).length, 1);
         compare((dialog.match(/primary: !root\.cancelFirst/g) || []).length, 1);
     }
+
+    // A panel that opens at the pointer stays clear of the menu bar on a laptop's screen (audit A4-27: 1280 x 720, the emoji panel 380
+    // tall over a pointer in the middle stood at 17, over the bar).
+    function test_aPanelAtThePointerStaysUnderTheBar() {
+        const top = (wanted, free, output) => PopupKinds.keptTop({wanted: wanted, output: output ?? 720, popup: 380, free: free, bar: 24, margin: 6});
+        compare(top(16, true), 30);
+        compare(top(200, true), 200);
+        compare(top(500, true), 334, "its foot above the bottom edge");
+        compare(top(24, false), 24, "a menu of the bar hangs right under it");
+        compare(top(-10, false), 0);
+        compare(top(300, true, 390), 30, "an output lower than the panel: the bar stays free");
+    }
 }

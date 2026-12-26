@@ -15,6 +15,7 @@
 #include "runmode.h"
 #include "shownwatch.h"
 #include "translationloader.h"
+#include "inputcolors.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "textrender.h"
@@ -85,6 +86,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::followColors(&engine);
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH (the tree's ui/ in a dev session) is added
     // after it in reverse, so that its first entry is searched first (as the Store).
     engine.addImportPath(QStringLiteral("/usr/lib/qt6/qml"));

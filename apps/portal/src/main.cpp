@@ -21,6 +21,7 @@
 #include "runmode.h"
 #include "testbus.h"
 #include "textrender.h"
+#include "inputcolors.h"
 #include "translationloader.h"
 #include "windowchrome.h"
 
@@ -196,6 +197,7 @@ int main(int argc, char *argv[])
         // alerts an alert's.
         new grassfield::apps::ChromeTagger(app.get());
         engine = std::make_unique<QQmlApplicationEngine>();
+        GrassfieldInput::followColors(engine.get());
         engine->addImportPath(QStringLiteral("/usr/lib/qt6/qml"));
         const QStringList devPaths = qEnvironmentVariable("QML_IMPORT_PATH").split(QDir::listSeparator(), Qt::SkipEmptyParts);
         for (auto it = devPaths.crbegin(); it != devPaths.crend(); ++it)

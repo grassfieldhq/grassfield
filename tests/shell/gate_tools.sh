@@ -14,7 +14,7 @@ r1=$root/scripts/gates/r1-restart.sh
 if command -v plocate >/dev/null && command -v updatedb >/dev/null; then
   out=$(P4_FIXTURE_DIR=$tmp/fx bash "$p4" --files 1000 --runs 2 2>&1) && rc=0 || rc=$?
   desc="P4 on a fixture: the provider alone is PROXY (never PASS), the fixture is removed afterwards"
-  check bash -c 'grep -q "^P4 files: PROXY plocate on 1000 files" <<<"$1" && grep -q "excludes the shell" <<<"$1" && [[ $2 == 0 && ! -e "$3/fx" ]]' _ "$out" "$rc" "$tmp"
+  check bash -c 'grep -q "^P4 files: PROXY find-files on 1000 files" <<<"$1" && grep -q "excludes the shell" <<<"$1" && [[ $2 == 0 && ! -e "$3/fx" ]]' _ "$out" "$rc" "$tmp"
   out=$(P4_FIXTURE_DIR=$tmp/fx bash "$p4" --files 1000 --runs 1 --limit-ms 0 2>&1) && rc=0 || rc=$?
   desc="P4: a provider slower than the limit FAILS (a lower bound over the limit is conclusive)"
   check bash -c 'grep -q "^P4 files: FAIL" <<<"$1" && [[ $2 == 1 ]]' _ "$out" "$rc"

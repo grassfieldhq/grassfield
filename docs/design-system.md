@@ -744,7 +744,14 @@ on lower tiers, each with its name.
 ### 12.15 Apps panel
 A Mist overlay with the search field inside the panel (not a separate capsule above it), Fraunces heading "Apps", grid of
 tiles. The delete mode is static (UI audit 5.7; owner decision Q-35): no icon moves; an app the Store may remove stands on a
-plate of Mist (the panel class, the card corner) with its Remove button.
+plate of Mist (the panel class, the card corner) with its Remove button in the place of its name, clear of the icon.
+A person's own arrangement (docs/specs/apps.md A13): a **folder** is a tile of an app's size and corner (`launcher.iconSize`,
+`launcher.highlightRadiusScale`) in the neutral fill, with its first four apps two by two (`launcher.folderIconSize`,
+`launcher.folderGap`); opened, it shows in the panel, Back and its name in the place of the chips. **As a list**, a row is a result row
+of Search (`launcher.listRowHeight`, `launcher.listIconSize`: the name in the body role over its line in the callout role), its hover and
+its selection the row's. **A drag** leaves the item dimmed in its place, carries its icon, says the new place with a line in the ring
+colour (`drop.ringWidth`) and the item that would take it with the drop target's ring. The View button, a menu button, ends the row of
+the chips.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field

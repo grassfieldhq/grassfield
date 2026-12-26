@@ -13,7 +13,7 @@ const NAMES = {
     "UP": QT_TRANSLATE_NOOP("Bindings", "Up"), "DOWN": QT_TRANSLATE_NOOP("Bindings", "Down"),
     "LEFT": QT_TRANSLATE_NOOP("Bindings", "Left"), "RIGHT": QT_TRANSLATE_NOOP("Bindings", "Right"),
     "BACKSPACE": QT_TRANSLATE_NOOP("Bindings", "Backspace"), "DELETE": QT_TRANSLATE_NOOP("Bindings", "Delete"),
-    "comma": QT_TRANSLATE_NOOP("Bindings", ","), "slash": QT_TRANSLATE_NOOP("Bindings", "/"),
+    "comma": QT_TRANSLATE_NOOP("Bindings", ","), "semicolon": QT_TRANSLATE_NOOP("Bindings", ";"), "slash": QT_TRANSLATE_NOOP("Bindings", "/"),
     "minus": QT_TRANSLATE_NOOP("Bindings", "-"), "equal": QT_TRANSLATE_NOOP("Bindings", "="),
     "bracketleft": QT_TRANSLATE_NOOP("Bindings", "["), "bracketright": QT_TRANSLATE_NOOP("Bindings", "]"),
     // The key above Tab, bound by keycode so that it works on every layout (grave on US, a different symbol on AZERTY).

@@ -50,7 +50,7 @@ ShellRoot {
         search.showSettings = false;
         keys = ask("calm");
         check("the toggle alone is listed", keys.indexOf("cmd:set.calm") >= 0);
-        check("...and Return runs nothing", search.selected === -1 || search.items[search.selected].cuts !== true);
+        check("...and Return runs nothing", search.selected === -1 || search.items[search.selected].ordered !== false);
         keys = ask("turn calm off");
         check("asked with a verb it is the best result", keys[0] === "cmd:set.calm" && search.selected === 0);
         search.showSettings = true;
@@ -63,7 +63,32 @@ ShellRoot {
         check("...and no command", keys.every(k => !k.startsWith("cmd:")));
         check("a typo finds the app", ask("fierfox")[0] === "app:firefox");
         check("a typo finds the page", ask("bluetoth").indexOf("setting:bluetooth") >= 0);
-        check("nothing for nonsense", ask("zzqqxx").length === 0);
+        // Nothing on this computer: the ways on, once the files have answered too, and none of them selected (audit A13-06).
+        check("nothing for nonsense while the files are asked", ask("zzqqxx").length === 0);
+        search.filesAnswered = "zzqqxx";
+        keys = ask("zzqqxx");
+        check("then the web, and the Store where it is", keys[keys.length - 1] === "elsewhere:web" && keys.every(k => k.startsWith("elsewhere:")));
+        check("...under the words nothing answers", search.groups[0].title.indexOf("zzqqxx") > 0);
+        check("...and Return opens nothing", search.selected === -1);
+        search.showDocuments = false;
+        check("at once without documents", ask("zzqqxy").indexOf("elsewhere:web") >= 0);
+        search.showDocuments = true;
+
+        // The key names come from one table (audit A7-16, A4-25).
+        ask("12*3");
+        check("a calculation names the key", search.items[0].text === "36" && search.items[0].subtitle.indexOf(search.keyNames.enter) > 0);
+
+        // A command its words do not ask for is listed and not selected (audit S1-26, S1-27).
+        keys = ask("computer");
+        check("a noun runs nothing", search.selected === -1 || !search.items[search.selected].key.startsWith("cmd:sys."));
+        check("the system commands understand English", ask("shut down the computer")[0] === "cmd:sys.shutdown" && search.selected === 0);
+
+        // A document wears its own kind's icon, a folder the folder's, a picture its own look (audit A4-24).
+        const pdf = search.mkPath("file", "/h/u/a.pdf", false, "1");
+        const folder = search.mkPath("file", "/h/u/Dossier", true, "1");
+        const photo = search.mkPath("file", "/h/u/a.JPG", false, "7");
+        check("a folder is no text sheet", folder.iconSource !== "" && folder.iconSource !== search.mkPath("file", "/h/u/a.unknown-kind", false, "1").iconSource || folder.iconSource === "");
+        check("a picture is shown", photo.picture === "/h/u/a.JPG" && photo.stamp === "7" && pdf.picture === "" && folder.picture === "");
 
         check("no script without a runner", !search.scriptRunner && search.commandRegistry.entries.every(e => e.kind !== "script"));
 

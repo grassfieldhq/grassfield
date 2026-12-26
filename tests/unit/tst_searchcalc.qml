@@ -53,6 +53,34 @@ TestCase {
         compare(ev("*3"), null);
     }
 
+    // As people write a calculation (audit S1-11): a final "=", an "x", a power as "**", a root sign, no sign before a parenthesis.
+    function test_writtenByHand() {
+        const fr = Qt.locale("fr_FR");
+        const said = {"2+2=": 4, "12*3 =": 36, "5x3": 15, "5 x 3": 15, "5 X 3": 15, "2x3x4": 24, "10x3": 30, "(1+2)x(3+4)": 21, "5 x -3": -15, "√16": 4,
+            "√16+9": 13, "2√9": 6, "√(9+16)": 5, "2(3+4)": 14, "2 (3+4)": 14, "(1+2)(3+4)": 21, "(1+2)3": 9, "2pi": 2 * Math.PI, "2sqrt(9)": 6, "2**8": 256,
+            "2,5x2=": 5, "20% de 5x10": 10};
+        for (const q in said) {
+            const r = Calc.answer(q, fr);
+            verify(r !== null, q);
+            fuzzyCompare(r.value, said[q], 1e-9, q);
+        }
+        // Not a calculation: a number alone, a number of base 16, an ordinal, a word around an "x".
+        for (const q of ["16", "16=", "=", "0x10", "2e", "x", "5x", "x3", "xbox", "mp3 x", "2 3"])
+            compare(Calc.answer(q, fr), null, q);
+    }
+
+    // Numbers written the Swiss way are read (A12-11): the answer writes them so.
+    function test_swissThousands() {
+        const ch = Qt.locale("fr_CH");
+        for (const q of ["1’234*2", "1'234*2", "1234*2"])
+            compare(Calc.answer(q, ch).value, 2468, q);
+        fuzzyCompare(Calc.answer("1'234,5*2", ch).value, 2469, 1e-9);
+        fuzzyCompare(Calc.answer("1’234’567+1", ch).value, 1234568, 1e-9);
+        // The answer itself is read again.
+        fuzzyCompare(Calc.answer(Calc.answer("1234,5*2", ch).text + "*2", ch).value, 4938, 1e-9);
+        compare(Calc.answer("1'23*2", ch), null, "an apostrophe elsewhere is no separator");
+    }
+
     function test_maliciousInputNeverEvaluates() {
         const bad = ["constructor", "alert(1)", "__proto__", "constructor.constructor('return 1')()",
             "this", "process.exit()", "toString", "hasOwnProperty", "Math.PI", "1;2", "a=1", "`1`", "[1]",

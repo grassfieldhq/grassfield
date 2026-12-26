@@ -10,6 +10,7 @@
 namespace ClipLogic
 {
 const char kMarkerType[] = "application/x-grassfield-clipboard-item";
+const char kPassingType[] = "application/x-grassfield-clipboard-passing";
 
 namespace
 {

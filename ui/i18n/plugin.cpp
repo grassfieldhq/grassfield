@@ -6,6 +6,7 @@
 #include <QtQml/qqmlengine.h>
 
 #include "iconsearchpaths.h"
+#include "inputcolors.h"
 #include "translator.h"
 
 extern void qml_register_types_Grassfield_I18n();
@@ -22,10 +23,11 @@ public:
         Q_UNUSED(registration);
     }
 
-    void initializeEngine(QQmlEngine *, const char *) override
+    void initializeEngine(QQmlEngine *engine, const char *) override
     {
         GrassfieldIconPolicy::restrictToSystemDirectories();
         Translator::installCatalog();
+        GrassfieldInput::followColors(engine);
     }
 };
 

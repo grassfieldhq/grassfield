@@ -2886,6 +2886,14 @@ QtObject {
     readonly property real launcherEmptyOffsetFraction: 0.33
     // cahier des charges section 6.9: the search field inside the Apps panel, at the end of the heading's row (docs/design-system.md sections 12.8 and 12.15): room for a long French query (+30 %, R-8.5) at the body size; narrower only when the row is [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherFieldWidth: 280
+    // an app inside a folder's tile, px: two by two in the tile of an app (launcher.iconSize) with launcher.folderGap around and between them, 2 x 22 + 3 x 6 = 62 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderIconSize: 22
+    // around and between the four apps of a folder's tile, px, the rest of the tile once they have launcher.folderIconSize [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherFolderGap: 6
+    // a row of the Apps panel shown as a list: a result row's height, the name over its line [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListRowHeight: searchRowHeight
+    // an app's icon in the Apps panel shown as a list: a result row's icon [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.15 Apps panel; docs/specs/apps.md § Functional requirements]
+    readonly property int launcherListIconSize: searchRowIconSize
     // R-7.1, R-7.3, R-7.7: the Apps panel rises this far into place as it clears, over motion.normal on the enter curve (docs/design-system.md section 8); Reduce Motion: a fade in place of at most motion.reducedMax, no rise [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int launcherOpenRise: 16
 

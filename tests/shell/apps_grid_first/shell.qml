@@ -25,6 +25,17 @@ ShellRoot {
 
     function finish(): void {
         const want = -grid.topMargin;
+        // The installed apps changed (keepScroll): a grid at its top stays there, one scrolled keeps its place.
+        // qmllint disable missing-property
+        grid.keepScroll = true;
+        grid.items = root.items().reverse();
+        const refreshed = grid.contentY;
+        grid.contentY = 300;
+        grid.items = root.items();
+        const kept = grid.contentY;
+        // qmllint enable missing-property
+        if (refreshed !== want || kept !== 300)
+            root.seen.push(refreshed, kept);
         const bad = root.seen.filter(y => Math.abs(y - want) > 0.5);
         console.info("apps-grid-first: contentY after the opening and at each frame:", root.seen.join(", "), "(wanted", want + ")");
         console.info(bad.length === 0 && root.seen.length > 0 ? "apps-grid-first: PASS" : "apps-grid-first: FAIL the first opening is not in place");

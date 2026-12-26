@@ -116,6 +116,7 @@ ShellRoot {
                     check("Super+Ctrl+V in the view closes Search, the view kept during the fade", !search.open && search.clipboardView);
                     search.released();
                     check("Super+Ctrl+V in the view closes Search", !search.open && search.view === "");
+                    check("...and none of its rows stays for the next opening", search.items.length === 0 && search.groups.length === 0);
                     search.toggleClipboard();
                     check("Super+Ctrl+V opens Search in the view", search.open && search.clipboardView);
                     search.clipAllow();
