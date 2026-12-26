@@ -1564,6 +1564,18 @@
 "locked": false,
 "mouse": false,
 "release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "",
+"keycode": 18,
+"description": "Turn the colour filter on or off"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
 "repeat": true,
 "has_description": true,
 "modmask": 8,
@@ -4285,6 +4297,18 @@
 "key": "",
 "keycode": 17,
 "description": "Turn screen zoom on or off"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 72,
+"submap": "",
+"key": "",
+"keycode": 18,
+"description": "Turn the colour filter on or off"
 },
 {
 "locked": false,
