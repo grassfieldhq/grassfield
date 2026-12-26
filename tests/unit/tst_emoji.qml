@@ -454,7 +454,7 @@ TestCase {
         const all = frenchList(everyday);
         const names = Logic.keywordMap(all.list);
         compare(names["🔥"], "feu");
-        compare(names["❤️"], "cœur rouge");
+        compare(names["❤️"], "cœur");
         compare(names["É"].indexOf("e accent aigu"), 0);
         // Without words for the language, Omarchy's own.
         compare(Logic.keywordMap(Logic.withWords(Logic.parse(JSON.stringify(everyday)), Logic.parseWords("")))["🔥"], "fire");

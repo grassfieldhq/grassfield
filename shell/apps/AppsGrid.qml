@@ -37,14 +37,14 @@ GridView {
     // The right button on an item, at a point of the grid.
     signal menuRequested(var item, real x, real y)
     // The drag's end: the item goes to place `index` of the order, or onto another one.
-    signal movedTo(string key, int index)
-    signal droppedOnto(string key, string target)
+    signal movedTo(string id, int index)
+    signal droppedOnto(string id, string target)
 
-    // The drag: the item's key ("" for none), the pointer in the content, and where it would land (Arrangement.dropAt).
+    // The drag: the item (null for none), the pointer in the content, and where it would land (Arrangement.dropAt).
     property var dragItem: null
     property point dragAt: Qt.point(0, 0)
     readonly property var landing: dragItem === null ? null : Arrangement.dropAt(dragAt.x, dragAt.y, count, list ? 1 : Math.max(1, Math.round(width / cellWidth)), cellWidth, cellHeight, list)
-    readonly property int dragFrom: dragItem === null ? -1 : items.findIndex(i => i.key === dragItem.key)
+    readonly property int dragFrom: dragItem === null ? -1 : items.findIndex(i => i.id === dragItem.id)
     // The item that would take the one dragged: never itself, and a folder goes into nothing.
     readonly property int ontoIndex: landing !== null && landing.onto >= 0 && landing.onto !== dragFrom && !dragItem.folder && acceptsDrops ? landing.onto : -1
     // False in an open folder: a folder holds apps only.
@@ -59,10 +59,10 @@ GridView {
         if (!dropped || item === null || to === null || from < 0)
             return;
         if (onto >= 0)
-            root.droppedOnto(item.key, items[onto].key);
+            root.droppedOnto(item.id, items[onto].id);
         else
             // The place among the others, itself taken out.
-            root.movedTo(item.key, to.index > from ? to.index - 1 : to.index);
+            root.movedTo(item.id, to.index > from ? to.index - 1 : to.index);
     }
 
     clip: true
@@ -186,7 +186,7 @@ GridView {
         onHoldStarted: root.holdStarted()
         list: root.list
         movable: root.movable
-        dragged: root.dragItem !== null && root.dragItem.key === modelData.key
+        dragged: root.dragItem !== null && root.dragItem.id === modelData.id
         dropTarget: root.ontoIndex === index
         onMenuRequested: (x, y) => {
             const at = cell.mapToItem(root, x, y);

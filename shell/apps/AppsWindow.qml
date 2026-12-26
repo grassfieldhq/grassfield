@@ -91,7 +91,7 @@ Scope {
                 return;
             const cell = grid.itemAtIndex(c.selected);
             if (cell)
-                win.openMenu(c.items[c.selected].key, cell, cell.width / 2, cell.height / 2);
+                win.openMenu(c.items[c.selected].id, cell, cell.width / 2, cell.height / 2);
         }
 
         Region {
@@ -294,8 +294,7 @@ Scope {
                     return;
                 }
                 if (c.zone === "grid" && (event.modifiers & Qt.ControlModifier) && c.selected >= 0 && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Home].indexOf(event.key) >= 0) {
-                    const key = c.items[c.selected].key;
-                    c.place(key, event.key === Qt.Key_Home ? 0 : c.selected + (event.key === Qt.Key_Left ? -1 : 1));
+                    c.place(c.items[c.selected].id, event.key === Qt.Key_Home ? 0 : c.selected + (event.key === Qt.Key_Left ? -1 : 1));
                     return;
                 }
                 const pageRows = Model.visibleRows(grid.height, c.grid.cellH);
@@ -653,9 +652,9 @@ Scope {
                         list: root.controller.listView
                         movable: root.controller.arranged.length > 1
                         acceptsDrops: root.controller.folderId === ""
-                        onMenuRequested: (item, x, y) => win.openMenu(item.key, grid, x, y)
-                        onMovedTo: (key, index) => root.controller.place(key, index)
-                        onDroppedOnto: (key, target) => root.controller.dropOnto(key, target)
+                        onMenuRequested: (item, x, y) => win.openMenu(item.id, grid, x, y)
+                        onMovedTo: (id, index) => root.controller.place(id, index)
+                        onDroppedOnto: (id, target) => root.controller.dropOnto(id, target)
                         onContentYChanged: host.updateView()
                         onHeightChanged: host.updateView()
                     }

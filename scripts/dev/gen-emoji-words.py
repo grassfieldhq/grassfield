@@ -30,6 +30,8 @@ SHA512 = {
     "annotations": "2y5gDFjPB7zcOTe2s7Fj2vQI5kR6KuItO77k8xUE56KXYBqZblcb1LcMWypP86gWYknjQZZKY5lldpK2/iWe/A==",
     "derived": "Axx0vO3XCganAG6WRBQPah0WedIIYTCoGHwuH2Uj+F85N8+k8VOPcC1w/V+s3GhvvZkMmZQgUHmV2hkbvS9arw==",
 }
+# Where CLDR's name would lead a search astray: "cœur" is the organ's whole name there, and the red heart is what people look for.
+NAMES = {"fr": {"\u2764": "cœur", "\U0001FAC0": "organe du cœur"}}
 TONES = [chr(c) for c in range(0x1F3FB, 0x1F400)]
 VS16 = "\ufe0f"
 
@@ -58,7 +60,7 @@ def folded_words(text):
     return [w for w in re.split(r"[\s_\-:;,.()'\"!?&/|]+", unicodedata.normalize("NFC", text)) if w]
 
 
-def build(annotations, derived):
+def build(annotations, derived, names):
     words, tones = {}, []
     for glyph, entry in list(annotations.items()) + list(derived.items()):
         key = bare(glyph)
@@ -67,7 +69,7 @@ def build(annotations, derived):
             if key.count(TONES[2]) == 1 and len(key) > 1 and key[1] == TONES[2] and not any(t in key for t in TONES if t != TONES[2]):
                 tones.append(key[0] + key[2:])
             continue
-        name = tidy(entry.get("tts", [""])[0])
+        name = names.get(key, tidy(entry.get("tts", [""])[0]))
         first = folded_words(name)
         more = [w for entry_words in entry.get("default", []) for w in folded_words(entry_words) if w not in first]
         if first or more:
@@ -85,7 +87,8 @@ def main():
     if not args.language.isalpha():
         sys.exit("--language is letters only")
     words, tones = build(read(args.annotations, "annotations", f"package/annotations/{args.language}/annotations.json"),
-                         read(args.derived, "derived", f"package/annotationsDerived/{args.language}/annotations.json"))
+                         read(args.derived, "derived", f"package/annotationsDerived/{args.language}/annotations.json"),
+                         NAMES.get(args.language, {}))
     files = {f"emoji-words-{args.language}.json": {"v": 1, "source": f"CLDR {VERSION}", "words": words},
              "emoji-tones.json": {"v": 1, "source": f"CLDR {VERSION}", "glyphs": " ".join(tones)}}
     status = 0

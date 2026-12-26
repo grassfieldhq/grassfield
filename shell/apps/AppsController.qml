@@ -52,7 +52,7 @@ Scope {
     property string folderId: ""
     property var arrangement: Arrangement.empty()
     readonly property bool listView: arrangement.view === "list"
-    // The keys of the level shown, in order (the panel's first level, or the open folder), where the person may move things: [] while a
+    // The ids of the level shown, in order (the panel's first level, or the open folder), where the person may move things: [] while a
     // query or a category chooses what is shown.
     property var arranged: []
     // Keyboard zone: "search" (the field), "chips" (the chip row, or an open folder's row) or "grid".
@@ -335,7 +335,7 @@ Scope {
 
     // An item dropped on another one: into the folder, or the two apps into a new one.
     function dropOnto(key: string, target: string): void {
-        if (key === target || folderId !== "" || Arrangement.isFolder(key))
+        if (key === target || itemById[key] === undefined || folderId !== "" || Arrangement.isFolder(key))
             return;
         if (Arrangement.isFolder(target))
             arrange(Arrangement.addToFolder(arrangement, target, key), target);
@@ -393,7 +393,7 @@ Scope {
 
     // ---- the menu of an app, of a folder, and the View menu ---------------------------------------
 
-    // The item whose menu is open (its key), viewChip for the View menu, "" for none.
+    // The item whose menu is open (its id), viewChip for the View menu, "" for none.
     property string menuKey: ""
     readonly property var menuItem: menuKey === "" || menuKey === viewChip ? null : Arrangement.isFolder(menuKey) ? folderItem(menuKey) : (itemById[menuKey] ?? null)
     readonly property var menuModel: menuKey === viewChip ? viewMenu() : menuItem === null ? [] : menuItem.folder ? folderMenu(menuItem) : appMenu(menuItem)

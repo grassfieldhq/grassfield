@@ -173,6 +173,7 @@ FocusScope {
         onClicked: root.nextTone()
 
         Text {
+            anchors.centerIn: parent
             textFormat: Text.PlainText
             text: Emoji.shown(String.fromCodePoint(0x270B))
             color: Appearance.colors.text
@@ -367,6 +368,7 @@ FocusScope {
 
                 // The characters have no symbol of their own: one of them stands for them.
                 Text {
+                    anchors.centerIn: parent
                     visible: barButton.characters
                     textFormat: Text.PlainText
                     text: Logic.CHARACTERS_GLYPH

@@ -158,6 +158,9 @@ TestCase {
         verify(/ElidedText \{\s*visible: !root\.list && !root\.removing/.test(cell), "in the place of the name");
         // The right button opens the item's menu, in the mode or not (audit A13-08).
         verify(/mouse\.button === Qt\.RightButton\)\s*root\.menuRequested\(mouse\.x, mouse\.y\);/.test(cell), "the right button is the menu");
+        // The grid and the window name an item by its id, which the person's arrangement keeps, never by the model's key.
+        verify(!/\.key\b/.test(source("shell/apps/AppsGrid.qml")), "ids in the grid");
+        verify(!/(item|\]|modelData)\.key\b/.test(source("shell/apps/AppsWindow.qml")), "ids in the window");
         verify(/push: true[\s\S]{0,80}text: qsTr\("Remove"\)\s*Accessible\.name: qsTr\("Remove \u201c%1\u201d"\)\.arg\(root\.info\.name\)\s*onClicked: root\.deleteRequested\(\)/.test(cell), "the shared push button, named after the app");
         verify(/onClicked: mouse => \{[\s\S]{0,260}else if \(!root\.editing \|\| root\.folder\)\s*root\.activated\(\);/.test(cell), "a click launches nothing in the mode");
         verify(source("shell/apps/AppsGrid.qml").indexOf("position: index") < 0, "no phase to hand each icon");
