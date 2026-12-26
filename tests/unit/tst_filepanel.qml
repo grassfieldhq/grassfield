@@ -371,6 +371,9 @@ TestCase {
                 return "file://" + t;
             return String(base).replace(/\/+$/, "") + "/" + t;
         }
+        function dragData(urls: var): var {
+            return {"text/uri-list": urls.join("\r\n")};
+        }
         function uriList(urls: var): string {
             return "";
         }

@@ -18,6 +18,7 @@
 #include "folderstylelogic.h"
 #include "fskind.h"
 #include "imagerotate.h"
+#include "documentindex.h"
 #include "kioprompts.h"
 #include "placesmodel.h"
 #include "recents.h"
@@ -26,9 +27,14 @@
 #include "taglogic.h"
 #include "tagstore.h"
 #include "../../../ui/i18n/translationloader.h"
+#include "windowframe.h"
 #include "workers.h"
 
+#include <QBuffer>
 #include <QClipboard>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusReply>
 #include <QDateTime>
 #include <QLocale>
 #include <QDir>
@@ -36,6 +42,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QDropEvent>
@@ -79,12 +86,17 @@
 #include <KIO/RestoreJob>
 #include <KIO/SimpleJob>
 #include <KIO/StatJob>
+#include <KIO/StoredTransferJob>
 
 namespace
 {
 const QString kGnomeCopied = QStringLiteral("x-special/gnome-copied-files");
 // Files' own mark on a cut it put on the clipboard (a token per cut): Esc cancels only such a cut (integrator review, L1).
 const QString kFilesCut = QStringLiteral("application/x-grassfield-files-cut");
+// The items of a drag, as text/uri-list, under a name the documents portal does not come into (dragData; shell/desktop/IconsLogic.js).
+const QString kOwnUriList = QStringLiteral("application/x-grassfield-uri-list");
+const QString kPortalTransfer = QStringLiteral("application/vnd.portal.filetransfer");
+constexpr int kPortalTransferMs = 1500;
 
 // The clipboard says the items were cut, the KDE way or the GNOME way (Nautilus writes only its own list).
 bool clipboardSaysCut(const QMimeData *data)
@@ -254,6 +266,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
                                     [this](const QString &message) {
                                         emit operationFailed(message);
                                     }))
+    , m_documentIndex(new DocumentIndex(this))
     , m_places(new PlacesModel(this))
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
@@ -474,6 +487,11 @@ QObject *FilesApp::prompts() const
     return m_prompts;
 }
 
+QObject *FilesApp::documentIndex() const
+{
+    return m_documentIndex;
+}
+
 QObject *FilesApp::applicationChooser() const
 {
     return m_prompts->applications();
@@ -560,6 +578,14 @@ bool FilesApp::canPaste() const
 int FilesApp::clipboardCount() const
 {
     return int(KioDialogs::pastableItems(QGuiApplication::clipboard()->mimeData()).size());
+}
+
+QString FilesApp::clipboardContent() const
+{
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    if (!data || data->hasUrls())
+        return QString();
+    return data->hasFormat(QStringLiteral("image/png")) || data->hasImage() ? QStringLiteral("image") : data->hasText() ? QStringLiteral("text") : QString();
 }
 
 void FilesApp::readClipboardCut()
@@ -817,6 +843,36 @@ void FilesApp::rememberWindowSize(int width, int height)
         return;
     if (width == windowWidth() && height == windowHeight())
         return;
+    // Only a size the person gave: never a zoomed, full-screen or tiled window's (WindowFrame; asked off this thread).
+    const QString socket = WindowFrame::socketPath();
+    if (socket.isEmpty()) {
+        keepWindowSize(width, height);
+        return;
+    }
+    const auto free = std::make_shared<bool>(false);
+    Workers::run(
+        this,
+        [socket, free, width, height, pid = QCoreApplication::applicationPid()] {
+            *free = WindowFrame::isFree(WindowFrame::ask(socket, "j/clients"), WindowFrame::ask(socket, "grassfield-tiling"), pid, width, height);
+        },
+        [this, free, width, height] {
+            if (*free)
+                keepWindowSize(width, height);
+        });
+}
+
+QString FilesApp::renameMode() const
+{
+    return m_settings.value(QStringLiteral("rename/mode"), QStringLiteral("2")).toString();
+}
+
+void FilesApp::keepRenameMode(const QString &mode)
+{
+    m_settings.setValue(QStringLiteral("rename/mode"), mode);
+}
+
+void FilesApp::keepWindowSize(int width, int height)
+{
     m_settings.setValue(QStringLiteral("window/width"), width);
     m_settings.setValue(QStringLiteral("window/height"), height);
     emit windowSizeChanged();
@@ -969,6 +1025,44 @@ QString FilesApp::uriList(const QList<QUrl> &urls) const
             lines << QString::fromUtf8(u.toEncoded());
     }
     return lines.join(QStringLiteral("\r\n")) + QStringLiteral("\r\n");
+}
+
+QVariantMap FilesApp::dragData(const QList<QUrl> &urls) const
+{
+    const QString list = uriList(urls);
+    return {{QStringLiteral("text/uri-list"), list}, {kOwnUriList, list}};
+}
+
+QList<QUrl> FilesApp::droppedUrls(const QList<QUrl> &urls) const
+{
+    if (!m_dropped.isEmpty())
+        return m_dropped;
+    QList<QUrl> items = urls;
+    items.removeIf([](const QUrl &url) { return !url.isValid() || url.scheme().isEmpty(); });
+    return items;
+}
+
+void FilesApp::readDrop(const QMimeData *data)
+{
+    m_dropped.clear();
+    if (!data || !data->hasUrls())
+        return;
+    if (data->hasFormat(kOwnUriList)) {
+        QMimeData own;
+        own.setData(QStringLiteral("text/uri-list"), data->data(kOwnUriList));
+        m_dropped = own.urls();
+    } else if (data->hasFormat(kPortalTransfer)) {
+        // Another app's files, by the documents portal: asked here with the time a busy computer needs (Qt waits 10 ms).
+        const QString key = QString::fromUtf8(data->data(kPortalTransfer)).remove(QChar(u'\0')).trimmed();
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Documents"), QStringLiteral("/org/freedesktop/portal/documents"),
+                                                           QStringLiteral("org.freedesktop.portal.FileTransfer"), QStringLiteral("RetrieveFiles"));
+        call << key << QVariantMap();
+        const QDBusReply<QStringList> reply = QDBusConnection::sessionBus().call(call, QDBus::Block, kPortalTransferMs);
+        for (const QString &path : reply.value())
+            m_dropped.append(QUrl::fromLocalFile(path));
+    }
+    // For this delivery only.
+    QTimer::singleShot(0, this, [this] { m_dropped.clear(); });
 }
 
 bool FilesApp::sameUrl(const QUrl &a, const QUrl &b) const
@@ -2017,10 +2111,14 @@ void FilesApp::paste(const QUrl &destination, QObject *folder)
     if (refuseApplicationItems({destination}))
         return;
     const QMimeData *data = QGuiApplication::clipboard()->mimeData();
-    // Items only, as the Finder: text or an image would go to KIO's own file-name dialogs (KioDialogs::pastableItems).
+    // Items first; a picture or a text becomes a file under a name of ours (pasteContent), never through KIO's file-name dialogs.
     // The checks below and KIO::paste see the same list: KIO's own (local URLs first, valid ones).
     const QList<QUrl> urls = KioDialogs::pastableItems(data);
-    if (urls.isEmpty() || refuseApplicationItems(urls))
+    if (urls.isEmpty()) {
+        pasteContent(destination, folder);
+        return;
+    }
+    if (refuseApplicationItems(urls))
         return;
     // A cut, the KDE way or the GNOME way (Nautilus writes only its own list): the items move.
     const bool cut = clipboardSaysCut(data);
@@ -2039,6 +2137,43 @@ void FilesApp::paste(const QUrl &destination, QObject *folder)
     withDestination(this, destination, urls, false, [this, urls, cut, destination, target](const DestinationFacts &facts) {
         if (!refuseTwin(this, facts.names, urls))
             startPaste(urls, cut, destination, target);
+    });
+}
+
+void FilesApp::pasteContent(const QUrl &destination, QObject *folder)
+{
+    const QString kind = clipboardContent();
+    const QMimeData *data = QGuiApplication::clipboard()->mimeData();
+    if (kind.isEmpty())
+        return;
+    const bool picture = kind == QLatin1String("image");
+    QByteArray bytes = picture ? data->data(QStringLiteral("image/png")) : data->text().toUtf8();
+    if (picture && bytes.isEmpty()) {
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        qvariant_cast<QImage>(data->imageData()).save(&buffer, "PNG");
+    }
+    if (bytes.isEmpty()) {
+        emit operationFailed(tr("What was copied is no longer there. Copy it again, then paste."));
+        return;
+    }
+    // The desktop's names (shell/desktop/DesktopFiles.qml), a free one: nothing is ever written over. The person's alone, as there.
+    const FileLogic::NameIndex names = folderIndex(destination);
+    const QString name = FileLogic::uniqueName(picture ? tr("Pasted picture") + QStringLiteral(".png") : tr("Pasted text") + QStringLiteral(".txt"),
+                                               [&names](const QString &n) { return names.taken(n); });
+    const QUrl url = childUrl(destination, name);
+    KIO::StoredTransferJob *job = KIO::storedPut(bytes, url, 0600, KIO::HideProgressInfo);
+    attachDelegate(job);
+    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
+    QPointer<QObject> target = folder;
+    connect(job, &KJob::result, this, [this, job, url, target] {
+        if (job->error()) {
+            if (job->error() != KIO::ERR_USER_CANCELED)
+                emit operationFailed(job->errorString());
+            return;
+        }
+        if (auto *f = asFolder(target))
+            f->expect(url, true);
     });
 }
 
@@ -3090,7 +3225,8 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder)
 {
     if (refuseApplicationItems({url}))
         return;
-    if (newName == url.fileName())
+    // Unchanged: its name on the disk, or the one it is shown under.
+    if (newName == url.fileName() || newName == FileLogic::shownFolderName(url.toLocalFile(), url.fileName()))
         return;
     if (!FileLogic::isValidFileName(newName)) {
         emit operationFailed(tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(newName)));
@@ -3207,10 +3343,15 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
     }
 }
 
-void FilesApp::drop(const QList<QUrl> &urls, const QUrl &destination, QObject *folder)
+void FilesApp::drop(const QList<QUrl> &given, const QUrl &destination, QObject *folder)
 {
-    if (urls.isEmpty() || !destination.isValid())
+    if (given.isEmpty() || !destination.isValid())
         return;
+    const QList<QUrl> urls = droppedUrls(given);
+    if (urls.isEmpty()) {
+        emit operationFailed(tr("The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again."));
+        return;
+    }
     if (refuseApplicationItems(urls) || refuseApplicationItems({destination}))
         return;
     if (destination.scheme() == QLatin1String("trash")) {
@@ -4135,6 +4276,8 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
     case QEvent::DragLeave:
     case QEvent::Drop: {
         const auto it = m_drags.constFind(watched);
+        if (event->type() == QEvent::Drop)
+            readDrop(static_cast<QDropEvent *>(event)->mimeData());
         const bool outside = it != m_drags.cend() && !it->local;
         m_drags.remove(watched);
         if (outside)

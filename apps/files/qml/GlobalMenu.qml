@@ -71,6 +71,8 @@ Platform.MenuBar {
         return bar.app.applicationsFor(f.selectedUrls(), true);
     }
 
+    // A picture or a text copied in an app, which Paste makes a file of ("image", "text", else "").
+    readonly property string pastedContent: bar.inTrash ? "" : bar.app.clipboardContent ?? ""
     // One link whose original can be shown: read from folder.selectedCount, as firstName (from one item to the next `count` stays 1).
     readonly property bool originalToShow: {
         const f = bar.folder;
@@ -383,9 +385,9 @@ Platform.MenuBar {
             onTriggered: bar.app.copyPaths(bar.tab.selection())
         }
         Platform.MenuItem {
-            text: bar.app.clipboardCount > 1 ? qsTr("Paste %n Items", "", bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : qsTr("Paste")
+            text: bar.app.clipboardCount > 1 ? qsTr("Paste %n Items", "", bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : bar.pastedContent === "image" ? qsTr("Paste Picture") : bar.pastedContent === "text" ? qsTr("Paste Text") : qsTr("Paste")
             shortcut: "Ctrl+V"
-            enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
+            enabled: bar.selectionKeysHere && (bar.app.canPaste || bar.pastedContent !== "") && bar.targetWritable
             onTriggered: bar.tab.paste(null)
         }
         // The Finder's Move Item Here (shown there while ⌥ is held; the menu bar has no Option items): the copied items moved here.

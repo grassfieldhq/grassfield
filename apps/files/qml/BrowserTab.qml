@@ -653,7 +653,7 @@ FocusScope {
     // `into`: a listing a menu was opened on (a column's background); else the title's folder (targetFolder).
     function paste(into: var): void {
         const m = into ? into : root.targetFolder;
-        if (m && m.writable && root.app.canPaste)
+        if (m && m.writable && (root.app.canPaste || (!root.chooser && !root.isTrash && (root.app.clipboardContent ?? "") !== "")))
             root.app.paste(m.url, m);
     }
 
@@ -893,7 +893,7 @@ FocusScope {
         root.springOrigin = "";
         // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
-            root.chooser.reveal(urls);
+            root.chooser.reveal(root.app.droppedUrls ? root.app.droppedUrls(urls) : urls);
             return;
         }
         root.app.drop(urls, destination, model);
@@ -1225,7 +1225,10 @@ FocusScope {
         // Paste copies what was copied and moves what was cut; while Alt (Option) is held it is Move Item Here, which moves what
         // was copied (the Finder's Edit menu).
         // "Paste" while the clipboard holds no item, as the Finder.
-        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : qsTr("Paste"), shortcut: qsTr("Ctrl+V"), enabled: pastable,
+        // A picture or a text copied in an app: a new file of it, as on the desktop.
+        const content = n === 0 && !root.chooser && !root.isTrash ? root.app.clipboardContent ?? "" : "";
+        items.push({id: "paste", text: n > 1 ? qsTr("Paste %n Items", "", n) : n === 1 ? qsTr("Paste Item") : content === "image" ? qsTr("Paste Picture") : content === "text" ? qsTr("Paste Text") : qsTr("Paste"),
+                    shortcut: qsTr("Ctrl+V"), enabled: pastable || (content !== "" && model.writable),
                     alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %n Items Here", "", n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
         items.push({separator: true});
         items.push(root.viewSubmenu());
