@@ -1,6 +1,6 @@
 # ADR-0067: The command palette (Search with actions, commands, scripts, links, text replacements and a local model)
 Status: Proposed; re-scoped by ADR-0068 (lot 0, 2026-12-02: see "Re-scope under ADR-0068" before the Context); its appearance clause superseded by ADR-0068 (lot 5, 2026-12-02: "Amendment: the appearance, lot 5") · Date: 2026-11-23 · Decider: owner (scope; D-ext, D-net, D-when, Q-1 and Q-2 answered 2026-11-23);
-integrator (design, delegated answers below, merge after review) · Number: 0067 (the next free number on every ref on
+integrator (design, delegated answers below, merge after review) · D-net and D-4 amended by ADR-0094 (2026-12-26) · Number: 0067 (the next free number on every ref on
 2026-11-23: `git log --all` names ADRs up to 0066 and none mentions 0067; `docs/decisions/` ends at ADR-0066)
 
 ## Re-scope under ADR-0068 (lot 0, 2026-12-02)
@@ -46,6 +46,17 @@ rule above. Lot 5 changed the form only:
   words; the names they take when they ship are an owner decision, proposed as **Short Names** (« Noms courts ») and
   **Snippets** (« Extraits »).
 - **Comments** cite a rule of the cahier or an ADR, not macOS (R-4.8.4).
+
+## Amendment: remote models and agents (2026-12-26, ADR-0094)
+Owner decisions Q-77 to Q-79 change two points of this ADR. The text below is kept as decided on 2026-11-23; where it differs,
+ADR-0094 wins.
+- **D-net** now reads: nothing leaves the machine **unless the person chose the service that receives it**. A remote model is
+  off by default, turned on per provider, and its row names the destination. Currency rates, web search and icons fetched over
+  https stay excluded.
+- **D-4** is unchanged for Ollama, whose cloud models stay refused. Its "only the typed text" cannot hold for an agent, which
+  adds its own technical context: ADR-0094 D-3 says what is sent.
+- "The model gets no tools and cannot run commands" stays true for every answer in Search. An agent that acts on the system
+  is another path, with its own list and its own request (ADR-0094 D-4, D-5).
 
 ## Context
 The owner asked on 2026-11-23 for a command palette "as Raycast does, with all its features and further if possible", with the
