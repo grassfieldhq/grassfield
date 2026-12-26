@@ -24,6 +24,7 @@
 
 #include "folderstylestore.h"
 #include "folderviews.h"
+#include "windowsstore.h"
 #include "glancelink.h"
 #include "savedsearches.h"
 #include "archivejob.h"
@@ -131,6 +132,8 @@ class FilesApp : public QObject
     // window opens only: a window never follows another one's size.
     Q_PROPERTY(int windowWidth READ windowWidth NOTIFY windowSizeChanged)
     Q_PROPERTY(int windowHeight READ windowHeight NOTIFY windowSizeChanged)
+    // This process keeps its windows for the next start (WindowsMemory.qml, ADR-0086 B): the one that has the name of Files on the bus.
+    Q_PROPERTY(bool remembersWindows READ remembersWindows CONSTANT)
     // Where new windows and tabs open (Finder's "New Finder windows show"): the home folder.
     Q_PROPERTY(QUrl newWindowUrl READ newWindowUrl CONSTANT)
     // This process (a dragged tab names it: a tab dropped into another Files process is refused).
@@ -242,6 +245,12 @@ public:
     bool columnPreview() const;
     void setColumnPreview(bool on);
     int windowWidth() const;
+    bool remembersWindows() const { return m_remembersWindows; }
+    void setRemembersWindows(bool remembers) { m_remembersWindows = remembers; } // before QML loads
+    // The windows of last time ({width, height, current, tabs: [{url, view}]}); the same, about to be opened; those to keep in their place.
+    Q_INVOKABLE QVariantList savedWindows() const { return m_windowsStore.windows(); }
+    Q_INVOKABLE QVariantList openSavedWindows() { return m_windowsStore.open(); }
+    Q_INVOKABLE void saveWindows(const QVariantList &windows);
     int windowHeight() const;
     QUrl newWindowUrl() const;
     qint64 processId() const { return QCoreApplication::applicationPid(); }
@@ -798,6 +807,8 @@ private:
     int m_folderStyleRevision = 0;
     // Read on first use and again when it changes (the state directory may not exist before a view is chosen).
     mutable FolderViews m_folderViews;
+    WindowsStore m_windowsStore;
+    bool m_remembersWindows = false;
     GlanceLink m_glance;
     QPointer<QObject> m_glanceOwner;
     void setGlanceOwner(QObject *owner);

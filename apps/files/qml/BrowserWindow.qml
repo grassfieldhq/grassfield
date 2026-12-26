@@ -22,6 +22,9 @@ Window {
     required property url startUrl
     // A tab of another window that this window takes as its first tab (Move Tab to New Window, a tab dragged out).
     property var adoptTab: null
+    // The tabs of a window of last time ({url, view}), the `startIndex`th shown (Main.qml restoreWindow).
+    property var startTabs: []
+    property int startIndex: 0
     // Every tab left for another window: closing then remembers no tab (Reopen Closed Tab).
     property bool emptied: false
 
@@ -85,8 +88,19 @@ Window {
         browserWin.manager.registerWindow(browserWin);
         if (browserWin.adoptTab)
             browserWin.adopt(browserWin.adoptTab, 0);
+        else if (browserWin.startTabs.length > 0)
+            browserWin.openTabs(browserWin.startTabs, browserWin.startIndex);
         else
             browserWin.newTab(browserWin.startUrl, null);
+    }
+
+    // What the next start needs to open this window again (WindowsMemory.qml), null once its tabs went to another one. A zoomed or
+    // full-screen window has no size of its own: it comes back at the usual one.
+    readonly property var kept: browserWin.tabs.length === 0 ? null : {
+        width: browserWin.visibility === Window.Windowed ? browserWin.width : 0,
+        height: browserWin.visibility === Window.Windowed ? browserWin.height : 0,
+        current: browserWin.tabs.indexOf(browserWin.tab),
+        tabs: browserWin.tabs.map(t => ({url: String(t.place), view: t.viewMode}))
     }
 
     // The size of a window in its normal state is kept for the next window (ADR-0026 part 1); a zoomed or full-screen
@@ -117,6 +131,28 @@ Window {
         browserWin.tabs = list;
         browserWin.currentIndex = list.length - 1;
         browserWin.focusTabLater();
+    }
+
+    // The tabs of last time, the `index`th shown. The others wait to be shown before they list their folder: no server is asked for a tab
+    // that nobody looks at.
+    function openTabs(list: var, index: int): void {
+        const made = [];
+        for (let i = 0; i < list.length; i++) {
+            const restore = {url: list[i].url, history: [list[i].url], historyIndex: 0, viewMode: list[i].view, sortKey: browserWin.app.sortKey,
+                             sortDescending: browserWin.app.sortDescending};
+            const t = browserWin.manager.tabComponent.createObject(tabHostItem, {app: browserWin.app, win: browserWin, startUrl: list[i].url, tabId: browserWin.manager.nextTabId(), restore: restore,
+                                                                                asleep: i !== index});
+            if (t)
+                made.push(t);
+        }
+        browserWin.currentIndex = Math.max(0, Math.min(index, made.length - 1));
+        browserWin.tabs = made;
+        browserWin.focusTabLater();
+    }
+
+    onTabChanged: {
+        if (browserWin.tab)
+            browserWin.tab.wake();
     }
 
     function focusTabLater(): void {

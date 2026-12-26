@@ -54,15 +54,33 @@ QtObject {
     // A browser window at `url`, or holding `tab` (a tab of another window) when given. It opens at the size of the
     // last window resized or closed (ADR-0026 part 1).
     function newWindow(url: url, tab: var): var {
-        const props = {app: root.app, manager: root, startUrl: url, adoptTab: tab ? tab : null};
-        if (root.app.windowWidth > 0 && root.app.windowHeight > 0) {
-            props.width = Math.max(root.app.windowWidth, Tokens.filesWindowMinWidth);
-            props.height = Math.max(root.app.windowHeight, Tokens.filesWindowMinHeight);
+        return root.createWindow({startUrl: url, adoptTab: tab ? tab : null}, root.app.windowWidth, root.app.windowHeight);
+    }
+
+    // A window of last time (WindowsMemory.qml): its tabs, the one shown, its size.
+    function restoreWindow(kept: var): var {
+        const own = kept.width > 0 && kept.height > 0;
+        return root.createWindow({startUrl: kept.tabs[kept.current].url, startTabs: kept.tabs, startIndex: kept.current}, own ? kept.width : root.app.windowWidth,
+                                 own ? kept.height : root.app.windowHeight);
+    }
+
+    function createWindow(props: var, width: int, height: int): var {
+        props.app = root.app;
+        props.manager = root;
+        if (width > 0 && height > 0) {
+            props.width = Math.max(width, Tokens.filesWindowMinWidth);
+            props.height = Math.max(height, Tokens.filesWindowMinHeight);
         }
         const w = root.windowComponent.createObject(root, props);
         if (!w)
             console.warn("grassfield-files: cannot create a window:", root.windowComponent.errorString());
         return w;
+    }
+
+    // The windows and tabs that come back at the next start.
+    property WindowsMemory memory: WindowsMemory {
+        app: root.app
+        manager: root
     }
 
     // Tabs a drag spring-loaded into a folder (BrowserTab.springHover): when a drag Files started ends, they stay where
@@ -223,7 +241,11 @@ QtObject {
     }
 
     function forgetWindow(win: var): void {
+        const index = root.windows.indexOf(win);
+        const kept = win.kept ?? null;
         root.windows = root.windows.filter(w => w !== win);
+        if (index >= 0)
+            root.memory.closed(kept, index);
         // Its Choose Application panels go with it, unanswered (Close All, Merge All Windows; review of step 5c, NIT).
         for (const id of Object.keys(root.applicationPanels)) {
             if (root.applicationPanels[id].over === win)
@@ -443,7 +465,8 @@ QtObject {
             root.infoRequest.createObject(root, {target: urls[i]});
     }
 
-    // What a later start of Files asks to show (src/filesinstance.h): `how` is "windows" (a window for each folder, a new one without any),
+    // What a later start of Files asks to show (src/filesinstance.h): `how` is "windows" (a window for each folder; without any, a new one,
+    // or those of last time when they still wait),
     // "select" (each item selected in its folder) or "info" (its card). Shown, never opened.
     function show(urls: var, how: string): void {
         if (how === "info") {
@@ -451,7 +474,9 @@ QtObject {
             return;
         }
         root.infoOnly = false;
-        let last = urls.length === 0 ? root.newWindow(root.app.newWindowUrl, null) : null;
+        let last = urls.length === 0 ? root.memory.restore() ?? root.newWindow(root.app.newWindowUrl, null) : null;
+        if (urls.length > 0)
+            root.memory.hold();
         for (const start of root.app.windowsFor(urls, how === "select")) {
             const there = start.select.length > 0 ? root.tabShowing(start.folder) : null;
             last = there ? there.win : root.newWindow(start.folder, null);
@@ -486,8 +511,12 @@ QtObject {
                 Qt.quit();
             return;
         }
-        if (urls.length === 0)
-            root.newWindow(root.app.newWindowUrl, null);
+        if (urls.length === 0) {
+            if (!root.memory.restore())
+                root.newWindow(root.app.newWindowUrl, null);
+            return;
+        }
+        root.memory.hold();
         for (const start of root.app.startWindows) {
             const w = root.newWindow(start.folder, null);
             if (w && start.select.length > 0)

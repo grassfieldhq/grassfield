@@ -253,6 +253,7 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     , m_places(new PlacesModel(this))
     , m_settings(QStringLiteral("Grassfield"), QStringLiteral("Files"))
     , m_folderViews(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-views.json"))
+    , m_windowsStore(grassfield::apps::runmode::stateDir() + QStringLiteral("/files-windows.json"))
 {
     m_rotations.setMaxThreadCount(1);
     // What a Files that was killed during a Compress or an Expand left in its staging names (".grassfield-expand-…", not
@@ -813,6 +814,12 @@ void FilesApp::rememberWindowSize(int width, int height)
     m_settings.setValue(QStringLiteral("window/width"), width);
     m_settings.setValue(QStringLiteral("window/height"), height);
     emit windowSizeChanged();
+}
+
+void FilesApp::saveWindows(const QVariantList &windows)
+{
+    if (!m_windowsStore.save(windows))
+        qWarning("grassfield-files: the windows cannot be kept for the next start");
 }
 
 QUrl FilesApp::newWindowUrl() const

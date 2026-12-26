@@ -350,6 +350,7 @@ selection").
 | A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
 | `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
 | One process: the name, the addresses accepted, no call that opens, a Files that is silent or ends; a second start on one bus; the tab used for an item; a copy that outlives the last window | `tests/unit/files/tst_filesinstance.cpp`, `tests/integration/one_files_process.sh`, `tests/unit/tst_filestabs.qml`, `tests/unit/files/tst_fileops.cpp` | L0 |
+| The windows at the next start: written, forgotten, held, back; a damaged file, no password; a tab that sleeps, a search; the real program | `tests/unit/tst_fileswindows.qml`, `tests/unit/files/tst_windowsstore.cpp`, `tests/unit/tst_filesbrowser.qml`, `tests/integration/one_files_process.sh` | L0 |
 | F4 the list's columns: a folder's own ones, the edge, a dragged header, a fitted column, the keyboard, the menus; the stored list, damaged or not; the new roles | `tests/unit/tst_fileslistcolumns.qml`, `tst_filesnav.qml`, `tst_filesglobalmenu.qml`; `tests/unit/files/tst_folderviews.cpp`, `tst_fileslaunch.cpp` | L0 |
 | F4 the number of items of a folder: hidden ones, a link, a file, a share never opened, never waited for, again when the folder changes, dropped with the listing; the Size text | `tests/unit/files/tst_foldercount.cpp`, `tst_fileslaunch.cpp` | L0 |
 | F4 folders expanded in place: under their folder in every order and in groups, changes on disk, selection, filter, hidden items, a renamed folder, one that can't be read | `tests/unit/files/tst_expandinplace.cpp` | L0 |
@@ -685,7 +686,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-13 | The window remembers its size and position; new windows cascade | partial (PR 1: the size; position and cascade wait for ADR-0026 part 2) | none | size: Files (QSettings); position and cascade: compositor `placement.lua` (ADR-0026) | a Wayland client cannot place its own window | 1 (size), compositor lane (position) |
 | FP-14 | Each folder remembers its view settings (view, sort, grouping, icon size; View Options "Always open in…", "Use as Defaults") | done: view, sort, grouping, icon size and columns per folder, View Options and Use as Default (E2.2); "Always open in" is the view chosen in the folder | none | per-user store keyed by URL (decision F-3) | macOS keeps them in `.DS_Store` inside the folder; Files writes nothing into folders | 1 (view, sort), 2 (grouping), E2.2 (icon size, View Options) |
 | FP-15 | Window menu: Minimize ⌘M, Zoom, Fill, Center, Move & Resize, Full Screen, Cycle Through Windows ⌘\`, Bring All to Front, window list | partial: the shell's T0 Window menu (menubar.md); the tab items in View (PR 1) | Finder-Menu | compositor | the window list and tab items of Finder's Window menu need the app's own Window menu: Move Tab to New Window and Merge All Windows go into the exported View menu until then (decision F-10) | 1 |
-| FP-16 | Windows and tabs restored at the next launch | missing | none | QSettings | — | later |
+| FP-16 | Windows and tabs restored at the next launch | done (E2.4, ADR-0086: started without a place; the size, the tabs, the view) | none | `files-windows.json` in the state directory | the position is the compositor's; a start for a place shows that place only | E2.4 |
 
 ### Toolbar, sidebar and chrome
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
@@ -934,7 +935,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 
 ### Not decided here
 - Toolbar customization (FP-24), sidebar editing (FP-27), Finder Settings (FP-31), the Inspector (FP-62) and window
-  restoration (FP-16) are outside the five PRs; they stay listed so the matrix is complete.
+  restoration (FP-16, done since in E2.4) are outside the five PRs; they stay listed so the matrix is complete.
 
 ## Tabs and windows (Finder model)
 PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
@@ -957,6 +958,13 @@ PR 1 of the Finder parity brief (matrix rows FP-1 to FP-16, FP-25; ADR-0026).
 - **One process** (F1, ADR-0086): a window opened from the Dock, the desktop, a terminal or another application is a window of the Files
   that runs, so tabs move between them, Undo, copies and closed tabs are common. With its last window closed, Files ends its copies, then
   stops (R-6.13.7). An undo that stopped holds it no longer: KIO forgets that job, Files ends it (`UndoTracker`, `kioprompts.cpp`).
+- **At the next start** (ADR-0086 B, `qml/WindowsMemory.qml`, `src/windowsstore.h`; R-6.13.10): started without a place, Files opens the
+  windows it had when it stopped, with their tabs, the one shown, their views and their size. Started for a place, it shows that place; the
+  windows of last time come with the first start without one. What is open is written down `files.windowsKeepDelay` (2 s) after a change, and
+  a window closed is forgotten after the same time: all those a logout or Close All closes come back, one closed on its own does not, the
+  last one closed does. Only the tab shown lists its folder; the others are listed when they are first looked at (`BrowserTab.asleep`). A
+  folder that is gone says so in its tab; a search comes back as the folder it was made in; a password is never written. Windows that stopped
+  Files while they opened are not opened again. File: `files-windows.json` in Grassfield's state directory (0600; 20 windows of 50 tabs).
 - **Closing**: Ctrl+W closes the tab (the window with its last tab), Ctrl+Shift+W the window with all its tabs (File >
   Close Window, shown while there are tabs), Ctrl+Alt+W every window (File > Close All, shown with more than one window).
   Closed tabs (also those of a closed window) go on a stack of 10 for File > Reopen Closed Tab (Ctrl+Alt+Shift+T, decision
