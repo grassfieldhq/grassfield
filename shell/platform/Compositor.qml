@@ -25,6 +25,8 @@ Singleton {
 
     // Live toplevel list (foreign-toplevel protocol: reliable app ids, no title matching).
     readonly property var toplevels: ToplevelManager.toplevels
+    // Hyprland's request socket, for a HyprQuery made outside this folder; "" without Hyprland.
+    readonly property string requestPath: Hyprland.requestSocketPath || ""
     readonly property var focusedToplevel: ToplevelManager.activeToplevel
     readonly property string focusedAppId: focusedToplevel ? focusedToplevel.appId : ""
 

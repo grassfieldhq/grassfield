@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell.Hyprland
 import Quickshell.Io
 import Grassfield.Ui
 import qs.lib
@@ -39,7 +38,7 @@ Dialog {
     }
 
     Component.onCompleted: {
-        const path = Hyprland.requestSocketPath || "";
+        const path = Compositor.requestPath;
         if (path === "") {
             root.answered = true;
             return;
