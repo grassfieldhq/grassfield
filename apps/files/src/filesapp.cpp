@@ -20,6 +20,7 @@
 #include "kioprompts.h"
 #include "placesmodel.h"
 #include "recents.h"
+#include "renamebatch.h"
 #include "renamelogic.h"
 #include "searchlogic.h"
 #include "sharedlogic.h"
@@ -47,6 +48,7 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QUuid>
 #include <QThread>
 #include <QTimer>
 #include <QWindow>
@@ -2913,35 +2915,33 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
         emit operationFailed(tr("LocalSend couldn’t be started."));
 }
 
-namespace
+QObject *FilesApp::renameBatch(const QList<QUrl> &urls, QObject *folder)
 {
-RenameLogic::Options renameOptions(const QVariantMap &map)
-{
-    RenameLogic::Options o;
-    o.mode = RenameLogic::Mode(qBound(0, map.value(QStringLiteral("mode")).toInt(), 2));
-    o.find = map.value(QStringLiteral("find")).toString();
-    o.replaceWith = map.value(QStringLiteral("replaceWith")).toString();
-    o.addText = map.value(QStringLiteral("addText")).toString();
-    o.where = RenameLogic::Where(qBound(0, map.value(QStringLiteral("where")).toInt(), 1));
-    o.format = RenameLogic::Format(qBound(0, map.value(QStringLiteral("format")).toInt(), 2));
-    o.customFormat = map.value(QStringLiteral("customFormat")).toString();
-    o.startAt = qBound(0, map.value(QStringLiteral("startAt"), 1).toInt(), 1000000000);
-    return o;
-}
-} // namespace
-
-QStringList FilesApp::renamePreview(const QList<QUrl> &urls, const QVariantMap &options) const
-{
-    QStringList names;
-    QList<bool> dirs;
+    // What the listing knows of them: nothing is looked at on the disk again.
+    const auto *listing = asFolder(folder);
+    QList<RenameBatch::Item> items;
+    items.reserve(urls.size());
     for (const QUrl &url : urls) {
-        names << url.fileName();
-        dirs << (url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir());
+        const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
+        if (item.isNull())
+            items.append({url, url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir(), QDateTime()});
+        else
+            items.append({url, item.isDir(), item.time(KFileItem::ModificationTime)});
     }
-    return RenameLogic::newNames(names, dirs, renameOptions(options), QDateTime::currentDateTime());
+    auto *batch = new RenameBatch(items); // the sheet's: JavaScript owns it
+    batch->lookAround();
+    return batch;
 }
 
 QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &options, QObject *folder)
+{
+    const std::unique_ptr<QObject> batch(renameBatch(urls, folder));
+    auto *names = static_cast<RenameBatch *>(batch.get());
+    names->setOptions(options);
+    return renameTo(urls, names->names(), folder);
+}
+
+QString FilesApp::renameTo(const QList<QUrl> &urls, const QStringList &next, QObject *folder)
 {
     if (refuseApplicationItems(urls))
         return tr("Applications can’t be renamed here.");
@@ -2951,20 +2951,9 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
         names << url.fileName();
         folders << url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toString();
     }
-    const QStringList next = renamePreview(urls, options);
     QString which;
-    switch (RenameLogic::check(names, next, folders, &which)) {
-    case RenameLogic::Problem::None:
-        break;
-    case RenameLogic::Problem::InvalidName:
-        return tr("The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::Duplicate:
-        return tr("Two items would both be named “%1”.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::TakenInBatch:
-        return tr("The name “%1” is taken by another item being renamed. Rename them in two steps.").arg(FileLogic::displayName(which));
-    case RenameLogic::Problem::NothingChanges:
-        return tr("No name would change.");
-    }
+    if (const RenameLogic::Problem problem = RenameLogic::check(names, next, folders, &which); problem != RenameLogic::Problem::None)
+        return RenameBatch::textOf(problem, which);
     QList<int> changed;
     bool local = true;
     for (int i = 0; i < urls.size(); ++i) {
@@ -2975,6 +2964,16 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
     }
     if (changed.size() < 2 || !local) {
         // One item: the single rename (one KIO step). Items on a server: one KIO job each (no all-or-nothing there).
+        // They go at once: one can't wait for the name another one still has.
+        if (!local) {
+            QSet<QString> held;
+            for (int i : std::as_const(changed))
+                held.insert(folders.at(i) + QLatin1Char('/') + names.at(i));
+            for (int i : std::as_const(changed)) {
+                if (held.contains(folders.at(i) + QLatin1Char('/') + next.at(i)))
+                    return tr("The name “%1” is taken by another item being renamed. Rename them in two steps.").arg(FileLogic::displayName(next.at(i)));
+            }
+        }
         for (int i : std::as_const(changed))
             rename(urls.at(i), next.at(i), folder);
         return QString();
@@ -2982,17 +2981,30 @@ QString FilesApp::renameItems(const QList<QUrl> &urls, const QVariantMap &option
     // Every target is looked at first: a name already taken on the disk refuses the whole command.
     // One listing per folder (audit F5), and the listing decides, not a lookup of the new name: on a file system that ignores
     // case (FAT, exFAT) "Photo.JPG" finds "photo.jpg" itself, and a case-only change is a rename in place (audit F19).
-    BatchOps::Steps steps;
+    QStringList fromPaths, toPaths;
     QList<QPair<QUrl, QUrl>> pairs;
     QHash<QUrl, FileLogic::NameIndex> indexes;
+    // The names that become free: another item of the batch may take one (RenameLogic::inOrder).
+    QSet<QString> freed;
+    for (int i : std::as_const(changed))
+        freed.insert(urls.at(i).toLocalFile());
     for (int i : std::as_const(changed)) {
         const QUrl parent = urls.at(i).adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
         const QUrl to = childUrl(parent, next.at(i));
-        if (indexFor(indexes, parent).taken(next.at(i), names.at(i)))
+        if (!freed.contains(to.toLocalFile()) && indexFor(indexes, parent).taken(next.at(i), names.at(i)))
             return tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(next.at(i)));
-        steps.append({BatchOps::Step::Kind::Rename, urls.at(i).toLocalFile(), to.toLocalFile()});
+        fromPaths << urls.at(i).toLocalFile();
+        toPaths << to.toLocalFile();
         pairs.append({urls.at(i), to});
     }
+    BatchOps::Steps steps;
+    const QString own = QUuid::createUuid().toString(QUuid::Id128);
+    const auto through = [&own](const QString &path, int number) {
+        return QFileInfo(path).path() + QStringLiteral("/.grassfield-rename-%1-%2").arg(own).arg(number);
+    };
+    const auto ordered = RenameLogic::inOrder(fromPaths, toPaths, through);
+    for (const auto &pair : ordered)
+        steps.append({BatchOps::Step::Kind::Rename, pair.first, pair.second});
     // All renamed or none (a failure part-way puts back what was done), and one undo step.
     QList<QUrl> sources;
     for (const auto &pair : std::as_const(pairs))

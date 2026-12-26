@@ -2603,6 +2603,10 @@ QtObject {
     readonly property int filesCriteriaValueWidth: 160
     // ms typing rests before the search starts again: the search follows the typing without starting a walk of the disk on every key (estimate) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.8 Fields and search; docs/specs/files.md § Search]
     readonly property int filesSearchDelay: 250
+    // Files' sheet that renames several items: its width, px: each name and the one it gets side by side, about forty letters each (R-6.13.3: every name is seen before it is given) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Renaming several items]
+    readonly property int filesRenameSheetWidth: 640
+    // Files' sheet that renames several items: the names shown before the list scrolls: with its options, the sheet fits a window of 560 px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Renaming several items]
+    readonly property int filesRenameSheetRows: 8
     // Files' Go to Folder panel: its width, px: a path field and the list of recent folders; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]
     readonly property int filesGoPanelWidth: 460
     // Files' Go to Folder panel: its height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/files.md § Functional requirements]

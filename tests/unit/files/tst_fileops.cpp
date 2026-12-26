@@ -456,6 +456,35 @@ TEST_F(FileOps, RenameNItemsIsAllOrNothingAndOneUndoStep)
     EXPECT_EQ(app.canUndo(), m_kioUndoBefore);
 }
 
+// "Photo 1, Photo 2" numbered from 2: each one takes the name the next one leaves; and two that exchange their names.
+TEST_F(FileOps, RenameNItemsCanTakeTheNamesTheyLeave)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    for (const char *n : {"P 1.txt", "P 2.txt", "P 3.txt"})
+        write(d(n), QByteArray(n));
+    const QList<QUrl> three = {url(d("P 1.txt")), url(d("P 2.txt")), url(d("P 3.txt"))};
+    EXPECT_EQ(app.renameItems(three, {{QStringLiteral("mode"), 2}, {QStringLiteral("customFormat"), QStringLiteral("P")}, {QStringLiteral("startAt"), 2}}, nullptr), QString());
+    EXPECT_FALSE(present(d("P 1.txt")));
+    EXPECT_EQ(read(d("P 2.txt")), QByteArray("P 1.txt"));
+    EXPECT_EQ(read(d("P 4.txt")), QByteArray("P 3.txt"));
+    app.undo();
+    for (const char *n : {"P 1.txt", "P 2.txt", "P 3.txt"})
+        EXPECT_EQ(read(d(n)), QByteArray(n)) << n;
+    EXPECT_FALSE(present(d("P 4.txt")));
+
+    EXPECT_EQ(app.renameTo({three.at(0), three.at(1)}, {QStringLiteral("P 2.txt"), QStringLiteral("P 1.txt")}, nullptr), QString());
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 2.txt"));
+    EXPECT_EQ(read(d("P 2.txt")), QByteArray("P 1.txt"));
+    EXPECT_EQ(QDir(m_dir.path()).entryList({QStringLiteral(".grassfield-*")}, QDir::AllEntries | QDir::Hidden).size(), 0) << "nothing left of the passage";
+    app.undo();
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 1.txt"));
+    app.redo();
+    EXPECT_EQ(read(d("P 1.txt")), QByteArray("P 2.txt"));
+    app.undo();
+    EXPECT_EQ(app.canUndo(), m_kioUndoBefore) << "one step each";
+}
+
 // A card's Name field (docs/specs/files.md "The card's name"): the command answers whoever asked, and only them.
 TEST_F(FileOps, ARenameAnswersWhoeverAsked)
 {

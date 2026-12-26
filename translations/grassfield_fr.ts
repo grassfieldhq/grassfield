@@ -4023,89 +4023,6 @@
             <numerusform>Tags de %n éléments</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>Rename %n Items</source>
-        <translation>
-            <numerusform>Renommer %n élément</numerusform>
-            <numerusform>Renommer %n éléments</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Rename</source>
-        <translation>Renommer</translation>
-    </message>
-    <message>
-        <source>Replace Text</source>
-        <translation>Remplacer le texte</translation>
-    </message>
-    <message>
-        <source>Add Text</source>
-        <translation>Ajouter du texte</translation>
-    </message>
-    <message>
-        <source>Format</source>
-        <translation>Format</translation>
-    </message>
-    <message>
-        <source>Find</source>
-        <translation>Rechercher</translation>
-    </message>
-    <message>
-        <source>Replace with</source>
-        <translation>Remplacer par</translation>
-    </message>
-    <message>
-        <source>Text</source>
-        <translation>Texte</translation>
-    </message>
-    <message>
-        <source>Text to add</source>
-        <translation>Texte à ajouter</translation>
-    </message>
-    <message>
-        <source>Where</source>
-        <translation>Position</translation>
-    </message>
-    <message>
-        <source>after name</source>
-        <translation>après le nom</translation>
-    </message>
-    <message>
-        <source>before name</source>
-        <translation>avant le nom</translation>
-    </message>
-    <message>
-        <source>Name Format</source>
-        <translation>Format du nom</translation>
-    </message>
-    <message>
-        <source>Name and Index</source>
-        <translation>Nom et index</translation>
-    </message>
-    <message>
-        <source>Name and Counter</source>
-        <translation>Nom et compteur</translation>
-    </message>
-    <message>
-        <source>Name and Date</source>
-        <translation>Nom et date</translation>
-    </message>
-    <message>
-        <source>Custom Format</source>
-        <translation>Format personnalisé</translation>
-    </message>
-    <message>
-        <source>Start at</source>
-        <translation>Commencer à</translation>
-    </message>
-    <message>
-        <source>Start numbers at</source>
-        <translation>Commencer la numérotation à</translation>
-    </message>
-    <message>
-        <source>Example: %1</source>
-        <translation>Exemple&#xa0;: %1</translation>
-    </message>
     <message>
         <source>Untitled Search</source>
         <translation>Recherche sans titre</translation>
@@ -7178,16 +7095,8 @@
         <translation>Le nom «&#xa0;%1&#xa0;» ne peut pas être utilisé. Un nom ne peut pas être vide, «&#xa0;.&#xa0;» ou «&#xa0;..&#xa0;», contenir «&#xa0;/&#xa0;» ni dépasser 255 octets.</translation>
     </message>
     <message>
-        <source>Two items would both be named “%1”.</source>
-        <translation>Deux éléments seraient tous deux nommés «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
         <source>The name “%1” is taken by another item being renamed. Rename them in two steps.</source>
         <translation>Le nom «&#xa0;%1&#xa0;» est pris par un autre élément en cours de renommage. Renommez-les en deux fois.</translation>
-    </message>
-    <message>
-        <source>No name would change.</source>
-        <translation>Aucun nom ne changerait.</translation>
     </message>
     <message>
         <source>“%1” couldn’t be renamed: %2.</source>
@@ -15205,10 +15114,228 @@
     </message>
 </context>
 <context>
+    <name>RenameBatch</name>
+    <message>
+        <source>The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.</source>
+        <translation>Le nom «&#xa0;%1&#xa0;» ne peut pas être utilisé. Un nom ne peut pas être vide, «&#xa0;.&#xa0;» ou «&#xa0;..&#xa0;», contenir «&#xa0;/&#xa0;» ni dépasser 255 octets.</translation>
+    </message>
+    <message>
+        <source>Two items would both be named “%1”.</source>
+        <translation>Deux éléments seraient tous deux nommés «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The name “%1” is already taken. Please choose a different name.</source>
+        <translation>Le nom «&#xa0;%1&#xa0;» est déjà utilisé. Veuillez choisir un autre nom.</translation>
+    </message>
+    <message>
+        <source>No name would change.</source>
+        <translation>Aucun nom ne changerait.</translation>
+    </message>
+    <message>
+        <source>This expression isn’t valid, from its character %1.</source>
+        <translation>Cette expression n’est pas valide, à partir du caractère %1.</translation>
+    </message>
+    <message>
+        <source>This expression takes too long to look for.</source>
+        <translation>Cette expression demande une recherche trop longue.</translation>
+    </message>
+</context>
+<context>
     <name>RenameField</name>
     <message>
         <source>Name</source>
         <translation>Nom</translation>
+    </message>
+</context>
+<context>
+    <name>RenameSheet</name>
+    <message numerus="yes">
+        <source>Rename %n Items</source>
+        <translation>
+            <numerusform>Renommer %n élément</numerusform>
+            <numerusform>Renommer %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Part of the Name</source>
+        <translation>Partie du nom</translation>
+    </message>
+    <message>
+        <source>in the name</source>
+        <translation>dans le nom</translation>
+    </message>
+    <message>
+        <source>in the extension</source>
+        <translation>dans l’extension</translation>
+    </message>
+    <message>
+        <source>in both</source>
+        <translation>dans les deux</translation>
+    </message>
+    <message>
+        <source>Where</source>
+        <translation>Emplacement</translation>
+    </message>
+    <message>
+        <source>after name</source>
+        <translation>après le nom</translation>
+    </message>
+    <message>
+        <source>before name</source>
+        <translation>avant le nom</translation>
+    </message>
+    <message>
+        <source>Replace Text</source>
+        <translation>Remplacer du texte</translation>
+    </message>
+    <message>
+        <source>Add Text</source>
+        <translation>Ajouter du texte</translation>
+    </message>
+    <message>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <source>Change Case</source>
+        <translation>Changer la casse</translation>
+    </message>
+    <message>
+        <source>Find</source>
+        <translation>Rechercher</translation>
+    </message>
+    <message>
+        <source>Replace with</source>
+        <translation>Remplacer par</translation>
+    </message>
+    <message>
+        <source>Match case</source>
+        <translation>Respecter la casse</translation>
+    </message>
+    <message>
+        <source>Regular expression</source>
+        <translation>Expression régulière</translation>
+    </message>
+    <message>
+        <source>%1 is what the first parentheses found</source>
+        <translation>%1&#xa0;: ce que la première parenthèse a trouvé</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Text to add</source>
+        <translation>Texte à ajouter</translation>
+    </message>
+    <message>
+        <source>Name Format</source>
+        <translation>Format du nom</translation>
+    </message>
+    <message>
+        <source>Name and Index</source>
+        <translation>Nom et index</translation>
+    </message>
+    <message>
+        <source>Name and Counter</source>
+        <translation>Nom et compteur</translation>
+    </message>
+    <message>
+        <source>Name and Date</source>
+        <translation>Nom et date</translation>
+    </message>
+    <message>
+        <source>Name and Date Taken</source>
+        <translation>Nom et date de prise de vue</translation>
+    </message>
+    <message>
+        <source>Custom Format</source>
+        <translation>Format personnalisé</translation>
+    </message>
+    <message>
+        <source>Start at</source>
+        <translation>Commencer à</translation>
+    </message>
+    <message>
+        <source>Start numbers at</source>
+        <translation>Commencer la numérotation à</translation>
+    </message>
+    <message>
+        <source>Letters</source>
+        <translation>Lettres</translation>
+    </message>
+    <message>
+        <source>all small</source>
+        <translation>tout en minuscules</translation>
+    </message>
+    <message>
+        <source>ALL CAPITALS</source>
+        <translation>TOUT EN MAJUSCULES</translation>
+    </message>
+    <message>
+        <source>Each Word Capitalized</source>
+        <translation>Majuscule À Chaque Mot</translation>
+    </message>
+    <message>
+        <source>First letter capitalized</source>
+        <translation>Majuscule au début seulement</translation>
+    </message>
+    <message>
+        <source>New Names</source>
+        <translation>Nouveaux noms</translation>
+    </message>
+    <message>
+        <source>%1 becomes %2</source>
+        <translation>%1 devient %2</translation>
+    </message>
+    <message>
+        <source>%1 keeps its name</source>
+        <translation>%1 garde son nom</translation>
+    </message>
+    <message>
+        <source>Reading the dates of the pictures…</source>
+        <translation>Lecture des dates des images…</translation>
+    </message>
+    <message>
+        <source>No name changes.</source>
+        <translation>Aucun nom ne change.</translation>
+    </message>
+    <message>
+        <source>1 name changes.</source>
+        <translation>1 nom change.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n names change.</source>
+        <translation>
+            <numerusform>%n nom change.</numerusform>
+            <numerusform>%n noms changent.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 extension changes: its file may open with another application.</source>
+        <translation>1 extension change&#xa0;: son fichier peut s’ouvrir avec une autre application.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n extensions change: these files may open with another application.</source>
+        <translation>
+            <numerusform>%n extension change&#xa0;: ce fichier peut s’ouvrir avec une autre application.</numerusform>
+            <numerusform>%n extensions changent&#xa0;: ces fichiers peuvent s’ouvrir avec une autre application.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 item doesn’t say when it was taken: it gets the date of its last change.</source>
+        <translation>1 élément ne dit pas quand il a été pris&#xa0;: il reçoit la date de sa dernière modification.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items don’t say when they were taken: they get the date of their last change.</source>
+        <translation>
+            <numerusform>%n élément ne dit pas quand il a été pris&#xa0;: il reçoit la date de sa dernière modification.</numerusform>
+            <numerusform>%n éléments ne disent pas quand ils ont été pris&#xa0;: ils reçoivent la date de leur dernière modification.</numerusform>
+        </translation>
     </message>
 </context>
 <context>

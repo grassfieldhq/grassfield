@@ -892,6 +892,12 @@ FocusScope {
     }
 
     function renameSelection(): void {
+        // Several items: their sheet, with the same key.
+        if (root.activeFolder && root.activeFolder.selectedCount > 1) {
+            if (!root.chooser && root.itemsEditable(root.activeFolder))
+                root.win.renameItems(root.selection(), root.activeFolder);
+            return;
+        }
         if (root.activeFolder && root.activeFolder.isApplications && root.activeFolder.selectedCount === 1) {
             // F2 on an application: the refusal Finder gives for an item you cannot rename, not silence.
             root.app.rename(root.activeFolder.urlAt(root.activeFolder.selectedRows()[0]), "", root.activeFolder);
@@ -1455,7 +1461,7 @@ FocusScope {
             items.push({id: "customize", text: qsTr("Customize Folder…"), enabled: root.app.folderStyleUnavailable(model.selectedUrls()) === ""});
         // Finder's order: Rename (Rename N Items… for several), Compress, Duplicate, Make Alias, Glance.
         if (count > 1)
-            items.push({id: "renameItems", text: qsTr("Rename %n Items…", "", count), enabled: editable});
+            items.push({id: "renameItems", text: qsTr("Rename %n Items…", "", count), shortcut: qsTr("F2"), enabled: editable});
         else
             items.push({id: "rename", text: qsTr("Rename"), shortcut: qsTr("F2"), enabled: count === 1 && editable});
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));

@@ -300,9 +300,10 @@ TestCase {
         compare(panel.height, sidebar.height);
         compare(panel.width, sidebar.width);
         compare(panel.radius, 0, "the window's corners clip it");
-        verify(list.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + list.y);
-        verify(list.x >= inset, "the window's inset from the left edge");
-        verify(list.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
+        const at = list.mapToItem(sidebar, 0, 0);
+        verify(at.y >= inset + Tokens.spacingSm, "the first row starts inside the sidebar, not on its edge: " + at.y);
+        verify(at.x >= inset, "the window's inset from the left edge");
+        verify(at.y + list.height <= panel.y + panel.height - inset, "the window's inset from the bottom edge");
     }
 
     // Grassfield's symbols, not the installed icon theme's (UI audit of 2026-12-12, T3): each row draws the model's symbol name
@@ -362,6 +363,23 @@ TestCase {
         tryCompare(sidebar, "ejectRow", -1);
         sidebar.keyRow = 2;
         tryCompare(sidebar, "ejectRow", -1, 1000, "a busy volume is not ejected twice");
+    }
+
+    // The ring stands outside its row: nothing above the row may cut it (R-6.13.9), on the first row as on the others.
+    function test_theRingOfTheKeyboardIsWhole() {
+        const list = tc.findList(sidebar);
+        list.forceActiveFocus(Qt.TabFocusReason);
+        sidebar.keyRow = 0;
+        const row = findChild(list.itemAtIndex(0), "filesSidebarRow");
+        verify(row);
+        const out = Tokens.controlFocusOutline + Tokens.controlFocusGap;
+        for (let above = row.parent; above; above = above.parent) {
+            if (!above.clip)
+                continue;
+            const at = row.mapToItem(above, -out, -out);
+            verify(at.x >= 0 && at.y >= 0, "cut at " + at.x + ", " + at.y);
+            verify(at.x + row.width + 2 * out <= above.width, "cut on the right");
+        }
     }
 
     // The context menu of an ejectable volume row offers Eject, and it ejects that row.

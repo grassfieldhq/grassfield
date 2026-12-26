@@ -298,9 +298,9 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("Rename %n Items…", "", bar.count) : qsTr("Rename")
-            shortcut: bar.count > 1 ? "" : "F2"
+            shortcut: "F2"
             enabled: bar.selectionKeysHere && bar.count > 0 && bar.editable
-            onTriggered: bar.count > 1 ? bar.win.renameItems(bar.tab.selection(), bar.folder) : bar.tab.renameSelection()
+            onTriggered: bar.tab.renameSelection()
         }
         Platform.MenuItem {
             text: bar.count > 1 ? qsTr("Compress %n Items", "", bar.count) : bar.count === 1 ? qsTr("Compress “%1”").arg(bar.firstName) : qsTr("Compress")

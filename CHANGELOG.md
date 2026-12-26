@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - New, Files: pause a copy or a move and let it go on, in its window or from the menu bar. Several copies can go one at a time: Move Up and Start Now set
   their order. The window says the speed, and View > Show Transfers brings it back when it was closed.
+- New, Files: renaming several items shows every new name before anything is renamed, and marks those that can't be used. It can also replace text with a
+  regular expression, in the name or the extension, change the case, and name pictures by the date they were taken. Two items can exchange their names.
 - New, Files: when a copy or a move leaves items where they were, its window stays and says how many, which ones and why. Skipping all the items whose name is
   taken no longer skips, without a word, those that fail.
 - New, Files: two folders face to face in one window (View > Two Folders, F3). They are two tabs shown together: each keeps its view and its selection, and
@@ -22,6 +24,7 @@ Format: one section per version, newest first.
   Create PDF puts the selected pictures in one PDF, a page for each. Undo takes them back.
 - New, Files: Quick Actions > Annotate a Copy makes a copy of a picture and opens it in the editor of Capture, to crop it, draw or write on it.
 - New, Files: Undo and Redo work for a picture's rotation, one step for all the pictures turned at once.
+- Fixed, Files: in the sidebar, the ring that shows where the keyboard is was cut on its sides, and at the top for the first place. It is whole.
 - Fixed, Files: the Menu key after Select All opens the menu of the selected items. In a folder just opened it opened the folder's menu, and
   the selection was lost.
 - New, Files: Quick Actions in the item menu and in the File menu turn the selected pictures, with the preview pane hidden too.
