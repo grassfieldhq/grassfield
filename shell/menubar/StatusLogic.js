@@ -136,6 +136,19 @@ var WINDOW_TITLES = ["window", "windows", "fenêtre", "fenêtres", "fenster", "v
     "окно", "вікно", "прозорец", "прозор", "ablak", "pencere", "fereastră", "παράθυρο", "langas", "logs", "aken", "ウィンドウ",
     "窗口", "視窗", "창", "窓", "หน้าต่าง", "cửa sổ", "jendela", "نافذة", "חלון"];
 
+// The application's own Window menu with Grassfield's window commands `own` at its end, after a line (L-12). The windows themselves
+// (rows with a `ref`) are left out when the application lists every one of them already, by the same title.
+function joinedWindowMenu(rows, own) {
+    if (rows.length === 0)
+        return own;
+    var windows = own.filter(function (r) { return r.ref !== undefined; });
+    var listed = windows.length > 0 && windows.every(function (w) { return rows.some(function (r) { return r.text === w.text; }); });
+    var tail = listed ? own.filter(function (r) { return r.ref === undefined; }) : own.slice();
+    while (listed && tail.length > 0 && tail[tail.length - 1].separator)
+        tail.pop();
+    return rows.concat([{separator: true}], tail);
+}
+
 // The place of the app's own Window menu among its menus' titles, -1 for none; `own` is Grassfield's word for it.
 function windowMenuAt(titles, own) {
     var list = Array.isArray(titles) ? titles : [];

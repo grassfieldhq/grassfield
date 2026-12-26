@@ -11,6 +11,17 @@ TestCase {
         return Object.assign({id: "app", title: "App", tooltipTitle: "", icon: "image://icon/app", status: 1, hasMenu: true, onlyMenu: false}, over || {});
     }
 
+    // L-12: one Window menu, and no window in it twice.
+    function test_joinedWindowMenu() {
+        const w = t => ({text: t, ref: {}});
+        const own = [{text: "Minimize"}, {separator: true}, {text: "Bring All to Front"}, {separator: true}, w("A"), w("B")];
+        const texts = rows => rows.map(r => r.separator ? "-" : r.text).join(" ");
+        compare(texts(Logic.joinedWindowMenu([], own)), "Minimize - Bring All to Front - A B");
+        compare(texts(Logic.joinedWindowMenu([{text: "New"}, {text: "A"}], own)), "New A - Minimize - Bring All to Front - A B", "one is missing: ours stay");
+        compare(texts(Logic.joinedWindowMenu([{text: "New"}, {text: "B"}, {text: "A"}], own)), "New B A - Minimize - Bring All to Front");
+        compare(texts(Logic.joinedWindowMenu([{text: "New"}], [{text: "Minimize"}])), "New - Minimize");
+    }
+
     function test_traySlots() {
         verify(Logic.trayShown(item()));
         verify(Logic.trayShown(item({status: 2})), "NeedsAttention is shown");

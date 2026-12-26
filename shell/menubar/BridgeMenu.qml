@@ -3,6 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import qs.platform
 import qs.services
+import "StatusLogic.js" as StatusLogic
 
 // One of an application's own menus (T1/T2), opened from its title in the menu bar (popup kind "appbridge",
 // payload {dbusId, window, title}). Items come from grassfield-menu-bridge through MenuBridge; choosing one runs the
@@ -35,8 +36,7 @@ PopupMenu {
     readonly property var ctx: root.windowMenuId >= 0 ? AppMenus.context(root.appId) : null
 
     function joined(rows: var): var {
-        const own = AppMenus.model.windowMenu(root.ctx);
-        return rows.length === 0 ? own : rows.concat([{separator: true}], own);
+        return StatusLogic.joinedWindowMenu(rows, AppMenus.model.windowMenu(root.ctx));
     }
 
     // In the overflow menu that menu is one title's submenu.

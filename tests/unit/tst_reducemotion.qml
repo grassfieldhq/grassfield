@@ -55,6 +55,22 @@ TestCase {
         return null;
     }
 
+    // A9-02: under Reduce Motion (R-7.3) nothing travels: every glide of the Dock, the widgets and Files' search field has its way out.
+    function test_reduceMotionMovesNothing() {
+        const read = path => {
+            const xhr = new XMLHttpRequest();
+            xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+            xhr.send();
+            return xhr.responseText;
+        };
+        const dock = read("shell/dock/Dock.qml");
+        verify(/function glideFrom\(dx: real, dy: real\): void \{\s*if \(Appearance\.reduceMotion\) \{[^}]*fadeIn\(\);\s*return;\s*\}/.test(dock), "a tile is in its place at once");
+        verify(/enabled: win\.reveal && !tile\.dragging && !win\.dragSnap && !Appearance\.reduceMotion/.test(dock), "the neighbours too");
+        verify(/if \(Appearance\.reduceMotion\)\s*dragCollapse = collapseAnim\.to;/.test(dock) && /if \(Appearance\.reduceMotion\)\s*gapGrow = gapAnim\.to;/.test(dock), "and the shelf");
+        verify(/function settleFrom\(at: point\): void \{[^}]*if \(Appearance\.reduceMotion\)\s*return;/.test(read("shell/desktop/DesktopWidgets.qml")));
+        verify(/Behavior on width \{\s*enabled: !Appearance\.reduceMotion/.test(read("apps/files/qml/SearchCapsule.qml")));
+    }
+
     function test_knobs_data() {
         return [{tag: "toggle", control: toggle}, {tag: "switch", control: switchControl}];
     }
