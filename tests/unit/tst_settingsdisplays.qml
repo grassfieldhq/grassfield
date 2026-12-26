@@ -41,7 +41,7 @@ TestCase {
             signal failed(string tag, string reason)
             signal fileChanged(string path)
             function readText(path: string): var {
-                return {exists: stateText !== "", ok: path === displaysStateFile && stateText !== "", text: stateText};
+                return {exists: path === displaysStateFile && stateText !== "", ok: path === displaysStateFile && stateText !== "", text: path === displaysStateFile ? stateText : ""};
             }
             function watch(path: string): bool {
                 return true;
@@ -459,6 +459,30 @@ TestCase {
         verify(dev.service.dev);
         compare(dev.service.act("brightness", System.setBrightness("intel_backlight", 0.3), "display.brightness"), false);
         compare(dev.backend.actions.length, 0);
+    }
+
+    // The picture turns with the computer (audit 2, A11-41): a row only where a sensor is; what reads the sensor is installed first; the
+    // rotation chosen by hand rests while the picture turns by itself.
+    function test_page_turnsWithTheComputer() {
+        const row = p => find(p.contentItem, i => i.accessibleName === "Turn the picture with the computer" && i.visible);
+        const none = makePage(false, [panelIpc]);
+        verify(row(none.page) === null, "no sensor, no row");
+        const t = makePage(false, [panelIpc]);
+        const asked = [];
+        t.page.setupRequested.connect(id => asked.push(id));
+        t.page.hasSensor = true;
+        const toggle = row(t.page);
+        verify(toggle);
+        toggle.toggled(true);
+        compare(asked, ["rotation-setup"]);
+        compare(t.store.sets.length, 0);
+        t.backend.commands = ["monitor-sensor"];
+        toggle.toggled(true);
+        compare(t.store.sets, [{key: "displays.autoRotate", value: true}]);
+        compare(find(t.page.contentItem, i => i.accessibleName === "Rotation").enabled, false);
+        const outside = makePage(false, [externalIpc]);
+        outside.page.hasSensor = true;
+        verify(row(outside.page) === null, "an external display does not turn");
     }
 
     // ADR-0044: with two displays the page knows the main one (the built-in panel by default), and making the other main writes

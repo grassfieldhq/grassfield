@@ -20,6 +20,8 @@
 #include <algorithm>
 
 #include <arpa/inet.h>
+#include <pwd.h>
+#include <unistd.h>
 
 namespace grassfield::settings {
 
@@ -262,6 +264,7 @@ QList<AccessPoint> accessPoints(BusCaller &bus, const QString &devicePath)
 }
 
 // NM_802_11_AP_SEC_KEY_MGMT_*: PSK 0x100, 802.1X 0x200, SAE 0x400, OWE 0x800, OWE transition 0x1000, Suite-B 0x2000.
+constexpr uint kWifiModeAp = 3; // NM_802_11_MODE_AP
 constexpr uint kKeyMgmtNeedsCredentials = 0x100 | 0x200 | 0x400 | 0x2000;
 constexpr uint kKeyMgmtOwe = 0x800;
 
@@ -300,7 +303,9 @@ QList<Profile> wifiProfiles(BusCaller &bus)
         if (!r.ok || r.args.isEmpty())
             continue;
         const ConnectionSettings s = cast<ConnectionSettings>(r.args.first());
-        if (s.value(QStringLiteral("connection")).value(QStringLiteral("type")).toString() != QLatin1String("802-11-wireless"))
+        // The shared connection's own profile is no network to join (Sharing has it).
+        if (s.value(QStringLiteral("connection")).value(QStringLiteral("type")).toString() != QLatin1String("802-11-wireless")
+            || s.value(QStringLiteral("802-11-wireless")).value(QStringLiteral("mode")).toString() == QLatin1String("ap")) // i18n-ignore: a NetworkManager mode
             continue;
         Profile profile;
         profile.path = p.path();
@@ -755,12 +760,17 @@ StateResult wifiState(BusCaller &bus)
     out.insert(QStringLiteral("radio"), radio.value.toBool());
     QJsonArray aps;
     if (dev.found) {
+        // The card shares the connection (Sharing): this computer is the access point, and joined to none.
+        const Result mode = property(bus, kNmService, dev.path, kNmWireless, QStringLiteral("Mode"));
+        const bool shares = mode.ok && mode.value.toUInt() == kWifiModeAp;
         out.insert(QStringLiteral("device"), QJsonObject{{QStringLiteral("name"), dev.props.value(QStringLiteral("Interface")).toString()},
-                                                         {QStringLiteral("connected"), dev.props.value(QStringLiteral("State")).toUInt() == kDeviceStateActivated}});
+                                                         {QStringLiteral("connected"), !shares && dev.props.value(QStringLiteral("State")).toUInt() == kDeviceStateActivated}});
         if (radio.value.toBool()) {
             const Result active = property(bus, kNmService, dev.path, kNmWireless, QStringLiteral("ActiveAccessPoint"));
             const QString activePath = active.ok ? cast<QDBusObjectPath>(active.value).path() : QString();
             for (const AccessPoint &ap : accessPoints(bus, dev.path)) {
+                if (shares && ap.path == activePath)
+                    continue;
                 aps.append(QJsonObject{{QStringLiteral("hex"), upperHex(ap.ssid)},
                                        {QStringLiteral("strength"), ap.strength},
                                        {QStringLiteral("flags"), static_cast<qint64>(ap.flags)},
@@ -938,6 +948,114 @@ QJsonObject firewallState(BusCaller &bus)
     return {{QStringLiteral("name"), QString()}, {QStringLiteral("active"), false}};
 }
 } // namespace
+
+namespace {
+constexpr uint kWifiCanShare = 0x40; // NM_WIFI_DEVICE_CAP_AP
+
+// The saved profile of the shared connection: a Wi-Fi profile that is an access point (NetworkManager's mode "ap").
+struct Hotspot {
+    QString path, uuid;
+    QByteArray ssid;
+    ConnectionSettings settings;
+};
+
+Hotspot hotspotProfile(BusCaller &bus)
+{
+    for (const QDBusObjectPath &p : paths(bus.call(kNmService, kNmSettingsPath, kNmSettings, QStringLiteral("ListConnections"), {}, kReadMs))) {
+        const ConnectionSettings s = profileSettings(bus, p.path());
+        const QVariantMap wifi = s.value(QStringLiteral("802-11-wireless"));
+        if (s.value(QStringLiteral("connection")).value(QStringLiteral("type")).toString() == QLatin1String("802-11-wireless")
+            && wifi.value(QStringLiteral("mode")).toString() == QLatin1String("ap")) // i18n-ignore: a NetworkManager mode
+            return {p.path(), s.value(QStringLiteral("connection")).value(QStringLiteral("uuid")).toString(), cast<QByteArray>(wifi.value(QStringLiteral("ssid"))), s};
+    }
+    return {};
+}
+
+// The first Wi-Fi device that can be an access point.
+WifiDevice sharingDevice(BusCaller &bus, QString *error)
+{
+    const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("GetDevices"), {}, kReadMs);
+    if (!r.ok) {
+        *error = r.error;
+        return {};
+    }
+    for (const QDBusObjectPath &p : paths(r)) {
+        const Props props = allProperties(bus, kNmService, p.path(), kNmDevice);
+        if (!props.ok || props.map.value(QStringLiteral("DeviceType")).toUInt() != kDeviceTypeWifi)
+            continue;
+        const Result caps = property(bus, kNmService, p.path(), kNmWireless, QStringLiteral("WirelessCapabilities"));
+        if (caps.ok && (caps.value.toUInt() & kWifiCanShare) != 0)
+            return {true, p.path(), props.map};
+    }
+    return {};
+}
+
+// What the profile is made of: seen by this account only (NetworkManager then asks nobody's password to change it), never started by
+// itself, WPA2 with the password, and the addresses, the names and the way out that NetworkManager gives ("shared").
+ConnectionSettings hotspotSettings(const QByteArray &ssid, const QString &psk, const QString &user)
+{
+    ConnectionSettings s;
+    s.insert(QStringLiteral("connection"), QVariantMap{{QStringLiteral("id"), QString::fromUtf8(ssid)}, {QStringLiteral("type"), QStringLiteral("802-11-wireless")},
+                                                       {QStringLiteral("autoconnect"), false}, {QStringLiteral("permissions"), QStringList{QStringLiteral("user:") + user + QLatin1Char(':')}}});
+    s.insert(QStringLiteral("802-11-wireless"), QVariantMap{{QStringLiteral("ssid"), ssid}, {QStringLiteral("mode"), QStringLiteral("ap")}});
+    s.insert(QStringLiteral("802-11-wireless-security"), QVariantMap{{QStringLiteral("key-mgmt"), QStringLiteral("wpa-psk")}, {QStringLiteral("psk"), psk}, // i18n-ignore: NetworkManager values
+                                                                     {QStringLiteral("proto"), QStringList{QStringLiteral("rsn")}},
+                                                                     {QStringLiteral("pairwise"), QStringList{QStringLiteral("ccmp")}}, {QStringLiteral("group"), QStringList{QStringLiteral("ccmp")}}});
+    s.insert(QStringLiteral("ipv4"), QVariantMap{{QStringLiteral("method"), QStringLiteral("shared")}}); // i18n-ignore: a NetworkManager value
+    s.insert(QStringLiteral("ipv6"), QVariantMap{{QStringLiteral("method"), QStringLiteral("ignore")}}); // i18n-ignore: a NetworkManager value
+    return s;
+}
+} // namespace
+
+StateResult hotspotState(BusCaller &bus)
+{
+    StateResult r;
+    QString error;
+    const WifiDevice dev = sharingDevice(bus, &error);
+    if (!error.isEmpty()) {
+        r.error = reasonOf(error);
+        return r;
+    }
+    const Hotspot spot = hotspotProfile(bus);
+    const QMap<QString, QPair<QString, uint>> active = activeConnections(bus);
+    const auto a = spot.uuid.isEmpty() ? active.cend() : active.constFind(spot.uuid.toLower());
+    QJsonObject source{{QStringLiteral("name"), QString()}, {QStringLiteral("type"), QString()}};
+    bool sameCard = false;
+    const Result primary = property(bus, kNmService, kNmPath, kNmIface, QStringLiteral("PrimaryConnection"));
+    const QString path = primary.ok ? cast<QDBusObjectPath>(primary.value).path() : QString();
+    if (!path.isEmpty() && path != QLatin1String("/")) {
+        const Props p = allProperties(bus, kNmService, path, kNmActive);
+        if (p.ok) {
+            source = {{QStringLiteral("name"), clean(p.map.value(QStringLiteral("Id")))}, {QStringLiteral("type"), p.map.value(QStringLiteral("Type")).toString()}};
+            for (const QDBusObjectPath &d : cast<QList<QDBusObjectPath>>(p.map.value(QStringLiteral("Devices"))))
+                sameCard = sameCard || (dev.found && d.path() == dev.path);
+        }
+    }
+    r.json = QJsonObject{{QStringLiteral("available"), dev.found}, {QStringLiteral("interface"), dev.found ? clean(dev.props.value(QStringLiteral("Interface"))) : QString()},
+                         {QStringLiteral("uuid"), spot.uuid}, {QStringLiteral("ssid"), clean(QString::fromUtf8(spot.ssid))},
+                         {QStringLiteral("state"), a == active.cend() ? QStringLiteral("disconnected") : connectionState(a->second)}, // i18n-ignore: a state the page reads
+                         {QStringLiteral("source"), source}, {QStringLiteral("sameCard"), sameCard}, {QStringLiteral("firewall"), firewallState(bus)}};
+    r.ok = true;
+    return r;
+}
+
+StateResult hotspotSecret(BusCaller &bus)
+{
+    StateResult r;
+    const Hotspot spot = hotspotProfile(bus);
+    if (spot.path.isEmpty()) {
+        r.error = QCoreApplication::translate("SystemBus", "nothing is shared yet");
+        return r;
+    }
+    const BusReply s = bus.call(kNmService, spot.path, kNmConnection, QStringLiteral("GetSecrets"), {QStringLiteral("802-11-wireless-security")}, kPrivilegedMs);
+    if (!s.ok || s.args.isEmpty()) {
+        r.error = reasonOf(s.error);
+        return r;
+    }
+    r.json = {{QStringLiteral("password"), cast<ConnectionSettings>(s.args.first()).value(QStringLiteral("802-11-wireless-security")).value(QStringLiteral("psk")).toString()}};
+    r.ok = true;
+    return r;
+}
 
 StateResult networkState(BusCaller &bus)
 {
@@ -1493,7 +1611,7 @@ bool privilegedAction(const QVariantMap &op)
     const QString name = op.value(QStringLiteral("op")).toString();
     return name.startsWith(QLatin1String("host.")) || name.startsWith(QLatin1String("time.")) || name == QLatin1String("keyboard.login")
         || name == QLatin1String("wifi.forget") || name == QLatin1String("net.configure") || name == QLatin1String("vpn.rename")
-        || name == QLatin1String("vpn.account") || name == QLatin1String("vpn.remove")
+        || name == QLatin1String("vpn.account") || name == QLatin1String("vpn.remove") || name.startsWith(QLatin1String("hotspot."))
         || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure") || name == QLatin1String("wifi.joinOther")
         || name == QLatin1String("bt.pair")
         || name == QLatin1String("power.chargeLimit") || name.startsWith(QLatin1String("printer.")) || name == QLatin1String("ssh.enable")
@@ -1539,6 +1657,10 @@ bool validAction(const QVariantMap &op)
     if (name == QLatin1String("vpn.account"))
         return isUuid(op.value(QStringLiteral("uuid")).toString()) && isLine(op.value(QStringLiteral("user")), 1, 256) && isLine(op.value(QStringLiteral("password")), 1, 256)
             && op.size() == 4;
+    if (name == QLatin1String("hotspot.on"))
+        return isBool(op.value(QStringLiteral("on"))) && op.size() == 2;
+    if (name == QLatin1String("hotspot.set"))
+        return isSsidHex(op.value(QStringLiteral("hex")).toString()) && isPassphrase(op.value(QStringLiteral("psk"))) && isBool(op.value(QStringLiteral("on"))) && op.size() == 4;
     if (name == QLatin1String("net.configure"))
         return validConfigure(op);
     if (name == QLatin1String("bt.connect"))
@@ -1782,7 +1904,7 @@ bool followsActivation(const QVariantMap &op)
 {
     const QString name = op.value(QStringLiteral("op")).toString();
     return name == QLatin1String("wifi.connectKnown") || name == QLatin1String("wifi.connectOpen") || name == QLatin1String("wifi.connectSecure")
-        || name == QLatin1String("wifi.joinOther") || name == QLatin1String("net.configure") || (name == QLatin1String("vpn.connect") && op.value(QStringLiteral("on")).toBool());
+        || name == QLatin1String("wifi.joinOther") || name == QLatin1String("net.configure") || ((name == QLatin1String("vpn.connect") || name.startsWith(QLatin1String("hotspot."))) && op.value(QStringLiteral("on")).toBool());
 }
 
 namespace {
@@ -2222,6 +2344,49 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
             return r.ok ? QString() : fail(r.error);
         }
         return QCoreApplication::translate("SystemBus", "that network is no longer saved");
+    }
+    // Share the Connection: the name and the password written in its profile (made the first time), then put on when asked (again, when it
+    // was on: a change takes effect by starting over); or on and off alone.
+    if (name == QLatin1String("hotspot.set") || name == QLatin1String("hotspot.on")) {
+        const bool on = op.value(QStringLiteral("on")).toBool();
+        Hotspot spot = hotspotProfile(bus);
+        if (name == QLatin1String("hotspot.set")) {
+            const passwd *who = getpwuid(getuid());
+            const ConnectionSettings fresh = hotspotSettings(QByteArray::fromHex(op.value(QStringLiteral("hex")).toString().toLatin1()), op.value(QStringLiteral("psk")).toString(),
+                                                             who != nullptr ? QString::fromLocal8Bit(who->pw_name) : QString());
+            if (spot.path.isEmpty()) {
+                const BusReply r = bus.call(kNmService, kNmSettingsPath, kNmSettings, QStringLiteral("AddConnection"), {QVariant::fromValue(fresh)}, kPrivilegedMs);
+                if (!r.ok)
+                    return fail(r.error);
+                spot.path = cast<QDBusObjectPath>(r.args.value(0)).path();
+            } else {
+                // What the person's own tools set (a band, a channel) stays.
+                ConnectionSettings s = spot.settings;
+                QVariantMap c = s.value(QStringLiteral("connection")), w = s.value(QStringLiteral("802-11-wireless"));
+                c.insert(QStringLiteral("id"), fresh.value(QStringLiteral("connection")).value(QStringLiteral("id")));
+                w.insert(QStringLiteral("ssid"), fresh.value(QStringLiteral("802-11-wireless")).value(QStringLiteral("ssid")));
+                s.insert(QStringLiteral("connection"), c);
+                s.insert(QStringLiteral("802-11-wireless"), w);
+                s.insert(QStringLiteral("802-11-wireless-security"), fresh.value(QStringLiteral("802-11-wireless-security")));
+                const BusReply r = bus.call(kNmService, spot.path, kNmConnection, QStringLiteral("Update"), {QVariant::fromValue(s)}, kPrivilegedMs);
+                if (!r.ok)
+                    return fail(r.error);
+            }
+        }
+        if (!on)
+            return name == QLatin1String("hotspot.set") || spot.uuid.isEmpty() ? QString() : switchOffProfile(bus, spot.uuid);
+        if (spot.path.isEmpty())
+            return QCoreApplication::translate("SystemBus", "nothing is shared yet");
+        QString error;
+        const WifiDevice dev = sharingDevice(bus, &error);
+        if (!dev.found)
+            return error.isEmpty() ? QCoreApplication::translate("SystemBus", "no Wi-Fi card that can share the connection") : fail(error);
+        const BusReply r = bus.call(kNmService, kNmPath, kNmIface, QStringLiteral("ActivateConnection"),
+                                    {QVariant::fromValue(QDBusObjectPath(spot.path)), QVariant::fromValue(QDBusObjectPath(dev.path)), QVariant::fromValue(QDBusObjectPath(QStringLiteral("/")))},
+                                    kPrivilegedMs);
+        if (!r.ok)
+            return fail(r.error);
+        return r.args.isEmpty() ? QString() : awaitActivation(bus, Activation{cast<QDBusObjectPath>(r.args.value(0)).path(), dev.path, QString(), false}, kActMs, kJoinPollMs);
     }
     if (name == QLatin1String("net.configure"))
         return configureNetwork(bus, op, nullptr, kJoinPollMs);

@@ -692,7 +692,7 @@ Installed: a switch, and Orca Settings… (voice, speed, keys). The shell starts
 (`shell/services/ScreenReader.qml`); Super + F5 turns it on or off from anywhere (`screenreader toggle`). The pane says its limits: the
 login screen has no voice, an app is read only as far as its makers described it, Terminal is not read.
 
-## Colour filters (audit 2, A11-41; ADR-0084)
+## Colour filters (audit 2, A11-41; ADR-0095)
 
 Accessibility > Display > Colour Filters: a switch (`accessibility.colorFilter`, off), the filter (`accessibility.colorFilterKind`: green and red
 (deuteranopia, the default), red and green (protanopia), blue and yellow (tritanopia), greyscale), its strength in tenths

@@ -298,6 +298,15 @@ public:
     // only the names one of whose copies contains it come back (every copy of such a name, so a user's override still hides a
     // system entry): Desktop & Dock asks for "WebBrowser".
     Q_INVOKABLE void readDesktopEntries(const QStringList &dirs, const QString &tag, const QString &needle = QString());
+    // General > Fonts (fontfiles.h): the faces of the person's own fonts, or of one file (fc-scan reads them: "file<TAB>family<TAB>
+    // style" a line, finished(tag)); one added, one moved to the Trash ("" when done, else why).
+    Q_INVOKABLE void readFonts(const QString &path, const QString &tag);
+    Q_INVOKABLE QString installFont(const QString &path);
+    Q_INVOKABLE QString removeFont(const QString &path);
+    QString fontsDir() const;
+    // Sharing > Share the Connection: a password to offer, from the system's random source: three groups of four letters and figures, without
+    // those that look alike (l and 1, o and 0), said out loud and typed on a phone.
+    Q_INVOKABLE QString newPassword() const;
     Q_INVOKABLE QString writeAutostart(const QString &path, const QString &text) const;
     Q_INVOKABLE QString removeAutostart(const QString &path) const;
     // Default web browser (ADR-0055 D-6): writes the session's list or the record, and nothing else (isDefaultAppsWrite); "" or a

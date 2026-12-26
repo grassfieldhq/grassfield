@@ -223,6 +223,41 @@ TEST(QueryGuard, OnlyXdgTerminalExecPrintIdIsAQuery)
 }
 
 // Keyboard Shortcuts… reads the session's own keys, with these very words and no others.
+// General > Fonts (audit 2, A11-41): Omarchy's two lists are questions, its command an action with one family's name.
+TEST(SystemGuard, MonospaceFont)
+{
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-list")}));
+    EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("omarchy-font-current")}));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("omarchy-font-list"), QStringLiteral("x")}));
+    const auto set = [](const char *family) { return isAllowedAction({QStringLiteral("omarchy-font-set"), QString::fromUtf8(family)}); };
+    for (const char *family : {"JetBrainsMono Nerd Font", "Maple Mono NF CN", "源ノ角ゴシック Code", "M+ 1m", "Fira Code (v6)", "D'Nealian Mono"})
+        EXPECT_TRUE(set(family)) << family;
+    for (const char *family : {"", "--help", "a\nb", "a\"b", "a$(b)", "a/b", "a;b", " a"})
+        EXPECT_FALSE(set(family)) << family;
+    EXPECT_FALSE(isAllowedAction({QStringLiteral("omarchy-font-set")}));
+}
+
+// Updates > Firmware (audit 2, A11-41): what fwupd knows is a question, bringing its list up to date an action, and nothing else of it
+// passes; installing is Omarchy's command in its terminal.
+TEST(SystemGuard, FirmwareAndSnapshots)
+{
+    const QStringList read{QStringLiteral("fwupdmgr"), QStringLiteral("get-updates"), QStringLiteral("--json"), QStringLiteral("--no-metadata-check"), QStringLiteral("--no-unreported-check")};
+    const QStringList refresh{QStringLiteral("fwupdmgr"), QStringLiteral("refresh"), QStringLiteral("--force"), QStringLiteral("--json")};
+    EXPECT_TRUE(isReadOnlyQuery(read));
+    EXPECT_FALSE(isReadOnlyQuery(refresh));
+    EXPECT_FALSE(isReadOnlyQuery({QStringLiteral("fwupdmgr"), QStringLiteral("get-updates")}));
+    EXPECT_TRUE(isAllowedAction(refresh));
+    EXPECT_FALSE(isAllowedAction(read));
+    for (const char *verb : {"update", "install", "downgrade", "modify-config", "disable-remote"})
+        EXPECT_FALSE(isAllowedAction({QStringLiteral("fwupdmgr"), QString::fromLatin1(verb)})) << verb;
+    EXPECT_GE(actionTimeoutMs(refresh, 15000), 60000);
+    const QString terminal = QStringLiteral("omarchy-launch-floating-terminal-with-presentation");
+    for (const char *command : {"omarchy-update-firmware", "omarchy-snapshot create", "omarchy-snapshot list", "omarchy-snapshot restore"})
+        EXPECT_TRUE(isLaunch({terminal, QString::fromLatin1(command)})) << command;
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot boot 12")}));
+    EXPECT_FALSE(isLaunch({terminal, QStringLiteral("omarchy-snapshot create; reboot")}));
+}
+
 TEST(QueryGuard, TheKeysOfTheSessionAreAQuery)
 {
     EXPECT_TRUE(isReadOnlyQuery({QStringLiteral("hyprctl"), QStringLiteral("binds"), QStringLiteral("-j")}));

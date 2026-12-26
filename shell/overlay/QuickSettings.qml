@@ -433,6 +433,18 @@ FocusScope {
                         onToggled: NightShift.setOn(!NightShift.on)
                     }
 
+                    // Rotation Lock: the picture stays as it is when the computer turns. Only where the picture turns by itself
+                    // (Settings > Displays; platform/Rotation.qml).
+                    ToggleTile {
+                        id: rotationLock
+                        iconName: "rotate-left"
+                        title: qsTr("Rotation Lock")
+                        subtitle: Settings.rotationLocked ? qsTr("On") : qsTr("Off")
+                        toggleOn: Settings.rotationLocked
+                        available: Rotation.available
+                        onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
+                    }
+
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.
                     ToggleTile {
                         id: lowPower

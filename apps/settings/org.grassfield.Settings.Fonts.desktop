@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Fonts
+Name[fr]=Polices
+GenericName=Font Installer
+GenericName[fr]=Installateur de polices
+Comment=Look at a font and install it
+Comment[fr]=Regarder une police et l’installer
+Keywords=font;fonts;typeface;install;
+Keywords[fr]=police;polices;caractères;typographie;installer;font;
+Exec=grassfield-settings --font %f
+Icon=org.grassfield.Settings
+Terminal=false
+NoDisplay=true
+MimeType=font/ttf;font/otf;font/collection;application/x-font-ttf;application/x-font-otf;
+Categories=Settings;
+StartupWMClass=org.grassfield.Settings

@@ -106,6 +106,8 @@
     "names": []
   },
   "displays": {
+    "autoRotate": false,
+    "rotationLocked": false,
     "main": []
   },
   "menubar": {
@@ -211,6 +213,9 @@
     "volumeFeedback": false,
     "above100": false,
     "notifications": true
+  },
+  "session": {
+    "reopenApps": false
   },
   "store": {
     "sources": {

@@ -24,7 +24,14 @@ SettingsPage {
     signal trialEnded
     signal arrangeRequested(var monitors)
 
+    signal setupRequested(string id)
+
     title: qsTr("Displays")
+
+    // The built-in panel of a computer with an accelerometer (the kernel's name for its reading; its number changes from one to another).
+    readonly property bool canTurn: root.builtIn && root.hasSensor
+    property bool hasSensor: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].some(n => root.backend.readText("/sys/bus/iio/devices/iio:device" + n + "/in_accel_x_raw").exists === true)
+    readonly property bool turnsAlone: root.store.value("displays.autoRotate") === true
 
     property bool answered: false
     // Displays.parseState of the shell's state file, or null.
@@ -496,15 +503,35 @@ SettingsPage {
         }
 
         SettingsRow {
+            place: "rotation"
             title: qsTr("Rotation")
 
             ComboBox {
                 inline: true
-                enabled: root.settable
+                enabled: root.settable && !(root.canTurn && root.turnsAlone)
                 accessibleName: qsTr("Rotation")
                 model: [{id: "0", text: qsTr("Standard")}, {id: "1", text: qsTr("90°")}, {id: "2", text: qsTr("180°")}, {id: "3", text: qsTr("270°")}]
                 value: String(root.trialChange && root.trialChange.transform !== undefined ? root.trialChange.transform : root.monitor ? root.monitor.transform : 0)
                 onPicked: id => root.tryChange({transform: parseInt(id, 10)})
+            }
+        }
+
+        // Only where a sensor says how the computer is held (a 2-in-1): the shell turns the picture (shell/platform/Rotation.qml).
+        SettingsRow {
+            visible: root.canTurn
+            title: qsTr("Turn the picture with the computer")
+            subtitle: root.turnsAlone ? qsTr("Quick Settings has Rotation Lock, which keeps the picture as it is.")
+                : qsTr("For a computer that is also held as a tablet. Nothing turns while another display is connected.")
+
+            Toggle {
+                accessibleName: qsTr("Turn the picture with the computer")
+                checked: root.turnsAlone
+                onToggled: c => {
+                    if (c && !root.backend.hasCommand("monitor-sensor"))
+                        root.setupRequested("rotation-setup");
+                    else
+                        root.store.set("displays.autoRotate", c);
+                }
             }
         }
     }

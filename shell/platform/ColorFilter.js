@@ -1,6 +1,6 @@
 .pragma library
 
-// Colour filters (Settings > Accessibility > Display > Colour Filters; docs/specs/settings.md "Colour filters", ADR-0084). The
+// Colour filters (Settings > Accessibility > Display > Colour Filters; docs/specs/settings.md "Colour filters", ADR-0095). The
 // compositor draws them: Hyprland's `decoration:screen_shader` passes each finished picture through one fragment shader. This file is
 // the arithmetic of that shader and the request that puts it in place; ColorFilter.qml writes the file and sends the request.
 // Everything is one 3 x 3 matrix on linear light. Its sources:

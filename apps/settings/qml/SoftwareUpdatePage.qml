@@ -15,7 +15,8 @@ import Grassfield.Ui
 //   - what will change: Grassfield's release with its notes, Omarchy's, the other packages;
 //   - the options as plain switch rows, each with its line: checking automatically, beta versions of Grassfield; and turning
 //     Grassfield's own updates off;
-//   - the hold on system updates Grassfield hasn't tested (ADR-0041 step 2a).
+//   - the hold on system updates Grassfield hasn't tested (ADR-0041 step 2a);
+//   - the firmware of the computer's parts (FirmwareGroup) and the system's snapshots (SnapshotGroup), through Omarchy's own commands.
 // Update Now runs without a terminal (U24-U30, owner decision SU-M1) and never opens one (Q-40, U44). The pane checks when it
 // opens unless a check finished less than a minute ago (U8). Fraunces only in the page's heading (SettingsPage).
 SettingsPage {
@@ -32,6 +33,8 @@ SettingsPage {
     signal endSessionRequested(string action)
     // Another pane, by its id.
     signal paneRequested(string id)
+    // A setup of Omarchy's terminal, behind its sheet (Setups.js): the firmware, a snapshot.
+    signal setupRequested(string id)
 
     title: qsTr("Updates")
 
@@ -787,6 +790,24 @@ SettingsPage {
         alert: true
         text: root.holdFailure
         details: (root.system.details ?? {})[root.updates.holdTag] ?? ""
+    }
+
+    FirmwareGroup {
+        backend: root.system?.backend ?? null
+        system: root.system
+        onSetupRequested: id => root.setupRequested(id)
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "firmware.act"
+        what: qsTr("The firmware updates could not be looked for")
+    }
+
+    SnapshotGroup {
+        backend: root.system?.backend ?? null
+        configured: root.updates.snapshots
+        onSetupRequested: id => root.setupRequested(id)
     }
 
     DevNote {

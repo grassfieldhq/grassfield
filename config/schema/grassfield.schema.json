@@ -852,6 +852,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "autoRotate": {
+          "type": "boolean",
+          "description": "Turn the built-in panel's picture with the computer (iio-sensor-proxy's accelerometer), while it is the only display on.",
+          "default": false
+        },
+        "rotationLocked": {
+          "type": "boolean",
+          "description": "Keep the picture as it is while autoRotate is on (Quick Settings, Rotation Lock).",
+          "default": false
+        },
         "main": {
           "type": "array",
           "description": "The main display (ADR-0044): one remembered choice per set of connected displays, newest first, at most 16. `set` is the sorted identities of the displays (model|serial, else model|connector, else the connector), `main` the one of them that holds the Dock, the desktop icons and the notifications. No entry for the connected set: the newest choice whose display is connected, else the built-in panel, else the first display.",
@@ -1649,6 +1659,17 @@
           "type": "boolean",
           "default": true,
           "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Calm is on (unless its app is one of Calm's allowed apps)."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reopenApps": {
+          "type": "boolean",
+          "description": "Start the apps that were open at the end of a session again at the next login (their desktop entries only).",
+          "default": false
         }
       }
     },

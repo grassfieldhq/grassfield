@@ -77,7 +77,7 @@ SettingsPage {
         }
     }
 
-    // The filters (ADR-0084; shell/platform/ColorFilter.js has the arithmetic and its sources). A row of colours stays under the
+    // The filters (ADR-0095; shell/platform/ColorFilter.js has the arithmetic and its sources). A row of colours stays under the
     // choice, drawn through the filter as everything is: one compares there instead of leaving the page.
     SettingsGroup {
         caption: qsTr("Colour Filters")

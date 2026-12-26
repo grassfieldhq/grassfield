@@ -112,6 +112,12 @@ StateResult bluetoothState(BusCaller &bus);
 // Ethernet and Wi-Fi devices only (loopback, bridges, tun and the like are not services the person chose). The firewall is
 // read from systemd (Properties only: a dev session reads it too).
 StateResult networkState(BusCaller &bus);
+// Sharing > Share the Connection (audit 2, A11-41): {"available": a Wi-Fi card that can be an access point, "interface", "uuid", "ssid", "state"
+// ("connected", "connecting", "disconnected"), "source": {"name", "type"} (the connection that reaches the internet now, "" when none),
+// "sameCard": that one goes through the same card, "firewall"}. The first saved profile that is an access point is the one.
+StateResult hotspotState(BusCaller &bus);
+// Its password, for the sheet that shows it: {"password"}. Never read in a dev session (GuardedCaller), never logged.
+StateResult hotspotSecret(BusCaller &bus);
 
 // Battery, UPower read in one go:
 //   powerState: {"present" (a laptop battery), "onBattery", "percent", "state" (UPower's: 1 charging, 2 discharging, 4 full, ...),

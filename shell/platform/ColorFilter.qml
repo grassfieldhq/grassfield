@@ -9,7 +9,7 @@ import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
 import "ColorFilter.js" as Logic
 
-// The colour filters (Settings > Accessibility > Display; accessibility.colorFilter, colorFilterKind, colorFilterStrength; ADR-0084).
+// The colour filters (Settings > Accessibility > Display; accessibility.colorFilter, colorFilterKind, colorFilterStrength; ADR-0095).
 // The shader of the chosen filter is written in $XDG_RUNTIME_DIR/grassfield (private, gone when the session ends), then Hyprland is
 // asked to draw every picture through it: the desktop, the apps and the lock screen, on every display. Super+Alt+9 turns it off and on
 // from anywhere (config/hypr/grassfield/bindings.lua, the `colorfilter` IPC target). A config reload takes the compositor back to its

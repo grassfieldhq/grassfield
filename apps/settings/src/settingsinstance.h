@@ -2,7 +2,7 @@
 // 1b). The pattern of Activity Monitor's AM1 (ADR-0038 AD34): the running Settings owns a name on the session bus, object
 // /org/grassfield/Settings, interface org.grassfield.Settings; a second launch hands it what it was asked for, with its
 // xdg-activation token, and leaves. Open(s section, s token) shows the Settings window (on `section` when one is given),
-// About(s token) the About This Computer window. More Info… asks the same object in the process (openSettings).
+// About(s token) the About This Computer window, Font(s path, s token) a font file and the question whether to install it. More Info… asks the same object in the process (openSettings).
 //
 // The name: org.grassfield.Settings in the session; a run with its own state directory (a dev session, an isolated test run:
 // GRASSFIELD_STATE_HOME, scripts/dev/isolated.sh) shares the owner's session bus, so its name adds ".Dev" in a dev session
@@ -74,10 +74,17 @@ public:
 
 public slots:
     Q_SCRIPTABLE void Open(const QString &section, const QString &token) { emit settingsRequested(cleanSection(section), cleanToken(token)); }
+    // General > Fonts with this font file shown, and the question whether to install it: the sheet asks, nothing is done here.
+    Q_SCRIPTABLE void Font(const QString &path, const QString &token)
+    {
+        if (path.startsWith(QLatin1Char('/')) && path.size() <= 4096)
+            emit fontRequested(path, cleanToken(token));
+    }
     Q_SCRIPTABLE void About(const QString &token) { emit aboutRequested(cleanToken(token)); }
 
 signals:
     void settingsRequested(const QString &section, const QString &token);
+    void fontRequested(const QString &path, const QString &token);
     void aboutRequested(const QString &token);
 };
 

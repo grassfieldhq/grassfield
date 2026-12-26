@@ -31,6 +31,8 @@ var PANES = {
     battery: ["energy.preventSleep", "energy.batterySleepMinutes", "energy.slowHiddenApps"],
     energy: ["energy.preventSleep"],
     language: ["region.formats", "region.firstDayOfWeek", "preview.textInImages"],
+    displays: ["displays.autoRotate", "displays.rotationLocked"],
+    login: ["session.reopenApps"],
     "accessibility-display": ["accessibility.increaseContrast", "accessibility.reduceTransparency", "accessibility.textSize", "accessibility.colorFilter",
                               "accessibility.colorFilterKind", "accessibility.colorFilterStrength", "pointer.size", "pointer.outlineColor",
                               "pointer.fillColor"],

@@ -401,7 +401,7 @@ TestCase {
         const s = service(false, {});
         const page = createTemporaryObject(sharingComp, testCase, {backend: s.backend, system: s.system});
         verify(page);
-        compare(s.backend.busQueries.map(q => q.what), ["sharing.state", "host.state"]);
+        compare(s.backend.busQueries.map(q => q.what), ["hotspot.state", "sharing.state", "host.state"]);
         s.backend.finished("sharing.host", true, JSON.stringify({hostname: "alexs-laptop"}));
         s.backend.finished("sharing.state", true, JSON.stringify({installed: true, unitFileState: "disabled", active: false}));
         verify(!page.on);

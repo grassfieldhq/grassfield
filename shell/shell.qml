@@ -312,6 +312,20 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The picture that turns with the computer (Settings > Displays): the same.
+    Binding {
+        target: Rotation
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The apps of last time (Settings > General > Login Items): the same.
+    Binding {
+        target: ReopenApps
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
     Binding {
         target: ScreenReader

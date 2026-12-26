@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "Setups.js" as Setups
 
 // General > Sharing (docs/specs/settings.md, the parity inventory: the look of the other panes),
-// with one service, Remote Login (ADR-0045 OC-7, OC-0.7, superseding the owner decision "no Sharing pane" for exactly that):
+// with two services: sharing this computer's internet connection by Wi-Fi (HotspotGroup, audit 2, A11-41) and Remote Login (ADR-0045 OC-7, OC-0.7, superseding the owner decision "no Sharing pane" for exactly that):
 // its switch is systemd's sshd.service, enabled and started or stopped and disabled over D-Bus (systembus.h ssh.enable; systemd
 // asks polkit, Grassfield's polkit sheet asks the password). The first time, Omarchy's own setup runs instead, in its
 // terminal behind a sheet that says why (TerminalSetupSheet.qml): it installs OpenSSH, opens the firewall's SSH port (Omarchy's
@@ -19,6 +19,13 @@ SettingsPage {
 
     // Main.qml opens the terminal sheet (TerminalSetupSheet) for Omarchy's first setup.
     signal setupRequested(string id)
+
+    // The name and the password of the shared connection (HotspotSheet); `offer`: the name offered the first time, this computer's.
+    signal hotspotRequested(var spot, bool start, string offer)
+
+    function saveHotspot(name: string, password: string, start: bool): void {
+        hotspot.save(name, password, start);
+    }
 
     title: qsTr("Sharing")
 
@@ -118,6 +125,20 @@ SettingsPage {
         system: root.system
         tag: "sharing.act"
         what: qsTr("Remote Login could not be switched")
+    }
+
+    HotspotGroup {
+        id: hotspot
+        backend: root.backend
+        system: root.system
+        onSetupRequested: id => root.setupRequested(id)
+        onNameRequested: (spot, start) => root.hotspotRequested(spot, start, root.host)
+    }
+
+    ErrorNote {
+        system: root.system
+        tag: "hotspot.act"
+        what: qsTr("The connection could not be shared")
     }
 
     DevNote {

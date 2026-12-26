@@ -145,6 +145,9 @@ Window {
         if (vpnAccount.shown)
             vpnAccount.sheet.cancel();
         vpnAccount.sheet?.clearSecrets();
+        if (hotspotSheet.shown)
+            hotspotSheet.sheet.cancel();
+        hotspotSheet.sheet?.clearSecrets();
         // Users (ADR-0077): the new passwords typed in Add Account… or Change Password….
         if (addAccount.shown)
             addAccount.sheet.cancel();
@@ -265,6 +268,7 @@ Window {
             return {file: "SoundPage.qml", given: all};
         case "displays":
             return {file: "DisplaysPage.qml", given: all, on: {
+                setupRequested: setup => terminalSetup.made().openFor(setup),
                 keepRequested: until => displayKeep.made().openFor(until),
                 trialEnded: () => displayKeep.sheet?.close(),
                 arrangeRequested: monitors => {
@@ -376,6 +380,7 @@ Window {
             return {file: "SoftwareUpdatePage.qml", given: {updates: updateState, store: cfg, system: sys}, on: {
                 infoRequested: topic => updateSheet.made().openFor(topic),
                 paneRequested: id => root.select(id),
+                setupRequested: setup => terminalSetup.made().openFor(setup),
                 endSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).made().open()
             }};
         case "storage":
@@ -387,11 +392,19 @@ Window {
             return {file: "DateTimePage.qml", given: all, on: {setRequested: wall => timeSheet.made().openAt(wall)}};
         case "language":
             return {file: "LanguagePage.qml", given: all, on: {logOutRequested: () => logOutSheet.made().open()}};
+        case "fonts":
+            return {file: "FontsPage.qml", given: machine, on: {
+                fontRequested: path => root.offerFont(path),
+                allFontsRequested: () => allFonts.made().openSheet()
+            }};
         case "login":
-            return {file: "LoginItemsPage.qml", given: machine, on: {addRequested: apps => appPicker.made().openWith(apps)}};
+            return {file: "LoginItemsPage.qml", given: all, on: {addRequested: apps => appPicker.made().openWith(apps)}};
         // General > Sharing: Remote Login (ADR-0045 OC-7).
         case "sharing":
-            return {file: "SharingPage.qml", given: machine, on: {setupRequested: setup => terminalSetup.made().openFor(setup)}};
+            return {file: "SharingPage.qml", given: machine, on: {
+                setupRequested: setup => terminalSetup.made().openFor(setup),
+                hotspotRequested: (spot, start, offer) => hotspotSheet.made().openFor(spot, start, offer)
+            }};
         case "default-apps":
             return {file: "DefaultAppsPage.qml", given: {backend: root.backend}, on: {
                 appPickerRequested: (apps, texts, chosen) => appPicker.made().openWith(apps, texts, chosen)
@@ -563,6 +576,15 @@ Window {
             root.settingsPage.showPlace(place.substring(place.indexOf("#") + 1));
         }
         root.pendingPlace = "";
+    }
+
+    // A font file to show and to offer for installing (Fonts, or a font opened from Files: src/main.cpp).
+    function offerFont(path: string): void {
+        // A sheet that waits for an answer keeps the window.
+        if (root.sheetShown())
+            return;
+        root.select("fonts");
+        installFont.made().openFor(path);
     }
 
     onUsersStateChanged: root.openPlace()
@@ -1647,6 +1669,27 @@ Window {
         given: ({system: sys, backend: root.backend})
     }
 
+    // Sharing: the shared connection's name and password.
+    LazySheet {
+        id: hotspotSheet
+        file: "HotspotSheet.qml"
+        given: ({backend: root.backend, system: sys})
+        on: ({answered: (name, password, start) => root.pageMade("SharingPage.qml")?.saveHotspot(name, password, start)})
+    }
+
+    // Fonts: a font file and the question whether to install it, and every family there is.
+    LazySheet {
+        id: installFont
+        file: "FontSheet.qml"
+        given: ({backend: root.backend})
+        on: ({installed: () => root.pageMade("FontsPage.qml")?.readOwn()})
+    }
+
+    LazySheet {
+        id: allFonts
+        file: "FontListSheet.qml"
+    }
+
     // Printers: a printer's sheet, Remove Printer…'s confirmation and Add Printer…; the page acts on the answers.
     LazySheet {
         id: printerSheet
@@ -1952,5 +1995,5 @@ Window {
         volumesSheet, emptyTrash, licencesSheet, appPicker, timeSheet, clockSheet, deleteSearchHistory, clearClipboardHistory, screenSaverSheet,
         lockMessageSheet, batteryOptionsSheet, powerOptionsSheet, screenCornersSheet, updateSheet, logOutSheet, restartSheet, finishSheet,
         shareNetwork, diskPassword, fingerprintEnroll, deleteFingerprint, terminalSetup, accountSheet, addAccount, accountPassword,
-        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet]
+        removeAccount, renameAccount, revokeAdmin, restoreSheet, resetSheet, installFont, allFonts, hotspotSheet]
 }

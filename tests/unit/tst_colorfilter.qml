@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/platform/ColorFilter.js" as Filter
 
-// The colour filters' arithmetic (ADR-0084): neutral colours stay, what a person confuses gets further apart, the shader carries the
+// The colour filters' arithmetic (ADR-0095): neutral colours stay, what a person confuses gets further apart, the shader carries the
 // same numbers, and the request puts back what was there before.
 TestCase {
     name: "ColorFilter"
