@@ -6,7 +6,12 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- New, Files: a search in a folder looks inside its text files (+, then Contents), with no search index installed. PDF and office
+- New, Search: a sentence finds a file. "The quote of last week", "the lease that says ten-year warranty" or "photos from yesterday"
+  show the files, and a last row says how the sentence was read; Return on it opens Files with the same filters, each one to change.
+  English and French, on this computer, with no model.
+- Changed, Files: Contents in a search of the whole home folder reads its text files too, the nearest first and for 10 seconds at
+  most, with no search index installed.
+- New, Files: a search looks inside text files (+, then Contents), with no search index installed. PDF and office
   documents still need the index (`localsearch`), and Files says so.
 - Fixed, Files and Search: a file is found whatever the search index knows of it. The index and the file name database answer
   first, then the disk completes them: a document downloaded a minute ago, or one in a folder the index skips, is there. The

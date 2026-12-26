@@ -1,6 +1,7 @@
 #include "filesearch.h"
 
 #include "launchguard.h"
+#include "runmode.h"
 #include "taglogic.h"
 
 #include <QDateTime>
@@ -12,6 +13,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStandardPaths>
 #include <QUrl>
 
 #include <algorithm>
@@ -20,9 +22,12 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <memory>
+#include <signal.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/xattr.h>
+#include <utility>
 #include <vector>
 
 namespace
@@ -35,6 +40,9 @@ constexpr int kPollMs = 50;
 // ripgrep reads many files: under what the user does meanwhile, on two threads.
 constexpr int kReaderNice = 10;
 constexpr int kReaderThreads = 2;
+// Files named one by one to one ripgrep, and the length of their paths: under the kernel's limit for a command line.
+constexpr int kReaderFiles = 2000;
+constexpr qsizetype kReaderPaths = 512 * 1024;
 
 QStringList readTags(const QByteArray &path)
 {
@@ -82,6 +90,25 @@ QDateTime fromStatx(const struct statx_timestamp &ts)
 }
 } // namespace
 
+QString FileSearch::homeRoot()
+{
+    const QString root = grassfield::apps::runmode::devValue("SEARCH_ROOT");
+    return root.isEmpty() ? QDir::homePath() : root;
+}
+
+FileSearch::Settings FileSearch::settingsFor(const SearchLogic::Query &query, bool showHidden)
+{
+    Settings settings;
+    settings.query = query;
+    settings.root = homeRoot();
+    settings.showHidden = showHidden;
+    settings.localsearch = QStandardPaths::findExecutable(QStringLiteral("localsearch"));
+    settings.plocate = QStandardPaths::findExecutable(QStringLiteral("plocate"));
+    settings.ripgrep = QStandardPaths::findExecutable(QStringLiteral("rg"));
+    settings.plocateDb = grassfield::apps::runmode::devValue("SEARCH_PLOCATE_DB");
+    return settings;
+}
+
 FileSearch::FileSearch(quint64 generation, const Settings &settings)
     : m_generation(generation)
     , m_settings(settings)
@@ -124,6 +151,7 @@ void FileSearch::runPrograms(const QList<Program> &programs, const std::function
         process->setProgram(programs.at(i).path);
         process->setArguments(programs.at(i).arguments);
         process->setStandardInputFile(QProcess::nullDevice());
+        process->setChildProcessModifier([] { ::prctl(PR_SET_PDEATHSIG, SIGKILL); });
         process->start(QIODevice::ReadOnly);
         running[size_t(i)].process = std::move(process);
         left++;
@@ -155,7 +183,8 @@ void FileSearch::runPrograms(const QList<Program> &programs, const std::function
     }
 }
 
-bool FileSearch::readTexts(const QString &base, const QString &phrase, const std::function<void(const QStringList &)> &read)
+bool FileSearch::readTexts(const QStringList &targets, const QString &phrase, const QElapsedTimer &clock,
+                           const std::function<void(const QStringList &)> &read)
 {
     if (m_settings.ripgrep.isEmpty())
         return false;
@@ -168,17 +197,18 @@ bool FileSearch::readTexts(const QString &base, const QString &phrase, const std
                           QStringLiteral("--max-depth=%1").arg(kMaxDepth + 1), QStringLiteral("--max-filesize=%1").arg(QLatin1String(kMaxTextSize))};
     if (m_settings.showHidden)
         arguments << QStringLiteral("--hidden");
-    arguments << QStringLiteral("--regexp=") + phrase << QStringLiteral("--") << QDir::cleanPath(base);
+    arguments << QStringLiteral("--regexp=") + phrase << QStringLiteral("--") << targets;
 
     QProcess process;
     process.setProgram(m_settings.ripgrep);
     process.setArguments(arguments);
     process.setStandardInputFile(QProcess::nullDevice());
     process.setStandardErrorFile(QProcess::nullDevice());
-    process.setChildProcessModifier([] { ::setpriority(PRIO_PROCESS, 0, kReaderNice); });
+    process.setChildProcessModifier([] {
+        ::setpriority(PRIO_PROCESS, 0, kReaderNice);
+        ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+    });
     process.start(QIODevice::ReadOnly);
-    QElapsedTimer clock;
-    clock.start();
     QByteArray pending;
     qint64 total = 0;
     for (;;) {
@@ -276,7 +306,22 @@ void FileSearch::flush(bool force)
     }
 }
 
-void FileSearch::walk(const QString &base)
+QStringList FileSearch::textsOf(const QString &base)
+{
+    QStringList texts;
+    QMimeDatabase mimes;
+    walk(base, true, [&](const QString &path, const SearchLogic::Facts &f) {
+        if (f.isDir || f.size > kMaxTextBytes)
+            return;
+        // By its name, like its kind; a name that says nothing ("README") may be text.
+        const QMimeType type = mimes.mimeTypeForFile(f.name, QMimeDatabase::MatchExtension);
+        if (type.isDefault() || type.inherits(QStringLiteral("text/plain")))
+            texts.append(path);
+    });
+    return texts;
+}
+
+void FileSearch::walk(const QString &base, bool needFacts, const std::function<void(const QString &, const SearchLogic::Facts &)> &matched)
 {
     const QByteArray root = QFile::encodeName(QDir::cleanPath(base));
     struct stat rootStat;
@@ -284,7 +329,6 @@ void FileSearch::walk(const QString &base)
     if (root.isEmpty() || ::stat(root.constData(), &rootStat) != 0 || !S_ISDIR(rootStat.st_mode))
         return;
     const SearchLogic::Query &query = m_settings.query;
-    const bool needFacts = SearchLogic::needsFacts(query);
     const QDateTime now = QDateTime::currentDateTime();
     struct Folder {
         QByteArray path;
@@ -329,7 +373,7 @@ void FileSearch::walk(const QString &base)
                     if (!needFacts)
                         f.name = decoded;
                     if (SearchLogic::matchesCriteria(query, f, now))
-                        keep(QFile::decodeName(path));
+                        matched(QFile::decodeName(path), f);
                 }
             }
             if (type == DT_DIR && folder.depth >= kMaxDepth) {
@@ -370,8 +414,8 @@ void FileSearch::run()
         flush(true);
     };
 
-    // Contents rows: the files the index matched and, in a folder, the text files that hold every row's words. Every path they
-    // name is checked, so there is nothing left for the walk to find.
+    // Contents rows: the files the index matched, and the text files that hold every row's words. Every path they name is
+    // checked, so there is nothing left for the walk to find.
     const QStringList phrases = SearchLogic::contentsPhrases(query);
     if (!phrases.isEmpty()) {
         bool indexAnswered = false;
@@ -391,21 +435,39 @@ void FileSearch::run()
                 check(both, false);
             });
         }
-        bool read = !query.inComputer() && !m_lacks && !cancelled();
+        bool read = !m_settings.ripgrep.isEmpty() && !m_lacks && !cancelled();
+        QStringList targets{QDir::cleanPath(base)};
+        int missed = 0;
+        if (read && query.inComputer()) {
+            // All of the home folder may be more than there is time for: the files that the other rows keep, the nearest first, so
+            // that the person's own documents are read before what programs keep deeper.
+            targets = textsOf(base);
+            // What the walk did not reach is said at the end: the files it gave are read all the same.
+            missed = std::exchange(m_lacks, 0);
+        }
+        QElapsedTimer clock;
+        clock.start();
         std::optional<QSet<QString>> held;
-        for (qsizetype i = 0; read && i < phrases.size(); i++) {
+        for (qsizetype i = 0; read && i < phrases.size() && !cancelled(); i++) {
             const bool last = i == phrases.size() - 1;
             QSet<QString> found;
-            read = readTexts(base, phrases.at(i), [&](const QStringList &paths) {
-                QStringList kept;
-                for (const QString &path : paths) {
-                    if (!held || held->contains(path))
-                        last ? kept.append(path) : void(found.insert(path));
-                }
-                check(kept, true);
-            });
+            for (qsizetype from = 0; read && from < targets.size() && !m_lacks && !cancelled();) {
+                qsizetype to = from;
+                for (qsizetype length = 0; to < targets.size() && to - from < kReaderFiles && length < kReaderPaths; to++)
+                    length += QFile::encodeName(targets.at(to)).size();
+                read = readTexts(targets.mid(from, to - from), phrases.at(i), clock, [&](const QStringList &paths) {
+                    QStringList kept;
+                    for (const QString &path : paths) {
+                        if (!held || held->contains(path))
+                            last ? kept.append(path) : void(found.insert(path));
+                    }
+                    check(kept, true);
+                });
+                from = to;
+            }
             held = found;
         }
+        m_lacks |= missed;
         if (cancelled())
             return;
         flush(true);
@@ -432,7 +494,7 @@ void FileSearch::run()
             return;
     }
     // The disk completes what an index said: a file of this minute, a folder the index skips.
-    walk(base);
+    walk(base, SearchLogic::needsFacts(query), [this](const QString &path, const SearchLogic::Facts &) { keep(path); });
     if (cancelled())
         return;
     flush(true);

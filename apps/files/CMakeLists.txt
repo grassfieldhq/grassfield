@@ -30,7 +30,7 @@ if(GTest_FOUND)
         # The tests build-direct.sh --tests also runs (searches, archives, staging prune) and what they need.
         ../../tests/unit/files/tst_tagsearch.cpp ../../tests/unit/files/tst_folderprune.cpp ../../tests/unit/files/tst_search.cpp ../../tests/unit/files/tst_archive.cpp
         src/tagsearch.cpp src/tagsearch.h src/searchlogic.cpp src/archivelogic.cpp src/archivejob.cpp src/archivejob.h src/filesearch.cpp src/filesearch.h
-        src/savedsearches.cpp src/savedsearches.h src/programlaunch.h src/workers.cpp src/workers.h)
+        src/searchcommand.cpp src/searchcommand.h src/savedsearches.cpp src/savedsearches.h src/programlaunch.h src/workers.cpp src/workers.h)
     target_include_directories(files-unit-tests PRIVATE src ..)
     # tst_menushortcuts runs Qt.labs.platform menus offscreen (Qml, Widgets, Test) and includes globalmenu.h (DBus).
     find_package(Qt6 REQUIRED COMPONENTS Test)

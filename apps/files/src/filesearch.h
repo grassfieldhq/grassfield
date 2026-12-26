@@ -5,6 +5,7 @@
 #include "searchlogic.h"
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -20,8 +21,8 @@
 // are asked at the same time, each answer checked with one lstat and kept under `root` without a hidden path segment (unless
 // `showHidden`), then a bounded walk of `root` completes them: an index is never the whole truth (a day old, folders it skips).
 // A folder: the walk alone (breadth first, its filesystem only, never through symbolic links, kMaxVisited entries, kMaxResults
-// matches, kMaxDepth levels), the text matched against names. Contents rows are the index's; in a folder, ripgrep also reads the
-// text files there (readTexts). When neither can answer, the search ends at once and says so. Matches arrive in batches through
+// matches, kMaxDepth levels), the text matched against names. Contents rows are the index's, and ripgrep reads the
+// text files (readTexts). When neither can answer, the search ends at once and says so. Matches arrive in batches through
 // found(), each path once; done() says what the answer lacks. cancel() stops it at the next entry or the next poll of an external
 // program (which is killed); a cancelled search emits nothing more. Deletes itself (deleteLater) once finished.
 class FileSearch : public QThread
@@ -34,10 +35,11 @@ public:
     static constexpr int kMaxDepth = 32;
     // An index program that has not answered in this time is killed (the shell's Search waits 2 s as well).
     static constexpr int kProgramMs = 2000;
-    // Reading the text files of a folder ends after this time, with what it found.
+    // Reading the text files ends after this time, with what it found.
     static constexpr int kContentsMs = 10000;
     // A larger text file is not read (rg's own unit).
     static constexpr const char *kMaxTextSize = "16M";
+    static constexpr qint64 kMaxTextBytes = 16 * 1024 * 1024;
     // At most this much of a program's output is read.
     static constexpr qint64 kMaxOutput = 8 * 1024 * 1024;
 
@@ -65,6 +67,11 @@ public:
         QString ripgrep;
     };
 
+    // The settings of a search on this computer: the index programs found on PATH, and the development overrides.
+    static Settings settingsFor(const SearchLogic::Query &query, bool showHidden);
+    // The wide scope's folder.
+    static QString homeRoot();
+
     FileSearch(quint64 generation, const Settings &settings);
 
     void cancel() { m_cancel.store(true); }
@@ -87,16 +94,19 @@ private:
     };
     // Runs them at the same time; `answered(i, paths)` as each ends, nullopt when it could not run, failed or timed out.
     void runPrograms(const QList<Program> &programs, const std::function<void(int, const std::optional<QStringList> &)> &answered);
-    // The text files under `base` that hold `phrase`, as they are found; false when ripgrep could not run. Stopped by time or by
-    // output, it leaves TooManyItems in m_lacks.
-    bool readTexts(const QString &base, const QString &phrase, const std::function<void(const QStringList &)> &read);
+    // The text files under `targets` (a folder, or files) that hold `phrase`, as they are found; false when ripgrep could not run.
+    // Stopped by `clock` (kContentsMs, for every call of a search together) or by output, it leaves TooManyItems in m_lacks.
+    bool readTexts(const QStringList &targets, const QString &phrase, const QElapsedTimer &clock, const std::function<void(const QStringList &)> &read);
+    // The files of `base` that may be text and that the other rows keep, the nearest first (the walk's order).
+    QStringList textsOf(const QString &base);
     Program indexed(const QString &text) const;
     Program named(const QString &text) const;
     // Whether `path` is under `base` without a hidden segment below it (unless showHidden): the index answers for the whole
     // disk.
     bool inScope(const QString &path, const QString &base) const;
     bool facts(const QByteArray &path, SearchLogic::Facts *out) const;
-    void walk(const QString &base);
+    // Each item of `base` that the text and the rows keep; `needFacts`: with its facts read, whatever the rows are.
+    void walk(const QString &base, bool needFacts, const std::function<void(const QString &, const SearchLogic::Facts &)> &matched);
     void keep(const QString &path);
     void flush(bool force);
 

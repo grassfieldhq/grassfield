@@ -110,3 +110,28 @@ answer was written in the status bar, hidden by default.
 
 **Consequences.** A search ends later than it did (the walk always runs) but shows its first results sooner: the two programs no
 longer wait for each other. "Every external call is cancelled when the search changes" still holds.
+
+## Amendment 2 (2026-12-26): the home folder's texts are read, and Search asks Files
+Status: proposed with the pull request of slice 5.2 of lot 13 (ADR-0094, D-13 and D-15), for the owner to accept there. It changes
+the last rule of amendment 1, point 5: "Over the whole home folder it would take minutes".
+
+**What was measured.** A home folder of 150 000 text files, 1.2 GB, in a cloud container: `rg` alone reads it in 5.2 s with nothing in
+the page cache and in 0.5 s after that; the whole search (the walk, then the reading) takes 9.7 s and 4.4 s. A name search of the same
+folder takes 0.17 s. Not measured: a mechanical disk, a home folder on a network.
+
+**Decision.**
+1. **Contents of the home folder without an index.** Files reads the text files of the wide scope as it reads those of a folder, with
+   the same rules and the same bounds (amendment 1, point 5): fixed string, no link, 16 MiB a file, two threads at a low priority,
+   10 s for all of it. The walk names the candidates (by name and type, nothing hidden) and gives them **the nearest first**, folder
+   level by folder level, so what is read before the bound is what a person put near the top. Stopped by the bound, the search says
+   so and offers one folder. The index, when there is one, still answers first and is the only one to read PDF and office documents.
+2. **One search for Files and for the shell's Search.** `grassfield-files --search LOCATION` runs a search location without a window
+   and writes one JSON object a line: the files as they are found, `{"path":…,"when":…}`, then `{"done":true,"lacks":[…]}`. The shell
+   asks it for a sentence (docs/specs/search.md, "Find") and opens the same location in Files, so the two never give two answers.
+   The program is started as an argument list, never by a shell, and stops when its reader does.
+
+**Rejected.** An index of Grassfield's own (a service and a database to keep, for what the disk answers in seconds); a second search
+written in the shell (two results for one sentence); reading PDF and office documents with `rga` (amendment 1, point 5).
+
+**Consequences.** A Contents row on the home folder costs a few seconds of low priority reading in place of an answer that said nothing.
+The shell depends on Files for sentences only: without it, Search has no "Search in Files" row and its Documents are as before.
