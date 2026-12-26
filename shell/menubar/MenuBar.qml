@@ -2082,7 +2082,7 @@ Scope {
                             }
                         }
 
-                        // Sticky Keys (ADR-0083): the modifier keys that hold for the next key, with a lock on those that hold until they
+                        // Sticky Keys (ADR-0097): the modifier keys that hold for the next key, with a lock on those that hold until they
                         // are pressed again; a click opens the setting.
                         BarButton {
                             id: heldKeysButton

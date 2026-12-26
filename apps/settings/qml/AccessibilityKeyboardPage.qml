@@ -2,7 +2,7 @@ import QtQuick
 import Grassfield.Ui
 import "Keyboard.js" as Keyboard
 
-// Accessibility > Keyboard: Sticky Keys (ADR-0083: Grassfield's own xkb option, sticky_keys in keyboard.lua, applied as the
+// Accessibility > Keyboard: Sticky Keys (ADR-0097: Grassfield's own xkb option, sticky_keys in keyboard.lua, applied as the
 // Keyboard pane's choices are), then what else helps typing here, one row each to where it is set (key repeat and the delay before it,
 // on the Keyboard pane; Zoom's keys), then what cannot be done yet: Slow Keys needs a filter Hyprland does not have, said in a line
 // and not as a switch that would do nothing.

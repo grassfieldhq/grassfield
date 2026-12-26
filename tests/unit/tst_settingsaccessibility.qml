@@ -162,7 +162,7 @@ TestCase {
         verify(find(page.contentItem, i => i.title === "Slow Keys" && i.navigation === false));
     }
 
-    // A8-18 (ADR-0083): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
+    // A8-18 (ADR-0097): Sticky Keys is a switch where its xkb option is installed; it writes keyboard.lua and keeps what the Keyboard
     // pane chose there.
     function test_stickyKeys() {
         const bare = createTemporaryObject(keyboardComponent, testCase, {backend: testCase.made(keyboardBackend, {}), store: createTemporaryObject(storeComponent, testCase)});

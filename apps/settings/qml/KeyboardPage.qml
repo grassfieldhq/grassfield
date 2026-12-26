@@ -172,7 +172,7 @@ SettingsPage {
             }
         }
 
-        // Off by default: these keys move by word and open tabs and views in the apps (ADR-0078). bindings.lua reads the choice.
+        // Off by default: these keys move by word and open tabs and views in the apps (ADR-0098). bindings.lua reads the choice.
         SettingsRow {
             title: qsTr("Change Desktop with Ctrl")
             subtitle: root.choices.desktopKeys === "control"

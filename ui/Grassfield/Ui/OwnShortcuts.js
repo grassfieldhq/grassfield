@@ -1,7 +1,7 @@
 .pragma library
 .import "Bindings.js" as Bindings
 
-// The person's own keyboard shortcuts (ADR-0083): which ones can change, who has a key already, and the file that holds the changes
+// The person's own keyboard shortcuts (ADR-0097): which ones can change, who has a key already, and the file that holds the changes
 // (shortcuts.lua beside keyboard.lua), which Settings writes and config/hypr/grassfield/shortcuts.lua applies by the same rules
 // (canonical, valid). Pure functions, tested in tests/unit/tst_ownshortcuts.qml.
 //

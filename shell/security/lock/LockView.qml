@@ -9,7 +9,7 @@ import "../LockMachine.js" as Machine
 // Content of one lock surface (one per screen): the output's wallpaper, sharp, under Highland Mist of the lock class, date and
 // clock (Fraunces) at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
 // rendered here on purpose: no notifications, no window thumbnails, no media (gate L4). At the foot, "Change User" when the computer has
-// several accounts (LockSwitchUser.qml, ADR-0082: a login screen on another console, this session stays locked), and in the field
+// several accounts (LockSwitchUser.qml, ADR-0096: a login screen on another console, this session stays locked), and in the field
 // the keyboard layout in use when there are several (LockLayout.qml).
 // Display only: authentication, lock state and crash recovery live in Lock.qml and LockController.
 //
@@ -526,7 +526,7 @@ Item {
         }
     }
 
-    // Another person of this computer (ADR-0082): a foot capsule in the field's dark inset, the login screen's form. Tab reaches it from
+    // Another person of this computer (ADR-0096): a foot capsule in the field's dark inset, the login screen's form. Tab reaches it from
     // the field, Space or Return press it; a letter goes to the field and takes the keyboard there, so a password can be typed from here too. A click leaves the
     // keyboard where it was.
     Item {

@@ -1,6 +1,6 @@
 # ADR-0071: Grassfield's own login screen on greetd (Omarchy 4.6 and later)
 
-Status: Proposed (R12: needs the dedicated security review before merge) · Date: 2026-12-08 · Decider: owner (decision
+Status: Accepted as built (shipped in 1.0.0-rc15; 2026-12-26, by the lead's delegation, to be confirmed by the owner). Before: Proposed (R12: needs the dedicated security review before merge) · Date: 2026-12-08 · Decider: owner (decision
 "Écran Grassfield", 2026-12-08), design by the integrator · Related: GF-015, owner decision D-2, ADR-0042 (SDDM theme),
 ADR-0062 (a session that dies at once), ADR-0068 · Number: 0071 (the next free number: `docs/decisions/` ends at ADR-0070)
 
@@ -233,7 +233,7 @@ that started before the drop-in was installed (restart once).
   Two named buttons run the fixed argvs `systemctl reboot` and `systemctl poweroff`; logind allows both to the seat's
   active session (`allow_active` yes for `org.freedesktop.login1.reboot` and `power-off` in systemd 262.1; an inhibitor lock
   would ask for an administrator, which the greeter cannot give). While somebody's session is open they are not there and
-  logind refuses them to the greeter (ADR-0082, 6). The UI runs no other process than these two, `hyprctl switchxkblayout all
+  logind refuses them to the greeter (ADR-0096, 6). The UI runs no other process than these two, `hyprctl switchxkblayout all
   <index>`, and the two that ask logind about them.
 - **A-7. Form details** (design). Dark only and Reduce Motion forced (the greeter user has no settings); the wrong-password
   cue that does not rely on colour is the field's shake, here in its Reduce Motion form (a dim within `motion.reducedMax`);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The person's own keyboard shortcuts (A2a-30, ADR-0083): config/hypr/grassfield/shortcuts.lua read by bindings.lua and forwarding.lua, run
+# The person's own keyboard shortcuts (A2a-30, ADR-0097): config/hypr/grassfield/shortcuts.lua read by bindings.lua and forwarding.lua, run
 # by a plain Lua interpreter against a stub of Hyprland's `hl`. Settings writes the file (OwnShortcuts.serialize; the same rules in
 # tests/unit/tst_ownshortcuts.qml).
 set -euo pipefail

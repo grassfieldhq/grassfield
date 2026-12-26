@@ -3,7 +3,7 @@ import QtQuick
 import Grassfield.Ui
 
 // Keyboard > Keyboard Shortcuts…: the session's shortcuts as the compositor has them, in the list the shell's sheet (Super+/) shows
-// (Grassfield.Ui ShortcutList), each with Change… (ADR-0083: ShortcutChangeSheet, over this one). The person's changes go to
+// (Grassfield.Ui ShortcutList), each with Change… (ADR-0097: ShortcutChangeSheet, over this one). The person's changes go to
 // shortcuts.lua beside keyboard.lua (OwnShortcuts.serialize), which Hyprland reads again at once.
 Sheet {
     id: root

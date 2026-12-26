@@ -1,4 +1,4 @@
-// Sticky Keys (ADR-0083, docs/specs/compositor.md FR61): the option found among the keyboard's, and what the menu bar is told.
+// Sticky Keys (ADR-0097, docs/specs/compositor.md FR61): the option found among the keyboard's, and what the menu bar is told.
 #include "core/StickyKeys.hpp"
 
 #include <gtest/gtest.h>

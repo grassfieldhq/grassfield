@@ -1,4 +1,4 @@
--- Which physical keys a shortcut takes on the person's keyboard (ADR-0078, amendment of 2026-12-25). Used by bindings.lua and
+-- Which physical keys a shortcut takes on the person's keyboard (ADR-0098, amendment of 2026-12-25). Used by bindings.lua and
 -- forwarding.lua.
 --
 -- A shortcut is named by a letter or a sign ("SUPER + minus") or by a place ("SUPER + code:15", the sixth digit key). Hyprland matches a

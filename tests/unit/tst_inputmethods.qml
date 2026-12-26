@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Input methods (ADR-0083, second audit A12-01): fcitx5's profile as Omarchy writes it, the names, and the request that removes one.
+// Input methods (ADR-0097, second audit A12-01): fcitx5's profile as Omarchy writes it, the names, and the request that removes one.
 TestCase {
     name: "InputMethods"
 

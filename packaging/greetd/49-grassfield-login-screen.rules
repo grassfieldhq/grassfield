@@ -1,4 +1,4 @@
-// Grassfield's login screen and the computer's power (ADR-0071, ADR-0082). SECURITY REVIEW REQUIRED (R12).
+// Grassfield's login screen and the computer's power (ADR-0071, ADR-0096). SECURITY REVIEW REQUIRED (R12).
 //
 // logind lets whoever is at the computer restart it or switch it off, and asks for another right when that would end somebody else's
 // session (the -multiple-sessions actions). In front of the login screen nobody has said who they are: it never gets that right. The

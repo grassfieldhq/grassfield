@@ -4,7 +4,7 @@ import Quickshell.Hyprland
 import Grassfield.Ui
 import "StickyKeys.js" as Logic
 
-// Sticky Keys (Settings > Accessibility > Keyboard, ADR-0083): the modifier keys that hold for the next key, or until they are pressed
+// Sticky Keys (Settings > Accessibility > Keyboard, ADR-0097): the modifier keys that hold for the next key, or until they are pressed
 // again, for the menu bar's sign. The compositor plugin says it, only while the option is on; without the plugin the list stays empty.
 QtObject {
     id: root

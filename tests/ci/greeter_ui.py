@@ -10,7 +10,7 @@ theme it took its discipline from was dropped: owner decision Q-30):
     Quickshell.Io, Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
   - no log call (console.*, print), network, URL, dynamic code, Loader, local storage or key handler but Escape;
   - five Processes, in shell.qml, each one fixed argv: `hyprctl switchxkblayout all <index>` (the index a number the file
-    computes), `systemctl reboot`, `systemctl poweroff`, and the two that say whether these are offered (ADR-0082): logind's
+    computes), `systemctl reboot`, `systemctl poweroff`, and the two that say whether these are offered (ADR-0096): logind's
     CanPowerOff, asked by busctl, and its sessions opening and ending, heard by gdbus; no execDetached;
   - one FileView, in shell.qml, reading the one fixed path /usr/share/X11/xkb/rules/evdev.lst (the layouts' names), never
     writing (no setText, setData, adapter or write option);

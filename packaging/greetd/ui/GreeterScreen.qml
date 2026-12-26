@@ -13,7 +13,7 @@ import "Login.js" as Logic
 // (PasswordField with the lock's settings), the line under it with the Caps Lock hint (LockMessage) and the wrong-password cue
 // (ShakeCue). Only the primary output carries the account and the field (one keyboard focus, one field); the others show the
 // artwork, the Mist and the clock. At the foot: the keyboard layout (by name), Change User (with several accounts), Restart and
-// Shut Down, or, while somebody's session is open on this computer, a line that says why they are not there (ADR-0082).
+// Shut Down, or, while somebody's session is open on this computer, a line that says why they are not there (ADR-0096).
 // Several person accounts (owner decision Q-31, ADR-0071 A-14): the account column starts as the account picker
 // (AccountPicker.qml, the same pieces: the initials over the name), on the launcher's default account; Return chooses, and the
 // column becomes that account's face and field. Escape on the empty field, or Change User, goes back to the picker.

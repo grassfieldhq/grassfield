@@ -1,4 +1,4 @@
-// Sticky Keys (Settings > Accessibility > Keyboard; ADR-0083): each modifier key latches. Pressed and let go, it holds for the next
+// Sticky Keys (Settings > Accessibility > Keyboard; ADR-0097): each modifier key latches. Pressed and let go, it holds for the next
 // key; pressed twice, it stays until it is pressed a third time; held down with another key, it works as always. The rule goes by
 // what the key types (Shift_L, ISO_Level3_Shift...), not by where the key is, so it is the same with every layout.
 partial xkb_compatibility "sticky_keys" {

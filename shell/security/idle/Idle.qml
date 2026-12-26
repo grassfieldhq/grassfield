@@ -746,7 +746,7 @@ Scope {
         }
     }
 
-    // logind's Lock signal for this session, its leaving the screen (ADR-0082), and its LockedHint (SS-02).
+    // logind's Lock signal for this session, its leaving the screen (ADR-0096), and its LockedHint (SS-02).
     LogindSession {
         id: logindSession
         locked: Lock.locked

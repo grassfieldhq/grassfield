@@ -54,7 +54,7 @@ run_greetd() {
 }
 
 omarchy() {
-  # No derived configuration while Omarchy's login screen runs: the lock then offers no Change User (ADR-0082).
+  # No derived configuration while Omarchy's login screen runs: the lock then offers no Change User (ADR-0096).
   [ -L "$run" ] || rm -f "$run/config.toml"
   say "$1: greetd runs Omarchy's login screen (its own configuration, unchanged)"
   run_greetd

@@ -755,7 +755,7 @@ the chips.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
-radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0082; the login screen's foot capsule); the
+radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0096; the login screen's foot capsule); the
 layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
 refused (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
@@ -764,7 +764,7 @@ Login (greetd, ADR-0071): the same lock face on the default artwork, from the sa
 (the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
 (the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
 the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down (not while somebody's session is
-open: a line in the same place says so, `lock.messageSize`, ADR-0082), capsules in the field's dark inset with the lock
+open: a line in the same place says so, `lock.messageSize`, ADR-0096), capsules in the field's dark inset with the lock
 face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent ring would fall to 2.06:1), reached with Tab, a
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,

@@ -47,7 +47,7 @@ TestCase {
         compare(Keyboard.parse('  kb_layout = "us,fr",\n  kb_variant = "intl;x,bepo",\n').sources, [{layout: "us", variant: ""}, {layout: "fr", variant: ""}]);
         // A variant list of the wrong length: no variants.
         compare(Keyboard.parse('  kb_layout = "us,fr",\n  kb_variant = "intl",\n').sources, [{layout: "us", variant: ""}, {layout: "fr", variant: ""}]);
-        // Ctrl for the Desktops (ADR-0078): written only when it was chosen; another value reads as the default.
+        // Ctrl for the Desktops (ADR-0098): written only when it was chosen; another value reads as the default.
         compare(Keyboard.parse(Keyboard.serialize({desktopKeys: "control"})), {desktopKeys: "control"});
         compare(Keyboard.serialize({desktopKeys: undefined}).indexOf("="), -1);
         compare(Keyboard.parse('  desktop_keys = "alt",\n'), {});
@@ -342,7 +342,7 @@ TestCase {
         verify(Keyboard.sameSources([{layout: "us"}], [{layout: "us", variant: ""}]));
     }
 
-    // A12-01 (ADR-0083): Omarchy's input methods stand beside the layouts: offered first, added in Omarchy's terminal, listed from fcitx5's
+    // A12-01 (ADR-0097): Omarchy's input methods stand beside the layouts: offered first, added in Omarchy's terminal, listed from fcitx5's
     // profile and taken out through it.
     Component {
         id: methodBackend

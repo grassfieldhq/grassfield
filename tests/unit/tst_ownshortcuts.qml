@@ -3,7 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml" as SettingsQml
 
-// The person's own keyboard shortcuts (ADR-0083, second audit A2a-30): the rules (OwnShortcuts.js) and the two
+// The person's own keyboard shortcuts (ADR-0097, second audit A2a-30): the rules (OwnShortcuts.js) and the two
 // sheets of Settings > Keyboard. tests/shell/own_shortcuts.sh has the same rules in Lua.
 TestCase {
     id: testCase

@@ -158,7 +158,7 @@ Singleton {
     // password is checked and a fingerprint match is ignored (controller.sleepPending), the open fingerprint attempt is
     // dropped (abort: never a success) and no new one starts. Only ever refuses an unlock; never unlocks or locks.
     property bool sleepPending: false
-    // Set by Idle (LogindSession.away): another console is on the screen (ADR-0082). The reader is then left to the session people see: the
+    // Set by Idle (LogindSession.away): another console is on the screen (ADR-0096). The reader is then left to the session people see: the
     // open attempt is dropped and no new one starts until this one is back, so a finger never opens a lock nobody looks at. The
     // ownership check keeps its usual rate meanwhile (Machine.probeSuspected). Nothing that locks or unlocks reads it.
     property bool offScreen: false
@@ -1157,7 +1157,7 @@ Singleton {
         service: "omarchy-lock-password"
     }
 
-    // The keyboard layout in use, shown in the field when there are several, and "Change User" (ADR-0082). Neither can unlock.
+    // The keyboard layout in use, shown in the field when there are several, and "Change User" (ADR-0096). Neither can unlock.
     LockLayout {
         id: layout
         wanted: controller.locked

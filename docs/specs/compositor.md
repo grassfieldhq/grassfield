@@ -860,7 +860,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   per monitor and nothing else, answered while the session is locked too. The security process's display check uses it to
   tell a monitor Hyprland lists on, at its size, whose DPMS-on or modeset commit failed (black). Contract: "Monitor
   presented" below.
-- **FR63** Keys held (ADR-0083): while the seat's keyboard has the xkb option `grassfield:sticky_keys`, the plugin posts `keys-held`
+- **FR63** Keys held (ADR-0097): while the seat's keyboard has the xkb option `grassfield:sticky_keys`, the plugin posts `keys-held`
   when the modifiers that hold for the next key (xkb's latched ones) or until they are pressed again (locked) change: Shift, Control,
   Alt, Super and AltGr, never Caps Lock or Num Lock. Looked at from the event loop after a key, after the
   keyboard's own modifiers signal (an input method's keyboard sends them after the key) and after the configuration is read; it

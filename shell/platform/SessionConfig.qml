@@ -165,7 +165,7 @@ Singleton {
         onFileChanged: inputSettle.restart()
     }
 
-    // The person's own shortcuts (ADR-0083), read for the menus that write a key too (menuShortcut).
+    // The person's own shortcuts (ADR-0097), read for the menus that write a key too (menuShortcut).
     FileView {
         path: root.shortcutsPath
         printErrors: false

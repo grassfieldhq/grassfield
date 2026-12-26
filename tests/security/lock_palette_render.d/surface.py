@@ -148,7 +148,7 @@ Item {{
     function verify(): void {{
     }}
     property var stills: null
-    // The foot of the lock (ADR-0082) and the fingerprint reader: both named, so that their colours are looked at too.
+    // The foot of the lock (ADR-0096) and the fingerprint reader: both named, so that their colours are looked at too.
     property bool fingerprintOpen: true
     property bool fingerprintReached: true
     property string readerMessage: ""
