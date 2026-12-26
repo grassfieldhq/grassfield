@@ -256,6 +256,7 @@ does not check its gate.
 | dock | hover, unhover, reveal, menu | dev | UI automation for tests |
 | dock | pinned, dragstate, forceinterrupt, forcehold, noactivate, holdmenu, popup, tiles, hidestate, screen, targetrect, autohide, size, position, sizenow, fitsize, form, click, centre, iconrect, stack, addfolder, iconsurface | fixtures | visual tests; `click` launches an app; `iconrect` reads the drawn icon rectangle; `noactivate` makes a Dock activation do nothing (click tests); `addfolder` changes `dock.folders`; `iconsurface` reads the luminance the Dock icons follow (read-only) |
 | dockstack | state, depth, enter, back | fixtures | visual tests of the open folder stack (it lists a folder's file names) |
+| input | next, previous | action | Ctrl+Space and Ctrl+Alt+Space while an input method is in use (`shell/osd/Osd.qml`, ADR-0083): the next or the previous keyboard layout or input method, as Hyprland's own key does for the layouts; takes no argument, returns nothing |
 | osd | display, hide, layout, state | dev | OSD spoofing (`layout` feeds a keyboard layout event) |
 | volume | up, down, mute, microphone | action | volume keys and the microphone's key (XF86AudioMicMute), under the lock too: `microphone` turns the default source off or on |
 | media | toggle, next, previous | action | the keyboard's media keys (XF86AudioPlay, Pause, Next, Prev), under the lock too: the player the bar shows (MPRIS) |

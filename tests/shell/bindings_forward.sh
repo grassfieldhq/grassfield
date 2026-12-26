@@ -266,7 +266,7 @@ check grep -qxF "without the shell free free free free overview:toggle dsp.focus
 desc="A13-03: Super alone, pressed and let go, opens Apps; not with another key, not held, not over a full-screen window"
 check bash -c 'grep -qx "tap clean gfkey/1 apps toggle" <<<"$1" && [[ $(grep -c "^tap .* nothing$" <<<"$1") == 4 ]]' _ "$out"
 desc="A13-03: Alt+F4 closes the window, Ctrl+Alt+Delete stops an app"
-check bash -c 'grep -qF "bind(\"ALT + F4\", \"Close window\"" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "bind(\"CTRL + ALT + DELETE\", \"Force Quit Applications\"" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"
+check bash -c 'grep -qF "also(\"ALT + F4\", \"SUPER + W\", \"Close window\"" "$1/config/hypr/grassfield/bindings.lua" && grep -qF "bind(\"CTRL + ALT + DELETE\", \"Force Quit Applications\"" "$1/config/hypr/grassfield/bindings.lua"' _ "$root"
 desc="ADR-0078: Settings' switch gives Ctrl+arrows and Ctrl+1..9 back to the Desktops, and the new keys stay"
 mkdir -p "$tmp/config"
 printf 'return {\n  desktop_keys = "control",\n}\n' >"$tmp/config/keyboard.lua"
