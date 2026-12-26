@@ -17,6 +17,7 @@
 //   Done    replaces the file with the exported picture, atomically (atomicfile.h), and keeps the picture as captured and the
 //           layers in the history entry, so that Revert and a later reopening find them;
 //   Revert  puts the original back in the file, atomically, and clears the layers.
+// forgetOriginal() removes what the history keeps (the picture before anything was hidden in it): the file stays as Done wrote it.
 // A file that changed on disk since it was opened is never replaced (it was edited elsewhere): both actions refuse.
 // Not thread-safe: the app calls it from the GUI thread.
 namespace screenshot {
@@ -60,6 +61,11 @@ public:
     // new file, so that a retry does not refuse.
     bool done(QString *error = nullptr);
     bool revert(QString *error = nullptr);
+    // The history keeps the original of the saved picture, and nothing would be lost by letting it go but the way back.
+    bool canForget() const { return m_entry && !m_dirty; }
+    bool forgetOriginal(QString *error = nullptr);
+    // The picture with its layers as Done writes it, as PNG bytes (Copy); empty with `error` when it cannot be made.
+    QByteArray exportPng(QString *error = nullptr) const;
 
 private:
     bool readFile(QByteArray *bytes, QString *error) const;

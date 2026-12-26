@@ -106,6 +106,32 @@ TestCase {
         compare(Logic.selection("screen", "DP-1", "yes", ["DP-1"], windows), "/screen:DP-1", "only true ticks Remember");
     }
 
+    // How long the app that asks may keep the choice, read from the session bus (URR-044, URR-045): the lines are busctl's.
+    function test_aChoiceKeptUntilTheAppQuits() {
+        const ask = (cookie, options) => JSON.stringify({type: "method_call", cookie: cookie, sender: ":1.24", destination: ":1.41", member: "SelectSources",
+            "interface": "org.freedesktop.impl.portal.ScreenCast", payload: {type: "oosa{sv}", data: ["/r/1_73/webrtc1", "/s/1_73/s", "", options]}});
+        const answer = (cookie, to) => JSON.stringify({type: "method_return", cookie: 9, reply_cookie: cookie, sender: ":1.41", destination: to, payload: {type: "ua{sv}", data: [0, {}]}});
+        let asks = Logic.portalAsks([], ask(434, {types: {type: "u", data: 1}, persist_mode: {type: "u", data: 1}}));
+        compare(asks, [{cookie: 434, from: ":1.24", persist: 1}]);
+        verify(Logic.untilItQuits(asks), "a browser: until it quits");
+        compare(Logic.portalAsks(asks, answer(433, ":1.24")).length, 1, "another call's answer");
+        compare(Logic.portalAsks(asks, answer(434, ":1.7")).length, 1, "an answer to somebody else");
+        compare(Logic.portalAsks(asks, "Monitoring bus message stream."), asks);
+        compare(Logic.portalAsks(asks, "null"), asks);
+        const two = Logic.portalAsks(asks, ask(435, {persist_mode: {type: "u", data: 2}}));
+        verify(!Logic.untilItQuits(two), "two wait: the picker's app is not known");
+        asks = Logic.portalAsks(two, answer(434, ":1.24"));
+        compare(asks.map(a => a.persist), [2]);
+        verify(!Logic.untilItQuits(asks), "an app that would keep it for good has the box alone (Q14)");
+        verify(!Logic.untilItQuits(Logic.portalAsks([], ask(1, {}))), "an app that keeps nothing");
+        verify(!Logic.untilItQuits(Logic.portalAsks([], ask(1, {persist_mode: {type: "u", data: 7}}))));
+        verify(!Logic.untilItQuits([]), "the bus not read");
+        let many = [];
+        for (let i = 0; i < 40; i++)
+            many = Logic.portalAsks(many, ask(i, {}));
+        compare(many.length, 16);
+    }
+
     // Step 7b, Selection (7-10): an area dragged on a display's preview, in that display's logical pixels, inside it, at
     // least panel.sharePickerMinArea either way; the answer xdph reads.
     function test_anAreaDraggedOnThePreview() {

@@ -27,10 +27,11 @@ Item {
     readonly property alias quitSheet: quitSheetItem
     readonly property alias sessionSheet: sessionSheetItem
     readonly property alias signalSheet: signalSheetItem
+    readonly property alias stillThereSheet: stillThereSheetItem
     readonly property alias signalPicker: signalPicker
     readonly property alias efficiencySheet: efficiencySheetItem
     readonly property alias efficiencyError: efficiencyErrorItem
-    readonly property bool shown: quitSheetItem.shown || sessionSheetItem.shown || signalSheetItem.shown || efficiencySheetItem.shown || efficiencyErrorItem.shown
+    readonly property bool shown: quitSheetItem.shown || sessionSheetItem.shown || signalSheetItem.shown || stillThereSheetItem.shown || efficiencySheetItem.shown || efficiencyErrorItem.shown
 
     anchors.fill: parent
 
@@ -127,10 +128,11 @@ Item {
         objectName: "quitSheet"
         // What Stop does, said before it is chosen (audit of 2026-12-24, T7): the app gets no chance to save.
         readonly property string stopNote: qsTr("Stop ends it at once: work that isn’t saved is lost.")
+        readonly property string stopNotes: qsTr("Stop ends them at once: work that isn’t saved is lost.")
         title: (root.info.count || 1) === 1 ? (root.apps ? qsTr("Are you sure you want to quit “%1”?").arg(root.info.name || "") : qsTr("Are you sure you want to quit this process?"))
             : root.apps ? qsTr("Are you sure you want to quit these %n apps?", "", root.info.count)
             : qsTr("Are you sure you want to quit these %n processes?", "", root.info.count) // two or more: each language's plural
-        message: (root.info.count || 1) !== 1 ? qsTr("Stop ends them at once: work that isn’t saved is lost.")
+        message: (root.info.count || 1) !== 1 ? quitSheetItem.stopNotes
             : root.apps ? quitSheetItem.stopNote : qsTr("“%1” (PID %2)").arg(root.info.name || "").arg(root.info.pid || 0) + "\n" + quitSheetItem.stopNote
         // AM50: Cancel, Force Quit and Quit (the default); AM52: Force Quit alone once Quit could not be done safely, and
         // then Return does not force it.
@@ -163,6 +165,43 @@ Item {
             else
                 quitSheetItem.errorText = error;
         }
+    }
+
+    // AM52: some seconds after Quit, what was asked to quit is still there. Said at once, or when the sheet that is up closes.
+    property bool stillThereDue: false
+    onShownChanged: if (!root.shown && root.stillThereDue)
+        Qt.callLater(root.sayStillThere)
+
+    function sayStillThere(): void {
+        root.stillThereDue = root.shown;
+        if (root.shown)
+            return;
+        const info = root.actions.prepareStillThere();
+        if (!info.ok)
+            return;
+        root.info = info;
+        stillThereSheetItem.open();
+    }
+
+    Connections {
+        target: root.actions
+
+        function onStillThere(): void {
+            root.sayStillThere();
+        }
+    }
+
+    Sheet {
+        id: stillThereSheetItem
+        objectName: "stillThereSheet"
+        title: (root.info.count || 1) === 1 ? qsTr("“%1” did not quit. Stop it?").arg(root.info.name || "") : qsTr("%n programs did not quit. Stop them?", "", root.info.count)
+        message: (root.info.count || 1) === 1 ? quitSheetItem.stopNote : quitSheetItem.stopNotes
+        confirmText: qsTr("Stop")
+        destructive: true
+        returnCancels: true
+        focusBack: root.focusBack
+        confirmHandler: () => root.outcome(root.actions.forceQuit())
+        onCanceled: root.release()
     }
 
     // AM68: what Efficiency Mode does, before the first time; "Don't ask again" is remembered (AM74).

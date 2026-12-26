@@ -119,8 +119,9 @@ int main(int argc, char *argv[])
     // And one writer of the store, with or without a session bus (M4 of the 2026-11 audit: without a bus connection both
     // processes rewrote the whole file, the last one winning). A lock left by a process that is gone is taken over.
     qint64 holder = 0;
-    const std::unique_ptr<QLockFile> storeLock = memos::lockStore(memos::MemoStore::dataDir(), &holder);
-    if (!storeLock) {
+    bool taken = false;
+    const std::unique_ptr<QLockFile> storeLock = memos::lockStore(memos::MemoStore::dataDir(), &holder, &taken);
+    if (!storeLock && taken) {
         qWarning("grassfield-memos: another Memos (pid %lld) has these memos open; this one leaves", static_cast<long long>(holder));
         return 0;
     }
@@ -129,6 +130,10 @@ int main(int argc, char *argv[])
 
     // The backend outlives the engine (declared first, destroyed last).
     memos::MemosApp backend(memos::MemoStore::dataDir(), [] { return memos::currentFrames(); });
+    // The lock could not be written (a full disk): the memos open all the same, they say that nothing can be saved, and the first
+    // save that can takes the lock.
+    if (!storeLock)
+        backend.lockAtSave();
     QObject::connect(&backend, &memos::MemosApp::retagRequested, &app, &sendTagAgain);
     QObject::connect(&app, &QCoreApplication::aboutToQuit, &backend, [&backend] { backend.saveNow(); });
 

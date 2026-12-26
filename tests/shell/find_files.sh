@@ -53,7 +53,7 @@ check "a query that looks like an option" "$(ask '--db')" ""
 
 if ((have_index)); then
   # The index alone: the walk may look at no name.
-  only=$(python3 -I - "$script" "$tmp/index.db" "$home" <<'PY'
+  only=$(python3 -I -B - "$script" "$tmp/index.db" "$home" <<'PY'
 import importlib.util, sys, io, contextlib
 spec = importlib.util.spec_from_file_location("find_files", sys.argv[1])
 m = importlib.util.module_from_spec(spec)
@@ -79,7 +79,7 @@ check "a source that hangs holds nothing up" "$(ask devis)" "$(f 'Documents/Devi
 printf '#!/bin/sh\nexit 1\n' >"$tmp/bin/localsearch"
 
 # The parts that need no program: localsearch's answer, the walk's bounds and its order.
-python3 -I - "$script" "$home" <<'PY' || fails=1
+python3 -I -B - "$script" "$home" <<'PY' || fails=1
 import importlib.util, os, sys
 spec = importlib.util.spec_from_file_location("find_files", sys.argv[1])
 m = importlib.util.module_from_spec(spec)

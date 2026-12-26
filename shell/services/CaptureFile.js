@@ -217,7 +217,10 @@ function parseResult(text) {
         time: finite(doc.time) && doc.time > 0 ? doc.time : 0,
         text: typeof doc.text === "string" ? doc.text.substring(0, 512) : "",
         // A text result that came from a QR code (a flag only: the data is never in the file).
-        qr: doc.kind === "text" && doc.qr === true
+        qr: doc.kind === "text" && doc.qr === true,
+        // A recording's length in ms (0 when it does not read), and whether its first frame is beside this file.
+        duration: doc.kind === "recording" && finite(doc.duration) && doc.duration > 0 && doc.duration < 1e10 ? doc.duration : 0,
+        poster: doc.kind === "recording" && doc.poster === true
     };
 }
 

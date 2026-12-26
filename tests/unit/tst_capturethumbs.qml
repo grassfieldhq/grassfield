@@ -119,6 +119,13 @@ TestCase {
         verify(s.indexOf("/home/u/Videos") < 0, "a screenshot is never in Videos");
         const r = Thumbs.roots("recording", dirs);
         compare(r.sort(), ["/home/u/Desktop", "/home/u/Documents", "/home/u/Videos"]);
+        // The folder chosen with Other Folder… (audit of 2026-12-26, A11-46), for both.
+        const o = Thumbs.userDirs("", "/home/u", "/data/Sorties/");
+        verify(Thumbs.roots("shot", o).indexOf("/data/Sorties") >= 0 && Thumbs.roots("recording", o).indexOf("/data/Sorties") >= 0);
+        compare(Thumbs.pathProblem("shot", "/data/Sorties/a.png", o), "");
+        verify(Thumbs.pathProblem("shot", "/data/Sorties/a.png", dirs) !== "", "only while it is the chosen one");
+        for (const bad of ["", "/", "relative", "/a\nb"])
+            compare(Thumbs.userDirs("", "/home/u", bad).other, "", bad);
     }
 
     // ---- the paths a card may name (A3) ----
@@ -244,6 +251,33 @@ TestCase {
         compare(Thumbs.copyPath(folder, 42, 3), folder + "/42-3.png");
         compare(Thumbs.copyPath("", 1, 1), "");
         compare(Thumbs.copyPath("/run/user/1000", 1, 1), "", "only the private folder");
+    }
+
+    // A recording's card shows its first frame, which the helper leaves beside its result, and says how long the movie is and where it
+    // is (audit of 2026-12-26, A4-38).
+    function test_aRecordingShowsItsFirstFrameAndItsLength() {
+        const base = {v: 1, id: "0123456789abcdef", kind: "recording", paths: ["/home/u/Videos/a.mp4"], primary: "/home/u/Videos/a.mp4", output: "DP-1", time: 5};
+        const r = CaptureFile.parseResult(JSON.stringify(Object.assign({duration: 7400, poster: true}, base)));
+        compare(r.duration, 7400);
+        verify(r.poster);
+        const c = Thumbs.accept(r, dirs, [{name: "DP-1", x: 0, y: 0, width: 100, height: 100}]);
+        compare(Thumbs.pictureSource(c, "/run/user/1000/grassfield"), "/run/user/1000/grassfield/capture-poster.png");
+        compare(Thumbs.recordingLabel(c), {time: "0:07", folder: "Videos"});
+        const bare = CaptureFile.parseResult(JSON.stringify(Object.assign({duration: "long", poster: "yes"}, base)));
+        const b = Thumbs.accept(bare, dirs, [{name: "DP-1", x: 0, y: 0, width: 100, height: 100}]);
+        compare(Thumbs.pictureSource(b, "/run/user/1000/grassfield"), "", "no first frame: the glyph");
+        compare(Thumbs.recordingLabel(b), {time: "", folder: "Videos"});
+        compare(Thumbs.pictureSource({kind: "shot", path: "/a.png"}, "/run"), "/a.png");
+        compare(Thumbs.pictureSource({kind: "text"}, "/run"), "");
+    }
+
+    // The buttons on a card light up under the pointer: the card is never the active window (audit of 2026-12-26, A4-36).
+    function test_theCardsButtonsAreNotDimmed() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/capture/CaptureThumbnailCard.qml"), false);
+        xhr.send();
+        compare(xhr.responseText.split("ToolButton {").length - 1, 4);
+        compare(xhr.responseText.split("dimsWithWindow: false").length - 1, 4);
     }
 
     // The cap on a capture file for its picture, as documented in docs/specs/security-images.md next to the other caps.

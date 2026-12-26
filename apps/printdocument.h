@@ -27,12 +27,14 @@
 #include <QPainter>
 #include <QPdfWriter>
 #include <QTemporaryFile>
+#include <QTextBlock>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTextDocument>
 
 #include <functional>
 #include <memory>
+#include <utility>
 
 #include <fcntl.h>
 #include <unistd.h>
@@ -58,8 +60,57 @@ inline QPageLayout pageLayout(const QPageSize &pageSize, QPageLayout::Orientatio
     return QPageLayout(pageSize, orientation, QMarginsF(kMarginMm, kMarginMm, kMarginMm, kMarginMm), QPageLayout::Millimeter);
 }
 
+// A size in a screen's pixels (96 per inch) as points, the paper's unit: 13 px are 9.75 points.
+inline qreal pointsOfPixels(qreal pixels)
+{
+    return pixels * 72 / kPictureDpi;
+}
+
+// Every letter of `document` sized in points. A size in pixels (a memo's: "font-size:13px") would be taken at the printer's
+// resolution, a third of its height on the screen.
+inline void sizeInPoints(QTextDocument &document)
+{
+    if (QFont font = document.defaultFont(); font.pixelSize() > 0) {
+        font.setPointSizeF(pointsOfPixels(font.pixelSize()));
+        document.setDefaultFont(font);
+    }
+    // The same format with its size in points, and no size in pixels left beside it.
+    const auto inPoints = [](QTextCharFormat format) {
+        const int pixels = format.intProperty(QTextFormat::FontPixelSize);
+        format.clearProperty(QTextFormat::FontPixelSize);
+        if (pixels > 0)
+            format.setFontPointSize(pointsOfPixels(pixels));
+        return format;
+    };
+    struct Run {
+        int from;
+        int length;
+        QTextCharFormat format;
+    };
+    QList<Run> runs; // read whole before any is changed: a change may join two of them
+    QTextCursor cursor(&document);
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QTextFragment run = it.fragment();
+            if (run.charFormat().hasProperty(QTextFormat::FontPixelSize))
+                runs.append({run.position(), run.length(), inPoints(run.charFormat())});
+        }
+        // The paragraph's own size: the height of an empty line, a list's bullet.
+        if (block.charFormat().hasProperty(QTextFormat::FontPixelSize)) {
+            cursor.setPosition(block.position());
+            cursor.setBlockCharFormat(inPoints(block.charFormat()));
+        }
+    }
+    for (const Run &run : std::as_const(runs)) {
+        cursor.setPosition(run.from);
+        cursor.setPosition(run.from + run.length, QTextCursor::KeepAnchor);
+        cursor.setCharFormat(run.format);
+    }
+}
+
 // `document` laid out on pages of `pageSize` and written as a PDF to `device`, titled `title`: its text in black, whatever
-// colour the app shows it in (a memo's ink, the dark appearance), its styles (bold, italic, underline, sizes, lists) kept.
+// colour the app shows it in (a memo's ink, the dark appearance), its styles (bold, italic, underline, sizes, lists) kept, at the
+// size it has on the screen (sizeInPoints).
 // False when nothing could be written.
 inline bool writeText(QIODevice *device, const QTextDocument &document, const QString &title, const QPageSize &pageSize = defaultPageSize())
 {
@@ -79,6 +130,7 @@ inline bool writeText(QIODevice *device, const QTextDocument &document, const QS
     QTextCharFormat ink;
     ink.setForeground(QColor(Qt::black));
     all.mergeCharFormat(ink);
+    sizeInPoints(*copy);
     copy->print(&writer);
     return true;
 }

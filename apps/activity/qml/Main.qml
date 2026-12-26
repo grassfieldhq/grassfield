@@ -93,7 +93,8 @@ Window {
     function showInspection(inspection: var): void {
         for (const w of root.ownWindows) {
             if (w.inspection === inspection) {
-                w.show();
+                if (!w.visible)
+                    w.show();
                 w.raise();
                 w.requestActivate();
                 return;
@@ -118,7 +119,10 @@ Window {
     // comes forward on the view.
     function present(view: string): void {
         root.view = view;
-        root.show();
+        // Shown only when it is not: on Wayland show() asks for a normal window, and the compositor answers by changing its size
+        // (audit of 2026-12-26, A5-57: Performance came out maximized).
+        if (!root.visible)
+            root.show();
         root.raise();
         root.requestActivate();
     }
@@ -449,8 +453,13 @@ Window {
             focus: true
             // AM57: a double-click inspects the row.
             onRowActivated: row => root.backend.inspectRow(row)
-            onContextMenuRequested: (x, y) => {
+            onOthersActivated: {
+                root.showTable(false);
+                processList.forceActiveFocus();
+            }
+            onContextMenuRequested: (x, y, keyboard) => {
                 const p = processList.mapToItem(root.contentItem, x, y);
+                actionMenuItem.byKeyboard = keyboard;
                 root.openActionMenu(p.x, p.y);
             }
         }

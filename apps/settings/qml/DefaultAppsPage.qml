@@ -57,7 +57,7 @@ SettingsPage {
     }
 
     function takeBrowsers(all: var): void {
-        root.browserChoices = DefaultBrowser.browsers(all, Qt.uiLanguage || Qt.locale().name, program => root.backend.programExists(program));
+        root.browserChoices = DefaultBrowser.browsers(all, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name, program => root.backend.programExists(program));
         const own = root.ownListTexts();
         const session = root.backend.readText(root.backend.xdgConfigDir + "/" + DefaultBrowser.LIST_NAME);
         // Always the browser links open in now (never blank while a browser is installed); a list that cannot be read is left out.
@@ -161,7 +161,7 @@ SettingsPage {
     }
 
     function takeApps(entries: var): void {
-        root.allApps = DefaultApps.applications(entries, Qt.uiLanguage || Qt.locale().name, program => root.backend.programExists(program));
+        root.allApps = DefaultApps.applications(entries, root.backend.entryLanguage || Qt.uiLanguage || Qt.locale().name, program => root.backend.programExists(program));
         root.entryNames = DefaultApps.entryNames(entries, Qt.locale().name);
         root.refreshRows();
     }

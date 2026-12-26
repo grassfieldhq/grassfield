@@ -308,6 +308,16 @@ bool MemoStore::save(const QList<Memo> &memos)
         m_error = QStringLiteral("the memos are read only (%1)").arg(filePath());
         return false;
     }
+    if (m_lockDue) {
+        m_lock = lockStore(m_dir);
+        if (!m_lock) {
+            m_failure = classify(0);
+            m_error = QStringLiteral("cannot lock %1").arg(m_dir);
+            qWarning("grassfield-memos: %s", qUtf8Printable(m_error));
+            return false;
+        }
+        m_lockDue = false;
+    }
     QJsonArray list;
     for (const Memo &m : memos)
         list.append(m.toJson());
@@ -368,10 +378,12 @@ WriteFailure MemoStore::classify(qint64 bytes) const
     return WriteFailure::Other;
 }
 
-std::unique_ptr<QLockFile> lockStore(const QString &dir, qint64 *holder)
+std::unique_ptr<QLockFile> lockStore(const QString &dir, qint64 *holder, bool *taken)
 {
     if (holder)
         *holder = 0;
+    if (taken)
+        *taken = false;
     QDir().mkpath(dir);
     QFile::setPermissions(dir, kDirPerms);
     auto lock = std::make_unique<QLockFile>(QDir(dir).filePath(QStringLiteral("memos.lock")));
@@ -380,6 +392,10 @@ std::unique_ptr<QLockFile> lockStore(const QString &dir, qint64 *holder)
     lock->setStaleLockTime(std::chrono::milliseconds::zero());
     if (lock->tryLock(0))
         return lock;
+    if (lock->error() != QLockFile::LockFailedError)
+        return nullptr;
+    if (taken)
+        *taken = true;
     if (holder) {
         QString host, app;
         lock->getLockInfo(holder, &host, &app);

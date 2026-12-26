@@ -474,6 +474,85 @@ TestCase {
         t.win.actionMenu.close();
     }
 
+    // The keyboard's way to the same menu (audit of 2026-12-26, A8-29): Shift+F10 and the Menu key, on the current row.
+    function test_rowContextMenuWithTheKeyboard() {
+        const t = make();
+        t.win.processList.forceActiveFocus();
+        keyClick(Qt.Key_Down);
+        for (const press of [() => keyClick(Qt.Key_F10, Qt.ShiftModifier), () => keyClick(Qt.Key_Menu)]) {
+            press();
+            tryVerify(() => t.win.actionMenu.opened, 1000);
+            verify(t.win.actionMenu.byKeyboard, "its first row is selected");
+            verify(t.win.actionMenu.y > t.win.processList.mapToItem(t.win.contentItem, 0, 0).y, "under its row");
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !t.win.actionMenu.opened, 1000);
+            verify(t.win.processList.activeFocus, "the list has the keyboard again");
+        }
+    }
+
+    // AM52 (audit of 2026-12-26, A5-57): what was asked to quit and is still there some seconds later is said, with the way to
+    // stop it; never the default.
+    function test_whatDidNotQuitIsSaid() {
+        const t = make();
+        const sheet = t.win.sheets.stillThereSheet;
+        t.backend.actions.stillThere();
+        verify(sheet.shown);
+        compare(sheet.title, "“foot” did not quit. Stop it?");
+        keyClick(Qt.Key_Return);
+        verify(!sheet.shown, "Return cancels");
+        compare(calls(t).indexOf("forceQuit"), -1);
+        // While another sheet is up it waits for it.
+        t.backend.actions.canQuit = true;
+        mouseClick(t.win.stopButton);
+        verify(t.win.sheets.quitSheet.shown);
+        t.backend.actions.stillThereResult = {ok: true, count: 2, name: "foot", pid: 2001};
+        t.backend.actions.stillThere();
+        verify(!sheet.shown);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => sheet.shown, 1000);
+        mouseClick(buttonNamed(sheet, "Stop"));
+        verify(!sheet.shown);
+        verify(calls(t).indexOf("forceQuit") >= 0);
+        // Ended meanwhile: nothing is said.
+        t.backend.actions.stillThereResult = {ok: false};
+        t.backend.actions.stillThere();
+        verify(!sheet.shown);
+    }
+
+    // AM80 (audit of 2026-12-26, A13-07): the view of apps says what it does not list, and leads to it.
+    function test_theOtherProgramsUnderTheApps() {
+        const t = make();
+        const other = findAll(t.win.contentItem, i => i.objectName === "othersRow")[0];
+        verify(other && !other.visible, "nothing in the other views");
+        t.backend.view = "apps";
+        const rows = t.backend.makeTable([t.backend.row("Firefox", "12.3", "1234")]);
+        rows.others = ["Other programs", "85.0", "", ""];
+        t.backend.table = rows;
+        tryVerify(() => other.visible, 1000);
+        verify(texts(other).indexOf("Other programs") >= 0 && texts(other).indexOf("85.0") >= 0);
+        compare(other.Accessible.name, "Other programs, % CPU 85.0");
+        const list = findAll(t.win.contentItem, i => i.objectName === "processRows")[0];
+        verify(list.y + list.height <= other.y, "under the rows, never over one");
+        mouseClick(other);
+        compare(t.backend.view, "all");
+        verify(t.win.processList.activeFocus);
+        t.backend.view = "apps";
+        other.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        compare(t.backend.view, "all", "with the keyboard too");
+    }
+
+    // The views do not change the window (audit of 2026-12-26, A5-57): one already shown is not shown again, which on Wayland
+    // asks the compositor for another size.
+    function test_theViewsKeepTheWindowAsItIs() {
+        const t = make();
+        t.win.visibility = Window.Maximized;
+        tryCompare(t.win, "visibility", Window.Maximized);
+        t.win.showPerformance();
+        t.win.showMain();
+        compare(t.win.visibility, Window.Maximized);
+    }
+
     // AM52, AM61 (step 3): Quit of a process that owns windows waits for the shell (at most a second): the sheet takes no
     // click or key meanwhile, then closes on the answer, or offers Force Quit alone.
     function test_quitWaitsForTheShell() {

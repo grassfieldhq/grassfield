@@ -120,6 +120,13 @@ QtObject {
 
         signal closeWindowRequested
         signal quitFinished(var result)
+        // AM52: what was asked to quit is still there.
+        signal stillThere
+        property var stillThereResult: ({ok: true, count: 1, name: "foot", pid: 2001})
+        function prepareStillThere(): var {
+            backend.record("prepareStillThere");
+            return this.stillThereResult;
+        }
 
         function prepare(action: string): var {
             backend.record("prepare:" + action);
@@ -299,6 +306,7 @@ QtObject {
                 property var sheet: ({ok: true, count: 1, name: "foot", pid: 2001, session: "", self: false, signals: backend.signalList})
                 signal closeWindowRequested
                 signal quitFinished(var result)
+                signal stillThere
                 function prepare(action: string): var {
                     backend.record("inspect-prepare:" + action);
                     return this.sheet;
@@ -331,6 +339,7 @@ QtObject {
         rows.selectedCount = 0;
         rows.currentRow = -1;
         rows.clicks = [];
+        rows.others = [];
         rows.click = (r, modifiers) => {
             rows.clicks.push(r + ":" + modifiers);
             rows.currentRow = r;

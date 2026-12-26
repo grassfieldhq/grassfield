@@ -10,6 +10,7 @@
 #include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
+#include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 
@@ -72,6 +73,45 @@ TEST(PrintDocument, ATextBecomesPagesInBlackAndTheOriginalStays)
     first.movePosition(QTextCursor::NextCharacter);
     EXPECT_EQ(first.charFormat().foreground().color(), QColor(QStringLiteral("#2F6D5F")));
     EXPECT_TRUE(document.toPlainText().startsWith(QStringLiteral("Groceries")));
+}
+
+// A memo sizes its text in the screen's pixels ("font-size:13px", its editor's font in pixels too): on paper that is its size in
+// points, not 13 dots of the printer (audit of 2026-12-26, A5-51).
+TEST(PrintDocument, AMemosTextIsAsLargeOnPaperAsOnTheScreen)
+{
+    EXPECT_DOUBLE_EQ(printing::pointsOfPixels(13), 9.75);
+    QTextDocument document;
+    QFont font;
+    font.setPixelSize(13);
+    document.setDefaultFont(font);
+    QString html = QStringLiteral("<p style=\"font-size:13px\">Groceries</p><p style=\"font-size:13px\"><br></p><p><span style=\"font-size:26px;font-weight:700\">Big</span> plain</p>");
+    document.setHtml(html);
+    printing::sizeInPoints(document);
+    EXPECT_DOUBLE_EQ(document.defaultFont().pointSizeF(), 9.75);
+    int runs = 0;
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        EXPECT_FALSE(block.charFormat().hasProperty(QTextFormat::FontPixelSize));
+        for (auto it = block.begin(); !it.atEnd(); ++it, ++runs) {
+            const QTextCharFormat format = it.fragment().charFormat();
+            EXPECT_FALSE(format.hasProperty(QTextFormat::FontPixelSize));
+            if (it.fragment().text() == QStringLiteral("Big")) {
+                EXPECT_DOUBLE_EQ(format.fontPointSize(), 19.5);
+                EXPECT_EQ(format.fontWeight(), int(QFont::Bold)) << "its styles stay";
+            }
+        }
+    }
+    EXPECT_GE(runs, 4);
+    // On the page: 400 lines of 13 px take about seven pages of A4 (one and a half when they were dots of the printer).
+    html.clear();
+    for (int i = 0; i < 400; ++i)
+        html += QStringLiteral("<p style=\"margin:0;font-size:13px\">Line %1</p>").arg(i);
+    document.setHtml(html);
+    QByteArray pdf;
+    QBuffer buffer(&pdf);
+    ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+    ASSERT_TRUE(printing::writeText(&buffer, document, QStringLiteral("Groceries"), QPageSize(QPageSize::A4)));
+    EXPECT_GE(pageCount(pdf), 5);
+    EXPECT_LE(pageCount(pdf), 10);
 }
 
 TEST(PrintDocument, APictureOnOnePageTurnedToItsShape)

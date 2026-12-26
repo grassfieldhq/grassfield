@@ -42,6 +42,9 @@ FocusScope {
         if (ActivationKeys.activation(event.key)) {
             root.open();
             event.accepted = true;
+        } else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && root.host && root.host.showAppMenu !== undefined) {
+            root.host.showAppMenu(root.app, root, 0, root.height);
+            event.accepted = true;
         }
     }
 
@@ -150,7 +153,8 @@ FocusScope {
         }
     }
 
-    // The context menu of an installed app (spec SR22: Open, Show in Store, Uninstall…), from the window (Main.qml).
+    // The context menu of an installed app (spec SR22: Open, Show in Store, Uninstall…), from the window (Main.qml): the right click,
+    // and with the keyboard the Menu key or Shift+F10, under the app (audit of 2026-12-26, A8-29).
     readonly property var host: root.Window.window
     TapHandler {
         acceptedButtons: Qt.RightButton

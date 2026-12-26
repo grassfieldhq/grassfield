@@ -97,9 +97,9 @@ TestCase {
         verify(held[1].connected);
     }
 
-    function test_batteryText() {
-        compare(Model.batteryText(-1), "");
-        compare(Model.batteryText(0.456), "46%");
+    function test_batteryPercent() {
+        compare(Model.batteryPercent(-1), -1);
+        compare(Model.batteryPercent(0.456), 46);
     }
 
     function test_audioRows() {
