@@ -154,6 +154,25 @@ Singleton {
     property var records: []
     property var goOn: null
 
+    // The last list that ran, as it was asked, for the person to keep (Kept.qml). In memory only.
+    property var last: []
+
+    // Why each step of a list could not run now, in its order: "" when it can, "app" (not installed), "window" (none of that app, and no
+    // step before opens it; or none in front, for a step that is null), "computer" (this computer does not have it).
+    function obstacles(steps: var): var {
+        return steps.map((step, i) => {
+            if (step === null)
+                return "window";
+            if (step.action === "open")
+                return Apps.lookup(step.value) ? "" : "app";
+            if (!root.available(step.action))
+                return "computer";
+            if (!StepsJs.ACTIONS[step.action].window || root.windowOf(step) !== null)
+                return "";
+            return step.app !== undefined && steps.slice(0, i).some(s => s !== null && s.action === "open" && s.value === step.app) ? "" : "window";
+        });
+    }
+
     // What each step of the list did, in its order: [{step, done}].
     signal ended(var results)
 
@@ -165,6 +184,7 @@ Singleton {
         if (root.goOn !== null)
             root.finish();
         root.undoable = [];
+        root.last = steps.slice();
         root.left = steps.slice();
         root.next();
         return true;

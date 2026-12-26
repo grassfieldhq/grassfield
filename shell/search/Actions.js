@@ -6,7 +6,7 @@
 // shows the list in the `menu` class (PopupMenu).
 //
 // An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, copy and reveal (Search.qml
-// runs them through `activate`); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`.
+// runs them through `activate`); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
 // A row of the clipboard kind has no entry here: its menu is the CB-8 menu (ClipboardView.menuIds).
 
 // Qt.Key_* and Qt.*Modifier values (a .pragma library sees no QML enums).
@@ -112,6 +112,8 @@ function forItem(item, t) {
             entry.destructive = true;
         if (a.enabled === false)
             entry.enabled = false;
+        if (a.stays === true)
+            entry.stays = true;
         (a.destructive === true ? destructive : own).push(entry);
     }
     list = list.concat(own);

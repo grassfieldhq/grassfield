@@ -194,6 +194,9 @@ Variants {
                     return;
                 field.text = root.controller.query;
                 field.forceActiveFocus();
+                // The name to start from goes as soon as the person types their own.
+                if (root.controller.naming)
+                    field.selectAll();
             }
         }
 
@@ -576,10 +579,10 @@ Variants {
                 y: Tokens.searchFieldInset
                 width: panel.width - 2 * Tokens.searchFieldInset - (capsuleButton.visible ? capsuleButton.width + Tokens.spacingSm : 0)
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
-                glyph: win.clipView ? "clipboard" : "search"
-                placeholderText: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                accessibleName: win.clipView ? qsTr("Clipboard") : qsTr("Search")
-                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
+                glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : "search"
+                placeholderText: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
+                accessibleName: win.clipView ? qsTr("Clipboard") : root.controller.naming ? qsTr("Name of the Command") : qsTr("Search")
+                Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : root.controller.naming ? qsTr("Return keeps the command under this name, Escape does not") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
                 focusRing: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
@@ -655,7 +658,9 @@ Variants {
                         c.activateSelected(ctrl);
                         break;
                     case Qt.Key_Escape:
-                        if (field.text !== "")
+                        if (c.naming)
+                            c.cancelNaming();
+                        else if (field.text !== "")
                             field.text = "";
                         else
                             c.hide();
@@ -682,7 +687,7 @@ Variants {
                 y: field.y + (field.height - height) / 2
                 width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)
                 height: width
-                visible: more || field.text === ""
+                visible: more || field.text === "" && !root.controller.naming
                 Accessible.role: Accessible.Button  // button-ok: the field's end button, its focus the controller's zone
                 Accessible.name: more ? qsTr("More") : qsTr("Clipboard")
                 Accessible.focused: focused

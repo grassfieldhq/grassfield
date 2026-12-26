@@ -49,6 +49,31 @@ function valid(step) {
     return Number.isInteger(step.value) && step.value >= a.min && step.value <= a.max;
 }
 
+// ---- Steps the person keeps (docs/specs/keep.md) ----
+
+// More steps than this are not one command.
+const MAX_STEPS = 8;
+
+// A step as commands.json holds it: a window has no address there, it is the app's, or the one in front when the command runs.
+function validKept(step) {
+    if (step === null || typeof step !== "object" || Array.isArray(step))
+        return false;
+    if (step.front === undefined)
+        return step.window === undefined && valid(step);
+    return step.front === true && step.window === undefined && step.app === undefined && Object.keys(step).length === 3 && valid({action: step.action, value: step.value, window: "0"});
+}
+
+function toKept(step) {
+    return step.window !== undefined ? {action: step.action, value: step.value, front: true} : Object.assign({}, step);
+}
+
+// The step to run, for the window in front (`front`: its address, "" for none): null when there is no such window.
+function fromKept(step, front) {
+    if (step.front !== true)
+        return Object.assign({}, step);
+    return front !== "" ? {action: step.action, value: step.value, window: front} : null;
+}
+
 // Whether `state` (Steps.qml `state(step)`) already is what the step asks. Another track is never "already there"; Calm for a time
 // is set again, for the new time. An app and a page are opened again, which brings them forward; a window is placed again: what the
 // shell last read of its place can be old.

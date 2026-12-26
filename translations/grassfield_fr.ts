@@ -4350,6 +4350,28 @@
         <translation>réduire</translation>
     </message>
     <message>
+        <source>Open %1</source>
+        <comment>an app&apos;s name</comment>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Open Settings: %1</source>
+        <comment>a Settings page&apos;s name</comment>
+        <translation>Ouvrir les Réglages&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Keep as a Command…</source>
+        <translation>Garder comme commande…</translation>
+    </message>
+    <message>
+        <source>keep</source>
+        <translation>garder</translation>
+    </message>
+    <message>
+        <source>new command</source>
+        <translation>nouvelle commande</translation>
+    </message>
+    <message>
         <source>hide</source>
         <translation>masquer</translation>
     </message>
@@ -9583,6 +9605,57 @@
     <message>
         <source>No apps from the Store’s sources are installed.</source>
         <translation>Aucune app des sources du Store n’est installée.</translation>
+    </message>
+</context>
+<context>
+    <name>Kept</name>
+    <message>
+        <source>Type a name for this command</source>
+        <translation>Donnez un nom à cette commande</translation>
+    </message>
+    <message>
+        <source>Keep “%1”</source>
+        <translation>Garder «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Replace “%1”</source>
+        <translation>Remplacer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Rename to “%1”</source>
+        <translation>Renommer en «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>“%1” is already a command</source>
+        <translation>«&#xa0;%1&#xa0;» est déjà une commande</translation>
+    </message>
+    <message>
+        <source>Your commands could not be read, so nothing was changed</source>
+        <translation>Vos commandes n’ont pas pu être lues, rien n’a donc été modifié</translation>
+    </message>
+    <message>
+        <source>This command could not be kept</source>
+        <translation>Cette commande n’a pas pu être gardée</translation>
+    </message>
+    <message>
+        <source>Can’t run: the app is not installed (%1)</source>
+        <translation>Impossible&#xa0;: l’application n’est pas installée (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run: no such window is open (%1)</source>
+        <translation>Impossible&#xa0;: aucune fenêtre de ce genre n’est ouverte (%1)</translation>
+    </message>
+    <message>
+        <source>Can’t run on this computer now (%1)</source>
+        <translation>Impossible sur cet ordinateur pour l’instant (%1)</translation>
+    </message>
+    <message>
+        <source>Rename…</source>
+        <translation>Renommer…</translation>
+    </message>
+    <message>
+        <source>Delete Command</source>
+        <translation>Supprimer la commande</translation>
     </message>
 </context>
 <context>
@@ -15127,6 +15200,10 @@
         <translation>Voulez-vous vraiment quitter toutes les applications et fermer la session de %1&#xa0;?</translation>
     </message>
     <message>
+        <source>New Command</source>
+        <translation>Nouvelle commande</translation>
+    </message>
+    <message>
         <source>%1 (Return copies the result)</source>
         <comment>the typed expression, then a hint</comment>
         <translation>%1 (Retour copie le résultat)</translation>
@@ -15138,6 +15215,10 @@
     <message>
         <source>Recents</source>
         <translation>Récents</translation>
+    </message>
+    <message>
+        <source>Kept. Type its name here to run it again</source>
+        <translation>Gardée. Tapez son nom ici pour la relancer</translation>
     </message>
     <message>
         <source>This script can&apos;t run: the script runner isn&apos;t connected</source>
@@ -15460,12 +15541,20 @@
         <translation>Presse-papiers</translation>
     </message>
     <message>
+        <source>Name of the Command</source>
+        <translation>Nom de la commande</translation>
+    </message>
+    <message>
         <source>Type to search applications, files, calculations and commands</source>
         <translation>Saisissez pour rechercher des applications, des fichiers, des calculs et des commandes</translation>
     </message>
     <message>
         <source>Type to search the clipboard history</source>
         <translation>Saisissez pour rechercher dans l’historique du presse-papiers</translation>
+    </message>
+    <message>
+        <source>Return keeps the command under this name, Escape does not</source>
+        <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
     </message>
     <message>
         <source>More</source>

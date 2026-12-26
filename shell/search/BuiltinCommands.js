@@ -30,6 +30,7 @@ function _entry(spec, refuses) {
         kind: spec.kind,
         provider: "builtin",
         available: spec.available !== false,
+        stays: spec.stays === true,
         run: guarded(refuses, spec.run)
     };
 }
@@ -37,15 +38,15 @@ function _entry(spec, refuses) {
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
 // Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, appearance ("light", "dark", "auto"), trashEmpty,
-// audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back, as titles)}; `act`: {set(action,
-// value) (a step of the closed list, Steps.js), undo, emptyTrash, openTrash, showDesktop, volumeKey(direction)}. A row that names a state sets that state; only Toggle Appearance, which says so,
+// audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back, as titles), last (what the last list was, as titles)}; `act`: {set(action,
+// value) (a step of the closed list, Steps.js), undo, keep (names the last list, Kept.qml), emptyTrash, openTrash, showDesktop, volumeKey(direction)}. A row that names a state sets that state; only Toggle Appearance, which says so,
 // goes to the other one. The states themselves are offered when they are not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
 function systemCommands(t, st, act, refuses) {
-    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle) =>
+    const sys = (id, title, words, wordsEn, glyph, run, available, subtitle, stays) =>
         _entry({id: id, title: title, subtitle: subtitle !== undefined ? subtitle : t.subtitleSystem, words: words, wordsEn: wordsEn,
-            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available}, refuses);
+            glyph: glyph, kind: KIND_SYSTEM, run: run, available: available, stays: stays}, refuses);
     return [
         sys("sys.appearance", t.appearance, t.appearanceWords, ["appearance", "theme"], "paintbrush",
             () => act.set("appearance", st.dark ? "light" : "dark"), true, st.dark ? t.appearanceDark : t.appearanceLight),
@@ -59,6 +60,9 @@ function systemCommands(t, st, act, refuses) {
             () => act.startSaver(), true),
         sys("sys.undo", st.undo.length > 1 ? t.undoAll : t.undo, t.undoWords, ["undo", "put back"], "rotate-left",
             () => act.undo(), st.undo.length > 0, st.undo.join(", ")),
+        // The last list again, under a name of the person's own: Search stays open to ask for it.
+        sys("sys.keep", t.keep, t.keepWords, ["keep", "save command"], "pin",
+            () => act.keep(), st.last.length > 0, st.last.join(", "), true),
         sys("sys.trash.empty", t.trashEmpty, t.trashEmptyWords, ["empty trash", "bin"], "trash-full",
             () => act.emptyTrash(), !st.trashEmpty),
         sys("sys.trash.open", t.trashOpen, t.trashOpenWords, ["open trash", "bin"], "trash",
@@ -80,7 +84,8 @@ function systemCommands(t, st, act, refuses) {
     ];
 }
 
-// What a step of the closed list does, in the words of its row. `name`: the app of its window, "" for a window named by its address.
+// What a step of the closed list does, in the words of its row. `name`: the app of its window or the app it opens, the Settings page's
+// title, "" for a window that is named otherwise.
 function stepTitle(t, step, name) {
     switch (step.action) {
     case "appearance":
@@ -97,6 +102,10 @@ function stepTitle(t, step, name) {
         return step.value === "on" ? t.nightLightTurnOn : t.nightLightTurnOff;
     case "place":
         return name !== "" ? t.tileNamedFmt.arg(name).arg(t.places[step.value]) : step.value === "previous" ? t.places.previous : t.tileFmt.arg(t.places[step.value]);
+    case "open":
+        return t.openFmt.arg(name);
+    case "settings":
+        return t.settingsFmt.arg(name);
     case "arrange":
         return t.arrangeFmt.arg(t.layouts[step.value]);
     case "minimize":

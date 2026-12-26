@@ -265,7 +265,7 @@ One pull request each. "R12" is the dedicated security review.
 | 4.1 | The text commands and the "text to send" view (A6, D-12) | 1.2, R12 |
 | 4.2 | Ask about the text of a part of the screen (D-12) | 4.1, the capture of pull request #200, R12 |
 | 4.3 | Ask about an image, with a local model that reads images (D-12) | 4.2, R12 |
-| 5.1 | Keep (D-13) | 2.3; its action on a Say list comes with 2.5 |
+| 5.1 | **Built**, but for its keyboard shortcut (`docs/specs/keep.md` section 3). Keep (D-13) | 2.3; its action on a Say list comes with 2.5; the shortcut with P7 and P8 |
 | 5.2 | Find by content, date and kind (D-13) | pull requests #147 and #148 |
 | 5.3 | Ask about a found file (D-13) | 4.1, 5.2, R12 |
 | 6.1 | Reading real menus: time and side effects (palette M1) | the owner's machine |

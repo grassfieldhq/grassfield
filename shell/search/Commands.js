@@ -6,16 +6,17 @@
 // titles and keywords are already translated; `build` validates them and refuses a duplicate id; `match` ranks them like the
 // five fixed rows were ranked before the registry; `run` calls the entry's own `run`, which is the function the UI already calls.
 //
-// Entry: {id, title, subtitle, keywords[], keywordsEn[], glyph, kind, provider, args[], actions[], available, run}
+// Entry: {id, title, subtitle, keywords[], keywordsEn[], glyph, kind, provider, args[], actions[], available, run, stays?}
 // - id: ^[a-z][a-z0-9.-]{0,63}$ (`sys.lock`); ids of menu items are ephemeral and never stored.
 // - keywords: words in the shell's language; keywordsEn: English words kept besides them (optional).
-// - actions: the entry's own Actions (Tab), after Run: [{id, title, shortcut?, destructive?, enabled?, run(args, origin)}], ids as above;
+// - actions: the entry's own Actions (Tab), after Run: [{id, title, shortcut?, destructive?, enabled?, stays? (Search stays open), run(args, origin)}], ids as above;
 //   Actions.js (palette P3) drops a malformed one and puts the destructive ones last.
 // - available: a boolean or a function returning one (default: available); an unavailable entry is never offered or run.
+// - stays: Search stays open when the entry runs (it asks for something more).
 // - run(args, origin): the action; origin is "row", "quickkey", "hotkey", "ipc" or "refresh".
 
 const ID_RE = /^[a-z][a-z0-9.-]{0,63}$/;
-const KINDS = ["system", "window", "setting", "script", "link", "text", "menu"];
+const KINDS = ["system", "window", "setting", "script", "link", "text", "menu", "kept"];
 const MIN_SCORE = 50;
 const KEYWORD_WEIGHT = 0.8;
 

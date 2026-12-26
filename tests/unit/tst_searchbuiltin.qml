@@ -24,7 +24,7 @@ TestCase {
     function words(extra) {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
-            autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
+            autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
             showDesktop: "Show Desktop", showDesktopWords: [], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
@@ -41,11 +41,11 @@ TestCase {
     }
 
     function sysState(extra) {
-        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false, undo: []}, extra || {});
+        return Object.assign({dark: true, appearance: "dark", trashEmpty: false, audioReady: true, muted: false, mediaAvailable: true, playing: false, undo: [], last: []}, extra || {});
     }
 
     function sysAct() {
-        return {set: rec("set"), undo: rec("undo"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
+        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"),
             volumeKey: rec("volume")};
     }
 
@@ -120,6 +120,22 @@ TestCase {
     }
 
     // Undo says what it puts back, and is there only when something can be.
+    function test_keep() {
+        const at = last => Commands.find(reg(Builtin.systemCommands(words(), sysState({last: last}), sysAct(), refuses)), "sys.keep");
+        verify(!Commands.isAvailable(at([])), "nothing ran yet");
+        const e = at(["Dark Appearance", "Mute"]);
+        verify(Commands.isAvailable(e) && e.stays);
+        compare(e.subtitle, "Dark Appearance, Mute");
+        e.run([], "row");
+        compare(calls, ["keep"]);
+        verify(!Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: ["Mute"]}), sysAct(), refuses)), "sys.undo").stays);
+    }
+
+    function test_titlesOfWhatOpens() {
+        compare(Builtin.stepTitle(words(), {action: "open", value: "org.x.Paper"}, "Paper"), "Open Paper");
+        compare(Builtin.stepTitle(words(), {action: "settings", value: "sound"}, "Sound"), "Open Settings: Sound");
+    }
+
     function test_undo() {
         const at = undo => Commands.find(reg(Builtin.systemCommands(words(), sysState({undo: undo}), sysAct(), refuses)), "sys.undo");
         verify(!Commands.isAvailable(at([])));
