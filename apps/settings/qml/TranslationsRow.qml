@@ -48,9 +48,9 @@ SettingsRow {
     }
 
     Connections {
-        target: Qt.application
-        function onStateChanged(): void {
-            if (Qt.application.state === Qt.ApplicationActive)
+        target: Application
+        function onActiveChanged(): void {
+            if (Application.active)
                 root.ask();
         }
     }
