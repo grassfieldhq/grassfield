@@ -10,7 +10,7 @@ import "BuiltinCommands.js" as Builtin
 import "../platform/Minimized.js" as Minimized
 
 // The built-in commands of Search beyond its five system ones (ADR-0067; docs/specs/command-palette.md slices S1, S3, S6):
-// Toggle Appearance, Trash, Show Desktop, volume and media; window commands for the window that was active when Search opened;
+// Toggle Appearance, Trash, Show Desktop, Emoji & Characters, volume and media; window commands for the window that was active when Search opened;
 // the Wi-Fi, Bluetooth, Airplane Mode, Calm and Night Light toggles. This file owns the qsTr calls and the services;
 // BuiltinCommands.js decides (titles that follow the state, availability, the guard under the lock). Every command calls the
 // function Control Center, the menu bar, the Window menu or the keys already call: no new privilege, no compositor request of
@@ -55,6 +55,7 @@ Scope {
             saver: qsTr("Start Screen Saver"), saverWords: [qsTr("screensaver")],
             trashOpen: qsTr("Open Trash"), trashOpenWords: [qsTr("trash"), qsTr("bin")],
             showDesktop: qsTr("Show Desktop"), showDesktopWords: [qsTr("desktop"), qsTr("hide all windows")],
+            emoji: qsTr("Emoji & Characters"), emojiWords: [qsTr("emoji"), qsTr("smiley"), qsTr("symbol"), qsTr("special characters")],
             volumeUp: qsTr("Volume Up"), volumeUpWords: [qsTr("louder"), qsTr("sound")],
             volumeDown: qsTr("Volume Down"), volumeDownWords: [qsTr("quieter"), qsTr("sound")],
             mute: qsTr("Mute"), unmute: qsTr("Unmute"), muteWords: [qsTr("silence"), qsTr("sound")],
@@ -109,8 +110,10 @@ Scope {
             emptyTrash: () => Popups.confirm(qsTr("Are you sure you want to permanently erase the items in the Trash?"), qsTr("You can’t undo this action."), qsTr("Empty Trash"), "emptytrash", {}, true, root.screenName),
             openTrash: () => Trash.open(),
             startSaver: () => root.startSaver(),
-            // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, and Show Desktop.
+            // The keys' own request, answered in process (platform/shortcuts): the volume keys, with their on-screen feedback, Show Desktop
+            // and Emoji & Characters (the panel opens at the pointer, over the window Search opened over).
             showDesktop: () => Shortcuts.deliver({target: "windows", fn: "showDesktop", args: []}),
+            emoji: () => Shortcuts.deliver({target: "emoji", fn: "toggle", args: []}),
             volume: direction => Shortcuts.deliver({target: "volume", fn: direction, args: []}),
             media: verb => verb === "toggle" ? Media.togglePlaying() : verb === "next" ? Media.next() : Media.previous()
         };
