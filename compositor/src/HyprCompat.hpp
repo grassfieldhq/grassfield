@@ -953,6 +953,19 @@ namespace gf::compat {
 #endif
     }
 
+    // Whether Hyprland draws one window for a capture of it (a shared window, a picture of it in the Overview or in a widget): between
+    // RENDER_PRE_WINDOW and RENDER_POST_WINDOW of such a render (noteWindowRender, called for both).
+    inline bool& windowCapture() {
+        static bool capture = false;
+        return capture;
+    }
+
+    inline void noteWindowRender([[maybe_unused]] eRenderStage stage, [[maybe_unused]] RenderContext* ctx) {
+#if GF_HYPRLAND_057
+        windowCapture() = stage == RENDER_PRE_WINDOW && ctx && renderData(*ctx).projectionType == Render::RPT_EXPORT;
+#endif
+    }
+
     class CTransformerBase : public Render::IWindowTransformer {
       public:
         // Draws `in`; may return `in` itself (0.56: drawn as it is).
@@ -975,8 +988,11 @@ namespace gf::compat {
                 return Render::SWindowTransformBuffer{.framebuffer = nullptr, .box = {}, .success = false};
             return Render::SWindowTransformBuffer{.framebuffer = out.fb, .box = out.box, .success = true};
         }
+        // Not while a window is drawn for a capture of its own (windowCapture): Hyprland 0.57 then draws a window that has a transformer
+        // through the window's place on the display, and cut away what of it lies above and left of there. Hyprland drops the inactive
+        // ones when a window moves, never while it draws one.
         bool active() const override {
-            return m_active;
+            return m_active && !windowCapture();
         }
         CBox transformedExtents(const CBox& currentBox) const override {
             return m_active ? extentsGf(currentBox) : currentBox;

@@ -209,6 +209,7 @@ namespace {
         }));
         // The revealed titlebar of a full-screen window: Hyprland draws no decoration in full screen (P6).
         l.push_back(gf::compat::onRenderStage([](eRenderStage stage, gf::compat::RenderContext* ctx) {
+            gf::compat::noteWindowRender(stage, ctx);
             if (stage == RENDER_POST_WINDOWS && ctx)
                 CGrassfieldTitlebar::drawRevealed();
         }));
