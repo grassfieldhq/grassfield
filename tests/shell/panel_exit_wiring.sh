@@ -73,12 +73,12 @@ check bash -c 'grep -q "shown: win.open$" "$0" \
   && grep -q "WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None" "$0" \
   && grep -B3 -A3 "visible: !win.open" "$0" | grep -q "z: 1000"' shell/notifications/Feed.qml
 
-desc="Search: the panel and its preview fade out by its PanelMotion; mapped until the exit ends; input and keys follow shown"
+desc="Search: the panel, its preview and its detail view fade out by its PanelMotion; mapped until the exit ends; input and keys follow shown"
 check bash -c 'awk "/PanelMotion \\{/,/\\}/" "$0" | grep -q "fades: true" \
   && awk "/PanelMotion \\{/,/\\}/" "$0" | grep -q "shown: win.shown" \
   && grep -q "readonly property bool mapped: release.mapped || panelMotion.leaving" "$0" \
   && grep -q "visible: win.mapped" "$0" \
-  && [ "$(grep -c "opacity: win.panelMotion.opacity" "$0")" = 2 ] \
+  && [ "$(grep -c "opacity: win.panelMotion.opacity" "$0")" = 3 ] \
   && ! grep -q "opacity: win.shown ? 1 : 0" "$0" \
   && grep -q "mask: win.shown ? openMask : passThrough" "$0" \
   && grep -q "WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None" "$0" \

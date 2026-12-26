@@ -116,6 +116,38 @@ TestCase {
         Appearance.increaseContrast = false;
     }
 
+    // SearchField.escapeClears off (Search): the host sees Escape first, with the text still there.
+    Item {
+        id: escapeHost
+        y: 200
+        property string seen: ""
+        SearchField {
+            id: hosted
+            accessibleName: "Hosted"
+            escapeClears: false
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    escapeHost.seen = hosted.text;
+                    event.accepted = true;
+                }
+            }
+        }
+    }
+
+    function test_searchEscapeLeftToTheHost() {
+        compare(search.escapeClears, true, "on by default: the existing fields clear");
+        hosted.text = "abc";
+        hosted.forceActiveFocus();
+        keyClick(Qt.Key_Escape);
+        compare(escapeHost.seen, "abc", "the host has the key, the text is not cleared under it");
+        compare(hosted.text, "abc");
+        hosted.escapeClears = true;
+        keyClick(Qt.Key_Escape);
+        compare(hosted.text, "", "back on: it clears");
+        hosted.escapeClears = false;
+        field.forceActiveFocus();
+    }
+
     function test_searchEscapeClearsFirstThenPropagates() {
         search.forceActiveFocus();
         keyClick("x");

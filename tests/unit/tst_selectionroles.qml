@@ -96,8 +96,8 @@ TestCase {
     function test_theSearchSelectionWearsTheRing() {
         compare(Tokens.searchSelectionRingWidth, Tokens.overviewSelectionWidth, "the Overview's ring");
         const text = source("shell/search/SearchPanel.qml");
-        verify(/objectName: "searchSelection"[\s\S]{0,400}SelectionRing \{\s*inside: true\s*shapeRadius: Tokens\.searchRowRadius\s*\}/.test(text),
-               "the one selection ring, inside the row, in the horizon line's colour or the text colour where it falls short on the Mist");
+        verify(/objectName: "searchSelection"[\s\S]{0,600}SelectionRing \{\s*visible: root\.controller\.detail === null\s*inside: true\s*shapeRadius: Tokens\.searchRowRadius\s*\}/.test(text),
+               "the one selection ring, inside the row, in the horizon line's colour or the text colour where it falls short on the Mist; it goes only while the detail view has the keys (P11)");
         verify(!/border\.width: Tokens\.searchSelectionRingWidth/.test(text), "not redrawn by hand");
         // Inside the row: two neighbouring rows' rings never overlap (the ring is the row's own border).
         verify(Tokens.searchSelectionRingWidth * 2 < Tokens.searchRowHeight);

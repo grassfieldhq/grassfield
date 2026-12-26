@@ -5387,6 +5387,17 @@
     </message>
 </context>
 <context>
+    <name>DetailPane</name>
+    <message>
+        <source>In progress</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+</context>
+<context>
     <name>DevNote</name>
     <message>
         <source>dev: not applied</source>
@@ -15113,6 +15124,10 @@
     <message>
         <source>Ctrl+Return</source>
         <translation>Ctrl+Entrée</translation>
+    </message>
+    <message>
+        <source>The text could not be copied</source>
+        <translation>Le texte n’a pas pu être copié</translation>
     </message>
     <message>
         <source>Clipboard</source>
