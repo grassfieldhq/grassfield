@@ -4,19 +4,24 @@
 # R12: runs as root, from grassfield-switch-user.service and grassfield-greetd@.service. Security review required for any change.
 #
 #   grassfield-switch-user          show a login screen: one that already waits, else one of the consoles kept for it
-#   grassfield-switch-user back     the greetd of a console is gone: show a person's session again (ExecStopPost)
+#   grassfield-switch-user back     the greetd of a console is gone: show a person's locked session again, else a login screen that
+#                                   waits (ExecStopPost)
 #
 # It takes nothing from who asks, reads nothing of theirs, and never touches a session: greetd authenticates (PAM) as at start, and a
 # session that is locked stays locked, whatever is on screen. What it runs is what greetd.service runs: the configuration
 # grassfield-greetd-start derived from Omarchy's in this boot (/run/grassfield-greetd/config.toml), without its autologin and on a
-# console of its own. Without that file (Omarchy's own login screen is in use) it does nothing and fails, and the lock says so.
+# console of its own, after the same check that Hyprland loads the login screen's configuration. Without that file (Omarchy's own login
+# screen is in use) it does nothing and fails, and the lock says so.
 # Fail safe: a login screen that does not come up within WAIT seconds is stopped and the session that asked is shown again.
+# A session is locked before this puts it on the screen, whatever left it open: logind asks its lock, and says when it holds.
 #
 # The consoles are 7, 8 and 9: logind starts a text login by itself on 1 to 6 when they come on screen. Their greetd does not switch
 # consoles (`switch = false`): its login screen waits in the background, so a person who goes back to the session they left
 # (login-session) is not taken away from it, and the next "Change User" finds that login screen, or that greetd, again.
 #
-# Test hooks: GRASSFIELD_SWITCH_ROOT (prefix of /run), GRASSFIELD_SWITCH_WAIT (seconds). They act only in a development process
+# Until the login screen has it, the console shows nothing of what is typed (quiet-console).
+#
+# Test hooks: GRASSFIELD_SWITCH_ROOT (prefix of /run and /dev), GRASSFIELD_SWITCH_WAIT (seconds). They act only in a development process
 # (ADR-0019: GRASSFIELD_DEV=1 and GRASSFIELD_SESSION not 1) that is not root.
 
 set -u
@@ -26,6 +31,9 @@ if [ "$(id -u)" = 0 ] || [ "${GRASSFIELD_DEV:-}" != 1 ] || [ "${GRASSFIELD_SESSI
 fi
 run=${GRASSFIELD_SWITCH_ROOT:-}/run/grassfield-greetd
 WAIT=${GRASSFIELD_SWITCH_WAIT:-25}
+# How long a session's lock has to hold before the session is shown, in fifths of a second.
+LOCK_TICKS=40
+lib=${0%/*}
 CONSOLES='7 8 9'
 
 say() { echo "grassfield-switch-user: $*" >&2; }
@@ -45,11 +53,26 @@ sessions() {
 
 active_session() { loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null; }
 
+# lock_first ID: the session's lock holds; asked for when it does not yet. Not 0 when it did not come in time.
+lock_first() {
+  tick=0
+  while [ "$(loginctl show-session "$1" -p LockedHint --value 2>/dev/null)" != yes ]; do
+    [ "$tick" = 0 ] && loginctl lock-session "$1" 2>/dev/null
+    tick=$((tick + 1))
+    [ "$tick" -gt "$LOCK_TICKS" ] && return 1
+    sleep 0.2
+  done
+}
+
 [ $# -eq 0 ] || [ "$*" = back ] || { echo "usage: grassfield-switch-user [back]" >&2; exit 2; }
 if [ $# -eq 1 ]; then
   # Only when nothing is on screen: a person who is at work elsewhere is left alone.
   [ -n "$(active_session)" ] && exit 0
-  id=$(sessions Class=user Type=wayland | head -n 1)
+  for id in $(sessions Class=user Type=wayland); do
+    lock_first "$id" && exec loginctl activate "$id"
+    say "session $id is not locked: not shown"
+  done
+  id=$(sessions Class=greeter | head -n 1)
   [ -n "$id" ] && exec loginctl activate "$id"
   exit 0
 fi
@@ -90,11 +113,23 @@ if ! systemctl is-active --quiet "$unit"; then
     say "$run/config.toml names no console"
     exit 1
   fi
+  # As grassfield-greetd-start before each start of the first one: never a login screen on a Hyprland that refuses its configuration.
+  if ! "$lib/grassfield-greetd-start" verify; then
+    say "Hyprland does not load the login screen's configuration"
+    exit 1
+  fi
   systemctl reset-failed "$unit" 2>/dev/null
   systemctl start "$unit" || { say "greetd did not start"; exit 1; }
 fi
 
 before=$(active_session)
+# The console is quiet before anyone sees it, and stays so: a console nobody has open forgets it. Opened by children, which never get it
+# as their controlling terminal (this script leads its session, and its end would hang that terminal up).
+tty=${GRASSFIELD_SWITCH_ROOT:-}/dev/tty$console
+sleep "$((WAIT + 10))" <>"$tty" >/dev/null 2>&1 &
+holder=$!
+trap 'kill "$holder" 2>/dev/null' EXIT
+"$lib/quiet-console" <>"$tty"
 if chvt "$console"; then
   waited=0
   while [ "$waited" -lt "$WAIT" ]; do
@@ -106,5 +141,8 @@ if chvt "$console"; then
 fi
 say "the login screen did not come up; back to the session that asked"
 systemctl stop "$unit"
-[ -n "$before" ] && loginctl activate "$before"
+if [ -n "$before" ]; then
+  lock_first "$before" || say "session $before did not say that it is locked"
+  loginctl activate "$before"
+fi
 exit 1

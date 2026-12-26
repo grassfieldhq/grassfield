@@ -262,8 +262,18 @@ printf '#!/bin/sh\necho "XKBLAYOUT=us\\";os.execute(\\"x\\")--"\n' >"$g/usr/shar
 out=$(greeter "$me")
 check bash -c 'grep -qx "GRASSFIELD_GREETER_XKBLAYOUT=" <<<"$1"' _ "$out"
 desc="greeter: without GRASSFIELD_DEV=1 the fixture root and the dry run are ignored (it would start Hyprland: a stub here)"
-mkdir -p "$tmp/hbin"; printf '#!/bin/sh\necho "stub Hyprland $*"\n' >"$tmp/hbin/Hyprland"; printf '#!/bin/sh\nshift; exec "$@"\n' >"$tmp/hbin/systemd-cat"; chmod +x "$tmp/hbin/Hyprland" "$tmp/hbin/systemd-cat"
+mkdir -p "$tmp/hbin"; printf '#!/bin/sh\nif [ "$1" = --verify-config ]; then echo asked >>"%s/judged"; [ -e "%s/refuse" ] && exit 1; echo "config ok"; exit 0; fi\necho "stub Hyprland $*"\n' "$tmp" "$tmp" >"$tmp/hbin/Hyprland"; mkdir -p "$tmp/rt"; printf '#!/bin/sh\nshift; exec "$@"\n' >"$tmp/hbin/systemd-cat"; chmod +x "$tmp/hbin/Hyprland" "$tmp/hbin/systemd-cat"
 check bash -c '[[ $(env -u GRASSFIELD_DEV GRASSFIELD_GREETER_ROOT=$1 GRASSFIELD_GREETER_DRY_RUN=1 XDG_RUNTIME_DIR=$2/rt PATH="$3:$PATH" bash "$4" "$5") == "stub Hyprland --config /usr/share/grassfield/greeter/greeter.lua" ]]' _ "$g" "$tmp" "$tmp/hbin" "$pk/greeter" "$me"
+desc="greeter: Hyprland is asked first whether it loads the configuration (not judged on this computer yet); refused, no login screen starts"
+check bash -c '[[ -s $1/judged ]] && : >"$1/refuse" && ! o=$(env -u GRASSFIELD_DEV XDG_RUNTIME_DIR=$1/rt PATH="$2:$PATH" bash "$3" "$4" 2>/dev/null) && [[ -z $o ]] && [[ -z $(ls "$1/rt") ]]' _ "$tmp" "$tmp/hbin" "$pk/greeter" "$me"
+desc="greeter: judged already, it is not asked again until Hyprland, the configuration or a package changes"
+mkdir -p "$g/run/grassfield-greetd" "$g/usr/share/grassfield/greeter" "$g/var/lib/pacman/local"; cp "$pk/greeter.lua" "$g/usr/share/grassfield/greeter/"; rm -f "$tmp/refuse"
+hg() { : >"$tmp/judged"; GRASSFIELD_GREETER_ROOT=$g XDG_RUNTIME_DIR=$tmp/rt PATH="$tmp/hbin:$PATH" bash "$pk/greeter" "$me" >/dev/null 2>&1; wc -l <"$tmp/judged"; }
+a=$(hg); GRASSFIELD_GREETD_ROOT=$g PATH="$tmp/hbin:$PATH" sh "$start" verify || a=refused; b=$(hg); touch -d '2001-01-01' "$g/var/lib/pacman/local"; c=$(hg)
+check test "$a $b $c" = "1 0 1"
+desc="verify: a configuration Hyprland does not load is refused, and nothing says that it was judged"
+: >"$tmp/refuse"; rc=0; GRASSFIELD_GREETD_ROOT=$g PATH="$tmp/hbin:$PATH" sh "$start" verify || rc=$?; rm "$tmp/refuse"
+check test "$rc $([[ -e $g/run/grassfield-greetd/verified ]] && echo judged)" = "1 "
 desc="greeter: a user name that is no account, or no name at all, gives the first person's account (as Omarchy's greeter)"
 first=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1; exit }')
 o1=$(greeter 'nobody-here-x'); o2=$(greeter 'a;b'); o3=$(greeter)

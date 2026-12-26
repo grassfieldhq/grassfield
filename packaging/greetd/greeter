@@ -20,7 +20,8 @@
 #                                                          the language per person, so that file alone greeted everyone in English
 #
 # If this exits, or Hyprland or the UI dies, greetd ends (its greeter ended without a session) and systemd starts it again;
-# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot.
+# grassfield-greetd-start gives the third start in 300 s Omarchy's login screen for the rest of the boot. On consoles 7 to 9 (ADR-0082)
+# nothing starts it again: a person's locked session is shown instead.
 #
 # Test hooks: GRASSFIELD_GREETER_DRY_RUN=1 prints the environment it would export and the command, instead of running it;
 # GRASSFIELD_GREETER_ROOT prefixes /etc and /usr/share/omarchy (fixtures). They act only in a development process (ADR-0019:
@@ -30,6 +31,8 @@ set -u
 if [[ $(id -u) == 0 || ${GRASSFIELD_DEV:-} != 1 || ${GRASSFIELD_SESSION:-} == 1 ]]; then
   unset GRASSFIELD_GREETER_ROOT GRASSFIELD_GREETER_DRY_RUN GRASSFIELD_GREETER_OUTPUT GRASSFIELD_DEV
 fi
+# Nothing typed ahead shows on the console until Hyprland has it.
+[[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]] || "${0%/*}/quiet-console"
 root=${GRASSFIELD_GREETER_ROOT:-}
 name_pattern='^[a-z_][a-z0-9_-]*[$]?$'
 
@@ -152,6 +155,27 @@ if [[ ${GRASSFIELD_GREETER_DRY_RUN:-} == 1 ]]; then
   echo "${cmd[*]}"
   exit 0
 fi
+# The configuration loads on the Hyprland that is about to run it (R12 review, round 2; grassfield-greetd-start's verify_greeter says
+# why): judged at greetd's start, and here again when Hyprland, the configuration or a package changed since, as after an update made in
+# the session that just ended. Refused: this ends, and greetd with it (above).
+share=/usr/share/grassfield/greeter
+fingerprint() { stat -L -c '%i %s %Y' "$(command -v Hyprland)" "$root$share/greeter.lua" "$root/var/lib/pacman/local" 2>/dev/null; }
+judged=$(cat "$root/run/grassfield-greetd/verified" 2>/dev/null)
+if [[ -z $judged || $judged != "$(fingerprint)" ]]; then
+  vdir=$(mktemp -d "$runtime/verify.XXXXXX") || exit 1
+  answer=$(timeout -k 5 30 env -i PATH="$PATH" HOME=/ XDG_RUNTIME_DIR="$vdir" Hyprland --verify-config --config "$root$share/greeter.lua" 2>&1)
+  code=$?
+  rm -rf "$vdir"
+  if ((code)) || ! grep -qx 'config ok' <<<"$answer"; then
+    echo "grassfield-greeter: Hyprland does not load $share/greeter.lua: no login screen on it" >&2
+    exit 1
+  fi
+fi
+# The computer's power and restart keys switch nothing off while a login screen runs (ADR-0082: somebody's session may be open on another
+# console): logind leaves them alone, as Omarchy's own setting makes it do for the power button. It ends with this process. Without it the
+# login screen comes all the same.
+setpriv --pdeathsig TERM -- systemd-inhibit --what=handle-power-key:handle-reboot-key --mode=block --who=Grassfield --why="Login screen" \
+  sleep infinity </dev/null >/dev/null 2>&1 &
 # Hyprland itself, not start-hyprland (whose restart after a crash is a safe mode that ignores --config: no greeter). Its
 # output goes to the journal, not onto the console greetd started it on.
 if command -v systemd-cat >/dev/null 2>&1; then

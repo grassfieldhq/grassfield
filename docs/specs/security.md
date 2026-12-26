@@ -1771,8 +1771,17 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   minute. The watcher is restarted after an exit like the PrepareForSleep watcher. **Unlock is ignored** (logged): only a
   PAM success opens the lock (macOS has no remote unlock either). **LockedHint** is set with `SetLockedHint` (the
   session's owner needs no authorization): true once the compositor confirmed the lock, false once the session is
-  unlocked; information for other tools only. A dev session follows nothing and sets nothing (its session is the
+  unlocked; information for other tools (udiskie's hold, and the login screen's scripts, which show a session once it is true).
+  A dev session follows nothing and sets nothing (its session is the
   owner's).
+- **A session that leaves the screen locks (ADR-0082, 7).** The same `gdbus monitor` hears the session's `Active` property:
+  false means that another console is shown (Ctrl+Alt+F2, a login screen, another person's session), and asks for
+  `Lock.lock("off-screen")`. `Active` is read once each time the monitor begins to listen. Coming back unlocks nothing. The
+  compositor takes the lock while its console is not shown, and draws the lock when it is; `login-session` and
+  `grassfield-switch-user` wait for `LockedHint` before they show a session. With the keyboard (Ctrl+Alt+F1) nothing waits: a person
+  who comes back sooner than the security process hears logind (milliseconds; seconds if it is restarting at that moment) sees the
+  session until the lock comes. While the session is off the screen its lock leaves the fingerprint reader alone (`Lock.offScreen`: the
+  open attempt is dropped, the next starts when the session is back): the reader serves the session people see.
 - **A lock with no screen (SS-08).** `Lock.engage()` asks the compositor for the lock whatever the screen count:
   ext-session-lock allows a lock with no surface, and Quickshell adds a surface to the held lock for each screen that
   appears. A request kept back until a screen existed let an output that came up meanwhile show the desktop until the retry.
@@ -1920,9 +1929,17 @@ exactly when grassfield-desktop is removed.
   press runs the argv (tests/ci/greeter_ui.py, greeter_nested.sh scenario 8). The foot buttons never take the keyboard on
   a click, and any click on the screen focuses the password field (scenario 10). Their focus ring is the lock face's white
   ring (3:1 over the Mist on any wallpaper). Busy is said once, by the field's placeholder. logind allows them without a password to an active local session
-  (`org.freedesktop.login1.reboot` and `power-off`, and their `-multiple-sessions` forms: `allow_active` yes in systemd
-  262.1's policy, read 2026-12-09); greetd's greeter session is the seat's active session. No other process than these two
-  and `hyprctl switchxkblayout all <index>`.
+  (`org.freedesktop.login1.reboot` and `power-off`: `allow_active` yes in systemd 262.1's policy, read 2026-12-09); greetd's
+  greeter session is the seat's active session. **While somebody's session is open on the computer** they are not there (ADR-0082,
+  6): `49-grassfield-login-screen.rules` refuses the greeter the `-multiple-sessions` forms of reboot, power-off and halt, the
+  screen asks logind's `CanPowerOff` at its start and at each `SessionNew` and `SessionRemoved`, and the foot says "A session is
+  open: the computer cannot be shut down from here.". The launcher holds logind's `handle-power-key` and `handle-reboot-key`
+  (`systemd-inhibit`) as long as the screen runs. No other process than these two, `hyprctl switchxkblayout all <index>`, and
+  `busctl` and `gdbus` for that question.
+- **Before the login screen has the console** (ADR-0082, 3): `quiet-console` turns the console's echo off, empties it and throws away
+  what was typed, run by `grassfield-switch-user` before it shows a console, by the launcher and by `login-session` first of all. The
+  launcher starts Hyprland only on a configuration this Hyprland loads: `grassfield-greetd-start` writes what it judged
+  (`/run/grassfield-greetd/verified`: Hyprland, `greeter.lua`, pacman's database), and the launcher asks again when one changed.
 - **The password** (the UI, `packaging/greetd/ui/`, Quickshell.Services.Greetd): copied once, the field emptied before
   `Greetd.createSession`; it answers the first secret prompt only and the copy is cleared at once; a failure, a greetd
   error, Escape (`cancelSession`) or a second secret prompt clears it and empties the field. Never logged or written.
