@@ -84,9 +84,9 @@ Flickable {
     }
 
     contentWidth: width
-    contentHeight: foot.y + foot.height + Tokens.settingsContentMargin
+    contentHeight: restoreFoot.y + restoreFoot.height + Tokens.settingsContentMargin
     // The way back to the pane's original settings (Main.qml binds it to Restore.js; a pane with none shows nothing).
-    readonly property alias foot: foot
+    readonly property alias foot: restoreFoot
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     // The pane's overlay scroll bar, shown while it scrolls or under the pointer (UI audit 2026-11-05 U30).
@@ -159,9 +159,9 @@ Flickable {
     }
 
     RestoreFoot {
-        id: foot
+        id: restoreFoot
         x: column.x
-        y: column.y + column.height + (foot.shown ? Tokens.settingsGroupGap : 0)
+        y: column.y + column.height + (restoreFoot.shown ? Tokens.settingsGroupGap : 0)
         width: column.width
     }
 }

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import qs.lib
 import qs.platform
+import qs.platform.shortcuts
 
 // The screen reader (cahier des charges R-8.2; docs/specs/settings.md, Accessibility > Screen Reader): while accessibility.screenReader
 // is on, Orca reads aloud what the keyboard and the pointer reach. Orca is an optional package that Settings installs; it brings its own

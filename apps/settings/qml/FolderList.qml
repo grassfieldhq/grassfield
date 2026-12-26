@@ -32,7 +32,7 @@ SettingsGroup {
     // One folder, one spelling: "~/Downloads", "/home/ada/Downloads" and "/home/ada/Downloads/" are the same.
     function absolute(path: string): string {
         const home = root.backend !== null ? String(root.backend.homeDir ?? "") : "";
-        const whole = home !== "" && (path === "~" || path.indexOf("~/") === 0) ? home + path.substring(1) : path;
+        const whole = String(home !== "" && (path === "~" || path.indexOf("~/") === 0) ? home + path.substring(1) : path);
         return whole.length > 1 ? whole.replace(/\/+$/, "") : whole;
     }
 
