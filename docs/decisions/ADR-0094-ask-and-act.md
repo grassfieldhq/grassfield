@@ -1,7 +1,8 @@
 # ADR-0094: Ask and Act: the person's own models and agents (Ollama, Claude Code, Codex)
 
-Status: Proposed · Date: 2026-12-26 · Decider: owner (Q-77, Q-78 and Q-79 of 2026-12-26: remote models allowed, an agent may
-act on the system, before 1.0), design by the integrator · Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
+Status: Accepted (owner, 2026-12-26, with its slices; nothing is built yet) · Date: 2026-12-26 · Decider: owner (Q-77, Q-78
+and Q-79 of 2026-12-26: remote models allowed, an agent may act on the system, before 1.0), design by the integrator ·
+Related: cahier des charges § 6.15, § 12 (lot 13), § 13; ADR-0067
 (D-net and D-4, amended here), ADR-0045 (OC-0: reuse Omarchy, do not fork it), ADR-0035 (the picker's one-time socket),
 ADR-0052 and ADR-0074 (In Progress), ADR-0019 (run mode), R12 (security review), `docs/specs/command-palette.md`,
 `docs/specs/security.md`, `docs/testing/ai-system-audit-2026-12-26.md` (the measurements) · Number: 0094 (0078
