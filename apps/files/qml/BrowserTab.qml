@@ -806,6 +806,26 @@ FocusScope {
             root.app.newFolder(m.url, m);
     }
 
+    // New File: an empty text file (`template` empty) or a copy of a template, in the folder shown (docs/specs/files.md, "New files").
+    function newFile(template: string, into: var): void {
+        const m = into ? into : root.targetFolder;
+        if (m && m.writable)
+            root.app.newFile(m.url, template, m);
+    }
+
+    // The entries of New File, in the background menu and the File menu.
+    function newFileItems(): var {
+        const items = [{id: "newFile:", text: qsTr("Text File")}];
+        const templates = root.app.templates;
+        if (templates.length > 0)
+            items.push({separator: true});
+        for (const one of templates)
+            items.push({id: "newFile:" + one.file, text: DisplayName.text(one.name)});
+        if (root.app.hasTemplatesFolder)
+            items.push({separator: true}, {id: "templatesFolder", text: qsTr("Open Templates Folder")});
+        return items;
+    }
+
     function duplicateSelection(): void {
         const urls = root.selection();
         if (urls.length > 0 && root.activeFolder.writable)
@@ -1391,6 +1411,7 @@ FocusScope {
         }
         if (count === 1 && model.isDirAt(first)) {
             items.push({id: "newTab", text: qsTr("Open in New Tab")});
+            items.push({id: "newWindow", text: qsTr("Open in New Window")});
             // The Finder's Services item, first-class here (owner report 2026-11-22): dimmed for a folder not on this computer.
             items.push({id: "terminal", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
         }
@@ -1454,6 +1475,7 @@ FocusScope {
             }
         } else {
             items.push({id: "newFolder", text: qsTr("New Folder"), shortcut: qsTr("Ctrl+Shift+N"), enabled: model.writable});
+            items.push({id: "newFile", text: qsTr("New File"), enabled: model.writable, submenu: root.newFileItems()});
             // A terminal in the folder shown (owner report 2026-11-22), dimmed where the folder is not on this computer.
             items.push({id: "terminalHere", text: qsTr("New Terminal at Folder"), shortcut: qsTr("Ctrl+Alt+T"), enabled: root.terminalTarget(model) !== ""});
             items.push({separator: true});
@@ -1610,6 +1632,16 @@ FocusScope {
             root.app.chooseApplication(model.selectedUrls());
             return;
         }
+        if (id.startsWith("newFile:")) {
+            root.newFile(id.substring(8), model);
+            return;
+        }
+        if (id === "templatesFolder") {
+            const templates = root.app.openTemplatesFolder();
+            if (templates.toString() !== "")
+                root.navigate(templates, true);
+            return;
+        }
         if (id.startsWith("view:")) {
             root.setViewMode(id.substring(5));
             return;
@@ -1642,6 +1674,9 @@ FocusScope {
             break;
         case "newTab":
             root.win.newTab(model.selectedUrls()[0], null);
+            break;
+        case "newWindow":
+            root.win.manager.newWindow(model.selectedUrls()[0], null);
             break;
         case "addToSidebar":
             root.addToSidebar();

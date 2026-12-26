@@ -213,6 +213,12 @@ TestCase {
                     tc.menus = tc.menus.concat([{items: items, cb: cb, keyboard: flag}]);
                 }
             }
+            property var manager: QtObject {
+                property var windows: []
+                function newWindow(url, tab): void {
+                    fakeTab.win.manager.windows = fakeTab.win.manager.windows.concat([String(url)]);
+                }
+            }
             property var tabs: []
             function newTab(url, restore): void {
                 fakeTab.win.tabs = fakeTab.win.tabs.concat([String(url)]);
@@ -473,7 +479,7 @@ TestCase {
         compare(fakeTab.navigated, ["grassfield-apps:/"]);
         mouseClick(item, 20, item.height / 2, Qt.RightButton);
         compare(tc.menus.length, 1, "the Favorites place menu");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"], "no Eject on a place that cannot be ejected");
     }
 
     // A standard folder whose disk does not answer is listed, dimmed (PlacesModel's "unavailable"; re-review of 24bdf58,
@@ -489,7 +495,7 @@ TestCase {
     }
 
     // Favorites editing (FP-27; owner report 2026-11-07: "there is no way to pin a folder in the sidebar, neither with right-click
-    // nor by drag and drop"). A Favorites folder place's menu: Open in New Tab and Remove from Sidebar, for a folder of the
+    // nor by drag and drop"). A Favorites folder place's menu: Open in New Tab, Open in New Window and Remove from Sidebar, for a folder of the
     // user's and a standard one alike (FilesApp hides a standard place); the Menu key opens the keyboard row's menu.
     function test_aFavoritesPlaceMenuRemovesItFromTheSidebar() {
         const listView = findList(sidebar);
@@ -500,12 +506,14 @@ TestCase {
             const item = listView.itemAtIndex(row);
             mouseClick(item, 20, item.height / 2, Qt.RightButton);
             compare(tc.menus.length, 1, "row " + row + " has a menu");
-            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"]);
+            compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"]);
             tc.menus[0].cb("unlist");
         }
         compare(fakeApp.removed, ["file:///home/u/Projects", "file:///home/u"]);
         tc.menus[0].cb("newTab");
         compare(fakeTab.win.tabs, ["file:///home/u"]);
+        tc.menus[0].cb("newWindow");
+        compare(fakeTab.win.manager.windows, ["file:///home/u"]);
         // The keyboard: the Menu key on the row the keyboard is on.
         tc.menus = [];
         sidebar.forceActiveFocus();
@@ -514,7 +522,7 @@ TestCase {
         keyClick(Qt.Key_Menu);
         compare(tc.menus.length, 1, "the Menu key opens the row's menu");
         verify(tc.menus[0].keyboard, "opened for the keyboard (its first row selected)");
-        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Remove from Sidebar"]);
+        compare(tc.menus[0].items.filter(i => i.text).map(i => i.text), ["Open in New Tab", "Open in New Window", "Remove from Sidebar"]);
         // A panel's sidebar edits nothing.
         tc.menus = [];
         fakeTab.chooser = {filter: {}};

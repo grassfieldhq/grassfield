@@ -24,6 +24,7 @@
 
 #include "folderstylestore.h"
 #include "folderviews.h"
+#include "templates.h"
 #include "windowsstore.h"
 #include "glancelink.h"
 #include "savedsearches.h"
@@ -128,6 +129,9 @@ class FilesApp : public QObject
     // (view/columnPreview); the gallery's is galleryInfo.
     Q_PROPERTY(bool previewPane READ previewPane WRITE setPreviewPane NOTIFY prefsChanged)
     Q_PROPERTY(bool columnPreview READ columnPreview WRITE setColumnPreview NOTIFY prefsChanged)
+    // The person's templates, for New File: [{file, name}]; and whether the session has a folder for them.
+    Q_PROPERTY(QVariantList templates READ templates NOTIFY templatesChanged)
+    Q_PROPERTY(bool hasTemplatesFolder READ hasTemplatesFolder CONSTANT)
     // The widths chosen for the sidebar and the preview pane of every window (view/sidebarWidth, view/previewWidth); 0: the usual one.
     Q_PROPERTY(int sidebarWidth READ sidebarWidth WRITE setSidebarWidth NOTIFY prefsChanged)
     Q_PROPERTY(int previewWidth READ previewWidth WRITE setPreviewWidth NOTIFY prefsChanged)
@@ -263,6 +267,8 @@ public:
     bool previewPane() const;
     void setPreviewPane(bool on);
     bool columnPreview() const;
+    QVariantList templates() const;
+    bool hasTemplatesFolder() const { return !m_templates.folder().isEmpty(); }
     int sidebarWidth() const { return keptWidth(QStringLiteral("view/sidebarWidth")); }
     void setSidebarWidth(int width) { keepWidth(QStringLiteral("view/sidebarWidth"), width); }
     int previewWidth() const { return keptWidth(QStringLiteral("view/previewWidth")); }
@@ -418,6 +424,11 @@ public:
     // The UI confirms first. Never called by automated tests.
     Q_INVOKABLE void emptyTrash();
     Q_INVOKABLE void newFolder(const QUrl &directory, QObject *folder);
+    // New File (docs/specs/files.md, "New files"): an empty text file, or a copy of the template named `file`, in `directory`,
+    // under a free name; renamed in place once listed.
+    Q_INVOKABLE void newFile(const QUrl &directory, const QString &file, QObject *folder);
+    // The Templates folder, made when it is missing; an empty address when the session has none.
+    Q_INVOKABLE QUrl openTemplatesFolder();
     // New Folder of the Save panel (grassfield-portal): a folder named `name` in `directory`, then callback(url, error): the
     // new folder's URL, or "" and why it was not made (an invalid name at once; a taken name or KIO's error when KIO answers,
     // never from a look at the disk on the GUI thread).
@@ -663,6 +674,7 @@ signals:
     void prefsChanged();
     // A folder's own settings changed here (setFolderView, forgetFolderView).
     void folderViewChanged();
+    void templatesChanged();
     void windowSizeChanged();
     void focusWindowChanged();
     void activityChanged();
@@ -868,8 +880,8 @@ private:
     QList<CustomCommand> m_undoCustom;
     QList<CustomCommand> m_redoCustom;
     QList<bool> m_redoKinds;
-    // The names Duplicate gave to copies whose jobs have not ended yet: taken for the next Duplicate.
-    QSet<QUrl> m_duplicateNames;
+    // The names given to copies (Duplicate) and new files whose jobs have not ended yet: taken for the next one.
+    QSet<QUrl> m_namesOnTheirWay;
     QList<QPointer<KJob>> m_jobs;
     QList<QPointer<ArchiveJob>> m_archiveJobs;
     QVariantList m_jobList;
@@ -921,6 +933,7 @@ private:
     // Read on first use and again when it changes (the state directory may not exist before a view is chosen).
     mutable FolderViews m_folderViews;
     WindowsStore m_windowsStore;
+    Templates m_templates;
     bool m_remembersWindows = false;
     TrashAge m_trashAge;
     bool m_keepsTrashAge = false;

@@ -102,10 +102,12 @@ FocusScope {
     function openPlaceMenu(entry: PlaceRow, x: real, y: real, keyboard: bool): void {
         if (!root.editable || !entry.removable)
             return;
-        root.tab.win.menuLayer.open([{id: "newTab", text: qsTr("Open in New Tab")}, {separator: true},
+        root.tab.win.menuLayer.open([{id: "newTab", text: qsTr("Open in New Tab")}, {id: "newWindow", text: qsTr("Open in New Window")}, {separator: true},
                                      {id: "unlist", text: qsTr("Remove from Sidebar")}], x, y, id => {
             if (id === "newTab")
                 root.tab.win.newTab(entry.url, null);
+            else if (id === "newWindow")
+                root.tab.win.manager.newWindow(entry.url, null);
             else if (id === "unlist")
                 root.app.removeFromSidebar(entry.url);
         }, list, keyboard);

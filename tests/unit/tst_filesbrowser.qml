@@ -247,6 +247,15 @@ TestCase {
             fakeApp.deleted = fakeApp.deleted.concat([urls.map(u => String(u))]);
         }
         property bool devSession: true
+        property var templates: []
+        property bool hasTemplatesFolder: true
+        property var newFiles: []
+        function newFile(directory, file, folder): void {
+            fakeApp.newFiles = fakeApp.newFiles.concat([[String(directory), file]]);
+        }
+        function openTemplatesFolder(): url {
+            return "file:///sandbox/Templates";
+        }
         property int tagRevision: 0
         property int folderStyleRevision: 0
         property var colorTagNames: []
@@ -1081,6 +1090,44 @@ TestCase {
         tab.setSearch("");
     }
 
+    // New File, in the background menu: an empty text file, the person's templates, their folder (docs/specs/files.md, "New files").
+    function test_newFile() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        const entry = () => tab.backgroundMenu(folder).find(i => i.id === "newFile");
+        fakeApp.newFiles = [];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File", "-", "Open Templates Folder"]);
+        fakeApp.templates = [{file: "Letter.odt", name: "Letter"}, {file: "Notes: a.md", name: "Notes: a"}];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File", "-", "Letter", "Notes: a", "-", "Open Templates Folder"]);
+        for (const item of entry().submenu.filter(i => i.id !== undefined && i.id !== "templatesFolder"))
+            tab.runAction(item.id, folder);
+        const here = String(folder.url);
+        compare(fakeApp.newFiles, [[here, ""], [here, "Letter.odt"], [here, "Notes: a.md"]]);
+        // A session without a folder for them.
+        fakeApp.hasTemplatesFolder = false;
+        fakeApp.templates = [];
+        compare(entry().submenu.map(i => i.text ?? "-"), ["Text File"]);
+        fakeApp.hasTemplatesFolder = true;
+        // Nothing is made where nothing can be written, nor in the Trash.
+        folder.writable = false;
+        verify(!entry().enabled);
+        tab.newFile("", folder);
+        compare(fakeApp.newFiles.length, 3);
+        folder.writable = true;
+        folder.isTrash = true;
+        compare(entry(), undefined);
+        folder.isTrash = false;
+        tab.runAction("templatesFolder", folder);
+        tryCompare(tab.folder, "url", "file:///sandbox/Templates");
+        // Open in New Window: a window of its own on the selected folder.
+        folder.dirRows = [0];
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        tab.runAction("newWindow", folder);
+        compare(files.windows.length, 2);
+    }
+
     // New Terminal at Folder (owner report 2026-11-22: "opening a terminal from a folder takes acrobatics through Services"): a
     // first-class item of a folder's menu and of the folder background's menu, with Ctrl+Alt+T, never under Services; it opens the
     // selected folder, else the folder shown; dimmed in the Trash, a search, Applications or a folder not on this computer.
@@ -1112,7 +1159,8 @@ TestCase {
         const item = items.find(i => i.id === "terminal");
         verify(item !== undefined, "a folder's menu has New Terminal at Folder");
         verify(item.enabled);
-        compare(items.map(i => i.id ?? "-").indexOf("terminal"), items.map(i => i.id ?? "-").indexOf("newTab") + 1, "right after Open in New Tab");
+        const from = items.findIndex(i => i.id === "newTab");
+        compare(items.slice(from, from + 3).map(i => i.id), ["newTab", "newWindow", "terminal"], "right after Open in New Tab and Open in New Window");
         tab.runAction("terminal", folder);
         compare(fakeApp.terminals.length, 2);
         // The keyboard: the selected folder.

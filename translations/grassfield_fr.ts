@@ -3456,6 +3456,14 @@
             <numerusform>%n éléments seront supprimés immédiatement. Vous ne pouvez pas annuler cette action.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Text File</source>
+        <translation>Fichier texte</translation>
+    </message>
+    <message>
+        <source>Open Templates Folder</source>
+        <translation>Ouvrir le dossier des modèles</translation>
+    </message>
     <message numerus="yes">
         <source>%n Folders</source>
         <translation>
@@ -3513,6 +3521,10 @@
     <message>
         <source>Other…</source>
         <translation>Autre…</translation>
+    </message>
+    <message>
+        <source>Open in New Window</source>
+        <translation>Ouvrir dans une nouvelle fenêtre</translation>
     </message>
     <message>
         <source>Ctrl+Alt+T</source>
@@ -3611,6 +3623,10 @@
     <message>
         <source>Ctrl+Shift+N</source>
         <translation>Ctrl+Maj+N</translation>
+    </message>
+    <message>
+        <source>New File</source>
+        <translation>Nouveau fichier</translation>
     </message>
     <message>
         <source>Ctrl+V</source>
@@ -7447,6 +7463,18 @@
         <translation>La corbeille ne peut pas être lue.</translation>
     </message>
     <message>
+        <source>“%1” is no longer in the Templates folder.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est plus dans le dossier des modèles.</translation>
+    </message>
+    <message>
+        <source>untitled.txt</source>
+        <translation>sans titre.txt</translation>
+    </message>
+    <message>
+        <source>The Templates folder can’t be created.</source>
+        <translation>Impossible de créer le dossier des modèles.</translation>
+    </message>
+    <message>
         <source>Links can only be made to items on this computer.</source>
         <translation>Les liens ne peuvent être créés que vers des éléments de cet ordinateur.</translation>
     </message>
@@ -8973,6 +9001,18 @@
     <message>
         <source>Comment</source>
         <translation>Commentaire</translation>
+    </message>
+    <message>
+        <source>New File</source>
+        <translation>Nouveau fichier</translation>
+    </message>
+    <message>
+        <source>Open in New Tab</source>
+        <translation>Ouvrir dans un nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Open in New Window</source>
+        <translation>Ouvrir dans une nouvelle fenêtre</translation>
     </message>
     <message>
         <source>Unmount</source>
@@ -17352,6 +17392,10 @@
     <message>
         <source>Open in New Tab</source>
         <translation>Ouvrir dans un nouvel onglet</translation>
+    </message>
+    <message>
+        <source>Open in New Window</source>
+        <translation>Ouvrir dans une nouvelle fenêtre</translation>
     </message>
     <message>
         <source>Move to Trash</source>

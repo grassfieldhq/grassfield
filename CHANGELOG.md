@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: New File, in the menu of a folder's background and in File, makes an empty text file or a copy of one of your templates: the files of your
+  Templates folder, which the same menu opens. Undo moves the new file to the Trash.
+- New, Files: Open in New Window, beside Open in New Tab, for a folder and for a folder of the sidebar.
 - New, Files: drag the edge of the sidebar, of the preview pane or of a column to set its width; a double-click gives the usual width back, or fits a column
   to its names. With the keyboard: Tab to the edge, then Left and Right.
 - New, Files: Quick Actions > Convert or Resize… makes JPEG, PNG or WebP copies of the selected pictures, as large or smaller, beside the originals.
