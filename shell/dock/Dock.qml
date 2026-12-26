@@ -327,7 +327,9 @@ Scope {
         const tail = Settings.dockMinimizeIntoApp ? [] : DockModel.minimizedItems(Compositor.minimized.filter(r => !r.intoApp), Apps.lookup);
         const all = windows.instances;
         all.forEach(w => w.captureLayout());
-        const folders = DockModel.folderItems(Stacks.folderList(Settings.dockFolders, Quickshell.env("HOME"), Tokens.dockStackMax));
+        const words = {"Desktop": qsTr("Desktop"), "Documents": qsTr("Documents"), "Downloads": qsTr("Downloads"), "Music": qsTr("Music"), "Pictures": qsTr("Pictures"), "Videos": qsTr("Videos")};
+        const home = Quickshell.env("HOME");
+        const folders = DockModel.folderItems(Stacks.folderList(Settings.dockFolders, home, Tokens.dockStackMax), path => Stacks.ownFolderName(path, home, words));
         setItems(DockModel.withFixed(split.files, DockModel.withTail(shown, tail, folders)));
         all.forEach(w => w.playLayout());
         pruneLaunching();

@@ -246,6 +246,18 @@ TestCase {
         compare(Stacks.baseName("/home/u/Downloads/"), "Downloads");
     }
 
+    // One folder, one name (A5-41): the tile, its tooltip, its menu and its stack say what Files says.
+    function test_theOwnFoldersHaveTheNameFilesShows() {
+        const words = {"Downloads": "Téléchargements"};
+        const shown = path => Stacks.ownFolderName(path, "/home/u", words);
+        compare(shown("/home/u/Downloads"), "Téléchargements");
+        compare(shown("/home/u/Downloads/"), "Téléchargements");
+        compare(shown("/home/u/work/Downloads"), "");
+        compare(shown("/srv/Downloads"), "");
+        compare(shown("/home/u/constructor"), "");
+        compare(DockModel.folderItems(["/home/u/Downloads", "/home/u/work"], shown).map(i => i.name), ["Téléchargements", "work"]);
+    }
+
     function test_folderTilesSitBetweenTheSeparatorAndTheTrash() {
         const folders = DockModel.folderItems(["/home/u/Downloads", "/srv/docs"]);
         compare(folders[0].kind, "folder");

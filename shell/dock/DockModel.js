@@ -90,9 +90,10 @@ function minimizedItems(records, lookup) {
     });
 }
 
-// Folder stacks as tiles: {kind: "folder", key: path, name, path}. `paths` are clean absolute paths (Stacks.folderList).
-function folderItems(paths) {
-    return (paths ? paths : []).map(p => ({kind: "folder", key: p, name: p.replace(/\/+$/, "").replace(/^.*\//, "") || "/", path: p}));
+// Folder stacks as tiles: {kind: "folder", key: path, name, path}. `paths` are clean absolute paths (Stacks.folderList);
+// `shownName` gives the name a folder is shown under when it is not the disk's (Stacks.ownFolderName), "" otherwise.
+function folderItems(paths, shownName) {
+    return (paths ? paths : []).map(p => ({kind: "folder", key: p, name: (shownName ? shownName(p) : "") || p.replace(/\/+$/, "").replace(/^.*\//, "") || "/", path: p}));
 }
 
 // Apps, a separator, the folder stacks (the right section, left of the minimized windows), minimized windows, then the trash.
