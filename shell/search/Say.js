@@ -1,5 +1,6 @@
 .pragma library
 .import "Commands.js" as Commands
+.import "Details.js" as Details
 .import "Ranking.js" as Ranking
 .import "SettingsPages.js" as SettingsPages
 .import "Steps.js" as Steps
@@ -105,7 +106,7 @@ function schema() {
 
 // The sentence a query makes, "" when it is none: one line, short, without control characters.
 function sentence(query) {
-    const text = String(query).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").trim();
+    const text = Details.cleanText(String(query).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")).trim();
     return text.length >= 2 && text.length <= MAX_SENTENCE ? text : "";
 }
 

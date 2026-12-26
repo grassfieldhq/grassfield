@@ -78,6 +78,7 @@ TestCase {
     function test_sentence() {
         compare(Say.sentence("  dark\n mode\u0000 "), "dark  mode");
         compare(Say.sentence("a"), "");
+        compare(Say.sentence("dark\u202e mode\u200b"), "dark mode", "what does not show is not sent");
         compare(Say.sentence("x".repeat(301)), "");
         compare(Say.sentence("x".repeat(300)).length, 300);
     }
