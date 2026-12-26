@@ -252,6 +252,16 @@ namespace gf::compat {
 #endif
     }
 
+    // The process of the window's client (-1: unknown).
+    template <typename P>
+    pid_t pidOf(const P& w) {
+#if GF_HYPRLAND_057
+        return w->backend().pid();
+#else
+        return w->getPID();
+#endif
+    }
+
     // xdg-toplevel-tag-v1's tag.
     template <typename P>
     std::optional<std::string> xdgTag(const P& w) {

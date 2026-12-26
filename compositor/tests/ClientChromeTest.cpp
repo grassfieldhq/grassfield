@@ -424,8 +424,8 @@ TEST(ClientChromeDecoration, TheCsdMarkDecidesOnlyForAMarkedWindowWithAnXdgObjec
 TEST(ClientChromeDecoration, TheDecorationInterfacesAreTheProtocolsNames) {
     using gf::chrome::DecorationInterface;
     using gf::chrome::decorationInterface;
-    EXPECT_EQ(decorationInterface("zxdg_decoration_manager_v1"), DecorationInterface::Manager);
-    EXPECT_EQ(decorationInterface("org_kde_kwin_server_decoration_manager"), DecorationInterface::Manager);
+    EXPECT_EQ(decorationInterface("zxdg_decoration_manager_v1"), DecorationInterface::XdgManager);
+    EXPECT_EQ(decorationInterface("org_kde_kwin_server_decoration_manager"), DecorationInterface::KdeManager);
     EXPECT_EQ(decorationInterface("zxdg_toplevel_decoration_v1"), DecorationInterface::Object);
     EXPECT_EQ(decorationInterface("org_kde_kwin_server_decoration"), DecorationInterface::Object);
     EXPECT_EQ(decorationInterface("xdg_wm_base"), DecorationInterface::Other);
@@ -856,4 +856,74 @@ TEST(ClientChromeZoom, TheEchoAfterFullScreenIsSwallowedForABoundedTime) {
     EXPECT_TRUE(maximizeEcho(5000, 5000 + kMaximizeEchoMs));
     EXPECT_FALSE(maximizeEcho(5000, 5001 + kMaximizeEchoMs)) << "a later request is the user's zoom";
     EXPECT_FALSE(maximizeEcho(5000, 4999)) << "a clock that went back counts as no echo";
+}
+
+// Audit of 2026-12-25, A2b-04: a GTK 4 application closed while it believed it was enlarged opens without its frame the next time.
+TEST(ClientChromeDecoration, AnApplicationSeenWithItsFrameKeepsItsOneTitleBar) {
+    CFrameEvidence first;
+    first.atMap(FrameRead::Whole, true);
+    EXPECT_FALSE(first.framed()) << "never seen with a frame: nothing proves it draws one";
+    // Told for a moment that it is not maximized, it shows its shadow: proved at once, and kept when the shadow goes again.
+    first.prove();
+    EXPECT_TRUE(first.framed());
+    EXPECT_FALSE(first.onCommit(FrameRead::Whole, false));
+    EXPECT_FALSE(first.onCommit(FrameRead::Whole, false));
+    EXPECT_TRUE(first.framed());
+    CFrameEvidence next;
+    next.atMap(FrameRead::Whole, true, true);
+    EXPECT_TRUE(next.framed()) << "the same application again: from its first buffer";
+    EXPECT_TRUE(next.kept());
+}
+
+// A2b-04: which windows are asked to show the frame they may have. Measured on Hyprland 0.57.2 with GTK 4.20: a window with a header bar makes no
+// decoration object and shows a shadow of 20 px, one maximized from its start the same without the shadow, one without a header bar makes a KDE
+// object, one that is not decorated makes none and shows nothing (it is asked, shows nothing and keeps the plugin's titlebar).
+TEST(ClientChromeDecoration, OnlyAWindowThatMayHideItsFrameIsAskedToShowIt) {
+    EXPECT_TRUE(asksForFrame(true, false, false, false, FrameRead::Whole)) << "GTK 4, maximized from its start";
+    EXPECT_TRUE(asksForFrame(true, false, false, false, FrameRead::Unknown));
+    EXPECT_FALSE(asksForFrame(true, false, false, false, FrameRead::Inside)) << "its shadow is there: proved";
+    EXPECT_FALSE(asksForFrame(true, false, false, true, FrameRead::Whole)) << "proved by an earlier window";
+    EXPECT_FALSE(asksForFrame(true, false, true, false, FrameRead::Whole)) << "no header bar: it asks for the compositor's title bar";
+    EXPECT_FALSE(asksForFrame(true, true, false, false, FrameRead::Whole)) << "Qt knows both protocols: its frameless window draws nothing or its frame is seen";
+    EXPECT_FALSE(asksForFrame(false, true, false, false, FrameRead::Whole));
+    EXPECT_FALSE(asksForFrame(false, false, false, false, FrameRead::Whole));
+}
+
+// The size a window had before it showed its frame comes back; a change that is not the frame's stays.
+TEST(ClientChromeDecoration, AWindowDoesNotKeepTheMarginOfTheFrameItShowed) {
+    using Rect = gf::titlebar::Rect;
+    const Rect before{460, 39, 360, 616};
+    EXPECT_TRUE(grewForFrame(before, Rect{450, 60, 380, 636})) << "GNOME Calculator, measured";
+    EXPECT_FALSE(grewForFrame(before, before));
+    EXPECT_FALSE(grewForFrame(before, Rect{460, 39, 360, 500})) << "made smaller";
+    EXPECT_FALSE(grewForFrame(before, Rect{8, 32, 1264, 606})) << "it fills the screen";
+    EXPECT_FALSE(grewForFrame(before, Rect{700, 39, 380, 636})) << "moved away meanwhile";
+}
+
+// A11-16: Brave, Edge and Electron applications say with the same request which title bar they draw.
+TEST(ClientChromeDecoration, EveryWindowOfChromiumsEngineTellsItsTitleBarByItsRequest) {
+    DecorationRequest r{.xdgObject = true, .xdgRequested = kXdgModeClientSide, .managerBound = true, .clientHasObject = true};
+    EXPECT_FALSE(drawsOwnTitlebar(r)) << "foot asks the same and draws nothing";
+    r.chromium = true;
+    EXPECT_TRUE(drawsOwnTitlebar(r));
+    r.fixedSize = true;
+    EXPECT_FALSE(drawsOwnTitlebar(r)) << "a splash screen";
+    r.fixedSize    = false;
+    r.xdgRequested = 2;
+    EXPECT_FALSE(drawsOwnTitlebar(r)) << "the system's title bar, which Omarchy sets in Brave and Edge";
+    r.xdgObject = false;
+    EXPECT_FALSE(drawsOwnTitlebar(r)) << "no object found for the window";
+}
+
+TEST(ClientChromeDecoration, TheEngineIsKnownByTheFileBesideTheProgram) {
+    EXPECT_EQ(enginePakPath("/usr/lib/electron39/electron", 42), "/proc/42/root/usr/lib/electron39/chrome_100_percent.pak");
+    EXPECT_EQ(enginePakPath("/opt/brave-bin/brave (deleted)", 7), "/proc/7/root/opt/brave-bin/chrome_100_percent.pak");
+    EXPECT_EQ(enginePakPath("", 7), "");
+    EXPECT_EQ(enginePakPath("foot", 7), "");
+    EXPECT_EQ(enginePakPath("/usr/bin/foot", 0), "");
+    EXPECT_TRUE(isWebApp("chrome-example.com__-Default"));
+    EXPECT_TRUE(isWebApp("msedge-mail.example.com__inbox-Profile_1"));
+    EXPECT_TRUE(isWebApp("crx_abcdef"));
+    for (const char* app : {"chromium", "google-chrome", "brave-browser", "microsoft-edge", "vivaldi-stable", "code", "discord", ""})
+        EXPECT_FALSE(isWebApp(app)) << app;
 }
