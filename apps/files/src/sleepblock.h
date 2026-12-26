@@ -18,8 +18,8 @@ public:
     // Tests: the bus and the service that stand in for logind.
     SleepBlock(const QDBusConnection &bus, const QString &service, QObject *parent = nullptr);
 
-    // Asks for the lock, or lets it go. `why` is what logind shows for it (`systemd-inhibit --list`, Activity).
-    void hold(bool on, const QString &why = QString());
+    // Asks for the lock, or lets it go. What logind says of it is shown to every account of the computer: no name of a file there.
+    void hold(bool on);
     bool held() const { return m_lock.isValid(); }
 
 signals:

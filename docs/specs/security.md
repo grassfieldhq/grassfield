@@ -1019,6 +1019,25 @@ cancel, only Open runs), nested `tests/apps/files_dt10.sh` (bare: pass 1 with th
 refused and the script stopped at the switch, nothing reaching a launch; pass 2 without it, a downloaded program's sheet
 answered with Return, and the marker the launchers, the script or the program would create never appears).
 
+## Documents of a server (ADR-0093)
+
+Files' process that sends a server's documents back (`grassfield-files --server-documents`, `grassfield-server-documents.service`) runs
+without the person, so it is bound to what the person chose:
+
+- **To whom.** By itself it speaks only to a server that proves who it is (SFTP: the known host key; WebDAV over https: the certificate), or,
+  for SMB, FTP and WebDAV over http, only while every connection in use is one the document was opened over: the same profile of
+  NetworkManager and the same hardware address of the gateway, and for a wireless network without a key the same stay. A network that
+  can't be told from another is none. Elsewhere no connection is made at all, so neither the document nor a proof of the password leaves;
+  the person can send that version once from the notification, which names the server. A connection that changes on the way stops it.
+- **With what.** The tries it makes by itself ask no question (KIO's `no-auth-prompt`); a server's key or certificate is accepted in Files only.
+- **Until when.** The copy, private to the person, is deleted only after the server's file was read back equal, over such a network.
+- **What is kept.** The record holds the address without its password, and the network as a digest.
+- **What it starts.** Show Document and Open the Server start Files in a unit of its own (`systemd-run`), outside this one's limits.
+- The lock that holds back the sleep during an operation (`sleepblock.h`) gives logind one general sentence: every account can read it.
+
+Tests: `tests/unit/files/tst_serverdocuments.cpp` (stand-in servers, one of them speaking WebDAV: not one connection reaches it),
+`tests/unit/files/tst_filesaway.cpp`.
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against

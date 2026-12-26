@@ -9,6 +9,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QThread>
 
@@ -60,11 +62,18 @@ protected:
     void TearDown() override { QFile::setPermissions(server(""), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner); }
     QString server(const char *name) const { return m_dir.path() + QStringLiteral("/server/projets/") + QString::fromUtf8(name); }
     QString root() const { return m_dir.path() + QStringLiteral("/copies"); }
-    QString open(const char *name)
+    // Of a server that can't prove who it is, over the network `m_here`.
+    ServerDocuments::Network unproved()
+    {
+        return {[this] { return m_here; }, [](const QUrl &) { return false; }};
+    }
+    QString open(const char *name, bool proved = true)
     {
         QString path;
         bool answered = false;
         ServerDocumentFetch fetch(root());
+        if (!proved)
+            fetch.setNetwork(unproved());
         fetch.fetch(QUrl::fromLocalFile(server(name)), [&](const QString &p, KJob *) {
             path = p;
             answered = true;
@@ -75,6 +84,74 @@ protected:
     static void quick(ServerDocumentKeeper &keeper) { keeper.setPauses(40, 100); }
     int records() const { return int(QDir(root()).entryList({QStringLiteral("*.json")}).size()); }
     QTemporaryDir m_dir;
+    QStringList m_here{QStringLiteral("home")};
+};
+
+// A WebDAV server over http, as anyone can put on a network. It says what it was asked, and may give back something else than it took.
+class StandIn : public QTcpServer
+{
+public:
+    StandIn()
+    {
+        connect(this, &QTcpServer::newConnection, this, [this] {
+            while (QTcpSocket *socket = nextPendingConnection()) {
+                ++connections;
+                connect(socket, &QTcpSocket::readyRead, this, [this, socket] { hear(socket); });
+                connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+            }
+        });
+        listen(QHostAddress::LocalHost);
+    }
+    QUrl url(const QString &path) const { return QUrl(QStringLiteral("webdav://127.0.0.1:%1%2").arg(serverPort()).arg(path)); }
+
+    int connections = 0;
+    QStringList asked;
+    QByteArray file;
+    bool there = false;
+    bool alters = false;
+
+private:
+    void hear(QTcpSocket *socket)
+    {
+        QByteArray &in = m_in[socket];
+        in += socket->readAll();
+        const qsizetype end = in.indexOf("\r\n\r\n");
+        if (end < 0)
+            return;
+        qsizetype length = 0;
+        const QList<QByteArray> lines = in.left(end).split('\n');
+        for (const QByteArray &line : lines) {
+            if (line.toLower().startsWith("content-length:"))
+                length = line.mid(15).trimmed().toLongLong();
+        }
+        if (in.size() < end + 4 + length)
+            return;
+        const QByteArray body = in.mid(end + 4, length);
+        const QByteArray method = lines.first().left(lines.first().indexOf(' '));
+        in.clear();
+        asked << QString::fromLatin1(method);
+        if (method == "PUT") {
+            file = body;
+            there = true;
+            answer(socket, "201 Created", QByteArray());
+        } else if (!there) {
+            answer(socket, "404 Not Found", QByteArray());
+        } else if (method == "PROPFIND") {
+            answer(socket, "207 Multi-Status",
+                   "<?xml version=\"1.0\"?><D:multistatus xmlns:D=\"DAV:\"><D:response><D:href>/rapport.txt</D:href><D:propstat><D:prop><D:getcontentlength>" + QByteArray::number(file.size())
+                       + "</D:getcontentlength><D:getlastmodified>Sat, 26 Dec 2026 10:00:00 GMT</D:getlastmodified><D:resourcetype/></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>");
+        } else if (method == "GET") {
+            answer(socket, "200 OK", alters ? QByteArray(file.size(), 'x') : file);
+        } else {
+            answer(socket, "405 Method Not Allowed", QByteArray());
+        }
+    }
+    static void answer(QTcpSocket *socket, const QByteArray &status, const QByteArray &body)
+    {
+        socket->write("HTTP/1.1 " + status + "\r\nContent-Type: text/xml\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+        socket->disconnectFromHost();
+    }
+    QHash<QTcpSocket *, QByteArray> m_in;
 };
 } // namespace
 
@@ -250,6 +327,207 @@ TEST_F(ServerDocumentsTest, OneKeeperAndPrivateCopies)
     ServerDocumentKeeper second(root(), QStringLiteral("s"));
     EXPECT_TRUE(first.start());
     EXPECT_FALSE(second.start());
+}
+
+// A document of a server that can't prove who it is, saved on another network, where another computer has the server's name.
+TEST_F(ServerDocumentsTest, OnAnotherNetworkNothingGoesByItself)
+{
+    const QString copy = open("rapport.txt", false);
+    ASSERT_FALSE(copy.isEmpty());
+    const QString home = m_dir.path() + QStringLiteral("/server");
+    const QString away = m_dir.path() + QStringLiteral("/away");
+    // The stand-in: the same address, and a file of its own.
+    ASSERT_TRUE(QDir().rename(home, away));
+    ASSERT_TRUE(QDir().mkpath(QFileInfo(server("rapport.txt")).path()));
+    write(server("rapport.txt"), "un autre ordinateur\n");
+    m_here = {QStringLiteral("cafe")};
+    write(copy, "TRAVAIL IMPORTANT\n");
+    {
+        // At once, and at the next session.
+        for (const QString &session : {ServerDocuments::currentSession(), QStringLiteral("another session")}) {
+            ServerDocumentKeeper keeper(root(), session);
+            quick(keeper);
+            keeper.setNetwork(unproved());
+            QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+            QSignalSpy lost(&keeper, &ServerDocumentKeeper::notSaved);
+            ASSERT_TRUE(keeper.start());
+            ASSERT_TRUE(waitFor([&] { return waits.count() == 1; }));
+            keeper.tryAgain();
+            waitFor([] { return false; }, 700);
+            EXPECT_EQ(waits.count(), 1) << "told once";
+            EXPECT_EQ(waits.at(0).at(0).toString(), copy);
+            EXPECT_EQ(lost.count(), 0);
+            EXPECT_EQ(read(server("rapport.txt")), "un autre ordinateur\n");
+            EXPECT_EQ(QDir(QFileInfo(server("rapport.txt")).path()).entryList(QDir::Files).size(), 1);
+            EXPECT_EQ(read(copy), "TRAVAIL IMPORTANT\n");
+        }
+    }
+    // A second connection beside the first one: it may be the one that answers.
+    m_here = {QStringLiteral("cafe"), QStringLiteral("home")};
+    ServerDocumentKeeper keeper(root(), QStringLiteral("another session"));
+    quick(keeper);
+    keeper.setNetwork(unproved());
+    QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+    QSignalSpy nothing(&keeper, &ServerDocumentKeeper::nothingLeft);
+    ASSERT_TRUE(keeper.start());
+    ASSERT_TRUE(waitFor([&] { return waits.count() == 1; }));
+    // Home again: it goes by itself, and the copy after it.
+    ASSERT_TRUE(QDir(home).removeRecursively());
+    ASSERT_TRUE(QDir().rename(away, home));
+    m_here = {QStringLiteral("home")};
+    keeper.networkMoved();
+    ASSERT_TRUE(waitFor([&] { return nothing.count() > 0; }));
+    EXPECT_EQ(read(server("rapport.txt")), "TRAVAIL IMPORTANT\n");
+    EXPECT_FALSE(QFileInfo::exists(copy));
+    EXPECT_TRUE(QDir(root()).entryList({QStringLiteral("*.json"), QStringLiteral("*.network")}).isEmpty());
+}
+
+// The person sends it from there all the same: it goes once, and the copy stays until its own network has the document.
+TEST_F(ServerDocumentsTest, SentFromAnotherNetworkTheCopyStaysUntilItsOwnServerHasIt)
+{
+    const QString copy = open("rapport.txt", false);
+    const QString home = m_dir.path() + QStringLiteral("/server");
+    const QString away = m_dir.path() + QStringLiteral("/away");
+    ASSERT_TRUE(QDir().rename(home, away));
+    ASSERT_TRUE(QDir().mkpath(QFileInfo(server("rapport.txt")).path()));
+    m_here = {QStringLiteral("cafe")};
+    write(copy, "TRAVAIL IMPORTANT\n");
+    {
+        ServerDocumentKeeper keeper(root(), ServerDocuments::currentSession());
+        quick(keeper);
+        keeper.setNetwork(unproved());
+        QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+        QSignalSpy saved(&keeper, &ServerDocumentKeeper::saved);
+        ASSERT_TRUE(keeper.start());
+        ASSERT_TRUE(waitFor([&] { return waits.count() == 1; }));
+        keeper.sendHere(copy);
+        ASSERT_TRUE(waitFor([&] { return saved.count() == 1; }));
+        EXPECT_EQ(read(server("rapport.txt")), "TRAVAIL IMPORTANT\n");
+        // The next save is another question.
+        waitFor([] { return false; }, 50);
+        write(copy, "TRAVAIL IMPORTANT, la suite\n");
+        ASSERT_TRUE(waitFor([&] { return waits.count() == 2; }));
+        EXPECT_EQ(read(server("rapport.txt")), "TRAVAIL IMPORTANT\n");
+        keeper.sendHere(copy);
+        ASSERT_TRUE(waitFor([&] { return saved.count() == 2; }));
+    }
+    ServerDocumentKeeper keeper(root(), QStringLiteral("another session"));
+    quick(keeper);
+    keeper.setNetwork(unproved());
+    QSignalSpy nothing(&keeper, &ServerDocumentKeeper::nothingLeft);
+    ASSERT_TRUE(keeper.start());
+    waitFor([] { return false; }, 500);
+    EXPECT_EQ(nothing.count(), 0);
+    EXPECT_EQ(read(copy), "TRAVAIL IMPORTANT, la suite\n") << "only another computer said it had it";
+    ASSERT_TRUE(QDir(home).removeRecursively());
+    ASSERT_TRUE(QDir().rename(away, home));
+    m_here = {QStringLiteral("home")};
+    keeper.networkMoved();
+    ASSERT_TRUE(waitFor([&] { return nothing.count() > 0; }));
+    const QDir there(QFileInfo(server("rapport.txt")).path());
+    const QStringList files = there.entryList(QDir::Files);
+    EXPECT_EQ(files.size(), 2) << "beside what the server had";
+    bool found = false;
+    for (const QString &name : files)
+        found = found || read(there.filePath(name)) == "TRAVAIL IMPORTANT, la suite\n";
+    EXPECT_TRUE(found);
+    EXPECT_FALSE(QFileInfo::exists(copy));
+}
+
+// With a real protocol: not one connection reaches a server of a network that is not the document's; on its own, the copy is done only
+// once the server gave back what it took.
+TEST_F(ServerDocumentsTest, AStandInHearsNothingAndAServerIsReadBack)
+{
+    StandIn there;
+    ASSERT_TRUE(there.isListening());
+    const QString dir = root() + QStringLiteral("/0123");
+    ASSERT_TRUE(QDir().mkpath(dir));
+    const QString copy = dir + QStringLiteral("/rapport.txt");
+    write(copy, "TRAVAIL IMPORTANT\n");
+    ASSERT_TRUE(ServerDocuments::write(root(), {QStringLiteral("0123"), there.url(QStringLiteral("/")), QStringLiteral("s"), {{QStringLiteral("rapport.txt"), there.url(QStringLiteral("/rapport.txt")), "0", "0", -1, -1}}}));
+    ASSERT_TRUE(ServerDocuments::writeNetwork(root(), QStringLiteral("0123"), {QStringLiteral("home")}));
+    ServerDocuments::Network network{[this] { return m_here; }, &NetworkPlace::proved};
+    m_here = {QStringLiteral("cafe")};
+    ServerDocumentKeeper keeper(root(), QStringLiteral("another session"));
+    quick(keeper);
+    keeper.setNetwork(network);
+    QSignalSpy waits(&keeper, &ServerDocumentKeeper::waits);
+    QSignalSpy lost(&keeper, &ServerDocumentKeeper::notSaved);
+    QSignalSpy saved(&keeper, &ServerDocumentKeeper::saved);
+    ASSERT_TRUE(keeper.start());
+    ASSERT_TRUE(waitFor([&] { return waits.count() == 1; }));
+    waitFor([] { return false; }, 800);
+    EXPECT_EQ(there.connections, 0);
+    there.alters = true;
+    m_here = {QStringLiteral("home")};
+    keeper.networkMoved();
+    ASSERT_TRUE(waitFor([&] { return lost.count() == 1; })) << there.asked.join(QLatin1Char(' ')).toStdString();
+    EXPECT_EQ(there.file, "TRAVAIL IMPORTANT\n");
+    EXPECT_EQ(saved.count(), 0) << "it gave back something else";
+    EXPECT_TRUE(QFileInfo::exists(copy));
+    there.alters = false;
+    ASSERT_TRUE(waitFor([&] { return saved.count() == 1; })) << there.asked.join(QLatin1Char(' ')).toStdString();
+    ASSERT_TRUE(waitFor([&] { return !QFileInfo::exists(copy); }));
+}
+
+TEST(ServerDocumentsLogic, WhichNetworkIsTheSame)
+{
+    using namespace NetworkPlace;
+    const QString wifi = QStringLiteral("802-11-wireless");
+    const Link home{QStringLiteral("u1"), wifi, true, QStringLiteral("192.168.1.1"), QStringLiteral("aa:bb"), QStringLiteral("stay 1")};
+    ASSERT_FALSE(mark(home).isEmpty());
+    EXPECT_FALSE(mark(home).contains(QStringLiteral("u1"))) << "the record says nothing of the place";
+    Link link = home;
+    link.visit = QStringLiteral("stay 2");
+    EXPECT_EQ(mark(link), mark(home)) << "come back another day";
+    link.hardware = QStringLiteral("cc:dd");
+    EXPECT_NE(mark(link), mark(home)) << "another network of the same name and key";
+    link.hardware.clear();
+    EXPECT_EQ(mark(link), QString()) << "the gateway does not say who it is";
+    // Without a key, anyone can give the network its name, and the gateway's address is no secret: the same only while it lasts.
+    link = home;
+    link.keyed = false;
+    EXPECT_NE(mark(link), mark(home));
+    Link later = link;
+    later.visit = QStringLiteral("stay 2");
+    EXPECT_NE(mark(link), mark(later));
+    // A cable is known by its gateway, and without one by its stay.
+    link = home;
+    link.keyed = false;
+    link.type = QStringLiteral("802-3-ethernet");
+    later = link;
+    later.visit = QStringLiteral("stay 2");
+    EXPECT_EQ(mark(link), mark(later));
+    link.gateway.clear();
+    link.hardware.clear();
+    later = link;
+    later.visit = QStringLiteral("stay 2");
+    EXPECT_NE(mark(link), mark(later));
+    // A tunnel proves both its ends.
+    EXPECT_FALSE(mark({QStringLiteral("v"), QStringLiteral("wireguard"), false, QStringLiteral("10.0.0.1"), QString(), QString()}).isEmpty());
+
+    const QString a = QStringLiteral("a");
+    const QString b = QStringLiteral("b");
+    EXPECT_TRUE(same({a}, {a}));
+    EXPECT_TRUE(same({a, b}, {b}));
+    EXPECT_FALSE(same({a}, {a, b})) << "one more could be the one that answers";
+    EXPECT_FALSE(same({a}, {}));
+    EXPECT_FALSE(same({}, {}));
+    EXPECT_FALSE(same({}, {a}));
+    EXPECT_FALSE(same({QString()}, {QString()}));
+    here(); // of this computer, whatever it is: it ends
+
+    for (const char *proving : {"sftp://nas/a", "webdavs://cloud/a", "mtp:/Phone/a.jpg"})
+        EXPECT_TRUE(proved(QUrl(QString::fromLatin1(proving)))) << proving;
+    for (const char *unproved : {"smb://nas/a", "ftp://nas/a", "ftps://nas/a", "webdav://nas/a", "nfs://nas/a", "smb://192.168.1.10/a"})
+        EXPECT_FALSE(proved(QUrl(QString::fromLatin1(unproved)))) << unproved;
+}
+
+TEST(ServerDocumentsLogic, FilesIsStartedApartWithItsWordsAsTheyAre)
+{
+    EXPECT_EQ(ServerDocuments::sessionCommand(QStringLiteral("/usr/bin/grassfield-files"), {QStringLiteral("--select"), QStringLiteral("--"), QStringLiteral("/a/${HOME} $x.txt")}, true),
+              (QStringList{QStringLiteral("--user"), QStringLiteral("--collect"), QStringLiteral("--quiet"), QStringLiteral("--"), QStringLiteral("uwsm-app"), QStringLiteral("--"), QStringLiteral("/usr/bin/grassfield-files"),
+                           QStringLiteral("--select"), QStringLiteral("--"), QStringLiteral("/a/$${HOME} $$x.txt")}));
 }
 
 // The folder of a copy has a number for a name: Files says whose document it is.
