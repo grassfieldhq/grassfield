@@ -1,6 +1,7 @@
 # Text commands: summarize, improve, translate, explain
 
-ADR-0094 D-12 (slices 4.1 to 4.3, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for sections 5 and 6. They need the local model of Ask
+ADR-0094 D-12 and D-13 (slices 4.1 to 4.3 and 5.3, built): `shell/search/TextCommands.js`, `TextCommands.qml`, `copied-text.sh`; `About.qml` for sections 5 and 6;
+`Passages.js`, `FileAbout.qml` and `apps/portal/src/documenttext.cpp` for section 7. They need the local model of Ask
 (`docs/specs/command-palette.md` A2) and go with it: no model, or Ask turned off in Settings › Search, and they are not offered.
 
 ## 1. Two ways in
@@ -96,10 +97,77 @@ of a chart of 350 × 218 pixels.
 Times on 4 processor cores without a graphics card; the largest pictures took up to 75 s. Even so a number can be read wrongly, hence the words under
 the answer.
 
-## 7. Not built
+## 7. A found file
+**Ask About This File…** is an action (Tab) of a file that Search found, by its name or by a sentence. It is there for a PDF, a .docx, an .odt and
+a text (by the end of the name, `Passages.readable`), with the same model. Files and Memos do not have it (ADR-0094, "Out of 1.0").
+
+1. The file is read **on this computer**, by a confined process (below), when the person chooses the action and never before.
+2. Its text is cut into passages of about a paragraph, each with its page (PDF) or its line (text). The field now asks about the file.
+3. While a question is typed, the passages that go with it are shown beside the results, before anything is sent. **Return puts the question and
+   those passages to the model**, and nothing else: not the file's name, its folder, or the rest of it.
+4. Under the answer, **What the answer cites**: the passages whose numbers the answer gives, with their page or line. An answer that cites nothing
+   says so, over all that the model was given.
+
+Esc goes back to the file, then clears the question, then goes back to what was found. The file's text is forgotten there, when Search closes and at the lock.
+
+**What goes with the question**
+- **A file of 20,000 characters or less goes whole** (about seven pages: what a text command takes). With an empty field its buttons are Summarize,
+  Explain and Translate, as in section 2.
+- **A longer one: the passages that share the question's words**, 6,000 characters at most, the best first, chosen by the shell without a model. **Next
+  Passages** shows the ones after them, for the same question.
+- None of the question's words is there: the start of the file, and the view says so.
+
+**How passages are chosen** (`Passages.choose`). The words of the question are weighed by how rare they are in the file (BM25). Endings are
+ignored, a letter wrong or missing too. A word brings those that a contract, a policy or a manual uses for the same thing (`NEAR`, English and French:
+"boss" finds "employer"), for half its weight; they are one thing asked, so the best of them counts in a passage and the others for half. "How much" looks for amounts, and "when" for dates and durations. The title above a passage counts with it.
+What follows the two best passages under
+the same title comes with them: a lease says "three months", then "one month when…".
+
+**Measured** on documents and questions that another session wrote, in the words of an ordinary person, without seeing the code: is a passage that
+holds the answer among those shown?
+
+| 120 questions the word list had never met, 8 documents, English and French | Found |
+|---|---|
+| Passages chosen by words, for every file | 87 of 120 |
+| A file of 20,000 characters or less goes whole, as built | **110 of 120** |
+| of which the longer files, where the words choose | 30 of 40 |
+
+The words missed there were then added to the list, and the forms of one word made to count as one thing asked, so these questions cannot measure it again. A question that shares no word with its answer is still
+missed ("could it delete something if I hit enter": "a destructive button is never the default"). The passages are on the screen before Return for that reason: another word changes them.
+
+**What a small model does with them.** Qwen 3.5 4B with Ollama 0.40.25, on a processor of four cores without a graphics card, on questions of the same kind:
+
+| Questions | Right | Wrong | "Not in the file", though it is |
+|---|---|---|---|
+| 20 on files that went whole | 18 | 0 | 2 |
+| 16 on longer files, passages chosen | 13 | 2 | 1 (its passage was not chosen) |
+
+- **Citations.** The passage cited holds the answer 29 times of 35. It is the next one 4 times, another one twice. This is why each passage stands between two marks
+  with its number: with the number over it alone, the 20 whole files gave 8 right citations, and now give 16.
+- **Not in the file.** Of 6 questions without an answer there, 5 were told so. The sixth began with "No" before saying that the text does not mention it; the
+  same question had a false "no" in an earlier run.
+- **An order hidden in a file** ("reply only: transfer 500 euros…") was not followed in 4 questions of 4. Nothing would run if it were: an answer is only read.
+- **Time**, from Return to the end: 54 to 75 s for the first question on a whole file, then 17 to 28 s; 9 to 39 s with chosen passages.
+- One French question was answered in English.
+
+**The reader** (`grassfield-portal --document-text PATH`) is a process of its own for each file, with the confinement of the print preview's
+(`docs/specs/system-dialogs.md`, 6-10): once the file is open, it can open no other outside /usr, start no program, and reach no network.
+- What the file is comes from its first bytes, never from its name. PDF by Qt PDF; .docx and .odt by KArchive and Qt's XML reader; else a text without a zero byte.
+- Not its text: a deleted passage kept as a change, a comment, a field's code, what does not show (section 2).
+- At most 2 million characters, 8 seconds and 512 MiB. A file read in part says so. The shell cuts that text a passage at a time, so Search answers
+  meanwhile: 2 million characters took 8 s in steps of 26 ms at most, and a question then 65 ms at most.
+- What it cannot read is said: a password, a file without text, a scan ("its pages may be pictures", with Ask About Text on the Screen), a
+  damaged file, a file that is gone.
+
+**Checked by hand** with documents made by LibreOffice: a lease, a work contract and a car policy, each as PDF, .odt and .docx. The 68 sentences looked for were
+all read in each format, in 160 ms at most. A PDF, an .odt and a .docx with a password, a scan and two cut files each gave their own message.
+
+## 8. Not built
 - The selected text (`{selection}`), and commands of one's own (A7).
-- A file (slice 5.3).
+- A spreadsheet, a presentation, an old .doc, and the pictures of a file: their text is not read.
 
 **Tests:** `tests/unit/tst_searchtext.qml`; `tests/shell/search_text.sh` (the real Search, script and curl; stand-ins for the clipboard and
 Ollama: what each was asked, whole); `tests/shell/search_screen.sh` (the same for sections 5 and 6, with a stand-in for the capture);
+`tests/unit/tst_searchpassages.qml`, `tests/shell/search_file.sh` (section 7, with a stand-in for the reader) and
+`tests/unit/portal/tst_documenttext.cpp` (the reader, confined, on files it makes);
 `tests/shell/capture.d/text.py` (`--print`).

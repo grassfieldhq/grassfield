@@ -5,11 +5,13 @@
 // back one level. Pure functions, unit-tested (tests/unit/tst_searchdetails.qml); Search.qml holds the stack and runs the actions,
 // DetailPane.qml draws the top level.
 //
-// A level: {id, title, subtitle, picture, text, state, message, actions}.
+// A level: {id, title, subtitle, picture, text, state, message, quotesTitle, quotes, actions}.
 //   picture  a PNG held in memory, in base64, "" for none: shown over the text;
 //   state    "waiting" (nothing to show yet: the horizon line runs), "done" or "failed";
 //   text     what is read, always drawn as plain text (PV-8);
 //   message  a sentence of Grassfield's own under the text ("Waiting for an answer…", why it failed), "" for none;
+//   quotes   [{head, text}]: passages of a file under the text, each under the line that says where it is; quotesTitle: a sentence of
+//            Grassfield's own over them;
 //   actions  [{id, text}], the first one is what Return does; "copy" is run by Search.qml itself.
 
 // Qt.Key_* and Qt.*Modifier values (a .pragma library sees no QML enums).
@@ -68,6 +70,13 @@ function picture(v, was) {
     return typeof v === "string" && (v === was || v.startsWith("iVBORw0KGgo") && /^[A-Za-z0-9+\/]+={0,2}$/.test(v)) ? v : "";
 }
 
+// The same list again is not read again: the text over it can grow many times a second.
+function _quotes(list, was) {
+    if (was && list === was.quotes)
+        return list;
+    return (Array.isArray(list) ? list : []).map(q => ({head: _line(q ? q.head : ""), text: cleanText(q ? q.text : "")})).filter(q => q.text !== "");
+}
+
 function _level(raw, was) {
     return {
         id: raw.id,
@@ -77,6 +86,8 @@ function _level(raw, was) {
         text: cleanText(raw.text),
         state: STATES.indexOf(raw.state) >= 0 ? raw.state : "done",
         message: _line(raw.message),
+        quotesTitle: _line(raw.quotesTitle),
+        quotes: _quotes(raw.quotes, was),
         actions: _actions(raw.actions)
     };
 }

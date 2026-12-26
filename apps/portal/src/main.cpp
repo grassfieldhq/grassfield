@@ -11,6 +11,7 @@
 #include "appchooser.h"
 #include "appicons.h"
 #include "applicationslogic.h"
+#include "documenttext.h"
 #include "filechooser.h"
 #include "filesapp.h"
 #include "imageproviders.h"
@@ -74,6 +75,9 @@ int main(int argc, char *argv[])
     // The print preview's child (printpreview.h): one page of a document drawn, confined, and nothing else.
     if (grassfield::portal::isPreviewChildInvocation(argc, argv))
         return grassfield::portal::previewChildMain(argc, argv);
+    // The text of a file for Search (documenttext.h): read by this process once it is confined, and nothing else.
+    if (grassfield::portal::isDocumentTextInvocation(argc, argv))
+        return grassfield::portal::documentTextMain(argc, argv);
     // D-4's start-up loop: a platform theme that reads the portal (gtk3 with GTK_USE_PORTAL=1) could wait on the frontend that
     // waits on this process. The panels draw with Grassfield.Ui and need none (the unit clears it too).
     qunsetenv("QT_QPA_PLATFORMTHEME");

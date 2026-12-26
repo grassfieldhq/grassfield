@@ -5,8 +5,8 @@
 // (tests/unit/tst_searchactions.qml); Search.qml runs them and owns the translated words (so lupdate finds them), SearchPanel.qml
 // shows the list in the `menu` class (PopupMenu).
 //
-// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, copy and reveal (Search.qml
-// runs them through `activate`); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
+// An action: {id, text, shortcut?, destructive?, enabled?, separator?, run?}. Built-in ids are open, run, copy, reveal and ask (Search.qml
+// runs them through `activate`, and `ask` through FileAbout); an action a command entry brings (`entry.actions`) has the id "x:<its id>" and its own `run`, and Search stays open when it says `stays`.
 // A row of the clipboard kind has no entry here: its menu is the CB-8 menu (ClipboardView.menuIds).
 
 // Qt.Key_* and Qt.*Modifier values (a .pragma library sees no QML enums).
@@ -94,6 +94,9 @@ function forItem(item, t) {
     case "recent":
         list.push(primary("open", t.open));
         list.push({id: "reveal", text: t.reveal, shortcut: t.keyCtrlReturn || "Ctrl+Return"});
+        // A file whose text can be put to the person's model (ADR-0094 D-13).
+        if (item.asks === true)
+            list.push({id: "ask", text: t.ask});
         break;
     default:
         return [];

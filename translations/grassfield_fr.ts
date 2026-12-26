@@ -6446,6 +6446,104 @@
     </message>
 </context>
 <context>
+    <name>FileAbout</name>
+    <message>
+        <source>Reading the file…</source>
+        <translation>Lecture du fichier…</translation>
+    </message>
+    <message>
+        <source>Type a question about this file</source>
+        <translation>Écrivez une question sur ce fichier</translation>
+    </message>
+    <message>
+        <source>Waiting for an answer…</source>
+        <translation>En attente d’une réponse…</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>a button: puts the question typed in the field</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>Next Passages</source>
+        <comment>a button: shows the passages of a file that come after these for the same question</comment>
+        <translation>Passages suivants</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>The whole file goes with your question. Nothing is sent before you ask.</source>
+        <translation>Le fichier entier accompagne votre question. Rien n’est envoyé avant votre demande.</translation>
+    </message>
+    <message>
+        <source>Type a question: what the file says about it shows here, and goes with it. Nothing is sent before you ask.</source>
+        <translation>Écrivez une question&#xa0;: ce que le fichier en dit s’affiche ici et l’accompagne. Rien n’est envoyé avant votre demande.</translation>
+    </message>
+    <message>
+        <source>The whole file goes with the question:</source>
+        <translation>Le fichier entier accompagne la question&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Goes with the question, chosen among %1 passages:</source>
+        <comment>above the passages of a file that are put to a model with the question</comment>
+        <translation>Accompagnent la question, choisis parmi %1 passages&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The file has none of these words. Its start goes with the question:</source>
+        <translation>Le fichier ne contient aucun de ces mots. Son début accompagne la question&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Only the start of this file was read.</source>
+        <translation>Seul le début de ce fichier a été lu.</translation>
+    </message>
+    <message>
+        <source>What the answer cites:</source>
+        <comment>above passages of a file</comment>
+        <translation>Ce que cite la réponse&#xa0;:</translation>
+    </message>
+    <message>
+        <source>The answer cites nothing. What the model was given:</source>
+        <comment>above passages of a file</comment>
+        <translation>La réponse ne cite rien. Ce que le modèle a reçu&#xa0;:</translation>
+    </message>
+    <message>
+        <source>%1 · Page %2</source>
+        <comment>above a passage of a file: its number, and its page</comment>
+        <translation>%1 · Page %2</translation>
+    </message>
+    <message>
+        <source>%1 · Line %2</source>
+        <comment>above a passage of a file: its number, and its first line</comment>
+        <translation>%1 · Ligne %2</translation>
+    </message>
+    <message>
+        <source>This file is protected by a password.</source>
+        <translation>Ce fichier est protégé par un mot de passe.</translation>
+    </message>
+    <message>
+        <source>This file holds no text that can be read here.</source>
+        <translation>Ce fichier ne contient pas de texte lisible ici.</translation>
+    </message>
+    <message>
+        <source>No text was found in this file: its pages may be pictures. Open it, then use Ask About Text on the Screen.</source>
+        <translation>Aucun texte trouvé dans ce fichier&#xa0;: ses pages sont peut-être des images. Ouvrez-le, puis utilisez Demander à propos d’un texte à l’écran.</translation>
+    </message>
+    <message>
+        <source>This file isn’t there any more.</source>
+        <translation>Ce fichier n’est plus là.</translation>
+    </message>
+    <message>
+        <source>This file could not be read.</source>
+        <translation>Ce fichier n’a pas pu être lu.</translation>
+    </message>
+</context>
+<context>
     <name>FileList</name>
     <message>
         <source>Files</source>
@@ -15517,6 +15615,11 @@
         <translation>Cette image</translation>
     </message>
     <message>
+        <source>This File</source>
+        <comment>the results&apos; group while the field asks about a file</comment>
+        <translation>Ce fichier</translation>
+    </message>
+    <message>
         <source>Say</source>
         <comment>the results&apos; group whose row turns a sentence into actions</comment>
         <translation>Dire</translation>
@@ -15703,6 +15806,10 @@
     <message>
         <source>Show in Files</source>
         <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Ask About This File…</source>
+        <translation>Demander à propos de ce fichier…</translation>
     </message>
     <message>
         <source>Return</source>
@@ -16117,6 +16224,10 @@
     <message>
         <source>Ask About This Picture</source>
         <translation>Demander à propos de cette image</translation>
+    </message>
+    <message>
+        <source>Ask About This File</source>
+        <translation>Demander à propos de ce fichier</translation>
     </message>
     <message>
         <source>Type to search applications, files, calculations and commands</source>

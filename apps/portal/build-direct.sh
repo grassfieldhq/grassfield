@@ -23,10 +23,10 @@ fi
 kfdefs=(-DKF_DISABLE_DEPRECATED_BEFORE_AND_AT=0x061D00)
 kf=/usr/include/KF6
 kf_includes=()
-for d in KIOCore KIOGui KIOWidgets KIO KCoreAddons KService Solid KJobWidgets KWindowSystem; do
+for d in KIOCore KIOGui KIOWidgets KIO KCoreAddons KService Solid KJobWidgets KWindowSystem KArchive; do
   kf_includes+=("-I$kf/$d")
 done
-kf_libs=(-lKF6KIOCore -lKF6KIOGui -lKF6KIOWidgets -lKF6CoreAddons -lKF6Service -lKF6Solid -lKF6JobWidgets -lKF6WindowSystem)
+kf_libs=(-lKF6KIOCore -lKF6KIOGui -lKF6KIOWidgets -lKF6CoreAddons -lKF6Service -lKF6Solid -lKF6JobWidgets -lKF6WindowSystem -lKF6Archive)
 read -r -a qt_cflags <<<"$(pkg-config --cflags Qt6Widgets Qt6Gui Qt6Qml Qt6Quick Qt6DBus Qt6Network Qt6Pdf Qt6Test wayland-client) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui) -I/usr/include/qt6/QtGui/$(pkg-config --modversion Qt6Gui)/QtGui -I/usr/include/qt6/QtCore/$(pkg-config --modversion Qt6Gui)"
 read -r -a qt_libs <<<"$(pkg-config --libs Qt6Widgets Qt6Gui Qt6Qml Qt6Quick Qt6DBus Qt6Network Qt6Pdf wayland-client)"
 moc=/usr/lib/qt6/moc
@@ -41,7 +41,7 @@ moc=/usr/lib/qt6/moc
 defs=()
 sources=("$here/src/requesthost.cpp" "$here/src/filechooser.cpp" "$here/src/access.cpp" "$here/src/appchooser.cpp"
          "$here/src/chooserlogic.cpp" "$here/src/panelstate.cpp" "$here/src/printlogic.cpp" "$here/src/printsystem.cpp"
-         "$here/src/print.cpp" "$here/src/printpreview.cpp" "$out/moc_portal_requesthost.cpp" "$out/moc_portal_filechooser.cpp" "$out/moc_portal_access.cpp"
+         "$here/src/print.cpp" "$here/src/printpreview.cpp" "$here/src/documenttext.cpp" "$out/moc_portal_requesthost.cpp" "$out/moc_portal_filechooser.cpp" "$out/moc_portal_access.cpp"
          "$out/moc_portal_appchooser.cpp" "$out/moc_portal_printsystem.cpp" "$out/moc_portal_print.cpp")
 target=$out/grassfield-portal
 case $mode in
@@ -53,7 +53,7 @@ case $mode in
     "$moc" "$root/tests/unit/portal/tst_print.cpp" -o "$out/tst_print.moc"
     sources+=("$root/tests/unit/portal/tst_chooserlogic.cpp" "$root/tests/unit/portal/tst_panelstate.cpp" "$root/tests/unit/portal/tst_filechooser.cpp"
               "$root/tests/unit/portal/tst_access.cpp" "$root/tests/unit/portal/tst_appchooser.cpp" "$root/tests/unit/portal/tst_printlogic.cpp"
-              "$root/tests/unit/portal/tst_print.cpp")
+              "$root/tests/unit/portal/tst_print.cpp" "$root/tests/unit/portal/tst_documenttext.cpp")
     target=$out/portal-unit-tests$suffix ;;
   --install-paths) sources+=("$here/src/main.cpp") ;;
   "") sources+=("$here/src/main.cpp"); defs+=("-DGRASSFIELD_FILES_QML_DIR=\"$root/apps/files/qml\"") ;;

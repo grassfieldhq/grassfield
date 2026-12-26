@@ -421,9 +421,13 @@ Scope {
     // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
     readonly property bool naming: keeper.naming !== null
 
-    // While a part of the screen is shown, the field asks about it, and the only row is that question.
-    readonly property bool asking: about.holding
+    // While a part of the screen or a file is shown, the field asks about it, and the only row is that question.
+    readonly property bool asking: about.holding || askingFile
     readonly property bool askingPicture: about.picture !== ""
+    readonly property bool askingFile: fileAbout.holding
+    // The results' group meanwhile. Translated before it is needed, as the field's names (SearchPanel.qml).
+    readonly property var aboutTitles: ({file: qsTr("This File", "the results' group while the field asks about a file"), picture: qsTr("This Picture", "the results' group while the field asks about a part of the screen"),
+        text: qsTr("This Text", "the results' group while the field asks about a text read on the screen")})
 
     // The field shows `text`, as if it had been typed there.
     function showQuery(text: string): void {
@@ -496,6 +500,36 @@ Scope {
         onCommand: (what, to, text) => texts.ask(what, to, text)
     }
 
+    readonly property alias fileText: fileAbout
+    FileAbout {
+        id: fileAbout
+        model: root.localModel.model
+        place: root.localPlace
+        query: root.query
+        title: texts.title
+        onOpened: {
+            root.showQuery("");
+        }
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+            if (level.id === textId)
+                root.compute();
+        }
+        onChanged: (id, patch) => {
+            root.updateDetail(id, patch);
+            // A file that cannot be read is not asked about.
+            if (failed)
+                root.compute();
+        }
+        onAsked: request => root.putQuestion(request, answerId, text => root.updateDetail(fileAbout.answerId, {text: text, message: ""}), (why, text) => {
+            root.answerEnded(fileAbout.answerId, why, text);
+            fileAbout.answered(text);
+        })
+        onCommand: (what, to, text) => texts.ask(what, to, text)
+        onWanted: path => root.activate(root.mkPath("file", path), false)
+    }
+
     Say {
         id: saying
         model: root.localModel.model
@@ -519,6 +553,8 @@ Scope {
     onDetailsChanged: {
         if (about.holding && !details.some(l => l.id === about.textId))
             about.forget();
+        if (fileAbout.path !== "" && !details.some(l => l.id === fileAbout.textId))
+            fileAbout.forget();
         if (saying.sentence !== "" && !details.some(l => l.id === saying.levelId))
             saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
@@ -567,7 +603,7 @@ Scope {
 
     function mkPath(kind: string, path: string): var {
         return {kind: kind, key: kind + ":" + path, title: Files.baseName(path), subtitle: Files.tildePath(Files.dirName(path), filesRoot),
-            iconSource: Quickshell.iconPath("text-x-generic", true), path: path};
+            iconSource: Quickshell.iconPath("text-x-generic", true), path: path, asks: fileAbout.reads(path)};
     }
 
     function compute(): void {
@@ -586,7 +622,8 @@ Scope {
         if (asking) {
             typedCommand = null;
             chips = [];
-            groups = [{id: "about", title: askingPicture ? qsTr("This Picture", "the results' group while the field asks about a part of the screen") : qsTr("This Text", "the results' group while the field asks about a text read on the screen"), items: [about.row()]}];
+            const title = aboutTitles[askingFile ? "file" : askingPicture ? "picture" : "text"];
+            groups = [{id: "about", title: title, items: [askingFile ? fileAbout.row() : about.row()]}];
             setResults(groups[0].items.map(it => Object.assign({groupId: "about"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "about"}]);
             selected = query.trim() === "" ? -1 : 0;
             return;
@@ -1056,7 +1093,10 @@ Scope {
             saying.start(item.title);
             return;
         case "about":
-            about.action("ask");
+            if (askingFile)
+                fileAbout.action("ask");
+            else
+                about.action("ask");
             return;
         case "ask":
             askModel(item.title);
@@ -1184,7 +1224,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"),
+    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"),
         // The shortcut texts, with their key names translated like every menu shortcut (MenuShortcut draws the symbols in the Mac style).
         keyReturn: qsTr("Return"), keyCtrlReturn: qsTr("Ctrl+Return")})
 
@@ -1222,6 +1262,8 @@ Scope {
             Commands.runAction(commandRegistry, item.command, id.slice(2), "row");
         } else if (id === "reveal") {
             activate(item, true);
+        } else if (id === "ask") {
+            fileAbout.choose(item.path, query);
         } else {
             activate(item, false);
         }
@@ -1252,15 +1294,19 @@ Scope {
 
     // Esc, Backspace in the empty field: one level back.
     function leaveDetail(): void {
-        // Esc over the text of the screen: the question that is typed goes first, then Search.
-        if (asking && details.length === 1) {
-            if (query !== "")
-                showQuestion("");
-            else
-                hide();
+        // Esc over the text of the screen: the question that is typed goes first, then Search. Over a file: then back to where it was found.
+        if (asking && details.length === 1 && query !== "") {
+            showQuestion("");
             return;
         }
+        if (about.holding && details.length === 1) {
+            hide();
+            return;
+        }
+        const from = details.length === 1 ? fileAbout.from : "";
         showDetails(Details.pop(details));
+        if (from !== "")
+            showQuestion(from);
     }
 
     function showQuestion(text: string): void {
@@ -1314,6 +1360,8 @@ Scope {
             texts.action(id);
         else if (detail.id === about.textId || detail.id === about.answerId)
             about.action(id);
+        else if (detail.id === fileAbout.textId || detail.id === fileAbout.answerId)
+            fileAbout.action(id);
         else if (detail.id === saying.levelId)
             saying.action(id);
         else if (id === "again")

@@ -28,6 +28,11 @@ Item {
     // Of its own, so that a change of the level's other fields does not read it again.
     readonly property string picture: root.level !== null ? root.level.picture : ""
 
+    readonly property var quotes: root.level !== null ? root.level.quotes : []
+    // Other passages for another question: from the first one. Under an answer they come once it is written, and nothing moves.
+    onQuotesChanged: if (root.level !== null && root.level.text === "")
+        flick.contentY = 0
+
     signal actionTriggered(id: string)
 
     // An action of Details.keyAction that moves the text.
@@ -52,7 +57,7 @@ Item {
     readonly property string spoken: {
         if (root.level === null)
             return "";
-        const said = root.level.state === "done" && root.level.text !== "" ? root.level.text : root.level.message;
+        const said = root.level.state === "done" && root.level.text !== "" ? root.level.text : root.level.message !== "" ? root.level.message : root.level.quotesTitle;
         return said === "" ? root.level.title : root.level.title + ". " + said;
     }
     onLevelStateChanged: root.say()
@@ -200,6 +205,70 @@ Item {
                 // A failure is said as an alert (the words carry it, never a colour).
                 Accessible.role: root.failed ? Accessible.AlertMessage : Accessible.StaticText
                 Accessible.name: text
+            }
+
+            Text {
+                objectName: "detailQuotesTitle"
+                width: parent.width
+                visible: text !== ""
+                text: root.level !== null ? root.level.quotesTitle : ""
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
+                color: Appearance.colors.textSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            // The passages of a file: where each one is, then its words, plain as every text here.
+            Repeater {
+                model: root.quotes
+
+                Column {
+                    id: quote
+
+                    required property var modelData
+                    required property int index
+
+                    objectName: "detailQuote" + index
+                    width: content.width
+                    spacing: Tokens.spacingXs
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: quote.modelData.head + ". " + quote.modelData.text
+
+                    Text {
+                        width: parent.width
+                        text: quote.modelData.head
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyCalloutLineHeight
+                        color: Appearance.colors.textSecondary
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyCalloutSize
+                        font.weight: Tokens.typographyTitleWeight
+                        font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                        Accessible.ignored: true
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: quote.modelData.text
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
+                        color: Appearance.colors.text
+                        font.family: Appearance.fontFamily
+                        font.pixelSize: Tokens.typographyBodySize
+                        font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                        Accessible.ignored: true
+                    }
+                }
             }
         }
     }

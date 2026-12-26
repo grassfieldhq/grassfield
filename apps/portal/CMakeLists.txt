@@ -16,12 +16,16 @@ find_package(KF6WindowSystem ${KF_MIN_VERSION} REQUIRED)
 # of a document sent first (step 6b) is drawn by a child of this binary with Qt PDF (qt6-webengine, as Grassfield Preview).
 find_package(Cups REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Pdf)
+# The text of a file for Search (ADR-0094 D-13) is read by another child of it, with the same confinement: Qt PDF, and KArchive for the
+# documents of a word processor (already a dependency of KIO).
+find_package(KF6Archive ${KF_MIN_VERSION} REQUIRED)
 
 add_executable(grassfield-portal src/main.cpp src/requesthost.cpp src/requesthost.h src/filechooser.cpp src/filechooser.h
     src/access.cpp src/access.h src/appchooser.cpp src/appchooser.h src/chooserlogic.cpp src/chooserlogic.h src/panelstate.cpp
-    src/panelstate.h src/printlogic.cpp src/printlogic.h src/printsystem.cpp src/printsystem.h src/print.cpp src/print.h src/printpreview.cpp src/printpreview.h)
+    src/panelstate.h src/printlogic.cpp src/printlogic.h src/printsystem.cpp src/printsystem.h src/print.cpp src/print.h src/printpreview.cpp src/printpreview.h
+    src/documenttext.cpp src/documenttext.h)
 target_include_directories(grassfield-portal PRIVATE src)
-target_link_libraries(grassfield-portal PRIVATE grassfield-files-core KF6::WindowSystem Cups::Cups Qt6::Pdf)
+target_link_libraries(grassfield-portal PRIVATE grassfield-files-core KF6::WindowSystem KF6::Archive Cups::Cups Qt6::Pdf)
 target_compile_definitions(grassfield-portal PRIVATE
     GRASSFIELD_FILES_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/files/qml")
 
@@ -34,11 +38,11 @@ if(GTest_FOUND)
     # The option mapping and the panels' memory (pure), and the D-Bus service on a private bus (its own main).
     add_executable(portal-unit-tests ../../tests/unit/portal/tst_chooserlogic.cpp ../../tests/unit/portal/tst_panelstate.cpp
         ../../tests/unit/portal/tst_filechooser.cpp ../../tests/unit/portal/tst_access.cpp ../../tests/unit/portal/tst_appchooser.cpp
-        ../../tests/unit/portal/tst_printlogic.cpp ../../tests/unit/portal/tst_print.cpp
+        ../../tests/unit/portal/tst_printlogic.cpp ../../tests/unit/portal/tst_print.cpp ../../tests/unit/portal/tst_documenttext.cpp
         src/requesthost.cpp src/filechooser.cpp src/access.cpp src/appchooser.cpp src/chooserlogic.cpp src/panelstate.cpp
-        src/printlogic.cpp src/printsystem.cpp src/print.cpp src/printpreview.cpp)
+        src/printlogic.cpp src/printsystem.cpp src/print.cpp src/printpreview.cpp src/documenttext.cpp)
     target_include_directories(portal-unit-tests PRIVATE src)
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    target_link_libraries(portal-unit-tests PRIVATE grassfield-files-core KF6::WindowSystem Cups::Cups Qt6::Pdf Qt6::Test GTest::gtest)
+    target_link_libraries(portal-unit-tests PRIVATE grassfield-files-core KF6::WindowSystem KF6::Archive Cups::Cups Qt6::Pdf Qt6::Test GTest::gtest)
     add_test(NAME portal-unit-tests COMMAND portal-unit-tests)
 endif()
