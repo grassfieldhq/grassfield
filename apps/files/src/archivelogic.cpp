@@ -3,6 +3,12 @@
 #include "filelogic.h"
 
 #include <QRegularExpression>
+#include <QStringDecoder>
+
+#include <algorithm>
+#include <initializer_list>
+
+#include <QRegularExpression>
 
 namespace ArchiveLogic
 {
@@ -11,11 +17,16 @@ namespace
 // Longest first: ".tar.gz" before ".gz" (a lone .gz is no archive of several items: left to the applications).
 const QStringList kExtensions = {QStringLiteral(".tar.gz"), QStringLiteral(".tar.bz2"), QStringLiteral(".tar.xz"), QStringLiteral(".tar.zst"),
                                  QStringLiteral(".tgz"),    QStringLiteral(".tbz2"),    QStringLiteral(".txz"),    QStringLiteral(".tzst"),
-                                 QStringLiteral(".tar"),    QStringLiteral(".zip"),     QStringLiteral(".7z")};
+                                 QStringLiteral(".tar"),    QStringLiteral(".zip"),     QStringLiteral(".7z"),
+                                 QStringLiteral(".rar")};
 
-QString extensionOf(const QString &name)
+// Archives by their format, something else by their use: a comic, a disc. A double-click leaves them to their applications; the item
+// menu offers Expand.
+const QStringList kOthers = {QStringLiteral(".cbz"), QStringLiteral(".cbr"), QStringLiteral(".cb7"), QStringLiteral(".iso")};
+
+QString extensionOf(const QString &name, const QStringList &known = kExtensions + kOthers)
 {
-    for (const QString &ext : kExtensions) {
+    for (const QString &ext : known) {
         if (name.size() > ext.size() && name.endsWith(ext, Qt::CaseInsensitive))
             return name.right(ext.size());
     }
@@ -24,6 +35,11 @@ QString extensionOf(const QString &name)
 } // namespace
 
 bool isArchive(const QString &name)
+{
+    return !extensionOf(name, kExtensions).isEmpty();
+}
+
+bool canExpand(const QString &name)
 {
     return !extensionOf(name).isEmpty();
 }
@@ -66,8 +82,54 @@ QStringList compressArgs(const QString &archivePath, const QString &folder, cons
     return args;
 }
 
-QStringList expandArgs(const QString &archivePath, const QString &intoFolder)
+bool isPart(const QString &name)
 {
+    static const QRegularExpression part(QStringLiteral(R"(\.(part\d+\.rar|r\d\d|7z\.\d{3}|zip\.\d{3}|z\d\d)$)"), QRegularExpression::CaseInsensitiveOption);
+    return part.match(name).hasMatch();
+}
+
+void NameCheck::feed(const QByteArray &chunk)
+{
+    if (old)
+        return;
+    m_partial += chunk;
+    qsizetype newline;
+    while (!old && (newline = m_partial.indexOf('\n')) >= 0) {
+        line(m_partial.left(newline));
+        m_partial.remove(0, newline + 1);
+    }
+    if (m_partial.size() > 64 * 1024)
+        m_partial.clear(); // no listing line
+}
+
+void NameCheck::line(const QByteArray &text)
+{
+    // bsdtar writes a byte it can't show as "\202" (all but ASCII, without a UTF-8 locale) and a "\" as "\\": the bytes themselves say
+    // whether the name is UTF-8.
+    QByteArray bytes;
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        const auto digit = [&text, i](qsizetype n) { return i + n < text.size() && text.at(i + n) >= '0' && text.at(i + n) <= '7'; };
+        if (text.at(i) != '\\') {
+            bytes += text.at(i);
+        } else if (digit(1) && digit(2) && digit(3)) {
+            bytes += char((text.at(i + 1) - '0') * 64 + (text.at(i + 2) - '0') * 8 + (text.at(i + 3) - '0'));
+            i += 3;
+        } else {
+            ++i;
+        }
+    }
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    const QString read = utf8(bytes);
+    old = utf8.hasError();
+}
+
+QStringList expandArgs(const QString &archivePath, const QString &intoFolder, bool oldNames)
+{
+    if (oldNames) {
+        QStringList args = expandArgs(archivePath, intoFolder);
+        args << QStringLiteral("--options") << QStringLiteral("zip:hdrcharset=CP850");
+        return args;
+    }
     return {QStringLiteral("-xf"),           archivePath,
             QStringLiteral("-C"),            intoFolder,
             QStringLiteral("--no-same-owner"), QStringLiteral("--no-same-permissions"),
@@ -154,6 +216,15 @@ Failure failureOf(const QString &stderrText)
     const QString t = stderrText.toLower();
     if (t.contains(QLatin1String("passphrase")) || t.contains(QLatin1String("encrypted")) || t.contains(QLatin1String("password")))
         return Failure::Encrypted;
+    const auto says = [&t](std::initializer_list<const char *> words) {
+        return std::any_of(words.begin(), words.end(), [&t](const char *word) { return t.contains(QLatin1String(word)); });
+    };
+    if (says({"no space left", "disk quota"}))
+        return Failure::NoSpace;
+    if (says({"permission denied", "read-only file system", "operation not permitted"}))
+        return Failure::Refused;
+    if (says({"truncated", "unrecognized archive format", "damaged", "corrupt", "bad crc", "checksum", "decompression failed", "invalid central directory", "unexpected end", "invalid header", "malformed"}))
+        return Failure::Damaged;
     return Failure::Other;
 }
 

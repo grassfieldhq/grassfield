@@ -21,6 +21,8 @@
 # case 1 the panel, as the probe loads it, opens with Remember this choice unticked though xdph passed --allow-token (owner
 # decision Q14 stands until its amendment is agreed: SharePickerPanel.followAllowToken) and unarmed (Share disabled), and is
 # armed after panel.alertArmMs with Remember still unticked; in case 2 (no --allow-token) it opens unticked too.
+#  2b an app that keeps its choice until it quits (persist_mode 1): the panel says it under the box and on Share, and the answer has the
+#     flag though the box is not ticked; one that keeps nothing, or asks for more, is told nothing (SP10c).
 # Step 7b:
 #   9 Selection: an area past its display's logical size is not answered; one inside is `[SELECTION]/region:<display>@x,y,w,h`;
 #  10 a window that hides itself from capture (Hyprland's getprop, faked) is greyed and never answered, another window is;
@@ -228,6 +230,29 @@ check known_within
 check test "$(ipc picker choose window 123456 no)" == ok
 ended_within "$standin" 3 || true
 check test "$(cat "$tmp/standin.out")" == "[SELECTION]/window:123456"
+
+# 2b.
+told() { ipc probe panel | python3 -I -c 'import json, sys; d = json.load(sys.stdin)["now"]; print(d["kept"], d["said"])'; }
+kept="This app can share your choice again without asking until you quit it."
+share
+shown_within || true
+ipc probe keeps 0 >/dev/null
+desc="2b an app that keeps nothing: the panel says nothing of it"
+check test "$(told)" == "False "
+ipc probe keeps 2 >/dev/null
+desc="2b an app that asks to keep its choice for good has the box alone: nothing said"
+check test "$(told)" == "False "
+ipc probe keeps 1 >/dev/null
+desc="2b an app that keeps its choice until it quits: said under the box, and on Share for a screen reader"
+check test "$(told)" == "True $kept"
+desc="2b the box stays unticked, and the answer has the flag"
+check armed_within
+check test "$(panel now)" == "remember=False armed=True box=False share=False"
+ipc probe keeps 1 >/dev/null
+check test "$(ipc picker choose screen "$display" no)" == ok
+ended_within "$standin" 3 || true
+check test "$(cat "$tmp/standin.out")" == "[SELECTION]r/screen:$display"
+ipc probe keeps 0 >/dev/null
 
 # 3.
 share

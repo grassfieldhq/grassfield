@@ -658,7 +658,7 @@ FocusScope {
         if (folder !== "") {
             const internal = cargo !== null ? cargo.names : [];
             const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n) && Logic.isFile(n)).map(n => files.path(n))
-                : (drop.hasUrls ? Logic.parseUriList(drop.getDataAsString("text/uri-list")) : []);
+                : (drop.hasUrls ? Logic.draggedPaths(drop) : []);
             if (paths.length === 0) {
                 drop.accept(Qt.IgnoreAction);
                 return;
@@ -682,7 +682,7 @@ FocusScope {
             drop.accept(Qt.IgnoreAction);
             return;
         }
-        const paths = Logic.parseUriList(drop.getDataAsString("text/uri-list"));
+        const paths = Logic.draggedPaths(drop);
         drop.accept(Qt.CopyAction);
         if (paths.length === 0 || dir === "")
             return;

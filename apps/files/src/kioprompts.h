@@ -1,10 +1,16 @@
 #pragma once
 
 #include "applicationchooser.h"
+#include "kiopromptlogic.h"
+#include "operationerror.h"
+#include "undobook.h"
 
+#include <QDateTime>
+#include <QHash>
 #include <QList>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QVariantMap>
 
 #include <functional>
@@ -26,6 +32,8 @@
 // browser window shows one at a time as Grassfield sheets (qml/KioSheets.qml). Every answer is the KIO answer the widget
 // dialog gives for the same choice (KioPromptLogic).
 
+
+
 // The questions KIO's jobs ask in Files, in the order they were asked; the first one is shown.
 class KioPrompts : public QObject
 {
@@ -44,7 +52,24 @@ public:
     // that asked, which lives as long as its job's delegate. No owner: it waits for the user.
     int ask(const QVariantMap &request, QObject *owner, const Answer &answer);
     // A sheet with only OK: nothing waits for its answer.
-    void tell(const QString &title, const QString &text);
+    // `details`: what the tool said, behind Show Details.
+    void tell(const QString &title, const QString &text, const QString &details = QString());
+    // Whether a question stands that `job` (or a job it runs) waits for.
+    bool waitsFor(const QObject *job) const;
+    // What Replace keeps, so that Undo gives it back (undobook.h); without one, a replaced item is gone.
+    void setUndoBook(UndoBook *book) { m_book = book; }
+    UndoBook *undoBook() const { return m_book; }
+    // Where a job writes and reads, as it was when it began (a volume pulled out has no name any more).
+    struct Places {
+        OperationError::Place to;
+        OperationError::Place from;
+        QDateTime since;
+    };
+    void setPlaces(QObject *job, const OperationError::Place &to, const OperationError::Place &from);
+    Places placesOf(const QObject *job) const;
+    // Replace was answered for all the items of `job`: the next ones go the same way, each kept in its turn.
+    bool replacesAll(QObject *job) const { return m_replaceAll.contains(job); }
+    void setReplacesAll(QObject *job);
     Q_INVOKABLE void reply(int id, const QVariantMap &reply);
     QVariantMap current() const;
     // The Choose Application panels (KIO's question when a type has no application, and Open With > Other…).
@@ -55,8 +80,13 @@ public:
 
 signals:
     void currentChanged();
+    // A copy to a volume that was pulled out left `path` unfinished on it, between these two times.
+    void halfWritten(const QString &path, const QDateTime &from, const QDateTime &to);
 
 private:
+    QPointer<UndoBook> m_book;
+    QHash<const QObject *, Places> m_places;
+    QSet<QObject *> m_replaceAll;
     struct Pending {
         int id = 0;
         QVariantMap request;
@@ -109,6 +139,10 @@ public:
     void askIgnoreSslErrors(const QVariantMap &sslErrorData, QWidget *parent) override;
 
 private:
+    struct Conflict; // a name that exists, as KIO tells it
+    // `keep`: the item in the way can go to the Trash first.
+    void askConflict(const Conflict &conflict, bool keep);
+    void answerConflict(const Conflict &conflict, KioPromptLogic::ConflictChoice choice, bool applyToAll, bool keep);
     QPointer<KioPrompts> m_prompts; // gone when Files quits while a job still runs: the safe answer then
     // After "Continue" on the certificate sheet: KIO's http worker's next question on this job is whether to accept the
     // certificate forever or for 30 minutes (http.cpp:310-327, the only sslError caller in KIO 6.31); the sheet's "Always
@@ -172,12 +206,12 @@ private:
 class GrassfieldUndoUi : public KIO::FileUndoManager::UiInterface
 {
 public:
-    explicit GrassfieldUndoUi(const std::function<void(const QString &)> &reportError);
+    explicit GrassfieldUndoUi(const std::function<void(const QString &, const QString &)> &reportError);
     void jobError(KIO::Job *job) override;
     bool copiedFileWasModified(const QUrl &src, const QUrl &dest, const QDateTime &srcTime, const QDateTime &destTime) override;
 
 private:
-    std::function<void(const QString &)> m_reportError;
+    std::function<void(const QString &message, const QString &detail)> m_reportError;
 };
 
 class QMimeData;
@@ -188,7 +222,9 @@ namespace KioDialogs
 // the sub-jobs KIO gives a default delegate of their own (DirectCopyJob, src/core/job.cpp:282), which the delegate of the
 // job Files starts would not reach; undo and redo ask through Grassfield's interface; KIO's job tracker opens no progress
 // window (KWidgetJobTracker). All of it is KIO's again once `prompts` is destroyed. Returns `prompts`.
-KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &)> &reportError);
+KioPrompts *install(KioPrompts *prompts, const std::function<void(const QString &message, const QString &detail)> &reportError);
+// The questions of the delegates in use (null before install).
+KioPrompts *prompts();
 // The delegate for a job Files starts (explicit, so it does not depend on the default factory).
 KJobUiDelegate *createDelegate(KJobUiDelegate::Flags flags = KJobUiDelegate::AutoHandlingDisabled);
 // The items a paste of `data` would copy or move. Data without items (text, an image) is not pasted: KIO would ask for a

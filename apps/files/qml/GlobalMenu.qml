@@ -91,6 +91,14 @@ Platform.MenuBar {
         return f.selectedRows().every(r => f.isDirAt(r)) && bar.app.folderStyleUnavailable(f.selectedUrls()) === "";
     }
 
+    // A picture or a text copied in an app, which Paste makes a file of ("image", "text", else "").
+    readonly property string pastedContent: bar.inTrash ? "" : bar.app.clipboardContent ?? ""
+    // One link whose original can be shown: read from folder.selectedCount, as firstName (from one item to the next `count` stays 1).
+    readonly property bool originalToShow: {
+        const f = bar.folder;
+        return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
+    }
+
     // View > Sort By and Group By (their check marks follow the shown folder's arrangement; tst_filesglobalmenu reads them).
     readonly property var sortMenu: sortByMenu
     readonly property var groupMenu: groupByMenu
@@ -267,7 +275,7 @@ Platform.MenuBar {
         Platform.MenuItem {
             text: qsTr("Show Original")
             shortcut: "Ctrl+R"
-            enabled: bar.keysHere && bar.count === 1 && String(bar.app.linkTarget(bar.tab.selection()[0])) !== ""
+            enabled: bar.keysHere && bar.originalToShow
             onTriggered: bar.tab.showOriginal()
         }
         // The Finder's Add to Sidebar (⌃⌘T): the selected folders, or the shown folder with nothing selected (FP-27).
@@ -308,7 +316,8 @@ Platform.MenuBar {
         }
         Platform.MenuSeparator {}
         Platform.MenuItem {
-            text: bar.inTrash ? qsTr("Put Back") : qsTr("Move to Trash")
+            // A server and a phone have no Trash: the command deletes there, after its question (BrowserTab.trashSelection).
+            text: bar.inTrash ? qsTr("Put Back") : bar.tab !== null && bar.tab.withoutTrash === true ? qsTr("Delete…") : qsTr("Move to Trash")
             shortcut: "Ctrl+Backspace"
             // An application of the Applications location the Store may uninstall (ADR-0046): the Store is asked, as the item menu does.
             enabled: bar.selectionKeysHere && bar.count > 0 && (bar.inTrash || bar.editable || (bar.inApplications && bar.tab !== null && bar.tab.applicationRemovable()))
@@ -343,13 +352,14 @@ Platform.MenuBar {
         title: qsTr("Edit")
 
         Platform.MenuItem {
-            text: qsTr("Undo")
+            // What it takes back ("Undo Copy of “x”"): the last command may be of another folder, and an hour old.
+            text: bar.label(bar.app.undoText ?? qsTr("Undo"))
             shortcut: "Ctrl+Z"
             enabled: bar.selectionKeysHere && bar.app.canUndo
             onTriggered: bar.app.undo()
         }
         Platform.MenuItem {
-            text: qsTr("Redo")
+            text: bar.label(bar.app.redoText ?? qsTr("Redo"))
             shortcut: "Ctrl+Shift+Z"
             enabled: bar.selectionKeysHere && bar.app.canRedo
             onTriggered: bar.app.redo()
@@ -377,9 +387,9 @@ Platform.MenuBar {
             onTriggered: bar.app.copyPaths(bar.tab.selection())
         }
         Platform.MenuItem {
-            text: bar.app.clipboardCount > 1 ? qsTr("Paste %n Items", "", bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : qsTr("Paste")
+            text: bar.app.clipboardCount > 1 ? qsTr("Paste %n Items", "", bar.app.clipboardCount) : bar.app.clipboardCount === 1 ? qsTr("Paste Item") : bar.pastedContent === "image" ? qsTr("Paste Picture") : bar.pastedContent === "text" ? qsTr("Paste Text") : qsTr("Paste")
             shortcut: "Ctrl+V"
-            enabled: bar.selectionKeysHere && bar.app.canPaste && bar.targetWritable
+            enabled: bar.selectionKeysHere && (bar.app.canPaste || bar.pastedContent !== "") && bar.targetWritable
             onTriggered: bar.tab.paste(null)
         }
         // The Finder's Move Item Here (shown there while ⌥ is held; the menu bar has no Option items): the copied items moved here.
@@ -402,28 +412,28 @@ Platform.MenuBar {
 
         MenuCheckItem {
             text: qsTr("as Icons")
-            shortcut: "Super+1"
+            shortcut: "Meta+1"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "icons"
             onChosen: bar.tab.setViewMode("icons")
         }
         MenuCheckItem {
             text: qsTr("as List")
-            shortcut: "Super+2"
+            shortcut: "Meta+2"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "list"
             onChosen: bar.tab.setViewMode("list")
         }
         MenuCheckItem {
             text: qsTr("as Columns")
-            shortcut: "Super+3"
+            shortcut: "Meta+3"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "columns"
             onChosen: bar.tab.setViewMode("columns")
         }
         MenuCheckItem {
             text: qsTr("as Gallery")
-            shortcut: "Super+4"
+            shortcut: "Meta+4"
             enabled: bar.keysHere
             on: bar.tab !== null && bar.tab.viewMode === "gallery"
             onChosen: bar.tab.setViewMode("gallery")
@@ -431,7 +441,7 @@ Platform.MenuBar {
         Platform.MenuSeparator {}
         Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
-            shortcut: "Ctrl+Super+S"
+            shortcut: "Ctrl+Meta+S"
             enabled: bar.keysHere
             onTriggered: bar.app.sidebarShown = !bar.app.sidebarShown
         }
@@ -444,7 +454,7 @@ Platform.MenuBar {
         Platform.MenuSeparator {}
         MenuCheckItem {
             text: qsTr("Use Groups")
-            shortcut: "Ctrl+Super+0"
+            shortcut: "Ctrl+Meta+0"
             enabled: bar.keysHere && bar.tab !== null
             on: bar.tab !== null && bar.tab.groupBy > 0
             onChosen: bar.tab.toggleGroups()
@@ -495,7 +505,7 @@ Platform.MenuBar {
         }
         MenuCheckItem {
             text: qsTr("Show Hidden Files")
-            shortcut: "Ctrl+Shift+."
+            shortcut: "Ctrl+H"
             enabled: bar.keysHere
             on: bar.app.showHidden
             onChosen: bar.app.showHidden = !bar.app.showHidden
@@ -570,7 +580,7 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: qsTr("Enclosing Folder")
-            shortcut: "Super+Up"
+            shortcut: "Meta+Up"
             enabled: bar.keysHere && bar.tab !== null && bar.tab.segments.length > 1
             onTriggered: bar.tab.up()
         }

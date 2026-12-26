@@ -128,6 +128,53 @@ Item {
             root.answer(id);
         }
 
+        // Two items of one name: what tells them apart, one under the other.
+        Column {
+            visible: root.spec !== null && (root.spec.versions ?? []).length > 0
+            width: parent ? parent.width : 0
+            spacing: Tokens.spacingSm
+
+            Repeater {
+                model: root.spec ? root.spec.versions ?? [] : []
+
+                delegate: Row {
+                    id: version
+                    required property var modelData
+                    width: parent ? parent.width : 0
+                    spacing: Tokens.spacingSm
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: qsTr("%1: %2").arg(version.modelData.label).arg(version.modelData.detail)
+
+                    FileIcon {
+                        id: versionIcon
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: Tokens.filesProgressIconSize
+                        iconName: version.modelData.icon
+                    }
+                    Column {
+                        width: version.width - versionIcon.width - version.spacing
+
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            text: version.modelData.label
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                        }
+                        ElidedText {
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            text: version.modelData.detail
+                            color: Appearance.windowSecondary
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyCaptionSize
+                        }
+                    }
+                }
+            }
+        }
+
         CheckBox {
             visible: root.spec !== null && root.spec.applyToAll
             text: qsTr("Apply to All")
@@ -146,7 +193,7 @@ Item {
             text: {
                 if (!root.detailsShown || !root.request)
                     return "";
-                if (root.request.kind === "message")
+                if (root.request.kind === "message" || root.request.kind === "skip" || root.request.kind === "notice")
                     return root.request.details || "";
                 if (root.request.kind !== "certificate")
                     return "";

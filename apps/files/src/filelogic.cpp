@@ -4,11 +4,16 @@
 
 #include "clockhours.h"
 
+#include <QRegularExpression>
+#include <QDir>
+#include <QHash>
+#include <QStandardPaths>
 #include <QCollator>
 #include <QCoreApplication>
 
 #include <algorithm>
 #include <climits>
+#include <cerrno>
 #include <cmath>
 
 namespace FileLogic
@@ -25,6 +30,15 @@ QString tr(const char *text)
 QString tr(const char *text, const char *disambiguation, int n)
 {
     return QCoreApplication::translate("FileLogic", text, disambiguation, n);
+}
+
+// The first letter as the language writes a capital ("image JPEG" and "novembre" beside "Dossier" and "Aujourd'hui").
+QString capitalized(const QString &text, const QLocale &locale)
+{
+    if (text.isEmpty())
+        return text;
+    const qsizetype first = text.at(0).isHighSurrogate() && text.size() > 1 ? 2 : 1;
+    return locale.toUpper(text.left(first)) + text.mid(first);
 }
 
 template<typename T>
@@ -239,7 +253,7 @@ Group dateGroup(const QDateTime &when, const QDateTime &now, const QLocale &loca
     if (ago <= 30)
         return {3, tr("Previous 30 Days")};
     if (day.year() == today.year())
-        return {4 + (12 - day.month()), locale.standaloneMonthName(day.month())};
+        return {4 + (12 - day.month()), capitalized(locale.standaloneMonthName(day.month()), locale)};
     return {100 + (today.year() - day.year()), QString::number(day.year())};
 }
 
@@ -355,7 +369,18 @@ QString remainingText(qulonglong seconds)
     return seconds < 2     ? tr("About 1 second")
            : seconds < 60  ? tr("About %n seconds", "", int(seconds))
            : seconds < 120 ? tr("About 1 minute")
-                           : tr("About %n minutes", "", static_cast<int>(std::min<qulonglong>(seconds / 60 + 1, INT_MAX)));
+           : seconds < 5400 ? tr("About %n minutes", "", int(seconds / 60 + 1))
+                            : tr("About %n hours", "", static_cast<int>(std::min<qulonglong>((seconds + 1800) / 3600, INT_MAX)));
+}
+
+qulonglong averageSpeed(qulonglong processed, qulonglong total, qint64 elapsedMs)
+{
+    // The first seconds tell nothing: small files, a stick that wakes up, a cache that takes all.
+    if (elapsedMs < 3000 || total == 0 || processed * 50 < total)
+        return 0;
+    const qulonglong speed = processed * 1000 / qulonglong(elapsedMs);
+    // More than a day is no estimate.
+    return speed == 0 || (total - std::min(processed, total)) / speed > 24 * 3600 ? 0 : speed;
 }
 
 QString copyDetail(qulonglong processed, qulonglong total, qulonglong bytesPerSecond, int percent)
@@ -373,6 +398,69 @@ int copyPercent(qulonglong processed, qulonglong total, int percent)
     if (total > 0)
         return int(qMin<qulonglong>(100, processed * 100 / total));
     return percent > 0 ? qMin(percent, 100) : -1;
+}
+
+QString shownFolderName(const QString &path, const QString &name)
+{
+    struct Own {
+        QStandardPaths::StandardLocation location;
+        const char *name; // on the disk, as xdg-user-dirs makes it in English
+    };
+    static const Own own[] = {
+        {QStandardPaths::DesktopLocation, QT_TRANSLATE_NOOP("FileLogic", "Desktop")},
+        {QStandardPaths::DocumentsLocation, QT_TRANSLATE_NOOP("FileLogic", "Documents")},
+        {QStandardPaths::DownloadLocation, QT_TRANSLATE_NOOP("FileLogic", "Downloads")},
+        {QStandardPaths::PicturesLocation, QT_TRANSLATE_NOOP("FileLogic", "Pictures")},
+        {QStandardPaths::MusicLocation, QT_TRANSLATE_NOOP("FileLogic", "Music")},
+        {QStandardPaths::MoviesLocation, QT_TRANSLATE_NOOP("FileLogic", "Videos")},
+        {QStandardPaths::TemplatesLocation, QT_TRANSLATE_NOOP("FileLogic", "Templates")},
+        {QStandardPaths::PublicShareLocation, QT_TRANSLATE_NOOP("FileLogic", "Public")},
+    };
+    // The name first: Qt reads user-dirs.dirs for each location asked.
+    for (const Own &o : own) {
+        if (name != QLatin1String(o.name))
+            continue;
+        QString folder = QDir::cleanPath(QStandardPaths::writableLocation(o.location));
+        // Omarchy turns the desktop off there (the home folder itself): Grassfield's is ~/Desktop then (shell/desktop/IconsLogic.js, desktopDir).
+        if (o.location == QStandardPaths::DesktopLocation && folder == QDir::cleanPath(QDir::homePath()))
+            folder += QLatin1Char('/') + name;
+        return QDir::cleanPath(path) == folder ? tr(o.name) : name;
+    }
+    return name;
+}
+
+QString shownFolderName(const QUrl &folder)
+{
+    const QUrl clean = folder.adjusted(QUrl::StripTrailingSlash);
+    return clean.isLocalFile() ? shownFolderName(clean.toLocalFile(), clean.fileName()) : clean.fileName();
+}
+
+QString kindText(const QString &mimeType, const QString &comment, const QLocale &locale)
+{
+    static const QHash<QString, const char *> shorter = {
+        {QStringLiteral("text/plain"), QT_TRANSLATE_NOOP("FileLogic", "Text")},
+        {QStringLiteral("text/vcard"), QT_TRANSLATE_NOOP("FileLogic", "Contact card")},
+        {QStringLiteral("text/calendar"), QT_TRANSLATE_NOOP("FileLogic", "Calendar event")},
+        {QStringLiteral("application/epub+zip"), QT_TRANSLATE_NOOP("FileLogic", "E-book")},
+        {QStringLiteral("application/x-desktop"), QT_TRANSLATE_NOOP("FileLogic", "App launcher")},
+        {QStringLiteral("application/vnd.appimage"), QT_TRANSLATE_NOOP("FileLogic", "AppImage app")},
+        {QStringLiteral("application/vnd.efi.iso"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-cd-image"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/vnd.efi.img"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-raw-disk-image"), QT_TRANSLATE_NOOP("FileLogic", "Disk image")},
+        {QStringLiteral("application/x-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-xz-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-bzip2-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/x-zstd-compressed-tar"), QT_TRANSLATE_NOOP("FileLogic", "TAR archive")},
+        {QStringLiteral("application/vnd.oasis.opendocument.spreadsheet"), QT_TRANSLATE_NOOP("FileLogic", "ODS spreadsheet")},
+        {QStringLiteral("application/vnd.ms-excel"), QT_TRANSLATE_NOOP("FileLogic", "Excel spreadsheet")},
+        {QStringLiteral("application/vnd.ms-powerpoint"), QT_TRANSLATE_NOOP("FileLogic", "PowerPoint slides")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), QT_TRANSLATE_NOOP("FileLogic", "Word document")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), QT_TRANSLATE_NOOP("FileLogic", "Excel spreadsheet")},
+        {QStringLiteral("application/vnd.openxmlformats-officedocument.presentationml.presentation"), QT_TRANSLATE_NOOP("FileLogic", "PowerPoint slides")},
+    };
+    const char *name = shorter.value(mimeType, nullptr);
+    return name ? tr(name) : capitalized(comment, locale);
 }
 
 QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &locale)
@@ -435,7 +523,7 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
         current += QLatin1Char('/') + part;
         QUrl u = first;
         u.setPath(current);
-        out.append({part, u});
+        out.append({url.isLocalFile() ? shownFolderName(current, part) : part, u});
     }
     return out;
 }
@@ -536,6 +624,48 @@ QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &
             out << last->url;
     }
     return out;
+}
+
+QString reasonOf(int error)
+{
+    switch (error) {
+    case EACCES:
+    case EPERM:
+        return tr("you don’t have permission");
+    case EROFS:
+        return tr("the disk is read-only");
+    case ENOSPC:
+    case EDQUOT:
+        return tr("the disk is full");
+    case ENOENT:
+    case ENOTDIR:
+    case ESTALE:
+        return tr("the item isn’t there any more");
+    case EEXIST:
+    case ENOTEMPTY:
+        return tr("another item has this name");
+    case EBUSY:
+    case ETXTBSY:
+        return tr("an app is using it");
+    case ENAMETOOLONG:
+        return tr("the name is too long");
+    case ENOTSUP:
+    case EXDEV:
+        return tr("this disk can’t do it");
+    case EIO:
+    case ENXIO:
+    case ENODEV:
+        return tr("the disk has a problem, or was taken out");
+    default:
+        return tr("the disk refused it");
+    }
+}
+
+QString placeText(const QString &folder, const QString &home)
+{
+    if (home.size() > 1 && folder.startsWith(home + QLatin1Char('/')))
+        return folder.mid(home.size() + 1).replace(QLatin1Char('/'), QStringLiteral(" › "));
+    return folder == home ? folder.section(QLatin1Char('/'), -1) : folder;
 }
 
 QString trashInfoOriginalPath(const QByteArray &trashinfo)
@@ -702,6 +832,10 @@ int baseNameLength(const QString &name, bool isDir)
 {
     if (isDir)
         return name.size();
+    // The extensions of two parts that Expand reads stay whole: "photos.tar.gz" is "photos" and ".tar.gz".
+    static const QRegularExpression kTar(QStringLiteral(R"(.\.tar\.(gz|bz2|xz|zst)$)"), QRegularExpression::CaseInsensitiveOption);
+    if (const auto tar = kTar.match(name); tar.hasMatch())
+        return int(tar.capturedStart()) + 1;
     const int dot = name.lastIndexOf(QLatin1Char('.'));
     return dot > 0 ? dot : name.size();
 }

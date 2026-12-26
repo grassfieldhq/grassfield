@@ -171,7 +171,7 @@ FocusScope {
     }
 
     function startDrag(iconName: string, thumbnail: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(root.model.selectedUrls())};
+        dragProxy.Drag.mimeData = root.tab.app.dragData(root.model.selectedUrls());
         dragProxy.Drag.imageSource = thumbnail !== "" ? thumbnail : IconSource.url(iconName);
         root.tab.dragStarted();
         dragProxy.Drag.active = true;
@@ -597,6 +597,7 @@ FocusScope {
         Accessible.name: DisplayName.text(cell.name)
         Accessible.selectable: true
         Accessible.selected: cell.selected
+        Accessible.description: dots.names
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
 
         // The views reuse their cells (reuseItems). In the pool a cell is hidden but kept: it drops its row's thumbnail request

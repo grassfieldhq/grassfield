@@ -123,26 +123,36 @@ TestCase {
 
     function test_conflictTexts(): void {
         let s = KioSheetsLogic.sheet(test.conflict({}));
-        compare(s.title, "An item named “Report.pdf” already exists in this location.");
-        compare(s.message, "Do you want to keep both, or replace it with the one you’re copying? A replaced item can’t be recovered.");
+        // The folder is named: of a pasted folder the question may be about one far below it.
+        compare(s.title, "“Documents” already has an item named “Report.pdf”.");
+        compare(KioSheetsLogic.sheet(test.conflict({folder: ""})).title, "An item named “Report.pdf” already exists in this location.");
+        // What becomes of the replaced one: gone where nothing can keep it, else in the Trash.
+        compare(s.message, "Do you want to keep both, or replace it with the one you’re copying? The replaced item can’t be recovered.");
+        compare(KioSheetsLogic.sheet(test.conflict({kept: true})).message, "Do you want to keep both, or replace it with the one you’re copying? The replaced item goes to the Trash.");
         compare([s.confirmText, s.confirmId], ["Keep Both", "keepBoth"]);
         compare(s.cancelText, "Stop");
         compare(s.extras, [{id: "replace", text: "Replace", destructive: true}]);
         compare(s.applyToAll, false);
 
-        // The title says which of the two is older.
+        // Both items, with what tells them apart, and which one is newer.
         s = KioSheetsLogic.sheet(test.conflict({
             mode: "move",
             srcModified: new Date(2026, 9, 2),
-            destModified: new Date(2026, 9, 1)
+            destModified: new Date(2026, 9, 1),
+            srcWhen: "2 Oct at 10:00",
+            destWhen: "1 Oct at 10:00",
+            srcSizeText: "47 bytes",
+            destSizeText: "Zero bytes"
         }));
-        compare(s.title, "An older item named “Report.pdf” already exists in this location.");
-        compare(s.message, "Do you want to keep both, or replace it with the one you’re moving? A replaced item can’t be recovered.");
+        compare(s.message, "Do you want to keep both, or replace it with the one you’re moving? The replaced item can’t be recovered.");
+        compare(s.versions.map(v => [v.label, v.detail]), [["Already there", "1 Oct at 10:00 – Zero bytes"], ["The one you’re moving (newer)", "2 Oct at 10:00 – 47 bytes"]]);
         s = KioSheetsLogic.sheet(test.conflict({
             srcModified: new Date(2026, 9, 1),
-            destModified: new Date(2026, 9, 2)
+            destModified: new Date(2026, 9, 2),
+            destWhen: "2 Oct at 10:00"
         }));
-        compare(s.title, "A newer item named “Report.pdf” already exists in this location.");
+        compare(s.versions.map(v => v.label), ["Already there (newer)", "The one you’re copying"]);
+        compare(KioSheetsLogic.sheet(test.conflict({})).versions, []);
 
         // Several items: Skip and Apply to All; a folder onto a folder merges.
         s = KioSheetsLogic.sheet(test.conflict({
@@ -151,7 +161,8 @@ TestCase {
             merge: true,
             name: "Photos"
         }));
-        compare(s.title, "A folder named “Photos” already exists in this location.");
+        compare(s.title, "“Documents” already has a folder named “Photos”.");
+        compare(s.versions, []);
         compare(s.confirmText, "Merge");
         compare(s.extras.map(e => e.id), ["keepBoth", "skip"]);
         compare(s.applyToAll, true);
@@ -162,6 +173,47 @@ TestCase {
         }));
         compare(s.confirmId, "keepBoth");
         compare(s.extras, []);
+    }
+
+    // Files' own questions about the Trash and Undo: the safe button is the default where the other one deletes.
+    function test_trashAndUndo(): void {
+        let s = KioSheetsLogic.sheet({id: 1, kind: "folderGone", name: "note.txt", count: 1, folder: "Ancien", inside: "Documents"});
+        compare(s.title, "The folder “Ancien” isn’t there any more.");
+        compare([s.confirmId, s.cancelId, s.returnCancels], ["make", "cancel", false]);
+        s = KioSheetsLogic.sheet({id: 1, kind: "inTrash", name: "lettre.txt", count: 1, folder: ""});
+        compare(s.title, "“lettre.txt” is in the Trash.");
+        compare([s.confirmText, s.confirmId], ["Put Back and Open", "open"]);
+        verify(KioSheetsLogic.sheet({id: 1, kind: "inTrash", name: "a.txt", count: 1, folder: "Photos"}).message.indexOf("“Photos”") > 0);
+        s = KioSheetsLogic.sheet({id: 1, kind: "undoLoses", name: "lettre.txt", count: 1});
+        compare([s.confirmId, s.destructive, s.returnCancels], ["undo", true, true]);
+    }
+
+    // Replace is reached with the keyboard: Tab goes round the buttons of the question, Space presses the one with the ring.
+    function test_replaceWithTheKeyboard(): void {
+        const sheets = test.make();
+        const sheet = test.sheetOf(sheets);
+        fakePrompts.current = test.conflict({id: 31, kept: true});
+        test.shown(sheet);
+        let pressed = false;
+        for (let i = 0; i < 6 && !pressed; ++i) {
+            keyClick(Qt.Key_Tab);
+            const item = sheet.Window.activeFocusItem;
+            if (item && item.text === "Replace") {
+                keyClick(Qt.Key_Space);
+                pressed = true;
+            }
+        }
+        verify(pressed, "Tab never reached Replace");
+        tryVerify(() => fakePrompts.replies.length === 1, 2000);
+        compare(fakePrompts.replies[0].button, "replace");
+    }
+
+    // What KIO said is behind Show Details, never the message.
+    function test_detailsOfAFailure(): void {
+        const s = KioSheetsLogic.sheet({id: 1, kind: "skip", text: "“CLE” was taken out, so the copy stopped.", details: "Could not write to file /run/media/awa/CLE/film.bin.", retry: true, rename: false, skip: false, applyToAll: false});
+        compare(s.message, "“CLE” was taken out, so the copy stopped.");
+        compare(s.extras, [{id: "details", text: "Show Details"}]);
+        compare(KioSheetsLogic.sheet({id: 1, kind: "notice", title: "a", text: "b", details: "c"}).extras.length, 1);
     }
 
     function test_otherKinds(): void {
@@ -310,7 +362,7 @@ TestCase {
             applyToAll: true
         });
         test.shown(sheet);
-        compare(sheet.title, "An item named “Report.pdf” already exists in this location.");
+        compare(sheet.title, "“Documents” already has an item named “Report.pdf”.");
         test.click(sheet, "Keep Both");
         compare(fakePrompts.replies.length, 1);
         compare(fakePrompts.replies[0].id, 7);
@@ -595,7 +647,7 @@ TestCase {
         const request = test.conflict({});
         delete request.merge;
         const s = KioSheetsLogic.sheet(request);
-        compare(s.title, "An item named “Report.pdf” already exists in this location.");
+        compare(s.title, "“Documents” already has an item named “Report.pdf”.");
         compare(s.confirmText, "Keep Both");
     }
 
@@ -620,7 +672,7 @@ TestCase {
         compare(fakePrompts.replies[0].id, 81);
         tryVerify(() => sheet.visible, 1000);
         verify(sheet.holdInput, "the second question holds its input");
-        compare(sheet.title, "An item named “Other.pdf” already exists in this location.");
+        compare(sheet.title, "“Documents” already has an item named “Other.pdf”.");
         keyClick(Qt.Key_Return);
         compare(fakePrompts.replies.length, 1, "Return right after it changed does not answer it");
         // Still held halfway through the double-click interval.

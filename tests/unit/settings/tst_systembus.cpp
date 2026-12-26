@@ -1780,7 +1780,7 @@ struct HotspotFixture {
             if (m == QLatin1String("GetDevices"))
                 return ok({paths({QStringLiteral("/dev/wlan0")})});
             if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String(".Device")))
-                return ok({QVariant::fromValue(QVariantMap{{"DeviceType", u32(2)}, {"Interface", QStringLiteral("wlan0")}, {"State", u32(100)}})});
+                return ok({QVariant::fromValue(QVariantMap{{"DeviceType", u32(2)}, {"Interface", QStringLiteral("wlan0")}, {"IpInterface", QStringLiteral("wlan0")}, {"State", u32(100)}})});
             if (m == QLatin1String("GetAll") && target.endsWith(QLatin1String("Connection.Active"))) {
                 if (c.path == QLatin1String("/active/home"))
                     return ok({QVariant::fromValue(QVariantMap{{"Id", QStringLiteral("Home")}, {"Uuid", QStringLiteral("0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")}, {"State", u32(2)},
@@ -1845,6 +1845,7 @@ TEST(SystemBusHotspot, StateSaysTheCardTheProfileAndWhereTheInternetComesFrom)
     EXPECT_EQ(j.value("ssid").toString(), QStringLiteral("Awa"));
     EXPECT_EQ(j.value("state").toString(), QStringLiteral("disconnected"));
     EXPECT_EQ(j.value("source").toObject().value("name").toString(), QStringLiteral("Home"));
+    EXPECT_EQ(j.value("source").toObject().value("interface").toString(), QStringLiteral("wlan0")) << "what a firewall's rule names";
     EXPECT_TRUE(j.value("sameCard").toBool()) << "the one card is the one that reaches the internet";
     f.on = true;
     j = hotspotState(f.bus).json;

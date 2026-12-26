@@ -372,6 +372,24 @@ TEST_F(FileChooserTest, APanelThatShowsIsNotForwarded)
     EXPECT_EQ(reply->response, 1u);
 }
 
+// A panel that is there and only slow to draw (a slow computer, just after the login) is waited for longer than one that never
+// came (A2b-30); one that never draws goes to x-d-p-gtk all the same.
+TEST_F(FileChooserTest, APanelSlowToDrawIsWaitedForLonger)
+{
+    chooser->setUiLoader([] { return true; });
+    chooser->setDrawDeadlineMs(kDeadlineMs);
+    gtk.answer = {{QStringLiteral("uris"), QStringList{QStringLiteral("file:///tmp/x")}}};
+    auto reply = call(QStringLiteral("OpenFile"), QStringLiteral("/r/60"), {});
+    ASSERT_TRUE(waitFor([&] { return !opened.isEmpty(); }));
+    QWindow window; // draws nothing
+    chooser->present(opened.first().first, &window);
+    QTest::qWait(kDeadlineMs + 300);
+    EXPECT_TRUE(gtk.calls.isEmpty()) << "past the first deadline";
+    ASSERT_TRUE(waitFor([&] { return reply->done; }, 2 * kDeadlineMs));
+    EXPECT_EQ(gtk.calls.size(), 1);
+    EXPECT_TRUE(closed.contains(opened.first().first));
+}
+
 TEST_F(FileChooserTest, APanelThatCannotBeMadeGoesToGtkAtOnce)
 {
     chooser->setUiLoader([] { return true; });

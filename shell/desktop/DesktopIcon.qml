@@ -548,6 +548,8 @@ Item {
                         const data = {"application/x-grassfield-desktop-icons": "1"};
                         if (root.dragPaths.length > 0)
                             data["text/uri-list"] = Logic.uriList(root.dragPaths);
+                        if (root.dragPaths.length > 0)
+                            data[Logic.FILES_LIST] = data["text/uri-list"]; // read first by Files and the Dock (Logic.draggedPaths)
                         proxy.Drag.mimeData = data;
                         proxy.Drag.active = true;
                     }

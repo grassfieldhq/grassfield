@@ -96,6 +96,13 @@ Item {
         field.text = text;
     }
 
+    // An open sheet's field that already holds the beginning of what the person is typing: the caret after it, nothing selected (open()
+    // selects the text: the next key replaced it).
+    function continueField(): void {
+        field.deselect();
+        field.cursorPosition = field.text.length;
+    }
+
     function close(): void {
         // The focus goes back first: hiding may open the window's next sheet (Files' queued KIO question), which then takes it.
         if (root.focusBack)

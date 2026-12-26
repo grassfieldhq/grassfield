@@ -368,7 +368,8 @@ Window {
         onActivatedAmbiguously: memo.smaller()
     }
     Shortcut {
-        sequence: "Ctrl+Shift+7"
+        // The key 7 with Shift: the French layout names it by the letter it types alone.
+        sequences: ["Ctrl+Shift+7", "Ctrl+Shift+È"]
         enabled: memo.editable
         onActivated: memo.toggleList()
         onActivatedAmbiguously: memo.toggleList()

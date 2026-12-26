@@ -13,6 +13,9 @@ Sheet {
     required property var system
     required property var backend
     property string setupId: ""
+    // For the shared connection's way through the firewall: {away: the ways to take away, way: the one to open or null, source: the name of
+    // the connection that has the internet} (Setups.js sharedArgv).
+    property var shared: null
 
     // The setup started (the pane may say that it waits for the terminal).
     signal launched(string setupId)
@@ -52,7 +55,10 @@ Sheet {
             "hotspot-setup": {title: qsTr("Share the Connection"),
                 message: qsTr("Sharing needs one more piece of software, the one that gives the other devices their addresses. Omarchy installs it in a Terminal window and asks for your password there. Then turn sharing on here.")},
             "hotspot-firewall": {title: qsTr("Let the Devices Through the Firewall"),
-                message: qsTr("The firewall then lets the devices that join your shared connection reach the internet through this computer. It still refuses the other networks. Only an administrator can change it, so a Terminal window opens and asks for your password.")},
+                message: qsTr("The firewall then lets through what comes in by the Wi-Fi card that shares (%1) and goes out by “%2” (%3): to the internet, and to the devices of that network. It also lets them ask this computer for an address and for names. Every other way stays refused. It stays so after you stop sharing, until you take it away here. A Terminal window opens and asks for your password.")
+                    .arg(root.shared?.way?.card ?? "").arg(root.shared?.source ?? "").arg(root.shared?.way?.out ?? "")},
+            "hotspot-firewall-off": {title: qsTr("Close the Way Through the Firewall"),
+                message: qsTr("The firewall then refuses again what the shared connection was let through. Sharing still works, but the devices that join have no internet while the firewall is on. A Terminal window opens and asks for your password.")},
             "rotation-setup": {title: qsTr("Turn the Picture with the Computer"),
                 message: qsTr("One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.")},
             "osk-setup": {title: qsTr("Install the On-Screen Keyboard"),
@@ -79,8 +85,22 @@ Sheet {
     confirmText: qsTr("Open Terminal")
     confirmEnabled: root.missing === ""
 
+    function argvFor(id: string): var {
+        return root.shared !== null ? Setups.sharedArgv(root.shared.away, root.shared.way) : Setups.launchArgv(id, c => root.backend.hasCommand(c));
+    }
+
+    function openForShared(id: string, shared: var): void {
+        root.shared = shared;
+        root.present(id);
+    }
+
     function openFor(id: string): void {
-        const argv = Setups.launchArgv(id, c => root.backend.hasCommand(c));
+        root.shared = null;
+        root.present(id);
+    }
+
+    function present(id: string): void {
+        const argv = root.argvFor(id);
         if (argv === null || root.texts[id] === undefined)
             return;
         root.setupId = id;
@@ -90,7 +110,7 @@ Sheet {
     }
 
     onAccepted: {
-        const argv = Setups.launchArgv(root.setupId, c => root.backend.hasCommand(c));
+        const argv = root.argvFor(root.setupId);
         if (argv !== null && root.system.launch(root.setupId, argv))
             root.launched(root.setupId);
     }

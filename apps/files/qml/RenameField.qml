@@ -85,4 +85,11 @@ Item {
             }
         }
     }
+    // The field's ring, outside it: the field clips a long name, and its own ring with it (four specks were left at the corners).
+    FocusRing {
+        objectName: "renameRing"
+        anchors.fill: input
+        shapeRadius: input.fieldRadius
+        visible: input.activeFocus && input.Window.active
+    }
 }

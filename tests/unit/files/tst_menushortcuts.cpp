@@ -9,10 +9,13 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QKeySequence>
 #include <QPointer>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -321,4 +324,33 @@ TEST(MenuShortcuts, TheKeyAfterTheMenuBarWentAndCameBack)
 TEST(MenuShortcuts, TheKeyInAnotherWindowAfterTheFirstClosed)
 {
     expectOk(Scenario::CloseWindow);
+}
+
+// Every key the apps' menu bars show is one Qt reads: "Super+1" is not (Qt's name of the key is Meta), and the item then showed no
+// key at all in the menu bar while the window obeyed it (audit of 2026-12-26).
+TEST(MenuShortcuts, EveryKeyOfTheMenuBarsIsRead)
+{
+    const QDir apps(QFileInfo(QString::fromUtf8(__FILE__)).absoluteDir().filePath(QStringLiteral("../../../apps")));
+    static const QRegularExpression quoted(QStringLiteral("^\\s*shortcut:.*$"), QRegularExpression::MultilineOption);
+    static const QRegularExpression text(QStringLiteral("\"([^\"]*)\""));
+    int read = 0;
+    for (const QString &app : apps.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        QFile menu(apps.filePath(app + QStringLiteral("/qml/GlobalMenu.qml")));
+        if (!menu.open(QIODevice::ReadOnly))
+            continue;
+        const QString source = QString::fromUtf8(menu.readAll());
+        for (auto line = quoted.globalMatch(source); line.hasNext();) {
+            const QString shortcut = line.next().captured();
+            for (auto key = text.globalMatch(shortcut); key.hasNext();) {
+                const QString sequence = key.next().captured(1);
+                // The start of a key put together ("Ctrl+" + number) is no key.
+                if (sequence.isEmpty() || (sequence.endsWith(QLatin1Char('+')) && !sequence.endsWith(QLatin1String("++"))))
+                    continue;
+                read++;
+                const QKeySequence keys(sequence);
+                EXPECT_TRUE(!keys.isEmpty() && keys[0].key() != Qt::Key_unknown) << qPrintable(app) << ": " << qPrintable(sequence);
+            }
+        }
+    }
+    EXPECT_GT(read, 60) << "the menu bars were found";
 }

@@ -60,14 +60,23 @@ SettingsPage {
     // A beta version is installed (or the version cannot be read): "off" would follow the empty stable channel (ADR-0033 O15b).
     readonly property bool betaLocked: root.setUp && root.updates.channel === "beta" && !root.updates.stableAllowed
 
+    // The day "Today" is said for: looked at again each minute while the pane is shown (a pane left open past midnight said "Today" for
+    // the day before: A12-06).
+    property string today: new Date().toDateString()
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.visible
+        onTriggered: root.today = new Date().toDateString()
+    }
+
     // A time as the pane says it: "Today, 10:42", or the date and time.
     function when(ms: double): string {
         if (ms <= 0)
             return "";
         const d = new Date(ms);
-        const today = new Date();
         const time = Appearance.timeText(d);
-        if (d.toDateString() === today.toDateString())
+        if (d.toDateString() === root.today)
             return qsTr("Today, %1").arg(time);
         return d.toLocaleDateString(Qt.locale(), Locale.ShortFormat) + " " + time;
     }

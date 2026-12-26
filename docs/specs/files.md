@@ -31,12 +31,23 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
   views is the selection pair (white on the light accent in both appearances) while the window is key.
 - Icon view shows large icons or thumbnails with names below; a selected item gets a grey rounded backdrop and an
   accent pill behind its name. List view has sortable columns (Name, Date Modified, Size, Kind), folders show "--"
-  as size, dates read "Today at 14:05". Column view shows one column per folder level with a preview column for a
+  as size, dates read "Today at 14:05" (written again at midnight and when Files comes back in front: `FolderModel::lookAtDay`).
+  Sorted by something that has no column (Created, Last Opened, Tags, Application), the list shows it in place of Kind, with the arrow. A row being
+  renamed has no accent plate, so that its field and the field's ring show. Column view shows one column per folder level with a preview column for a
   selected file. Gallery view shows a large preview of the selected item above a strip of thumbnails, with an optional
   preview pane on the right (name, kind, size, dates, tags); Left/Right walk the strip, Space opens the quick look.
 - Colour tags: the item menu ends with a row of seven colour dots; clicking one tags the selection (or removes the tag
   when every item has it). Tagged items show small coloured dots next to their names in every view; the sidebar's
   Tags section lists the tags in use, and clicking one shows the tagged items.
+- One name for one folder (R-8.5, audit A5-41): the person's own folders of `user-dirs.dirs` that keep their English name on the disk
+  (Downloads, Pictures, Music, Videos, Documents, Desktop, Templates, Public) are shown in the person's language wherever they
+  appear: the views, the title, the path bar, the menus, the messages of a view, the Open and Save panels, as in the sidebar
+  (`FileLogic::shownFolderName`, the one rule). The disk is untouched: the address stays (Go to Folder, Copy as Pathname), a folder
+  the person renamed keeps its own name, and the card tells the name on the disk. A rename that keeps the shown name does nothing.
+- Kinds are written with a capital, and the usual types whose comment in the MIME database is long or unclear have a short name of our
+  own (`FileLogic::kindText`: Text, TAR archive, Excel spreadsheet, App launcher…), so the Kind column holds them at the default width.
+- A launcher (`.desktop`) outside the Applications location shows a launcher's icon and the kind App launcher, never the icon, the
+  comment or the thumbnail it asks for (audit A5-22: one wore the PDF icon).
 - Tabs appear from the second tab (Cmd+T), or always with View > Show Tab Bar (Shift+Cmd+T); a tab drags to reorder,
   onto another window or out to become a window (section "Tabs and windows"). Get Info opens a small separate window per item; its labels (and Customize Folder's) take a column as wide as the widest label, never past `files.infoLabelMaxWidth`, eliding past it (UI audit 2026-12-09 § 10.2). Space opens
   Glance. Type-to-select jumps to the first matching name. Drag and drop moves on the same volume and copies
@@ -144,12 +155,13 @@ selection").
    View As, Sort By, Show Hidden Files). The toolbar Action menu offers the same items. Submenus (Open With, View As,
    Sort By) open to the left of the menu, or move up, when they would leave the window (`PopupMenu.bounds`).
 9. F9 The card (Show Card; the Get Info window before lot 6): icon/thumbnail, name, kind, size (folders: `KIO::directorySize`), where, created, modified,
-   opened, link target, owner, group, permissions, and Sharing & Permissions, which can be changed for one's own files (`FilesApp`, ADR-0028).
+   opened, link target, owner, group, permissions, and Sharing & Permissions, which can be changed for one's own files (`FilesApp`, ADR-0028). Open with comes before Sharing & Permissions, whose rows
+   follow each other; a size under 1 KB is written once.
 10. F10 Window: tabs (section "Tabs and windows": Ctrl+T, Ctrl+W, Ctrl+Shift+W, Ctrl+Alt+W, Ctrl+Tab, Ctrl+Shift+[ ],
     Ctrl+Shift+T, Ctrl+Alt+Shift+T, middle click, drag), new window (Ctrl+N), back/forward (Ctrl+[ / ],
     Alt+Left/Right, a mouse's side buttons and the XF86Back / XF86Forward keys: `HistoryButtons.qml`, over every view and the
     sidebar, in the browser window and the Open and Save panels), enclosing folder (Ctrl+Up), open (Ctrl+O, Ctrl+Down), rename (Return, F2), Go to Folder (Ctrl+Shift+G / Ctrl+L:
-    `~`, paths, `trash:/`), Home (Ctrl+Shift+H), reload (Ctrl+R/F5), hidden files (Ctrl+H), search (Ctrl+F),
+    `~`, paths, `trash:/`), Home (Ctrl+Shift+H), reload (Ctrl+R/F5), hidden files (Ctrl+H, the key the menus show; Ctrl+Shift+. too, by the name each keyboard gives it), search (Ctrl+F),
     context menu (Menu, Shift+F10). Path bar (clickable, drop targets) and status bar ("N items, X available",
     "K of N selected", job progress), both hidden by default (View > Show Path Bar, Show Status Bar; "Views and
     selection").
@@ -225,7 +237,8 @@ selection").
       names the tags with the reason in brackets (the tooltip carries the reason). Files' own writes refresh every window at once.
     - Showing: coloured dots (at most `files.tagDotsMax`, overlapping) before the name in the icon view, after it in the
       list view, before the chevron in the column view and in its preview column, on the gallery strip thumbnails and
-      in the preview pane (roles `tags`, `tagColors`; one attribute read per shown item, cached).
+      in the preview pane (roles `tags`, `tagColors`; one attribute read per shown item, cached). The dots say their tags' names (R-8.4):
+      in a tooltip, and in the item's description for a screen reader (`TagDots.names`).
     - Sidebar Tags section: the tags in use, colour tags first (a hollow ring for a tag without a colour). "In use"
       means seen on an item Files has shown, or set in Files; the list is kept across sessions (QSettings
       `tags/known`, at most 64). Remove from Sidebar (right click) hides the tag for good, as in the macOS Finder: the
@@ -321,7 +334,11 @@ selection").
   written atomically; ADR-0020): `{"version":1,"name":…,"scope":"computer"|<folder URL>,"query":…,"filters":[{attribute,
   op, value, unit}],"sidebar":bool}`; at most 200 files of 64 KiB are read, a file that is not version 1 JSON is left as
   it is and not listed.
-- External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <term>`
+- Drags carry `text/uri-list` and the same list as `application/x-grassfield-uri-list` (`FilesApp::dragData`; the desktop too), which
+  Files, the desktop and the Dock read first: for the first one Qt 6.12 asks the documents portal, waits 10 ms and then hands over the
+  portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most
+  (`FilesApp::readDrop`); a drop that still names nothing says so in the banner.
+- External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <words>`
   (search backends, ADR-0027), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
@@ -458,7 +475,8 @@ installed (not built here).
   mounted), reads the trashes again and lists again a shown local folder that is the mount point, lies under it or holds
   it right inside (inotify does not see a mount). A click on a volume udiskie mounted meanwhile opens it. A folder nothing
   notifies Files about (a server, a local path on a network or FUSE mount) is updated every 10 s while it is shown and
-  Files is the active application, and once when Files becomes active again.
+  Files is the active application, and once when Files becomes active again; only one that was read, never after a failure or a question
+  that was closed (it brought the password question back every ten seconds): the view says why, with Try Again.
 - View and sort clicks are written to `files-views.json` 300 ms later, once per burst. A sort by any key but Name reads
   each item's facts once per key. Threads Files starts are joined at quit, bounded (3 s), after their walks were told to stop.
 
@@ -475,8 +493,10 @@ installed (not built here).
   (and reachable on the local network: Omarchy's firewall opens LocalSend's port 53317 on this machine). Only local files
   and folders can be sent (not the Trash, Applications, a server's items or a search of a server). Not in the File menu
   (macOS has Share… there too). The send was not run in the cloud session that built it (no LocalSend there).
-- Search (ADR-0027) finds names through localsearch, then plocate, then a bounded walk of the home folder
-  (200 000 items, 2000 results, 32 levels); contents only where localsearch indexed them; results do not update live
+- Search (ADR-0027) finds names through localsearch, else plocate, always completed by a bounded walk of the home folder
+  (200 000 items, 2000 results, 32 levels: a file of this minute, an accent, words in another order); contents only where localsearch
+  indexed them: without it the view says so and offers Turn On Document Search… (`DocumentIndex`: the Store's helper installs the
+  package after its password question, the indexer starts, the same search runs again); results do not update live
   (a file created while they are shown appears at the next search). The Open and Save panels still filter their folder
   (F-14). Recents lists what `recently-used.xbel` holds (files
   opened by applications that write it), not every file opened; a recent file renamed while no Recents view is open
@@ -490,13 +510,14 @@ installed (not built here).
   application shows once the folder is listed again (KIO's refresh does not always report attribute changes).
   Symbolic links, items in the Trash, remote items and filesystems without user extended attributes cannot be tagged
   (the row says why). Copies keep their tags (KIO copies extended attributes); a copy made by another tool may not.
-- Preview pane: no Markup (the Capture app has the annotation editor); rotation covers JPEG, PNG and BMP only and is not part
-  of Undo; the gallery's preview changes in place without the macOS slide.
+- Preview pane: no Markup (the Capture app has the annotation editor); rotation covers JPEG, PNG and BMP only (one step
+  of Undo); the gallery's preview changes in place without the macOS slide.
 - Space does not close a Glance from Files by itself; the Glance window has the focus and closes on Space/Esc.
 - KIO's questions are Grassfield sheets since ADR-0035 step 4a (docs/specs/system-dialogs.md section 9): file-exists
   conflicts, skips, certificates, a worker's messages; a document with no application gets a notice until the Choose
-  Application sheet of ADR-0035 D-5; Undo keeps a copy changed since it was made and says so. Paste takes items only
-  (text or an image on the clipboard is not pasted, as the Finder).
+  Application sheet of ADR-0035 D-5; Undo keeps a copy changed since it was made and says so. Paste takes items first;
+  a picture or a text copied in an app becomes a new file of the folder ("Pasted picture.png", "Pasted text.txt", the desktop's
+  names), the person's alone, its name ready to be typed over, taken back by Undo; the item reads Paste Picture or Paste Text.
 - Open With lists the registered applications, then Other… (the Choose Application panel, Recommended or All Applications);
   Get Info's Open with (its section header, SectionHeader, as Sharing & Permissions') ends with Other… for every document, and Change All… then makes the chosen application the default
   even when its desktop file does not list the type (gio, xdg-mime and KService honour a `[Default Applications]` entry
@@ -507,7 +528,8 @@ installed (not built here).
 - The global menu has no Help menu (there is no help content) and no Window menu of its own: tab switching is under
   View, the window actions are the shell's T0 Window menu. Info windows export no menu (the bar shows T0 there).
 - Window position: a Wayland client cannot place its window, so a new window (New Window, a dragged-out tab) opens
-  where the compositor puts it, centred, or one step down and to the right of the previous one (ADR-0026, the cascade); the size is remembered, the position of the
+  where the compositor puts it, centred, or one step down and to the right of the previous one (ADR-0026, the cascade); the size is remembered (never a zoomed, full-screen or tiled
+  window's: `WindowFrame` asks Hyprland and the compositor plugin, since Hyprland tells every window that it is maximized), the position of the
   last close is not (ADR-0026 part 2, not built).
 - View Options (Cmd+J) do not exist yet, so the defaults cannot be changed: the view and sort of folders without their own
   are `view/mode`, `view/sortKey`, `view/sortDescending` as written before PR 1 (else icons by name), and a choice made
@@ -630,7 +652,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-54 | Make Alias ⌃⌘A ("name alias"); ⌥⌘-drag makes an alias | done (combined PR 3–5): ⌃⌘A makes "name alias", a symbolic link to the item's absolute path; one Undo step for all the aliases of the command (review of PR #98) | none | symbolic link (`BatchOps`, no name ever replaced) | a macOS alias survives moves; a symbolic link does not | 4 |
 | FP-55 | Show Original ⌘R | done (combined PR 3–5): ⌘R on an alias selects its original (⌘R reloads otherwise; F5 always, also with a link selected since 2026-12-24) | none | KFileItem link target | — | 4 |
 | FP-56 | Inline rename | done (Return, F2) | — | `KIO::moveAs` | — | 2 |
-| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
+| FP-57 | Rename multiple items (Replace Text, Add Text, Format with index, counter or date) | done (combined PR 3–5): Replace Text, Add Text, Format with an example, opened on Format (a name and a number) the first time, then on the kind used last; the date mark says "at" in the person's language; checked before anything is renamed (RenameLogic, and every target on the disk); local items: all renamed or none (a failure part-way puts back what was done), ONE Undo step (review of PR #98); items on a server: one KIO job each, neither all-or-nothing nor one step | none | `BatchOps` (`renameat2` without replace) for local items, `KIO::moveAs` per item for a server | a server's batch is not atomic | 4 |
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
 | FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items; Comments, Name & Extension, Preview: missing | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
@@ -649,9 +671,9 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "This Computer", F-12) | done (combined PR 3–5): ⌘F searches This Computer as one types (250 ms), "Searching “This Computer”", the scope bar measured on Finder-Search; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
-| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the status bar without it | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
+| FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the view without it, with a button that installs it | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
-| FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
+| FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N (its search field open with the keyboard, a first Kind rule, and a sentence that says what to do) | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |
 
 ### Go menu and Linux power, the macOS way
@@ -659,8 +681,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 |---|---|---|---|---|---|---|
 | FP-75 | Go menu places with Finder's shortcuts (Recents ⇧⌘F, Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Home ⇧⌘H, Computer ⇧⌘C, Network ⇧⌘K, Applications ⇧⌘A, Utilities ⇧⌘U), Recent Folders | done (combined PR 3–5): Documents ⇧⌘O, Desktop ⇧⌘D, Downloads ⌥⌘L, Computer ⇧⌘C, Network ⇧⌘K, Recent Folders (10, Clear Menu); Utilities ⇧⌘U: never (the Applications location has no category folders) | Go-Menu | — | AirDrop ⇧⌘R, iCloud ⇧⌘I, Shared ⇧⌘S: never | 4 |
 | FP-76 | Go to Folder ⇧⌘G: inline completion and a "Go to:" list of matching paths | done (combined PR 3–5): the panel measured on Finder-Go-To-Folder, inline completion (Tab, →), the Go to: list listed off the GUI thread, the recent folders while empty; Return opens the typed folder itself when it exists ("/" and "~/" open the root and the home folder, not their first subfolder) and completes only a partial path (an arrow key's choice is kept); a file's path opens its folder with the file selected (as the Finder); completion of local folders only (a URL is typed whole) | Finder-Go-To-Folder | `KUrlCompletion`-like listing (own, async) | — | 4 |
-| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); other applications see the share through kio-fuse when installed, otherwise KIO hands them a temporary copy | 4 |
-| FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): ⇧⌘. (Ctrl+H stays) | none | KDirLister | — | 4 |
+| FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); a document opens in a copy that goes back to the server at each save ("A document of a server" below, ADR-0093); `\\nas\photos`, `//nas/photos`, `cifs://`, `dav(s)://` and `ssh://` are taken too | 4 |
+| FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): Ctrl+H, shown in the menus (the same on every keyboard), and ⇧⌘., also where Shift types the dot (French: A5-35) | none | KDirLister | — | 4 |
 | FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
 | FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a) but the Open With chooser (a notice until ADR-0035 D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
@@ -714,6 +736,16 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   the progress window too, and the status bar shows itself only until that window lists them.
 - **The progress window never opens over a question**: while KIO's question waits in a browser window the work waits too, so the
   delay (`files.progressShowDelay`) starts again once it is answered (`Main.qml` `progressDelay`).
+- **Where the progress window stands**: in the lower right corner of the browser window in front, without the keyboard (xdg tag `progress`,
+  `gf-files-progress` in `config/hypr/grassfield/windows.lua`, `progress_place` in `placement.lua`): a copy is background work. A
+  question goes to the browser window, which comes to the front with the keyboard while the progress window hides (`Main.qml`
+  `placePrompt`); it comes back after the answer. Its line counts the files ("5 of 22 items"), tells a time only after 3 seconds and
+  2 %, from the average since the start (`FileLogic::averageSpeed`), in hours beyond 90 minutes and never beyond a day, and says
+  "Waiting for your answer" while it waits.
+- **Long operations** hold back the automatic sleep (logind's lock "sleep", mode "block", `sleepblock.h`) while one runs that waits for
+  nobody; never in a development session. When a question comes or an operation fails while no window of Files has the keyboard, one
+  notification says it and brings the window back (`desktopnotice.h`, ADR-0074 P2), and the banner stays until it has been in front
+  for its six seconds.
 - **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
   deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
   once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come
@@ -954,7 +986,7 @@ PR 2 of the Finder parity brief (matrix rows FP-37, FP-38). Reference: Finder-Ga
   links), one whose group, tags, ACLs or other attributes cannot be kept, a picture whose own orientation tag would no
   longer match, a file renamed, replaced or changed while it was being turned. WebP, HEIF, GIF and TIFF get no quick action (a lossy
   re-encode, a lost animation, or TIFF's compression and tags, which Qt does not write back, are never risked). Markup is
-  not offered: the annotation editor is the Capture app's. A turn is not part of Undo.
+  not offered: the annotation editor is the Capture app's. A turn is one step of Undo.
 - Tests: `tests/unit/files/tst_imagerotate.cpp` (the EXIF table, the kinds, the minimal segment, little-endian tags,
   broken files, a JPEG without EXIF keeps its tags and mode and leaves no temporary file, an in-place change keeps the
   inode, a PNG turned pixel by pixel, links, other kinds, animated PNGs and hard-linked files refused; misnamed pictures
@@ -1071,6 +1103,41 @@ macOS 26 colours folders (System Settings > Appearance > Folder Color: the accen
 - **Measurements** (gtest `FolderStyleStore.ThousandFoldersCostLittleWithoutCustomisation`, 1000 folders created under `.dev`, this machine): reading the look of all 1000 takes 26.6 ms cold (one `lgetxattr` each, nothing customised) and 16.6 ms with 100 customised; the model only does this for the rows its delegates ask for, not for the whole folder.
 - Tests: `tests/unit/files/tst_folderprune.cpp` (pruning against a fake file system and mount table: a link into a share or through a local folder to one is never statted inside it, link chains and loops, only ENOENT/ENOTDIR is gone, mount points with a trailing slash, exit while a stat is blocked, the debounce max wait), `tests/unit/files/tst_folderstyle.cpp` (format, shared symbol vectors, mount table, pruning off the GUI thread and only of local entries, cap and byte limit, paste re-key, watch premise, grapheme handling, round trip, unknown keys kept, other attributes untouched, failed read aborts the write, read-only folder uses the fallback, entry yields to the attribute, corrupt store never overwritten, links/files/missing refused, reload sees another process, performance), `tests/unit/tst_foldercolors.qml` (the plate arithmetic against the measured plates, A2 and one engraving direction per mode and appearance, one read per icon file whatever the colours, setting and per-folder precedence, stored value, getfattr and store parsers, settings key, live switch of `FolderIcon`: no layer for the theme colour), `tests/unit/tst_settingsstore.qml` parity and `tests/shell/settings_roundtrip` for `icons.folderColor`. Captures: `tests/visual/folder-colours*.sh` (not regression scenarios).
 - Limits: the symbol picker is a fixed set plus a text field (no emoji panel); symbols are not translated or described beyond their own glyph for screen readers; the desktop does not show a folder's look when the path contains characters `getfattr` escapes; Search and Dock stacks are not applicable yet.
+
+## Operations that go wrong, and Undo (audit 2 of 1.0.0-rc15)
+
+- **One place for the words of a failure**, `apps/files/src/operationerror.h`: from KIO's error and what the operation was, a sentence that
+  says what did not happen, what was kept and what to do. KIO's, bsdtar's and udisks2's own texts go to the journal, and to the sheet behind
+  the banner's and the questions' Show Details; none is a message. KIO's questions give a text without its code: `recognize()` finds the
+  error again in it, whatever the language. A full disk says what lacks and names no file; a file over 4 GB on FAT32, how many files
+  were copied before it; a volume pulled out is the cause whatever KIO met, its unfinished file goes when the volume is back, and Try Again
+  goes on.
+- **Undo says what it takes back** ("Undo Copy of “x”", `undobook.h`), also in the status bar when no shown folder changed. One command,
+  one step: Duplicate of several items, Compress, Expand (their result goes to the Trash) and a turned picture are commands too.
+- **Replace keeps the replaced item**: it goes to the Trash first, and Undo puts it back; a copy that then fails or is stopped puts it back
+  at once. Where nothing can keep it (a server, a disk without room for both) the question says that it can't be recovered, and Undo asks
+  before it deletes the only one left. "Apply to All" replaces them one by one, each kept.
+- **The question about a taken name** names the folder and shows both items with their date and size.
+- **The Trash** shows when each item was deleted and where it was, the newest first (list, card, preview pane). Put Back asks as a copy does
+  when the name is taken, and offers to make a folder that is gone. A document of the Trash is put back before it is opened, once agreed to: what
+  is changed in the Trash is erased with it. A server and a phone have no Trash: the command is Delete… there, with its question.
+- **A volume that goes** takes its tab back to the last folder that is not on it, else home, with a word for it; never to the folder above the
+  mount point, which bears the person's name and is empty.
+- **A read-only folder** has a lock after its name; a key that asks for a change there gets one sentence.
+- **Archives**: a file given to Files is shown in its folder, and an archive is expanded, as a double-click does (Files is the session's
+  application for them, `.rar` too). Names of a Windows zip that are not UTF-8 are read as code page 850. One part of several is refused with
+  the reason. A folder whose items can't all be named is kept whole, never left in the hidden staging folder.
+- Tests: `tests/unit/files/tst_operationerror.cpp`, `tst_undo.cpp`, `tst_archive.cpp`, `tests/unit/tst_fileskiosheets.qml`,
+  `tst_filesbrowser.qml`, `tests/shell/placement_windows.sh`.
+
+### A document of a server (ADR-0093)
+
+An app that reads files of this computer gets a working copy (`serverdocuments.h`): each save goes back to the server by itself, what an app
+saves beside it too, and a copy is deleted only once the server holds what it holds and the session is over (what an app that stopped
+short put aside to recover the work stays). What can't be sent stays, is tried again, also at the next session, and a notification says
+why; its Show Document opens the folder. A version someone else saved meanwhile is never written over. One password question per server
+and per session of Files (`serversession.h`).
+Tests: `tests/unit/files/tst_serverdocuments.cpp`; with a real SMB and a real SFTP server, on the screen of the virtual machine.
 
 ## Default file manager (owner request 2026-10-20; macOS model)
 

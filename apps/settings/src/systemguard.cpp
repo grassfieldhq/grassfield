@@ -652,6 +652,20 @@ bool isRevealInFiles(const QStringList &argv, const QString &home)
     return (folder == h && !selects) || folder.startsWith(h + QLatin1Char('/'));
 }
 
+// Sharing > the way of the shared connection through ufw (Setups.js sharedRules): each command adds or takes away one of three rules, which
+// name the card that shares, the interface that has the internet and the addresses NetworkManager gives the devices. Interface names are
+// plain words, so nothing else can be said in that terminal.
+static bool isSharedConnectionRules(const QString &command)
+{
+    static const QString name = QStringLiteral("[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}");
+    static const QString mark = QStringLiteral(" comment grassfield-shared-connection"); // i18n-ignore: a command
+    static const QString in = QStringLiteral("allow in on ") + name + QStringLiteral(" (?:proto udp to any port 67|from 10\\.42\\.0\\.0/16 to any port 53)"); // i18n-ignore: a command
+    static const QString through = QStringLiteral("allow in on ") + name + QStringLiteral(" out on ") + name + QStringLiteral(" from 10\\.42\\.0\\.0/16"); // i18n-ignore: a command
+    static const QRegularExpression rule(QRegularExpression::anchoredPattern(QStringLiteral("sudo ufw (?:%1%3|route %2%3|delete %1|route delete %2)").arg(in, through, mark)));
+    const QStringList commands = command.split(QStringLiteral(" && "));
+    return commands.size() <= 32 && std::all_of(commands.cbegin(), commands.cend(), [](const QString &c) { return rule.match(c).hasMatch(); });
+}
+
 bool isLaunch(const QStringList &argv)
 {
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
@@ -700,9 +714,8 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command
                                         // Displays > Turn the picture with the computer: what reads the sensor.
                                         QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
-                                        // Sharing > Share the Connection: what gives the devices their addresses and names, then the way through ufw.
+                                        // Sharing > Share the Connection: what gives the devices their addresses and names.
                                         QStringLiteral("omarchy-pkg-add dnsmasq"), // i18n-ignore: a command
-                                        QStringLiteral("sudo ufw allow in proto udp to any port 67 && sudo ufw allow in from 10.42.0.0/16 to any port 53 && sudo ufw route allow from 10.42.0.0/16"), // i18n-ignore: a command
                                         // Network > Firewall > Turn On…: ufw is installed by Omarchy, and only root starts it.
                                         QStringLiteral("sudo ufw enable"), // i18n-ignore: a command
                                         // Keyboard > Input Sources: Omarchy's Japanese, Chinese and Korean input methods.
@@ -720,7 +733,8 @@ bool isLaunch(const QStringList &argv)
     static const QString updateRun = QStringLiteral("/usr/lib/grassfield/grassfield-update-run");
     return argv == QStringList{updateRun} || argv == QStringList{updateRun, QStringLiteral("--without-grassfield")}
         || argv == QStringList{updateRun, QStringLiteral("--startup-files")}
-        || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation") && inTerminal.contains(argv.at(1)))
+        || (argv.size() == 2 && argv.at(0) == QLatin1String("omarchy-launch-floating-terminal-with-presentation")
+            && (inTerminal.contains(argv.at(1)) || isSharedConnectionRules(argv.at(1))))
         // Dictation's Language Model… (ADR-0045 OC-5): Omarchy's command opens its floating terminal itself (`voxtype setup model`).
         || argv == QStringList{QStringLiteral("omarchy-voxtype-model")}
         || argv == QStringList{sessionEnd, QStringLiteral("logout")} || argv == QStringList{sessionEnd, QStringLiteral("restart")};

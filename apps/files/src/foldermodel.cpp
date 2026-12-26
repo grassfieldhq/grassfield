@@ -13,6 +13,8 @@
 #include "recents.h"
 #include "runmode.h"
 #include "searchlogic.h"
+#include "serverdocuments.h"
+#include "serversession.h"
 #include "taglogic.h"
 #include "tagsearch.h"
 #include "tagstore.h"
@@ -33,6 +35,7 @@
 #include <QPointer>
 #include <QScopedValueRollback>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <algorithm>
 #include <memory>
 #include <utility>
@@ -142,6 +145,8 @@ constexpr int kPreviewBatchDelayMs = 30;
 constexpr int kPreviewBatchSize = 32;
 // An expected item that has not appeared by then (failed or slow job) no longer steers the selection.
 constexpr int kExpectationLifetimeMs = 10000;
+// How often, at the most, a listing looks whether the day has changed (its dates are written "Today", "Yesterday").
+constexpr int kDayStepMs = 15 * 60 * 1000;
 
 // An application's icon: a theme icon name as is; an absolute path only when it passes the shell's rules for an Icon= file
 // (ApplicationsLogic::safeIconFile: a regular file within the size cap under the allowed roots, never a FIFO or a device,
@@ -160,11 +165,27 @@ QString applicationIconName(const QString &name)
     return QIcon::hasThemeIcon(QStringLiteral("application-x-executable")) ? QStringLiteral("application-x-executable") : QStringLiteral("text-x-generic");
 }
 
+bool isLauncher(const KFileItem &item)
+{
+    return item.currentMimeType().name() == QLatin1String("application/x-desktop");
+}
+
+QString shownName(const KFileItem &item)
+{
+    return item.isDir() && item.isLocalFile() ? FileLogic::shownFolderName(item.localPath(), item.text()) : item.text();
+}
+
+QString kindOf(const KFileItem &item)
+{
+    return FileLogic::kindText(item.currentMimeType().name(), item.mimeComment());
+}
+
 QString resolvedIconName(const KFileItem &item)
 {
     // Cache per icon name: QIcon::hasThemeIcon walks the theme directories.
     static QHash<QString, QString> cache;
-    const QString name = item.iconName();
+    // A launcher outside the applications says what it is, never what its Icon= asks to look like (a trap wore the PDF icon).
+    const QString name = isLauncher(item) ? QStringLiteral("application-x-desktop") : item.iconName();
     const auto it = cache.constFind(name);
     if (it != cache.cend())
         return *it;
@@ -217,7 +238,7 @@ const MimeFacts &mimeFacts(const QString &name)
         static const QMimeDatabase db;
         const QMimeType type = db.mimeTypeForName(name);
         MimeFacts f;
-        f.comment = type.comment();
+        f.comment = FileLogic::kindText(type.name(), type.comment());
         f.lineage = QStringList{type.name()} + type.allAncestors();
         const KService::Ptr service = KApplicationTrader::preferredService(type.name());
         f.application = service ? service->name() : QString();
@@ -259,6 +280,7 @@ FolderModel::FolderModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
     m_dirModel = new KDirModel(this);
+    m_dirModel->setDirLister(new ServerSession::Lister); // one question per server, not one per folder
     m_lister = m_dirModel->dirLister();
     m_lister->setAutoErrorHandlingEnabled(false);
     m_lister->setDelayedMimeTypes(true);
@@ -295,7 +317,9 @@ FolderModel::FolderModel(QObject *parent)
             forgetSorted(change.first.url());
     });
     m_dayTimer.setSingleShot(true);
-    connect(&m_dayTimer, &QTimer::timeout, this, &FolderModel::regroupForNewDay);
+    connect(&m_dayTimer, &QTimer::timeout, this, [this] { lookAtDay(); });
+    m_dayTimer.setTimerType(Qt::VeryCoarseTimer);
+    armDayTimer();
     m_refreshTimer.setInterval(kRefreshMs);
     connect(&m_refreshTimer, &QTimer::timeout, this, &FolderModel::refreshRemote);
     if (qGuiApp) {
@@ -305,6 +329,7 @@ FolderModel::FolderModel(QObject *parent)
                 m_refreshTimer.stop();
                 return;
             }
+            lookAtDay(); // the computer slept, or its clock was set
             updateRefreshTimer();
             refreshRemote();
         });
@@ -341,12 +366,21 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         qCDebug(lcFiles) << "listed" << m_url.toDisplayString() << rowCount() << "items in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
+        m_listedOnce = true;
+        if (m_url.isLocalFile() && !NavLogic::removableRoot(m_url.toLocalFile()).isEmpty())
+            m_place = OperationError::placeOf(m_url);
+        // An earlier attempt's (a first password refused): the folder is there now.
+        if (sourceModel() == m_dirModel)
+            setError(QString());
         emit loadingChanged();
         emit rootChanged();
         refreshFreeSpace();
     });
     connect(m_lister, qOverload<>(&KCoreDirLister::canceled), this, [this] {
         m_loading = false;
+        // The person closed the server's question: the folder was not read, which is not the same as empty.
+        if (!m_listedOnce && m_error.isEmpty() && sourceModel() == m_dirModel && !m_url.isLocalFile() && !isTrash())
+            setError(tr("The connection was cancelled."), QString(), true);
         emit loadingChanged();
     });
     connect(m_lister, &KCoreDirLister::itemsDeleted, this, &FolderModel::onItemsDeleted);
@@ -386,9 +420,11 @@ FolderModel::FolderModel(QObject *parent)
             return;
         const QString said = job->errorString();
         qWarning().noquote() << "files: listing" << m_url.toDisplayString() << "failed:" << job->error() << said;
-        const QString sentence = KioPromptLogic::folderError(job->error());
+        if (job->error() == KIO::ERR_DOES_NOT_EXIST && volumeLeft())
+            return;
+        const QString sentence = KioPromptLogic::folderError(job->error(), m_url.isLocalFile() ? QString() : m_url.host(), said);
         if (!sentence.isEmpty())
-            setError(sentence, said);
+            setError(sentence, said, true);
     });
     connect(m_lister, qOverload<const QUrl &, const QUrl &>(&KCoreDirLister::redirection), this, [this](const QUrl &, const QUrl &to) {
         if (to != m_url) {
@@ -507,6 +543,9 @@ void FolderModel::setUrl(const QUrl &url)
     m_dimensions.clear();
     clearGroupCache();
     setError(QString());
+    m_listedOnce = false;
+    m_place = {};
+    m_leaving = false;
     m_freeSpace = -1;
     emit freeSpaceChanged();
     stopSearch();
@@ -569,6 +608,12 @@ bool FolderModel::isSearch() const
 bool FolderModel::isFileSearch() const
 {
     return SearchLogic::isSearchUrl(m_url);
+}
+
+bool FolderModel::searchBlank() const
+{
+    const auto query = isFileSearch() ? SearchLogic::fromUrl(m_url) : std::nullopt;
+    return query && !SearchLogic::hasTerms(*query);
 }
 
 QUrl FolderModel::searchBase() const
@@ -735,11 +780,16 @@ QString FolderModel::title() const
         // The Finder's "Searching “This Mac”": the scope in the title (F-12: "This Computer").
         const auto query = SearchLogic::fromUrl(m_url);
         if (query && !query->inComputer())
-            return tr("Searching “%1”").arg(FileLogic::displayName(QFileInfo(query->folder.toLocalFile()).fileName()));
+            return tr("Searching “%1”").arg(FileLogic::displayName(FileLogic::shownFolderName(query->folder)));
         return tr("Searching “%1”").arg(tr("This Computer"));
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
+    QString named = OperationError::volumeTitle(m_url);
+    if (named.isEmpty() && m_url.isLocalFile())
+        named = ServerDocuments::folderTitle(m_url.toLocalFile());
+    if (!named.isEmpty())
+        return named;
     const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"));
     return segments.isEmpty() ? m_url.toDisplayString() : segments.last().label;
 }
@@ -822,7 +872,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         item.determineMimeType();
     switch (role) {
     case NameRole:
-        return item.text();
+        return shownName(item);
     case UrlRole:
         return item.url();
     case IconNameRole:
@@ -833,12 +883,13 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         return item.isDir() ? qint64(-1) : qint64(item.size());
     case SizeTextRole:
         return FileLogic::formatSize(item.isDir() ? -1 : qint64(item.size()));
+    // In the Trash, when it was deleted and where it was: two items of one name are told apart, and Put Back is not blind.
     case ModifiedRole:
-        return item.time(KFileItem::ModificationTime);
+        return isTrashItself() ? deletedAt(item) : item.time(KFileItem::ModificationTime);
     case ModifiedTextRole:
-        return FileLogic::formatDate(item.time(KFileItem::ModificationTime), QDateTime::currentDateTime());
+        return FileLogic::formatDate(isTrashItself() ? deletedAt(item) : item.time(KFileItem::ModificationTime), QDateTime::currentDateTime());
     case KindRole:
-        return item.mimeComment();
+        return isTrashItself() ? originOf(item) : kindOf(item);
     case ThumbnailRole:
         return thumbnailFor(m_small, item.url());
     case LargeThumbnailRole:
@@ -1092,7 +1143,7 @@ FileLogic::SortEntry FolderModel::sortEntry(const KFileItem &item, FileLogic::So
     using FileLogic::SortKey;
     const auto by = GroupBy(m_groupBy);
     FileLogic::SortEntry e;
-    e.name = item.text();
+    e.name = shownName(item);
     e.isDir = item.isDir();
     const bool typed = key == SortKey::Kind || key == SortKey::Application || by == GroupBy::Kind || by == GroupBy::Application;
     if (typed && !e.isDir) {
@@ -1101,10 +1152,12 @@ FileLogic::SortEntry FolderModel::sortEntry(const KFileItem &item, FileLogic::So
         e.mimeTypes = facts.lineage;
         e.application = facts.application;
     } else if (key == SortKey::Kind) {
-        e.kind = item.mimeComment();
+        e.kind = kindOf(item);
     }
+    if (key == SortKey::Kind && isTrashItself())
+        e.kind = originOf(item);
     if (key == SortKey::Date || by == GroupBy::Modified)
-        e.modified = item.time(KFileItem::ModificationTime);
+        e.modified = isTrashItself() ? deletedAt(item) : item.time(KFileItem::ModificationTime);
     if (key == SortKey::Created || by == GroupBy::Created)
         e.created = item.time(KFileItem::CreationTime);
     if (key == SortKey::Opened || by == GroupBy::Opened)
@@ -1182,20 +1235,30 @@ void FolderModel::regroupForNewDay()
         return;
     clearGroupCache();
     m_groupClock.invalidate();
-    armDayTimer();
     // Sorted again: the layout change marks the groups dirty.
     invalidate();
 }
 
+void FolderModel::lookAtDay(const QDate &today)
+{
+    if (today != m_datesDay) {
+        m_datesDay = today;
+        // "Today at 23:59" is yesterday's now.
+        if (rowCount() > 0)
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {ModifiedTextRole});
+        regroupForNewDay();
+    }
+    armDayTimer();
+}
+
 void FolderModel::armDayTimer()
 {
-    if (m_groupBy == 0) {
-        m_dayTimer.stop();
-        return;
-    }
     const QDateTime now = QDateTime::currentDateTime();
-    // A second past midnight (a timer may fire a little early); a suspended machine is caught by groupFor on wake.
-    m_dayTimer.start(int(qMax<qint64>(1000, now.msecsTo(QDateTime(now.date().addDays(1), QTime(0, 0))) + 1000)));
+    if (!m_datesDay.isValid())
+        m_datesDay = now.date();
+    // A second past midnight (a timer may fire a little early); by steps, since the timer stands still while the computer sleeps.
+    const qint64 left = now.msecsTo(QDateTime(now.date().addDays(1), QTime(0, 0))) + 1000;
+    m_dayTimer.start(int(qMin(qMax<qint64>(1000, left), qint64(kDayStepMs))));
 }
 
 QVariantList FolderModel::groups() const
@@ -1229,7 +1292,6 @@ void FolderModel::setGroupBy(int by)
         return;
     m_groupBy = by;
     clearGroupCache();
-    armDayTimer();
     m_groupsValid = false;
     invalidate();
     emit sortChanged();
@@ -1279,7 +1341,7 @@ bool FolderModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParen
     // Grassfield's Choose Application lists the applications it takes until it takes every one (its "Show all apps").
     if (chooserGrouped() && !m_chooserAllApplications && !m_chooserApplications.contains(ApplicationsLogic::entryId(item.url())))
         return false;
-    if (m_filterText.isEmpty())
+    if (m_filterText.isEmpty() || (shownName(item) != item.text() && FileLogic::nameMatchesFilter(shownName(item), m_filterText)))
         return true;
     return FileLogic::nameMatchesFilter(item.text(), m_filterText);
 }
@@ -1505,10 +1567,35 @@ QUrl FolderModel::urlAt(int row) const
     return item.isNull() ? QUrl() : item.url();
 }
 
+QString FolderModel::sortTextAt(int row, int key) const
+{
+    using FileLogic::SortKey;
+    const KFileItem item = itemAt(row);
+    if (item.isNull() || isApplications())
+        return QString();
+    const FileLogic::SortEntry entry = sortEntry(item, SortKey(key));
+    switch (SortKey(key)) {
+    case SortKey::Created:
+        return FileLogic::formatDate(entry.created, QDateTime::currentDateTime());
+    case SortKey::Opened:
+        return FileLogic::formatDate(entry.opened, QDateTime::currentDateTime());
+    case SortKey::Application:
+        return entry.application;
+    case SortKey::Tags: {
+        QStringList names;
+        for (const QString &tag : entry.tags)
+            names.append(TagLogic::displayName(tag));
+        return names.join(QStringLiteral(", "));
+    }
+    default:
+        return QString();
+    }
+}
+
 QString FolderModel::nameAt(int row) const
 {
     const KFileItem item = itemAt(row);
-    return item.isNull() ? QString() : item.text();
+    return item.isNull() ? QString() : shownName(item);
 }
 
 bool FolderModel::isDirAt(int row) const
@@ -1548,6 +1635,19 @@ int FolderModel::findPrefix(const QString &prefix, int from) const
             return r;
     }
     return -1;
+}
+
+// kio_trash gives the path an item came from and its deletion date in the two extra fields of its entry. An item inside a folder of the
+// Trash has neither: it went with its folder.
+QDateTime FolderModel::deletedAt(const KFileItem &item)
+{
+    return QDateTime::fromString(item.entry().stringValue(KIO::UDSEntry::UDS_EXTRA + 1), Qt::ISODate);
+}
+
+QString FolderModel::originOf(const KFileItem &item)
+{
+    const QString path = item.entry().stringValue(KIO::UDSEntry::UDS_EXTRA);
+    return path.isEmpty() ? QString() : FileLogic::placeText(QFileInfo(path).absolutePath(), QDir::homePath());
 }
 
 QVariantMap FolderModel::info(int row) const
@@ -1594,12 +1694,15 @@ QVariantMap FolderModel::info(int row) const
     const QDateTime now = QDateTime::currentDateTime();
     const qint64 size = item.isDir() ? -1 : qint64(item.size());
     // A folder's own info carries its title ("Computer", "Trash", the home folder's name); a tag search shows its folder.
-    m[QStringLiteral("name")] = row < 0 && !isSearch() ? title() : item.text();
+    m[QStringLiteral("name")] = row < 0 && !isSearch() ? title() : shownName(item);
+    // The card shows the name on the disk of a folder shown under another one (FileLogic::shownFolderName).
+    if (item.isDir() && shownName(item) != item.text())
+        m[QStringLiteral("diskName")] = item.text();
     m[QStringLiteral("url")] = item.url();
     m[QStringLiteral("iconName")] = resolvedIconName(item);
     m[QStringLiteral("thumbnail")] = thumbnailFor(m_small, item.url());
     m[QStringLiteral("largeThumbnail")] = thumbnailFor(m_large, item.url());
-    m[QStringLiteral("kind")] = item.mimeComment();
+    m[QStringLiteral("kind")] = kindOf(item);
     m[QStringLiteral("mimeType")] = item.mimetype();
     m[QStringLiteral("isDir")] = item.isDir();
     m[QStringLiteral("size")] = size;
@@ -1607,6 +1710,10 @@ QVariantMap FolderModel::info(int row) const
     m[QStringLiteral("bytes")] = QLocale().toString(size);
     const QUrl parent = item.url().adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
     m[QStringLiteral("where")] = parent.isLocalFile() ? parent.toLocalFile() : parent.toDisplayString();
+    if (isTrashItself() && row >= 0) {
+        m[QStringLiteral("where")] = originOf(item);
+        m[QStringLiteral("deleted")] = FileLogic::formatDate(deletedAt(item), now);
+    }
     m[QStringLiteral("created")] = FileLogic::formatDate(item.time(KFileItem::CreationTime), now);
     m[QStringLiteral("modified")] = FileLogic::formatDate(item.time(KFileItem::ModificationTime), now);
     m[QStringLiteral("accessed")] = FileLogic::formatDate(item.time(KFileItem::AccessTime), now);
@@ -1780,7 +1887,8 @@ QString FolderModel::thumbnailFor(const ThumbChannel &c, const QUrl &url) const
 
 bool FolderModel::previewSupported(const KFileItem &item) const
 {
-    if (item.isNull() || item.isDir() || item.size() == 0)
+    // The thumbnail of a launcher is the icon it asks for (resolvedIconName).
+    if (item.isNull() || item.isDir() || item.size() == 0 || isLauncher(item))
         return false;
     // Answered once per type (a delegate asks at creation; allAncestors walks the MIME database each time).
     static QHash<QString, bool> answers;
@@ -1878,6 +1986,8 @@ void FolderModel::mountsChanged(const QStringList &points)
         if (p.isEmpty() || p == QLatin1String("/"))
             continue;
         if (shown == p || shown.startsWith(p + QLatin1Char('/')) || QFileInfo(p).path() == shown) {
+            if (volumeLeft())
+                return;
             qCDebug(lcFiles) << "mount changed at" << p << "- listing" << shown << "again";
             reload();
             return;
@@ -1906,7 +2016,9 @@ void FolderModel::updateRefreshTimer()
 
 void FolderModel::refreshRemote()
 {
-    if (!m_refreshRemote || m_loading || sourceModel() != m_dirModel)
+    // Only a folder that was read and still can be: refreshed after a failure, it asked for the password again every ten seconds, and the
+    // message came and went. Try Again is the person's.
+    if (!m_refreshRemote || m_loading || sourceModel() != m_dirModel || !m_listedOnce || !m_error.isEmpty())
         return;
     m_lister->updateDirectory(m_url);
 }
@@ -2246,6 +2358,17 @@ void FolderModel::dropExpiredExpectations()
         m_renameUrl.clear();
 }
 
+void FolderModel::expectAll(const QList<QUrl> &urls)
+{
+    // One batch: item by item, one that is already listed would be selected before the next one is expected, and lose its selection to it.
+    dropExpiredExpectations();
+    if (m_expected.isEmpty())
+        m_expectFresh = true;
+    for (const QUrl &url : urls)
+        m_expected.insert(url.adjusted(QUrl::StripTrailingSlash), QDeadlineTimer(kExpectationLifetimeMs));
+    checkExpected();
+}
+
 void FolderModel::checkExpected()
 {
     // select() emits dataChanged, which calls back here.
@@ -2285,10 +2408,15 @@ void FolderModel::checkExpected()
 
 void FolderModel::onItemsDeleted(const KFileItemList &items)
 {
+    // Its items go one by one as a stick is pulled out, before its mount does: not an empty folder.
+    if (m_place.gone() && volumeLeft())
+        return;
     bool selectionTouched = false;
     for (const KFileItem &item : items) {
         const QUrl url = item.url();
         if (url.adjusted(QUrl::StripTrailingSlash) == m_url) {
+            if (volumeLeft())
+                continue;
             emit redirected(m_url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash));
             continue;
         }
@@ -2306,11 +2434,29 @@ void FolderModel::onItemsDeleted(const KFileItemList &items)
     refreshFreeSpace();
 }
 
-void FolderModel::setError(const QString &error, const QString &detail)
+bool FolderModel::volumeLeft()
 {
-    if (error == m_error && detail == m_errorDetail)
+    // The folder above a stick's bears the person's own name and is empty: shown in its place, the home folder seemed erased.
+    const QString root = m_url.isLocalFile() ? NavLogic::removableRoot(m_url.toLocalFile()) : QString();
+    // Still there, or a plain folder nobody has taken away yet: what tells is the mount.
+    if (root.isEmpty() || (!m_place.gone() && QFileInfo::exists(root) && QStorageInfo(root).rootPath() == root))
+        return false;
+    // Once the lister that is telling it has done: the tab opens another folder in it.
+    if (!std::exchange(m_leaving, true)) {
+        QMetaObject::invokeMethod(this, [this, root] {
+            if (m_leaving)
+                emit volumeGone(QUrl::fromLocalFile(root));
+        }, Qt::QueuedConnection);
+    }
+    return true;
+}
+
+void FolderModel::setError(const QString &error, const QString &detail, bool retries)
+{
+    if (error == m_error && detail == m_errorDetail && retries == m_errorRetries)
         return;
     m_error = error;
     m_errorDetail = error.isEmpty() ? QString() : detail;
+    m_errorRetries = retries && !error.isEmpty();
     emit errorChanged();
 }

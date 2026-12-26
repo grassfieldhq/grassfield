@@ -122,14 +122,22 @@ Window {
     readonly property var rows: root.isApplication ? root.applicationRows : [
         {label: qsTr("Kind:"), value: root.info.kind},
         {label: qsTr("Size:"), value: root.info.isDir ? root.folderSize : qsTr("%1 (%2 bytes)").arg(root.info.sizeText).arg(root.info.bytes)},
-        {label: qsTr("Where:"), value: DisplayName.text(root.info.where)},
-        {label: qsTr("Created:"), value: root.info.created},
+        {label: root.info.deleted !== undefined ? qsTr("Was in:") : qsTr("Where:"), value: DisplayName.text(root.info.where)},
+        {label: qsTr("Name on disk:"), value: DisplayName.text(root.info.diskName ?? "")},
+        {label: qsTr("Deleted:"), value: root.info.deleted},
+        {label: qsTr("Created:"), value: root.info.created === "--" ? "" : root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
         {label: qsTr("Link to:"), value: root.info.linkDest},
         {header: qsTr("Sharing & Permissions")},
         {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}
     ]
+
+    // Open with stands before Sharing & Permissions and its rows, which end with the owner's, the group's and everyone's.
+    readonly property int sharingAt: root.rows.findIndex(row => row.header !== undefined)
+    readonly property var firstRows: root.rows.slice(0, root.sharingAt).map(row => root.info.isDir !== true && root.info.size < 1000 && row.label === qsTr("Size:")
+                                                                               ? {label: row.label, value: root.info.sizeText} : row) // once: "47 bytes (47 bytes)"
+    readonly property var sharingRows: root.rows.slice(root.sharingAt)
 
     // Open with (FP-65): the applications of the item's type, the default first chosen; Change All… makes the chosen one
     // the default for every document of the type (mimeapps.list). Files only, not folders or applications.
@@ -308,7 +316,8 @@ Window {
             }
 
             Repeater {
-                model: root.rows
+                id: lines
+                model: root.firstRows
 
                 delegate: Item {
                     id: line
@@ -407,6 +416,11 @@ Window {
                     enabled: root.chosenApp !== "" && root.chosenApp !== root.defaultApp
                     onClicked: changeAllSheet.open()
                 }
+            }
+
+            Repeater {
+                model: root.sharingRows
+                delegate: lines.delegate
             }
 
             // Sharing & Permissions (Finder): Name and Privilege, one row each for the owner, the group and everyone.

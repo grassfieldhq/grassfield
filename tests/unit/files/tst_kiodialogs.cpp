@@ -847,9 +847,11 @@ TEST(KioDialogsSources, FilesCreatesNoWidgetDialog)
             for (const QString &word : forbidden)
                 EXPECT_FALSE(code.contains(word)) << file.toStdString() << ":" << line << ": " << word.toStdString();
             // Every delegate Files sets is Grassfield's, or none at all (a one-shot operation without a window, main.cpp's
-            // --trash: nothing can be asked, a question is an error).
+            // --trash: nothing can be asked, a question is an error), or KCoreAddons' plain one, which asks nothing and without which KIO
+            // would not let a server ask for its password (the process that sends servers' documents back, serverdocuments.cpp).
             if (code.contains(QLatin1String("setUiDelegate("))) {
-                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate(")) || code.contains(QLatin1String("setUiDelegate(nullptr)")))
+                EXPECT_TRUE(code.contains(QLatin1String("KioDialogs::createDelegate(")) || code.contains(QLatin1String("setUiDelegate(nullptr)"))
+                            || code.contains(QLatin1String("? new KJobUiDelegate(KJobUiDelegate::AutoHandlingDisabled) : nullptr)")))
                     << file.toStdString() << ":" << line;
             }
         }
@@ -977,7 +979,7 @@ int main(int argc, char **argv)
 
     QApplication app(argc, argv); // Files is a QApplication (KIO's widget dialogs could exist here: none must)
     auto *prompts = new KioPrompts(&app);
-    KioDialogs::install(prompts, [](const QString &message) {
+    KioDialogs::install(prompts, [](const QString &message, const QString &) {
         s_reported << message;
     });
     s_prompts = prompts;

@@ -32,6 +32,9 @@ offers some of them in a terminal; Grassfield hid them.
 - Settings has one more page, Fonts, and one more desktop entry, hidden, that opens a font file with it.
 - Optional packages are installed by Omarchy's `omarchy-pkg-add` when the person asks for what needs them: dnsmasq, iio-sensor-proxy, squeekboard,
   fwupd (by Omarchy's own command). None is a dependency of Grassfield.
+- Sharing may add three rules to ufw, each naming the card that shares, the interface that has the internet and the addresses of the shared
+  connection. They outlive the sharing, because only an administrator may take them away: the page reads ufw's own file, says that they are there,
+  and offers to take them away.
 - fwupd, when it is installed, starts when Updates opens and stops by itself.
 - The Trash emptied after 30 days is Files' (its own request), and a set of apps opened at their places is « Mise en place » (R-6.14.9): reopening
   the apps of last time is neither, it asks for nothing and keeps no place.

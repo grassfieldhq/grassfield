@@ -131,6 +131,10 @@ hl.window_rule({ name = "gf-access-alert-frame", match = { xdg_tag = "^access-al
 -- (looknfeel.lua).
 hl.window_rule({ name = "gf-client-chrome-info-rounding", match = { class = "^org\\.grassfield\\.Files$", xdg_tag = "^info$" }, rounding = 17 })
 
+-- The progress window of Files opens while the person goes on working: it takes no keyboard (docs/specs/files.md, "The progress window"; its
+-- place: placement.lua). A question of a copy is asked in the browser window, or asks for the keyboard itself.
+hl.window_rule({ name = "gf-files-progress", match = { class = "^org\\.grassfield\\.Files$", xdg_tag = "^progress$" }, no_initial_focus = true, rounding = 17 })
+
 -- Corner radius (cahier des charges R-4.5.1, owner decision Q-11: one radius for every window): Grassfield's windows take
 -- 17 from decoration.rounding (looknfeel.lua: 16.7 pt circle-equivalent on screen); every other window, matched by a
 -- negated class regex (also a window without a class), gets the same 17 from this rule. Rule regexes match the whole

@@ -128,6 +128,15 @@ TEST(ArchiveNames, FinderNames)
     EXPECT_TRUE(isArchive(QStringLiteral("A.ZIP")));
     EXPECT_TRUE(isArchive(QStringLiteral("x.tar.zst")));
     EXPECT_TRUE(isArchive(QStringLiteral("x.tgz")));
+    EXPECT_TRUE(isArchive(QStringLiteral("Vacances.rar")));
+    // A comic and a disc: Expand takes them, a double-click does not.
+    EXPECT_FALSE(isArchive(QStringLiteral("Tintin.cbr")));
+    EXPECT_TRUE(canExpand(QStringLiteral("Tintin.cbr")));
+    EXPECT_EQ(stripArchiveExtension(QStringLiteral("disque.iso")).toStdString(), "disque");
+    EXPECT_FALSE(canExpand(QStringLiteral("notes.txt")));
+    EXPECT_TRUE(isPart(QStringLiteral("film.part2.rar")));
+    EXPECT_TRUE(isPart(QStringLiteral("film.7z.001")));
+    EXPECT_FALSE(isPart(QStringLiteral("part2.rar")));
     EXPECT_FALSE(isArchive(QStringLiteral("x.gz"))) << "a lone gzip is left to the applications";
     EXPECT_FALSE(isArchive(QStringLiteral(".zip")));
     EXPECT_EQ(stripArchiveExtension(QStringLiteral("a.b.tar.xz")), QStringLiteral("a.b"));
@@ -148,6 +157,11 @@ TEST(ArchiveCommands, ArgumentsAndListing)
     EXPECT_FALSE(listedSize(QStringLiteral("-rw-r--r--  0 a user g 12 Oct 26 12:00 a\n")).has_value()) << "an owner with a space";
     EXPECT_EQ(failureOf(QStringLiteral("bsdtar: Passphrase required for this entry")), Failure::Encrypted);
     EXPECT_EQ(failureOf(QStringLiteral("bsdtar: Error opening archive")), Failure::Other);
+    // Each has its sentence; bsdtar's own is never the message.
+    EXPECT_EQ(failureOf(QStringLiteral("bsdtar: Error opening archive: truncated gzip input")), Failure::Damaged);
+    EXPECT_EQ(failureOf(QStringLiteral("bsdtar: Error opening archive: Unrecognized archive format")), Failure::Damaged);
+    EXPECT_EQ(failureOf(QStringLiteral("a.txt: Write failed: No space left on device")), Failure::NoSpace);
+    EXPECT_EQ(failureOf(QStringLiteral("a.txt: Can't create 'a.txt': Permission denied")), Failure::Refused);
 }
 
 TEST(ArchiveJobs, CompressThenExpandRoundTrip)
@@ -300,6 +314,100 @@ TEST(ArchiveJobs, CancelRemovesTheTemporaryName)
 }
 
 // Expand's listing is counted as it comes (audit F4): no size or line-count cap, constant memory, any chunking.
+// The names of a zip as bsdtar lists them: UTF-8 (written out, or byte by byte without a UTF-8 locale), or an old code page.
+TEST(ArchiveCommands, OldNamesAreToldFromUtf8)
+{
+    const auto old = [](const QByteArray &listing) {
+        NameCheck check;
+        for (const char c : listing) // as it may come: cut anywhere
+            check.feed(QByteArray(1, c));
+        return check.old;
+    };
+    EXPECT_TRUE(old("-rw-r--r--  0 0 0 4 Jan  1 2026 R\\202sum\\202.txt\n"));
+    EXPECT_TRUE(old("-rw-r--r--  0 0 0 4 Jan  1 2026 R\202sum\202.txt\n"));
+    EXPECT_FALSE(old("-rw-r--r--  0 0 0 4 Jan  1 2026 R\\303\\251sum\\303\\251.txt\n")) << "UTF-8, in the C locale";
+    EXPECT_FALSE(old("-rw-r--r--  0 0 0 4 Jan  1 2026 R\303\251sum\303\251.txt\n"));
+    EXPECT_FALSE(old("-rw-r--r--  0 0 0 4 Jan  1 2026 a\\\\202b.txt\n")) << "a backslash of the name";
+    EXPECT_TRUE(expandArgs(QStringLiteral("/a.zip"), QStringLiteral("/t"), true).contains(QStringLiteral("zip:hdrcharset=CP850")));
+    EXPECT_FALSE(expandArgs(QStringLiteral("/a.zip"), QStringLiteral("/t")).contains(QStringLiteral("--options")));
+}
+
+namespace
+{
+// A zip with stored files whose names are these bytes, without the mark of UTF-8: what Windows' own zip folder writes.
+QByteArray zipOf(const QList<QPair<QByteArray, QByteArray>> &files)
+{
+    const auto le = [](quint32 v, int n) {
+        QByteArray out;
+        for (int i = 0; i < n; ++i)
+            out += char((v >> (8 * i)) & 0xff);
+        return out;
+    };
+    const auto crc = [](const QByteArray &data) {
+        quint32 c = 0xffffffffu;
+        for (const char b : data) {
+            c ^= quint8(b);
+            for (int k = 0; k < 8; ++k)
+                c = c & 1 ? (c >> 1) ^ 0xedb88320u : c >> 1;
+        }
+        return c ^ 0xffffffffu;
+    };
+    QByteArray body;
+    QByteArray directory;
+    for (const auto &[name, data] : files) {
+        const QByteArray common = le(20, 2) + le(0, 2) + le(0, 2) + le(0, 2) + le(0x5921, 2) + le(crc(data), 4) + le(quint32(data.size()), 4) + le(quint32(data.size()), 4) + le(quint32(name.size()), 2) + le(0, 2);
+        directory += QByteArray("PK\x01\x02") + le(20, 2) + common + le(0, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(quint32(body.size()), 4) + name;
+        body += QByteArray("PK\x03\x04") + common + name + data;
+    }
+    return body + directory + QByteArray("PK\x05\x06") + le(0, 4) + le(quint32(files.size()), 2) + le(quint32(files.size()), 2) + le(quint32(directory.size()), 4) + le(quint32(body.size()), 4) + le(0, 2);
+}
+} // namespace
+
+// A zip made by Windows with accents (code page 850): the names come out right, and none stays behind in the staging folder.
+TEST(ArchiveJobs, AWindowsZipKeepsItsAccents)
+{
+    ensureApp();
+    QString why;
+    const auto dir = sandbox(&why);
+    if (!dir || QStandardPaths::findExecutable(QStringLiteral("bsdtar")).isEmpty())
+        GTEST_SKIP() << why.toStdString();
+    write(dir->filePath(QStringLiteral("windows.zip")), zipOf({{"R\202sum\202 \202t\202.txt", "un"}, {"facture.txt", "deux"}, {"dossier/\220l\212ve.txt", "trois"}}));
+    const Result ended = runJob(ArchiveJob::expand(QStandardPaths::findExecutable(QStringLiteral("bsdtar")), dir->filePath(QStringLiteral("windows.zip"))));
+    ASSERT_TRUE(ended.ok) << ended.error.toStdString();
+    EXPECT_EQ(read(ended.path + QStringLiteral("/Résumé été.txt")), "un");
+    EXPECT_EQ(read(ended.path + QStringLiteral("/facture.txt")), "deux");
+    EXPECT_EQ(read(ended.path + QStringLiteral("/dossier/Élève.txt")), "trois");
+    EXPECT_TRUE(QDir(dir->path()).entryList({QStringLiteral(".grassfield-*")}, QDir::AllEntries | QDir::Hidden).isEmpty());
+}
+
+// A zip under a password: bsdtar asked for it again and again, for ever, at 100 % of a processor. A damaged one: a sentence.
+TEST(ArchiveJobs, AProtectedOrDamagedArchiveEndsWithASentence)
+{
+    ensureApp();
+    QString why;
+    const auto dir = sandbox(&why);
+    const QString bsdtar = QStandardPaths::findExecutable(QStringLiteral("bsdtar"));
+    if (!dir || bsdtar.isEmpty())
+        GTEST_SKIP() << why.toStdString();
+    write(dir->filePath(QStringLiteral("a.txt")), "secret");
+    QProcess make;
+    make.setWorkingDirectory(dir->path());
+    make.start(bsdtar, {QStringLiteral("--format"), QStringLiteral("zip"), QStringLiteral("--options"), QStringLiteral("zip:encryption=aes256"), QStringLiteral("--passphrase"), QStringLiteral("x"),
+                        QStringLiteral("-cf"), QStringLiteral("secret.zip"), QStringLiteral("a.txt")});
+    ASSERT_TRUE(make.waitForFinished() && make.exitCode() == 0);
+    QElapsedTimer clock;
+    clock.start();
+    Result ended = runJob(ArchiveJob::expand(bsdtar, dir->filePath(QStringLiteral("secret.zip"))));
+    EXPECT_LT(clock.elapsed(), 10000);
+    EXPECT_FALSE(ended.ok);
+    EXPECT_TRUE(ended.error.contains(QStringLiteral("protected by a password"))) << ended.error.toStdString();
+    write(dir->filePath(QStringLiteral("abime.tar.gz")), QByteArray("\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\x03\x4b", 11));
+    ended = runJob(ArchiveJob::expand(bsdtar, dir->filePath(QStringLiteral("abime.tar.gz"))));
+    EXPECT_FALSE(ended.ok);
+    EXPECT_FALSE(ended.error.contains(QStringLiteral("bsdtar"))) << ended.error.toStdString();
+    EXPECT_TRUE(ended.error.contains(QStringLiteral("damaged or incomplete"))) << ended.error.toStdString();
+}
+
 TEST(ArchiveCommands, ListingIsCountedAsItComes)
 {
     ListingTally tally;

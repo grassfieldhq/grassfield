@@ -1,5 +1,7 @@
 #include "imagerotate.h"
 
+#include "filelogic.h"
+
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDir>
@@ -68,7 +70,7 @@ struct Fd {
 
 QString errnoText()
 {
-    return QString::fromLocal8Bit(std::strerror(errno));
+    return FileLogic::reasonOf(errno);
 }
 
 // The whole file behind `fd` (its size `size`): a short read (an I/O error on a removable or network disk) is refused, so a
@@ -112,9 +114,9 @@ QString replaceKeepingAttributes(int fd, const struct stat &st, const QString &p
     QTemporaryFile tmp(QFileInfo(path).absolutePath() + QStringLiteral("/.grassfield-rotate-XXXXXX"));
     tmp.setAutoRemove(true);
     if (!tmp.open())
-        return tmp.errorString();
+        return tr("it could not be written, so it was left as it is");
     if (tmp.write(bytes) != bytes.size() || !tmp.flush())
-        return tmp.errorString();
+        return tr("it could not be written, so it was left as it is");
     // A shared picture keeps its group (the new file has the user's, or the folder's set-group one).
     if (::fchown(tmp.handle(), uid_t(-1), st.st_gid) != 0)
         return tr("its group could not be kept, so it was left as it is");
@@ -355,14 +357,14 @@ QString rotate(const QString &path, const QByteArray &mimeType, bool clockwise)
             return tr("its orientation tag would no longer match, so it was left as it is");
         QImage image = reader.read();
         if (image.isNull())
-            return reader.errorString();
+            return tr("it could not be read whole, so it was left as it is");
         image = image.transformed(QTransform().rotate(clockwise ? 90 : -90));
         QByteArray out;
         QBuffer buffer(&out);
         buffer.open(QIODevice::WriteOnly);
         QImageWriter writer(&buffer, format);
         if (!writer.write(image))
-            return writer.errorString();
+            return tr("it could not be written, so it was left as it is");
         bytes = out;
     }
     // A new file replaces it: it would become the user's, and its other names (hard links) would keep the old picture.

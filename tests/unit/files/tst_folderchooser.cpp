@@ -491,7 +491,7 @@ TEST(ApplicationLaunch, TheFailureNamesTheRowsNameCleaned)
     app.launchApplication(ApplicationsLogic::entryUrl(QStringLiteral("org.example.BidiLaunch")));
     ASSERT_EQ(failures.size(), 1);
     EXPECT_FALSE(failures.first().contains(QChar(0x202E))) << failures.first().toStdString();
-    EXPECT_EQ(failures.first(), QStringLiteral("“%1” could not be started.").arg(FileLogic::displayName(model->nameAt(rowOf()))));
+    EXPECT_EQ(failures.first(), QStringLiteral("“%1” could not be started. Installing it again from Grassfield Store may repair it.").arg(FileLogic::displayName(model->nameAt(rowOf()))));
     QFile::remove(entry.fileName());
 }
 

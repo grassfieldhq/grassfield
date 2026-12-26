@@ -28,10 +28,8 @@ var TERMINAL = {
     // VPN: NetworkManager's OpenVPN plug-in. Network > Firewall: ufw, which Omarchy installs and only root starts.
     "openvpn-setup": "omarchy-pkg-add networkmanager-openvpn",
     "firewall-on": "sudo ufw enable",
-    // Sharing > Share the Connection: NetworkManager needs dnsmasq to give the devices their addresses; ufw refuses their requests and what
-    // they send on, unless told (10.42.x.0: the addresses NetworkManager gives a shared connection).
+    // Sharing > Share the Connection: NetworkManager needs dnsmasq to give the devices their addresses (the firewall: sharedArgv).
     "hotspot-setup": "omarchy-pkg-add dnsmasq",
-    "hotspot-firewall": "sudo ufw allow in proto udp to any port 67 && sudo ufw allow in from 10.42.0.0/16 to any port 53 && sudo ufw route allow from 10.42.0.0/16",
     // Displays > Turn the picture with the computer: what reads the sensor.
     "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
     // Accessibility > Keyboard > On-screen keyboard.
@@ -93,6 +91,54 @@ function launchArgv(id, has) {
     return null;
 }
 
+// ---- The shared connection and the firewall (Sharing; ADR-0095) -----------------------------------------------------------------
+// ufw refuses what the devices of a shared connection ask of this computer (an address, names) and what they send on, unless told. A rule
+// names the card that shares, the interface that has the internet and the addresses NetworkManager gives (10.42.x.0), so nothing else comes
+// through; it carries a comment of ours, by which the page finds it again in ufw's own file, readable by everyone.
+const SHARED_NET = "10.42.0.0/16";
+const SHARED_COMMENT = "grassfield-shared-connection";
+const INTERFACE = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/;
+
+// The commands that add the rules of `way` ({card, out}), or take them away. `out` "": only the two of the card.
+function sharedRules(way, away) {
+    const verb = away ? "delete allow" : "allow", mark = away ? "" : " comment " + SHARED_COMMENT;
+    const rules = ["sudo ufw " + verb + " in on " + way.card + " proto udp to any port 67" + mark, "sudo ufw " + verb + " in on " + way.card + " from " + SHARED_NET + " to any port 53" + mark];
+    if (way.out !== "")
+        rules.push("sudo ufw route " + verb + " in on " + way.card + " out on " + way.out + " from " + SHARED_NET + mark);
+    return rules;
+}
+
+// The argument vector that takes away the ways in `away`, then opens `way` (null: opens none); null when there is nothing to do or an
+// interface has a name that is none (systemguard.cpp isSharedConnectionRules).
+function sharedArgv(away, way) {
+    const named = w => INTERFACE.test(w.card) && (w.out === "" || INTERFACE.test(w.out));
+    if (!away.every(named) || (way !== null && (!named(way) || way.out === "" || way.out === way.card)))
+        return null;
+    const rules = away.reduce((all, w) => all.concat(sharedRules(w, true)), []).concat(way === null ? [] : sharedRules(way, false));
+    return rules.length === 0 ? null : [LAUNCHER, rules.join(" && ")];
+}
+
+// The ways our rules open now, from /etc/ufw/user.rules (its "### tuple ###" lines): [{card, out, whole}]. `whole`: the three rules are
+// there. A card with no way out of its own left has out "".
+function sharedWays(text) {
+    const mark = SHARED_COMMENT.split("").map(c => c.charCodeAt(0).toString(16)).join("");
+    const ports = {}, ways = [];
+    for (const line of String(text).split("\n")) {
+        const m = /^### tuple ### (route:)?allow (\S+) (\S+) \S+ \S+ \S+ in_([^\s!]+)(?:!out_(\S+))? comment=([0-9a-f]+)$/.exec(line);
+        if (m === null || m[6] !== mark)
+            continue;
+        if (m[1] === undefined)
+            ports[m[4]] = (ports[m[4]] || []).concat([m[3]]);
+        else if (m[5] !== undefined)
+            ways.push({card: m[4], out: m[5]});
+    }
+    for (const card in ports) {
+        if (!ways.some(w => w.card === card))
+            ways.push({card: card, out: ""});
+    }
+    return ways.map(w => ({card: w.card, out: w.out, whole: w.out !== "" && ["67", "53"].every(p => (ports[w.card] || []).indexOf(p) >= 0)}));
+}
+
 // The read-only queries (systemguard.cpp isReadOnlyQuery; Backend.readOnlyQuery holds them to that list in every session).
 var QUERY = {
     fingerprintReader: ["omarchy-hw-fingerprint"],
@@ -116,6 +162,8 @@ var FILES = {
     // The sleep states the kernel offers; Omarchy 4.5's omarchy-hibernation-available (and 4.0.6's kernel) leave "disk" out of it
     // when a hibernate would be refused (lockdown, nohibernate, secretmem, a CXL device).
     sleepStates: "/sys/power/state",
+    // ufw's own rules, root's, readable by everyone (mode 644 in Arch's package, which ufw keeps).
+    ufwRules: "/etc/ufw/user.rules",
     // omarchy-hibernation-setup's marker, which -remove tests: the resume hook.
     resumeConf: "/etc/mkinitcpio.conf.d/omarchy_resume.conf"
 };

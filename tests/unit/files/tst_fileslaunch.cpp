@@ -1058,7 +1058,12 @@ TEST_F(FilesLaunch, SeveralDocumentsOfOneApplicationOpenTogether)
     };
     entry(QStringLiteral("org.example.GfPictures"), QStringLiteral("gf-picture-viewer"), "image/png");
     entry(QStringLiteral("org.example.GfReader"), QStringLiteral("gf-pdf-reader"), "application/pdf");
-    KSycoca::self()->ensureCacheValid();
+    // Asked until it answers: KSycoca looks at its folders at most every 1.5 s, and the test before this one may just have asked.
+    const auto known = [](const char *id) {
+        KSycoca::self()->ensureCacheValid();
+        return bool(KService::serviceByStorageId(QString::fromLatin1(id)));
+    };
+    ASSERT_TRUE(waitFor([&] { return known("org.example.GfPictures.desktop") && known("org.example.GfReader.desktop"); }, 10000));
     ASSERT_TRUE(app.setDefaultApplication(QStringLiteral("image/png"), QStringLiteral("org.example.GfPictures.desktop")));
     ASSERT_TRUE(app.setDefaultApplication(QStringLiteral("application/pdf"), QStringLiteral("org.example.GfReader.desktop")));
     KSycoca::self()->ensureCacheValid();
@@ -1082,11 +1087,17 @@ TEST_F(FilesLaunch, SeveralDocumentsOfOneApplicationOpenTogether)
     QList<QUrl> all = pictures;
     all.insert(2, QUrl::fromLocalFile(paper));
     app.open(all);
-    ASSERT_TRUE(waitFor([&] { return lines(viewer).size() > 1 && lines(reader).size() > 1; }, 10000));
+    ASSERT_TRUE(waitFor([&] { return lines(viewer).size() > 1 && lines(reader).size() > 1; }, 10000)) << s.told.join(QLatin1Char('\n')).toStdString() << s.asked.size();
     EXPECT_EQ(lines(viewer).mid(1), paths) << "one start with every picture, in order";
     EXPECT_EQ(lines(reader).mid(1), QStringList{paper});
     EXPECT_TRUE(s.asked.isEmpty());
     EXPECT_TRUE(s.told.isEmpty()) << s.told.join(QLatin1Char('\n')).toStdString();
+    // Change All… and the next opening, at once: the application just chosen, not the one KDE's index still names.
+    ASSERT_TRUE(app.setDefaultApplication(QStringLiteral("image/png"), QStringLiteral("org.example.GfReader.desktop")));
+    QFile::remove(reader);
+    app.open({pictures.first()});
+    ASSERT_TRUE(waitFor([&] { return lines(reader).size() > 1; }, 10000));
+    EXPECT_EQ(lines(reader).mid(1), QStringList{paths.first()});
     QFile::remove(apps + QStringLiteral("/org.example.GfPictures.desktop"));
     QFile::remove(apps + QStringLiteral("/org.example.GfReader.desktop"));
 }

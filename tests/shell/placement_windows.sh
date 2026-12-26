@@ -44,7 +44,7 @@ hl = setmetatable({
   plugin = { grassfield = { typing = function() return typing end } },
 }, { __index = function() return function() end end })
 hl.dsp = proxy("dsp")
-for _, file in ipairs({ "placement", "stacking", "attention", "apps" }) do dofile(repo .. "/config/hypr/grassfield/" .. file .. ".lua") end
+for _, file in ipairs({ "placement", "stacking", "attention", "apps", "windows" }) do dofile(repo .. "/config/hypr/grassfield/" .. file .. ".lua") end
 -- A 14-inch laptop: 1280 x 720, the menu bar and the Dock reserved.
 local monitor = { x = 0, y = 0, width = 1280, height = 720, scale = 1, reserved = { top = 24, bottom = 80, left = 0, right = 0 } }
 local n = 0
@@ -74,6 +74,12 @@ print("other desktop " .. box(open({ at = { 290, 85 }, size = { 700, 500 }, work
 windows = {}
 open({ at = { 290, 85 }, size = { 700, 500 }, accepts_input = false })
 print("plateau " .. box(open({ at = { 290, 85 }, size = { 700, 500 } })))
+windows = {}
+open({ class = "org.grassfield.Files", xdg_tag = "browser", at = { 100, 60 }, size = { 800, 500 } })
+print("copying " .. box(open({ class = "org.grassfield.Files", xdg_tag = "progress", at = { 400, 250 }, size = { 480, 120 } })))
+windows = {}
+print("alone " .. box(open({ class = "org.grassfield.Files", xdg_tag = "progress", at = { 400, 250 }, size = { 480, 120 } })))
+print("quiet " .. tostring(rules["gf-files-progress"] and rules["gf-files-progress"].no_initial_focus))
 windows = {}
 local chrome = open({ class = "google-chrome", at = { 100, 100 }, size = { 900, 500 }, pid = 77 })
 print("video " .. select(2, open({ class = "", title = "Mode PIP (Picture-in-Picture)", at = { 500, 300 }, size = { 320, 180 }, pid = 77 })))
@@ -129,6 +135,9 @@ expect "a window that fits may stand at the screen's edge" "$(of small)" "0,300 
 expect "windows opened at the same place go down and to the right, then start again at the top left" "$(of cascade)" "290,85 322,117 8,56 40,88 72,120 40,56"
 expect "a window on another Desktop is not in the way" "$(of 'other desktop')" "290,85 700x500"
 expect "nor one of another plateau, which stands in the strip" "$(of plateau)" "290,85 700x500"
+expect "Files' progress window: the lower right corner of its browser window, not its middle" "$(of copying)" "404,424 480x120"
+expect "without a browser window, the corner of the free area" "$(of alone)" "784,504 480x120"
+expect "it opens without taking the keyboard" "$(of quiet)" "true"
 expect "Chrome's video keeps its proportions and stays above" "$(of video)" "set_prop keep_aspect_ratio 1; pin enable"
 expect "Chrome's bar: bare, at the foot in the middle, above, and the front goes back" "$(of bar)" "tag +grassfield-bare; move 277 578; pin enable; focus @chrome"
 expect "a window without an app id of another program is left alone" "$(of stranger)" ""

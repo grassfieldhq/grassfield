@@ -34,8 +34,8 @@ Window {
     readonly property alias tabHost: tabHostItem
     readonly property bool tabBarVisible: TabsLogic.barVisible(browserWin.app.tabBarShown, browserWin.tabs.length)
     // How far a preview pane's fill reaches up behind the toolbar (to the top of the window); not past the tab
-    // bar or a banner.
-    readonly property real previewExtension: browserWin.tabBarVisible || banner.visible ? 0 : tabHostItem.y
+    // bar, a search's rows or a banner.
+    readonly property real previewExtension: browserWin.tabBarVisible || scopeBar.visible || banner.visible ? 0 : tabHostItem.y
     // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
     // would leave the title less than its room (measured with the whole switcher, so folding cannot unfold it again).
     readonly property bool compactViews: {
@@ -89,11 +89,10 @@ Window {
             browserWin.newTab(browserWin.startUrl, null);
     }
 
-    // The size of a window in its normal state is kept for the next window (ADR-0026 part 1); a zoomed or full-screen
-    // size never is.
+    // The size the person gave a window is kept for the next one (ADR-0026 part 1); a zoomed, full-screen or tiled window's never
+    // is. FilesApp asks the session which it is: Hyprland tells every window that it is maximized, so `visibility` says nothing.
     function keepSize(): void {
-        if (browserWin.visibility === Window.Windowed)
-            browserWin.app.rememberWindowSize(browserWin.width, browserWin.height);
+        browserWin.app.rememberWindowSize(browserWin.width, browserWin.height);
     }
 
     onWidthChanged: sizeTimer.restart()
@@ -290,9 +289,12 @@ Window {
         ConnectWindow {}
     }
 
-    // File > New Smart Folder (Finder): a new window on an empty search of this computer, the + ready for its rules.
+    // File > New Smart Folder: a new window on a search that asks nothing yet, its field open with the keyboard and a first rule to
+    // choose (FolderState says what to do).
     function newSmartFolder(): void {
-        browserWin.manager.newWindow(browserWin.app.searchUrl({text: "", folder: "", criteria: []}), null);
+        const w = browserWin.manager.newWindow(browserWin.app.searchUrl({text: "", folder: "", criteria: [browserWin.app.searchCriterion("kind")]}), null);
+        if (w)
+            Qt.callLater(w.focusSearch);
     }
 
     function focusSearch(): void {
@@ -309,8 +311,11 @@ Window {
         noticeTimer.restart();
     }
 
-    function showBanner(text: string): void {
+    // `details`: what the system said of a failure, behind the banner's Show Details.
+    property string bannerDetails: ""
+    function showBanner(text: string, details: string): void {
         browserWin.bannerText = text;
+        browserWin.bannerDetails = details ?? "";
         bannerTimer.restart();
     }
 
@@ -323,7 +328,11 @@ Window {
     Timer {
         id: bannerTimer
         interval: Tokens.filesBannerTimeout
-        onTriggered: browserWin.bannerText = ""
+        // Only time during which it can be read counts: a window behind another, or on another desktop, keeps it.
+        onTriggered: {
+            if (browserWin.active)
+                browserWin.bannerText = "";
+        }
     }
 
     // App-wide errors show in the window the user last worked in: an action chosen in the global menu runs while the
@@ -332,6 +341,8 @@ Window {
         if (browserWin.active) {
             browserWin.manager.lastActiveWindow = browserWin;
             browserWin.shareShown = browserWin.app.localSendAvailable();
+            if (browserWin.bannerText !== "")
+                bannerTimer.restart();
         }
     }
 
@@ -341,12 +352,30 @@ Window {
 
     Connections {
         target: browserWin.app
-        function onOperationFailed(message: string): void {
+        // What an undo took back, in a window that shows none of the folders it changed.
+        function onUndone(what: string, folders: var): void {
+            if (browserWin.manager.lastActiveWindow !== browserWin)
+                return;
+            const shown = browserWin.tab ? browserWin.tab.url : "";
+            const other = folders.filter(folder => browserWin.app.sameUrl(folder, shown)).length === 0;
+            if (other && folders.length > 0)
+                browserWin.showNotice(qsTr("Undone in “%1”: %2").arg(DisplayName.text(browserWin.folderName(folders[folders.length - 1]))).arg(what));
+        }
+        function onNoticed(message: string): void {
+            if (browserWin.manager.lastActiveWindow === browserWin)
+                browserWin.showNotice(message);
+        }
+        function onOperationFailed(message: string, details: string): void {
             // Or the window under the Choose Application panel the user works in (Main.qml; review of step 5c, MINOR 1).
             const last = browserWin.manager.lastActiveWindow;
             if (browserWin.active || last === browserWin || (last && last.transientParent === browserWin))
-                browserWin.showBanner(message);
+                browserWin.showBanner(message, details);
         }
+    }
+
+    function folderName(url: url): string {
+        const segments = browserWin.app.pathSegments(url);
+        return segments.length > 0 ? segments[segments.length - 1].label : String(url);
     }
 
     // Global menu (T1) ------------------------------------------------------------------------
@@ -610,10 +639,10 @@ Window {
             onActivatedAmbiguously: activated()
         }
     }
-    // Show Hidden Files (Finder's Shift+Cmd+.; Ctrl+H stays for the PC habit).
+    // Show Hidden Files, the other key (the menus show Ctrl+H, the same on every keyboard).
     Shortcut {
-        // Shift+. types ">" on most layouts: both spellings, as the Open and Save panels (FilePanel.qml).
-        sequences: ["Ctrl+Shift+.", "Ctrl+>"]
+        // The dot with Shift, as the layouts name it: ">" on most, ";" on the French one, where Shift types the dot (as FilePanel.qml).
+        sequences: ["Ctrl+Shift+.", "Ctrl+>", "Ctrl+Shift+;"]
         enabled: !browserWin.keysHeld
         onActivated: browserWin.app.showHidden = !browserWin.app.showHidden
         onActivatedAmbiguously: activated()
@@ -855,6 +884,18 @@ Window {
                 }
             }
 
+            // A folder that can't be written: a lock after its name.
+            Icon {
+                visible: browserWin.tab !== null && browserWin.tab.readOnly === true && titleMetrics.advanceWidth + size < toolbar.titleEnd - toolbar.titleStart
+                x: toolbar.titleStart + titleMetrics.advanceWidth + Tokens.spacingXs
+                anchors.verticalCenter: parent.verticalCenter
+                name: "lock"
+                size: Tokens.typographyBodySize
+                color: Appearance.windowSecondary
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("Read-only folder")
+            }
+
             // Back and forward: the toolbar's one group with its divider.
             leading: NavCapsule {
                 tab: browserWin.tab
@@ -1056,7 +1097,7 @@ Window {
                 id: bannerLabel
                 textFormat: Text.PlainText
                 anchors.left: parent.left
-                anchors.right: bannerClose.left
+                anchors.right: bannerMore.visible ? bannerMore.left : bannerRetry.visible ? bannerRetry.left : bannerClose.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Tokens.spacingSm
                 text: banner.text
@@ -1066,6 +1107,32 @@ Window {
                 color: Appearance.colors.destructiveText
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
+            }
+
+            // The shown items are of a server or a disk that no longer answers.
+            ToolButton {
+                id: bannerRetry
+                visible: browserWin.bannerText === "" && browserWin.folder !== null && browserWin.folder.errorRetries === true
+                anchors.right: bannerClose.left
+                anchors.verticalCenter: parent.verticalCenter
+                iconName: "rotate-left"
+                tint: Appearance.colors.destructiveText
+                accessibleName: qsTr("Try Again")
+                onClicked: browserWin.folder.reload()
+            }
+
+            ToolButton {
+                id: bannerMore
+                visible: browserWin.bannerText !== "" && browserWin.bannerDetails !== ""
+                anchors.right: bannerClose.left
+                anchors.verticalCenter: parent.verticalCenter
+                iconName: "info"
+                tint: Appearance.colors.destructiveText
+                accessibleName: qsTr("Show Details")
+                onClicked: {
+                    browserWin.app.tellDetails(browserWin.bannerText, browserWin.bannerDetails);
+                    browserWin.bannerText = "";
+                }
             }
 
             ToolButton {
@@ -1189,7 +1256,7 @@ Window {
 
     Sheet {
         id: tagsSheet
-        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(String(browserWin.tagUrls[0]).substring(String(browserWin.tagUrls[0]).lastIndexOf("/") + 1))) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
+        title: browserWin.tagUrls.length === 1 ? qsTr("Tags of “%1”").arg(DisplayName.text(browserWin.app.pathSegments(browserWin.tagUrls[0]).pop()?.label ?? "")) : qsTr("Tags of %n Items", "", browserWin.tagUrls.length)
         message: browserWin.tagUrls.length > 0 ? browserWin.app.tagsUnavailable(browserWin.tagUrls) : ""
         confirmText: qsTr("Done")
         showCancel: false
@@ -1201,11 +1268,12 @@ Window {
         }
 
         Column {
+            width: parent.width
             spacing: Tokens.spacingSm
 
             TextField {
                 id: tagField
-                width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
+                width: parent.width
                 placeholderText: qsTr("Add Tags…")
                 accessibleName: qsTr("Add Tags")
                 enabled: browserWin.tagUrls.length > 0 && browserWin.app.tagsUnavailable(browserWin.tagUrls) === ""
@@ -1298,14 +1366,19 @@ Window {
             return;
         browserWin.renameUrls = urls;
         browserWin.renameModel = model;
-        renameMode.value = "0";
+        renameMode.value = browserWin.app.renameMode();
         renameFind.text = "";
         renameWith.text = "";
         renameAdd.text = "";
         renameCustom.text = "";
         renameStart.text = "1";
         renameSheet.open();
-        renameFind.forceActiveFocus();
+        browserWin.focusRename();
+    }
+
+    // The field of the chosen kind of renaming takes the keyboard.
+    function focusRename(): void {
+        (renameMode.value === "0" ? renameFind : renameMode.value === "1" ? renameAdd : renameCustom).forceActiveFocus();
     }
 
     readonly property var renameOptions: ({
@@ -1318,10 +1391,13 @@ Window {
         id: renameSheet
         title: qsTr("Rename %n Items", "", browserWin.renameUrls.length)
         confirmText: qsTr("Rename")
+        // Numbers alone are no names: Return on the sheet as it opens renames nothing.
+        confirmEnabled: renameMode.value !== "2" || renameFormat.value === "2" || renameCustom.text.trim() !== ""
         focusBack: browserWin.tab ? browserWin.tab.view : null
         confirmHandler: () => browserWin.app.renameItems(browserWin.renameUrls, browserWin.renameOptions, browserWin.renameModel)
 
         Column {
+            width: parent.width
             spacing: Tokens.spacingSm
 
             ComboBox {
@@ -1329,7 +1405,11 @@ Window {
                 accessibleName: qsTr("Rename")
                 model: [{id: "0", text: qsTr("Replace Text")}, {id: "1", text: qsTr("Add Text")}, {id: "2", text: qsTr("Format")}]
                 value: "0"
-                onPicked: id => renameMode.value = id
+                onPicked: id => {
+                    renameMode.value = id;
+                    browserWin.app.keepRenameMode(id);
+                    browserWin.focusRename();
+                }
             }
 
             Row {
@@ -1391,8 +1471,8 @@ Window {
                     TextField {
                         id: renameCustom
                         width: Tokens.filesCriteriaValueWidth
-                        placeholderText: qsTr("Custom Format")
-                        accessibleName: qsTr("Custom Format")
+                        placeholderText: qsTr("New Name")
+                        accessibleName: qsTr("New Name")
                     }
                     TextField {
                         id: renameStart
@@ -1410,10 +1490,10 @@ Window {
 
             ElidedText {
                 textFormat: Text.PlainText
-                width: Tokens.filesGoPanelWidth - 2 * Tokens.spacingLg
+                width: parent.width
                 elide: Text.ElideMiddle
                 readonly property var preview: renameSheet.shown ? browserWin.app.renamePreview(browserWin.renameUrls.slice(0, 1), browserWin.renameOptions) : []
-                text: qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "")
+                text: renameSheet.confirmEnabled ? qsTr("Example: %1").arg(preview.length > 0 ? DisplayName.text(preview[0]) : "") : qsTr("Type the name the items share: Village gives Village 1, Village 2…")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize

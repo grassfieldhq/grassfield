@@ -35,6 +35,8 @@ QString completedText(const CompletionTarget &target, const QString &match);
 // webdav(s)). Anything else (file:, trash:, a URL without a host, spaces in the host) gives an invalid URL. A password
 // typed in the address is dropped: Files never keeps one (decision F-9: kiod's password server asks for it).
 QUrl serverUrl(const QString &text);
+// The mount point of the removable volume that `path` is on, as udisks2 names them ("/run/media/awa/CLE" for all below it); "" elsewhere.
+QString removableRoot(const QString &path);
 
 // `item` first in `list` (an equal entry moved there), at most `max` entries.
 QStringList pushRecent(QStringList list, const QString &item, int max);

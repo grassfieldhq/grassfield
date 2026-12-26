@@ -1,8 +1,10 @@
 #include "printlogic.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QUrl>
 
@@ -64,26 +66,44 @@ struct Known {
     const char *prefix;
     const char *shown;
 };
+// In the order the sheet lists them: the usual sheets, the photo papers, the envelopes.
 const Known kKnown[] = {
-    {"iso_a3", "A3"},
     {"iso_a4", "A4"},
+    {"na_letter", QT_TRANSLATE_NOOP("PrintSheet", "US Letter")},
+    {"iso_a3", "A3"},
     {"iso_a5", "A5"},
     {"iso_a6", "A6"},
+    {"na_legal", QT_TRANSLATE_NOOP("PrintSheet", "US Legal")},
+    {"na_ledger", QT_TRANSLATE_NOOP("PrintSheet", "Tabloid")},
+    {"na_executive", QT_TRANSLATE_NOOP("PrintSheet", "Executive")},
+    {"na_invoice", QT_TRANSLATE_NOOP("PrintSheet", "Statement")},
     {"iso_b4", "B4"},
     {"iso_b5", "B5"},
     {"jis_b4", "JIS B4"},
     {"jis_b5", "JIS B5"},
-    {"na_letter", "US Letter"},
-    {"na_legal", "US Legal"},
-    {"na_ledger", "Tabloid"},
-    {"na_executive", "Executive"},
-    {"na_index-4x6", "4 × 6"},
-    {"na_5x7", "5 × 7"},
-    {"iso_dl", "DL"},
-    {"iso_c5", "C5"},
-    {"iso_c6", "C6"},
-    {"na_number-10", "#10"},
+    {"om_small-photo", QT_TRANSLATE_NOOP("PrintSheet", "Photo")},
+    {"na_index-4x6", QT_TRANSLATE_NOOP("PrintSheet", "Photo")},
+    {"oe_photo-l", QT_TRANSLATE_NOOP("PrintSheet", "Photo")},
+    {"na_5x7", QT_TRANSLATE_NOOP("PrintSheet", "Photo")},
+    {"na_govt-letter", QT_TRANSLATE_NOOP("PrintSheet", "Photo")},
+    {"jpn_hagaki", QT_TRANSLATE_NOOP("PrintSheet", "Postcard")},
+    {"na_index-3x5", QT_TRANSLATE_NOOP("PrintSheet", "Index card")},
+    {"iso_dl", QT_TRANSLATE_NOOP("PrintSheet", "DL envelope")},
+    {"iso_c4", QT_TRANSLATE_NOOP("PrintSheet", "C4 envelope")},
+    {"iso_c5", QT_TRANSLATE_NOOP("PrintSheet", "C5 envelope")},
+    {"iso_c6", QT_TRANSLATE_NOOP("PrintSheet", "C6 envelope")},
+    {"na_number-10", QT_TRANSLATE_NOOP("PrintSheet", "US envelope")},
+    {"na_monarch", QT_TRANSLATE_NOOP("PrintSheet", "US envelope")},
 };
+
+// The entry of a PWG name ("iso_a4_210x297mm"), kKnown's end for none: the name before the size must match whole.
+const Known *knownMedia(const QString &name)
+{
+    return std::find_if(std::begin(kKnown), std::end(kKnown), [&name](const Known &k) {
+        const QString prefix = QLatin1String(k.prefix);
+        return name == prefix || name.startsWith(prefix + QLatin1Char('_'));
+    });
+}
 
 QString formatMm(double mm)
 {
@@ -301,15 +321,36 @@ bool pwgSize(const QString &name, double *widthMm, double *heightMm)
 
 QString mediaDisplayName(const QString &name)
 {
-    for (const Known &k : kKnown) {
-        const QString prefix = QLatin1String(k.prefix);
-        if (name == prefix || name.startsWith(prefix + QLatin1Char('_')))
-            return QString::fromUtf8(k.shown);
-    }
     double w = 0, h = 0;
-    if (pwgSize(name, &w, &h))
-        return QStringLiteral("%1 × %2 mm").arg(formatMm(w), formatMm(h));
-    return oneLine(name);
+    QString size;
+    if (pwgSize(name, &w, &h)) {
+        const QLocale locale;
+        const bool inches = name.endsWith(QLatin1String("in")) && locale.measurementSystem() == QLocale::ImperialUSSystem;
+        const auto side = [&](double mm) {
+            const double v = inches ? mm / kInch : mm;
+            return locale.toString(v, 'f', std::abs(v - std::round(v)) < 0.05 ? 0 : 1);
+        };
+        size = (inches ? QCoreApplication::translate("PrintSheet", "%1 × %2 in") : QCoreApplication::translate("PrintSheet", "%1 × %2 mm")).arg(side(w), side(h));
+    }
+    const Known *known = knownMedia(name);
+    if (known == std::end(kKnown))
+        return size.isEmpty() ? oneLine(name) : size;
+    const QString shown = QCoreApplication::translate("PrintSheet", known->shown);
+    return size.isEmpty() ? shown : QCoreApplication::translate("PrintSheet", "%1 (%2)", "a paper and its size").arg(shown, size);
+}
+
+QString mediaDisplayName(const QString &name, const QString &printers)
+{
+    // CUPS's own text is in English and often only the size ("210 x 297 mm", audit A5-44): kept for a paper only the printer names.
+    static const QRegularExpression onlySize(QStringLiteral("^[0-9.,]+ ?[x×] ?[0-9.,]+ ?(mm|in|\"|inch(es)?)?$"));
+    const QString text = oneLine(printers);
+    const bool own = knownMedia(name) != std::end(kKnown) || text.isEmpty() || text == name || onlySize.match(text).hasMatch();
+    return own ? mediaDisplayName(name) : text;
+}
+
+int mediaRank(const QString &name)
+{
+    return int(knownMedia(name) - std::begin(kKnown));
 }
 
 Media findMedia(const QList<Media> &media, const QString &name, double widthMm, double heightMm)

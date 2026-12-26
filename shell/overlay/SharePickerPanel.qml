@@ -115,6 +115,8 @@ Dialog {
         return true;
     }
 
+    readonly property string untilQuitText: qsTr("This app can share your choice again without asking until you quit it.")
+
     title: qsTr("Share Your Screen")
     message: qsTr("An app wants to share your screen. Choose what it can see.")
     sheet: true
@@ -481,6 +483,22 @@ Dialog {
                 else
                     checked = Qt.binding(() => root.remember);
             }
+        },
+        // What the box does not decide (SP10c): said before the choice is given, to the eye here and to the ear on Share.
+        Text {
+            objectName: "sharepicker-until-quit"
+            visible: SharePicker.keptUntilQuit
+            width: parent.width
+            textFormat: Text.PlainText
+            text: root.untilQuitText
+            color: Appearance.colors.textSecondary
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCalloutSize
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCalloutLineHeight
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
         }
     ]
 
@@ -494,6 +512,7 @@ Dialog {
             text: qsTr("Share")
             primary: true
             enabled: root.armed && root.hasChoice
+            Accessible.description: SharePicker.keptUntilQuit ? root.untilQuitText : ""
             onClicked: root.shareCurrent()
         }
     ]

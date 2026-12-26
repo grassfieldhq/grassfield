@@ -115,7 +115,7 @@ FocusScope {
     }
 
     function startDrag(model: var, iconName: string): void {
-        dragProxy.Drag.mimeData = {"text/uri-list": root.tab.app.uriList(model.selectedUrls())};
+        dragProxy.Drag.mimeData = root.tab.app.dragData(model.selectedUrls());
         dragProxy.Drag.imageSource = IconSource.url(iconName);
         root.dragging = true;
         root.tab.dragStarted();
@@ -434,7 +434,7 @@ FocusScope {
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
                 // selection of a window in the background, the inactive selection.
-                readonly property bool emphasized: entry.selected && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
+                readonly property bool emphasized: entry.selected && !entry.renaming && col.active && Appearance.looksKey(entry.Window.window, entry.Window.active)
 
                 // Reused (reuseItems): in the pool a row is hidden but kept; a rename it showed is canceled (a field taken out
                 // of the view cancels, RenameField) and a click's pending collapse is dropped. Taken again, its required
@@ -447,11 +447,13 @@ FocusScope {
 
                 width: lv.width
                 height: Tokens.filesColumnRowHeight
+                z: entry.renaming ? 1 : 0 // the field's ring over the rows beside it
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
                 Accessible.role: Accessible.ListItem
                 Accessible.name: DisplayName.text(entry.name)
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
+                Accessible.description: entryDots.names
 
                 Rectangle {
                     id: entryPlate
@@ -459,7 +461,7 @@ FocusScope {
                     anchors.leftMargin: Tokens.spacingXs
                     anchors.rightMargin: Tokens.spacingXs
                     radius: Tokens.radiusControl
-                    visible: entry.selected
+                    visible: entry.selected && !entry.renaming
                     color: entry.emphasized ? Appearance.colors.selection : Appearance.colors.inactiveSelection
                 }
 
