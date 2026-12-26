@@ -75,6 +75,16 @@ TestCase {
         }
         function setGroup(target: url, group: string): void {
         }
+        // Taking ownership (ADR-0092).
+        signal othersFound(url url, bool found)
+        property var othersAsked: []
+        property var takes: null
+        function lookForOthers(target: url): void {
+            fakeApp.othersAsked = fakeApp.othersAsked.concat([String(target)]);
+        }
+        function takeOwnership(target: url): var {
+            return fakeApp.takes;
+        }
         function setAccess(target: url, who: int, access: int): void {
         }
         property var jobs: []
@@ -309,6 +319,187 @@ TestCase {
             win.destroy();
         }
         fakeApp.permissionsResult = {valid: false};
+    }
+
+    // An item being looked at (apps/files/src/ownershipchange.h).
+    Component {
+        id: changeComponent
+
+        QtObject {
+            property string name: "report.txt"
+            property string phase: "looking"
+            property bool folder: false
+            property bool mine: false
+            property bool enclosed: false
+            property string owner: ""
+            property string place: ""
+            property string countText: ""
+            property string warning: ""
+            property string reason: ""
+            property bool heard: false
+            property var calls: []
+            signal ended(string trouble)
+            function begin(): void {
+                this.calls = this.calls.concat(["begin"]);
+                this.phase = "asking";
+            }
+            function close(): void {
+                this.calls = this.calls.concat(["close"]);
+            }
+        }
+    }
+
+    readonly property var othersItem: ({valid: true, mode: 420, modeText: "-rw-r--r--", owner: "root", group: "root", ownedByMe: false, isDir: false, editable: false, takeable: true,
+        reason: "You can only change the permissions of items you own.", groups: [], access: [3, 1, 1]})
+
+    function shownCard(permissions: var): var {
+        fakeApp.permissionsResult = permissions;
+        fakeApp.othersAsked = [];
+        const win = createTemporaryObject(fileComponent, test);
+        verify(win);
+        win.show();
+        tryVerify(() => win.visible && win.contentItem.width > 0, 3000);
+        return win;
+    }
+
+    function one(win: var, name: string): var {
+        return findChild(win.contentItem, name);
+    }
+
+    function sheetButton(win: var, text: string): var {
+        const found = [];
+        const walk = item => {
+            if (item.visible && item.text === text && item.clicked !== undefined)
+                found.push(item);
+            for (const child of item.children)
+                walk(child);
+        };
+        walk(test.one(win, "ownershipSheet"));
+        return found[0];
+    }
+
+    // ADR-0092: the sheet says whose it is and where, nothing is asked before the person confirms, and the card says what came of it.
+    function test_takeOwnership() {
+        const change = createTemporaryObject(changeComponent, test);
+        fakeApp.takes = change;
+        const win = test.shownCard(test.othersItem);
+        const button = test.one(win, "takeOwnership");
+        verify(button.visible);
+        compare(fakeApp.othersAsked.length, 0, "a folder of the person's only");
+        button.clicked();
+        const sheet = test.one(win, "ownershipSheet");
+        verify(sheet.shown);
+        verify(win.card.asking);
+        compare(sheet.confirmEnabled, false, "still looking");
+        verify(test.sheetButton(win, "Continue").mapToItem(win.contentItem, 0, 0).x + test.sheetButton(win, "Continue").width <= win.contentItem.width - Tokens.spacingLg, "the sheet stays in the card");
+        change.owner = "root";
+        change.place = "/home/ada";
+        change.phase = "ready";
+        compare(sheet.message, "It belongs to root and is in “/home/ada”. It becomes yours and takes your group; its permissions stay. The system asks for an administrator, and Undo can’t give it back.");
+        compare(test.one(win, "ownershipEverything").visible, false, "a file holds nothing");
+        verify(sheet.confirmEnabled);
+        test.sheetButton(win, "Continue").clicked();
+        compare(change.calls, ["begin"]);
+        tryVerify(() => !sheet.shown);
+        compare(change.calls, ["begin"], "the sheet lets it go on");
+        verify(change.heard);
+        verify(test.one(win, "takingOwnership").visible);
+        compare(button.visible, false);
+        // Refused by the system: said here, and the button is back.
+        change.ended("Nothing was changed: the question was put away.");
+        const trouble = test.one(win, "takingTrouble");
+        compare(trouble.text, "Nothing was changed: the question was put away.");
+        verify(trouble.visible && button.visible);
+        compare(test.one(win, "takingOwnership").visible, false);
+        // Again, and it works: the system's answer shows, and nothing is left to take.
+        change.phase = "ready";
+        button.clicked();
+        compare(trouble.visible, false);
+        test.sheetButton(win, "Continue").clicked();
+        compare(win.card.rows.find(row => row.label === "You can:").value, "Read & Write", "as when the card was opened");
+        fakeApp.permissionsResult = Object.assign({}, test.othersItem, {owner: "ada", ownedByMe: true, editable: true, takeable: false, reason: "", readable: true, writable: false});
+        change.ended("");
+        fakeApp.permissionsChanged("file:///tmp/report.txt");
+        compare(win.card.rows.find(row => row.label === "You can:").value, "Read only", "as it is now");
+        compare(button.visible, false);
+        compare(trouble.visible, false);
+        fakeApp.permissionsResult = {valid: false};
+        fakeApp.takes = null;
+    }
+
+    function test_takeOwnershipIsPutAway() {
+        const change = createTemporaryObject(changeComponent, test, {phase: "refused", owner: "root", place: "/mnt", reason: "It has other names elsewhere, and they would change too."});
+        fakeApp.takes = change;
+        const win = test.shownCard(test.othersItem);
+        test.one(win, "takeOwnership").clicked();
+        const sheet = test.one(win, "ownershipSheet");
+        compare(sheet.confirmEnabled, false);
+        compare(test.one(win, "ownershipReason").reason, "It has other names elsewhere, and they would change too.");
+        verify(test.one(win, "ownershipReason").visible);
+        compare(sheet.message, "It belongs to root and is in “/mnt”.", "nothing is promised");
+        sheet.cancel();
+        tryVerify(() => !sheet.shown);
+        compare(change.calls, ["close"]);
+        compare(test.one(win, "takingOwnership").visible, false);
+        // Another item is being taken.
+        fakeApp.takes = null;
+        test.one(win, "takeOwnership").clicked();
+        compare(sheet.shown, false);
+        compare(test.one(win, "takingTrouble").text, "Files is already taking another item. Try again when it is done.");
+        fakeApp.permissionsResult = {valid: false};
+    }
+
+    function test_takeWhatAFolderHolds() {
+        const folder = Object.assign({}, test.othersItem, {isDir: true});
+        const change = createTemporaryObject(changeComponent, test, {phase: "ready", folder: true, owner: "root", place: "/home/ada"});
+        fakeApp.takes = change;
+        const win = test.shownCard(folder);
+        test.one(win, "takeOwnership").clicked();
+        const box = test.one(win, "ownershipEverything");
+        verify(box.visible);
+        compare(box.checked, false, "the folder alone, at first");
+        box.checked = true;
+        box.toggled();
+        verify(change.enclosed);
+        change.countText = "1,204 items change owner.";
+        change.warning = "Anyone on this computer can write in it. You can change that afterwards.";
+        compare(test.one(win, "ownershipCount").text, "1,204 items change owner.");
+        verify(test.one(win, "ownershipWarning").visible);
+        change.enclosed = false;
+        compare(box.checked, false);
+        test.one(win, "ownershipSheet").cancel();
+        win.close();
+
+        // One's own folder: Files looks at what it holds, and only offers something when there is something.
+        const mine = test.shownCard(Object.assign({}, folder, {ownedByMe: true, editable: true, takeable: false, owner: "ada"}));
+        compare(fakeApp.othersAsked, ["file:///tmp/report.txt"]);
+        compare(test.one(mine, "takeOwnership").visible, false);
+        fakeApp.othersFound("file:///tmp/other", true);
+        compare(test.one(mine, "takeOwnership").visible, false);
+        fakeApp.othersFound("file:///tmp/report.txt", true);
+        verify(test.one(mine, "takeOwnership").visible);
+        verify(test.one(mine, "othersInside").visible);
+        change.mine = true;
+        test.one(mine, "takeOwnership").clicked();
+        compare(test.one(mine, "ownershipEverything").visible, false, "that is all there is to take");
+        verify(test.one(mine, "ownershipSheet").message.startsWith("The folder is yours."));
+        fakeApp.permissionsResult = {valid: false};
+        fakeApp.takes = null;
+    }
+
+    // Closed while the system asks: the window is the one to say what comes of it.
+    function test_theCardClosesWhileItIsAsked() {
+        const change = createTemporaryObject(changeComponent, test, {phase: "ready", owner: "root", place: "/mnt"});
+        fakeApp.takes = change;
+        const win = test.shownCard(test.othersItem);
+        test.one(win, "takeOwnership").clicked();
+        test.sheetButton(win, "Continue").clicked();
+        verify(change.heard);
+        win.destroy();
+        tryVerify(() => !change.heard);
+        compare(change.calls, ["begin"]);
+        fakeApp.permissionsResult = {valid: false};
+        fakeApp.takes = null;
     }
 
     function test_applicationInfoHasNoUndefinedThumbnail() {

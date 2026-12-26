@@ -6,6 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
+- New, Files: the card of an item that belongs to someone else, a file that `sudo` left in your folder for example, has Take Ownership…: after an administrator's password it is
+  yours, with everything in it if you say so.
+- Changed, Files: Apply to enclosed items no longer wakes the setuid or setgid bit of a file that its owner or its group could not run.
 - New, Files: View > Compare Folders (Shift+F3) says what differs between two folders and all they hold, on this computer or on a server: what only one of them
   has, what is newer, what is different. Return shows an item in both, Space looks at both.
 - New, Files: the same window synchronizes the two folders: bring both up to date, or make one like the other. Each item shows what will happen to it, and you can change it. What

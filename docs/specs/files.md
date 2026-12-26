@@ -398,7 +398,9 @@ selection").
 | Rename N Items: every name at every change, what is wrong and where, a name taken in the folder, the dates read off the GUI thread; its sheet with the keyboard | `tests/unit/files/tst_renamebatch.cpp` (gtest), `tests/unit/tst_filesrenamesheet.qml` | L0 |
 | Compress and Expand (ADR-0029): Finder names, bsdtar argv (./names, no -P), the listing's size, a password-protected archive; real round trips with bsdtar (an @name, a folder, a link kept as a link), a hostile `../` member written nowhere outside, no temporary name left, a cancel | `tests/unit/files/tst_archive.cpp` (gtest, sandbox under `GRASSFIELD_TEST_TMP`; skipped without bsdtar) | L0 |
 | Compress As… and passwords: each format made and expanded again, the password asked until it is the one, given up, one that can't be given, a damaged archive in words; the two sheets with the keyboard, the password in no other reply | `tests/unit/files/tst_archive.cpp` (gtest), `tests/unit/tst_filescompresssheet.qml`, `tests/unit/tst_fileskiosheets.qml` | L0 |
-| Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest, 4 tests) | L0 |
+| Sharing & Permissions (ADR-0028 option 1): privileges of a mode, a change per class (folder Read is r-x, a file keeps x, special bits kept), the recursive operators, a sleeping setuid or setgid bit that no change wakes, the mode text | `tests/unit/files/tst_permissionlogic.cpp` (gtest) | L0 |
+| Take Ownership… (ADR-0092): every refusal, the look inside, the two commands, the pinned item and the environment the program gets, a change between the sheet and the question, what is said afterwards; the sheet and the card | `tests/unit/files/tst_ownership.cpp`, `tests/unit/files/tst_ownershipchange.cpp` (gtest; as root in a throwaway system, one more test gives files away and takes them back), `tests/unit/tst_filesinfoapp.qml` | L0 |
+| pkexec and chown themselves, eight probes with polkit 127 and 128 | `scripts/dev/pkexec-probes.sh`, by hand and as root, in a throwaway system only | manual |
 | Decisions F-6 and F-18, FP-51: Cut and Move Item Here in the menus act, Empty Trash never in a dev session | `tests/unit/tst_filesbrowser.qml` (`test_cutAndMoveItemHere`) | L0 |
 | Combined PR 3–5 in the headless session (sway, `scripts/dev/isolated.sh`, the test home only): a search of the home folder, the scope bar, a Kind row, Save into the sidebar, Go to Folder completion, Connect to Server, the item menu, Rename N Items, Compress, Get Info's privileges changed on a test file (644 → 604, then restored), the copy window during a 30 000-file copy | screenshots listed in the PR (not committed); visual NOT verified on the owner's compositor | L1 (headless) |
 | lint | `scripts/dev/qmllint.sh` (covers `apps/**`) and `check-textformat.py` | L0 |
@@ -443,7 +445,8 @@ selection").
 - External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <term>`
   (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder>` (the Contents rows
   of a search in a folder: ADR-0027, amendment 1; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
-  terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1).
+  terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1),
+  `/usr/bin/pkexec --disable-internal-agent /usr/bin/chown …` (Take Ownership…, ADR-0092: two fixed forms, the item as standard input).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
   becomes a space when Files writes it); colour tags under the keys Red, Orange, Yellow, Green, Blue, Purple, Gray.
 - Tag search location `grassfield-tag:/<tag>?in=<percent-encoded folder URL>` (Files-internal: history, tabs, the
@@ -651,7 +654,7 @@ installed (not built here).
 - French catalog: `translations/grassfield_fr.ts` (gate I1, `just check-i18n`).
 
 - Combined PR 3–5: an alias is a symbolic link (it breaks when the original moves; Make Alias is undoable, one step per command: see the undo note below);
-  Get Info changes only one's own items (ADR-0028's administrator path is not built); Open with has no per-document
+  the permissions of someone else's item are not changed: it is taken first (ADR-0092), one item at a time; Open with has no per-document
   choice (Linux associates applications with types: the pop-up stages Change All…); Connect to Server's password dialog is
   kiod's (F-9); a 7z under a password is neither made nor expanded (ADR-0029); the copy window shows no amounts for a
   paste (KIO::PasteJob forwards none); Empty Trash is never run by an automated test (KIO's empty-trash job empties every
@@ -760,7 +763,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-58 | New Folder ⇧⌘N; New Folder with Selection ⌃⌘N | done (combined PR 3–5): ⌃⌘N moves the items into "New Folder With Items", renamed in place; a local folder: made and moved together or not at all, ONE Undo step (review of PR #98); a server's folder: two KIO jobs, two steps | none | `BatchOps` (local), `KIO::mkdir` + move (server) | a server's folder keeps two undo steps | 4 |
 | FP-59 | Compress (zip) and Expand (double-click an archive) | done (combined PR 3–5): ADR-0029; opening an archive expands it next to itself; other formats and passwords: E3.5 | none | `bsdtar` (libarchive) out of process (ADR-0029) | — | 4 |
 | FP-60 | Get Info ⌘I: General, More Info, Name & Extension, Comments, Open with + Change All…, Preview, Sharing & Permissions | partial (combined PR 3–5): General, tags, Customize Folder, Open with + Change All…, Sharing & Permissions editable for one's own items, Name & Extension, Comment and what the file says of itself (E2.6); Preview: missing (the card has the thumbnail; Space shows the item) | Finder-Get-Info | KIO stat, `KIO::chmod`, `KIO::chown` | Locked: no user-level lock flag (`chattr +i` needs root, never); Stationery pad: n/a | 4 (permissions), 5 (Open with) |
-| FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); the padlock stays closed for other items until the owner's pkexec check and the opus review of ADR-0028's privileged path. The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0028 (polkit) | — | 4 |
+| FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); for other items the padlock stays closed and **Take Ownership…** makes them the person's through the system's question (E3.9, ADR-0092, "Taking ownership"). The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0092 (pkexec) | — | 4 |
 | FP-62 | Inspector ⌥⌘I (one Info window that follows the selection) | done (E2.6): the selection card, Ctrl+Alt+I, one for each browser window | none | — | — | — |
 | FP-63 | Tags… editor: named tags, Add Tags field in Info and the preview pane | done (combined PR 3–5): Tags… adds and removes named tags (a colour's name gives the colour tag); the preview pane's field (PR 2); Info keeps the colour row | Finder-Gallery, Finder-Get-Info | `user.xdg.tags` | — | 5 |
 | FP-64 | Copy as Pathname ⌥⌘C | done (combined PR 3–5): ⌥⌘C, one path per line | none | clipboard | — | 4 |
@@ -946,7 +949,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   `config/hypr`).
 - ADR-0027 Files search: backends and saved searches (cross-module: the shell's Search uses the same backends).
 - ADR-0028 Privileged ownership and permission changes in Files through polkit (privileged action; opus review before
-  any code).
+  any code); its privileged part is ADR-0092's.
 - ADR-0029 Archives through `bsdtar` in a child process (a runtime dependency of the package; untrusted input).
 
 ### Not decided here
@@ -1537,6 +1540,27 @@ without its extension.
   shows, which is not renamed from inside.
 - **A card goes with its item**: renamed or moved by Files, by Undo or by another application of KIO's, or in a folder that was, its card shows the new
   name and place and acts on them (`FilesApp::itemsMoved`, `infoAfterMove`). It used to keep the old name, and its tags and permissions failed.
+
+## Taking ownership
+
+R-6.13.3, R-6.13.6, R-6.13.7, R-6.13.9, R-6.13.12 (audit of 2026-12-25, E3.9; ADR-0092 has the reasons and the limits). The card of an item that belongs to someone else says so beside its
+padlock, and has **Take Ownership…** (fr « Devenir propriétaire… »). So has the card of a folder of the person's when something directly in it is someone else's: a build that `sudo` left there.
+
+- **One thing only**: the owner and the group become the person's. Permissions stay, and are then changed as those of any item of theirs. Nothing is given to someone else.
+- **Where**: in the person's home folder, on a disk under `/run/media/<name>`, and in the folders of `/media`, `/mnt` and `/srv`. Elsewhere there is no button. The real place counts, not
+  the path followed.
+- **The sheet** says whose the item is, where it really is, that the system asks for an administrator and that Undo can't give it back. For a folder, **And everything in it** is a
+  box, not ticked at first; ticked, Files counts what changes owner. It also says when anyone can write in the folder, and when the person's group has other members.
+- **Refused in the sheet, with the reason**: a link, a device; an item that has other names (hard links); the home folder of anyone, or a folder that holds one; the system's folders, this
+  computer's or those of a system on another disk (but for what is in its `home`), and the folders right above them; what the system is using (swap, a disk image); an item with access
+  rules that the card can't show (ACL); a disk that keeps no owners, or read-only. With everything in it, the first item inside that meets one of these stops it and is named, and so do
+  another disk mounted inside and a folder that can't be looked into, which is to be taken first, alone.
+- **The system asks**, not Files: the question is polkit's, for its own rules to answer. Files gives it the very item that the sheet showed, whatever takes its name meanwhile, and looks at
+  everything once more just before. When something changed since, nothing is asked.
+- **Then the card says what is**: the new owner, and what can now be done with the item; or, under the button, that nothing was changed (the question was put away, or the system
+  refused), or that a part could not be. When the card is closed by then, the window says it. One change at a time; it goes on when the window closes.
+- A file whose setuid or setgid bit slept loses it: it would run with the rights of its new owner's group.
+- **A development session** asks nobody: there is no button unless `GRASSFIELD_FILES_PKEXEC` names a program to stand in (ADR-0019).
 
 ## Selection card
 

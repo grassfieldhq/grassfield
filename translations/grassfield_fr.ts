@@ -7758,10 +7758,6 @@
         <translation>Seuls les fichiers et les dossiers peuvent être modifiés ici.</translation>
     </message>
     <message>
-        <source>You can only change the permissions of items you own. Changing others’ items needs an administrator, which Files doesn’t offer yet.</source>
-        <translation>Vous ne pouvez modifier que les autorisations des éléments qui vous appartiennent. Modifier ceux des autres demande un administrateur, ce que Fichiers ne propose pas encore.</translation>
-    </message>
-    <message>
         <source>The permissions of “%1” couldn’t be changed.</source>
         <translation>Les autorisations de «&#xa0;%1&#xa0;» n’ont pas pu être modifiées.</translation>
     </message>
@@ -8267,6 +8263,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>A link keeps its own permissions: change the original item’s.</source>
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
+    </message>
+    <message>
+        <source>You can only change the permissions of items you own.</source>
+        <translation>Vous ne pouvez changer les permissions que des éléments qui vous appartiennent.</translation>
     </message>
     <message numerus="yes">
         <source>The permissions of %n items couldn’t be changed.</source>
@@ -11184,6 +11184,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>everyone</source>
         <translation>tout le monde</translation>
+    </message>
+    <message>
+        <source>Some of what is in it belongs to someone else.</source>
+        <translation>Une partie de son contenu appartient à quelqu’un d’autre.</translation>
+    </message>
+    <message>
+        <source>Take Ownership…</source>
+        <translation>Devenir propriétaire…</translation>
+    </message>
+    <message>
+        <source>Files is already taking another item. Try again when it is done.</source>
+        <translation>Fichiers s’occupe déjà d’un autre élément. Réessayez quand ce sera fini.</translation>
+    </message>
+    <message>
+        <source>Waiting for the system…</source>
+        <translation>En attente du système…</translation>
     </message>
     <message>
         <source>Mode %1</source>
@@ -14456,6 +14472,175 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, minimized</source>
         <translation>%1, réduite</translation>
+    </message>
+</context>
+<context>
+    <name>OwnershipChange</name>
+    <message>
+        <source>1 item changes owner.</source>
+        <translation>1 élément change de propriétaire.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items change owner.</source>
+        <translation>
+            <numerusform>%Ln élément change de propriétaire.</numerusform>
+            <numerusform>%Ln éléments changent de propriétaire.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Anyone on this computer can write in it. You can change that afterwards.</source>
+        <translation>Tout le monde peut y écrire sur cet ordinateur. Vous pourrez le changer ensuite.</translation>
+    </message>
+    <message>
+        <source>Its group becomes “%1”, which has other members.</source>
+        <translation>Son groupe devient «&#xa0;%1&#xa0;», qui a d’autres membres.</translation>
+    </message>
+    <message>
+        <source>“%1” wasn’t changed.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas été modifié.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the question was put away.</source>
+        <translation>Rien n’a été modifié&#xa0;: la question a été refermée.</translation>
+    </message>
+    <message>
+        <source>Nothing was changed: the system didn’t allow it, or found no one to ask.</source>
+        <translation>Rien n’a été modifié&#xa0;: le système ne l’a pas permis, ou n’a trouvé personne à qui demander.</translation>
+    </message>
+    <message>
+        <source>Not everything in “%1” could be made yours.</source>
+        <translation>Tout le contenu de «&#xa0;%1&#xa0;» n’a pas pu passer à votre nom.</translation>
+    </message>
+    <message>
+        <source>“%1” couldn’t be made yours.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu passer à votre nom.</translation>
+    </message>
+    <message>
+        <source>It is no longer there.</source>
+        <translation>Il n’est plus là.</translation>
+    </message>
+    <message>
+        <source>Only files and folders can be taken.</source>
+        <translation>Seuls les fichiers et les dossiers peuvent changer de propriétaire.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, is neither a file nor a folder.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, n’est ni un fichier ni un dossier.</translation>
+    </message>
+    <message>
+        <source>Files takes only what is in your home folder or on another disk.</source>
+        <translation>Fichiers ne le fait que dans votre dossier personnel ou sur un autre disque.</translation>
+    </message>
+    <message>
+        <source>It belongs to a system, this computer’s or another disk’s.</source>
+        <translation>Il appartient à un système, celui de cet ordinateur ou d’un autre disque.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, belongs to a system, this computer’s or another disk’s.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, appartient à un système, celui de cet ordinateur ou d’un autre disque.</translation>
+    </message>
+    <message>
+        <source>It is someone’s home folder, or holds one.</source>
+        <translation>C’est le dossier personnel de quelqu’un, ou il en contient un.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, is someone’s home folder.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, est le dossier personnel de quelqu’un.</translation>
+    </message>
+    <message>
+        <source>It has other names elsewhere, and they would change too.</source>
+        <translation>Il a d’autres noms ailleurs, qui changeraient aussi.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, has another name outside this folder, and it would change too.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, a un autre nom hors de ce dossier, qui changerait aussi.</translation>
+    </message>
+    <message>
+        <source>The system is using it.</source>
+        <translation>Le système s’en sert.</translation>
+    </message>
+    <message>
+        <source>The system is using “%1”, inside.</source>
+        <translation>Le système se sert de «&#xa0;%1&#xa0;», à l’intérieur.</translation>
+    </message>
+    <message>
+        <source>It has access rules (ACL) that the card doesn’t show. They are changed in a terminal.</source>
+        <translation>Il a des règles d’accès (ACL) que la fiche ne montre pas. Elles se changent dans un terminal.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, has access rules (ACL) that the card doesn’t show. They are changed in a terminal.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, a des règles d’accès (ACL) que la fiche ne montre pas. Elles se changent dans un terminal.</translation>
+    </message>
+    <message>
+        <source>Its disk doesn’t keep owners.</source>
+        <translation>Son disque ne garde pas de propriétaires.</translation>
+    </message>
+    <message>
+        <source>Its disk is read-only.</source>
+        <translation>Son disque est en lecture seule.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, is another disk.</source>
+        <translation>«&#xa0;%1&#xa0;», à l’intérieur, est un autre disque.</translation>
+    </message>
+    <message>
+        <source>It can’t be looked into. Take it first, alone.</source>
+        <translation>Son contenu ne peut pas être lu. Commencez par lui seul.</translation>
+    </message>
+    <message>
+        <source>“%1”, inside, can’t be looked into. Take it first, alone.</source>
+        <translation>Le contenu de «&#xa0;%1&#xa0;», à l’intérieur, ne peut pas être lu. Commencez par lui seul.</translation>
+    </message>
+    <message>
+        <source>It has too many folders inside one another.</source>
+        <translation>Il contient trop de dossiers les uns dans les autres.</translation>
+    </message>
+    <message>
+        <source>This computer lets anyone give a second name to a file of someone else’s. What a folder holds can’t be taken then.</source>
+        <translation>Cet ordinateur laisse chacun donner un second nom au fichier d’un autre. Le contenu d’un dossier ne peut alors pas changer de propriétaire.</translation>
+    </message>
+    <message>
+        <source>It is no longer as it was shown.</source>
+        <translation>Il n’est plus tel qu’il était affiché.</translation>
+    </message>
+    <message>
+        <source>Everything in it is already yours.</source>
+        <translation>Tout son contenu est déjà à vous.</translation>
+    </message>
+    <message>
+        <source>Files was closing.</source>
+        <translation>Fichiers se fermait.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnershipSheet</name>
+    <message>
+        <source>Take ownership of “%1”?</source>
+        <translation>Devenir propriétaire de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>It belongs to %1 and is in “%2”.</source>
+        <translation>Il appartient à %1 et se trouve dans «&#xa0;%2&#xa0;».</translation>
+    </message>
+    <message>
+        <source>The folder is yours. What belongs to someone else in it becomes yours and takes your group; permissions stay. The system asks for an administrator, and Undo can’t give it back.</source>
+        <translation>Le dossier est à vous. Ce qui y appartient à quelqu’un d’autre passe à votre nom et à votre groupe&#xa0;; les permissions restent. Le système demande un administrateur, et Annuler ne pourra pas le rendre.</translation>
+    </message>
+    <message>
+        <source>It belongs to %1 and is in “%2”. It becomes yours and takes your group; its permissions stay. The system asks for an administrator, and Undo can’t give it back.</source>
+        <translation>Il appartient à %1 et se trouve dans «&#xa0;%2&#xa0;». Il passe à votre nom et à votre groupe&#xa0;; ses permissions restent. Le système demande un administrateur, et Annuler ne pourra pas le rendre.</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuer</translation>
+    </message>
+    <message>
+        <source>And everything in it</source>
+        <translation>Et tout ce qu’il contient</translation>
+    </message>
+    <message>
+        <source>Looking at what changes…</source>
+        <translation>Examen de ce qui change…</translation>
     </message>
 </context>
 <context>

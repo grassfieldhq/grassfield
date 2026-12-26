@@ -548,9 +548,9 @@ public:
     Q_INVOKABLE void expand(const QUrl &archive, QObject *folder);
     Q_INVOKABLE void cancelArchives();
     // Get Info's Sharing & Permissions (ADR-0028 option 1: the user's own items, no privilege). permissionsOf gives
-    // {valid, mode, modeText, owner, group, isDir, editable, reason, groups (the user's groups), access: [owner, group,
+    // {valid, mode, modeText, owner, group, readable, writable, isDir, editable, reason, groups (the user's groups), access: [owner, group,
     // others] (PermissionLogic::Access)}. A symbolic link, an item off the local disks or under /proc, /sys or /dev, and an
-    // item someone else owns are shown and not editable, `reason` says why (the administrator path waits for its review).
+    // item someone else owns are shown and not editable, `reason` says why; `takeable`: the card offers Take Ownership….
     // Changes go through the item pinned by an O_PATH descriptor (its /proc/self/fd entry), never a path looked up again;
     // permissionsChanged(url) then asks the window to read the item again (what the system reports, not what was asked).
     Q_INVOKABLE QVariantMap permissionsOf(const QUrl &url) const;
@@ -559,6 +559,11 @@ public:
     // Apply to enclosed items (confirmed by the window): the folder's privileges to everything in it, with chmod's + and -
     // operators (ADR-0028 probe 12: special bits kept); items of other users are left as they are and counted.
     Q_INVOKABLE void applyToEnclosed(const QUrl &url);
+    // Take Ownership… (ADR-0092): the item looked at for the card's sheet, an OwnershipChange; null while the system asks for another one.
+    // It is the sheet's to begin() or close(). What goes wrong is said by operationFailed when no card hears it.
+    Q_INVOKABLE QObject *takeOwnership(const QUrl &url);
+    // Whether a folder of the person's has something of someone else's among its first items; othersFound(url, found) answers.
+    Q_INVOKABLE void lookForOthers(const QUrl &url);
     Q_INVOKABLE void duplicate(const QList<QUrl> &urls, QObject *folder);
     // Drag and drop: move on the same filesystem, copy across filesystems or with Ctrl/Alt held.
     Q_INVOKABLE void drop(const QList<QUrl> &urls, const QUrl &destination, QObject *folder);
@@ -783,6 +788,7 @@ signals:
     void serversChanged();
     void permissionsChanged(const QUrl &url);
     void sharedRead(int request, const QVariantMap &result);
+    void othersFound(const QUrl &url, bool found);
     void jobsChanged();
     void reportsChanged();
 

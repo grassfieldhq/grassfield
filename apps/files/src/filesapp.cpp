@@ -16,6 +16,7 @@
 #include "navlogic.h"
 #include "gitwatch.h"
 #include "phonelogic.h"
+#include "ownershipchange.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
 #include "foldercompare.h"
@@ -273,6 +274,8 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     , m_templates(Templates::userFolder())
     , m_userActions(UserActions::userFolder())
 {
+    // What can be written on the item may be something else now; before the cards ask.
+    connect(this, &FilesApp::permissionsChanged, this, [this](const QUrl &url) { m_tagCache.invalidate(url.toLocalFile()); });
     m_rotations.setMaxThreadCount(1);
     connect(&m_templates, &Templates::changed, this, &FilesApp::templatesChanged);
     connect(&m_userActions, &UserActions::changed, this, &FilesApp::userActionsChanged);
@@ -3765,11 +3768,21 @@ QString refusalText(SharedLogic::Refusal refusal)
     case SharedLogic::Refusal::Special:
         return FilesApp::tr("Only files and folders can be changed here.");
     case SharedLogic::Refusal::NotOwned:
-        return FilesApp::tr("You can only change the permissions of items you own. Changing others’ items needs an administrator, which Files doesn’t offer yet.");
+        return FilesApp::tr("You can only change the permissions of items you own.");
     }
     return QString();
 }
 } // namespace
+
+// What the card can offer, by the item's name alone: the sheet looks at the item itself.
+static bool mayTake(const QString &path)
+{
+    if (OwnershipChange::asker().isEmpty())
+        return false;
+    const Ownership::Account me = Ownership::account();
+    const QByteArray clean = QFile::encodeName(QDir::cleanPath(path));
+    return me.uid != 0 && (Ownership::inPlace(clean, me.home) || Ownership::inPlace(clean, QFile::encodeName(QDir::homePath())));
+}
 
 QVariantMap FilesApp::permissionsOf(const QUrl &url) const
 {
@@ -3781,7 +3794,8 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
         return {{QStringLiteral("valid"), false}};
     const unsigned mode = st.st_mode & 07777;
     const bool isDir = S_ISDIR(st.st_mode);
-    const QString reason = refusalText(refusalOf(path, st));
+    const SharedLogic::Refusal refusal = refusalOf(path, st);
+    const QString reason = refusalText(refusal);
     QVariantList access;
     for (int who = 0; who < 3; ++who)
         access << int(PermissionLogic::accessOf(mode, PermissionLogic::Who(who)));
@@ -3791,11 +3805,41 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
             {QStringLiteral("owner"), userName(st.st_uid)},
             {QStringLiteral("group"), groupName(st.st_gid)},
             {QStringLiteral("ownedByMe"), st.st_uid == geteuid()},
+            {QStringLiteral("readable"), QFileInfo(path).isReadable()},
+            {QStringLiteral("writable"), QFileInfo(path).isWritable()},
             {QStringLiteral("isDir"), isDir},
             {QStringLiteral("editable"), reason.isEmpty()},
             {QStringLiteral("reason"), reason},
+            {QStringLiteral("takeable"), refusal == SharedLogic::Refusal::NotOwned && mayTake(path)},
             {QStringLiteral("groups"), reason.isEmpty() ? userGroups() : QStringList()},
             {QStringLiteral("access"), access}};
+}
+
+QObject *FilesApp::takeOwnership(const QUrl &url)
+{
+    const auto changes = findChildren<OwnershipChange *>(Qt::FindDirectChildrenOnly);
+    for (const OwnershipChange *other : changes) {
+        if (other->phase() == QLatin1String("asking"))
+            return nullptr;
+    }
+    auto *change = new OwnershipChange(url, this);
+    connect(change, &OwnershipChange::ended, this, [this, url, change](const QString &trouble) {
+        if (!trouble.isEmpty() && !change->heard())
+            emit operationFailed(trouble);
+        org::kde::KDirNotify::emitFilesChanged({url});
+        emit permissionsChanged(url);
+    });
+    return change;
+}
+
+void FilesApp::lookForOthers(const QUrl &url)
+{
+    const QString path = url.toLocalFile();
+    if (!url.isLocalFile() || !mayTake(path))
+        return;
+    auto found = std::make_shared<bool>(false);
+    Workers::run(
+        this, [found, path] { *found = Ownership::othersIn(QFile::encodeName(path), ::geteuid()); }, [this, found, url] { emit othersFound(url, *found); });
 }
 
 void FilesApp::setAccess(const QUrl &url, int who, int access)
