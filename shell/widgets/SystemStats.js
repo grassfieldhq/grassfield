@@ -25,8 +25,9 @@ function cpuLoad(prev, now) {
     return Math.max(0, Math.min(1, 1 - (now.idle - prev.idle) / total));
 }
 
-// /proc/net/dev to {received, sent} in bytes since the start, over the computer's own network cards: the loopback, the containers' and
-// virtual machines' bridges and a VPN's tunnel (its traffic is counted on the card already) are left out. null when unreadable.
+// /proc/net/dev to {received, sent} in bytes since the start, over the computer's own network cards (cable, Wi-Fi, mobile, a phone's USB
+// or Bluetooth link, by the names the system gives them): the loopback, the bridges of containers and virtual machines and a VPN's tunnel
+// (its traffic is counted on the card already) are left out. null when unreadable.
 function parseNetwork(text) {
     const out = {received: 0, sent: 0};
     let any = false;
@@ -35,7 +36,7 @@ function parseNetwork(text) {
         if (!m)
             continue;
         any = true;
-        if (/^(lo|docker|br-|virbr|veth|vnet|tun|tap|wg|tailscale|zt|podman|dummy|ifb)/.test(m[1]))
+        if (!/^(en|eth|wl|ww|usb|bnep|ib)/.test(m[1]))
             continue;
         const f = m[2].trim().split(/\s+/).map(Number);
         if (f.length >= 9 && isFinite(f[0]) && isFinite(f[8])) {

@@ -234,6 +234,7 @@ FocusScope {
                     Accessible.role: Accessible.ListItem
                     Accessible.name: qsTr("%1, %2").arg(matchText.text).arg(matchCountry.text)
                     Accessible.selected: matchRow.index === root.match
+                    Accessible.focused: matchRow.index === root.match
 
                     Rectangle {
                         anchors.fill: parent
@@ -314,6 +315,7 @@ FocusScope {
                         Accessible.role: Accessible.ListItem
                         Accessible.name: [cityRow.row.city, root.timeOf(cityRow.row.info.hour, cityRow.row.info.minute), cityRow.detail, root.weatherText(cityRow.row)].filter(s => s !== "").join(", ")
                         Accessible.selected: cityRow.index === root.current
+                        Accessible.focused: root.keyNav && !root.searching && cityRow.index === root.current
 
                         Rectangle {
                             anchors.fill: parent
