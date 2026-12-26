@@ -158,9 +158,11 @@ check-literals:
 check-upstream:
     scripts/dev/upstream-drift.sh
 
-# Secret scan of the whole history (gate S1).
+# Secret scan of the checked-out commit's whole history (gate S1). Only that history: the checkout of CI holds every branch, and
+# without --log-opts gitleaks reads them all, so a finding on one branch failed every other pull request and main. Each pull
+# request scans its own; `just release-check` still reads every branch.
 check-secrets:
-    gitleaks detect --source . --no-banner --redact
+    gitleaks detect --source . --no-banner --redact --log-opts="--full-history HEAD"
 
 # Syntax-check shell scripts.
 check-scripts:

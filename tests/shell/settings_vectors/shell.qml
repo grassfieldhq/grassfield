@@ -278,13 +278,26 @@ ShellRoot {
         }
         onRunningChanged: {
             if (!running)
-                repeater.model = root.cases.length;
+                root.startStores();
         }
     }
 
+    // Every store starts processes of its own while it loads, each with three pipes. All the vectors at once went past the 1024
+    // open files of a CI container ("QProcess: Cannot create pipe"): a store whose process did not start never finished and
+    // the test ended in its timeout. So only `inFlight` of them load at a time; a loaded one makes room for the next.
+    readonly property int inFlight: 24
+
+    ListModel {
+        id: started
+    }
+
+    function startStores(): void {
+        while (started.count < root.cases.length && started.count - root.loaded < root.inFlight)
+            started.append({"vector": started.count});
+    }
+
     Instantiator {
-        id: repeater
-        model: 0
+        model: started
 
         delegate: QtObject {
             id: item
@@ -316,6 +329,8 @@ ShellRoot {
                     root.loaded++;
                     if (root.loaded === root.cases.length)
                         cleanup.running = true;
+                    else
+                        Qt.callLater(root.startStores);
                 }
             }
         }
