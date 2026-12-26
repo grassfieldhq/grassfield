@@ -316,7 +316,7 @@ bind("SUPER + CTRL + V", "Clipboard history", shell("search", "clipboard"))
 -- closes it. The shell refuses it while the session is locked. Super+; is the key people bring from Windows (audit A13-04; fcitx5's quick
 -- phrases, which had it, have no key in this session: packaging/xdg-config/fcitx5).
 bind("SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))
-bind("SUPER + SEMICOLON", "Emoji & Characters", shell("emoji", "toggle"))
+bind("SUPER + semicolon", "Emoji & Characters", shell("emoji", "toggle"))
 -- Apps: F4 (owner decision Q-36) and the dedicated Apps media key (docs/specs/apps.md A11).
 bind("F4", "Apps", shell("apps", "toggle"))
 bind("XF86LaunchA", "Apps", shell("apps", "toggle"))

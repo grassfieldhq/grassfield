@@ -12,11 +12,12 @@ check() { # <name> <command...>
 }
 for addon in quickphrase clipboard; do
   check "$addon has no key" grep -qx "TriggerKey=" "$root/packaging/xdg-config/fcitx5/conf/$addon.conf"
-  # The name of the setting is the add-on's own (a renamed one would bring its keys back in silence).
+  # The name of the setting is the add-on's own (a renamed one would bring its keys back in silence). Its first eight letters: the compiler
+  # may store so short a text in two pieces.
   lib=/usr/lib/fcitx5/lib$addon.so
-  if [[ -r $lib ]]; then check "fcitx5's $addon still reads TriggerKey" grep -aq "TriggerKey" "$lib"; else echo "SKIP input-method-keys: $lib is not installed"; fi
+  if [[ -r $lib ]]; then check "fcitx5's $addon still reads TriggerKey" grep -aq "TriggerK" "$lib"; else echo "SKIP input-method-keys: $lib is not installed"; fi
 done
 # shellcheck disable=SC2016 # the PKGBUILD's own words
 check "packaged in the session's configuration folder" grep -qF 'install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf' "$root/packaging/arch/PKGBUILD"
-check "Super+; opens Emoji & Characters" grep -qF 'bind("SUPER + SEMICOLON", "Emoji & Characters", shell("emoji", "toggle"))' "$root/config/hypr/grassfield/bindings.lua"
+check "Super+; opens Emoji & Characters" grep -qF 'bind("SUPER + semicolon", "Emoji & Characters", shell("emoji", "toggle"))' "$root/config/hypr/grassfield/bindings.lua"
 exit "$fail"

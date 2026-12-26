@@ -6,7 +6,7 @@
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 mkdir -p "$root/.dev"
-tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/find-files.XXXXXX")
+tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/find-files.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 script=$root/shell/search/find-files.py
 export LC_ALL=C.UTF-8

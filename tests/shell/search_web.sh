@@ -4,7 +4,7 @@
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 mkdir -p "$root/.dev"
-tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/search-web.XXXXXX")
+tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/search-web.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fails=0
 mkdir -p "$tmp/bin" "$tmp/data/applications"

@@ -5,7 +5,7 @@
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 mkdir -p "$root/.dev"
-tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/show-items.XXXXXX")
+tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-$root/.dev}/show-items.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 script=$root/shell/services/show-items.sh
 fails=0
