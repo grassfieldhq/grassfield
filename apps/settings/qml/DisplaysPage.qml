@@ -516,7 +516,7 @@ SettingsPage {
             }
         }
 
-        // Only where a sensor says how the computer is held (a 2-in-1): the shell turns the picture (shell/platform/Rotation.qml).
+        // Only where a sensor says how the computer is held (a 2-in-1): the shell turns the picture (shell/platform/PanelRotation.qml).
         SettingsRow {
             visible: root.canTurn
             title: qsTr("Turn the picture with the computer")

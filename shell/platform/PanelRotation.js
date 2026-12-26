@@ -1,7 +1,7 @@
 .pragma library
 
 // The picture turned with the computer (Settings > Displays; ADR-0095, docs/specs/settings.md "The picture turns with the computer"):
-// what the sensor says and the requests to Hyprland. Pure functions, unit-tested; Rotation.qml runs the reader and sends the requests.
+// what the sensor says and the requests to Hyprland. Pure functions, unit-tested; PanelRotation.qml runs the reader and sends the requests.
 
 // iio-sensor-proxy's words for how the computer is held, and Hyprland's transform (quarter turns) that keeps the picture upright.
 const TURNS = {"normal": 0, "left-up": 1, "bottom-up": 2, "right-up": 3};

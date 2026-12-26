@@ -157,7 +157,7 @@
  {"path": "tests/unit/tst_wallclock.qml", "layer": "headless"},
  {"path": "tests/unit/tst_zoom.qml", "layer": "headless"},
  {"path": "tests/unit/tst_colorfilter.qml", "layer": "headless"},
- {"path": "tests/unit/tst_rotation.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_panelrotation.qml", "layer": "headless"},
  {"path": "tests/unit/tst_reopenapps.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsupkeep.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsfonts.qml", "layer": "headless"},

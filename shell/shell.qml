@@ -314,7 +314,7 @@ ShellRoot {
 
     // The picture that turns with the computer (Settings > Displays): the same.
     Binding {
-        target: Rotation
+        target: PanelRotation
         property: "ready"
         value: Settings.validRead
     }

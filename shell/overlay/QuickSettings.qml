@@ -434,14 +434,14 @@ FocusScope {
                     }
 
                     // Rotation Lock: the picture stays as it is when the computer turns. Only where the picture turns by itself
-                    // (Settings > Displays; platform/Rotation.qml).
+                    // (Settings > Displays; platform/PanelRotation.qml).
                     ToggleTile {
                         id: rotationLock
                         iconName: "rotate-left"
                         title: qsTr("Rotation Lock")
                         subtitle: Settings.rotationLocked ? qsTr("On") : qsTr("Off")
                         toggleOn: Settings.rotationLocked
-                        available: Rotation.available
+                        available: PanelRotation.available
                         onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
                     }
 

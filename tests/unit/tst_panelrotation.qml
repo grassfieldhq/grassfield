@@ -1,10 +1,10 @@
 import QtQuick
 import QtTest
-import "../../shell/platform/Rotation.js" as Rotation
+import "../../shell/platform/PanelRotation.js" as Rotation
 
 // The picture turned with the computer (audit 2, A11-41): the sensor's words, the panel that may turn, the request sent to Hyprland.
 TestCase {
-    name: "Rotation"
+    name: "PanelRotation"
 
     readonly property var laptop: ({name: "eDP-1", width: 1920, height: 1080, refreshRate: 60.001, x: 0, y: 0, scale: 1.5, transform: 0, disabled: false})
 

@@ -6,13 +6,13 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import qs.lib
 import qs.services // layering-exception: GF-087
-import "Rotation.js" as Logic
+import "PanelRotation.js" as Logic
 
 // The picture turns when the computer turns (a 2-in-1 held as a tablet; Settings > Displays, displays.autoRotate, off by default; ADR-0095).
 // Only while the setting is on, `monitor-sensor` (iio-sensor-proxy's own reader, on D-Bus) says how the computer is held; the built-in
 // panel, its touch screen and its pen take that turn when it is the only display on. Rotation Lock (Quick Settings,
 // displays.rotationLocked) keeps the picture as it is. Off again, the panel goes back to how Settings has it. Event-driven: the
-// sensor speaks only when the computer turned.
+// sensor speaks only when the computer turned. (Not "Rotation": QtQuick has a type of that name, which the consumers would get.)
 Singleton {
     id: root
 
