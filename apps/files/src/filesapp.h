@@ -155,6 +155,12 @@ public:
     QVariantList startWindows() const;
     // --select: the initial locations are items to show in their folder. Before the QML is loaded.
     void setSelectInitial(bool select) { m_selectInitial = select; }
+    // --open (ADR-0083): the initial locations are opened as a double-click opens them. Whether that needs no window: every one is a
+    // document an application opens (no folder, no archive to expand, no program or refusal to answer for).
+    void setOpenInitial(bool open) { m_openInitial = open; }
+    bool opensWithoutWindow() const;
+    // Opens them, folders excepted (their window is the answer). Nothing without --open.
+    void openInitialLocations();
     bool dark() const { return m_dark; }
     // A dev session (runmode.h): never offers anything that touches the owner's real trash (ADR-0011).
     bool devSession() const { return grassfield::apps::runmode::dev(); }
@@ -315,7 +321,8 @@ public:
     // only after Delete there; Files asks nothing and runs nothing else. `id` is an Applications-location id; anything that is not one is refused.
     Q_INVOKABLE void uninstallApplication(const QString &id);
     QString removableText() const { return m_removableText; }
-    // Glance: starts `grassfield-preview --glance` (detached) for the local regular files among `urls`.
+    // Glance: starts `grassfield-preview --glance` (detached) for the items of `urls` that are on this computer (at most 50), and
+    // says which ones are not (R-6.13.3). FolderModel::selectedGlanceUrls gives the local file of an item of the Trash.
     Q_INVOKABLE void glance(const QList<QUrl> &urls);
 
     // Operations. `folder` (a FolderModel, may be null) selects the created items when they appear.
@@ -679,6 +686,7 @@ private:
 
     QList<QUrl> m_initialUrls;
     bool m_selectInitial = false;
+    bool m_openInitial = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     KioPrompts *m_prompts = nullptr;
     PlacesModel *m_places = nullptr;

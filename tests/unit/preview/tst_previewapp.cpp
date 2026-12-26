@@ -223,6 +223,61 @@ TEST(PreviewApp, InspectFirstReadsNoTextAndRendersNoMarkdown)
 // File > Print… (owner decision Q-32, docs/specs/preview.md P14): a picture, a PDF or a text can be printed, a sound or a file of
 // another kind cannot; in a dev session nothing reaches the session's Print portal (ADR-0019), and the window hears of it
 // (printFailed), after the picture was made into a PDF on a worker thread.
+// What cannot show has what its card says instead (R-6.13.5, ADR-0083), and is handed to Files, never opened here.
+TEST(PreviewApp, AnItemWithoutAPreviewHasItsCard)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    write(dir.filePath(QStringLiteral("budget.xlsx")), QByteArray(1500, 'x'));
+    write(dir.filePath(QStringLiteral("broken.png")), "not a picture");
+    QDir(dir.path()).mkpath(QStringLiteral("folder/sub"));
+    write(dir.filePath(QStringLiteral("folder/a.txt")), QByteArray(2000, 'a'));
+    const QString files = dir.filePath(QStringLiteral("files.sh"));
+    write(files, "#!/bin/sh\nprintf '%s\\n' \"$@\" >\"$0.new\" && mv \"$0.new\" \"$0.args\"\n");
+    QFile::setPermissions(files, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    PreviewApp app({dir.filePath(QStringLiteral("budget.xlsx")), dir.filePath(QStringLiteral("broken.png")), dir.filePath(QStringLiteral("folder"))}, {}, true);
+    const QVariantMap document = app.inspect(0);
+    EXPECT_FALSE(document.value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(document.value(QStringLiteral("action")).toString(), "open");
+    EXPECT_EQ(document.value(QStringLiteral("weight")).toString(), "2 KB") << "as Files writes it";
+    EXPECT_TRUE(document.value(QStringLiteral("icon")).toString().startsWith(QLatin1String("image://typeicon/")));
+    const QVariantMap broken = app.inspect(1);
+    EXPECT_FALSE(broken.value(QStringLiteral("ok")).toBool());
+    EXPECT_EQ(broken.value(QStringLiteral("action")).toString(), "open") << "a picture that cannot be decoded: another application may";
+    EXPECT_FALSE(broken.value(QStringLiteral("error")).toString().isEmpty());
+    const QVariantMap folder = app.inspect(2);
+    EXPECT_EQ(folder.value(QStringLiteral("kind")).toString(), "folder");
+    EXPECT_FALSE(folder.contains(QStringLiteral("error")));
+    EXPECT_EQ(folder.value(QStringLiteral("items")).toInt(), 2);
+    ASSERT_EQ(folder.value(QStringLiteral("first")).toList().size(), 2);
+    EXPECT_EQ(folder.value(QStringLiteral("first")).toList().first().toMap().value(QStringLiteral("name")).toString(), "sub");
+    // The weight comes from a worker; a request the card no longer wants gives none.
+    QHash<int, QString> weights;
+    QObject::connect(&app, &PreviewApp::weighed, [&weights](int request, const QString &text, bool complete) { weights.insert(request, complete ? text : QStringLiteral("partial")); });
+    const int dropped = app.requestWeight(2);
+    const int asked = app.requestWeight(2);
+    ASSERT_TRUE(waitFor([&] { return weights.contains(asked); }));
+    EXPECT_EQ(weights.value(asked), "2 KB");
+    EXPECT_FALSE(weights.contains(dropped));
+    // Files is asked with the option of the action, the path one argument after "--".
+    qputenv("GRASSFIELD_DEV", "1");
+    qputenv("GRASSFIELD_FILES_CMD", files.toUtf8());
+    const auto handed = [&](int index, const char *action) {
+        QFile::remove(files + QStringLiteral(".args"));
+        EXPECT_TRUE(app.openItem(index, QString::fromLatin1(action)));
+        EXPECT_TRUE(waitFor([&] { return QFile::exists(files + QStringLiteral(".args")); }));
+        QFile args(files + QStringLiteral(".args"));
+        return args.open(QIODevice::ReadOnly) ? QString::fromUtf8(args.readAll()).trimmed().split(QLatin1Char('\n')) : QStringList();
+    };
+    EXPECT_EQ(handed(0, "open"), (QStringList{QStringLiteral("--open"), QStringLiteral("--"), dir.filePath(QStringLiteral("budget.xlsx"))}));
+    EXPECT_EQ(handed(1, "show"), (QStringList{QStringLiteral("--select"), QStringLiteral("--"), dir.filePath(QStringLiteral("broken.png"))}));
+    EXPECT_EQ(handed(2, "folder"), (QStringList{QStringLiteral("--"), dir.filePath(QStringLiteral("folder"))}));
+    EXPECT_FALSE(app.openItem(0, QStringLiteral("run"))) << "no other action";
+    EXPECT_FALSE(app.openItem(9, QStringLiteral("open")));
+    qunsetenv("GRASSFIELD_FILES_CMD");
+    qunsetenv("GRASSFIELD_DEV");
+}
+
 TEST(PreviewApp, PrintsPicturesPdfsAndTextsOnly)
 {
     ensureApp();

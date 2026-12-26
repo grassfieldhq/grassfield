@@ -2698,6 +2698,16 @@ QtObject {
     readonly property int previewGlanceVideoHeight: 480
     // Glance (docs/design-system.md section 13): an audio file's Glance height, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceMediaHeight: 220
+    // Glance on an item whose content cannot show (R-6.13.5): its height, px: the item's icon and four lines [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceCardHeight: 240
+    // Glance on a folder (R-6.13.5): its height, px: the folder's icon, three lines and its first items [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0083]
+    readonly property int previewGlanceFolderHeight: 320
+    // the icon of an item whose content cannot show, in Glance and the Viewer (R-6.13.5), px: half as large again as Show Card's (files.infoIconSize), as it stands alone [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardIconSize: 96
+    // the picture of one of a folder's first items on its card, px: half the folder's own icon (preview.cardIconSize) [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardItemSize: 48
+    // the column of one of a folder's first items on its card, px: five of them in the Glance's width (preview.glanceMediaWidth), with a caption under each [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; ADR-0083]
+    readonly property int previewCardItemWidth: 84
     // Glance (docs/design-system.md section 13): the header strip with the file's name and the buttons, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]
     readonly property int previewGlanceHeaderHeight: 38
     // Glance (docs/design-system.md section 13): the time after its creation during which a Glance follows the output it is mapped on (the compositor reports it within a frame or two); later output changes are the person's own moves, ms [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/preview.md § Behavior]

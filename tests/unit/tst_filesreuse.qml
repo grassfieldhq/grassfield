@@ -45,6 +45,9 @@ TestCase {
         }
         function select(row: int, modifiers: int): void {
         }
+        function selectedGlanceUrls(): var {
+            return selectedUrls();
+        }
         function selectedUrls(): var {
             return [];
         }

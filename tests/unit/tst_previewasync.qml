@@ -92,10 +92,11 @@ TestCase {
         verify(c.info.ok === true);
         tryVerify(() => find(c, "contentLoader").item !== null, 2000);
         verify(!message.visible);
-        // An error answer shows the message.
+        // An error answer shows the file's card, which says it.
         c.fileIndex = 0;
         backendItem.inspected(backendItem.asked[backendItem.asked.length - 1].request, {ok: false, name: "a.txt", error: "This file cannot be read."});
-        verify(message.visible);
+        verify(!message.visible);
+        compare(find(find(c, "contentCard").item, "cardNote").text, "This file cannot be read.");
     }
 
     function test_aLongTextIsLaidOutInPieces() {

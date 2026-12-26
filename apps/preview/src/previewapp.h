@@ -15,8 +15,10 @@
 #include <QVariantMap>
 
 #include <atomic>
+#include <memory>
 
 class QProcess;
+class FolderStyleStore;
 
 #include "previewlogic.h"
 #include "shortcutstyle.h"
@@ -54,6 +56,10 @@ class PreviewApp : public QObject
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
     // keyboard.shortcutStyle resolved for this device: "mac" (keycap symbols in menus) or "pc" (text), shortcutstyle.h.
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
+    // icons.mode, icons.tint and icons.folderColor, as Files reads them: a card's icons look as they do there.
+    Q_PROPERTY(QString iconMode READ iconMode NOTIFY appearanceChanged)
+    Q_PROPERTY(QString iconTint READ iconTint NOTIFY appearanceChanged)
+    Q_PROPERTY(QString folderColor READ folderColor NOTIFY appearanceChanged)
     // preview.textInImages of grassfield.json (default true): Select Text in Images (ADR-0045 OC-2), off when it is false.
     Q_PROPERTY(bool textInImages READ textInImages NOTIFY appearanceChanged)
     // The computer runs on its battery (no power adapter online): Select Text in Images waits longer before it reads an
@@ -89,6 +95,9 @@ public:
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString shortcutStyle() const { return m_shortcutStyle; }
+    QString iconMode() const { return m_iconMode; }
+    QString iconTint() const { return m_iconTint; }
+    QString folderColor() const { return m_folderColor; }
     bool textInImages() const { return m_textInImages; }
     bool onBattery() const { return m_onBattery; }
     int snippetRevision() const { return m_snippets.size(); }
@@ -101,6 +110,8 @@ public:
     QString pathForToken(int token) const;
 
     // {ok, error, kind, name, url, size(Text), width, height, frames, animated, text, chunks, type, modified, folder}
+    // Without `ok`, what the item's card says (ItemCard.qml, ADR-0083): icon (image://typeicon), weight (its size as Files writes it),
+    // changed (its date), action and mimeType (preview::Opener), and for a folder items and first ([{name, kind, token, icon}]).
     // `chunks`: a long text in pieces of whole lines (TextView lays out only the pieces on screen, P7).
     // Synchronous (the tests; Glance's first file before its window is sized).
     Q_INVOKABLE QVariantMap inspect(int index) const;
@@ -122,6 +133,18 @@ public:
     // Fits the pictures of a rendered Markdown document in `document` (TextEdit.textDocument) to `maxWidth`, changing only
     // their formats (preview::fitMarkdownImages): a resize never parses the text again and keeps the selection.
     Q_INVOKABLE int fitMarkdownImages(QQuickTextDocument *document, qreal maxWidth) const;
+    // The name of the application that opens this type by default ("" when none does, and for the Viewer itself: it could not show the
+    // item). KService, as Files asks it.
+    Q_INVOKABLE QString applicationFor(const QString &mimeType) const;
+    // {color, glyph}: a folder's own look (Customize Folder), "" fields for none.
+    Q_INVOKABLE QVariantMap folderStyle(int token) const;
+    // What folder `index` holds, summed up on a worker thread; returns its number, the answer comes as weighed(). A new request, and
+    // cancelWeigh(), end the one that runs.
+    Q_INVOKABLE int requestWeight(int index);
+    Q_INVOKABLE void cancelWeigh();
+    // Hands item `index` to Files with preview::Opener's action, which decides by its own check (ADR-0083): Glance opens nothing itself.
+    // Whether Files started.
+    Q_INVOKABLE bool openItem(int index, const QString &action) const;
     // Start the full viewer (Glance "Open with Preview"); detached. When the list is the folder of one file (browsing)
     // only file `current` is passed (the viewer browses its folder again); otherwise every file, the viewer starting at
     // `current`.
@@ -166,6 +189,8 @@ signals:
     // and its standard output as UTF-8.
     void recognized(int request, const QString &tool, int exitCode, const QString &output);
     void inspected(int request, const QVariantMap &info);
+    // `text`: the folder's size, as Files writes it; `complete` false: at least that (preview::kMeasureLimitMs).
+    void weighed(int request, const QString &text, bool complete);
     void snippetsChanged();
     void powerChanged();
     // A print of the file named `name` could not reach the print sheet (printFile()).
@@ -173,6 +198,7 @@ signals:
 
 private:
     QVariantMap inspectPath(const QString &path) const;
+    void describeItem(const QString &path, preview::Kind kind, QVariantMap &out) const;
     void readAppearance();
     void applyBrowse(const preview::Browse &browse, const QVariantList &files);
     void startTool(int request, const QString &tool, const preview::Recognition &command, const QByteArray &image);
@@ -206,6 +232,9 @@ private:
     QString m_accentHighlight = QStringLiteral("automatic");
     const bool m_macDevice = grassfield::apps::macDeviceHere();
     QString m_shortcutStyle = QStringLiteral("pc");
+    QString m_iconMode = QStringLiteral("default");
+    QString m_iconTint = QStringLiteral("accent");
+    QString m_folderColor = QStringLiteral("theme");
     bool m_textInImages = true;
     QFileSystemWatcher m_watcher;
     // Recognitions: the last number given, those whose image a worker is decoding, the tools running, the decoders still
@@ -231,8 +260,20 @@ private:
     QThreadPool m_inspectPool;
     QThreadPool m_snippetPool;
     std::atomic_int m_lastInspect{0};
+    QThreadPool m_weighPool;
+    std::atomic_int m_lastWeigh{0};
+    mutable std::unique_ptr<FolderStyleStore> m_folderStyles;
     QHash<int, QString> m_snippets;
     QSet<int> m_snippetsAsked;
+};
+
+// image://typeicon/<name>/<name>…: the first of these names the current icon theme has (preview::iconNames). On the window's thread,
+// the only one QIcon may be used on: a card has at most six.
+class TypeIconProvider : public QQuickImageProvider
+{
+public:
+    TypeIconProvider();
+    QImage requestImage(const QString &id, QSize *size, const QSize &requestedSize) override;
 };
 
 // image://preview/<frame>/<file token>: decoded with the allocation and size caps, EXIF rotation applied.

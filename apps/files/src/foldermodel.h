@@ -222,6 +222,8 @@ public:
     Q_INVOKABLE void clearSelection();
     Q_INVOKABLE void selectUrls(const QList<QUrl> &urls);
     Q_INVOKABLE QList<QUrl> selectedUrls() const;
+    // The same, for Glance: where an item lies on this computer when it does (the Trash's items), its own address otherwise.
+    Q_INVOKABLE QList<QUrl> selectedGlanceUrls() const;
     Q_INVOKABLE bool isSelected(int row) const;
     // Selected rows in view order (for Get Info and the context menu).
     Q_INVOKABLE QList<int> selectedRows() const;

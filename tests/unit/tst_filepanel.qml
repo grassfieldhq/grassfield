@@ -154,6 +154,9 @@ TestCase {
                 }
                 return rows;
             }
+            function selectedGlanceUrls(): var {
+                return selectedUrls();
+            }
             function selectedUrls(): var {
                 return listing.selectedRows().map(r => listing.get(r).url);
             }

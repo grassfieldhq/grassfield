@@ -75,6 +75,25 @@ Item {
         value: root.backend.accentHighlight
     }
 
+    // Icon appearance (icons.*), for a card's icons: as in Files. A stand-in backend may not carry them: the defaults.
+    Binding {
+        target: Appearance
+        property: "iconMode"
+        value: root.backend.iconMode || "default"
+    }
+
+    Binding {
+        target: Appearance
+        property: "iconTintSetting"
+        value: root.backend.iconTint || "accent"
+    }
+
+    Binding {
+        target: Appearance
+        property: "folderColorSetting"
+        value: root.backend.folderColor || "theme"
+    }
+
     // Menu shortcuts in the device's style (keyboard.shortcutStyle, owner decision 2026-10-26).
     Binding {
         target: Appearance

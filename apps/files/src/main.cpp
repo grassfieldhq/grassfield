@@ -2,10 +2,14 @@
 #include "runmode.h"
 #include <QCommandLineParser>
 #include <QDir>
+#include <QEventLoopLocker>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
+
+#include <memory>
 
 #include "translationloader.h"
 #include "applicationslogic.h"
@@ -120,6 +124,9 @@ int main(int argc, char *argv[])
     // --select: each location's folder, the location selected in it ("show in folder": grassfield-file-manager, the shell's Search).
     const QCommandLineOption selectOption(QStringLiteral("select"), QObject::tr("Show each location selected in its folder."));
     parser.addOption(selectOption);
+    // --open: each location opened as a double-click in Files opens it, through the same check (Glance's button, ADR-0083).
+    const QCommandLineOption openOption(QStringLiteral("open"), QObject::tr("Open each location as a double-click does."));
+    parser.addOption(openOption);
     parser.process(app);
     // --info shows its window only once the folder listing ended: KIO jobs hold quit locks, and the last one released with
     // no window open yet would quit the app before the window appears. It quits when its last window closes instead.
@@ -149,6 +156,7 @@ int main(int argc, char *argv[])
     // windows down still see it.
     FilesApp files(urls);
     files.setSelectInitial(parser.isSet(selectOption));
+    files.setOpenInitial(parser.isSet(openOption));
 
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
@@ -182,10 +190,33 @@ int main(int argc, char *argv[])
                                  {QStringLiteral("infoOnly"), parser.isSet(infoOption)}});
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-    engine.load(QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("Main.qml"))));
-    if (engine.rootObjects().isEmpty())
+    const auto showWindows = [&engine, &qmlDir] {
+        engine.load(QUrl::fromLocalFile(QDir(qmlDir).absoluteFilePath(QStringLiteral("Main.qml"))));
+        if (engine.rootObjects().isEmpty())
+            return false;
+        // The registrar may appear later (an app started before the bridge) or restart: the menus follow it.
+        grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
+        return true;
+    };
+    if (files.opensWithoutWindow()) {
+        // --open of documents their application opens: no window of Files. KIO's jobs hold the program until the documents are handed
+        // over (their quit locks, and this one while the jobs are made), then it ends. What Files has to say about one of them
+        // opens its folder, with the message.
+        auto failed = std::make_shared<QMetaObject::Connection>();
+        *failed = QObject::connect(&files, &FilesApp::operationFailed, &app, [&files, showWindows, failed](const QString &message) {
+            QObject::disconnect(*failed);
+            if (!showWindows())
+                QCoreApplication::exit(1);
+            QTimer::singleShot(0, &files, [&files, message] { emit files.operationFailed(message); });
+        });
+        QTimer::singleShot(0, &files, [&files] {
+            const QEventLoopLocker lock;
+            files.openInitialLocations();
+        });
+        return app.exec();
+    }
+    if (!showWindows())
         return 1;
-    // The registrar may appear later (an app started before the bridge) or restart: the menus follow it.
-    grassfield::apps::followGlobalMenu(engine.rootObjects().constFirst(), "globalMenu");
+    QTimer::singleShot(0, &files, &FilesApp::openInitialLocations); // --open: with a window there for its sheet or its message
     return app.exec();
 }

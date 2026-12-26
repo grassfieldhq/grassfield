@@ -64,6 +64,9 @@ TestCase {
                 listing.largeLive = live;
             }
         }
+        function selectedGlanceUrls(): var {
+            return selectedUrls();
+        }
         function selectedUrls(): var {
             return listing.currentRow >= 0 ? [listing.get(listing.currentRow).url] : [];
         }

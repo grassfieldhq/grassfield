@@ -1880,12 +1880,19 @@ void FilesApp::uninstallApplication(const QString &id)
 
 void FilesApp::glance(const QList<QUrl> &urls)
 {
-    // Glance shows local regular files only (it validates them again): folders and remote items are skipped.
+    // Glance shows what is on this computer (it validates the paths again): an item of a server is said, never skipped in silence.
     QStringList paths;
+    QList<QUrl> away;
     for (const QUrl &url : urls) {
-        if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isFile() && paths.size() < kMaxGlanceFiles)
+        if (!url.isLocalFile())
+            away << url;
+        else if (paths.size() < kMaxGlanceFiles)
             paths << url.toLocalFile();
     }
+    if (away.size() == 1)
+        emit operationFailed(tr("Glance can’t look at “%1” where it is. Copy it to a folder on this computer first.").arg(FileLogic::displayName(away.constFirst().fileName())));
+    else if (!away.isEmpty())
+        emit operationFailed(tr("Glance can’t look at %n of these items where they are. Copy them to a folder on this computer first.", "", int(away.size())));
     if (paths.isEmpty() || launchingBlocked())
         return;
     // GRASSFIELD_PREVIEW_CMD (dev plumbing: honoured only in a dev session, runmode.h) wins, then a grassfield-preview next
@@ -4067,9 +4074,42 @@ QString FilesApp::completedText(const QString &text, const QUrl &base, const QSt
 QVariantList FilesApp::startWindows() const
 {
     QVariantList out;
-    for (const NavLogic::StartWindow &window : NavLogic::startWindows(m_initialUrls, m_selectInitial))
+    // --open: a folder is its window; anything else is selected in its folder, where its sheet or its message shows.
+    QList<QUrl> folders, items;
+    for (const QUrl &url : m_initialUrls)
+        (m_openInitial && !(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()) ? items : folders).append(url);
+    for (const NavLogic::StartWindow &window : NavLogic::startWindows(folders, m_selectInitial) + NavLogic::startWindows(items, true))
         out.append(QVariantMap{{QStringLiteral("folder"), window.folder}, {QStringLiteral("select"), QVariant::fromValue(window.select)}});
     return out;
+}
+
+bool FilesApp::opensWithoutWindow() const
+{
+    if (!m_openInitial || m_initialUrls.isEmpty())
+        return false;
+    return std::all_of(m_initialUrls.cbegin(), m_initialUrls.cend(), [this](const QUrl &url) {
+        const LaunchGuard::Facts facts = LaunchGuard::inspect(url);
+        if (!facts.regularFile || isArchive(url))
+            return false;
+        const LaunchGuard::Verdict verdict = LaunchGuard::verdict(facts);
+        if (verdict != LaunchGuard::Verdict::Open && verdict != LaunchGuard::Verdict::OpenScript)
+            return false;
+        // With no application the choice is asked, in a window.
+        return bool(KApplicationTrader::preferredService(verdict == LaunchGuard::Verdict::OpenScript ? QStringLiteral("text/plain") : facts.mimeType));
+    });
+}
+
+void FilesApp::openInitialLocations()
+{
+    if (!m_openInitial)
+        return;
+    QList<QUrl> items;
+    for (const QUrl &url : std::as_const(m_initialUrls)) {
+        if (!(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()))
+            items << url;
+    }
+    if (!items.isEmpty())
+        open(items);
 }
 
 QVariantMap FilesApp::goToTarget(const QString &text, const QUrl &base) const

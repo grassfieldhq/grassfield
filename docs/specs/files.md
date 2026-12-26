@@ -192,8 +192,10 @@ selection").
     tells where it is, and after each step `refreshDrag` tells the drag again what lies under a pointer that rests, so the drop
     goes to the folder on screen. Reduce Motion: a page at a time.
 12. F12 Glance: Space and the menu item "Glance at “name”" call `FilesApp.glance(urls)`, which starts
-    `grassfield-preview --glance -- <paths>` detached for the local regular files of the selection (folders and remote
-    items are skipped, at most 50 files). The Glance window takes the focus; Space or Esc there closes it. Blocked by
+    `grassfield-preview --glance -- <paths>` detached for the items of the selection that are on this computer, folders included, at most
+    50 (`FolderModel::selectedGlanceUrls`: an item of the Trash is looked at where it lies). An item of a server is not skipped in
+    silence: the banner says to copy it to this computer first. An application has no content: Space shows its card (R-6.13.5,
+    ADR-0083). The Glance window takes the focus; Space or Esc there closes it. Blocked by
     `GRASSFIELD_FILES_NO_LAUNCH=1` like every launch. A missing binary raises the usual failure banner.
 13. F13 Appearance: light/dark and Reduce Motion follow `grassfield.json` (read only, watched); app windows are
     opaque; tokens only (`files.*` group of `ui/tokens/tokens.json`). Error banners use the destructive colour.
@@ -290,6 +292,7 @@ selection").
 | Grouped icon view on a stand-in listing: a view made before its size makes the cells it shows, only the sections near the view are made (600 groups), Show All and reveal | `tests/unit/tst_filesgrouped.qml` (3 cases) | L0 |
 | Unmount: never forced, the encrypted container locked after it without a question, what udisks2 answers | `tests/unit/files/tst_volumeactions.cpp` (gtest, 3 tests, a stand-in for udisks2 on a private bus) | L0 |
 | A locked volume listed until it is unlocked; udiskie's answers (closed, refused, unlocked), the passphrase in no output | `tests/unit/files/tst_volumelogic.cpp`, `tst_volumeactions.cpp`, `tests/unit/tst_filessidebar.qml`, `tests/integration/unlock_volume.sh` (the installed udiskie, stand-ins for udisks2 and the helper) | L0 |
+| `--open`: a document and a script without a window, a program, a launcher, an unknown type and a failure in one, nothing else started; Space on an application, a server's item | `tests/integration/open_item.sh` (the built Files, a stand-in application), `tests/unit/files/tst_applicationchooser.cpp`, `tests/unit/tst_filesbrowser.qml` | L0 |
 | Sidebar: Eject and Unmount target and menu; Recents takes no drop and does not spring; the Applications place opens its location | `tests/unit/tst_filessidebar.qml` | L0 |
 | Preview pane quick actions: EXIF orientation table, kinds, minimal EXIF segment, little-endian tags, broken files, tags and mode kept, inode kept in place, PNG turned pixel by pixel; links, other kinds, animated PNGs and hard-linked files refused; the content decides (a JPEG named .png turns by its tag, a PNG named .bmp stays a PNG, a GIF, TIFF or WebP named .png is left byte for byte); a file over 128 MiB refused unread | `tests/unit/files/tst_imagerotate.cpp` (gtest, 13 tests) | L0 |
 | Preview pane Dimensions: a FIFO and a link to /dev/zero named .png refused without being opened, a 4 GiB file read up to the budget, a header that never ends (a PBM comment running through 4 GiB) stopped by the budget, a link swapped in after the check never followed (for the file or a folder above it; at the end of the path only where openat2 answers ENOSYS or EPERM), network and FUSE mounts never looked at (links into them included), sizes by content and EXIF orientation, the reader never blocks its caller and calls nobody after its owner | `tests/unit/files/tst_imagesize.cpp` (gtest, 10 tests, sandbox under `GRASSFIELD_TEST_TMP`) | L0 |
@@ -367,7 +370,8 @@ selection").
   path bar and Go to Folder; never passed to KIO).
 - Recents location `grassfield-recents:/` (Files-internal, like a tag search); it reads `$XDG_DATA_HOME/recently-used.xbel`
   (`~/.local/share` without it) and never writes it (decision F-5; KIO's open jobs add the files Files opens).
-- Command line: `grassfield-files [--info | --select] [--] [LOCATION…]` (`--info`: the cards; `--select`: each location selected in its
+- Command line: `grassfield-files [--info | --select | --open] [--] [LOCATION…]` (`--info`: the cards; `--open`: each location opened as a
+  double-click opens it, below; `--select`: each location selected in its
   folder, ADR-0082).
 - Desktop entry `org.grassfield.Files.desktop`: `Exec=grassfield-files %U`, `Icon=org.grassfield.Files` (own icon, branding/icons/apps, hicolor),
   `MimeType=inode/directory;`.
@@ -1117,6 +1121,10 @@ macOS: the Finder is the first Dock tile, cannot be removed, and opens every fol
   addresses and 10 windows a call; when nothing can be shown the caller gets a D-Bus error, and the journal says that a call was
   refused without naming a file. Omarchy's session keeps Folio: the activation file lives in `$XDG_RUNTIME_DIR` for the length of the
   Grassfield session (`grassfield-file-manager-name.service`).
+- **`grassfield-files --open LOCATION…`** (Glance's button, ADR-0083) opens each location as a double-click does: `LaunchGuard` decides
+  by the content. Documents an application opens need no window of Files, which ends once KIO has handed them over
+  (`FilesApp::opensWithoutWindow`); anything else, and a failure, opens the item's folder with it selected, where the sheet, the
+  expansion or the message shows. A folder opens as a window.
 - **`grassfield-files --select LOCATION…`** opens each location's folder with it selected. One that is not in the folder, or that is
   hidden, is said in the window's banner. The shell's Search (Ctrl+Return) and the capture card's Show in Files use it, so the file is
   selected and not only its folder opened.

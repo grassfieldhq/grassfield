@@ -52,6 +52,9 @@ TestCase {
             function selectedRows(): var {
                 return folder.selected;
             }
+            function selectedGlanceUrls(): var {
+                return selectedUrls();
+            }
             function selectedUrls(): var {
                 return folder.selected.map(r => folder.urlAt(r));
             }
@@ -668,6 +671,24 @@ TestCase {
         tab.typeTime = Date.now() - Tokens.filesTypeaheadResetMs - 1;
         keyClick(Qt.Key_Space);
         compare(fakeApp.glanced.length, 2, "the typing has rested: Space is Glance again");
+    }
+
+    // R-6.13.5: an application has no content to look at; Space shows its card, not nothing.
+    function test_spaceOnAnApplicationShowsItsCard() {
+        const files = test.openFiles(false);
+        const tab = files.windows[0].tab;
+        const folder = tab.folder;
+        folder.isApplications = true;
+        folder.selected = [0];
+        folder.selectedCount = 1;
+        fakeApp.glanced = [];
+        tab.focusView();
+        keyClick(Qt.Key_Space);
+        compare(fakeApp.glanced.length, 0, "Glance is not asked");
+        const card = test.newOwnWindow(files.windows[0], 0);
+        verify(card instanceof InfoWindow, "its card is open");
+        card.close();
+        folder.isApplications = false;
     }
 
     // UI audit 2026-11-05 U11: in a narrow window an open search never covers back and forward; Tags and Action yield first.

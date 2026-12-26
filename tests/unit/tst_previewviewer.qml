@@ -70,6 +70,45 @@ TestCase {
         globalMenu: false
     }
 
+    // A document the Viewer has no view for (R-6.13.5, ADR-0083): its card carries the button, since the title bar has none.
+    QtObject {
+        id: cardBackend
+        property var files: [{name: "budget.xls", path: "/x/budget.xls", url: "file:///x/budget.xls", kind: "unsupported"}]
+        property var errors: []
+        property bool glance: false
+        property bool browsing: false
+        property int startIndex: 0
+        property bool dark: false
+        property bool reduceMotion: true
+        property bool increaseContrast: false
+        property real textScale: 1
+        property string accentColor: "multicolor"
+        property string accentHighlight: "pink"
+        property string shortcutStyle: "pc"
+        property string titlebarDoubleClick: "zoom"
+        property bool canMinimize: true
+        property var asked: []
+        function inspect(i) {
+            return {ok: false, kind: "unsupported", name: files[i].name, token: i, icon: "", type: "Excel spreadsheet", weight: "24 KB", changed: "Today", action: "open", mimeType: "application/vnd.ms-excel", error: "There is no preview for this kind of file."};
+        }
+        function applicationFor(type) {
+            return "Calc";
+        }
+        function folderStyle(token) {
+            return {color: "", glyph: ""};
+        }
+        function openItem(i, action) {
+            asked.push(action + " " + i);
+            return true;
+        }
+    }
+
+    Viewer {
+        id: cardViewer
+        backend: cardBackend
+        globalMenu: false
+    }
+
     // A video opened in the Preview window (from Files or a double-click): it plays as soon as it is loaded, as in Quick Look.
     QtObject {
         id: videoBackend
@@ -142,6 +181,20 @@ TestCase {
         GlobalMenu {
             win: printViewer
         }
+    }
+
+    function test_aDocumentWithoutAPreviewHasItsButton() {
+        cardViewer.show();
+        verify(waitForRendering(cardViewer.contentItem));
+        const loader = findChild(cardViewer.contentItem, "contentCard");
+        verify(loader.item !== null);
+        const button = findChild(loader.item, "cardOpenButton");
+        verify(button.visible);
+        compare(button.text, "Open with Calc");
+        verify(button.activeFocusOnTab, "reached with Tab");
+        mouseClick(button);
+        compare(cardBackend.asked, ["open 0"]);
+        cardViewer.close();
     }
 
     function test_printFromTheFileMenu() {
