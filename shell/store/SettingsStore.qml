@@ -697,6 +697,10 @@ Scope {
         change("dock.pinned", list);
     }
 
+    function setMenubarShowWorldClock(on: bool): void {
+        change("menubar.showWorldClock", on);
+    }
+
     function setMenubarWorldClockZones(list: var): void {
         change("menubar.worldClockZones", stringList(list));
     }

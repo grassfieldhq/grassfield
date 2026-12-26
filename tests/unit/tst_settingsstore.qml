@@ -125,7 +125,7 @@ TestCase {
         compare(Store.DEFAULTS["menubar.clockShowSeconds"], false);
         compare(Store.DEFAULTS["menubar.showScreenCapture"], false, "the Screen Capture item is off by default");
         compare(Store.DEFAULTS["menubar.showDesktop"], true, "the desktop's name is shown by default");
-        compare(Store.DEFAULTS["menubar.showWorldClock"], true, "the World Clock item is on by default");
+        compare(Store.DEFAULTS["menubar.showWorldClock"], false, "the World Clock item is off by default: Search turns it on");
         compare(Store.DEFAULTS["menubar.worldClockZones"], [], "no city besides your own until you add one");
         compare(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Europe/Paris"]), "");
         verify(Store.validate("menubar.worldClockZones", ["Asia/Tokyo", "Asia/Tokyo"]) !== "", "each city once");

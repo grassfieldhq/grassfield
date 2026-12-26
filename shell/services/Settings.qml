@@ -369,6 +369,10 @@ Singleton {
         store.setDockPinned(list);
     }
 
+    function setMenubarShowWorldClock(on: bool): void {
+        store.setMenubarShowWorldClock(on);
+    }
+
     function setMenubarWorldClockZones(list: var): void {
         store.setMenubarWorldClockZones(list);
     }

@@ -931,8 +931,8 @@
         },
         "showWorldClock": {
           "type": "boolean",
-          "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default true.",
-          "default": true
+          "description": "Show the World Clock item in the menu bar: a globe whose popover gives the time, the day, the daylight and the weather (wttr.in, asked only while the popover is open) of your own city and of the cities in menubar.worldClockZones. Optional (it gives way when the bar is crowded). Default false; Search's World Clock turns it on.",
+          "default": false
         },
         "worldClockZones": {
           "type": "array",

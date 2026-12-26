@@ -1,5 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Window
+import QtQuick.Templates as T
 import Grassfield.Ui
 import qs.platform
 import qs.services
@@ -32,8 +34,7 @@ FocusScope {
     readonly property var matches: root.searching ? WorldClock.search(field.text) : []
 
     function timeOf(hour: int, minute: int): string {
-        const pattern = ClockFormat.timePattern(root.locale.timeFormat(Locale.ShortFormat), Settings.menubarClockHours, false, Settings.menubarClockShowAmPm);
-        return Qt.formatTime(new Date(2000, 0, 1, hour, minute), pattern);
+        return Appearance.timeText(new Date(2000, 0, 1, hour, minute), root.locale);
     }
     // An instant (epoch ms) as the wall time of a zone `offsetSeconds` from UTC.
     function wallTime(ms: real, offsetSeconds: int): string {
@@ -121,10 +122,12 @@ FocusScope {
     Keys.onUpPressed: {
         root.keyNav = true;
         root.current = Math.max(0, root.current - 1);
+        list.reveal(root.current);
     }
     Keys.onDownPressed: {
         root.keyNav = true;
         root.current = Math.min(WorldClock.rows.length - 1, root.current + 1);
+        list.reveal(root.current);
     }
     Keys.onDeletePressed: root.removeCurrent()
     Keys.onPressed: event => {
@@ -264,166 +267,198 @@ FocusScope {
             }
         }
 
-        Repeater {
-            model: WorldClock.rows
+        // The rows scroll where the display is too short for them (13 at most: 1280 x 720 holds about eight).
+        Flickable {
+            id: list
+            readonly property real room: (root.Window.window ? root.Window.window.height : Screen.height) - Tokens.menubarHeight - 2 * root.pad - 2 * Tokens.spacingLg - y
+            width: parent.width
+            height: Math.min(rowsColumn.implicitHeight, Math.max(Tokens.menuItemHeight, room))
+            contentWidth: width
+            contentHeight: rowsColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            clip: interactive
+            T.ScrollBar.vertical: ScrollBar {}
 
-            delegate: Item {
-                id: cityRow
-                required property var modelData
-                required property int index
+            // The row the keys moved to is seen whole.
+            function reveal(index: int): void {
+                const row = rowsView.itemAt(index);
+                if (!row)
+                    return;
+                if (row.y < contentY)
+                    contentY = row.y;
+                else if (row.y + row.height > contentY + height)
+                    contentY = row.y + row.height - height;
+            }
 
-                readonly property var row: cityRow.modelData
-                readonly property string detail: [root.dateOf(cityRow.row.info), root.dayText(cityRow.row.dayDelta), root.distanceText(cityRow.row.distance, cityRow.row.here), root.sunText(cityRow.row)].filter(s => s !== "").join(" · ")
-
+            Column {
+                id: rowsColumn
                 width: parent.width
-                height: cityColumn.implicitHeight + 2 * Tokens.spacingXs
-                Accessible.role: Accessible.ListItem
-                Accessible.name: [cityRow.row.city, root.timeOf(cityRow.row.info.hour, cityRow.row.info.minute), cityRow.detail, root.weatherText(cityRow.row)].filter(s => s !== "").join(", ")
-                Accessible.selected: cityRow.index === root.current
+                spacing: Tokens.spacingSm
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Tokens.radiusControl
-                    color: rowArea.containsMouse || (root.keyNav && root.activeFocus && cityRow.index === root.current) ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
-                }
+                Repeater {
+                    id: rowsView
+                    model: WorldClock.rows
 
-                MouseArea {
-                    id: rowArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onEntered: root.current = cityRow.index
-                }
+                    delegate: Item {
+                        id: cityRow
+                        required property var modelData
+                        required property int index
 
-                Column {
-                    id: cityColumn
-                    x: Tokens.spacingSm
-                    y: Tokens.spacingXs
-                    width: parent.width - 2 * Tokens.spacingSm
-                    spacing: Tokens.spacingXs
+                        readonly property var row: cityRow.modelData
+                        readonly property string detail: [root.dateOf(cityRow.row.info), root.dayText(cityRow.row.dayDelta), root.distanceText(cityRow.row.distance, cityRow.row.here), root.sunText(cityRow.row)].filter(s => s !== "").join(" · ")
 
-                    Item {
                         width: parent.width
-                        height: Math.max(cityName.implicitHeight, timeText.implicitHeight)
-
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - timeText.width - weatherRow.width - 2 * Tokens.spacingSm
-                            spacing: Tokens.spacingXs
-
-                            Icon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: cityRow.row.here
-                                name: "location-fill"
-                                size: Tokens.typographyBodySize
-                            }
-
-                            Label {
-                                id: cityName
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - (cityRow.row.here ? Tokens.typographyBodySize + Tokens.spacingXs : 0)
-                                elide: Text.ElideRight
-                                text: cityRow.row.city
-                                font.weight: Tokens.typographyTitleWeight
-                            }
-                        }
-
-                        Row {
-                            id: weatherRow
-                            anchors.right: timeText.left
-                            anchors.rightMargin: Tokens.spacingSm
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: Tokens.spacingXs
-                            visible: cityRow.row.weather !== null
-
-                            Icon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                name: cityRow.row.weather !== null ? cityRow.row.weather.symbol : "cloud"
-                                size: Tokens.typographyBodySize
-                            }
-
-                            Caption {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: cityRow.row.weather !== null ? Weather.tempText(cityRow.row.weather.temp) : ""
-                                font.features: {
-                                    "tnum": 1
-                                }
-                            }
-                        }
-
-                        Label {
-                            id: timeText
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.timeOf(cityRow.row.info.hour, cityRow.row.info.minute)
-                            font.pixelSize: Tokens.typographyTitleSize
-                            font.features: {
-                                "tnum": 1
-                            }
-                        }
-                    }
-
-                    Item {
-                        width: parent.width
-                        height: Math.max(detailText.implicitHeight, removeButton.visible ? removeButton.height : 0)
-
-                        Caption {
-                            id: detailText
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - (removeButton.visible ? removeButton.width + Tokens.spacingSm : 0)
-                            wrapMode: Text.Wrap
-                            text: cityRow.detail
-                            font.features: {
-                                "tnum": 1
-                            }
-                        }
-
-                        ToolButton {
-                            id: removeButton
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !cityRow.row.here
-                            compact: true
-                            iconName: "minus"
-                            accessibleName: qsTr("Remove %1").arg(cityRow.row.city)
-                            onClicked: WorldClock.remove(cityRow.row.zone)
-                        }
-                    }
-
-                    // The city's 24 hours, midnight to midnight: the daylight in the text colour, now as a disc.
-                    Item {
-                        id: strip
-                        width: parent.width
-                        height: Tokens.worldClockMarkerSize
+                        height: cityColumn.implicitHeight + 2 * Tokens.spacingXs
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: [cityRow.row.city, root.timeOf(cityRow.row.info.hour, cityRow.row.info.minute), cityRow.detail, root.weatherText(cityRow.row)].filter(s => s !== "").join(", ")
+                        Accessible.selected: cityRow.index === root.current
 
                         Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            height: Tokens.worldClockDaylightHeight
-                            radius: height / 2
-                            color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
+                            anchors.fill: parent
+                            radius: Tokens.radiusControl
+                            color: rowArea.containsMouse || (root.keyNav && root.activeFocus && cityRow.index === root.current) ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+                        }
 
-                            Repeater {
-                                model: cityRow.row.daylight.spans
+                        MouseArea {
+                            id: rowArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onEntered: root.current = cityRow.index
+                        }
 
-                                delegate: Rectangle {
-                                    id: span
-                                    required property var modelData
-                                    x: span.modelData.from * strip.width
-                                    width: (span.modelData.to - span.modelData.from) * strip.width
+                        Column {
+                            id: cityColumn
+                            x: Tokens.spacingSm
+                            y: Tokens.spacingXs
+                            width: parent.width - 2 * Tokens.spacingSm
+                            spacing: Tokens.spacingXs
+
+                            Item {
+                                width: parent.width
+                                height: Math.max(cityName.implicitHeight, timeText.implicitHeight)
+
+                                Row {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - timeText.width - weatherRow.width - 2 * Tokens.spacingSm
+                                    spacing: Tokens.spacingXs
+
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: cityRow.row.here
+                                        name: "location-fill"
+                                        size: Tokens.typographyBodySize
+                                    }
+
+                                    Label {
+                                        id: cityName
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - (cityRow.row.here ? Tokens.typographyBodySize + Tokens.spacingXs : 0)
+                                        elide: Text.ElideRight
+                                        text: cityRow.row.city
+                                        font.weight: Tokens.typographyTitleWeight
+                                    }
+                                }
+
+                                Row {
+                                    id: weatherRow
+                                    anchors.right: timeText.left
+                                    anchors.rightMargin: Tokens.spacingSm
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: Tokens.spacingXs
+                                    visible: cityRow.row.weather !== null
+
+                                    Icon {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: cityRow.row.weather !== null ? cityRow.row.weather.symbol : "cloud"
+                                        size: Tokens.typographyBodySize
+                                    }
+
+                                    Caption {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: cityRow.row.weather !== null ? Weather.tempText(cityRow.row.weather.temp) : ""
+                                        font.features: {
+                                            "tnum": 1
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    id: timeText
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.timeOf(cityRow.row.info.hour, cityRow.row.info.minute)
+                                    font.pixelSize: Tokens.typographyTitleSize
+                                    font.features: {
+                                        "tnum": 1
+                                    }
+                                }
+                            }
+
+                            Item {
+                                width: parent.width
+                                height: Math.max(detailText.implicitHeight, removeButton.visible ? removeButton.height : 0)
+
+                                Caption {
+                                    id: detailText
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - (removeButton.visible ? removeButton.width + Tokens.spacingSm : 0)
+                                    wrapMode: Text.Wrap
+                                    text: cityRow.detail
+                                    font.features: {
+                                        "tnum": 1
+                                    }
+                                }
+
+                                ToolButton {
+                                    id: removeButton
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: !cityRow.row.here
+                                    compact: true
+                                    iconName: "minus"
+                                    accessibleName: qsTr("Remove %1").arg(cityRow.row.city)
+                                    onClicked: WorldClock.remove(cityRow.row.zone)
+                                }
+                            }
+
+                            // The city's 24 hours, midnight to midnight: the daylight in the text colour, now as a disc.
+                            Item {
+                                id: strip
+                                width: parent.width
+                                height: Tokens.worldClockMarkerSize
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width
                                     height: Tokens.worldClockDaylightHeight
                                     radius: height / 2
-                                    color: Appearance.colors.textSecondary
+                                    color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)
+
+                                    Repeater {
+                                        model: cityRow.row.daylight.spans
+
+                                        delegate: Rectangle {
+                                            id: span
+                                            required property var modelData
+                                            x: span.modelData.from * strip.width
+                                            width: (span.modelData.to - span.modelData.from) * strip.width
+                                            height: Tokens.worldClockDaylightHeight
+                                            radius: height / 2
+                                            color: Appearance.colors.textSecondary
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    x: cityRow.row.fraction * strip.width - width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Tokens.worldClockMarkerSize
+                                    height: width
+                                    radius: width / 2
+                                    color: Appearance.colors.selection
                                 }
                             }
-                        }
-
-                        Rectangle {
-                            x: cityRow.row.fraction * strip.width - width / 2
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Tokens.worldClockMarkerSize
-                            height: width
-                            radius: width / 2
-                            color: Appearance.colors.selection
                         }
                     }
                 }
@@ -435,6 +470,13 @@ FocusScope {
             visible: WorldClock.zones.length === 0 && !root.searching
             wrapMode: Text.Wrap
             text: qsTr("Add a city with + to see its time here.")
+        }
+
+        // Where the weather comes from: asked for the cities shown, while this is open (ADR-0045 OC-14).
+        Caption {
+            width: parent.width
+            visible: WorldClock.rows.some(r => r.weather !== null)
+            text: qsTr("Weather: wttr.in")
         }
     }
 }

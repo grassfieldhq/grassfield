@@ -807,6 +807,8 @@ Scope {
                     out.push({text: qsTr("Screen Capture"), iconName: "capture-selection", run: () => root.captureRequested(win.outputName)});
                 if (hidden.nowplaying)
                     out.push({text: Media.title !== "" ? qsTr("Now Playing: %1").arg(Media.title) : qsTr("Now Playing"), iconName: "now-playing", run: () => win.openFor("nowplaying", moreButton, "right", {})});
+                if (hidden.worldclock)
+                    out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
                     out.push({text: qsTr("Search"), iconName: "search", run: () => root.searchRequested()});
                 return out;
@@ -902,6 +904,14 @@ Scope {
             onShowNowPlayingChanged: {
                 if (!showNowPlaying && isOpen("nowplaying"))
                     Qt.callLater(Popups.close);
+            }
+            Timer {
+                id: worldClockPlaced
+                interval: Tokens.motionFast
+                onTriggered: {
+                    if (win.showWorldClock)
+                        win.popup("worldclock");
+                }
             }
             // World Clock switched off in Settings: its open popover goes with it.
             onShowWorldClockChanged: {
@@ -1361,8 +1371,13 @@ Scope {
                         openFor("nowplaying", nowPlayingButton, "right", {});
                     break;
                 case "worldclock":
-                    if (win.showWorldClock)
-                        openFor("worldclock", worldClockButton, "right", {});
+                    // Asked by Search while the item is off: it comes to the bar, then opens once it has its place.
+                    if (!win.showWorldClock) {
+                        Settings.setMenubarShowWorldClock(true);
+                        worldClockPlaced.restart();
+                    } else {
+                        openFor("worldclock", win.hiddenStatus.worldclock ? moreButton : worldClockButton, "right", {});
+                    }
                     break;
                 case "screenshare":
                     if (win.showScreenShare)
@@ -2091,7 +2106,7 @@ Scope {
                             onEntered: win.hoverSwitch("worldclock")
 
                             Icon {
-                                size: Tokens.menubarIconSize
+                                size: win.glyphSize
                                 heavy: true
                                 color: win.barText
                                 name: "globe"

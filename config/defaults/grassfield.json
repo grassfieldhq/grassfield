@@ -117,7 +117,7 @@
     "showBatteryPercentage": true,
     "showCalm": true,
     "showScreenCapture": false,
-    "showWorldClock": true,
+    "showWorldClock": false,
     "worldClockZones": [],
     "showDesktop": true,
     "clockDate": "auto",

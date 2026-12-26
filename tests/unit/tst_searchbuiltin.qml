@@ -154,10 +154,10 @@ TestCase {
         return Object.assign({canHibernate: true, trackpad: {present: true, off: false}}, extra || {});
     }
     function toolAct() {
-        return {timer: rec("timer"), hibernate: rec("hibernate"), trackpad: rec("trackpad")};
+        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad")};
     }
     function toolWords() {
-        return words({hibernate: "Hibernate", hibernateWords: [], trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
+        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
     }
 
     function test_timerField() {
@@ -177,6 +177,15 @@ TestCase {
         verify(runId(r, "sys.hibernate"));
         compare(calls, ["hibernate"]);
         verify(!runId(reg(Builtin.toolCommands(toolWords(), toolState({canHibernate: false}), toolAct(), refuses)), "sys.hibernate"));
+    }
+
+    function test_cities() {
+        const r = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["world clock", "fuseaux horaires", "other cities"])
+            verify(Commands.match(r, q)[0].cmd.id === "sys.cities" && Commands.ordered(Commands.match(r, q)[0].cmd, q, false), q);
+        verify(!Commands.ordered(Commands.find(r, "sys.cities"), "time", false) && !Commands.ordered(Commands.find(r, "sys.cities"), "heure", false));
+        verify(runId(r, "sys.cities"));
+        compare(calls, ["cities"]);
     }
 
     // The trackpad: naming it never turns it off, asking for it does; only where there is one.
