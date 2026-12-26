@@ -1244,6 +1244,10 @@ QtObject {
     readonly property int searchClipPreviewTextSize: typographyBodySize
     // the first-use prompt's margins inside the results panel (CB-6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/clipboard.md; ADR-0034]
     readonly property int searchClipPromptPadding: spacingXl
+    // estimate: how long a list of actions waits for the window of an app it has just opened before it places it; past it, that action is told as not done (command-palette.md section 3.9) [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowWaitMs: 8000
+    // estimate: how often that window is looked for, only during the wait [ref: docs/specs/command-palette.md; ADR-0094]
+    readonly property int searchStepWindowPollMs: 100
     // estimate: the Actions list to the right edge of the results panel, the capsule-to-panel gap (search.capsuleGap) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]
     readonly property int searchActionsGap: 11
     // estimate: the Actions list never narrower than this, so a single action is not a sliver beside the results (nested L1 2026-11-24: 149 px) [ref: docs/specs/command-palette.md § 3.3 Actions panel; ADR-0067 D-1]

@@ -139,3 +139,89 @@ function windowAsked(query, t, open) {
     }
     return null;
 }
+
+// ---- Undo ----
+//
+// A record is what a run kept of a step: {step, address (of its window, "" for none), before, after}. `before` and `after` are its state
+// (Steps.qml `state`) read around it; for a window that is placed or arranged, `before` is where every window was
+// (WindowTiling.parsePlaces), null when it could not be read.
+
+// Whether a step can be put back at all: an app that opened, a page and another track cannot.
+function undoable(step) {
+    return step.action !== "open" && step.action !== "settings" && !(step.action === "media" && (step.value === "next" || step.value === "previous"));
+}
+
+// Whether the undo of `record` has something to put back: it can be, what was there is known, and it was another state.
+function leavesUndo(record) {
+    if (!undoable(record.step))
+        return false;
+    if (record.step.action === "place" || record.step.action === "arrange")
+        return record.before !== null;
+    return !holds(record.step, record.before);
+}
+
+// The value that sets `state` again (the steps with values of their own words).
+function valueOf(action, state) {
+    switch (action) {
+    case "mute":
+    case "nightlight":
+        return state ? "on" : "off";
+    case "media":
+        return state ? "play" : "pause";
+    }
+    return state;
+}
+
+// Whether what `record` set is still there: `now` is the state read again. Otherwise the person chose something else since.
+function kept(record, now) {
+    if (record.step.action === "calm" && (record.step.value === "hour" || record.step.value === "tomorrow"))
+        return now.on && now.until === record.after.until;
+    return holds(record.step, now);
+}
+
+// What puts back the records of a run but its windows' places, last first: [{record (the last one of its action, or of its window),
+// before (what was there ahead of the first one)}].
+function statesBack(records) {
+    const out = [];
+    for (const r of records) {
+        if (r.step.action === "place" || r.step.action === "arrange" || !leavesUndo(r))
+            continue;
+        const known = out.findIndex(b => b.record.step.action === r.step.action && b.record.address === r.address);
+        const before = known >= 0 ? out.splice(known, 1)[0].before : r.before;
+        out.push({record: r, before: before});
+    }
+    return out.reverse();
+}
+
+function sameSpot(a, b) {
+    return a === null || b === null ? a === b : a.place === b.place && a.layout === b.layout && a.zone === b.zone;
+}
+
+// Where the windows of a run go back, last first: [{address, to}], `to` null (its size and place before it was tiled) or {place, layout,
+// zone}. `now` is where every window is. A window the person moved since stays there; so does one that already is where it was.
+function placesBack(records, now) {
+    const moved = new Map();
+    const at = address => now[address] ?? null;
+    const note = (address, before, there) => {
+        const first = moved.has(address) ? moved.get(address).before : before[address] ?? null;
+        moved.delete(address);
+        moved.set(address, {before: first, there: there});
+    };
+    for (const r of records) {
+        if (r.step.action !== "place" && r.step.action !== "arrange" || !leavesUndo(r))
+            continue;
+        const here = at(r.address);
+        if (r.step.action === "place") {
+            note(r.address, r.before, r.step.value === "previous" ? here === null : here !== null && here.place === r.step.value);
+            continue;
+        }
+        const arranged = here !== null && here.layout === r.step.value;
+        note(r.address, r.before, arranged);
+        // The other windows the arrangement took: those of its group now.
+        for (const address of Object.keys(now)) {
+            if (arranged && here.group > 0 && address !== r.address && now[address].group === here.group)
+                note(address, r.before, true);
+        }
+    }
+    return Array.from(moved).filter(([address, m]) => m.there && !sameSpot(m.before, at(address))).map(([address, m]) => ({address: address, to: m.before})).reverse();
+}

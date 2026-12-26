@@ -37,8 +37,8 @@ function _entry(spec, refuses) {
 // ---- S1: system commands --------------------------------------------------------------------------------------------
 
 // Appearance, Empty and Open Trash, Show Desktop, volume and media. `st`: {dark, appearance ("light", "dark", "auto"), trashEmpty,
-// audioReady, muted, mediaAvailable, playing}; `act`: {set(action, value) (a step of the closed list, Steps.js), emptyTrash,
-// openTrash, showDesktop, volumeKey(direction)}. A row that names a state sets that state; only Toggle Appearance, which says so,
+// audioReady, muted, mediaAvailable, playing, undo (what the last list did and can be put back, as titles)}; `act`: {set(action,
+// value) (a step of the closed list, Steps.js), undo, emptyTrash, openTrash, showDesktop, volumeKey(direction)}. A row that names a state sets that state; only Toggle Appearance, which says so,
 // goes to the other one. The states themselves are offered when they are not there already.
 // Empty Trash is the Dock menu's confirmation (act.emptyTrash asks, then Power.run("emptytrash")): never a silent delete.
 // Sleep Displays is not offered: it needs the security side (idle module), a slice of its own (spec B1).
@@ -57,6 +57,8 @@ function systemCommands(t, st, act, refuses) {
             () => act.set("appearance", "auto"), st.appearance !== "auto"),
         sys("sys.saver", t.saver, t.saverWords, ["screen saver", "screensaver"], "display",
             () => act.startSaver(), true),
+        sys("sys.undo", st.undo.length > 1 ? t.undoAll : t.undo, t.undoWords, ["undo", "put back"], "rotate-left",
+            () => act.undo(), st.undo.length > 0, st.undo.join(", ")),
         sys("sys.trash.empty", t.trashEmpty, t.trashEmptyWords, ["empty trash", "bin"], "trash-full",
             () => act.emptyTrash(), !st.trashEmpty),
         sys("sys.trash.open", t.trashOpen, t.trashOpenWords, ["open trash", "bin"], "trash",
@@ -78,9 +80,34 @@ function systemCommands(t, st, act, refuses) {
     ];
 }
 
+// What a step of the closed list does, in the words of its row. `name`: the app of its window, "" for a window named by its address.
+function stepTitle(t, step, name) {
+    switch (step.action) {
+    case "appearance":
+        return {light: t.lightAppearance, dark: t.darkAppearance, auto: t.autoAppearance}[step.value];
+    case "volume":
+        return t.volumeSetFmt.arg(step.value);
+    case "mute":
+        return step.value === "on" ? t.mute : t.unmute;
+    case "media":
+        return {play: t.play, pause: t.pause, next: t.nextTrack, previous: t.previousTrack}[step.value];
+    case "calm":
+        return {on: t.calmTurnOn, off: t.calmTurnOff, hour: t.calmHour, tomorrow: t.calmTomorrow}[step.value];
+    case "nightlight":
+        return step.value === "on" ? t.nightLightTurnOn : t.nightLightTurnOff;
+    case "place":
+        return name !== "" ? t.tileNamedFmt.arg(name).arg(t.places[step.value]) : step.value === "previous" ? t.places.previous : t.tileFmt.arg(t.places[step.value]);
+    case "arrange":
+        return t.arrangeFmt.arg(t.layouts[step.value]);
+    case "minimize":
+        return name !== "" ? t.minimizeNamedFmt.arg(name) : t.minimize;
+    }
+    return "";
+}
+
 // The row of a query that names a volume ("volume 40"): `level` 0 to 100. Not in the catalogue, as it depends on the query.
 function volumeCommand(t, level, act, refuses) {
-    return _entry({id: "sys.volume.set", title: t.volumeSetFmt.arg(level), subtitle: t.subtitleSystem, glyph: level === 0 ? "volume-mute" : "volume-3",
+    return _entry({id: "sys.volume.set", title: stepTitle(t, {action: "volume", value: level}, ""), subtitle: t.subtitleSystem, glyph: level === 0 ? "volume-mute" : "volume-3",
         kind: KIND_SYSTEM, run: () => act.set("volume", level)}, refuses);
 }
 
@@ -88,7 +115,7 @@ function volumeCommand(t, level, act, refuses) {
 // the address of that window, which comes forward once Search closed ("" for one that goes away).
 function namedWindowCommand(t, ask, window, act, refuses) {
     const place = ask.action === "place";
-    return Object.assign(_entry({id: "win.named", title: place ? t.tileNamedFmt.arg(ask.app.name).arg(t.places[ask.value]) : t.minimizeNamedFmt.arg(ask.app.name),
+    return Object.assign(_entry({id: "win.named", title: stepTitle(t, ask, ask.app.name),
         subtitle: t.subtitleWindow, glyph: place ? "zoom-glyph" : "minimize-glyph", kind: KIND_WINDOW, run: () => act.set(ask.action, ask.value)}, refuses),
         {window: place ? window : ""});
 }

@@ -368,8 +368,12 @@ Singleton {
 
     // `kind`: "hour" or "tomorrow" (the durations are the notification.calm* tokens). Turns Calm on until then.
     function setCalmFor(kind: string): void {
-        const until = CalmMode.deadline(kind, Date.now(), Tokens.notificationCalmForMs, Tokens.notificationCalmTomorrowHour);
-        if (until <= 0)
+        setCalmUntil(CalmMode.deadline(kind, Date.now(), Tokens.notificationCalmForMs, Tokens.notificationCalmTomorrowHour));
+    }
+
+    // Turns Calm on until `until` (ms since the epoch), a time still to come (Search's Undo puts an end back, ADR-0094 D-10).
+    function setCalmUntil(until: double): void {
+        if (until <= Date.now())
             return;
         saveCalmState(until, calmHandled);
         Settings.setCalmOn(true);

@@ -371,7 +371,21 @@ minimized one only when all are). It is looked up when the step runs: a window t
   placed comes forward when Search closes (`FocusReturn.choose`).
 - **Which app a word means** (`Steps.js findApp`): Search's own ranking, without what was picked before, so the answer does not depend on
   habits. Two apps first together are never settled by a guess.
-- **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/shell/search_steps.sh` (the real services),
+- **A list** (`Steps.run`) runs its steps in order. One step outside the closed list refuses the whole list. A step that cannot be done is
+  told (`ended`) and the next ones go on. When the list opens an app and then places its window, it waits for that window, at most
+  `search.stepWindowWaitMs`. A new list ends one that waits. Each row above is a list of one step.
+- **Undo** (`sys.undo`): "Undo", or "Undo All" after several steps, says under it what it puts back, and is offered only when something
+  can be. It keeps, in memory and for the last list only, the state read just before each step:
+  - it goes back in reverse order; a state set twice goes back to what it was ahead of the first time;
+  - what the person changed since stays as they left it;
+  - Calm that had an end gets that end back, unless its time has passed;
+  - a window goes back to its place, or to its size and place from before it was tiled (the plugin's `previous`); after an arrangement, so
+    do the other windows it took, as long as they are still in it. A window that was in an arrangement goes back to its zone, but its former
+    neighbours no longer come forward with it. The places come from the plugin's reply (`TilingLink.places`), read just before each step and
+    before the undo; when it does not answer, there is nothing to put back;
+  - an app or a page that opened and a track that was skipped have no undo. Neither do the commands outside the closed list (Wi-Fi, Trash,
+    power).
+- **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/unit/tst_windowtiling.qml`, `tests/shell/search_steps.sh` (the real services),
   `tests/shell/audio_dev_guard.sh`.
 
 ## 4. Slice plan

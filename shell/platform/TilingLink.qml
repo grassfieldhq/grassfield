@@ -32,6 +32,10 @@ Singleton {
     // The windows filled by Zoom or Fill (WindowTiling.parseFilled: the Window menu says Unzoom for them, ADR-0036 D78); [] without
     // one, a malformed reply or window-tiling. Read again when the Window menu opens and after the tiling notices.
     property var filled: []
+    // Where each tiled window is (WindowTiling.parsePlaces: what Search's Undo puts back, ADR-0094 D-10), keyed by address; null
+    // without one, a malformed reply or window-tiling. `placesRead` tells each reply, whatever it says, and a reply that did not come.
+    property var places: null
+    signal placesRead
     // The zones and the places each window does not fit (WindowTiling.parseUnfitZones, ADR-0036 D69: the Window menu greys
     // those Halves, Quarters and Arrange items), keyed by address; {} without one, a malformed reply or window-tiling. Read
     // again when the Window menu opens.
@@ -159,6 +163,7 @@ Singleton {
             } else {
                 root.fixed = [];
                 root.filled = [];
+                root.places = null;
                 root.unfitZones = {};
             }
         }
@@ -199,6 +204,8 @@ Singleton {
         const filled = Compositor.canTile ? WindowTiling.parseFilled(text) : null;
         if (filled !== null)
             root.filled = filled;
+        root.places = Compositor.canTile ? WindowTiling.parsePlaces(text) : null;
+        root.placesRead();
         const unfitZones = Compositor.canTile ? WindowTiling.parseUnfitZones(text) : null;
         if (unfitZones !== null)
             root.unfitZones = unfitZones;
@@ -223,6 +230,8 @@ Singleton {
     function giveUp(): void {
         root.startPending = false;
         root.query = null;
+        root.places = null;
+        root.placesRead();
         root.wantedGen = -1;
         root.awaiting = false; // a Split View's picker is not on its way any more: its member fills (TilingSuggest)
         root.suggestion = null;
