@@ -34,8 +34,8 @@ Window {
     readonly property alias tabHost: tabHostItem
     readonly property bool tabBarVisible: TabsLogic.barVisible(browserWin.app.tabBarShown, browserWin.tabs.length)
     // How far a preview pane's fill reaches up behind the toolbar (to the top of the window); not past the tab
-    // bar or a banner.
-    readonly property real previewExtension: browserWin.tabBarVisible || banner.visible ? 0 : tabHostItem.y
+    // bar, a search's rows or a banner.
+    readonly property real previewExtension: browserWin.tabBarVisible || scopeBar.visible || banner.visible ? 0 : tabHostItem.y
     // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
     // would leave the title less than its room (measured with the whole switcher, so folding cannot unfold it again).
     readonly property bool compactViews: {
