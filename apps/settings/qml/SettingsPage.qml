@@ -50,12 +50,34 @@ Flickable {
         if (row === null)
             return false;
         root.reveal(row);
+        root.followed = row;
+        followTimer.restart();
         if (markTimer.row !== null)
             markTimer.row.marked = false;
         row.marked = true;
         markTimer.row = row;
         markTimer.restart();
         return true;
+    }
+
+    // A pane still being read grows above the row asked for (Updates: its status, the firmware): the row stays in sight until the person
+    // scrolls, or for a few seconds.
+    property SettingsRow followed: null
+    onContentHeightChanged: {
+        if (root.followed !== null)
+            Qt.callLater(root.follow);
+    }
+    onMovingChanged: root.followed = null
+
+    function follow(): void {
+        if (root.followed !== null)
+            root.reveal(root.followed);
+    }
+
+    Timer {
+        id: followTimer
+        interval: 3 * Tokens.settingsRowMarkMs
+        onTriggered: root.followed = null
     }
 
     function rowOf(item: Item, place: string): SettingsRow {

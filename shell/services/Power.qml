@@ -65,6 +65,7 @@ Singleton {
             console.warn("grassfield-shell: dev session, suppressed grassfield-session-end " + action);
             return;
         }
+        ReopenApps.freeze();
         Quickshell.execDetached(Apps.helperScoped(["/usr/lib/grassfield/grassfield-session-end", action], "Grassfield session end"));
     }
 

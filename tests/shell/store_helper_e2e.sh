@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# grassfield-store-helper's `remove`, the WHOLE script in its own order, against stub pacman, pacman-conf and logger programs and
+# grassfield-store-helper's `remove` and `install`, the WHOLE script in its own order, against stub pacman, pacman-conf and logger programs and
 # a fake root (ADR-0046 D3). Without root and without a real pacman: the helper file is copied with only its fixed places
 # replaced (/run/grassfield-store, the lists under /usr/share/omarchy, /usr/lib/grassfield, PATH, the root checks), nothing else, so
 # a function used before its definition, a refusal that always fires or a wrong exit code is found here (a copy that only cuts
-# denied() out cannot see it: tests/shell/store_helper_denied.sh). Nothing is installed or removed: the stub's -Rns writes a line.
+# denied() out cannot see it: tests/shell/store_helper_denied.sh). Nothing is installed or removed: the stub's -Rns and -S write a line.
 #   tests/shell/store_helper_e2e.sh [HELPER]   HELPER: the helper to test (default: packaging/store/grassfield-store-helper)
 # The real root, polkit and pacman path: tests/integration/store_helper.sh, in a container.
 set -uo pipefail
@@ -26,18 +26,31 @@ cat >"$stub/pacman" <<EOF
 echo "pacman \$*" >>"$calls"
 case "\$1" in
   -Qu) exit 1 ;;
-  -Slq) printf '%s\n' gs-app gs-kio hyprland btop ;;
+  -Slq) printf '%s\n' gs-app gs-kio hyprland btop gs-app-fr gs-app-cli gs-new gs-new-i18n-pt-br hunspell-fr-comprehensive hunspell-de gs-lib-fr ;;
   -Qqe) printf '%s\n' gs-app gs-kio hyprland btop ;;
   -Qq) printf '%s\n' grassfield-desktop gs-app gs-kio hyprland ;;
-  -Qi) printf '%s\n' 'Name            : grassfield-desktop' 'Depends On      : hyprland' \\
+  -Si) case "\$3" in gs-app-fr) d='gs-app>=2 gs-other' ;; gs-new-i18n-pt-br) d=gs-new ;; *) d=None ;; esac
+       printf '%s\n' "Name            : \$3" "Depends On      : \$d" ;;
+  -Qi) [[ \$3 == gs-app-fr ]] && { printf '%s\n' 'Name            : gs-app-fr' 'Depends On      : gs-app'; exit 0; }
+       printf '%s\n' 'Name            : grassfield-desktop' 'Depends On      : hyprland' \\
          'Optional Deps   : gs-kio: network places [installed]' '                  perl' 'Required By     : None' ;;
   -Qlq) printf '%s\n' "/usr/share/applications/\${3}.desktop" ;;
+  -Qlpq) case "\$3" in */gs-new-1-*) echo usr/share/applications/gs-new.desktop ;; *) echo usr/lib/x ;; esac ;;
+  -S) if [[ \$3 == --print ]]; then
+        shift 6; for n in "\$@"; do echo "\$n 1 file:///repo/\$n-1-any.pkg.tar.zst"; done
+      fi ;;
+  -Sw) shift 4; mkdir -p "$work/cache/download-x"
+       trap 'mv "$work/cache/download-x"/* "$work/cache/"; rmdir "$work/cache/download-x"; echo interrupted; exit 130' INT
+       printf 0123456789 >"$work/cache/download-x/\$1-1-any.pkg.tar.zst.part"
+       if [[ -e $work/slow ]]; then for _ in {1..300}; do sleep 0.1; done; fi
+       rm -r "$work/cache/download-x"
+       for n in "\$@"; do echo "\$n" >"$work/cache/\$n-1-any.pkg.tar.zst"; done ;;
   -Rs) printf '%s\n' "\${6}" ;;
   -Rns) exit 0 ;;
   *) exit 1 ;;
 esac
 EOF
-printf '#!/bin/bash\ncase "$1" in DBPath) echo %s/db ;; HoldPkg) echo pacman glibc ;; esac\n' "$work" >"$stub/pacman-conf"
+printf '#!/bin/bash\ncase "$1" in DBPath) echo %s/db ;; HoldPkg) echo pacman glibc ;; CacheDir) echo %s/cache/ ;; esac\n' "$work" "$work" >"$stub/pacman-conf"
 printf '#!/bin/bash\nexit 0\n' >"$stub/logger"
 # systemd-inhibit: recorded, never run (the helper only starts it in the background).
 printf '#!/bin/bash\necho "systemd-inhibit $*" >>%q\nexit 0\n' "$calls" >"$stub/systemd-inhibit"
@@ -55,7 +68,7 @@ rc=\$?
 rm -f "$work/cgroup"
 exit \$rc
 STUB
-mkdir -p "$work/db"
+mkdir -p "$work/db" "$work/cache"
 chmod +x "$stub/pacman" "$stub/pacman-conf" "$stub/logger" "$stub/systemd-inhibit" "$stub/systemd-run"
 
 copy=$work/helper
@@ -139,7 +152,7 @@ rc=$?
 [[ $rc == 2 ]] && ok "the unit form outside the unit: usage, exit 2" || bad "unit outside the unit: exit $rc"
 rmdir "$work/systemd"
 
-# A stop (SIGTERM) before pacman changes anything ends the run with 1 and an exit file; pacman -Rns never runs.
+# A stop (SIGTERM) before pacman changes anything ends the run with 130 and an exit file; pacman -Rns never runs.
 cat >"$stub/logger" <<'STUB'
 #!/bin/bash
 [[ $* == *'remove gs-app (operation '* ]] && kill -TERM $PPID
@@ -147,11 +160,81 @@ exit 0
 STUB
 chmod +x "$stub/logger"
 run_remove gs-app
-[[ $rc == 1 ]] && ok "stopped before anything changed: exit 1" || bad "stopped early: exit $rc"
+[[ $rc == 130 ]] && ok "stopped before anything changed: exit 130" || bad "stopped early: exit $rc"
 grep -q 'pacman -Rns' "$calls" && bad "  pacman -Rns ran after the stop" || ok "  pacman -Rns never ran"
 grep -q 'stopped before anything changed' "$log" && ok "  the log says so" || bad "  the log does not say so"
-[[ $(cat "$run/$id.exit" 2>/dev/null) == 1 ]] && ok "  the exit file says 1" || bad "  the exit file does not say 1"
+[[ $(cat "$run/$id.exit" 2>/dev/null) == 130 ]] && ok "  the exit file says 130" || bad "  the exit file does not say 130"
+[[ -e $run/$id.changing ]] && bad "  .changing is there though nothing changed" || ok "  no .changing file"
 printf '#!/bin/bash\nexit 0\n' >"$stub/logger"
+
+# ---- install
+run_install() { # package... -> $rc, $log; its standard input is this function's
+  n=$((n + 1)); printf -v id "%032x" "$n"
+  : >"$calls"
+  rm -f "$work/cache"/*.zst
+  /usr/bin/env -i /usr/bin/bash -p "$copy" install "$id" "$@" >"$work/out.txt" 2>&1
+  rc=$?
+  log=$run/$id.log
+}
+ran() { grep -qxF -- "$1" "$calls"; }
+shut() { [[ $rc == "$1" ]] && ! grep -q '^pacman -S --needed --noconfirm' "$calls"; }
+
+run_install gs-new </dev/null
+[[ $rc == 0 ]] && ran 'pacman -S --needed --noconfirm --noprogressbar -- gs-new' && ok "an app: installed" || { bad "an app: exit $rc"; tail -5 "$log"; }
+[[ -e $run/$id.changing ]] && ok "  .changing says that pacman changes packages" || bad "  no .changing file"
+run_install gs-kio-x </dev/null
+shut 5 && ok "a name no repository has: refused, exit 5" || bad "an unknown name: exit $rc"
+run_install hunspell-de </dev/null
+shut 7 && ok "a package that is no app: refused, exit 7" || bad "no app: exit $rc"
+
+# The translations: beside their app, or for an installed one; the dictionary of the same language with them.
+run_install gs-new gs-new-i18n-pt-br </dev/null
+[[ $rc == 0 ]] && ran 'pacman -S --needed --noconfirm --noprogressbar -- gs-new gs-new-i18n-pt-br' && ok "an app with its translation: installed" || { bad "with a translation: exit $rc"; tail -5 "$log"; }
+run_install gs-app-fr hunspell-fr-comprehensive </dev/null
+[[ $rc == 0 ]] && ok "the translation of an installed app, with its dictionary: installed" || { bad "an installed app's translation: exit $rc"; tail -5 "$log"; }
+run_install gs-app-fr hunspell-de </dev/null
+shut 7 && ok "a dictionary of another language: refused, exit 7" || bad "another language's dictionary: exit $rc"
+run_install hunspell-fr-comprehensive </dev/null
+shut 7 && ok "a dictionary alone: refused, exit 7" || bad "a dictionary alone: exit $rc"
+run_install gs-app-cli </dev/null
+shut 7 && ok "named after an app, but not needing it: no translation, exit 7" || bad "gs-app-cli: exit $rc"
+run_install gs-lib-fr </dev/null
+shut 7 && ok "a translation whose app is not there: refused, exit 7" || bad "gs-lib-fr: exit $rc"
+run_remove gs-app gs-app-fr
+[[ $rc == 0 ]] && ran 'pacman -Rns --noconfirm --noprogressbar -- gs-app gs-app-fr' && ok "an app is removed with its translation" || { bad "remove with a translation: exit $rc"; tail -5 "$log"; }
+run_remove gs-app-fr
+[[ $rc == 6 ]] && ok "a translation alone is not removed, exit 6" || bad "remove a translation alone: exit $rc"
+
+# "cancel" on its standard input while pacman downloads: pacman is interrupted, nothing is installed; the download's size is
+# told meanwhile. Without systemd, then through the unit. The end of the input alone stops nothing (above: </dev/null).
+touch "$work/slow"
+mkdir "$work/cache/download-old" # a run cut by a power cut: not counted
+printf 'left behind' >"$work/cache/download-old/x-1-1-any.pkg.tar.zst.part"
+for systemd in no yes; do
+  [[ $systemd == yes ]] && mkdir -p "$work/systemd"
+  mkfifo "$work/in"
+  run_install gs-new <"$work/in" &
+  job=$!
+  exec 6>"$work/in"
+  printf -v id "%032x" "$((n + 1))"
+  for _ in {1..80}; do [[ -s $run/$id.received ]] && break; sleep 0.1; done
+  [[ $(cat "$run/$id.received" 2>/dev/null) == 10 ]] && ok "systemd: $systemd: .received tells the bytes downloaded" || bad "systemd: $systemd: .received"
+  echo cancel >&6
+  start=$SECONDS
+  wait "$job"
+  ((SECONDS - start < 10)) && ok "  the stop is heard at once" || bad "  it took $((SECONDS - start)) s"
+  exec 6>&-
+  rm -f "$work/in"
+  n=$((n + 1))
+  [[ $(cat "$run/$id.exit" 2>/dev/null) == 130 ]] && ok "  exit 130" || { bad "  exit $(cat "$run/$id.exit" 2>/dev/null)"; tail -5 "$run/$id.log"; }
+  grep -q '^interrupted' "$run/$id.log" && ok "  pacman was interrupted, and ended by itself" || bad "  pacman was not interrupted"
+  [[ -s $work/cache/gs-new-1-any.pkg.tar.zst.part && ! -d $work/cache/download-x ]] && ok "  what it downloaded is kept" || bad "  the download is lost"
+  grep -q '^pacman -S --needed --noconfirm' "$calls" && bad "  pacman -S ran after the stop" || ok "  pacman -S never ran"
+  [[ -e $run/$id.changing ]] && bad "  .changing is there" || ok "  no .changing file"
+done
+rm -rf "$work/slow" "$work/systemd"
+run_install gs-new <<<"stop"
+[[ $rc == 0 ]] && ok "any other word stops nothing" || bad "another word: exit $rc"
 
 ((fails == 0)) && exit 0
 exit 1

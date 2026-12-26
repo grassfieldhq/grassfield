@@ -454,6 +454,9 @@ Scope {
             readonly property string outputName: win.screen ? win.screen.name : ""
 
             // Gate P5: the first frame of this bar counts toward "grassfield-shell: usable" (platform/Usable.qml).
+            // Drawn again once the display has turned or changed its size (as the Dock).
+            RepaintOnResize {}
+
             UsableProbe {
                 kind: "bar"
                 screenName: win.modelData ? win.modelData.name : ""

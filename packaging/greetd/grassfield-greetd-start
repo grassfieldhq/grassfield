@@ -4,6 +4,7 @@
 #
 #   grassfield-greetd-start                  exec greetd on the configuration derived from Omarchy's, or on Omarchy's own
 #   grassfield-greetd-start derive FILE      print the configuration derived from FILE; exit 0, or non-zero and print nothing
+#   grassfield-greetd-start verify           the login screen's configuration loads on this Hyprland (verify_greeter): exit 0, or not
 #
 # Omarchy's omarchy-system-login owns /etc/greetd/config.toml and rewrites it whole (the user, autologin): Grassfield never
 # edits it. At every start of greetd this derives /run/grassfield-greetd/config.toml from it, line for line, with two commands
@@ -53,6 +54,8 @@ run_greetd() {
 }
 
 omarchy() {
+  # No derived configuration while Omarchy's login screen runs: the lock then offers no Change User (ADR-0082).
+  [ -L "$run" ] || rm -f "$run/config.toml"
   say "$1: greetd runs Omarchy's login screen (its own configuration, unchanged)"
   run_greetd
 }
@@ -150,8 +153,17 @@ verify_greeter() {
   fi
   vrc=$?
   rm -rf "$vdir"
-  [ "$vrc" = 0 ] && printf '%s\n' "$vout" | grep -qx 'config ok'
+  rm -f "$run/verified"
+  [ "$vrc" = 0 ] && printf '%s\n' "$vout" | grep -qx 'config ok' || return 1
+  # What was judged, for the greeter: greetd shows the login screen again after each session without a start of its own, and an update
+  # may have changed Hyprland meanwhile (packaging/greetd/greeter).
+  fingerprint >"$run/verified" 2>/dev/null
+  return 0
 }
+
+# Hyprland, the greeter's configuration and the set of packages installed (Hyprland's libraries): inode, size, time. The same line in
+# packaging/greetd/greeter.
+fingerprint() { stat -L -c '%i %s %Y' "$(command -v Hyprland)" "$root$share/greeter.lua" "$root/var/lib/pacman/local" 2>/dev/null; }
 
 uptime_seconds() {
   up=${GRASSFIELD_GREETD_UPTIME:-}
@@ -167,9 +179,14 @@ case ${1:-start} in
     printf '%s\n' "$out"
     exit 0
     ;;
+  verify)
+    [ $# -eq 1 ] || { echo "usage: grassfield-greetd-start verify" >&2; exit 2; }
+    verify_greeter
+    exit
+    ;;
   start) ;;
   *)
-    echo "usage: grassfield-greetd-start [derive FILE]" >&2
+    echo "usage: grassfield-greetd-start [derive FILE | verify]" >&2
     exit 2
     ;;
 esac

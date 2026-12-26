@@ -17,6 +17,7 @@
 #include <QString>
 #include <QTimer>
 #include <QStringList>
+#include <QThreadPool>
 #include <QVariantList>
 
 // The backend of the editor window: one open document, its state for the toolbar and the menus, and Done and Revert. The
@@ -37,6 +38,10 @@ class ScreenshotApp : public AppearanceSettings
     // Unsaved changes, and whether Revert has an original to put back.
     Q_PROPERTY(bool dirty READ dirty NOTIFY documentChanged)
     Q_PROPERTY(bool canRevert READ canRevert NOTIFY documentChanged)
+    // The history keeps the picture as it was captured, and it can be let go now (File > Delete the Kept Original…).
+    Q_PROPERTY(bool canForget READ canForget NOTIFY documentChanged)
+    // For how many days it is kept after the last edit (CaptureHistory::kKeepSeconds).
+    Q_PROPERTY(int keptDays READ keptDays CONSTANT)
     // The messages of the command line's rejected arguments, and the last failure of Done or Revert ("" when none).
     Q_PROPERTY(QStringList errors READ errors CONSTANT)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
@@ -128,6 +133,8 @@ public:
     QStringList cropAspects() const { return screenshot::cropAspects(); }
     bool dirty() const { return m_document.dirty(); }
     bool canRevert() const { return m_document.canRevert(); }
+    bool canForget() const { return m_document.canForget(); }
+    int keptDays() const { return int(screenshot::kKeepSeconds / (24 * 3600)); }
     QStringList errors() const { return m_errors; }
     QString lastError() const { return m_lastError; }
 
@@ -163,8 +170,12 @@ public:
 
     // Done: replaces the file with the edited picture, keeping the original in the history. True when the window may close.
     Q_INVOKABLE bool done();
-    // Revert: puts the captured picture back in the file.
+    // Revert: puts the captured picture back in the file. The layers go as one undo step: Undo shows them again, Done saves them.
     Q_INVOKABLE bool revert();
+    // Removes the original the history keeps; the file stays as it is.
+    Q_INVOKABLE bool forgetOriginal();
+    // Copy (Ctrl+C): the picture as Done would write it goes to the clipboard, the file stays as it is.
+    Q_INVOKABLE bool copyPicture();
 
     // The pointer, in picture pixels (`tolerance`: the picking reach, in picture pixels). The view calls press on a press, move
     // while it is held, release at its end; Shift (`constrain`) keeps angles and squares.
@@ -217,6 +228,8 @@ signals:
     void pictureChanged();
     void textEditChanged();
     void cropChanged();
+    // The picture is on the clipboard (copyPicture).
+    void copied();
 
 private:
     void setLastError(const QString &error);
@@ -273,6 +286,8 @@ private:
     int m_regionRevision = 0;
     ClipboardWriter m_clipboardWriter;
     QByteArray m_clipboardPng; // the exported picture of a Done that hid pixels, until the clipboard has taken it
+    bool pictureCopied(bool ok);
+    QThreadPool m_copyPool; // last: it waits for a copy under way before the rest goes
 };
 
 // image://screenshot/<revision>: the document's original picture at its own size (the Image's sourceSize decides what is

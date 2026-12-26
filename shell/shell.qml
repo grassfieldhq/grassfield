@@ -305,6 +305,34 @@ ShellRoot {
         value: Settings.validRead
     }
 
+    // The colour filter (Settings > Accessibility > Display): the same.
+    Binding {
+        target: ColorFilter
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The picture that turns with the computer (Settings > Displays): the same.
+    Binding {
+        target: PanelRotation
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The apps of last time (Settings > General > Login Items): the same.
+    Binding {
+        target: ReopenApps
+        property: "ready"
+        value: Settings.validRead
+    }
+
+    // The keyboard on the screen (Settings > Accessibility > Keyboard): the same.
+    Binding {
+        target: OnScreenKeyboard
+        property: "ready"
+        value: Settings.validRead
+    }
+
     // The screen reader (Settings > Accessibility > Screen Reader): its service follows the setting once the settings are read.
     Binding {
         target: ScreenReader

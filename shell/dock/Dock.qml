@@ -1010,6 +1010,9 @@ Scope {
             required property ShellScreen modelData
 
             // Gate P5: the first frame of this Dock counts toward "grassfield-shell: usable" (platform/Usable.qml).
+            // Drawn again once the display has turned or changed its size: the last picture stayed, squeezed into the new place.
+            RepaintOnResize {}
+
             UsableProbe {
                 kind: "dock"
                 screenName: win.modelData ? win.modelData.name : ""
@@ -2068,7 +2071,7 @@ Scope {
                                 // Progress the app set on its tile: 0..1, -1 for no bar.
                                 readonly property real progress: isApp ? DockModel.tileProgress(root.launcherState, modelData) : isFolder && folderCopies.progress[modelData.path] !== undefined ? folderCopies.progress[modelData.path] : -1
                                 // The progress in words beside the horizon line (Q-53: never the line alone): "42 % done".
-                                readonly property string progressText: progress >= 0 ? qsTr("%1 % done", "a Dock item's progress; %1 is a whole percentage").arg(Math.round(progress * 100)) : ""
+                                readonly property string progressText: progress >= 0 ? qsTr("%1% done", "a Dock item's progress; %1 is a whole percentage").arg(Math.round(progress * 100)) : ""
                                 // Neighbours of a dragged tile make room along the Dock (or close the gap while it is dragged out).
                                 readonly property real shiftMain: {
                                     // A folder is dragged over the shelf: the tiles from the slot on make room for it.

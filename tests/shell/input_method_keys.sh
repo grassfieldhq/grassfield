@@ -19,5 +19,5 @@ for addon in quickphrase clipboard; do
 done
 # shellcheck disable=SC2016 # the PKGBUILD's own words
 check "packaged in the session's configuration folder" grep -qF 'install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf' "$root/packaging/arch/PKGBUILD"
-check "Super+; opens Emoji & Characters" grep -qF 'bind("SUPER + semicolon", "Emoji & Characters", shell("emoji", "toggle"))' "$root/config/hypr/grassfield/bindings.lua"
+check "Super+; opens Emoji & Characters" grep -qF 'also("SUPER + semicolon", "SUPER + CTRL + SPACE", "Emoji & Characters", shell("emoji", "toggle"))' "$root/config/hypr/grassfield/bindings.lua"
 exit "$fail"

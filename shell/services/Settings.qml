@@ -32,6 +32,13 @@ Singleton {
     readonly property string density: store.density
     readonly property bool zoomOn: store.zoomOn
     readonly property real zoomLevel: store.zoomLevel
+    readonly property bool colorFilterOn: store.colorFilterOn
+    readonly property string colorFilterKind: store.colorFilterKind
+    readonly property real colorFilterStrength: store.colorFilterStrength
+    readonly property bool autoRotate: store.autoRotate
+    readonly property bool rotationLocked: store.rotationLocked
+    readonly property bool reopenApps: store.reopenApps
+    readonly property bool onScreenKeyboard: store.onScreenKeyboard
     readonly property bool visualAlert: store.visualAlert
     readonly property bool screenReader: store.screenReader
     readonly property var dockPinned: store.dockPinned
@@ -195,6 +202,7 @@ Singleton {
     readonly property string captureMode: store.captureMode
     // Save to: the Screenshots folder (Videos for a recording) unless another place was chosen (SettingsStore.captureLocation).
     readonly property string captureLocation: store.captureLocation
+    readonly property string captureFolder: store.captureFolder
     readonly property string captureTimer: store.captureTimer
     readonly property string captureMicrophone: store.captureMicrophone
     readonly property bool captureShowPointer: store.captureShowPointer
@@ -311,6 +319,18 @@ Singleton {
 
     function setZoom(value: bool): void {
         store.setZoom(value);
+    }
+
+    function setOnScreenKeyboard(value: bool): void {
+        store.setOnScreenKeyboard(value);
+    }
+
+    function setRotationLocked(value: bool): void {
+        store.setRotationLocked(value);
+    }
+
+    function setColorFilter(value: bool): void {
+        store.setColorFilter(value);
     }
 
     function setZoomLevel(value: real): void {

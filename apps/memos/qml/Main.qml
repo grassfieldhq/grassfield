@@ -4,8 +4,7 @@ import Grassfield.Ui
 import "MemoLogic.js" as MemoLogic
 
 // Grassfield Memos (ADR-0051): one window per memo. At start the stored memos open (a new one when there are none); New Memo
-// opens one near the front memo; the last memo deleted, or every memo window closed by the compositor, quits (the memos are
-// kept). A store this build may not write (a newer schema, an I/O error) opens no memo, only the alert that says so.
+// opens one near the front memo; a memo closed is kept, and the last one closed or deleted quits. A store this build may not write (a newer schema, an I/O error) opens no memo, only the alert that says so.
 QtObject {
     id: root
 
@@ -16,6 +15,8 @@ QtObject {
 
     // The open memo windows, oldest first.
     property var windows: []
+    // Memos were closed since they were all shown: File > Show All Memos brings them back.
+    property bool someAway: false
     // The memo the user worked in last (New Memo opens near it).
     property var lastActive: null
     property var refusalWindow: null
@@ -154,7 +155,7 @@ QtObject {
         const w = root.quitAlertWindow;
         root.quitAlertWindow = null;
         if (w)
-            w.editor.forceActiveFocus();
+            w.takeFocus();
     }
 
     function quitAnyway(): void {
@@ -170,10 +171,10 @@ QtObject {
             if (open.indexOf(stored[i].id) < 0)
                 root.openMemo(stored[i]);
         }
+        root.someAway = false;
     }
 
-    // Close box, Ctrl+W, File > Close (after the alert for a memo with text, whose text is then in the Trash): the memo is
-    // deleted.
+    // Delete Memo… (after the alert for a memo with text, whose text is then in the Trash): the memo is deleted.
     function deleteMemo(w: var): void {
         root.backend.remove(w.memoId);
         root.forget(w);
@@ -183,15 +184,24 @@ QtObject {
         root.quitWhenEmpty();
     }
 
-    // The compositor closed a memo's window (Quit from the Dock or the app menu closes them all): the memo is kept.
+    // A memo's window closed (Close, Super+W, Quit from the Dock, which closes them all): the memo is kept, an empty one is not.
     function windowClosed(w: var): void {
+        if (MemoLogic.hasText(w.plainText()))
+            root.someAway = true;
+        else
+            root.backend.remove(w.memoId);
         root.forget(w);
         w.destroy();
         root.quitWhenEmpty();
     }
 
-    // A second launch (src/main.cpp, MemosInstance): the memos come forward, those the compositor closed open again, and a
-    // new memo opens when there is none.
+    // File > Show All Memos: the memos that were closed open again, and all come forward.
+    function showAll(): void {
+        root.activate();
+    }
+
+    // A second launch (src/main.cpp, MemosInstance): the memos come forward, those that were closed open again, and a new memo
+    // opens when there is none.
     function activate(): void {
         if (root.refusalWindow) {
             root.refusalWindow.raise();

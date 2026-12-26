@@ -244,6 +244,23 @@ TestCase {
         }
     }
 
+    // The sheet opens in its search field, and says how to have the list from anywhere by the keys that do it now.
+    function test_theListSaysItsOwnKeys() {
+        const backend = testCase.made(backendComponent, {});
+        const list = createTemporaryObject(hostComponent, testCase, {backend: backend}).list;
+        const signs = {"60": [":", "/"], "24": ["a", "A"]};
+        list.openWith(testCase.reply([["SUPER + SHIFT + code:60", "Keyboard shortcuts"], ["SUPER + F1", "Keyboard shortcuts"], ["SUPER + SPACE", "Search"]]), signs);
+        compare(list.message, "Super+Shift+: shows this list from anywhere.");
+        keyClick(Qt.Key_S);
+        compare(find(list, i => i instanceof ShortcutList).query, "s", "what is typed searches");
+        compare(list.change(entry("Keyboard shortcuts", list.effective), "SUPER + CTRL + F9"), "");
+        compare(list.message, "Super+Ctrl+F9 shows this list from anywhere.");
+        list.openWith(testCase.reply([["SUPER + SPACE", "Search"]]), signs);
+        compare(list.message, "Super+Ctrl+F9 shows this list from anywhere.", "the change is in the file");
+        list.openWith("", signs);
+        compare(list.message, "The list of shortcuts could not be read.");
+    }
+
     // From beginning to end: Change…, the held keys ticked, the last one typed, the conflict said, kept, then all put back.
     function test_sheets() {
         const backend = testCase.made(backendComponent, {});

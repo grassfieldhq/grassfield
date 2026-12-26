@@ -107,6 +107,34 @@
           "description": "Magnification factor while zoom is on.",
           "default": 2
         },
+        "colorFilter": {
+          "type": "boolean",
+          "description": "Draw every picture through a colour filter (Hyprland decoration:screen_shader); toggled by Super+Alt+9.",
+          "default": false
+        },
+        "colorFilterKind": {
+          "type": "string",
+          "enum": [
+            "greyscale",
+            "red-green",
+            "green-red",
+            "blue-yellow"
+          ],
+          "description": "The colour filter: greyscale, or what helps where the red (red-green), the green (green-red) or the blue (blue-yellow) cones are missing.",
+          "default": "green-red"
+        },
+        "colorFilterStrength": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "description": "Strength of the colour filter, in tenths.",
+          "default": 1
+        },
+        "onScreenKeyboard": {
+          "type": "boolean",
+          "description": "Show squeekboard, a keyboard typed on with the pointer or a finger, at the foot of the screen (Settings and Quick Settings). Without it installed nothing happens.",
+          "default": false
+        },
         "visualAlert": {
           "type": "boolean",
           "description": "Flash the screen edge on an alert sound: every alert bell also lights the active display's edge in Highland Mist (cahier des charges section 13, Q-27).",
@@ -834,6 +862,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "autoRotate": {
+          "type": "boolean",
+          "description": "Turn the built-in panel's picture with the computer (iio-sensor-proxy's accelerometer), while it is the only display on.",
+          "default": false
+        },
+        "rotationLocked": {
+          "type": "boolean",
+          "description": "Keep the picture as it is while autoRotate is on (Quick Settings, Rotation Lock).",
+          "default": false
+        },
         "main": {
           "type": "array",
           "description": "The main display (ADR-0044): one remembered choice per set of connected displays, newest first, at most 16. `set` is the sorted identities of the displays (model|serial, else model|connector, else the connector), `main` the one of them that holds the Dock, the desktop icons and the notifications. No entry for the connected set: the newest choice whose display is connected, else the built-in panel, else the first display.",
@@ -1317,11 +1355,21 @@
             "screenshots",
             "desktop",
             "documents",
+            "folder",
             "clipboard",
             "preview"
           ],
           "default": "screenshots",
-          "description": "Options > Save to (owner 2026-11-07: never the Desktop by default): `screenshots` the Screenshots folder in the Pictures folder (xdg-user-dir PICTURES; the folder named in the session's language, made on first use) for a screenshot and the Videos folder (xdg-user-dir VIDEOS) for a recording; the Desktop; the Documents folder; the clipboard only (screenshots; a recording then goes to the Videos folder); or Preview (the file is kept where `screenshots` puts it and opened in Preview). The toolbar writes it; the screenshot keys follow it too."
+          "description": "Options > Save to (owner 2026-11-07: never the Desktop by default): `screenshots` the Screenshots folder in the Pictures folder (xdg-user-dir PICTURES; the folder named in the session's language, made on first use) for a screenshot and the Videos folder (xdg-user-dir VIDEOS) for a recording; the Desktop; the Documents folder; the folder of `folder` (Other Folder…; the default place while it is not there); the clipboard only (screenshots; a recording then goes to the Videos folder); or Preview (the file is kept where `screenshots` puts it and opened in Preview). The toolbar writes it; the screenshot keys follow it too."
+        },
+        "folder": {
+          "type": "string",
+          "pattern": "^$|^/[^\\u0000-\\u001f\\u007f]{1,1023}$",
+          "default": "",
+          "description": "Options > Other Folder…: the folder the person chose for their captures (an absolute path), used while `location` is `folder`; \"\" for none. The toolbar writes it.",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         },
         "timer": {
           "type": "string",
@@ -1336,12 +1384,12 @@
         },
         "microphone": {
           "type": "string",
-          "enum": [
-            "none",
-            "default"
-          ],
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:@+-]{0,254}$",
           "default": "none",
-          "description": "Options > Microphone (recordings): none, or the default input. The desktop's own sound is never recorded."
+          "description": "Options > Microphone (recordings): `none`, `default` (the default input), or an input by its PipeWire node name (the default one while it is not connected). The desktop's own sound is never recorded.",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         },
         "showPointer": {
           "type": "boolean",
@@ -1650,6 +1698,17 @@
           "type": "boolean",
           "default": true,
           "description": "Play a sound when a notification banner is posted (cahier des charges section 13, Q-38): never for a low-urgency or silent notification, nor while Calm is on (unless its app is one of Calm's allowed apps)."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reopenApps": {
+          "type": "boolean",
+          "description": "Start the apps that were open at the end of a session again at the next login (their desktop entries only).",
+          "default": false
         }
       }
     },

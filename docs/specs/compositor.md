@@ -866,7 +866,8 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   presented" below.
 - **FR63** Keys held (ADR-0083): while the seat's keyboard has the xkb option `grassfield:sticky_keys`, the plugin posts `keys-held`
   when the modifiers that hold for the next key (xkb's latched ones) or until they are pressed again (locked) change: Shift, Control,
-  Alt, Super and AltGr, never Caps Lock or Num Lock. Looked at from the event loop after a key and after the configuration is read; it
+  Alt, Super and AltGr, never Caps Lock or Num Lock. Looked at from the event loop after a key, after the
+  keyboard's own modifiers signal (an input method's keyboard sends them after the key) and after the configuration is read; it
   reads the keyboard's modifiers, never which key was pressed. Without the option nothing runs; the bar shows it (`StickyKeys.qml`).
 
 ## Acceptance criteria (each mapped to a test or scenario; level L0/L1/L2)

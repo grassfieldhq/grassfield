@@ -92,8 +92,10 @@ function holdOrder(shown, fresh, keyOf) {
     return out;
 }
 
-function batteryText(battery) {
-    return battery >= 0 ? Math.round(battery * 100) + "%" : "";
+// A device's charge (0..1) in whole percent, -1 when it does not say. The sign is the view's (qsTr("%1%")): it is written with a space in
+// some languages.
+function batteryPercent(battery) {
+    return battery >= 0 ? Math.round(battery * 100) : -1;
 }
 
 // Audio rows: nodes → {label, isDefault, node}, alphabetical.

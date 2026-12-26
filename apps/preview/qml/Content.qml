@@ -17,8 +17,13 @@ Item {
     property var info: ({})
     property int inspectRequest: 0
 
+    // One entry of the list: asked alone, the list may hold a folder's thousands of files.
+    function fileAt(index: int): var {
+        return typeof root.backend.fileAt === "function" ? root.backend.fileAt(index) : root.backend.files[index];
+    }
+
     function provisional(index: int): var {
-        const f = root.backend.files[index];
+        const f = root.fileAt(index);
         return {ok: false, pending: true, name: f?.name ?? "", kind: f?.kind ?? "", url: f?.url ?? ""};
     }
 
@@ -44,6 +49,8 @@ Item {
     // Whether a picture's menu offers it as the wallpaper (the Viewer's window; not a Glance).
     property bool takesWallpaper: false
     // The loaded viewer (common interface: canZoom, zoomLabel, pageCount, currentPage, zoomIn() ...).
+    // What the note under the view takes of its height: what floats over the foot of the view stands above it.
+    readonly property real noteHeight: noteBar.visible ? noteBar.height : 0
     readonly property var view: loader.item
 
     // The viewers scroll their content (PDF pages, zoomed images): nothing may be drawn over the toolbar.
@@ -68,12 +75,25 @@ Item {
     // The folder listing can move the opened file to another index: the same file keeps its viewer (no flash).
     property string shownUrl: ""
     Component.onCompleted: {
-        root.shownUrl = String(root.backend.files[root.fileIndex]?.url ?? "");
+        root.shownUrl = String(root.fileAt(root.fileIndex)?.url ?? "");
         root.inspect();
     }
-    onFileIndexChanged: {
-        const url = String(root.backend.files[root.fileIndex]?.url ?? "");
-        const same = url !== "" && url === root.shownUrl;
+    onFileIndexChanged: root.follow()
+    // The list changed under the view (a file thrown away, a copy saved): another file may now have this place.
+    Connections {
+        target: root.backend
+        ignoreUnknownSignals: true
+
+        function onFilesChanged(): void {
+            Qt.callLater(root.follow);
+        }
+    }
+
+    function follow(): void {
+        const url = String(root.fileAt(root.fileIndex)?.url ?? "");
+        if (url === "") // the last file has gone, and the window with it
+            return;
+        const same = url === root.shownUrl;
         root.shownUrl = url;
         if (same)
             return;
@@ -85,7 +105,12 @@ Item {
     Loader {
         id: loader
         objectName: "contentLoader"
-        anchors.fill: parent
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            bottom: noteBar.top
+        }
         active: root.info.ok === true
         source: root.fileSource(root.info.kind ?? "")
     }
@@ -119,6 +144,15 @@ Item {
         property: "backend"
         value: root.backend
         when: loader.item !== null && (root.info.kind === "image" || root.info.kind === "text")
+    }
+
+    // The window saves copies of a picture (the viewer; not a Glance).
+    property bool editable: false
+    Binding {
+        target: loader.item
+        property: "editable"
+        value: root.editable
+        when: loader.item !== null && root.info.kind === "image"
     }
 
     Binding {
@@ -156,11 +190,51 @@ Item {
         when: loader.item !== null && (root.info.kind === "audio" || root.info.kind === "video")
     }
 
+    // A word about what is shown, under it: only the beginning of a long text, a damaged picture, a turn the file did not take
+    // (audit of 2026-12-26, A5-50, A5-46).
+    readonly property string note: root.info.ok === true ? root.info.note ?? root.view?.note ?? "" : ""
+    Rectangle {
+        id: noteBar
+        objectName: "contentNote"
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        height: root.note !== "" ? noteText.implicitHeight + 2 * Tokens.spacingXs : 0
+        visible: height > 0
+        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+
+        Text {
+            id: noteText
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: Tokens.spacingLg
+                rightMargin: Tokens.spacingLg
+            }
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Tokens.typographyCaptionLineHeight
+            text: root.note
+            color: Appearance.colors.text
+            font.family: Appearance.fontFamily
+            font.pixelSize: Tokens.typographyCaptionSize
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+    }
+
     Message {
         objectName: "contentMessage"
         anchors.fill: parent
         visible: root.info.ok !== true && root.info.pending !== true
-        title: root.info.name ? DisplayName.text(root.info.name) : qsTr("Nothing to show")
-        text: root.backend.files.length === 0 && root.backend.errors.length > 0 ? root.backend.errors.join("\n") : (root.info.error ?? "")
+        // Nothing was opened: which file, and why (the backend's sentence; its English errors are the terminal's).
+        readonly property var refusal: root.info.name ? null : root.backend.refusal ?? null
+        title: root.info.name ? DisplayName.text(root.info.name) : refusal?.title ? DisplayName.text(refusal.title) : qsTr("Nothing to show")
+        text: refusal?.text ?? root.info.error ?? ""
     }
 }

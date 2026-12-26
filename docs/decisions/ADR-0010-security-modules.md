@@ -224,6 +224,8 @@ takeover only while the displays are on. While idle has turned them off for lack
 rate of any held lock; the first input lights them and the 100 ms rate comes back. A lock surface that lost the keyboard (a
 sign of a real takeover) keeps 100 ms whatever the displays. Cost of the change: a foreign locker that sat under an inherited
 lock and releases while the displays are dark is noticed within about 1 s instead of 0.1 s; no unlock path changes.
+Since ADR-0082 a session locks when another console is on the screen; no surface of it can have the keyboard there, so neither
+sign counts until it is back (every second meanwhile).
 
 Also recorded: the crash-recovery marker stays written BEFORE the lock request (moving it after, as the audit's fluidity note
 suggested, would lose the lock when the process crashes while the lock surfaces are created); its cost on that path drops

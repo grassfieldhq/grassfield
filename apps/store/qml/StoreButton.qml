@@ -7,7 +7,8 @@ import "Store.js" as Store
 // variant (the shared Button: the control's corner and height, the secondary fill, the label in the accent ink at the title
 // weight; docs/design-system.md section 12.7);
 // while the app's operation runs or waits in the queue, a progress ring in its place (a square in
-// it while it can still leave the queue, or stop: a Flatpak install that runs, SD26). Get asks the window for the confirmation sheet (Main.qml requestGet), Open starts
+// it while it can still leave the queue, or stop: a Flatpak install that runs, SD26, or a repository app's while it only
+// downloads), and on the app's page (`large`) what it is doing in words beside it (SR18). Get asks the window for the confirmation sheet (Main.qml requestGet), Open starts
 // the app (launchApp). A button that cannot act says why in its tooltip (the pointer is read by the item around it: a
 // disabled control gets no hover). The backend is the window's (Main.qml): a button in a window without one shows its
 // app's state, disabled.
@@ -16,6 +17,8 @@ Item {
 
     property var app: null
     property bool large: false
+    // On the page, the room for the ring and its words.
+    property real availableWidth: Infinity
     readonly property var host: root.Window.window
     readonly property var backend: root.host && root.host.backend !== undefined ? root.host.backend : null
     readonly property string appId: (root.app && root.app.id) || ""
@@ -38,7 +41,10 @@ Item {
     readonly property bool canAct: root.backend !== null && !!root.host
                                    && (((root.state_ === "get" || root.state_ === "update") && root.blockText === "") || root.state_ === "open")
 
-    implicitWidth: root.state_ === "progress" ? ring.implicitWidth : button.implicitWidth
+    readonly property bool told: root.large && root.state_ === "progress"
+
+    implicitWidth: root.told ? Math.min(root.availableWidth, ring.implicitWidth + Tokens.storeProductButtonRowGap + words.implicitWidth)
+        : root.state_ === "progress" ? ring.implicitWidth : button.implicitWidth
     implicitHeight: button.implicitHeight
 
     // The shared push button (Button), in its Store variant: the label in the accent ink at the title weight on the secondary
@@ -76,11 +82,12 @@ Item {
     ProgressRing {
         id: ring
         anchors.verticalCenter: parent.verticalCenter
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: root.told ? 0 : Math.round((parent.width - width) / 2)
         visible: root.state_ === "progress"
         readonly property var op: root.operation
-        indeterminate: !op || op.state !== "running" || op.total <= 0 || op.done <= 0
-        value: op && op.total > 0 ? op.done / op.total : 0
+        readonly property real progress: Store.operationProgress(op)
+        indeterminate: progress < 0
+        value: Math.max(0, progress)
         readonly property bool waiting: !!op && op.state === "waiting"
         stop: ring.waiting || (!!op && op.stoppable === true)
         activeFocusOnTab: visible && stop
@@ -123,16 +130,40 @@ Item {
         }
     }
 
+    // Beside the ring on the app's page: "Downloading: 45 MB of 312 MB". Said to assistive technologies by the ring.
+    ElidedText {
+        id: words
+        objectName: "operationWords"
+        anchors.verticalCenter: parent.verticalCenter
+        x: ring.width + Tokens.storeProductButtonRowGap
+        width: Math.max(0, root.width - x)
+        visible: root.told
+        textFormat: Text.PlainText
+        text: Store.operationText(root.operation)
+        color: Appearance.windowSecondary
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.storeBadgeSize
+        font.features: ({"tnum": 1}) // the amounts change every second: the words after them stay in place
+        Accessible.ignored: true
+    }
+
     HoverHandler {
         id: hover
     }
 
+    // Over the window's content, as a ToolButton's (what comes after the button on the page would be drawn over it otherwise:
+    // audit 2, A6-21), centred under the button and kept inside the window.
     Tooltip {
         id: tip
+        objectName: "storeButtonTip"
+        readonly property Item over: root.Window.contentItem ? root.Window.contentItem : root
+        readonly property point place: tip.shown ? root.mapToItem(tip.over, root.width / 2, root.height + Tokens.spacingXs) : Qt.point(0, 0)
+        parent: tip.over
+        z: Number.MAX_SAFE_INTEGER
+        maxWidth: Math.max(0, tip.over.width - 2 * Tokens.spacingSm)
+        x: Math.max(Tokens.spacingSm, Math.min(tip.over.width - tip.width - Tokens.spacingSm, tip.place.x - tip.width / 2))
+        y: tip.place.y
         text: root.state_ === "progress" ? Store.operationText(root.operation) : root.blockText
-        shown: hover.hovered && text !== "" && (root.state_ === "progress" || !button.enabled)
-        x: Math.round((root.width - width) / 2)
-        y: root.height + Tokens.spacingXs
-        z: 10
+        shown: hover.hovered && root.visible && text !== "" && !root.told && (root.state_ === "progress" || !button.enabled)
     }
 }

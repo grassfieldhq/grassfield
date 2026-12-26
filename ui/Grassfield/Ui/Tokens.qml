@@ -2774,6 +2774,8 @@ QtObject {
     readonly property int previewThumbnailTextSize: 6
     // estimate: ink of the text lines in the sidebar thumbnail of a text file (drawn on the white paper, in both themes); warm since the owner's warm neutrals of 2026-10-30 (ADR-0040): #4A4A4A at OKLCH hue 85, chroma 0.0075, its lightness kept, so its contrasts stay
     readonly property string previewPaperInk: "#4C4A46"
+    // how much of the view's height an arrow key scrolls a document by: a few lines, so that the reading place stays in sight (audit of 2026-12-26, A11-48) [ref: docs/cahier-des-charges.md; docs/specs/preview.md § Behavior]
+    readonly property real previewScrollStep: 0.12
     // the time one picture stays in a slideshow, ms: long enough to look at it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
     readonly property int previewSlideshowInterval: 3000
     // Select Text in Images: the text highlight colour over the words of a picture at this opacity, translucent so the text stays readable under it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/preview.md § Behavior]
@@ -2793,6 +2795,8 @@ QtObject {
     readonly property int screenshotWindowMinWidth: 560
     // estimate: the shortest editor window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotWindowMinHeight: 360
+    // the least room for the picture's name in the editor's toolbar, pt: under it the name is not drawn, a name cut to its three dots says nothing (audit of 2026-12-26, A7-01) [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int screenshotTitleMinWidth: 72
     // as preview.toolbarHeight and files.toolbarHeight: glass capsule groups in a 52-pt band, one unified toolbar for every app window [ref: docs/specs/capture-suite.md § 3.3 The Screenshot app]
     readonly property int screenshotToolbarHeight: 52
     // the glyph inside one of Capture's toolbar buttons, px: control.toolIconSize, one glyph size for every app's toolbar (owner decision Q-49) [ref: docs/cahier-des-charges.md § 13. Décisions du propriétaire; docs/design-system.md § 10. Iconography]
@@ -3890,6 +3894,10 @@ QtObject {
     readonly property int captureIconsSettleMs: 2000
     // estimate: the longest the shell holds the acknowledgement of a shot for the hidden desktop icons to be presented; under the helper's 1 s wait, so a shot never hangs
     readonly property int captureIconsHideWaitMs: 400
+    // how long after the session starts the originals kept of edited captures are first looked at (a week old, or their capture gone), ms: after the start's own work [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryFirstCleanMs: 120000
+    // then every so often, ms: four times a day, so that the picture under a redaction does not outlive its capture by more than a few hours [ref: docs/cahier-des-charges.md; docs/specs/capture-suite.md § 3.3 The Screenshot app]
+    readonly property int captureHistoryCleanMs: 21600000
     // estimate: a result file older than this when the shell reads it is not shown (a file left from before the shell started)
     readonly property int captureThumbnailFreshMs: 30000
 

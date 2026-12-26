@@ -18,6 +18,7 @@
 
 #include <csignal>
 #include <fcntl.h>
+#include <numeric>
 #include <sys/file.h>
 #include <sys/prctl.h>
 #include <unistd.h>
@@ -28,6 +29,12 @@ namespace {
 
 constexpr qint64 kMaxDetails = 64 * 1024;
 const QString kOperationKey = QStringLiteral("operation");
+const QString kResultsKey = QStringLiteral("results"); // ends no window showed (keepResult)
+constexpr int kMaxResults = 16;
+constexpr qsizetype kKeptDetails = 8 * 1024;
+constexpr int kMaxRequestNames = 64; // the helper's own limit
+// Of a repository install, how much of the way the download is; the rest is pacman's own work.
+constexpr double kDownloadShare = 0.7;
 
 QByteArray readTail(const QString &path, qint64 max)
 {
@@ -37,6 +44,30 @@ QByteArray readTail(const QString &path, qint64 max)
     if (f.size() > max)
         f.seek(f.size() - max);
     return f.read(max);
+}
+
+// The names of the plans' packages, once each.
+QStringList plannedNames(const QList<OperationRecord> &records)
+{
+    QStringList names;
+    for (const OperationRecord &r : records) {
+        for (const PlannedPackage &p : r.plan) {
+            if (!names.contains(p.name))
+                names.append(p.name);
+        }
+    }
+    return names;
+}
+
+// What pacman downloads for them, in bytes.
+qint64 plannedBytes(const QList<OperationRecord> &records)
+{
+    QHash<QString, qint64> sizes;
+    for (const OperationRecord &r : records) {
+        for (const PlannedPackage &p : r.plan)
+            sizes.insert(p.name, qMax<qint64>(0, p.downloadSize));
+    }
+    return std::accumulate(sizes.cbegin(), sizes.cend(), qint64(0));
 }
 
 bool isName(const QString &name)
@@ -363,34 +394,109 @@ void Operations::dismiss(const QString &app)
 }
 
 namespace {
-// What the user may stop (SD26, SU-09): a Flatpak's install or update while it runs; never a removal (it ends on its own, or
-// at the idle limit), never pacman's or Omarchy's paths.
-bool stoppable(const OperationRecord &r)
+// What the user may stop (SD26, SU-09): a Flatpak's install or update while it runs, and a repository install until pacman
+// changes packages; never a removal (it ends on its own, or at the idle limit), never Omarchy's paths.
+bool stoppable(const Operations::Item &i)
 {
-    return r.path == QLatin1String("flatpak") && (r.kind == QLatin1String("install") || r.kind == QLatin1String("update"));
+    const OperationRecord &r = i.record;
+    if (i.state != Operations::State::Running)
+        return false;
+    return (r.path == QLatin1String("flatpak") && (r.kind == QLatin1String("install") || r.kind == QLatin1String("update")))
+        || (r.path == QLatin1String("helper") && r.kind == QLatin1String("install") && !i.changing);
+}
+
+// How far an operation is, 0 to 1, or -1 when nothing says it. 1 is for one that is done: the menu bar says "done" of what
+// reached it (ADR-0074).
+double progressOf(const Operations::Item &i, qint64 size, int total)
+{
+    const double counted = total > 0 ? double(qMin(i.done, total)) / total : 0;
+    double p = i.done > 0 ? counted : -1;
+    if (size > 0 && i.received > 0) // a download came first
+        p = i.changing || i.done > 0 ? kDownloadShare + (1 - kDownloadShare) * counted : kDownloadShare * qMin(1.0, double(i.received) / double(size));
+    if (i.ended)
+        return *i.ended ? 1 : qBound(0.0, p, 0.99);
+    return qMin(p, 0.99);
 }
 } // namespace
 
+QList<OperationRecord> Operations::recordsOf(const Item &item)
+{
+    return QList<OperationRecord>{item.record} + item.with;
+}
+
 bool Operations::stop(const QString &id)
 {
-    if (!m_current || m_current->record.id != id || !stoppable(m_current->record) || m_current->state != State::Running || !m_process
-        || m_stopping)
+    if (!m_current || !m_process || m_stopping || !stoppable(*m_current))
         return false;
+    const QList<OperationRecord> records = recordsOf(*m_current);
+    const auto asked = std::find_if(records.cbegin(), records.cend(), [&id](const OperationRecord &r) { return r.id == id; });
+    if (asked == records.cend())
+        return false;
+    if (m_current->record.path == QLatin1String("helper")) {
+        // pkexec's child is root's: it is asked, on the standard input only this process holds, and decides by itself. While
+        // pacman downloads it ends (130) and keeps what came; once packages change it goes on (poll says so).
+        if (m_process->write("cancel\n") < 0)
+            return false;
+    } else {
+        // An update's commands still to run do not run.
+        m_flatpakSteps.clear();
+        m_flatpakGuards.clear();
+        // SIGTERM: flatpak ends at once; what it finished stays, what it was downloading waits in its own folder for the next
+        // install, which takes it up (S25, store_flatpak.sh).
+        m_process->terminate();
+    }
     m_stopping = true;
-    // An update's commands still to run do not run.
-    m_flatpakSteps.clear();
-    m_flatpakGuards.clear();
-    // SIGTERM: flatpak ends at once; what it finished stays, what it was downloading waits in its own folder for the next
-    // install, which takes it up (S25, store_flatpak.sh).
-    m_process->terminate();
+    m_stopApp = asked->app;
     emit changed();
     return true;
 }
 
+void Operations::keepResult(const QString &app)
+{
+    const auto it = m_results.constFind(app);
+    if (it == m_results.cend())
+        return;
+    const QJsonObject kept{{QStringLiteral("operation"), it->record.toJson()}, {QStringLiteral("outcome"), it->outcome},
+                           {QStringLiteral("present"), it->present}, {QStringLiteral("total"), it->total},
+                           {QStringLiteral("details"), it->details.right(kKeptDetails)}};
+    const QString file = m_config.stateFile;
+    m_writer.start([file, kept] {
+        updateStoreState(file, [&kept](QJsonObject &state) {
+            QJsonArray all = state.value(kResultsKey).toArray();
+            all.append(kept);
+            while (all.size() > kMaxResults)
+                all.removeFirst();
+            state.insert(kResultsKey, all);
+        });
+    });
+}
+
+QStringList Operations::abandonWaiting(const QString &outcome)
+{
+    QStringList apps;
+    for (const Item &i : std::as_const(m_queue)) {
+        Result result;
+        result.app = i.record.app;
+        result.kind = i.record.kind;
+        result.outcome = outcome;
+        result.record = i.record;
+        result.total = int(i.record.plan.size());
+        m_results.insert(result.app, result);
+        apps.append(result.app);
+    }
+    m_queue.clear();
+    if (!apps.isEmpty())
+        emit changed();
+    return apps;
+}
+
 bool Operations::queued(const QString &app) const
 {
-    if (m_current && m_current->record.app == app)
-        return true;
+    if (m_current) {
+        const QList<OperationRecord> records = recordsOf(*m_current);
+        if (std::any_of(records.cbegin(), records.cend(), [&app](const OperationRecord &r) { return r.app == app; }))
+            return true;
+    }
     return std::any_of(m_queue.cbegin(), m_queue.cend(), [&app](const Item &i) { return i.record.app == app; });
 }
 
@@ -405,20 +511,33 @@ QList<Operations::Item> Operations::items() const
 
 QVariantList Operations::list() const
 {
+    static const char *states[] = {"waiting", "authorizing", "opening", "running", "checking"};
     QVariantList out;
     for (const Item &i : items()) {
-        static const char *states[] = {"waiting", "authorizing", "opening", "running", "checking"};
-        out.append(QVariantMap{{QStringLiteral("id"), i.record.id},
-                               {QStringLiteral("app"), i.record.app},
-                               {QStringLiteral("name"), i.record.name},
-                               {QStringLiteral("kind"), i.record.kind},
-                               {QStringLiteral("path"), i.record.path},
-                               {QStringLiteral("state"), QString::fromLatin1(states[int(i.state)])},
-                               {QStringLiteral("blocked"), i.blocked},
-                               {QStringLiteral("done"), i.done},
-                               {QStringLiteral("total"), int(i.record.kind == QLatin1String("update") ? i.record.packages.size() : i.record.plan.size())},
-                               {QStringLiteral("stoppable"), stoppable(i.record) && i.state == State::Running && !m_stopping
-                                                                 && m_current && i.record.id == m_current->record.id && m_process}});
+        const QList<OperationRecord> records = recordsOf(i);
+        const qint64 size = i.record.path == QLatin1String("helper") && i.record.kind == QLatin1String("install") ? plannedBytes(records) : 0;
+        const int total = int(i.record.kind == QLatin1String("update") ? i.record.packages.size()
+                              : i.with.isEmpty()                       ? i.record.plan.size()
+                                                                       : plannedNames(records).size());
+        const bool running = m_current && i.record.id == m_current->record.id;
+        const bool downloading = i.state == State::Running && !i.changing && i.done == 0 && size > 0 && i.received > 0;
+        for (const OperationRecord &r : records) { // one line per app; those of one request go together
+            out.append(QVariantMap{{QStringLiteral("id"), r.id},
+                                   {QStringLiteral("app"), r.app},
+                                   {QStringLiteral("name"), r.name},
+                                   {QStringLiteral("kind"), r.kind},
+                                   {QStringLiteral("path"), r.path},
+                                   {QStringLiteral("state"), QString::fromLatin1(states[int(i.state)])},
+                                   {QStringLiteral("blocked"), i.blocked},
+                                   {QStringLiteral("done"), i.done},
+                                   {QStringLiteral("total"), total},
+                                   {QStringLiteral("received"), downloading ? qMin(i.received, size) : qint64(-1)},
+                                   {QStringLiteral("size"), downloading ? size : qint64(-1)},
+                                   {QStringLiteral("progress"), progressOf(i, size, total)},
+                                   {QStringLiteral("stoppable"), running && m_process && !m_stopping && stoppable(i)},
+                                   {QStringLiteral("stopping"), running && m_stopping && (m_stopApp == r.app || i.record.path == QLatin1String("flatpak"))},
+                                   {QStringLiteral("tooLate"), i.tooLate && m_stopApp == r.app}});
+        }
     }
     return out;
 }
@@ -447,10 +566,16 @@ void Operations::releaseUpdateLock()
     }
 }
 
-void Operations::writeRecord(const OperationRecord &record, std::function<void()> then)
+void Operations::writeRecord(const Item &item, std::function<void()> then)
 {
     const QString file = m_config.stateFile;
-    const QJsonObject json = record.toJson();
+    QJsonObject json = item.record.toJson();
+    if (!item.with.isEmpty()) {
+        QJsonArray with;
+        for (const OperationRecord &r : item.with)
+            with.append(r.toJson());
+        json.insert(QStringLiteral("with"), with);
+    }
     m_writer.start([this, file, json, then] {
         updateStoreState(file, [&json](QJsonObject &state) { state.insert(kOperationKey, json); });
         if (then)
@@ -484,9 +609,23 @@ void Operations::startNext()
     m_current = m_queue.takeFirst();
     m_current->blocked = false;
     m_current->record.startedAt = QDateTime::currentDateTimeUtc();
+    if (helper && m_current->record.kind == QLatin1String("install")) {
+        // The other repository installs that wait go in the same request (A11-53): the password is asked once, with every name.
+        int names = int(m_current->record.packages.size());
+        for (qsizetype i = 0; i < m_queue.size();) {
+            const OperationRecord &r = m_queue.at(i).record;
+            if (r.path != QLatin1String("helper") || r.kind != QLatin1String("install") || names + r.packages.size() > kMaxRequestNames) {
+                ++i;
+                continue;
+            }
+            names += int(r.packages.size());
+            m_current->with.append(m_queue.takeAt(i).record);
+        }
+    }
     m_output.clear();
     m_followOnly = false;
     m_stopping = false;
+    m_stopApp.clear();
     m_firstExit.reset();
     m_flatpakOutput.clear();
     m_flatpakSteps.clear();
@@ -495,7 +634,7 @@ void Operations::startNext()
     // The record first, on the writer's thread (off the click path); the operation starts once it is on disk.
     m_current->state = helper ? State::Authorizing : terminal ? State::Opening : State::Running;
     const QString id = m_current->record.id;
-    writeRecord(m_current->record, [this, id] {
+    writeRecord(*m_current, [this, id] {
         if (m_current && m_current->record.id == id && !m_concluding)
             begin();
     });
@@ -537,8 +676,15 @@ void Operations::startHelper(Item &item)
     auto *p = new QProcess(this);
     m_process = p;
     p->setProgram(m_config.pkexec);
-    p->setArguments(QStringList{m_config.helper, item.record.kind, item.record.id} + item.record.packages);
-    p->setStandardInputFile(QProcess::nullDevice());
+    QStringList names;
+    for (const OperationRecord &r : recordsOf(item)) {
+        for (const QString &n : r.packages) {
+            if (!names.contains(n))
+                names.append(n);
+        }
+    }
+    p->setArguments(QStringList{m_config.helper, item.record.kind, item.record.id} + names);
+    // Its standard input is a pipe of the Store's: "cancel" there asks it to stop (stop()); the pipe's end asks nothing.
     p->setStandardOutputFile(QProcess::nullDevice());
     // A session of its own: a terminal the Store was started from never sends pacman a signal (S6).
     p->setChildProcessModifier([] { ::setsid(); });
@@ -746,9 +892,7 @@ void Operations::countProgress(Item &item)
         f.seek(m_logOffset);
         return f.read(8 * 1024 * 1024);
     }();
-    QStringList names;
-    for (const PlannedPackage &p : item.record.plan)
-        names.append(p.name);
+    const QStringList names = plannedNames(recordsOf(item));
     // Never past the plan's count: a name logged twice (a reinstall by a hook, an older line) is still one package.
     const int done = qMin(int(names.size()),
                           countLogged(tail, item.record.kind == QLatin1String("install") ? QStringLiteral("installed") : QStringLiteral("removed"), names));
@@ -865,6 +1009,7 @@ void Operations::poll()
         }
     }
     if (item.state == State::Running) {
+        readHelperFiles(item);
         countProgress(item);
         if (m_followOnly) {
             // A helper of an earlier run: it ends with its exit file, written before it ended (read after whether it runs).
@@ -881,6 +1026,30 @@ void Operations::poll()
             conclude(std::nullopt, QStringLiteral("lostTrack"));
         }
     }
+}
+
+void Operations::readHelperFiles(Item &item)
+{
+    const QString base = m_config.statusDir + QLatin1Char('/') + item.record.id;
+    bool moved = false;
+    if (!item.changing && QFileInfo::exists(base + QStringLiteral(".changing"))) {
+        item.changing = moved = true;
+        if (m_stopping) { // asked while the download ended: packages change now, and it goes on to its end
+            m_stopping = false;
+            item.tooLate = true;
+        }
+    }
+    if (!item.changing) {
+        QFile f(base + QStringLiteral(".received"));
+        bool ok = false;
+        const qint64 bytes = f.open(QIODevice::ReadOnly) ? f.read(24).trimmed().toLongLong(&ok) : 0;
+        if (ok && bytes > item.received) {
+            item.received = bytes;
+            moved = true;
+        }
+    }
+    if (moved)
+        emit changed();
 }
 
 void Operations::processEnded(int exitCode, QProcess::ExitStatus status)
@@ -941,7 +1110,68 @@ QString Operations::helperLog(const QString &id) const
     return QString::fromUtf8(readTail(m_config.statusDir + QLatin1Char('/') + id + QStringLiteral(".log"), kMaxDetails));
 }
 
-void Operations::readState(const OperationRecord &record, std::function<void(int, int)> then)
+std::pair<int, int> Operations::stateOf(const OperationRecord &record, const QString &pacman, const QString &applications, const FlatpakTools &flatpak)
+{
+    int present = 0, total = 0;
+    if (record.path == QLatin1String("flatpak") && record.kind == QLatin1String("update")) {
+        // Never the exit code alone, which is 0 offline with nothing updated (S31d): a pinned ref is done when its
+        // installed commit is the pinned one (a newer one may be listed already, S32e), the others when a new check no
+        // longer lists them (S31). No answer from flatpak: none is.
+        total = int(record.packages.size());
+        const std::optional<QList<FlatpakUpdate>> left = flatpak.flatpak.isEmpty() ? std::nullopt : listFlatpakUpdates(flatpak);
+        // A pinned ref installed with another commit than its plan read and than the pinned one was updated outside the
+        // Store: it is up to date as far as this update goes.
+        for (qsizetype i = 0; i < record.packages.size() && !flatpak.flatpak.isEmpty(); ++i) {
+            const QString &ref = record.packages.at(i);
+            const QString commit = record.commits.value(i);
+            const QString from = record.fromCommits.value(i);
+            if (!commit.isEmpty()) {
+                const QString installed = flatpakInstalledCommit(flatpak, ref);
+                if (!installed.isEmpty() && (installed == commit || (!from.isEmpty() && installed != from)))
+                    ++present;
+            } else if (left && std::none_of(left->cbegin(), left->cend(), [&ref](const FlatpakUpdate &u) { return u.ref == ref; })) {
+                ++present;
+            }
+        }
+    } else if (record.path == QLatin1String("flatpak")) {
+        // The app in the user's installation after an install, gone after a removal (flatpak info --user).
+        total = 1;
+        const QString id = record.kind == QLatin1String("install") ? flatpakRefId(record.flatpak) : record.flatpak;
+        const bool there = !flatpak.flatpak.isEmpty() && flatpakInstalled(flatpak, id);
+        present = record.kind == QLatin1String("install") ? there : !there;
+    } else if (record.path == QLatin1String("helper") || record.path == QLatin1String("terminal")) {
+        QStringList names;
+        for (const PlannedPackage &p : record.plan)
+            names.append(p.name);
+        total = int(names.size());
+        QHash<QString, QString> versions;
+        if (!names.isEmpty()) {
+            const ChildResult r = runChild(pacman, QStringList{QStringLiteral("-Q"), QStringLiteral("--")} + names);
+            if (r.started && !r.timedOut && !r.overflow) {
+                for (const QByteArray &line : r.out.split('\n')) {
+                    const QList<QByteArray> f = line.trimmed().split(' ');
+                    if (f.size() == 2)
+                        versions.insert(QString::fromUtf8(f.at(0)), QString::fromUtf8(f.at(1)));
+                }
+            }
+        }
+        for (const PlannedPackage &p : record.plan) {
+            // An AUR package's version is the one its build makes (a VCS package's pkgver moves): any, then.
+            const bool there = versions.contains(p.name) && (p.version.isEmpty() || versions.value(p.name) == p.version);
+            // An install wants each one there at its version; a removal wants each one gone.
+            if (record.kind == QLatin1String("install") ? there : !versions.contains(p.name))
+                ++present;
+        }
+    } else {
+        total = 1;
+        const QHash<QString, QString> urls = webAppUrls(applications);
+        const bool there = urls.value(record.webName) == record.webUrl;
+        present = record.kind == QLatin1String("install") ? there : !urls.contains(record.webName);
+    }
+    return {present, total};
+}
+
+void Operations::readState(const QList<OperationRecord> &records, std::function<void(const QList<std::pair<int, int>> &)> then)
 {
     Operations *const self = this; // its pool ends before it is gone; the answer goes to m_context (SU-14)
     const QString pacman = m_config.pacman;
@@ -949,65 +1179,124 @@ void Operations::readState(const OperationRecord &record, std::function<void(int
     FlatpakTools flatpak;
     flatpak.flatpak = m_config.flatpak;
     flatpak.env = m_config.flatpakEnv;
-    m_pool.start([self, record, pacman, applications, flatpak, then] {
-        int present = 0, total = 0;
-        if (record.path == QLatin1String("flatpak") && record.kind == QLatin1String("update")) {
-            // Never the exit code alone, which is 0 offline with nothing updated (S31d): a pinned ref is done when its
-            // installed commit is the pinned one (a newer one may be listed already, S32e), the others when a new check no
-            // longer lists them (S31). No answer from flatpak: none is.
-            total = int(record.packages.size());
-            const std::optional<QList<FlatpakUpdate>> left = flatpak.flatpak.isEmpty() ? std::nullopt : listFlatpakUpdates(flatpak);
-            // A pinned ref installed with another commit than its plan read and than the pinned one was updated outside the
-            // Store: it is up to date as far as this update goes.
-            for (qsizetype i = 0; i < record.packages.size() && !flatpak.flatpak.isEmpty(); ++i) {
-                const QString &ref = record.packages.at(i);
-                const QString commit = record.commits.value(i);
-                const QString from = record.fromCommits.value(i);
-                if (!commit.isEmpty()) {
-                    const QString installed = flatpakInstalledCommit(flatpak, ref);
-                    if (!installed.isEmpty() && (installed == commit || (!from.isEmpty() && installed != from)))
-                        ++present;
-                } else if (left && std::none_of(left->cbegin(), left->cend(), [&ref](const FlatpakUpdate &u) { return u.ref == ref; })) {
-                    ++present;
-                }
-            }
-        } else if (record.path == QLatin1String("flatpak")) {
-            // The app in the user's installation after an install, gone after a removal (flatpak info --user).
-            total = 1;
-            const QString id = record.kind == QLatin1String("install") ? flatpakRefId(record.flatpak) : record.flatpak;
-            const bool there = !flatpak.flatpak.isEmpty() && flatpakInstalled(flatpak, id);
-            present = record.kind == QLatin1String("install") ? there : !there;
-        } else if (record.path == QLatin1String("helper") || record.path == QLatin1String("terminal")) {
-            QStringList names;
-            for (const PlannedPackage &p : record.plan)
-                names.append(p.name);
-            total = int(names.size());
-            QHash<QString, QString> versions;
-            if (!names.isEmpty()) {
-                const ChildResult r = runChild(pacman, QStringList{QStringLiteral("-Q"), QStringLiteral("--")} + names);
-                if (r.started && !r.timedOut && !r.overflow) {
-                    for (const QByteArray &line : r.out.split('\n')) {
-                        const QList<QByteArray> f = line.trimmed().split(' ');
-                        if (f.size() == 2)
-                            versions.insert(QString::fromUtf8(f.at(0)), QString::fromUtf8(f.at(1)));
-                    }
-                }
-            }
-            for (const PlannedPackage &p : record.plan) {
-                // An AUR package's version is the one its build makes (a VCS package's pkgver moves): any, then.
-                const bool there = versions.contains(p.name) && (p.version.isEmpty() || versions.value(p.name) == p.version);
-                // An install wants each one there at its version; a removal wants each one gone.
-                if (record.kind == QLatin1String("install") ? there : !versions.contains(p.name))
-                    ++present;
-            }
-        } else {
-            total = 1;
-            const QHash<QString, QString> urls = webAppUrls(applications);
-            const bool there = urls.value(record.webName) == record.webUrl;
-            present = record.kind == QLatin1String("install") ? there : !urls.contains(record.webName);
-        }
-        QMetaObject::invokeMethod(&self->m_context, [then, present, total] { then(present, total); }, Qt::QueuedConnection);
+    m_pool.start([self, records, pacman, applications, flatpak, then] {
+        QList<std::pair<int, int>> states;
+        for (const OperationRecord &r : records)
+            states.append(stateOf(r, pacman, applications, flatpak));
+        QMetaObject::invokeMethod(&self->m_context, [then, states] { then(states); }, Qt::QueuedConnection);
     });
+}
+
+namespace {
+// Why an installation failed, from its output: a full disk, a connection lost, or neither.
+QString failureOf(const QString &details)
+{
+    return diskFull(details) ? QStringLiteral("noSpace") : downloadFailed(details) ? QStringLiteral("connection") : QStringLiteral("failed");
+}
+} // namespace
+
+Operations::Result Operations::resultOf(const OperationRecord &record, std::optional<int> exitCode, int present, int total, const QString &details,
+                                        bool lostTrack, bool didNotOpen) const
+{
+    Result result;
+    result.app = record.app;
+    result.kind = record.kind;
+    result.record = record;
+    result.present = present;
+    result.total = total;
+    result.details = details.right(kMaxDetails);
+    // A Flatpak found installed with no exit code (the Store ended meanwhile, and flatpak with it): flatpak deploys the app
+    // last and lists only what it deployed, so it is done.
+    const bool flatpak = record.path == QLatin1String("flatpak");
+    const bool stopped = m_stopping;
+    const bool stalled = m_idleStopped;
+    // The helper's codes but 0 and 1, and pkexec's, are given before anything changed; a download that failed too. What is
+    // there of the plan then came from another operation (a package two apps need).
+    const bool helper = record.path == QLatin1String("helper");
+    const bool nothingChanged = present == 0 || (helper && exitCode && (*exitCode > 1 || (*exitCode == 1 && details.contains(QLatin1String("pacman could not download the packages")))));
+    const Outcome outcome = flatpak && !exitCode && total > 0 && present == total ? Outcome::Done : judge(exitCode, present, total);
+    if (outcome == Outcome::Done) {
+        result.outcome.clear();
+    } else if (lostTrack) {
+        result.outcome = QStringLiteral("lostTrack");
+    } else if (flatpak) {
+        // Stopped by the user: what it finished stays (runtimes), nothing is half-installed; nothing to say but that. An
+        // update whose commands did part of its refs before one failed or the Store ended: how many. Else flatpak's own
+        // failure (its words in Details), or no exit code and nothing there.
+        const bool partial = record.kind == QLatin1String("update") && present > 0 && present < total;
+        // Stalled and stopped at the idle limit (SU-09): it did not finish (its words, and the limit's, in Details).
+        result.outcome = stopped && present == 0 ? QStringLiteral("stopped")
+            : partial                          ? QStringLiteral("interrupted")
+            : stalled                          ? QStringLiteral("notFinished")
+            : exitCode && *exitCode != 0       ? failureOf(details)
+                                               : QStringLiteral("notFinished");
+    } else if (didNotOpen && present == 0) {
+        result.outcome = QStringLiteral("terminalDidNotOpen");
+    } else if (exitCode && present == 0 && record.path == QLatin1String("terminal")) {
+        // grassfield-store-run's codes (b.2): nothing ran but for 1 and 130.
+        switch (*exitCode) {
+        case 3:
+            result.outcome = QStringLiteral("busy");
+            break;
+        case 4:
+            result.outcome = QStringLiteral("unfinished");
+            break;
+        case 5:
+            result.outcome = QStringLiteral("omarchyChanged");
+            break;
+        case 6:
+            result.outcome = QStringLiteral("terminalDidNotOpen");
+            break;
+        case 7:
+            // The AUR's plan checked again (b.2): a repository has the package now, or it is protected or needed.
+            result.outcome = QStringLiteral("refused");
+            break;
+        case 130:
+            result.outcome = QStringLiteral("cancelled"); // Ctrl+C in the terminal: the user's own choice, nothing said
+            break;
+        default:
+            result.outcome = QStringLiteral("failed");
+        }
+    } else if (exitCode && *exitCode == 1 && nothingChanged && helper && downloadGone(details)) {
+        // pacman could not download a planned file the mirror no longer has (the owner's rc1-7): the databases are older
+        // than the mirror, so the system is updated first; pacman's lines stay in the helper's log, not on screen.
+        result.outcome = QStringLiteral("outdated");
+    } else if (exitCode && nothingChanged) {
+        // Nothing happened: what the exit code says (the helper's codes, pkexec's 126 and 127).
+        switch (*exitCode) {
+        case 130:
+            result.outcome = QStringLiteral("cancelled"); // stopped while pacman downloaded: the user's own choice, nothing said
+            break;
+        case 126:
+            result.outcome = details.contains(QLatin1String("timed out")) ? QStringLiteral("timedOut") : QStringLiteral("cancelled");
+            break;
+        case 127:
+            result.outcome = QStringLiteral("didNotStart");
+            break;
+        case 3:
+            result.outcome = QStringLiteral("busy");
+            break;
+        case 4:
+            result.outcome = QStringLiteral("unfinished");
+            break;
+        case 5:
+            result.outcome = QStringLiteral("outdated");
+            break;
+        case 6:
+            result.outcome = QStringLiteral("refused");
+            break;
+        case 7:
+            result.outcome = QStringLiteral("notApp");
+            break;
+        default:
+            result.outcome = helper ? failureOf(details) : QStringLiteral("failed");
+        }
+    } else if (!exitCode && present == 0 && details.contains(QLatin1String("timed out"))) {
+        result.outcome = QStringLiteral("timedOut");
+    } else {
+        result.outcome = outcome == Outcome::Interrupted ? QStringLiteral("interrupted") : QStringLiteral("notFinished");
+    }
+    return result;
 }
 
 void Operations::conclude(std::optional<int> exitCode, const QString &output)
@@ -1028,125 +1317,65 @@ void Operations::conclude(std::optional<int> exitCode, const QString &output)
             m_process->setParent(nullptr); // left to finish: QProcess must not kill it
         m_process.clear();
     }
+    if (m_current->record.path == QLatin1String("helper") || m_current->record.path == QLatin1String("terminal"))
+        countProgress(*m_current); // what was logged since the last look: how far it came is what the menu bar shows of a failure
     m_current->state = State::Checking;
     emit changed();
-    const OperationRecord record = m_current->record;
-    const bool stopped = m_stopping;
-    const bool stalled = m_idleStopped;
-    readState(record, [this, record, exitCode, lostTrack, didNotOpen, stopped, stalled](int present, int total) {
+    const QList<OperationRecord> records = recordsOf(*m_current);
+    readState(records, [this, records, exitCode, lostTrack, didNotOpen](const QList<std::pair<int, int>> &states) {
         releaseUpdateLock();
-        Result result;
-        result.app = record.app;
-        result.kind = record.kind;
-        result.record = record;
-        result.present = present;
-        result.total = total;
+        const OperationRecord &record = records.first();
         QString details = QString::fromUtf8(m_output).trimmed();
         if (record.path == QLatin1String("helper")) {
             const QString log = helperLog(record.id).trimmed();
             details = log.isEmpty() ? details : (details.isEmpty() ? log : log + QLatin1Char('\n') + details);
         }
-        result.details = details.right(kMaxDetails);
-        // A Flatpak found installed with no exit code (the Store ended meanwhile, and flatpak with it): flatpak deploys the app
-        // last and lists only what it deployed, so it is done.
-        const bool flatpak = record.path == QLatin1String("flatpak");
-        const Outcome outcome = flatpak && !exitCode && total > 0 && present == total ? Outcome::Done : judge(exitCode, present, total);
-        if (outcome == Outcome::Done) {
-            result.outcome.clear();
-        } else if (lostTrack) {
-            result.outcome = QStringLiteral("lostTrack");
-        } else if (flatpak) {
-            // Stopped by the user: what it finished stays (runtimes), nothing is half-installed; nothing to say but that. An
-            // update whose commands did part of its refs before one failed or the Store ended: how many. Else flatpak's own
-            // failure (its words in Details), or no exit code and nothing there.
-            const bool partial = record.kind == QLatin1String("update") && present > 0 && present < total;
-            // Stalled and stopped at the idle limit (SU-09): it did not finish (its words, and the limit's, in Details).
-            result.outcome = stopped && present == 0 ? QStringLiteral("stopped")
-                : partial                          ? QStringLiteral("interrupted")
-                : stalled                          ? QStringLiteral("notFinished")
-                : exitCode && *exitCode != 0       ? QStringLiteral("failed")
-                                                   : QStringLiteral("notFinished");
-        } else if (didNotOpen && present == 0) {
-            result.outcome = QStringLiteral("terminalDidNotOpen");
-        } else if (exitCode && present == 0 && record.path == QLatin1String("terminal")) {
-            // grassfield-store-run's codes (b.2): nothing ran but for 1 and 130.
-            switch (*exitCode) {
-            case 3:
-                result.outcome = QStringLiteral("busy");
-                break;
-            case 4:
-                result.outcome = QStringLiteral("unfinished");
-                break;
-            case 5:
-                result.outcome = QStringLiteral("omarchyChanged");
-                break;
-            case 6:
-                result.outcome = QStringLiteral("terminalDidNotOpen");
-                break;
-            case 7:
-                // The AUR's plan checked again (b.2): a repository has the package now, or it is protected or needed.
-                result.outcome = QStringLiteral("refused");
-                break;
-            case 130:
-                result.outcome = QStringLiteral("cancelled"); // Ctrl+C in the terminal: the user's own choice, nothing said
-                break;
-            default:
-                result.outcome = QStringLiteral("failed");
+        bool done = true, own = false; // every app of the request; ended by the user's own hand
+        QList<Item> again;
+        QList<OperationRecord> ended;
+        for (qsizetype i = 0; i < records.size(); ++i) {
+            const OperationRecord &r = records.at(i);
+            const Result result = resultOf(r, exitCode, states.at(i).first, states.at(i).second, details, lostTrack, didNotOpen);
+            const bool byUser = result.outcome == QLatin1String("cancelled") || result.outcome == QLatin1String("stopped");
+            own = own || byUser;
+            done = done && result.outcome.isEmpty();
+            if (byUser && m_stopping && r.path == QLatin1String("helper") && r.app != m_stopApp) {
+                // Another app of the request was stopped, not this one: it waits again, under a new id (each is used once).
+                Item item;
+                item.record = r;
+                item.record.id = newOperationId();
+                again.append(item);
+                continue;
             }
-        } else if (exitCode && *exitCode == 1 && present == 0 && record.path == QLatin1String("helper") && downloadGone(details)) {
-            // pacman could not download a planned file the mirror no longer has (the owner's rc1-7): the databases are older
-            // than the mirror, so the system is updated first; pacman's lines stay in the helper's log, not on screen.
-            result.outcome = QStringLiteral("outdated");
-        } else if (exitCode && present == 0) {
-            // Nothing happened: what the exit code says (the helper's codes, pkexec's 126 and 127).
-            switch (*exitCode) {
-            case 126:
-                result.outcome = details.contains(QLatin1String("timed out")) ? QStringLiteral("timedOut") : QStringLiteral("cancelled");
-                break;
-            case 127:
-                result.outcome = QStringLiteral("didNotStart");
-                break;
-            case 3:
-                result.outcome = QStringLiteral("busy");
-                break;
-            case 4:
-                result.outcome = QStringLiteral("unfinished");
-                break;
-            case 5:
-                result.outcome = QStringLiteral("outdated");
-                break;
-            case 6:
-                result.outcome = QStringLiteral("refused");
-                break;
-            case 7:
-                result.outcome = QStringLiteral("notApp");
-                break;
-            default:
-                result.outcome = QStringLiteral("failed");
-            }
-        } else if (!exitCode && present == 0 && details.contains(QLatin1String("timed out"))) {
-            result.outcome = QStringLiteral("timedOut");
-        } else {
-            result.outcome = outcome == Outcome::Interrupted ? QStringLiteral("interrupted") : QStringLiteral("notFinished");
+            if (!result.outcome.isEmpty())
+                m_results.insert(r.app, result);
+            else
+                m_results.remove(r.app);
+            ended.append(r);
         }
-        if (!result.outcome.isEmpty())
-            m_results.insert(record.app, result);
-        else
-            m_results.remove(record.app);
         if (record.path == QLatin1String("terminal") && !m_config.runDir.isEmpty()) {
             for (const QString &suffix : {QStringLiteral(".pins"), QStringLiteral(".started"), QStringLiteral(".exit")})
                 QFile::remove(m_config.runDir + QLatin1Char('/') + record.id + suffix);
         }
         clearRecord();
+        // Its last state first (the menu bar's capsule says "done" or "stopped" of it, ADR-0074), then it is gone.
+        if (done || !own) {
+            m_current->ended = done;
+            emit changed();
+        }
         m_current.reset();
+        m_queue = again + m_queue;
         m_concluding = false;
         m_stopping = false;
+        m_stopApp.clear();
         m_idleStopped = false;
         m_firstExit.reset();
         m_flatpakSteps.clear();
         m_flatpakGuards.clear();
+        // Who follows an operation hears of its end before the list without it: its button never shows a state in between.
+        for (const OperationRecord &r : std::as_const(ended))
+            emit finished(r.app, r.kind, r.name);
         emit changed();
-        emit finished(record.app);
         if (m_queue.isEmpty())
             emit idle();
         startNext();
@@ -1155,7 +1384,32 @@ void Operations::conclude(std::optional<int> exitCode, const QString &output)
 
 void Operations::recover()
 {
-    const auto record = OperationRecord::fromJson(readStoreState(m_config.stateFile).value(kOperationKey).toObject());
+    const QJsonObject state = readStoreState(m_config.stateFile);
+    // What ended while no window showed it (keepResult): said now, once.
+    static const QRegularExpression outcome(QStringLiteral(R"(\A[a-zA-Z]{1,32}\z)"));
+    const QJsonArray kept = state.value(kResultsKey).toArray();
+    for (const QJsonValue &v : kept) {
+        const QJsonObject o = v.toObject();
+        const auto r = OperationRecord::fromJson(o.value(QStringLiteral("operation")).toObject());
+        Result result;
+        result.outcome = o.value(QStringLiteral("outcome")).toString();
+        if (!r || !outcome.match(result.outcome).hasMatch())
+            continue;
+        result.app = r->app;
+        result.kind = r->kind;
+        result.present = qBound(0, o.value(QStringLiteral("present")).toInt(), 4096);
+        result.total = qBound(0, o.value(QStringLiteral("total")).toInt(), 4096);
+        result.details = o.value(QStringLiteral("details")).toString().left(kMaxDetails);
+        result.record = *r;
+        m_results.insert(result.app, result);
+    }
+    if (!kept.isEmpty()) {
+        const QString file = m_config.stateFile;
+        m_writer.start([file] { updateStoreState(file, [](QJsonObject &s) { s.remove(kResultsKey); }); });
+        emit changed();
+    }
+    const QJsonObject operation = state.value(kOperationKey).toObject();
+    const auto record = OperationRecord::fromJson(operation);
     pruneRunDir(record ? record->id : QString());
     if (!record) {
         clearRecord();
@@ -1163,6 +1417,10 @@ void Operations::recover()
     }
     Item item;
     item.record = *record;
+    for (const QJsonValue &v : operation.value(QStringLiteral("with")).toArray()) {
+        if (const auto r = OperationRecord::fromJson(v.toObject()); r && r->path == QLatin1String("helper") && r->kind == QLatin1String("install"))
+            item.with.append(*r);
+    }
     item.state = State::Running;
     m_current = item;
     m_output.clear();

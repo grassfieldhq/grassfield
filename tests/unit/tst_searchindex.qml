@@ -142,8 +142,8 @@ TestCase {
             {tag: "malvoyant", to: "accessibility"}, {tag: "mal voir", to: "accessibility"}, {tag: "mal entendre", to: "accessibility"},
             {tag: "aveugle", to: "accessibility-screen-reader"}, {tag: "lecteur d’écran", to: "accessibility-screen-reader"}, {tag: "screen reader", to: "accessibility-screen-reader"},
             {tag: "text to speech", to: "accessibility-screen-reader"}, {tag: "synthèse vocale", to: "accessibility-screen-reader"},
-            {tag: "clavier à l’écran", to: "accessibility"}, {tag: "on-screen keyboard", to: "accessibility"}, {tag: "sous-titres", to: "accessibility"},
-            {tag: "tremblement", to: "accessibility"}, {tag: "daltonien", to: "accessibility"},
+            {tag: "clavier à l’écran", to: "accessibility-keyboard"}, {tag: "on-screen keyboard", to: "accessibility-keyboard"}, {tag: "sous-titres", to: "accessibility"},
+            {tag: "tremblement", to: "accessibility"}, {tag: "daltonien", to: "accessibility-display"},
             {tag: "gaucher", to: "mouse"}, {tag: "left-handed", to: "mouse"}, {tag: "double-clic", to: "mouse"}
         ];
     }
@@ -152,6 +152,27 @@ TestCase {
         const first = SearchIndex.matchPages(pages.concat(SearchIndex.placesOf(pages)), data.tag)[0];
         verify(first !== undefined, "something answers");
         compare(first.page.id.split("#")[0], data.to);
+    }
+
+    // The everyday functions of audit 2, A11-41: each is the first answer to the words people have for it, in both languages.
+    function test_everydayWords_data() {
+        return [
+            {tag: "daltonien", to: "accessibility-display#color-filters"}, {tag: "color blind", to: "accessibility-display#color-filters"},
+            {tag: "clavier virtuel", to: "accessibility-keyboard#on-screen"}, {tag: "sous-titres", to: "accessibility#captions"},
+            {tag: "bios", to: "software-update#firmware"}, {tag: "instantané", to: "software-update#snapshots"}, {tag: "revenir en arrière", to: "software-update#snapshots"},
+            {tag: "police", to: "fonts"}, {tag: "installer une police", to: "fonts"}, {tag: "font", to: "fonts"},
+            {tag: "partage de connexion", to: "sharing#hotspot"}, {tag: "hotspot", to: "sharing#hotspot"},
+            {tag: "rotation automatique", to: "displays#rotation"}, {tag: "icc", to: "displays#color-profile"},
+            {tag: "rouvrir mes apps", to: "login#reopen"}, {tag: "sauvegarde", to: "storage#backup"}, {tag: "backup", to: "storage#backup"},
+            {tag: "scanner", to: "printers#scan"}, {tag: "compte google", to: "users#internet-accounts"}, {tag: "bureau à distance", to: "sharing#remote-desktop"},
+            {tag: "sms", to: "sharing#phone"}, {tag: "tablette graphique", to: "mouse#pen"}
+        ];
+    }
+    function test_everydayWords(data) {
+        const pages = SearchIndex.pages();
+        const first = SearchIndex.matchPages(pages.concat(SearchIndex.placesOf(pages)), data.tag)[0];
+        verify(first !== undefined, "something answers");
+        compare(first.page.id, data.to);
     }
 
     // A setting with a name of its own has its own line, first (audit 2, A2b-20, A2b-26, A13-13, A13-14), and leads to its page.

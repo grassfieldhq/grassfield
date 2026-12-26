@@ -1,0 +1,11 @@
+// Grassfield's login screen and the computer's power (ADR-0071, ADR-0082). SECURITY REVIEW REQUIRED (R12).
+//
+// logind lets whoever is at the computer restart it or switch it off, and asks for another right when that would end somebody else's
+// session (the -multiple-sessions actions). In front of the login screen nobody has said who they are: it never gets that right. The
+// login screen then says that a session is open, and its Restart and Shut Down are not there (packaging/greetd/ui/shell.qml asks logind,
+// which answers by this rule). Sleep stays allowed: it ends nothing.
+polkit.addRule(function (action, subject) {
+    if (subject.user === "greeter" && /^org\.freedesktop\.login1\.(reboot|power-off|halt)-multiple-sessions$/.test(action.id))
+        return polkit.Result.NO;
+    return polkit.Result.NOT_HANDLED;
+});

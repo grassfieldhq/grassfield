@@ -1,5 +1,6 @@
 #include "systemguard.h"
 
+#include "colorprofiles.h"
 #include "runmode.h"
 
 #include <algorithm>
@@ -190,9 +191,20 @@ bool isReadOnlyQuery(const QStringList &argv)
     // Network > Proxy: the session's proxy settings, every key with its value.
     if (program == QLatin1String("gsettings"))
         return args == QStringList{QStringLiteral("list-recursively"), QStringLiteral("org.gnome.system.proxy")};
+    // General > Fonts: the fonts of one width, and the one in use (Omarchy's two lists of fontconfig; they write nothing).
+    if (program == QLatin1String("omarchy-font-list") || program == QLatin1String("omarchy-font-current"))
+        return args.isEmpty();
+    // Updates > Firmware: what fwupd already knows (it asks nothing of the network and changes nothing).
+    if (program == QLatin1String("fwupdmgr"))
+        return args == QStringList{QStringLiteral("get-updates"), QStringLiteral("--json"), QStringLiteral("--no-metadata-check"), QStringLiteral("--no-unreported-check")};
     // Users > Add Account…: the languages this computer has (their locales are made).
     if (program == QLatin1String("locale"))
         return args == QStringList{QStringLiteral("-a")};
+    // Sharing > Share the Connection: the devices that joined (nl80211's list of an access point's stations; anyone may read it).
+    if (program == QLatin1String("iw")) {
+        static const QRegularExpression name(QRegularExpression::anchoredPattern(QStringLiteral("[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}")));
+        return args.size() == 4 && args.at(0) == QLatin1String("dev") && name.match(args.at(1)).hasMatch() && args.at(2) == QLatin1String("station") && args.at(3) == QLatin1String("dump");
+    }
     if (program == QLatin1String("lspci"))
         return args.isEmpty();
     // Keyboard: the shortcuts the session has. Keyboard, Mouse, Trackpad: the input options in force (InputOverride.js QUERY, word for word).
@@ -500,7 +512,8 @@ bool isActionProgram(const QString &program)
         || program == QLatin1String("lp") || program == QLatin1String("cancel") || program == QLatin1String("timeout") || program == QLatin1String("/usr/lib/grassfield/grassfield-channel-set")
         || program == QLatin1String("/usr/lib/grassfield/grassfield-report") || program == QLatin1String("/usr/lib/grassfield/grassfield-login")
         || program == QLatin1String("pw-play") || program == QLatin1String("grassfield-nightshift") || program == QLatin1String("gio")
-        || program == QLatin1String("busctl") || program == QLatin1String("omarchy-device-touchpad");
+        || program == QLatin1String("busctl") || program == QLatin1String("fwupdmgr") || program == QLatin1String("omarchy-font-set")
+        || program == QLatin1String("omarchy-device-touchpad");
 }
 
 bool isSoundPreview(const QStringList &argv)
@@ -562,6 +575,9 @@ bool isDisplayLine(const QString &line)
     if (f.at(0) == QLatin1String("#use"))
         return (f.size() == 3 && f.at(1) == QLatin1String("off") && isDisplayKey(f.at(2)))
             || (f.size() == 4 && f.at(1) == QLatin1String("mirror") && isDisplayKey(f.at(2)) && isDisplayKey(f.at(3)) && f.at(2) != f.at(3));
+    // A display's colour profile (config/hypr/grassfield/displays.lua gives it to Hyprland).
+    if (f.at(0) == QLatin1String("#icc"))
+        return f.size() == 3 && isDisplayKey(f.at(1)) && colorprofiles::isProfilePath(f.at(2));
     if (f.size() != 6 || f.at(0) != QLatin1String("v1") || !isDisplayKey(f.at(1)))
         return false;
     if (f.at(2) != QLatin1String("preferred")) {
@@ -595,7 +611,8 @@ bool asksForPassword(const QStringList &argv)
 
 bool runsAlone(const QStringList &argv)
 {
-    return asksForPassword(argv) || isExtensionRepair(argv);
+    // The makers' firmware list and the terminal's font: a few seconds, during which the page says so and the button rests.
+    return asksForPassword(argv) || isExtensionRepair(argv) || (!argv.isEmpty() && (argv.first() == QLatin1String("fwupdmgr") || argv.first() == QLatin1String("omarchy-font-set")));
 }
 
 int actionTimeoutMs(const QStringList &argv, int requested)
@@ -605,6 +622,10 @@ int actionTimeoutMs(const QStringList &argv, int requested)
     constexpr int kReportMs = 90000;
     if (!argv.isEmpty() && argv.first() == QLatin1String("/usr/lib/grassfield/grassfield-report"))
         return std::max(requested, kReportMs);
+    // fwupd starts first, then fetches the makers' list.
+    constexpr int kFirmwareMs = 60000;
+    if (!argv.isEmpty() && argv.first() == QLatin1String("fwupdmgr"))
+        return std::max(requested, kFirmwareMs);
     // The configure and the build have 15 minutes each (the tool's own limits): it ends by itself before this.
     constexpr int kRepairMs = 31 * 60 * 1000;
     if (isExtensionRepair(argv))
@@ -636,7 +657,18 @@ bool isLaunch(const QStringList &argv)
     // Accessibility > Screen Reader > Orca Settings…: Orca's own preferences window.
     if (argv == QStringList{QStringLiteral("orca"), QStringLiteral("--setup")})
         return true;
+    // The apps Settings leads to where Grassfield has none of its own (General.js HELPER_APPS: backup, scan, mail and calendars, another
+    // computer's screen): opened without an argument, or their page in the Store.
+    static const QList<QPair<QString, QString>> helpers{{QStringLiteral("deja-dup"), QStringLiteral("org.gnome.DejaDup")}, {QStringLiteral("simple-scan"), QStringLiteral("org.gnome.SimpleScan")},
+                                                        {QStringLiteral("thunderbird"), QStringLiteral("net.thunderbird.Thunderbird")}, {QStringLiteral("remmina"), QStringLiteral("org.remmina.Remmina")}};
+    if (std::any_of(helpers.cbegin(), helpers.cend(), [&](const QPair<QString, QString> &app) {
+            return argv == QStringList{app.first} || argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=app:") + app.second};
+        }))
+        return true;
     static const QString sessionEnd = QStringLiteral("/usr/lib/grassfield/grassfield-session-end");
+    // Language & Region > the apps' translations: the Store opens its own sheet, which asks (docs/specs/store.md SR14b).
+    if (argv == QStringList{QStringLiteral("grassfield-store"), QStringLiteral("--page=translations")})
+        return true;
     // The Omarchy commands Settings opens in Omarchy's floating terminal, each alone after the launcher (ADR-0033 U11, U28;
     // ADR-0045 OC-0.4: the argv of Omarchy's own menu, default/omarchy/omarchy-menu.jsonc, where it has one).
     static const QStringList inTerminal{QStringLiteral("omarchy-update"),
@@ -659,6 +691,18 @@ bool isLaunch(const QStringList &argv)
                                         QStringLiteral("omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols"), // i18n-ignore: a command
                                         // VPN: what an OpenVPN file needs (NetworkManager's plug-in, which brings openvpn).
                                         QStringLiteral("omarchy-pkg-add networkmanager-openvpn"), // i18n-ignore: a command
+                                        // Updates > Firmware, System Snapshots: Omarchy's own commands, which ask for the password.
+                                        QStringLiteral("omarchy-update-firmware"),
+                                        QStringLiteral("omarchy-snapshot create"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-snapshot list"), // i18n-ignore: a command
+                                        QStringLiteral("omarchy-snapshot restore"), // i18n-ignore: a command
+                                        // Accessibility > Keyboard > On-screen keyboard.
+                                        QStringLiteral("omarchy-pkg-add squeekboard"), // i18n-ignore: a command
+                                        // Displays > Turn the picture with the computer: what reads the sensor.
+                                        QStringLiteral("omarchy-pkg-add iio-sensor-proxy"), // i18n-ignore: a command
+                                        // Sharing > Share the Connection: what gives the devices their addresses and names, then the way through ufw.
+                                        QStringLiteral("omarchy-pkg-add dnsmasq"), // i18n-ignore: a command
+                                        QStringLiteral("sudo ufw allow in proto udp to any port 67 && sudo ufw allow in from 10.42.0.0/16 to any port 53 && sudo ufw route allow from 10.42.0.0/16"), // i18n-ignore: a command
                                         // Network > Firewall > Turn On…: ufw is installed by Omarchy, and only root starts it.
                                         QStringLiteral("sudo ufw enable"), // i18n-ignore: a command
                                         // Keyboard > Input Sources: Omarchy's Japanese, Chinese and Korean input methods.
@@ -729,6 +773,14 @@ bool isAllowedAction(const QStringList &argv)
     // Trackpad: Omarchy's own switch of it, on or off (never its toggle: the page says which).
     if (argv.first() == QLatin1String("omarchy-device-touchpad"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));
+    // General > Fonts > Terminal and code: Omarchy's command writes the family in the terminals' files and in fontconfig's "monospace".
+    if (argv.first() == QLatin1String("omarchy-font-set")) {
+        static const QRegularExpression family(QRegularExpression::anchoredPattern(QStringLiteral("[\\p{L}\\p{N}][\\p{L}\\p{N} ._+&'()-]{0,99}")), QRegularExpression::UseUnicodePropertiesOption);
+        return argv.size() == 2 && family.match(argv.at(1)).hasMatch();
+    }
+    // Updates > Firmware > Check Now: the list of the makers' updates brought up to date (fwupd's own polkit action).
+    if (argv.first() == QLatin1String("fwupdmgr"))
+        return argv == QStringList{QStringLiteral("fwupdmgr"), QStringLiteral("refresh"), QStringLiteral("--force"), QStringLiteral("--json")};
     // Displays > Night Light: on or off, what Quick Settings' tile runs.
     if (argv.first() == QLatin1String("grassfield-nightshift"))
         return argv.size() == 2 && (argv.at(1) == QLatin1String("on") || argv.at(1) == QLatin1String("off"));

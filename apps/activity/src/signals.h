@@ -43,6 +43,8 @@ public:
     // than this process: a younger one holds a reused pid, AD40) and its cgroup read through that directory. "" when any
     // step fails.
     std::string parentCgroup(const std::string &procRoot) const;
+    // It has ended: gone, or a zombie its parent has not collected yet (a signal still reaches one).
+    bool ended() const;
     // 0, or the errno of pidfd_send_signal: ESRCH when the process ended, EBADF or EINVAL on a fixture's directory.
     int signal(int sig) const;
 

@@ -182,6 +182,8 @@ TestCase {
         verify(lockup.indexOf("height: root.hairline") > 0 && lockup.indexOf("PixelGrid.stroke(Tokens.appsBorderWidth, pixelRatio)") > 0
                && lockup.indexOf("PixelGrid.ratio(Window.window, Screen.devicePixelRatio)") > 0,
                "the separator is one point, through the token, snapped to the window's device pixels");
+        // Its menu with the keyboard (audit of 2026-12-26, A8-29).
+        verify(lockup.indexOf("event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))") > 0);
         for (const [path, id] of [["apps/store/qml/CardShelf.qml", "shelfFocus"], ["apps/store/qml/CategoriesPage.qml", "tileFocus"],
                                   ["apps/store/qml/HeroCarousel.qml", "heroFocus"], ["apps/store/qml/StoreButton.qml", "ringFocus"]]) {
             const text = source(path);

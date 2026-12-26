@@ -770,7 +770,8 @@ Login (greetd, ADR-0071): the same lock face on the default artwork, from the sa
 `LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
 (the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
 (the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
-the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down, capsules in the field's dark inset with the lock
+the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down (not while somebody's session is
+open: a line in the same place says so, `lock.messageSize`, ADR-0082), capsules in the field's dark inset with the lock
 face's white ring (`lock.focusRingOpacity`, 3.48:1 over the Mist; the accent ring would fall to 2.06:1), reached with Tab, a
 click never taking the keyboard from the field. Restart and Shut Down ask twice: the first press arms the button, whose word
 becomes the question ("Restart now?", its new name announced), a second press within `lock.powerConfirmMs` confirms; Escape,
@@ -871,6 +872,19 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the
   Store's carousels, vertical along the Apps panel's edge (a page is a screenful of rows, as PageUp and PageDown step). Never dots.
+
+### 12.23 A picture and what is done with it
+Capture's editor and the Viewer share one crop (R-4.1.3; audit of 2026-12-26, A11-48): what stays is clear under a frame in the
+accent (`screenshot.cropBorderWidth`), the rest is dimmed by `screenshot.cropScrimOpacity`, eight square handles
+(`screenshot.handleSize`, their hit target `density.minHit`), and the size in pixels in a small label at the frame, above it or inside when there
+is no room. Its two answers are buttons at the foot of the picture. The arrows do all of it.
+
+A picture shown other than as it is says so in one line under it, on a quiet strip (the Viewer's `contentNote`): turned on the screen only, read smaller, damaged, a text's beginning. A thing just done (Copied, saved as "name") is one line in a capsule of the panel class over the foot of the picture, which goes by
+itself. Neither is an alert: nothing waits for an answer.
+
+A recording's card (Capture) has the recording's first picture with a play mark on it, and under it "Recording · 0:07 · Videos": what it is, how
+long, where it went. The countdown before a capture names the keys that cancel it under its number. In a list that sums what it
+leaves out (Activity's Apps), the sum is the last line, apart from the sort, in the secondary colour, without an icon.
 
 ## 13. Words
 

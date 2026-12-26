@@ -23,7 +23,7 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-60 and
    (`input.resolve_binds_by_sym`). With a layout of another script among them, the first layout decides, always a Latin one.
 7. **KS7 A letter the layout does not have** (Q on an Esperanto keyboard) goes by its place on a US keyboard.
 8. **KS8 Super alone**, pressed and let go within half a second with nothing else, opens Apps; not over a full-screen window. Settings ›
-   Keyboard turns it off (`super_alone = "off"`).
+   Keyboard turns it off (`super_alone = "off"`), and Sticky Keys does too: Super let go waits there for the next key, which Apps would take.
 9. **KS9 The keys learnt elsewhere.** Alt+F4 closes the window, Ctrl+Alt+Delete opens "Stop an App", Super+F1 shows the shortcuts, and so does F1 on the
    desktop and in Grassfield's own windows (in any other window F1 is that application's help). Settings › Keyboard › "Shortcuts as on Windows"
    (`windows_keys = true`, off as shipped) adds Super+L (lock), D (desktop), E (Files), I (Settings), P (Settings › Displays), V (clipboard history),

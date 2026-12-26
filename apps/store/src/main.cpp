@@ -23,6 +23,7 @@
 #include "storeinstance.h"
 #include "translationloader.h"
 #include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "textrender.h"
@@ -79,14 +80,23 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
     const QCommandLineOption pageOption(QStringLiteral("page"),
                                         QObject::tr("Open this page first: discover, section:<id>, categories, category:<id>, app:<id>, "
-                                                    "search:<words>, installed or updates."),
+                                                    "search:<words>, installed, updates or translations."),
                                         QStringLiteral("page"));
     parser.addOption(pageOption);
     const QCommandLineOption removableOption(QStringLiteral("removable"),
                                              QObject::tr("Print, as JSON, the installed apps by application entry and whether the Store may uninstall each."));
     parser.addOption(removableOption);
+    const QCommandLineOption translationsOption(QStringLiteral("translations"),
+                                                QObject::tr("Print, as JSON, the installed apps whose translation into this language can be installed."),
+                                                QStringLiteral("language"));
+    parser.addOption(translationsOption);
     parser.process(app);
 
+    if (parser.isSet(translationsOption)) { // for Settings > General > Language & Region: printed once, nothing else is done
+        const QByteArray text = QJsonDocument(grassfield::store::translationsReport(parser.value(translationsOption).left(64))).toJson(QJsonDocument::Compact) + '\n';
+        fwrite(text.constData(), 1, static_cast<size_t>(text.size()), stdout);
+        return 0;
+    }
     if (parser.isSet(removableOption)) {
         // One-shot: the read of this computer's apps, printed once it is done; the launcher and Files run it (never two
         // Stores: it takes no bus name, starts no operation and touches no state file).
@@ -132,6 +142,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
     // Installed Grassfield.Ui lives in the system QML directory; QML_IMPORT_PATH (the tree's ui/ in a dev session) is
     // added after it in reverse, so that its first entry is searched first (as Preview).

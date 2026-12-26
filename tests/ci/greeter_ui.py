@@ -9,11 +9,13 @@ theme it took its discipline from was dropped: owner decision Q-30):
   - exactly shell.qml, Login.qml, Login.js, GreeterScreen.qml and AccountPicker.qml; imports from a short list (QtQuick, QtQuick.Effects, Quickshell,
     Quickshell.Io, Quickshell.Wayland, Quickshell.Services.Greetd, Grassfield.I18n, Grassfield.Ui, Login.js);
   - no log call (console.*, print), network, URL, dynamic code, Loader, local storage or key handler but Escape;
-  - three Processes, in shell.qml, each one fixed argv: `hyprctl switchxkblayout all <index>` (the index a number the file
-    computes), `systemctl reboot`, `systemctl poweroff`; no execDetached;
+  - five Processes, in shell.qml, each one fixed argv: `hyprctl switchxkblayout all <index>` (the index a number the file
+    computes), `systemctl reboot`, `systemctl poweroff`, and the two that say whether these are offered (ADR-0082): logind's
+    CanPowerOff, asked by busctl, and its sessions opening and ending, heard by gdbus; no execDetached;
   - one FileView, in shell.qml, reading the one fixed path /usr/share/X11/xkb/rules/evdev.lst (the layouts' names), never
     writing (no setText, setData, adapter or write option);
-  - the two absolute paths of the files are that list and the session command;
+  - the absolute paths of the files are that list, logind's object and the session command;
+  - Restart and Shut Down are there only while logind allows them (`visible: root.power === "yes"`, both), a line says why when not;
   - a GRASSFIELD_* variable beyond the launcher's (GRASSFIELD_GREETER_USER, _NAME, _XKBLAYOUT, _XKBVARIANT, _ACCOUNTS,
     _LANGUAGES, _XKBNAMES) is a test hook: read
     only behind `root.devRun ? ... : ""`, devRun being ADR-0019's predicate (GRASSFIELD_DEV "1" and GRASSFIELD_SESSION not "1");
@@ -43,7 +45,10 @@ IMPORTS = {"QtQuick", "QtQuick.Effects", "Quickshell", "Quickshell.Io", "Quicksh
 GREETD_MEMBERS = {"available", "state", "createSession", "respond", "cancelSession", "launch"}
 SESSION_CALL = '["/usr/lib/grassfield/greetd/login-session"], [], true'
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.lst"
-COMMANDS = ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]', '["systemctl", "reboot"]', '["systemctl", "poweroff"]']
+LOGIND = "/org/freedesktop/login1"
+COMMANDS = ['["hyprctl", "switchxkblayout", "all", String(root.layoutIndex)]', '["systemctl", "reboot"]', '["systemctl", "poweroff"]',
+            '["busctl", "--system", "--timeout=5", "call", "org.freedesktop.login1", "%s", "org.freedesktop.login1.Manager", "CanPowerOff"]' % LOGIND,
+            '["setpriv", "--pdeathsig", "TERM", "--", "gdbus", "monitor", "--system", "--dest", "org.freedesktop.login1", "--object-path", "%s"]' % LOGIND]
 LAUNCHER_ENV = {"GRASSFIELD_GREETER_USER", "GRASSFIELD_GREETER_NAME", "GRASSFIELD_GREETER_XKBLAYOUT", "GRASSFIELD_GREETER_XKBVARIANT",
                 "GRASSFIELD_GREETER_ACCOUNTS", "GRASSFIELD_GREETER_LANGUAGES", "GRASSFIELD_GREETER_XKBNAMES"}
 DEV_RUN = 'readonly property bool devRun: Quickshell.env("GRASSFIELD_DEV") === "1" && Quickshell.env("GRASSFIELD_SESSION") !== "1"'
@@ -155,19 +160,19 @@ def check(files, face):
     login = code.get("Login.qml", "")
     screen = code.get("GreeterScreen.qml", "")
 
-    # Two absolute paths in the files: the layouts' names (shell.qml) and the session command (Login.qml).
+    # The absolute paths in the files: logind's object and the layouts' names (shell.qml), the session command (Login.qml).
     paths = {}
     for name, src in code.items():
         for p in re.findall(r"[\"'](/[A-Za-z][^\"']*)[\"']", src):
             paths.setdefault(name, []).append(p)
-    if paths != {"shell.qml": [XKB_RULES], "Login.qml": ["/usr/lib/grassfield/greetd/login-session"]}:
-        problems.append("absolute paths in the greeter are %s, expected only the XKB rules list and the session command" % paths)
+    if paths != {"shell.qml": [LOGIND, LOGIND, XKB_RULES], "Login.qml": ["/usr/lib/grassfield/greetd/login-session"]}:
+        problems.append("absolute paths in the greeter are %s, expected only logind's object, the XKB rules list and the session command" % paths)
 
-    # The three Processes, each one fixed argv; the one FileView, reading the one fixed path.
+    # The five Processes, each one fixed argv; the one FileView, reading the one fixed path.
     for name, src in code.items():
         procs = len(re.findall(r"\bProcess\s*\{", src))
-        if procs != (3 if name == "shell.qml" else 0):
-            problems.append("%s has %d Process, expected %d" % (name, procs, 3 if name == "shell.qml" else 0))
+        if procs != (len(COMMANDS) if name == "shell.qml" else 0):
+            problems.append("%s has %d Process, expected %d" % (name, procs, len(COMMANDS) if name == "shell.qml" else 0))
         views = len(re.findall(r"\bFileView\b", src))
         if views != (1 if name == "shell.qml" else 0):
             problems.append("%s names FileView %d time(s), expected %d" % (name, views, 1 if name == "shell.qml" else 0))
@@ -335,6 +340,15 @@ def check(files, face):
         problems.append("the PowerButton's window does not disarm it after lock.powerConfirmMs")
     if not re.search(r"onActiveFocusChanged\s*:\s*\{\s*if\s*\(\s*!power\.activeFocus\s*\)\s*power\.armed\s*=\s*false\s*;", body):
         problems.append("the PowerButton does not disarm when the keyboard leaves it")
+    # Restart and Shut Down are there only while logind allows them to this screen (no session is open); the foot says why when not.
+    buttons = [b for b in blocks(screen, "PowerButton") if re.search(r"^\s*id\s*:\s*(?:restartButton|shutDownButton)\s*$", b, re.M)]
+    if len(buttons) != 2 or not all(re.search(r'^\s*visible\s*:\s*root\.power\s*===\s*"yes"\s*$', b, re.M) for b in buttons):
+        problems.append("Restart and Shut Down are not both kept away while logind refuses them")
+    if not re.search(r'visible\s*:\s*root\.power\s*===\s*"no"\s*\n', screen):
+        problems.append("nothing says why Restart and Shut Down are not there")
+    if not re.search(r"onStreamFinished\s*:\s*root\.power\s*=\s*Logic\.powerAnswer\(text\)", shell) or len(re.findall(r"\broot\.power\s*=(?!=)", shell)) != 1 \
+            or not re.search(r"^\s*power\s*:\s*root\.power\s*$", shell, re.M):
+        problems.append("the screen's power is not logind's own answer")
     # Every `.text` read of the screen: the layout button's.
     for m in re.finditer(r"\.\s*text\b", screen):
         before = screen[:m.start()]
@@ -394,6 +408,10 @@ def mutants(files, face):
         mut("Login.qml", "    function cancel(): void {", "    function grab(): void {\n        root.user = \"root\";\n    }\n\n    function cancel(): void {", "an account set elsewhere"),
         mut("shell.qml", "accounts: root.accountList", "accounts: [{user: \"root\", name: \"\"}]", "accounts not from the launcher"),
         mut("AccountPicker.qml", "onClicked: root.chosen(tile.index)", "onClicked: root.chosen(tile.index + 1)", "another tile's index handed over"),
+        mut("GreeterScreen.qml", '                id: shutDownButton\n                visible: root.power === "yes"\n', "                id: shutDownButton\n", "Shut Down offered while a session is open"),
+        mut("GreeterScreen.qml", 'visible: root.power === "no"', "visible: false", "no word on why the buttons are not there"),
+        mut("shell.qml", "root.power = Logic.powerAnswer(text)", 'root.power = "yes"', "logind's answer not read"),
+        mut("shell.qml", '"org.freedesktop.login1.Manager", "CanPowerOff"', '"org.freedesktop.login1.Manager", "PowerOff", "b", "false"', "another call to logind"),
         mut("GreeterScreen.qml", "root.login.choose(index);", "root.login.choose(0);", "the picker's choice ignored"),
         mut("GreeterScreen.qml", "                enabled: !root.login.busy\n", "", "Change User pressed while greetd works"),
         mut("Login.qml", "root.clearCount++;", "", "an attempt that leaves the field filled"),
