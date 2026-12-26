@@ -792,6 +792,12 @@ SettingsPage {
         details: (root.system.details ?? {})[root.updates.holdTag] ?? ""
     }
 
+    SnapshotGroup {
+        backend: root.system?.backend ?? null
+        configured: root.updates.snapshots
+        onSetupRequested: id => root.setupRequested(id)
+    }
+
     FirmwareGroup {
         backend: root.system?.backend ?? null
         system: root.system
@@ -802,12 +808,6 @@ SettingsPage {
         system: root.system
         tag: "firmware.act"
         what: qsTr("The firmware updates could not be looked for")
-    }
-
-    SnapshotGroup {
-        backend: root.system?.backend ?? null
-        configured: root.updates.snapshots
-        onSetupRequested: id => root.setupRequested(id)
     }
 
     DevNote {

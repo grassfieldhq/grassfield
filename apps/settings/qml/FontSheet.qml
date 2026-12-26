@@ -15,7 +15,7 @@ Sheet {
 
     signal installed
 
-    title: root.family !== "" ? qsTr("Install “%1”?").arg(root.family) : qsTr("Install this font?")
+    title: !root.readable ? qsTr("Not a Font") : root.family !== "" ? qsTr("Install “%1”?").arg(root.family) : qsTr("Install this font?")
     message: root.readable ? qsTr("It is added for your account only. Apps that are open can use it once you open them again.")
         : qsTr("“%1” is not a font that can be installed. Fonts are .ttf and .otf files.").arg(root.path.split("/").pop())
     confirmText: qsTr("Install")
@@ -52,14 +52,14 @@ Sheet {
 
     bodyComponent: Component {
         Rectangle {
-            height: sample.implicitHeight + 2 * Tokens.spacingLg
+            height: root.readable ? sample.implicitHeight + 2 * Tokens.spacingLg : 0
             radius: Tokens.radiusGroup
             color: Appearance.colors.groupFill
             visible: root.readable
 
             FontLoader {
                 id: face
-                source: root.shown && root.family !== "" ? "file://" + encodeURI(root.path).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
+                source: root.family !== "" ? "file://" + encodeURI(root.path).replace(/#/g, "%23").replace(/\?/g, "%3F") : ""
             }
 
             Text {
