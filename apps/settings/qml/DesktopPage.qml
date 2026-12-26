@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Dialogs
 import Grassfield.Ui
 
 // Settings > Desktop & Dock (cahier des charges R-4.2.6 and section 6.2): the Dock (its form; then Size, its position and hiding
@@ -195,61 +194,13 @@ SettingsPage {
     }
 
     // Folders kept in the Dock as stacks (dock.folders). Dragging a folder onto the Dock's right section adds one too.
-    readonly property var dockFolders: store.value("dock.folders")
-
-    function urlToPath(u: url): string {
-        const s = u.toString();
-        return s.indexOf("file://") === 0 ? decodeURIComponent(s.substring(7)) : "";
-    }
-
-    function addDockFolder(path: string): void {
-        if (path === "" || dockFolders.indexOf(path) >= 0 || dockFolders.length >= 12)
-            return;
-        store.set("dock.folders", dockFolders.concat([path]));
-    }
-
-    function openAddFolder(): void {
-        addFolderDialog.open();
-    }
-
-    function removeDockFolder(path: string): void {
-        store.set("dock.folders", dockFolders.filter(f => f !== path));
-    }
-
-    FolderDialog {
-        id: addFolderDialog
-        title: qsTr("Choose a folder for the Dock")
-        onAccepted: root.addDockFolder(root.urlToPath(selectedFolder))
-    }
-
-    SettingsGroup {
+    FolderList {
+        backend: root.backend
         caption: qsTr("Folders in the Dock")
         footnote: qsTr("A folder in the Dock opens as a stack. You can also drag a folder to the right of the divider in the Dock.")
-
-        Repeater {
-            model: root.dockFolders
-
-            delegate: SettingsRow {
-                id: folderRow
-                required property string modelData
-                title: modelData
-                Button {
-                    push: true
-                    text: qsTr("Remove")
-                    Accessible.name: qsTr("Remove %1 from the Dock").arg(folderRow.modelData)
-                    onClicked: root.removeDockFolder(folderRow.modelData)
-                }
-            }
-        }
-
-        SettingsRow {
-            title: qsTr("Add a folder")
-            Button {
-                push: true
-                text: qsTr("Add Folder…")
-                onClicked: root.openAddFolder()
-            }
-        }
+        pickerTitle: qsTr("Choose a folder for the Dock")
+        folders: root.store.value("dock.folders")
+        onEdited: list => root.store.set("dock.folders", list)
     }
 
     // The desktop: its items, and the corners of the screen (a sheet).

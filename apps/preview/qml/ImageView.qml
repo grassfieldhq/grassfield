@@ -16,6 +16,8 @@ Item {
     property int fileIndex: 0
     // PreviewApp (copyText, openLink), the text read in the picture and its QR codes (set by Content.qml).
     property var backend: null
+    // Whether the window takes the picture as the wallpaper (the Viewer; a Glance does not).
+    property bool takesWallpaper: false
     property var textPage: TextInImages.emptyPage()
     property var codes: []
 
@@ -202,6 +204,15 @@ Item {
             onDoubleTapped: root.toggleActualSize()
         }
 
+        // A right click on the picture, where no word of it takes it (TextLayer): the same menu.
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: point => {
+                const p = flick.mapToItem(root, point.position.x, point.position.y);
+                root.openTextMenu(p.x, p.y);
+            }
+        }
+
         PinchHandler {
             id: pinchZoom
             target: null
@@ -229,10 +240,13 @@ Item {
     }
 
     function openTextMenu(x: real, y: real): void {
-        textMenu.items = [
+        // The picture's own command (the window's, never a Glance's), then its words' when it has some.
+        const own = root.takesWallpaper ? [{id: "wallpaper", text: qsTr("Use as Wallpaper")}] : [];
+        const words = root.canSelectAll || root.canCopy ? [
             {id: "copy", text: qsTr("Copy Text"), enabled: root.canCopy},
             {id: "selectAll", text: qsTr("Select All Text"), enabled: root.canSelectAll}
-        ];
+        ] : [];
+        textMenu.items = own.concat(own.length > 0 && words.length > 0 ? [{separator: true}] : [], words);
         textMenu.openAt(x, y);
     }
 
@@ -249,6 +263,8 @@ Item {
                 root.copy();
             else if (id === "selectAll")
                 root.selectAll();
+            else if (id === "wallpaper")
+                root.backend.useAsWallpaper(root.fileIndex);
         }
     }
 

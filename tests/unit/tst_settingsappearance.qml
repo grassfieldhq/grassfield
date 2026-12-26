@@ -184,15 +184,16 @@ TestCase {
         compare(photos[0].rotation, -Tokens.settingsSaverThumbPhotoTilt);
     }
 
-    function test_glassSliderRunsFromClearToTinted() {
+    // One setting, one direction (audit 2, A2b-24): more transparency to the right, as in Quick Settings, with the same figure.
+    function test_glassSliderRunsFromTintedToClear() {
         const t = make();
         const slider = named(t.page, "Transparency");
         verify(slider);
-        // Clear glass on the left, tinted on the right; the stored value is the transparency.
-        compare(slider.value, 0.75);
+        compare(slider.value, 0.25);
+        verify(find(t.page, i => i.title === "Transparency" && i.valueText === "25%"), "the figure");
         compare(slider.ticks, 2);
         slider.moved(0.4);
-        compare(last(t.store), ["material.transparency", 0.6]);
+        compare(last(t.store), ["material.transparency", 0.4]);
         compare(slider.value, 0.4);
     }
 
@@ -395,7 +396,7 @@ TestCase {
         const origin = picker.mapToItem(row, 0, 0);
         const pictures = [];
         for (let i = 0; i < names.length; i++)
-            pictures.push({x: origin.x + picker.ringPad + i * picker.usedPitch, y: origin.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
+            pictures.push({x: origin.x + picker.ringPad + (i % picker.columns) * picker.usedPitch, y: origin.y + picker.ringPad + Math.floor(i / picker.columns) * picker.rowPitch, w: picker.pictureWidth, h: picker.pictureHeight});
         for (const p of pictures) {
             const apart = p.x >= titleBox.x + label.contentWidth || p.x + p.w <= titleBox.x || p.y >= titleBox.y + label.height || p.y + p.h <= titleBox.y;
             verify(apart, "a picture at " + p.x + "," + p.y + " overlaps the title " + titleBox.x + "," + titleBox.y + " " + label.contentWidth + "x" + label.height);
@@ -408,11 +409,11 @@ TestCase {
         }
         verify(origin.x >= 0 && origin.x + picker.implicitWidth <= row.width, "the picker is inside the row");
         verify(row.height >= origin.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
-        return row.stacked;
+        return row.stacked || picker.rows > 1;
     }
 
     function test_iconRowAtMinimumWidthFrench() {
-        verify(checkIconRow("Style des icônes", ["Par défaut", "Sombre", "Transparent", "Teinté"]), "French goes on its own line");
+        verify(checkIconRow("Style des icônes", ["Par défaut", "Sombre", "Transparent", "Teinté"]), "French goes on its own line, or on two rows of pictures");
     }
 
     function test_iconRowAtMinimumWidthEnglish() {

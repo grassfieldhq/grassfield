@@ -245,15 +245,16 @@ TestCase {
         compare(a.width, rows[0].width - Tokens.settingsRowInset - a.x);
     }
 
-    // A long title wraps to two lines, then ends in an ellipsis; the tooltip says it whole.
+    // A long title wraps to three lines (audit 2, A8-08: two cut the longer French ones at 130 %), then ends in an ellipsis; the tooltip
+    // says it whole. One that would not fit beside its control goes above it, whole.
     function test_longTitleElidesWithATooltip() {
         const group = createTemporaryObject(groupComponent, testCase);
         group.width = 297;
         const row = createTemporaryObject(pickerRow, columnOf(group));
-        row.title = "Afficher les fenêtres de toutes les apps ouvertes sur ce bureau quand on clique sur une icône du Dock, même réduites";
+        row.title = "Afficher les fenêtres de toutes les apps ouvertes sur ce bureau quand on clique sur une icône du Dock, même réduites, sauf celles que l’on a rangées à la main dans un autre bureau de cet écran";
         waitForRendering(group);
         const title = findByName(row, "rowTitle");
-        verify(title.lineCount <= 2, "two lines at most: " + title.lineCount);
+        verify(title.lineCount <= 3, "three lines at most: " + title.lineCount);
         verify(title.truncated, "the end is an ellipsis");
         // The shared cut text (ElidedText): its whole title for assistive technology, and in the tooltip over the row.
         compare(title.Accessible.name, row.title);

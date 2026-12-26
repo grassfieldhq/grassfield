@@ -1541,6 +1541,8 @@ QtObject {
     // a hairline border, px, shared by the Files, Settings and Grassfield.Ui components (the Apps panel itself uses the launcher.* tokens) [ref: docs/cahier-des-charges.md; docs/design-system.md § 4. Highland Mist; docs/specs/apps.md § Functional requirements]
     readonly property int appsBorderWidth: 1
 
+    // how long a settings row a search led to stays marked before the mark fades, ms: long enough for the eye to go from the list of results to the row and read its title, short enough never to look like a state of the row (cahier des charges section 6.6: the search leads to the setting asked for; audit 2, A13-14) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/settings.md]
+    readonly property int settingsRowMarkMs: 1600
     // how far a settings row's selected or pressed plate stands inside the row, px: half of spacing.xs, so the plate keeps the group's edge visible (docs/design-system.md section 6.1, the nested role) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale]
     readonly property int settingsRowPlateInset: 2
     // the nested role (docs/design-system.md section 6.1): a settings row's plate hugs its group's 12 corner at its 2 inset, concentric (UI audit of 2026-12-12, K15: it was the row highlight 7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale]

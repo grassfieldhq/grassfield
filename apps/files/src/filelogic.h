@@ -166,6 +166,9 @@ QList<QUrl> lastTrashedFrom(const QList<TrashedItem> &items, const QStringList &
 // `shellIpc` (grassfield::apps::runmode::shellIpcArgs(): ipc -p <dir> call). Empty when the job failed or was refused, or there
 // is no shell to call (a dev session without GRASSFIELD_SHELL_DIR): then nothing plays.
 QStringList trashEmptiedCall(const QStringList &shellIpc, bool succeeded);
+// The call that makes a picture the wallpaper ("Use as Wallpaper"; shell/desktop/Wallpaper.qml `wallpaper use`), from the same
+// `shellIpc`; empty without a path or without a shell.
+QStringList useAsWallpaperCall(const QStringList &shellIpc, const QString &path);
 // Whether GNOME file managers' clipboard list (x-special/gnome-copied-files: "cut" or "copy" on its first line, then the URLs)
 // says the items were cut (decision F-18: a cut made in Nautilus pastes as a move in Files, and fades meanwhile).
 bool gnomeCopiedFilesCut(const QByteArray &list);

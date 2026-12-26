@@ -142,18 +142,26 @@ SettingsPage {
 
     SettingsGroup {
         // The formats as they read now (the long date and time, then the short one, an amount and a number).
+        // A long date wraps inside the row's insets, whole, and the row grows by its lines (audit 2, A8-09: it touched both edges and was cut).
         Item {
+            id: formats
             width: parent.width
-            height: Tokens.settingsPreviewRowHeight
+            readonly property real lineGap: Math.max(Tokens.settingsPreviewLineGap, Tokens.typographyBodyLineHeight)
+            readonly property real secondBaseline: Tokens.settingsPreviewFirstBaseline + (first.lineCount - 1) * Tokens.typographyBodyLineHeight + formats.lineGap
+            height: Tokens.settingsPreviewRowHeight + formats.secondBaseline - Tokens.settingsPreviewFirstBaseline - Tokens.settingsPreviewLineGap
             Accessible.role: Accessible.StaticText
             Accessible.name: first.text + ". " + second.text
 
-            ElidedText {
+            Text {
                 id: first
                 textFormat: Text.PlainText
+                x: Tokens.settingsRowInset
                 y: Tokens.settingsPreviewFirstBaseline - baselineOffset
-                width: parent.width
+                width: parent.width - 2 * Tokens.settingsRowInset
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
                 text: qsTr("%1 at %2").arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateFormat(Locale.LongFormat)))
                     .arg(root.formatsLocale.toString(new Date(root.now), root.formatsLocale.timeFormat(Locale.LongFormat)))
                 color: Appearance.windowSecondary
@@ -165,7 +173,7 @@ SettingsPage {
                 readonly property string text: [root.formatsLocale.toString(new Date(root.now), root.formatsLocale.dateTimeFormat(Locale.ShortFormat)),
                     Number(12345.67).toLocaleCurrencyString(root.formatsLocale), root.formatsLocale.toString(4567.89, "f", 2)].join(", ")
                 x: Math.round((parent.width - width) / 2)
-                y: Tokens.settingsPreviewFirstBaseline + Tokens.settingsPreviewLineGap - shortDate.baselineOffset
+                y: formats.secondBaseline - shortDate.baselineOffset
                 spacing: Tokens.settingsPreviewItemGap
 
                 Text {

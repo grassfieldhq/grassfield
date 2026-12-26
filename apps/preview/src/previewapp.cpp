@@ -779,6 +779,29 @@ bool PreviewApp::canPrint(int index) const
     return kind == preview::Kind::Image || kind == preview::Kind::Pdf || kind == preview::Kind::Text;
 }
 
+void PreviewApp::useAsWallpaper(int index) const
+{
+    const QString path = pathAt(index);
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    if (ipc.isEmpty() || path.isEmpty() || !QFileInfo(path).isFile() || preview::classify(path) != preview::Kind::Image)
+        return;
+    // Quickshell's client, without the QS_* variables that would point it at another shell and without this app's activation token.
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    const QStringList keys = environment.keys();
+    for (const QString &key : keys) {
+        if (key.startsWith(QLatin1String("QS_")))
+            environment.remove(key);
+    }
+    environment.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
+    QProcess process;
+    process.setProcessEnvironment(environment);
+    process.setProgram(QStringLiteral("qs"));
+    process.setArguments(ipc + QStringList{QStringLiteral("wallpaper"), QStringLiteral("use"), QDir::cleanPath(path)});
+    process.setStandardOutputFile(QProcess::nullDevice());
+    process.setStandardErrorFile(QProcess::nullDevice());
+    process.startDetached();
+}
+
 bool PreviewApp::printFile(int index)
 {
     // Only a file of the list, as a regular local file (it may have changed since the list was made).

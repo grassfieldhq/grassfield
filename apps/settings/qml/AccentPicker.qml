@@ -31,12 +31,26 @@ FocusScope {
         : root.naturalPitch
 
     implicitWidth: root.model.length > 0 ? (root.model.length - 1) * root.pitch + Tokens.settingsAccentSwatchSize + 2 * root.ringPad : 0
-    implicitHeight: root.ringPad + Tokens.settingsAccentSwatchSize + Tokens.settingsAccentCaptionBaseline + Tokens.spacingXs
+    implicitHeight: root.ringPad + Tokens.settingsAccentSwatchSize + root.captionBaseline + Tokens.spacingXs
+    // The name's baseline below the swatch: under both rings, the choice's and the keyboard's, whatever the text size.
+    readonly property real captionBaseline: Math.max(Tokens.settingsAccentCaptionBaseline, Math.ceil(root.ringPad + Tokens.controlFocusGap + Tokens.controlFocusOutline + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
     activeFocusOnTab: true
-    Accessible.role: Accessible.RadioButton
+    // The set is a group; each swatch is its radio button, and the chosen one has the keyboard's focus for assistive technology.
+    Accessible.role: Accessible.Grouping
     Accessible.name: root.accessibleName
     Accessible.description: root.currentIndex >= 0 && root.currentIndex < root.model.length ? root.model[root.currentIndex].name : ""
     Accessible.focusable: true
+
+    FontMetrics {
+        id: captionMetrics
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.settingsCaptionDetailSize
+    }
+
+    // The ring is the keyboard's: a click on a swatch draws none (docs/design-system.md section 11).
+    KeyFocus {
+        id: keyFocus
+    }
 
     function step(direction: int): void {
         if (root.model.length === 0)
@@ -73,7 +87,7 @@ FocusScope {
             color: swatch.modelData.color
             chosen: swatch.selected
             hovered: swatchMouse.containsMouse
-            focusShown: swatch.selected && root.activeFocus
+            focusShown: swatch.selected && keyFocus.active
             // The swatch's own vivid colour where it holds the focus ring's contrast on the window, else the accent.
             ringColor: Accent.focusRing(swatch.modelData.color, Appearance.windowFill, Appearance.colors.accent, Tokens.controlFocusRingMinContrast)
             pixelRatio: root.pixelRatio
@@ -81,6 +95,8 @@ FocusScope {
             Accessible.name: swatch.modelData.name
             Accessible.checkable: true
             Accessible.checked: swatch.selected
+            Accessible.focusable: true
+            Accessible.focused: swatch.selected && root.activeFocus
             Accessible.onPressAction: root.chosen(swatch.index)
 
             Text {
@@ -88,7 +104,7 @@ FocusScope {
                 textFormat: Text.PlainText
                 // Centred under its swatch, kept inside the picture row (the first and last names do not hang past it).
                 x: Math.round(Math.max(root.ringPad - swatch.x, Math.min(root.width - root.ringPad - swatch.x - width, swatch.room + (swatch.size - width) / 2)))
-                y: swatch.room + swatch.size + Tokens.settingsAccentCaptionBaseline - baselineOffset
+                y: swatch.room + swatch.size + root.captionBaseline - baselineOffset
                 text: swatch.modelData.name
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily

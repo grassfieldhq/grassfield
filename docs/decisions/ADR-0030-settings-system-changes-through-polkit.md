@@ -401,3 +401,12 @@ ships no polkit rule or policy for any of this.
 evaluates a relative time when it acts, after the polkit dialog (its method runs again once authorised), so the seconds spent
 typing the password are no longer lost (an absolute time sent before the dialog left the clock behind by that long). Test:
 tests/unit/settings/tst_systembus.cpp (the General actions' calls).
+
+## Amendment 2026-12-25: every kept permission can be taken back (audit 2, A10-13)
+The permission store also keeps two grants that let an application act without a question afterwards: pictures of the screen at any
+time (`screenshot`) and changes of the wallpaper (`wallpaper`). Privacy & Security lists both, with a switch, through the same
+operation (`privacy.allow`, `SetPermission`). The store files every application outside a sandbox under one empty name; that entry has
+a switch for the camera, the screenshots and the wallpaper, because a grant that is listed and cannot be withdrawn is not a setting
+(this changes the rule of 2026-10-26, "no application for a switch", for these three tables only: `isGrantee`, `systembus.cpp`).
+Turning it off refuses requests made to the desktop portal; an application outside a sandbox can still use the screen or the camera
+without the portal, and the page says so.

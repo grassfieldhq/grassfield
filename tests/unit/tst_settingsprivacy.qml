@@ -30,6 +30,8 @@ TestCase {
             portals: {background: true, remoteDesktop: false}
         })
 
+    // The folders as the real Backend hands them over: a QStringList (Backend::applicationDirs), which is no JavaScript array (A2b-08).
+    // QML makes one for a list<string> property.
     Component {
         id: fakeBackend
         QtObject {
@@ -37,7 +39,7 @@ TestCase {
             property var busQueries: []
             property var busActions: []
             // The user's folder first, as XDG_DATA_HOME comes first.
-            property var applicationDirs: ["/apps", "/home/u/.local/share/flatpak/exports/share/applications"]
+            property list<string> applicationDirs: ["/apps", "/home/u/.local/share/flatpak/exports/share/applications"]
             // Booth and Weather are the host's (their entries in a plain applications folder only); Studio a Flatpak with the
             // user's own copy of its entry; Ghost only a hidden stub (not known to be the host's); the others are shown by
             // their id.
@@ -189,6 +191,8 @@ TestCase {
                 "/var/lib/flatpak/exports/share/applications"], "the export folders are always read");
         compare(Privacy.hostCheckDirs(["/home/u/.local/share/applications", "/var/lib/flatpak/exports/share/applications"]).length, 3, "once each");
         compare(Privacy.actTag("camera"), "privacy.camera.act");
+        compare(Privacy.allow("location", "", true), null);
+        compare(Privacy.allow("screenshot", "", false).app, "");
         // Ids that are Object.prototype's names are keys like any other.
         const odd = Privacy.parse(JSON.stringify({screencast: [{app: "__proto__", token: "abc"}], camera: [{app: "constructor", allowed: true}]}));
         compare(odd.screencast.length, 1);
@@ -203,7 +207,7 @@ TestCase {
         answer(t);
         const weather = find(t.page, i => i.title === "Weather" && i.showToggle !== undefined);
         verify(!weather.showToggle);
-        compare(weather.subtitle, "org.example.Weather · Not sandboxed: not limited");
+        compare(weather.subtitle, "org.example.Weather · Not limited by this setting");
         const maps = find(t.page, i => i.title === "org.example.Maps" && i.showToggle !== undefined);
         verify(maps.showToggle, "no entry found: the switch stays");
         const studio = find(t.page, i => i.title === "My Studio" && i.showToggle !== undefined);
@@ -214,7 +218,7 @@ TestCase {
         answer(c);
         const booth = find(c.page, i => i.title === "Booth Camera" && i.showToggle !== undefined);
         verify(booth.showToggle, "the camera's grant is read for the host too");
-        compare(booth.subtitle, "org.example.Booth · Not sandboxed: may use the camera directly");
+        compare(booth.subtitle, "org.example.Booth · Can use the camera without asking");
     }
 
     // A Flatpak given every device (--device=all) opens /dev/video* itself: the metadata says so, an override may take it back.
@@ -253,8 +257,8 @@ TestCase {
         answer(c);
         const meet = find(c.page, i => i.title === "org.example.Meet" && i.showToggle !== undefined);
         verify(meet.showToggle);
-        compare(meet.subtitle, "All devices: may use the camera directly");
-        verify(find(c.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("its switch does not limit it") >= 0));
+        compare(meet.subtitle, "Can use the camera without asking");
+        verify(find(c.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("is not limited by its switch") >= 0));
         const l = make(categoryComp, {key: "location"});
         l.backend.files = Object.assign({}, l.backend.files, {"/var/lib/flatpak/app/org.example.Maps/current/active/metadata": meta});
         answer(l);
@@ -266,12 +270,14 @@ TestCase {
         const t = make(hubComp);
         answer(t);
         const note = find(t.page, i => i.footnote !== undefined && i.visible && i.footnote !== "");
-        verify(note.footnote.indexOf("They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.") >= 0, note.footnote);
-        for (const key of ["location", "camera"]) {
+        verify(note.footnote.indexOf("The other apps do not have to ask: these settings do not limit them.") >= 0, note.footnote);
+        for (const key of Privacy.SWITCHES.concat(Privacy.SAVED)) {
             const c = make(categoryComp, {key: key});
             answer(c);
-            verify(c.page.explanation.indexOf("when they ask the desktop portal") >= 0, key);
-            verify(c.page.explanation.indexOf("without being asked") < 0, key);
+            // What the list holds, true of an empty one too.
+            verify(/are listed here\.|^These apps can /.test(c.page.explanation), key);
+            // Plain words (docs/design-system.md section 13; audit 2, A7-12): nobody knows a portal.
+            verify(!/portal|sandbox/i.test(c.page.explanation + c.page.directText + t.page.headingDetail + note.footnote), key);
         }
     }
 
@@ -323,33 +329,57 @@ TestCase {
         answer(t, Object.assign({}, testCase.stateJson, {background: [{app: "org.example.Maps", allowed: true}], portals: {background: false}}));
         const maps = find(t.page, i => i.title === "org.example.Maps" && i.showToggle !== undefined);
         verify(!maps.showToggle);
-        verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("do not provide this permission") >= 0));
+        verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("No app can ask for this on this computer") >= 0));
         // An id named like an object's own property still gets its row.
         const c = make(categoryComp, {key: "camera"});
         answer(c, Object.assign({}, testCase.stateJson, {camera: [{app: "constructor", allowed: true}]}));
         verify(find(c.page, i => i.title === "constructor" && i.showToggle !== undefined));
     }
 
-    // The hub asks the store once, then counts: Location's value, each category's "None", "1 app", "2 apps". (It also asks UDisks2
-    // once, for Disk Encryption: ADR-0045.)
+    // The hub asks the store once, then counts, every category in one form ("No apps", "1 app", "2 apps"; audit 2, A2b-33), and shows no
+    // category that no app can ask for here. (It also asks UDisks2 once, for Disk Encryption: ADR-0045.)
     function test_hubCounts() {
         const t = make(hubComp);
         compare(t.backend.busQueries.filter(q => q.what === "privacy.state").length, 1);
         compare(t.backend.busQueries.filter(q => q.what === "disk.state").length, 1);
-        const location = find(t.page, i => i.title === "Location Services" && i.valueText !== undefined);
-        compare(location.valueText, "", "nothing until the store answers");
+        compare(row(t.page, "Location Services").valueText, "", "nothing until the store answers");
         answer(t);
-        compare(location.valueText, "1", "Maps; Weather, Studio and Ghost are not allowed");
-        compare(row(t.page, "Background Apps").subtitle, "None");
-        compare(row(t.page, "Camera").subtitle, "1 app");
-        compare(row(t.page, "Remote Desktop").subtitle, "Not used on this system", "its portal is not there");
-        compare(row(t.page, "Screen Sharing").subtitle, "2 apps");
+        compare(row(t.page, "Location Services").valueText, "1 app", "Maps; Weather, Studio and Ghost are not allowed");
+        compare(row(t.page, "Background Apps").valueText, "No apps");
+        compare(row(t.page, "Camera").valueText, "1 app");
+        compare(row(t.page, "Screenshots").valueText, "No apps");
+        compare(row(t.page, "Wallpaper Changes").valueText, "No apps");
+        compare(row(t.page, "Remote Desktop"), null, "its portal is not there");
+        compare(row(t.page, "Screen Sharing").valueText, "2 apps");
         let opened = "";
         t.page.open.connect(id => opened = id);
         row(t.page, "Screen Sharing").clicked();
         compare(opened, "privacy-screen-sharing");
-        location.clicked();
+        row(t.page, "Location Services").clicked();
         compare(opened, "privacy-location");
+        row(t.page, "Screenshots").clicked();
+        compare(opened, "privacy-screenshots");
+    }
+
+    // What an app was given can be taken back (audit 2, A10-13): "take screenshots at any time" and "change the wallpaper" have their
+    // switches, for an app the portal could not name too.
+    function test_screenshotsAtAnyTimeCanBeStopped() {
+        const t = make(categoryComp, {key: "screenshot"});
+        answer(t, Object.assign({}, testCase.stateJson, {screenshot: [{app: "org.example.Booth", allowed: true}, {app: "", allowed: true}]}));
+        const booth = find(t.page, i => i.title === "Booth Camera" && i.showToggle !== undefined);
+        verify(booth.showToggle && booth.checked);
+        compare(booth.subtitle, "org.example.Booth · Can capture the screen without asking");
+        const unnamed = find(t.page, i => i.title === "Other Apps" && i.showToggle !== undefined);
+        verify(unnamed.showToggle && unnamed.checked);
+        unnamed.switched(false);
+        compare(t.backend.busActions[0].op, {op: "privacy.allow", category: "screenshot", app: "", on: false});
+        t.backend.finished("privacy.screenshot.act", true, "");
+        booth.switched(false);
+        compare(t.backend.busActions[1].op, {op: "privacy.allow", category: "screenshot", app: "org.example.Booth", on: false});
+        const w = make(categoryComp, {key: "wallpaper"});
+        answer(w, Object.assign({}, testCase.stateJson, {wallpaper: [{app: "org.example.Paint", allowed: true}]}));
+        find(w.page, i => i.title === "org.example.Paint" && i.showToggle !== undefined).switched(false);
+        compare(w.backend.busActions[0].op, {op: "privacy.allow", category: "wallpaper", app: "org.example.Paint", on: false});
     }
 
     // The store cannot be read: the reason under the categories, no counts.
@@ -357,7 +387,7 @@ TestCase {
         const t = make(hubComp);
         t.backend.failed("privacy.state", "the service is not running");
         t.backend.finished("privacy.state", false, "");
-        compare(row(t.page, "Camera").subtitle, "");
+        compare(row(t.page, "Camera").valueText, "");
         verify(find(t.page, i => i.footnote !== undefined && i.footnote.indexOf("the service is not running") >= 0));
     }
 
@@ -367,7 +397,7 @@ TestCase {
         answer(t);
         const booth = find(t.page, i => i.title === "Booth Camera" && i.checked !== undefined);
         verify(booth, "the name from org.example.Booth.desktop");
-        compare(booth.subtitle, "org.example.Booth · Not sandboxed: may use the camera directly");
+        compare(booth.subtitle, "org.example.Booth · Can use the camera without asking");
         compare(booth.checked, false);
         const meet = find(t.page, i => i.title === "org.example.Meet" && i.checked !== undefined);
         verify(meet, "no desktop entry: its id");
@@ -413,9 +443,11 @@ TestCase {
     function test_unnamedAppSavedSelection() {
         const s = Privacy.parse(JSON.stringify({
             location: [{app: "", allowed: true}],
+            camera: [{app: "", allowed: true}],
             screencast: [{app: "", token: testCase.tokenB}, {app: "", token: "a b"}, {app: "org.example.Meet", token: testCase.tokenA}]
         }));
-        compare(s.location, [], "no switch for an app without an id");
+        compare(s.location, [], "no switch for an app without an id where the portal does not go by one");
+        compare(s.camera, [{app: "", allowed: true}], "one where it does (camera.c)");
         compare(s.screencast, [{app: "", tokens: [testCase.tokenB]}, {app: "org.example.Meet", tokens: [testCase.tokenA]}],
             "a saved selection without an app id is kept, a bad token is not");
         const t = make(categoryComp, {key: "screencast"});
@@ -462,9 +494,9 @@ TestCase {
         // Said as every empty list of Settings says it (EmptyListRow, ADR-0039 step 15).
         verify(find(t.page, i => i.text === "No saved choices" && i.visible && i.Accessible.role === Accessible.StaticText));
         // Its portal is not there: the footnote says so.
-        verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("do not provide this permission") >= 0));
+        verify(find(t.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("No app can ask for this on this computer") >= 0));
         const b = make(categoryComp, {key: "background"});
         answer(b);
-        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("may run in the background when they ask") >= 0), "its portal is there");
+        verify(find(b.page, i => i.footnote !== undefined && i.visible && i.footnote.indexOf("ask to stay open in the background") >= 0), "its portal is there");
     }
 }

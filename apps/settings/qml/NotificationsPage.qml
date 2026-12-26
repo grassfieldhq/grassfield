@@ -119,7 +119,7 @@ SettingsPage {
                 navigation: true
                 required property string modelData
 
-                title: modelData
+                title: Senders.shownName(modelData)
                 subtitle: root.summary(modelData)
                 useAppIcon: true
                 appIcon: root.iconFor(modelData)

@@ -1427,7 +1427,9 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   density (`settings.rowHeight` 38 now `density`; new `settings.rowHeightTall` 52, `rowSymbolSize` 18, `rowPictureSize`
   28, `rowWideControlMinWidth` 160, `rowDotSize` 8); titles and values in `ElidedText`. Fluid layout: controls under the
   title below the label column, titles in two lines then an ellipsis and a tooltip, the pane heading in two lines,
-  Wallpaper's options under the preview, pickers that close their gaps; no overflow in any pane at 560 × 768, 740 × 690 and
+  Wallpaper's options under the preview, pickers that close their gaps; a row a search led to is marked by its held plate for
+  `settings.rowMarkMs` 1600, without movement; a choice's ring is drawn for the keyboard only and its caption keeps one baseline
+  under every ring; no overflow in any pane at 560 × 768, 740 × 690 and
   1366 × 768 in French at Text Size 1.3. One pane header form: the heading and `headingDetail`. Monochrome symbols on no
   tile; Storage's bar in the brand palette. Retired: NavigationRow, LargeRow, HeaderRow, ServiceRow, PaneBanner, PaneHero,
   TileGradient; DockSlider → LabelledSlider; 143 `settings.*` tokens and the 14 `color.tile.*`. Desktop & Dock split into

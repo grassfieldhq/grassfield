@@ -18,6 +18,8 @@ Item {
     default property alias extra: extras.data
 
     signal activated(int index)
+    signal removeRequested(int index)
+    signal revealRequested(int index)
 
     width: parent ? parent.width : implicitWidth
     implicitWidth: Tokens.settingsContentMaxWidth
@@ -55,6 +57,8 @@ Item {
         width: parent.width
         accessibleName: root.title
         onActivated: index => root.activated(index)
+        onRemoveRequested: index => root.removeRequested(index)
+        onRevealRequested: index => root.revealRequested(index)
         onExpandRequested: gridItem.expanded = true
     }
 

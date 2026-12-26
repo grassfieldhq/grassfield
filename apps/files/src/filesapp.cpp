@@ -2191,6 +2191,17 @@ void FilesApp::emptyTrash()
     });
 }
 
+bool FilesApp::isPicture(const QUrl &url) const
+{
+    return url.isLocalFile() && QMimeDatabase().mimeTypeForUrl(url).name().startsWith(QLatin1String("image/"));
+}
+
+void FilesApp::useAsWallpaper(const QUrl &url) const
+{
+    if (isPicture(url))
+        askShell(FileLogic::useAsWallpaperCall(grassfield::apps::runmode::shellIpcArgs(), QDir::cleanPath(url.toLocalFile())));
+}
+
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)
 {
     if (refuseApplicationItems({directory}))

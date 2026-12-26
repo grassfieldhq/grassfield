@@ -35,6 +35,14 @@ Platform.MenuBar {
             enabled: bar.win.canPrint
             onTriggered: bar.win.printDocument()
         }
+        Platform.MenuSeparator {
+            visible: bar.win.onImage
+        }
+        Platform.MenuItem {
+            text: qsTr("Use as Wallpaper")
+            visible: bar.win.onImage
+            onTriggered: bar.win.useAsWallpaper()
+        }
     }
 
     Platform.Menu {
