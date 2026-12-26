@@ -3,6 +3,7 @@
 // Grassfield titlebar: a window decoration with close / minimize / zoom buttons and a centered title.
 // Geometry and hit-testing live in core/TitlebarLayout.* (no Hyprland dependency).
 
+#include "Tiling.hpp"
 #include "core/TitlebarLayout.hpp"
 
 #include "HyprCompat.hpp"
@@ -197,6 +198,18 @@ class CGrassfieldTitlebar : public gf::compat::CDecorationBase {
         int                  fullWidthPx = -1; // the whole title's width in device pixels; -1: not known
         gf::theme::Appearance appearance = gf::theme::kDefaultAppearance; // the title colour is in the texture
     } m_title;
+
+    // The zones of the active layout under a drag of this window with Shift (tiling.md TL39): drawn in place of the preview.
+    void                 drawZones(const PHLMONITOR& monitor, float alpha, const gf::tiler::ZonesShown& zones);
+    SP<Render::ITexture> zoneNumber(size_t zone, bool lit, float scale);
+
+    // Their numbers as textures, one set for the zones and one for those the release takes, kept while the drag shows them.
+    struct {
+        std::array<std::array<SP<Render::ITexture>, gf::tiling::kMaxZones>, 2> textures;
+        float                 scale      = 0.F;
+        gf::theme::Appearance appearance = gf::theme::kDefaultAppearance;
+        bool                  used       = false;
+    } m_zoneNumbers;
 
     // One glyph texture per light (kButtonOrder), built on the first hover at a given size and scale.
     struct SGlyph {

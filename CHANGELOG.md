@@ -9,7 +9,9 @@ Format: one section per version, newest first.
 - New: your own window layouts (ADR-0079, lot 8). The Layout Editor draws zones on the display itself, up to eight in a layout:
   split a zone, merge two, move a divider, all from the pointer or the keyboard. It opens from the layout menu of a window's
   zoom button, the Window menu, Search and Settings › Windows. Your layouts come first wherever layouts are offered. Each desktop has
-  an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one.
+  an active layout: Super+Ctrl+O arranges its windows in it, Super+Ctrl+P goes to the next one. While you drag a window, hold Shift to
+  see that layout's zones and drop the window in one, or in two neighbours at once; or rest it under the menu bar to bring down a
+  strip of layouts and drop it in any of their zones. Both can be turned off in Settings › Windows.
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.

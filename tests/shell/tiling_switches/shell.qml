@@ -194,6 +194,9 @@ ShellRoot {
                     root.check("features: tilingLayouts goes with tile-hover", JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingLayouts", "true"]]));
                     Capabilities.features = ["config", "tiling-layouts"];
                     root.check("features: tilingSuggestions goes with tiling-layouts", JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingSuggestions", "true"]]));
+                    Capabilities.features = ["config", "tiling-drag-layouts"];
+                    root.check("features: the keys of the layouts during a drag go with tiling-drag-layouts",
+                        JSON.stringify(Compositor.tilingPushes()) === JSON.stringify([["tilingShiftDrag", "true"], ["tilingStrip", "true"]]));
                     Capabilities.pluginPresent = false;
                     root.check("features: nothing goes without the plugin", Compositor.tilingPushes().length === 0);
                 }

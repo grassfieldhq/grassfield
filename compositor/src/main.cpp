@@ -200,11 +200,14 @@ namespace {
             if (stage == RENDER_POST_WINDOWS && ctx)
                 CGrassfieldTitlebar::drawRevealed();
         }));
-        // Keys are observed, never cancelled: Alt changes the zoom glyph of the hovered lights (ADR-0015 P6) and the place of a
-        // drag (tiling.md TL17, TL18).
+        // Keys are observed: Alt changes the zoom glyph of the hovered lights (ADR-0015 P6) and the place of a drag, Shift shows the
+        // zones (tiling.md TL17, TL18, TL39). One is cancelled: the Esc that sends the Layout Strip back up during a drag (TL40).
         l.push_back(ev.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) {
             gf::keyPath("titlebar key", [](const IKeyboard::SKeyEvent& /*e*/, Event::SCallbackInfo& /*info*/) { CGrassfieldTitlebar::onKey(); }, e, info);
-            gf::keyPath("tiling key", [](const IKeyboard::SKeyEvent& /*e*/, Event::SCallbackInfo& /*info*/) { gf::tiler::onKey(); }, e, info);
+            gf::keyPath("tiling key", [](const IKeyboard::SKeyEvent& key, Event::SCallbackInfo& callback) {
+                if (gf::tiler::onKey(key.keycode, key.state == WL_KEYBOARD_KEY_STATE_PRESSED))
+                    callback.cancelled = true;
+            }, e, info);
         }));
     }
 

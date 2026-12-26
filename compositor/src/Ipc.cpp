@@ -202,6 +202,10 @@ namespace gf::ipc {
         return tilingArrangeAvailable() && state().luaLayoutsRegistered;
     }
 
+    bool dragLayoutsAvailable() {
+        return customLayoutsAvailable() && state().luaActiveLayoutsRegistered && state().luaLayoutStripRegistered;
+    }
+
     bool monitorReapplyAvailable() {
         return state().luaMonitorsReapplyRegistered && monitorReapply::ready();
     }
@@ -218,7 +222,7 @@ namespace gf::ipc {
                                                 frameProbe::ready() && state().hyprctlFramesCommand != nullptr && state().hyprctlFramesStartCommand != nullptr,
                                                 appmenuAvailable(), tilingArrangeAvailable(), tileHoverAvailable(), tilingGroupsAvailable(),
                                                 sharedEdgeAvailable(), tilingSplitAvailable(), toplevelDrag::ready(), monitorReapplyAvailable(),
-                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable());
+                                                monitorPresentedAvailable(), state().luaConfigRegistered, customLayoutsAvailable(), dragLayoutsAvailable());
             return gfc::capabilitiesJson(features);
         }
     } // namespace
@@ -390,6 +394,8 @@ namespace gf::ipc {
                         case tiling::Switch::Edges: state().tilingDrag.edges = *on; break;
                         case tiling::Switch::MenuBar: state().tilingDrag.menuBar = *on; break;
                         case tiling::Switch::AltDrag: state().tilingDrag.altDrag = *on; break;
+                        case tiling::Switch::ShiftDrag: state().tilingDrag.shiftDrag = *on; break;
+                        case tiling::Switch::Strip: state().tilingDrag.strip = *on; break;
                         case tiling::Switch::Margins:
                             if (state().tilingMargins != *on) {
                                 state().tilingMargins = *on;
@@ -800,6 +806,33 @@ namespace gf::ipc {
             return pushNoOpDispatcher(L);
         }
 
+        // hl.plugin.grassfield.active_layouts(json): the active layout of the Desktop each output shows (docs/specs/tiling.md TL38,
+        // TL39). Untrusted: copied out of Lua with a fixed limit, parsed strictly (core/DragLayouts.hpp parseActiveLayouts).
+        int luaActiveLayouts(lua_State* L) {
+            const auto payload = readString<tiling::kMaxActiveBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.active_layouts", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "active_layouts: rejected: not a string of at most {} bytes", tiling::kMaxActiveBytes);
+                    return;
+                }
+                tiler::activeLayoutsRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
+        // hl.plugin.grassfield.layout_strip(json): where the shell drew the Layout Strip (TL40). Untrusted likewise (parseStrip).
+        int luaLayoutStrip(lua_State* L) {
+            const auto payload = readString<tiling::kMaxStripBytes + 1>(L, 1);
+            guarded("hl.plugin.grassfield.layout_strip", [&] {
+                if (!payload.ok) {
+                    logRequest(Log::WARN, "layout_strip: rejected: not a string of at most {} bytes", tiling::kMaxStripBytes);
+                    return;
+                }
+                tiler::layoutStripRequest(payload.view());
+            });
+            return pushNoOpDispatcher(L);
+        }
+
         // hl.plugin.grassfield.tile_popover(address): the tiling popover of that window, opened from the keyboard (TL26).
         // Untrusted: copied out of Lua with a fixed limit; the address is compared with the live windows.
         int luaTilePopover(lua_State* L) {
@@ -1013,6 +1046,8 @@ namespace gf::ipc {
         s.luaTileRegistered          = addLua(gfc::kLuaTile, luaTile);
         s.luaArrangeRegistered       = tiler::ready() && addLua(gfc::kLuaArrange, luaArrange); // only with its listeners
         s.luaLayoutsRegistered       = tiler::ready() && addLua(gfc::kLuaLayouts, luaLayouts);
+        s.luaActiveLayoutsRegistered = tiler::ready() && addLua(gfc::kLuaActiveLayouts, luaActiveLayouts);
+        s.luaLayoutStripRegistered   = tiler::ready() && addLua(gfc::kLuaLayoutStrip, luaLayoutStrip);
         s.luaTilePopoverRegistered   = addLua(gfc::kLuaTilePopover, luaTilePopover);
         s.luaMoveToRegistered        = addLua(gfc::kLuaMoveTo, luaMoveTo);
         s.luaGroupFrontRegistered    = tiler::ready() && addLua(gfc::kLuaGroupFront, luaGroupFront); // only with the tile records
@@ -1082,6 +1117,8 @@ namespace gf::ipc {
         removeLua(s.luaTileRegistered, gfc::kLuaTile);
         removeLua(s.luaArrangeRegistered, gfc::kLuaArrange);
         removeLua(s.luaLayoutsRegistered, gfc::kLuaLayouts);
+        removeLua(s.luaActiveLayoutsRegistered, gfc::kLuaActiveLayouts);
+        removeLua(s.luaLayoutStripRegistered, gfc::kLuaLayoutStrip);
         removeLua(s.luaTilePopoverRegistered, gfc::kLuaTilePopover);
         removeLua(s.luaMoveToRegistered, gfc::kLuaMoveTo);
         removeLua(s.luaGroupFrontRegistered, gfc::kLuaGroupFront);

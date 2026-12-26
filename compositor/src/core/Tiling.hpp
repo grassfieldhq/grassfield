@@ -48,6 +48,19 @@ namespace gf::tiling {
         RightTwoThirds,
     };
 
+    // Where a window was placed, or where a drag would place it: a place, the zones of layout `layout` it takes, or the sides an
+    // edge double-click extended (TL20). `zone` is the first of its zones; `zones` the whole set (bit i: zone i) when it takes
+    // several, whose union is a rectangle (TL39), else 0.
+    struct Placement {
+        std::optional<Place> place;
+        std::string          layout;
+        int                  zone  = -1;
+        uint8_t              sides = 0;
+        uint8_t              zones = 0;
+
+        bool                 operator==(const Placement&) const = default;
+    };
+
     // Drag geometry (tokens tiling.edge, tiling.cornerBand). The pointer is on an edge when it is within kEdge px of it
     // (the pointer stops at an outer edge); on a corner of a side edge when it is also within kCorner px of the output's
     // top or bottom.
@@ -66,6 +79,8 @@ namespace gf::tiling {
         bool edges   = true; // "Drag windows to left or right edge of screen to tile"
         bool menuBar = true; // "Drag windows to menu bar to fill screen"
         bool altDrag = true; // "Hold Alt key while dragging windows to tile" (TL18)
+        bool shiftDrag = true; // "Hold Shift while dragging a window to show the zones" (TL39)
+        bool strip     = true; // "Show layouts at the top of the screen while dragging a window" (TL40)
     };
 
     // The output the pointer is on: its full box, the bottom of the menu bar strip (the output's top reserved area), and
@@ -90,9 +105,9 @@ namespace gf::tiling {
     // placeForAltPointer in the work area `area`, whatever the edge and menu-bar settings; else placeForPointer.
     std::optional<Place> dragPlace(double x, double y, const Output& output, const Rect& area, const DragOptions& options, bool alt);
 
-    // TL17: a drag's place shows (its preview is drawn, a release tiles it) once the pointer has rested on that place of
-    // the same output for kPreviewDelay ms (token tiling.previewDelay), at once with Alt held; another place, another
-    // output or none starts over and hides the preview at once.
+    // TL17: a drag's place shows (its preview is drawn, a release tiles it) once the pointer has rested on that place (a place
+    // or zones of a layout) of the same output for kPreviewDelay ms (token tiling.previewDelay), at once with Alt or Shift held
+    // or on the Layout Strip; another place, another output or none starts over and hides the preview at once.
     inline constexpr uint64_t kPreviewDelay = theme::tokens::kTilingPreviewDelay;
     // Which places show without that delay: any with Alt held (TL17), and the menu bar's Fill when no other output lies
     // above that output's top edge (`topFree`): the window is held below the menu bar there (FR56) and the pointer has gone on
@@ -102,9 +117,9 @@ namespace gf::tiling {
     bool showsAtOnce(std::optional<Place> place, bool topFree, bool alt);
     class CDwell {
       public:
-        // The pointer is on `place` of output `output` (nullopt: none) at `nowMs`; `immediate`: Alt is held. True when
-        // the place shows now.
-        bool update(std::optional<Place> place, std::string_view output, uint64_t nowMs, bool immediate);
+        // The pointer is on `place` of output `output` (nullopt: none) at `nowMs`; `immediate`: it shows without the delay.
+        // True when the place shows now.
+        bool update(const std::optional<Placement>& place, std::string_view output, uint64_t nowMs, bool immediate);
         // Milliseconds until the place shows if the pointer stays on it (the timer that draws it then); nullopt when it
         // shows already or there is no place.
         std::optional<uint64_t> remaining(uint64_t nowMs) const;
@@ -112,7 +127,7 @@ namespace gf::tiling {
         void                    reset();
 
       private:
-        std::optional<Place> m_place;
+        std::optional<Placement> m_place;
         std::string          m_output;
         uint64_t             m_since = 0;
         bool                 m_shown = false;
@@ -400,16 +415,6 @@ namespace gf::tiling {
     std::span<const Layout>           catalogue();
     std::span<const std::string_view> layoutsFor(OutputClass outputClass); // the Layouts section of that class (tokens tiling.class*)
 
-    // Where a window was placed: a place, zone `zone` of layout `layout`, or the sides an edge double-click extended (TL20).
-    struct Placement {
-        std::optional<Place> place;
-        std::string          layout;
-        int                  zone  = -1;
-        uint8_t              sides = 0;
-
-        bool                 operator==(const Placement&) const = default;
-    };
-
     // ---- the person's own layouts (TL36, ADR-0079 section 2.1) ----
 
     // hl.plugin.grassfield.layouts(json): {"layouts":[{"id":"user-<n>","zones":[[x,y,w,h],…]},…]}, the whole set each time, the
@@ -444,6 +449,16 @@ namespace gf::tiling {
         Free,
     };
     LayoutChange layoutChange(const Placement& where, std::span<const Layout> before, std::span<const Layout> now);
+
+    // The zones `where` takes in its layout as a set (bit i: zone i); 0 for a place or extended sides (TL39).
+    uint8_t zoneSet(const Placement& where);
+    // The placement that takes the zones `set` of `layout`: `zone` the first, `zones` the set when there are several.
+    Placement placementOf(std::string_view layout, uint8_t set);
+    // The union of the zones `set` of `layout`, when it is one zone or their union is a rectangle; nullopt for no zone, a zone
+    // `layout` has not, or a union that is no rectangle.
+    std::optional<Zone> zoneUnion(const Layout& layout, uint8_t set);
+    // What `where` takes of the work area in `layout`: zoneUnion of its zones.
+    std::optional<Zone> zoneIn(const Layout& layout, const Placement& where);
 
     // ---- the tile record (TL10) ----
 
@@ -650,10 +665,14 @@ namespace gf::tiling {
 
     // ---- suggestions (TL28) ----
 
-    // The zones of the layout instance of `asker` that a window holds: its own and those of the members of its group placed
+    // The zones of the layout instance of `asker` that a window holds (each of its zones, TL39): its own and those of the members of its group placed
     // in the same layout on the same output and Desktop (Tiled, Resizing or Suspended: a suspended member comes back to its
     // zone), in zone order, each once.
     std::vector<int> zonesHeld(std::span<const TileRecord> records, const TileRecord& asker);
+    // The window whose group one released in the zones `where` of a layout joins (TL39, TL40; TL29): the first one tiled in that
+    // layout on that output and Desktop whose instance holds none of those zones; nullopt when there is none. `except`: the
+    // window itself.
+    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except);
     // The zones of `layout` that are not in `held`, in zone order.
     std::vector<int> emptyZones(const Layout& layout, std::span<const int> held);
 
@@ -678,10 +697,14 @@ namespace gf::tiling {
     inline constexpr std::string_view kConfigAltDrag     = "tilingOptionDrag";  // Settings windows.tilingOptionDrag (TL18)
     inline constexpr std::string_view kConfigLayouts     = "tilingLayouts";     // the green button's hover event (TL22)
     inline constexpr std::string_view kConfigSuggestions = "tilingSuggestions"; // the suggestion after an arrangement (TL28)
+    inline constexpr std::string_view kConfigShiftDrag   = "tilingShiftDrag";   // Shift during a move shows the zones (TL39)
+    inline constexpr std::string_view kConfigStrip       = "tilingStrip";       // the Layout Strip (TL40)
     enum class Switch : uint8_t {
         Edges,
         MenuBar,
         AltDrag,
+        ShiftDrag,
+        Strip,
         Margins,
         Layouts,
         Suggestions,

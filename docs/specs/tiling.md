@@ -543,10 +543,28 @@ Each requirement says what is built. The payloads and the token values are fixed
 - **TL39** Shift during a move (8c). Shift held during any move that tiles (TL16) shows the active layout's zones on the display under the
   pointer, at once; the release places the window in the lit zone. Near a boundary both zones light up when their union is a
   rectangle, and the window takes both. Alt keeps TL18; with both held, Shift wins. A switch in Settings, on.
+  As built (8c): core `DragLayouts.hpp` `zonesAt`: the zone under the pointer, with those on the other side of the boundaries within
+  `tiling.zoneSpanBand` of it when their union is a rectangle (up to four at a crossing), else with the nearest one that makes one. The
+  shell sends the active layout of the desktop each display shows (`active_layouts`, ADR-0007). The window's decoration draws the
+  zones (`Titlebar.cpp` `drawZones`): the preview's plates with their numbers, the target one plate in the drop ring; zones the window
+  does not fit take no ring and the release only moves it. A window holding several zones is recorded with all of them
+  (`Placement::zones`), so a margins change, a changed layout and the suggestions count them; it shares no edge (TL30: its sides
+  belong to no single zone). It joins the group of the windows already tiled in that layout there, unless one of them holds
+  one of its zones: that one then stays under it, apart (TL29). No suggestion follows: the zones were all in view. While Shift is
+  held the edges, the menu bar's fill and the Layout Strip wait.
 - **TL40** The Layout Strip (8c, was TL31). A dragged window resting near the top of the screen for `tiling.previewDelay` brings down, under
   the menu bar, a strip of Mist with the layouts in miniature; each zone is a target, the desktop shows the preview of the one under
   the pointer, and the release places the window and opens the suggestions (TL28). The menu bar keeps filling the screen at once
   (TL17, TL21). The strip goes when the pointer leaves it, on Esc, on the lock, and at the end of the drag. A switch in Settings, on.
+  As built (8c): the plugin decides when it comes and what is under the pointer (core `CStripDwell`, `stripZoneAt`), the shell
+  draws it (`shell/layouts/LayoutStripHost.qml`, layer `grassfield-layout-strip`, no input and no keyboard) and tells the plugin where its
+  miniatures are (`layout_strip`); before that answer it has no zone. "Near the top" is `tiling.stripBand` under the menu bar, away from the
+  edges' and corners' own places, which keep winning. The strip shows as many layouts as the display holds in one row, the
+  person's first, the active one always among them; a zone the window does not fit is greyed and takes nothing. Never for a
+  window that cannot be tiled, over a special workspace, nor with Alt or Shift held. Esc sends it back up and the drag goes on; it comes
+  down again once the pointer has left the band. That Esc and its release reach no one else: the only key the plugin takes.
+  `tests/shell/layout_strip_service.sh` runs the host offscreen. Not verified yet on a compositor: the zones drawn under a drag, the
+  strip's timing against a real pointer, its blur, Esc.
 - **TL41** A display that returns (8d, amends TL11). The record keeps the identity of the display that went away and the zone held there;
   when it returns, a window still where the removal put it takes that zone again. A window moved, tiled, resized or closed since is
   left alone.
@@ -558,7 +576,9 @@ Each requirement says what is built. The payloads and the token values are fixed
 ### Settings (step 5, waits for the merge of PRs #8-#10)
 - **TL32** Desktop & Dock > Windows, in this order: "Drag windows to left or right edge of screen to tile"
   (`windows.tilingEdges`, on), "Drag windows to menu bar to fill screen" (`windows.tilingMenuBar`, on), "Hold Alt key
-  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Tiled windows have margins" (`windows.tilingMargins`,
+  while dragging windows to tile" (`windows.tilingOptionDrag`, on), "Hold Shift key while dragging windows to show the layout's zones"
+  (`windows.tilingShiftDrag`, on, TL39), "Show layouts when dragging windows to top of screen" (`windows.tilingStrip`, on, TL40; both
+  since lot 8 and pushed with `tiling-drag-layouts`), "Tiled windows have margins" (`windows.tilingMargins`,
   on), then the switches of the features taken with the T3 names: "Show layouts when hovering over the zoom button" (the
   capsule's zoom; "the green button" before lot 6) (`windows.tilingLayouts`, on), "Suggest windows to fill the rest of a layout" (`windows.tilingSuggestions`, on), "Bring
   tile groups forward together" (`windows.tilingGroups`, on). "Window title bar double-click action" gains Fill (the default

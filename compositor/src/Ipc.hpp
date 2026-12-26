@@ -64,6 +64,10 @@ namespace gf::ipc {
     // Also hl.plugin.grassfield.layouts, with tiling-arrange (tiling-custom-layouts: the person's own layouts, TL36).
     bool customLayoutsAvailable();
 
+    // Also hl.plugin.grassfield.active_layouts and layout_strip (tiling-drag-layouts: Shift during a move and the Layout Strip,
+    // TL39, TL40).
+    bool dragLayoutsAvailable();
+
     // Also hl.plugin.grassfield.group_front, with tiling-arrange (tiling-groups: the tile groups, TL29).
     bool tilingGroupsAvailable();
 

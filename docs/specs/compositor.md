@@ -227,7 +227,7 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   registered; with it, `tiling-arrange` when `arrange`, `hyprctl grassfield-tiling` and the tiling listeners registered and
   `tile-hover` when `tile_popover` and `move_to` registered (`docs/specs/tiling.md` TL6, TL22-TL26), and with
   `tiling-arrange` `tiling-layouts`, `tiling-groups` (when `group_front` registered), `tiling-shared-edge` and
-  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33), and `tiling-custom-layouts` (when `layouts` registered; TL36); `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
+  `tiling-split` (when `split` and `unsplit` registered; TL27-TL33), and `tiling-custom-layouts` (when `layouts` registered; TL36), then `tiling-drag-layouts` (when `active_layouts` and `layout_strip` registered too; TL39, TL40); `appearance` (FR53) with `config`; `client-chrome` (ADR-0015 P2) when the per-window toplevel listeners
   registered; `frame-times` (FR54) when the presentation listeners and `hyprctl grassfield-frames` registered;
   `keyboard-focus` (FR20) with `appmenu`; `monitor-reapply` (FR60) when `monitors_reapply` registered; `monitor-presented`
   (FR62) when its monitor listeners and `hyprctl grassfield-presented` registered; `stages` only while its flag is on

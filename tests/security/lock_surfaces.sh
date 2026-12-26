@@ -218,6 +218,9 @@ editor = read("shell/layouts/LayoutEditorHost.qml")
 expect("shell.qml gives the Layout Editor the lock state", re.search(r"LayoutEditorHost\s*\{[^}]*locked:\s*SessionState\.locked\s", shell, re.S) is not None)
 expect("LayoutEditorHost.qml closes when the session locks", re.search(r"onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.hide\(\);", editor) is not None)
 expect("LayoutEditorHost.qml opens under no security sheet", re.search(r"if\s*\(SessionState\.securityKeyboard\)\s*return;", code(function(editor, "show") or "")) is not None)
+# The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
+first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
+expect("LayoutStripHost.qml takes the strip away when the session locks", re.search(r"readonly property bool locked: SessionState\.locked\s+onLockedChanged:\s*\{\s*if\s*\(root\.locked\)\s*root\.strip = null;", read("shell/layouts/LayoutStripHost.qml")) is not None)
 # The plugin's minimize-request event (the titlebar button and, since GF-056 P8, a tagged window's own minimize button)
 # moves nothing behind the lock either.
 first_decision("shell/platform/Compositor.qml", "minimizeByAddress", R, text=compositor, lines=2)
@@ -852,7 +855,7 @@ for f in shell/shell.qml shell/services/SessionState.qml shell/services/Popups.q
   shell/menubar/MenuBar.qml shell/desktop/HotCornerActions.js shell/security/polkit/AuthAgent.qml shell/security/polkit/AuthDialogModel.qml \
   shell/desktop/IconsView.qml shell/desktop/DesktopWidgets.qml shell/platform/Displays.qml shell/services/TilingHover.qml \
   shell/services/TilingSuggest.qml shell/menubar/AppMenus.qml shell/overlay/DockMenu.qml shell/overlay/ExitCover.qml \
-  shell/layouts/LayoutEditorHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
+  shell/layouts/LayoutEditorHost.qml shell/layouts/LayoutStripHost.qml shell/services/Emoji.qml shell/capture/Capture.qml shell/capture/CaptureToolbar.qml shell/services/PopupKinds.js \
   shell/services/LockClient.qml; do
   mkdir -p "$mut/$(dirname "$f")"
   cp "$root/$f" "$mut/$f"
@@ -892,6 +895,8 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/shell.qml#SessionState.refuses("layouts edit")#false' \
   'shell/shell.qml#SessionState.refuses("layouts next")#false' \
   'shell/layouts/LayoutEditorHost.qml#SessionState.refuses("layouts")#false' \
+  'shell/layouts/LayoutStripHost.qml#SessionState.refuses("layout strip")#false' \
+  'shell/layouts/LayoutStripHost.qml#        if (root.locked)\n            root.strip = null;#        if (root.locked)\n            return;' \
   'shell/layouts/LayoutEditorHost.qml#        if (root.locked)\n            root.hide();#        if (root.locked)\n            return;' \
   'shell/services/TilingSuggest.qml#SessionState.refuses("tiling suggestions")#false' \
   'shell/platform/Compositor.qml#SessionState.refuses("tile group forward")#false' \

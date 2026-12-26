@@ -375,6 +375,7 @@ namespace {
             {"Minimize.cpp takeSnapshot", {.uses = 1, .draws = false}},      // only checks the snapshot has a texture
             {"Titlebar.cpp drawBar", {.uses = 1, .draws = true}},            // the window's title
             {"Titlebar.cpp drawContentCorners", {.uses = 1, .draws = true}}, // the content's own top corners
+            {"Titlebar.cpp zoneNumber", {.uses = 1, .draws = false}},        // the number of a zone during a drag, 1 to 8: nothing of a window
             {"WindowTransform.cpp drawFitted", {.uses = 1, .draws = true}},  // the overview and Stages miniatures
         };
         return sites;

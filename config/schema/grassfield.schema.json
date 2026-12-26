@@ -373,6 +373,14 @@
           "type": "boolean",
           "default": true
         },
+        "tilingShiftDrag": {
+          "type": "boolean",
+          "default": true
+        },
+        "tilingStrip": {
+          "type": "boolean",
+          "default": true
+        },
         "tilingMargins": {
           "type": "boolean",
           "default": true

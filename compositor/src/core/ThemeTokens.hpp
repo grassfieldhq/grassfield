@@ -225,6 +225,14 @@ namespace gf::theme::tokens {
     inline constexpr int kTilingDividerLengthActive = 64;
     // the Layout Editor's name field, px: a layout's name of tiling.layoutNameMax letters scrolls in it [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingEditorNameWidth = 200;
+    // a drag with Shift held takes the zones on both sides of a boundary when the pointer is within this of it, px (R-6.14.3): a hand's width of aim, under half of the smallest zone of a 1366 x 768 display, so every zone keeps a middle of its own [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    inline constexpr int kTilingZoneSpanBand = 24;
+    // a dragged window that rests with the pointer within this under the menu bar brings down the Layout Strip, px: a titlebar and a half, so a window laid along the top of the screen does not call it (R-6.14.4) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    inline constexpr int kTilingStripBand = 48;
+    // a layout's miniature in the Layout Strip, px: larger than the layout menu's (tiling.layoutGlyphWidth), as it is aimed at with a window in hand; an eighth of it is still 12 px [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    inline constexpr int kTilingStripGlyphWidth = 96;
+    // between two miniatures of the Layout Strip, and from them to its edges: the spacing scale's step for the parts of one panel [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.23 Layouts and zones; docs/specs/tiling.md § Functional requirements; ADR-0079]
+    inline constexpr int kTilingStripGap = 12;
     // Left & Right (also the halves of the Layouts section), a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
     inline constexpr int kTilingLayoutLeftRight[][4] = {{0, 0, 6, 12}, {6, 0, 6, 12}};
     // Right & Left, a layout of the capsule's tiling menu and the Window menu (R-4.1.4: halves, quarters): the zones in twelfths of the work area, [x, y, w, h], the first zone for the window that asks (ADR-0036 Layout catalogue) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.3 Capsule; docs/specs/tiling.md § Functional requirements]
@@ -281,4 +289,10 @@ namespace gf::theme::tokens {
     inline constexpr int kMotionSproutDuration = 350;
     // R-7.2: the sprout's curve (motion spec, section 8; Easing.BezierSpline control points, gfSprout in config/hypr/grassfield/looknfeel.lua): it rises, passes its end by a fifth of the travel at about 0.6 of motion.sproutDuration and settles with no speed left, so a window growing from motion.sproutFrom tops out at 1 + motion.sproutOvershoot (tests/unit/tst_sprout.qml). A fixed-length cubic stands in for the spring of motion.sproutStiffness and sproutDamping: Hyprland 0.56.2's spring ignores the leaf's duration, and at damping 0.82 it passes its end by 1.1 % of the travel, 0.2 % of a growing window [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     inline constexpr double kMotionCurveSprout[] = {0.5, 1.86, 0.7, 1.0, 1.0, 1.0};
+    // the one drop target of every surface (Files, the Dock, the Overview, Plateaus, the desktop): the selection ring outside the target's shape, as wide as the Overview's selection (design-system 12, Drop target; the UI audit of 2026-12-10, 10.6: five looks, none specified) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kDropRingWidth = 3;
+    // the drop ring's gap outside the target's edge, the selection ring's (design-system 12, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
+    inline constexpr int kDropRingGap = 1;
+    // titles, px: Title, Inter 15 (docs/design-system.md section 5: window titles) [ref: docs/cahier-des-charges.md; docs/design-system.md § 5. Typography; docs/specs/ui.md § Functional requirements]
+    inline constexpr int kTypographyTitleSize = 15;
 } // namespace gf::theme::tokens

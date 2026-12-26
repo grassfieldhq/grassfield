@@ -42,7 +42,7 @@ ADR = "docs/decisions/ADR-0007-shell-plugin-ipc.md"
 IMPLICIT = {"v", "type"}
 # switch functions of the event builders -> the field they name
 ENUM_FUNCS = {"reasonName": "reason", "phaseName": "state", "outcomeName": "outcome", "targetName": "target",
-              "hoverStateName": "state"}
+              "hoverStateName": "state", "stripStateName": "state"}
 
 
 # ---- loading ----

@@ -126,6 +126,8 @@ TEST(Tiling, SwitchKeys) {
     EXPECT_EQ(switchOf("tilingEdges"), Switch::Edges);
     EXPECT_EQ(switchOf("tilingMenuBar"), Switch::MenuBar);
     EXPECT_EQ(switchOf("tilingOptionDrag"), Switch::AltDrag);
+    EXPECT_EQ(switchOf("tilingShiftDrag"), Switch::ShiftDrag);
+    EXPECT_EQ(switchOf("tilingStrip"), Switch::Strip);
     EXPECT_EQ(switchOf("tilingMargins"), Switch::Margins);
     EXPECT_EQ(switchOf("tilingLayouts"), Switch::Layouts);
     EXPECT_EQ(switchOf("tilingSuggestions"), Switch::Suggestions);
@@ -887,41 +889,47 @@ TEST(TilingAltDrag, AltWinsOverTheEdgeSettingsAndNeedsItsOwnSetting) {
     EXPECT_FALSE(dragPlace(2400, 500, kOutput, Rect{}, DragOptions{}, true).has_value()) << "no work area: the edges only";
 }
 
+namespace {
+    Placement on(Place place) {
+        return Placement{.place = place, .layout = {}};
+    }
+} // namespace
+
 TEST(TilingDwell, ThePreviewWaitsForTheDelayOnOnePlace) {
     ASSERT_GT(kPreviewDelay, 1U);
     CDwell d;
     EXPECT_FALSE(d.remaining(0).has_value()) << "no place";
-    EXPECT_FALSE(d.update(Place::Left, "A", 1000, false));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 1000, false));
     EXPECT_EQ(d.remaining(1000), kPreviewDelay);
-    EXPECT_FALSE(d.update(Place::Left, "A", 1000 + kPreviewDelay - 1, false));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 1000 + kPreviewDelay - 1, false));
     EXPECT_EQ(d.remaining(1000 + kPreviewDelay - 1), 1U);
     EXPECT_FALSE(d.shown());
-    EXPECT_TRUE(d.update(Place::Left, "A", 1000 + kPreviewDelay, false));
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 1000 + kPreviewDelay, false));
     EXPECT_TRUE(d.shown());
     EXPECT_FALSE(d.remaining(1000 + kPreviewDelay).has_value()) << "shown: nothing to wait for";
-    EXPECT_TRUE(d.update(Place::Left, "A", 5000, false)) << "it stays shown while the pointer stays";
-    EXPECT_FALSE(d.update(Place::Right, "A", 5001, false)) << "another place starts over";
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 5000, false)) << "it stays shown while the pointer stays";
+    EXPECT_FALSE(d.update(on(Place::Right), "A", 5001, false)) << "another place starts over";
     EXPECT_EQ(d.remaining(5001), kPreviewDelay);
-    EXPECT_FALSE(d.update(Place::Right, "B", 5002 + kPreviewDelay, false)) << "the same place on another output starts over";
+    EXPECT_FALSE(d.update(on(Place::Right), "B", 5002 + kPreviewDelay, false)) << "the same place on another output starts over";
     EXPECT_EQ(d.remaining(5002 + kPreviewDelay), kPreviewDelay);
     EXPECT_FALSE(d.update(std::nullopt, "", 9000, true)) << "no place: hidden at once, even with Alt";
     EXPECT_FALSE(d.shown());
     EXPECT_FALSE(d.remaining(9000).has_value());
-    EXPECT_FALSE(d.update(Place::Left, "A", 9001, false)) << "back on a place: the delay again";
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 9001, false)) << "back on a place: the delay again";
     EXPECT_EQ(d.remaining(9010), kPreviewDelay - 9);
     EXPECT_EQ(d.remaining(9001 + 2 * kPreviewDelay), 0U) << "overdue: due now";
 }
 
 TEST(TilingDwell, AltShowsAtOnce) {
     CDwell d;
-    EXPECT_TRUE(d.update(Place::Fill, "A", 100, true));
-    EXPECT_FALSE(d.update(Place::Left, "A", 101, false));
-    EXPECT_TRUE(d.update(Place::Left, "A", 102, true)) << "Alt pressed while waiting";
-    EXPECT_TRUE(d.update(Place::Left, "A", 103, false)) << "released: still shown";
+    EXPECT_TRUE(d.update(on(Place::Fill), "A", 100, true));
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 101, false));
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 102, true)) << "Alt pressed while waiting";
+    EXPECT_TRUE(d.update(on(Place::Left), "A", 103, false)) << "released: still shown";
     d.reset();
     EXPECT_FALSE(d.shown());
     EXPECT_FALSE(d.remaining(104).has_value());
-    EXPECT_FALSE(d.update(Place::Left, "A", 104, false)) << "after a reset, the same place waits again";
+    EXPECT_FALSE(d.update(on(Place::Left), "A", 104, false)) << "after a reset, the same place waits again";
 }
 
 // Owner report on 1.0.0-rc6 ("the gesture up to fill the screen is very slow"): the menu bar is a target, the pointer pushed past
@@ -934,7 +942,7 @@ TEST(TilingDwell, TheMenuBarFillsAtOnceWhenNothingIsAbove) {
     EXPECT_FALSE(showsAtOnce(std::nullopt, true, false)) << "no place";
     EXPECT_TRUE(showsAtOnce(Place::Right, false, true)) << "Alt: any place at once (TL17)";
     CDwell d;
-    EXPECT_TRUE(d.update(Place::Fill, "A", 100, showsAtOnce(Place::Fill, true, false))) << "shown as the pointer reaches the menu bar";
+    EXPECT_TRUE(d.update(on(Place::Fill), "A", 100, showsAtOnce(Place::Fill, true, false))) << "shown as the pointer reaches the menu bar";
 }
 
 TEST(TilingSides, ABorderPressGripsTheSidesItIsBeyond) {

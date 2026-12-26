@@ -38,6 +38,27 @@ function parseHover(data) {
         fit: {zones: fitNames(msg.unfitZones), places: fitNames(msg.unfitPlaces)}};
 }
 
+// The Layout Strip as the plugin asks for it during a drag (its `layout-strip` event, TL40): {open: true, address, output, layout,
+// zone, fit} while it is down (`layout` and `zone` the zone under the pointer that takes the window, "" and -1 for none; `fit` as
+// parseHover's, without places), {open: false} once it goes; null for anything else.
+function parseLayoutStrip(data) {
+    let msg = null;
+    try {
+        msg = JSON.parse(data);
+    } catch (e) {
+        return null;
+    }
+    if (!msg || msg.v !== "gfc/1" || msg.type !== "layout-strip")
+        return null;
+    if (msg.state === "closed")
+        return {open: false};
+    const hex = typeof msg.address === "string" ? /^(?:0x)?([0-9a-fA-F]{1,16})$/.exec(msg.address) : null;
+    if (msg.state !== "open" || !hex || typeof msg.output !== "string" || msg.output === "")
+        return null;
+    const zone = typeof msg.layout === "string" && msg.layout !== "" && Number.isInteger(msg.zone) && msg.zone >= 0 ? msg.zone : -1;
+    return {open: true, address: hex[1].toLowerCase(), output: msg.output, layout: zone < 0 ? "" : msg.layout, zone: zone, fit: {zones: fitNames(msg.unfitZones), places: []}};
+}
+
 // ---- what a window fits (ADR-0036 D69) ----
 
 // At most this many names in a list, each at most kMaxFitName characters (the plugin lists 26 zones and 13 places at most, and up to

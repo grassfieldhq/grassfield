@@ -285,6 +285,20 @@ TEST(Protocol, CustomLayoutsComeWithTilingArrange) {
     EXPECT_EQ(with(false, true).find("tiling-custom-layouts"), std::string::npos);
 }
 
+// ADR-0079 lot 8c: tiling-drag-layouts (active_layouts, layout_strip) right after tiling-custom-layouts, never without it.
+TEST(Protocol, DragLayoutsComeWithCustomLayouts) {
+    EXPECT_EQ(kFeatureTilingDragLayouts, "tiling-drag-layouts");
+    EXPECT_EQ(luaDispatchRequest(kLuaActiveLayouts), "hl.plugin.grassfield.active_layouts()");
+    EXPECT_EQ(luaDispatchRequest(kLuaLayoutStrip), "hl.plugin.grassfield.layout_strip()");
+    const auto with = [](bool arrange, bool custom) {
+        return capabilitiesJson(features(false, true, false, false, false, false, false, false, false, false, true, false, false, false, false, false, arrange, false, false,
+                                         false, false, false, false, false, true, custom, true));
+    };
+    EXPECT_TRUE(with(true, true).ends_with(R"("capsule","tiling-custom-layouts","tiling-drag-layouts"]})")) << with(true, true);
+    EXPECT_EQ(with(true, false).find("tiling-drag-layouts"), std::string::npos);
+    EXPECT_EQ(with(false, true).find("tiling-drag-layouts"), std::string::npos);
+}
+
 // ADR-0036 step 4b: tiling-groups (group_front) comes last, only with window-tiling and tiling-arrange.
 TEST(Protocol, TilingGroupsComeWithTilingArrange) {
     EXPECT_EQ(kFeatureTilingGroups, "tiling-groups");

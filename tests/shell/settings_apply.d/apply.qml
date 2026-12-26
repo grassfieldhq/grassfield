@@ -103,6 +103,8 @@ ShellRoot {
         ["windows.tilingEdges", false, () => Settings.windowsTilingEdges === false],
         ["windows.tilingMenuBar", false, () => Settings.windowsTilingMenuBar === false],
         ["windows.tilingOptionDrag", false, () => Settings.windowsTilingOptionDrag === false],
+        ["windows.tilingShiftDrag", false, () => Settings.windowsTilingShiftDrag === false],
+        ["windows.tilingStrip", false, () => Settings.windowsTilingStrip === false],
         ["windows.tilingMargins", false, () => Settings.windowsTilingMargins === false],
         ["windows.tilingLayouts", false, () => Settings.windowsTilingLayouts === false],
         ["windows.tilingSuggestions", false, () => Settings.windowsTilingSuggestions === false],

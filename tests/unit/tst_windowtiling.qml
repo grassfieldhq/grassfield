@@ -60,6 +60,22 @@ TestCase {
             compare(WindowTiling.parseHover(text), null, text);
     }
 
+    // TL40: the strip the plugin asks for, with the zone under the pointer that takes the window, and its end.
+    function test_parseLayoutStripReadsOpenAndClosed() {
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"0xAB12","output":"DP-1","layout":"user-2","zone":1,"unfitZones":["0,0,4,12"]}'),
+            {open: true, address: "ab12", output: "DP-1", layout: "user-2", zone: 1, fit: {zones: ["0,0,4,12"], places: []}});
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"","zone":-1,"unfitZones":[]}'),
+            {open: true, address: "1", output: "DP-1", layout: "", zone: -1, fit: {zones: [], places: []}});
+        // A zone needs its layout, and the other way round.
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"","zone":2}').zone, -1);
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":"DP-1","layout":"halves","zone":-1}').layout, "");
+        compare(WindowTiling.parseLayoutStrip('{"v":"gfc/1","type":"layout-strip","state":"closed"}'), {open: false});
+        for (const text of ["", "null", '{"v":"gfc/2","type":"layout-strip","state":"closed"}', '{"v":"gfc/1","type":"tile-hover","state":"closed"}', '{"v":"gfc/1","type":"layout-strip","state":"half"}',
+                '{"v":"gfc/1","type":"layout-strip","state":"open","address":"xyz","output":"DP-1"}', '{"v":"gfc/1","type":"layout-strip","state":"open","address":"1","output":""}',
+                '{"v":"gfc/1","type":"layout-strip","state":"open","address":"1"}'])
+            compare(WindowTiling.parseLayoutStrip(text), null, text);
+    }
+
     readonly property var screens: [
         {name: "eDP-1", model: "Panel", x: 0, y: 0, width: 1440, height: 900},
         {name: "DP-1", model: " LG UltraFine ", x: 1440, y: -200, width: 2560, height: 1440},

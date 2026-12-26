@@ -74,6 +74,8 @@ ShellRoot {
             "windows.tilingEdges": "windowsTilingEdges",
             "windows.tilingMenuBar": "windowsTilingMenuBar",
             "windows.tilingOptionDrag": "windowsTilingOptionDrag",
+            "windows.tilingShiftDrag": "windowsTilingShiftDrag",
+            "windows.tilingStrip": "windowsTilingStrip",
             "windows.tilingMargins": "windowsTilingMargins",
             "windows.tilingLayouts": "windowsTilingLayouts",
             "windows.tilingSuggestions": "windowsTilingSuggestions",

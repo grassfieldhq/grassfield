@@ -288,7 +288,7 @@ namespace {
         // elsewhere it stays and takes the Desktop of the output under it, fitting its work area (as the titlebar drag).
         bool tiled = false;
         if (snap && gf::tiler::movable(w))
-            tiled = gf::tiler::tile(w, snap->place, snap->monitor.lock());
+            tiled = gf::tiler::drop(w, *snap);
         gf::tiler::endMove(w); // no-op unless the window is still Moving
         if (e.outcome == td::Outcome::Drop && !tiled && e.moved && gf::tiler::movable(w)) {
             gf::tiler::followOutput(w);

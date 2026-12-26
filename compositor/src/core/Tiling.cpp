@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <format>
 #include <iterator>
@@ -68,7 +69,7 @@ namespace gf::tiling {
         return alt || (place == Place::Fill && topFree);
     }
 
-    bool CDwell::update(std::optional<Place> place, std::string_view output, uint64_t nowMs, bool immediate) {
+    bool CDwell::update(const std::optional<Placement>& place, std::string_view output, uint64_t nowMs, bool immediate) {
         if (place != m_place || (place && output != m_output)) {
             m_place  = place;
             m_output = place ? std::string{output} : std::string{};
@@ -777,10 +778,48 @@ namespace gf::tiling {
         if (where.layout.empty() || findLayout(catalogue(), where.layout))
             return LayoutChange::None;
         const auto* next = findLayout(now, where.layout);
-        if (!next || where.zone < 0 || where.zone >= static_cast<int>(next->zones.size()))
-            return LayoutChange::Free;
+        if (!next || !zoneIn(*next, where))
+            return LayoutChange::Free; // its layout, one of its zones or the rectangle they made is gone
         const auto* last = findLayout(before, where.layout);
         return last && *last == *next ? LayoutChange::None : LayoutChange::Relay;
+    }
+
+    uint8_t zoneSet(const Placement& where) {
+        if (where.zones != 0)
+            return where.zones;
+        return where.zone >= 0 && where.zone < static_cast<int>(kMaxZones) ? static_cast<uint8_t>(1U << static_cast<unsigned>(where.zone)) : uint8_t{0};
+    }
+
+    Placement placementOf(std::string_view layout, uint8_t set) {
+        Placement out{.place = std::nullopt, .layout = std::string{layout}};
+        if (set != 0)
+            out.zone = std::countr_zero(set);
+        if (std::popcount(set) > 1)
+            out.zones = set;
+        return out;
+    }
+
+    std::optional<Zone> zoneUnion(const Layout& layout, uint8_t set) {
+        if (set == 0 || std::cmp_greater(std::bit_width(set), layout.zones.size()))
+            return std::nullopt;
+        int left = kZoneGrid, top = kZoneGrid, right = 0, bottom = 0, covered = 0;
+        for (size_t i = 0; i < layout.zones.size() && i < kMaxZones; ++i) {
+            if ((set & (1U << i)) == 0)
+                continue;
+            const auto& z = layout.zones[i];
+            left          = std::min(left, z.x);
+            top           = std::min(top, z.y);
+            right         = std::max(right, z.x + z.w);
+            bottom        = std::max(bottom, z.y + z.h);
+            covered += z.w * z.h;
+        }
+        if (covered != (right - left) * (bottom - top))
+            return std::nullopt; // the zones of a layout never overlap: as large as their bounds, they fill them
+        return Zone{left, top, right - left, bottom - top};
+    }
+
+    std::optional<Zone> zoneIn(const Layout& layout, const Placement& where) {
+        return zoneUnion(layout, zoneSet(where));
     }
 
     std::span<const std::string_view> layoutsFor(OutputClass outputClass) {
@@ -1083,6 +1122,10 @@ namespace gf::tiling {
             return Switch::MenuBar;
         if (key == kConfigAltDrag)
             return Switch::AltDrag;
+        if (key == kConfigShiftDrag)
+            return Switch::ShiftDrag;
+        if (key == kConfigStrip)
+            return Switch::Strip;
         if (key == kConfigMargins)
             return Switch::Margins;
         if (key == kConfigLayouts)
@@ -1485,11 +1528,27 @@ namespace gf::tiling {
             return counts(r.state) && r.where.layout == asker.where.layout && r.output == asker.output && r.workspace == asker.workspace;
         };
         for (const auto& r : records) { // a place or extended sides has no zone (-1)
-            if (inInstance(r) && r.where.zone >= 0 && std::ranges::find(held, r.where.zone) == held.end())
-                held.push_back(r.where.zone);
+            const uint8_t set = inInstance(r) ? zoneSet(r.where) : uint8_t{0};
+            for (int zone = 0; zone < static_cast<int>(kMaxZones); ++zone) {
+                if ((set & (1U << static_cast<unsigned>(zone))) != 0 && std::ranges::find(held, zone) == held.end())
+                    held.push_back(zone);
+            }
         }
         std::ranges::sort(held);
         return held;
+    }
+
+    std::optional<uint64_t> layoutMate(std::span<const TileRecord> records, const Placement& where, std::string_view output, int64_t workspace, uint64_t except) {
+        const uint8_t wanted = zoneSet(where);
+        for (const auto& r : records) {
+            if (r.id == except || (r.state != TileState::Tiled && r.state != TileState::Resizing) || r.where.layout != where.layout || r.where.layout.empty() || r.output != output ||
+                r.workspace != workspace)
+                continue;
+            const auto held = zonesHeld(records, r);
+            if (std::ranges::none_of(held, [wanted](int zone) { return (wanted & (1U << static_cast<unsigned>(zone))) != 0; }))
+                return r.id;
+        }
+        return std::nullopt;
     }
 
     std::vector<int> emptyZones(const Layout& layout, std::span<const int> held) {
@@ -1831,8 +1890,17 @@ namespace gf::tiling {
                 firstWindow = false;
                 out += std::format(R"({{"address":"{:x}","state":"{}","place":"{}","layout":")", r->id, nameOf(r->state), r->where.place ? nameOf(*r->where.place) : "");
                 out += gf::gfc::jsonEscape(r->where.layout);
-                out += std::format(R"(","zone":{},"sides":"{}","group":{},"x":{},"y":{},"w":{},"h":{}}})", r->where.zone, sidesName(r->where.sides), r->group,
-                                   num(r->box.x), num(r->box.y), num(r->box.w), num(r->box.h));
+                out += std::format(R"(","zone":{},)", r->where.zone);
+                if (r->where.zones != 0) { // several zones (TL39): all of them, the first is "zone"
+                    out += R"("zones":[)";
+                    for (unsigned zone = 0, written = 0; zone < kMaxZones; ++zone) {
+                        if ((r->where.zones & (1U << zone)) != 0)
+                            out += std::format("{}{}", written++ == 0 ? "" : ",", zone);
+                    }
+                    out += "],";
+                }
+                out += std::format(R"("sides":"{}","group":{},"x":{},"y":{},"w":{},"h":{}}})", sidesName(r->where.sides), r->group, num(r->box.x), num(r->box.y),
+                                   num(r->box.w), num(r->box.h));
             }
             out += "]}";
         }
