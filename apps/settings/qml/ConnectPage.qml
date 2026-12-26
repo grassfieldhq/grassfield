@@ -70,7 +70,7 @@ SettingsPage {
     readonly property ListModel alertsModel: ListModel {}
 
     onPhonesChanged: System.syncModel(callersModel, root.phones, "address")
-    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, place: p.state})), "address")
+    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, place: p.state, messages: p.messages, reading: p.messagesState})), "address")
 
     onDevicesChanged: {
         System.syncModel(pairedModel, Connect.paired(root.devices), "device");
@@ -146,6 +146,10 @@ SettingsPage {
 
     function setAlerts(address: string, on: bool): void {
         root.system.act("connect alerts", Connect.alerts(address, on), "connect.act");
+    }
+
+    function setTexts(address: string, on: bool): void {
+        root.system.act("connect texts", Connect.texts(address, on), "connect.act");
     }
 
     function invite(on: bool): void {
@@ -370,11 +374,11 @@ SettingsPage {
         }
     }
 
-    // An iPhone gives its notifications by itself over Bluetooth: no app there, and none of the engine's network.
+    // An iPhone gives its notifications and its messages by itself over Bluetooth: no app there, and none of the engine's network.
     SettingsGroup {
         visible: root.on && root.reading !== null && root.reading.running
         caption: qsTr("iPhone")
-        footnote: qsTr("The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone.")
+        footnote: qsTr("The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone. Its messages, SMS and iMessage, stay on it too: to be given them, this computer says over Bluetooth that it is a hands-free kit.")
 
         Repeater {
             model: root.alertsModel
@@ -382,6 +386,16 @@ SettingsPage {
             delegate: ConnectAlertRow {
                 id: phone
                 onTurned: on => root.setAlerts(phone.address, on)
+            }
+        }
+
+        Repeater {
+            model: root.alertsModel
+
+            delegate: ConnectMessagesRow {
+                id: messenger
+                here: root.alerts.name
+                onTurned: on => root.setTexts(messenger.address, on)
             }
         }
 

@@ -5233,6 +5233,29 @@
     </message>
 </context>
 <context>
+    <name>ConnectMessagesRow</name>
+    <message>
+        <source>Messages of “%1”</source>
+        <translation>Messages de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Read and answered in Messages and in their notifications</source>
+        <translation>Lus et répondus dans Messages et dans leurs notifications</translation>
+    </message>
+    <message>
+        <source>Asking the iPhone…</source>
+        <translation>Demande à l’iPhone…</translation>
+    </message>
+    <message>
+        <source>On the iPhone, open Settings › Bluetooth, tap the “i” next to “%1” and allow messages and contacts. If neither is there, forget “%1” on it, then add the iPhone here again.</source>
+        <translation>Sur l’iPhone, ouvrez Réglages › Bluetooth, touchez le «&#xa0;i&#xa0;» à côté de «&#xa0;%1&#xa0;» et autorisez les messages et les contacts. Si rien de cela n’y figure, oubliez-y «&#xa0;%1&#xa0;», puis ajoutez de nouveau l’iPhone ici.</translation>
+    </message>
+    <message>
+        <source>Not Connected</source>
+        <translation>Non connecté</translation>
+    </message>
+</context>
+<context>
     <name>ConnectPage</name>
     <message>
         <source>Connect</source>
@@ -5359,8 +5382,8 @@
         <translation>iPhone</translation>
     </message>
     <message>
-        <source>The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone.</source>
-        <translation>Les notifications d’un iPhone viennent ici en Bluetooth, sans rien y installer. Une notification fermée ici reste sur l’iPhone.</translation>
+        <source>The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone. Its messages, SMS and iMessage, stay on it too: to be given them, this computer says over Bluetooth that it is a hands-free kit.</source>
+        <translation>Les notifications d’un iPhone viennent ici en Bluetooth, sans rien y installer. Une notification fermée ici reste sur l’iPhone. Ses messages, SMS et iMessage, y restent aussi&#xa0;: pour les recevoir, cet ordinateur se présente en Bluetooth comme un kit mains libres.</translation>
     </message>
     <message>
         <source>Another iPhone</source>
@@ -5522,7 +5545,7 @@
     </message>
     <message>
         <source>This computer shows itself to the iPhones around as “%1”.</source>
-        <translation>Cet ordinateur se montre aux iPhone alentour sous le nom « %1 ».</translation>
+        <translation>Cet ordinateur se montre aux iPhone alentour sous le nom «&#xa0;%1&#xa0;».</translation>
     </message>
     <message>
         <source>Done</source>
@@ -5534,11 +5557,15 @@
     </message>
     <message>
         <source>1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.</source>
-        <translation>1. Sur l’iPhone, ouvrez Réglages › Bluetooth et choisissez « %1 ». Jumelez seulement si les deux affichent le même code.</translation>
+        <translation>1. Sur l’iPhone, ouvrez Réglages › Bluetooth et choisissez «&#xa0;%1&#xa0;». Jumelez seulement si les deux affichent le même code.</translation>
     </message>
     <message>
         <source>2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.</source>
-        <translation>2. Dans la même liste, touchez le « i » à côté de « %1 » et activez « Partager les notifications système ». Ce choix peut mettre une minute à apparaître.</translation>
+        <translation>2. Dans la même liste, touchez le «&#xa0;i&#xa0;» à côté de «&#xa0;%1&#xa0;» et activez «&#xa0;Partager les notifications système&#xa0;». Ce choix peut mettre une minute à apparaître.</translation>
+    </message>
+    <message>
+        <source>3. To read and answer its messages here, turn them on below, then allow messages and contacts in the same place on the iPhone.</source>
+        <translation>3. Pour lire ses messages et y répondre ici, activez-les ci-dessous, puis autorisez les messages et les contacts au même endroit sur l’iPhone.</translation>
     </message>
     <message>
         <source>Waiting for an iPhone</source>
@@ -11981,6 +12008,10 @@
         <translation>Choisissez un contact ou saisissez un numéro de téléphone.</translation>
     </message>
     <message>
+        <source>Choose a contact, or type a phone number or an email address.</source>
+        <translation>Choisissez un contact, ou saisissez un numéro de téléphone ou une adresse e-mail.</translation>
+    </message>
+    <message>
         <source>Phone</source>
         <translation>Téléphone</translation>
     </message>
@@ -12018,6 +12049,10 @@
         <translation>Nom ou numéro de téléphone</translation>
     </message>
     <message>
+        <source>Name, phone number or email address</source>
+        <translation>Nom, numéro de téléphone ou adresse e-mail</translation>
+    </message>
+    <message>
         <source>Contacts</source>
         <translation>Contacts</translation>
     </message>
@@ -12040,6 +12075,10 @@
     <message>
         <source>Or start a new message.</source>
         <translation>Ou commencez un nouveau message.</translation>
+    </message>
+    <message>
+        <source>This conversation can’t be answered from here. Answer it on the phone.</source>
+        <translation>On ne peut pas répondre à cette conversation d’ici. Répondez-y sur le téléphone.</translation>
     </message>
     <message>
         <source>Message</source>
@@ -12066,24 +12105,36 @@
         <translation>Les messages de «&#xa0;%1&#xa0;» ne sont pas autorisés ici</translation>
     </message>
     <message>
+        <source>“%1” doesn’t give its messages yet</source>
+        <translation>«&#xa0;%1&#xa0;» ne donne pas encore ses messages</translation>
+    </message>
+    <message>
         <source>Asking “%1” for its messages…</source>
         <translation>Demande de ses messages à «&#xa0;%1&#xa0;»…</translation>
     </message>
     <message>
-        <source>Connect brings the messages of an Android phone to this computer.</source>
-        <translation>Connect amène les messages d’un téléphone Android sur cet ordinateur.</translation>
+        <source>Connect brings the messages of an iPhone or an Android phone to this computer.</source>
+        <translation>Connect apporte sur cet ordinateur les messages d’un iPhone ou d’un téléphone Android.</translation>
     </message>
     <message>
-        <source>Add an Android phone in Settings to read and answer its messages here.</source>
-        <translation>Ajoutez un téléphone Android dans Réglages pour lire ses messages et y répondre ici.</translation>
+        <source>Add an iPhone or an Android phone in Settings to read and answer its messages here.</source>
+        <translation>Ajoutez un iPhone ou un téléphone Android dans Réglages pour lire ses messages et y répondre ici.</translation>
     </message>
     <message>
         <source>Its messages come back when it is on and on the same network.</source>
         <translation>Ses messages reviennent quand il est allumé et sur le même réseau.</translation>
     </message>
     <message>
+        <source>Its messages come back when it is near, with Bluetooth on.</source>
+        <translation>Ses messages reviennent quand il est à proximité, Bluetooth activé.</translation>
+    </message>
+    <message>
         <source>On it, open KDE Connect, choose this computer, and allow it to read and send SMS.</source>
         <translation>Dessus, ouvrez KDE Connect, choisissez cet ordinateur et autorisez la lecture et l’envoi de SMS.</translation>
+    </message>
+    <message>
+        <source>On the iPhone, open Settings › Bluetooth, tap the “i” next to this computer and allow messages and contacts. If neither is there, forget this computer on it, then add the iPhone again in Connect.</source>
+        <translation>Sur l’iPhone, ouvrez Réglages › Bluetooth, touchez le «&#xa0;i&#xa0;» à côté de cet ordinateur et autorisez les messages et les contacts. Si rien de cela n’y figure, oubliez-y cet ordinateur, puis ajoutez de nouveau l’iPhone dans Connect.</translation>
     </message>
     <message>
         <source>This computer could read its messages and contacts, and send messages from it. They stay on the phone.</source>
@@ -22730,6 +22781,42 @@
     <message>
         <source>iPhone</source>
         <translation>iPhone</translation>
+    </message>
+    <message>
+        <source>Reply in WhatsApp Web</source>
+        <translation>Répondre dans WhatsApp Web</translation>
+    </message>
+    <message>
+        <source>Reply in Messenger</source>
+        <translation>Répondre dans Messenger</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Répondre</translation>
+    </message>
+    <message>
+        <source>Reply to %1</source>
+        <translation>Répondre à %1</translation>
+    </message>
+    <message>
+        <source>Your reply to %1 was not sent</source>
+        <translation>Votre réponse à %1 n’a pas été envoyée</translation>
+    </message>
+    <message>
+        <source>“%1” is not connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas connecté.</translation>
+    </message>
+    <message>
+        <source>The phone did not take it.</source>
+        <translation>Le téléphone ne l’a pas acceptée.</translation>
+    </message>
+    <message>
+        <source>Your reply to %1 may not have been sent</source>
+        <translation>Votre réponse à %1 n’est peut-être pas partie</translation>
+    </message>
+    <message>
+        <source>“%1” did not confirm it. Look there before you send it again.</source>
+        <translation>«&#xa0;%1&#xa0;» ne l’a pas confirmé. Vérifiez-y avant de la renvoyer.</translation>
     </message>
     <message>
         <source>“%1” did not do it</source>

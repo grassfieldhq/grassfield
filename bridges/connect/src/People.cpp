@@ -8,6 +8,8 @@
 #include <QFile>
 
 #include <algorithm>
+#include <numeric>
+#include <utility>
 
 namespace gf::connect {
 
@@ -41,16 +43,18 @@ namespace gf::connect {
             QString text = QString::fromUtf8(bytes);
             return text.replace(QLatin1String("\\,"), QLatin1String(",")).replace(QLatin1String("\\;"), QLatin1String(";")).replace(QLatin1String("\\n"), QLatin1String(" "));
         }
+    }
 
-        // What two ways to write a number have in common (Calls.h, sameNumber).
-        QString endOf(const QString& number) {
-            QString digits;
-            for (const QChar c : number) {
-                if (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
-                    digits += c;
-            }
-            return digits.right(9);
+    // For a number, its last nine digits (Calls.h, sameNumber).
+    QString sameAs(const QString& address) {
+        if (address.contains(QLatin1Char('@')))
+            return address.trimmed().toLower();
+        QString digits;
+        for (const QChar c : address) {
+            if (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
+                digits += c;
         }
+        return digits.right(9);
     }
 
     Person personOf(const QByteArray& card) {
@@ -76,11 +80,62 @@ namespace gf::connect {
                     number = number.mid(4);
                 if (!number.isEmpty() && !person.numbers.contains(number))
                     person.numbers.append(number);
+            } else if (property == "EMAIL" && person.emails.size() < People::kMaxNumbers) {
+                const QString email = cleanText(valueOf(parameters, line.mid(colon + 1)), 254);
+                if (email.contains(QLatin1Char('@')) && !person.emails.contains(email))
+                    person.emails.append(email);
+            } else if (property == "NICKNAME" && person.nickname.isEmpty()) {
+                person.nickname = cleanText(valueOf(parameters, line.mid(colon + 1)), kNameLength);
             }
         }
         if (person.name.isEmpty())
             person.name = structured;
         return person;
+    }
+
+    void Contacts::add(Person person) {
+        if (person.name.isEmpty() || (person.numbers.isEmpty() && person.emails.isEmpty()) || m_people.size() >= People::kMaxPeople)
+            return;
+        for (const QString& address : person.numbers + person.emails) {
+            if (const QString same = sameAs(address); !same.isEmpty() && !m_whose.contains(same))
+                m_whose.insert(same, m_people.size());
+        }
+        m_people.append(std::move(person));
+    }
+
+    void Contacts::sort() {
+        QList<qsizetype> order(m_people.size());
+        std::iota(order.begin(), order.end(), 0);
+        std::sort(order.begin(), order.end(), [this](qsizetype a, qsizetype b) { return QString::localeAwareCompare(m_people.at(a).name, m_people.at(b).name) < 0; });
+        QList<Person>    sorted;
+        QList<qsizetype> now(m_people.size());
+        for (const qsizetype was : std::as_const(order)) {
+            now[was] = sorted.size();
+            sorted.append(m_people.at(was));
+        }
+        m_people = std::move(sorted);
+        for (qsizetype& whose : m_whose)
+            whose = now.at(whose);
+    }
+
+    const Person* Contacts::whose(const QString& address) const {
+        const auto found = m_whose.constFind(sameAs(address));
+        return found == m_whose.cend() ? nullptr : &m_people.at(*found);
+    }
+
+    Contacts contactsOf(const QByteArray& cards) {
+        static const QByteArray kBegin = "BEGIN:VCARD", kEnd = "END:VCARD";
+        Contacts                out;
+        for (qsizetype at = cards.indexOf(kBegin); at >= 0;) {
+            const qsizetype end = cards.indexOf(kEnd, at);
+            if (end < 0)
+                break;
+            if (end - at <= People::kMaxCard)
+                out.add(personOf(cards.mid(at, end - at)));
+            at = cards.indexOf(kBegin, end);
+        }
+        out.sort();
+        return out;
     }
 
     People::People(const QString& dataHome) : m_dataHome(dataHome) {}
@@ -89,35 +144,29 @@ namespace gf::connect {
         return isDeviceId(device) ? m_dataHome + QStringLiteral("/kpeoplevcard/kdeconnect-") + device : QString();
     }
 
-    People::Known& People::known(const QString& device) {
+    const Contacts& People::known(const QString& device) {
         Known&         known = m_known[device];
         const QString  path  = folder(device);
         const QDateTime at   = path.isEmpty() ? QDateTime() : QFileInfo(path).lastModified();
         if (at == known.read)
-            return known;
-        known = {};
+            return known.contacts;
+        known      = {};
         known.read = at;
         const QFileInfoList files = QDir(path).entryInfoList({QStringLiteral("*.vcf"), QStringLiteral("*.vcard")}, QDir::Files | QDir::NoSymLinks);
         for (const QFileInfo& info : files.first(std::min<qsizetype>(files.size(), kMaxPeople))) {
             QFile file(info.filePath());
             if (info.size() > kMaxCard || !file.open(QIODevice::ReadOnly))
                 continue;
-            Person person = personOf(file.readAll());
-            if (person.name.isEmpty() || person.numbers.isEmpty())
-                continue;
-            for (const QString& number : person.numbers) {
-                if (const QString end = endOf(number); !end.isEmpty() && !known.names.contains(end))
-                    known.names.insert(end, person.name);
-            }
-            known.people.append(std::move(person));
+            known.contacts.add(personOf(file.readAll()));
         }
-        std::sort(known.people.begin(), known.people.end(), [](const Person& a, const Person& b) { return QString::localeAwareCompare(a.name, b.name) < 0; });
-        return known;
+        known.contacts.sort();
+        return known.contacts;
     }
 
-    const QList<Person>& People::of(const QString& device) { return known(device).people; }
-
-    QString People::nameOf(const QString& device, const QString& number) { return known(device).names.value(endOf(number)); }
+    QString People::nameOf(const QString& device, const QString& number) {
+        const Person* person = known(device).whose(number);
+        return person ? person->name : QString();
+    }
 
     void People::forget(const QString& device) {
         m_known.remove(device);

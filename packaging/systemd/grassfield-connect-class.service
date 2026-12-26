@@ -1,0 +1,20 @@
+[Unit]
+Description=This computer's Bluetooth says that it is hands-free equipment (Grassfield Connect)
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0093 lot C7. An iPhone gives its messages to that kind of device only. Started and stopped by grassfield-connect.service, while an
+# iPhone is added or its messages are allowed, and gone with it: the computer says what it was again.
+BindsTo=grassfield-connect.service
+After=grassfield-connect.service
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Slice=session.slice
+# SECURITY REVIEW (R12): the root program of the two polkit actions org.grassfield.connect.hands-free and .computer. A unit of its own, since
+# grassfield-connect.service can gain no privilege.
+ExecStart=/usr/bin/pkexec --disable-internal-agent /usr/lib/grassfield/grassfield-connect-class hands-free
+# After a failure too: one adapter of two may have changed.
+ExecStopPost=/usr/bin/pkexec --disable-internal-agent /usr/lib/grassfield/grassfield-connect-class computer
+TimeoutStartSec=15
+TimeoutStopSec=10

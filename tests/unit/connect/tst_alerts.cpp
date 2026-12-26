@@ -1,59 +1,15 @@
 // The notifications of a phone that gives them over Bluetooth by itself (ADR-0093 lot C5; docs/specs/connect.md CN-16): the protocol
 // byte by byte, then PhoneAlerts on a private bus with a pretend bluetoothd and a pretend phone behind it.
-#include "Advertisement.h"
-#include "AlertProtocol.h"
-#include "AlertSession.h"
-#include "Bluetooth.h"
-#include "PhoneAlerts.h"
-
-#include <QCoreApplication>
-#include <QDBusConnection>
-#include <QDBusMessage>
-#include <QDBusMetaType>
-#include <QDBusPendingCallWatcher>
-#include <QDBusUnixFileDescriptor>
-#include <QDBusVirtualObject>
-#include <QDateTime>
-#include <QElapsedTimer>
-#include <QFile>
-#include <QProcess>
-#include <QTemporaryDir>
-#include <QtEndian>
+#include "bluetooth.h"
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <functional>
-#include <sys/socket.h>
-#include <unistd.h>
-
 using namespace gf::connect;
+using namespace gf::connect::pretend;
 using alerts::Answer;
 using alerts::Question;
 
 namespace {
-
-    bool waitFor(const std::function<bool()>& condition, int ms = 4000) {
-        QElapsedTimer clock;
-        clock.start();
-        while (!condition()) {
-            if (clock.hasExpired(ms))
-                return false;
-            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-        }
-        return true;
-    }
-
-    QByteArray packet(int kind, int flags, int category, quint32 id) {
-        QByteArray out = QByteArray(1, char(kind)) + char(flags) + char(category) + char(1) + QByteArray(4, 0);
-        qToLittleEndian(id, out.data() + 4);
-        return out;
-    }
-    QByteArray tuple(int attribute, const QByteArray& value) {
-        QByteArray out = QByteArray(1, char(attribute)) + QByteArray(2, 0);
-        qToLittleEndian<quint16>(quint16(value.size()), out.data() + 1);
-        return out + value;
-    }
 
     // ---- the protocol ---------------------------------------------------------------------------------------------------------------
 
@@ -140,288 +96,6 @@ namespace {
 
     // ---- with bluetoothd ------------------------------------------------------------------------------------------------------------
 
-    class FakeNotices : public QDBusVirtualObject {
-      public:
-        QString introspect(const QString&) const override { return {}; }
-        bool    handleMessage(const QDBusMessage& call, const QDBusConnection& bus) override {
-            if (call.member() == QLatin1String("Notify")) {
-                shown.append(call.arguments());
-                const uint replaced = call.arguments().value(1).toUInt();
-                return bus.send(call.createReply(replaced ? replaced : uint(shown.size())));
-            }
-            closed.append(call.arguments().value(0).toUInt());
-            return bus.send(call.createReply());
-        }
-        QStringList actions(int at) const { return shown.value(at).value(5).toStringList(); }
-        QString     text(int at, int field) const { return shown.value(at).value(field).toString(); }
-
-        QList<QVariantList> shown;
-        QList<uint>         closed;
-    };
-
-    // bluetoothd with one adapter, and a phone with the service when it is connected.
-    class FakeBluez : public QDBusVirtualObject {
-      public:
-        using Interfaces = QMap<QString, QVariantMap>;
-        using Objects    = QMap<QDBusObjectPath, Interfaces>;
-
-        struct News {
-            QByteArray app, title, message, date, positive, negative;
-        };
-
-        explicit FakeBluez(const QDBusConnection& bus) : m_bus(bus) {
-            qDBusRegisterMetaType<Interfaces>();
-            qDBusRegisterMetaType<Objects>();
-            m_bus.registerVirtualObject(QStringLiteral("/"), this);
-            m_bus.registerVirtualObject(QStringLiteral("/org/bluez"), this, QDBusConnection::SubPath);
-        }
-        ~FakeBluez() override {
-            hangUp();
-            m_bus.unregisterObject(QStringLiteral("/"));
-            m_bus.unregisterObject(QStringLiteral("/org/bluez"), QDBusConnection::UnregisterTree);
-        }
-
-        void comes(const QString& service = QStringLiteral("service0010")) {
-            connected = true;
-            m_service = service;
-            changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Connected"), true}});
-            const Objects all = objects();
-            for (auto it = all.cbegin(); it != all.cend(); ++it) {
-                if (it.key().path().contains(QLatin1String("/service")))
-                    signal("InterfacesAdded", {QVariant::fromValue(it.key()), QVariant::fromValue(it.value())});
-            }
-        }
-        void leaves() {
-            hangUp();
-            const Objects all = objects();
-            for (auto it = all.cbegin(); it != all.cend(); ++it) {
-                if (it.key().path().contains(QLatin1String("/service")))
-                    signal("InterfacesRemoved", {QVariant::fromValue(it.key()), QStringList(it.value().keys())});
-            }
-            connected = false;
-            changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Connected"), false}});
-        }
-        void pairs() {
-            paired = true;
-            changed(kPhone, QStringLiteral("org.bluez.Device1"), {{QStringLiteral("Paired"), true}, {QStringLiteral("UUIDs"), QStringList{alerts::kService.toUpper()}}});
-        }
-
-        void tell(int kind, int flags, quint32 id, int category = 4) {
-            const QByteArray bytes = packet(kind, flags, category, id);
-            ASSERT_EQ(::send(m_ends.value(source(), -1), bytes.constData(), size_t(bytes.size()), 0), ssize_t(bytes.size()));
-        }
-        bool listens() const { return m_ends.contains(source()) && m_ends.contains(data()); }
-
-        QString introspect(const QString&) const override { return {}; }
-        bool    handleMessage(const QDBusMessage& asked, const QDBusConnection& bus) override {
-            const QString what = asked.member();
-            if (what == QLatin1String("GetManagedObjects"))
-                return bus.send(asked.createReply(QVariant::fromValue(objects())));
-            if (what == QLatin1String("RegisterAdvertisement") || what == QLatin1String("UnregisterAdvertisement")) {
-                const QString path = asked.arguments().value(0).value<QDBusObjectPath>().path();
-                if (what == QLatin1String("UnregisterAdvertisement")) {
-                    announced.clear();
-                    return bus.send(asked.createReply());
-                }
-                // As bluetoothd: the properties first, the answer after.
-                QDBusMessage ask = QDBusMessage::createMethodCall(asked.service(), path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("GetAll"));
-                ask.setArguments({QStringLiteral("org.bluez.LEAdvertisement1")});
-                advertiser                 = asked.service();
-                auto* const          later = new QDBusPendingCallWatcher(m_bus.asyncCall(ask), this);
-                const QDBusMessage   call  = asked;
-                asked.setDelayedReply(true);
-                connect(later, &QDBusPendingCallWatcher::finished, this, [this, later, call, path] {
-                    later->deleteLater();
-                    if (later->isError() || refusesAdvertisement) {
-                        m_bus.send(call.createErrorReply(QStringLiteral("org.bluez.Error.NotPermitted"), QString()));
-                        return;
-                    }
-                    announced     = qdbus_cast<QVariantMap>(later->reply().arguments().value(0));
-                    announcedPath = path;
-                    m_bus.send(call.createReply());
-                });
-                return true;
-            }
-            if (what == QLatin1String("AcquireNotify")) {
-                ++acquired;
-                if (refuses)
-                    return bus.send(asked.createErrorReply(QStringLiteral("org.bluez.Error.NotPermitted"), QString()));
-                int ends[2];
-                if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, ends) != 0)
-                    return false;
-                if (m_ends.contains(asked.path()))
-                    ::close(m_ends.take(asked.path()));
-                m_ends.insert(asked.path(), ends[0]);
-                const bool sent = bus.send(asked.createReply({QVariant::fromValue(QDBusUnixFileDescriptor(ends[1])), QVariant::fromValue(ushort(185))}));
-                ::close(ends[1]);
-                return sent;
-            }
-            if (what == QLatin1String("WriteValue")) {
-                const QByteArray bytes = asked.arguments().value(0).toByteArray();
-                written.append(bytes.toHex());
-                return answer(bytes, asked, bus);
-            }
-            return false;
-        }
-
-        bool                  connected = false, paired = false, refuses = false, refusesAdvertisement = false, mute = false;
-        int                   acquired = 0;
-        QMap<quint32, News>   news;
-        QList<QByteArray>     written;
-        QVariantMap           announced;
-        QString               announcedPath, advertiser;
-
-        const QString kAdapter = QStringLiteral("/org/bluez/hci0"), kPhone = kAdapter + QStringLiteral("/dev_AA_BB_CC_DD_EE_0F"), kAddress = QStringLiteral("AA:BB:CC:DD:EE:0F");
-
-      private:
-        QString service() const { return kPhone + QLatin1Char('/') + m_service; }
-        QString source() const { return service() + QStringLiteral("/char0011"); }
-        QString control() const { return service() + QStringLiteral("/char0014"); }
-        QString data() const { return service() + QStringLiteral("/char0016"); }
-
-        void hangUp() {
-            for (const int end : std::as_const(m_ends))
-                ::close(end);
-            m_ends.clear();
-        }
-
-        Objects objects() const {
-            Objects out;
-            out[QDBusObjectPath(kAdapter)] = {{QStringLiteral("org.bluez.Adapter1"), {{QStringLiteral("Powered"), true}, {QStringLiteral("Alias"), QStringLiteral("atelier")}}},
-                                              {QStringLiteral("org.bluez.LEAdvertisingManager1"), {{QStringLiteral("SupportedInstances"), uchar(4)}}}};
-            out[QDBusObjectPath(kPhone)][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), kAddress}, {QStringLiteral("Alias"), QStringLiteral("Ewa’s\u202E phone")},
-                                                                                {QStringLiteral("Paired"), paired}, {QStringLiteral("Connected"), connected},
-                                                                                {QStringLiteral("UUIDs"), paired ? QStringList{alerts::kService} : QStringList()}};
-            if (!connected)
-                return out;
-            const auto characteristic = [&](const QString& path, const QString& uuid) {
-                out[QDBusObjectPath(path)][QStringLiteral("org.bluez.GattCharacteristic1")] = {{QStringLiteral("UUID"), uuid}, {QStringLiteral("Service"), QVariant::fromValue(QDBusObjectPath(service()))}};
-            };
-            out[QDBusObjectPath(service())][QStringLiteral("org.bluez.GattService1")] = {{QStringLiteral("UUID"), alerts::kService}, {QStringLiteral("Device"), QVariant::fromValue(QDBusObjectPath(kPhone))}};
-            characteristic(source(), alerts::kSource);
-            characteristic(control(), alerts::kControl);
-            characteristic(data(), alerts::kData);
-            return out;
-        }
-
-        bool answer(const QByteArray& bytes, const QDBusMessage& asked, const QDBusConnection& bus) {
-            const quint32 id = bytes.size() >= 5 ? qFromLittleEndian<quint32>(bytes.constData() + 1) : 0;
-            if (bytes[0] != 1 && !news.contains(id))
-                return bus.send(asked.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("0xa2")));
-            QByteArray out;
-            if (bytes[0] == 0) {
-                const News& n = news[id];
-                out = bytes.first(5) + tuple(0, n.app) + tuple(1, n.title) + tuple(2, "") + tuple(3, n.message) + tuple(5, n.date) + tuple(6, n.positive) + tuple(7, n.negative);
-            } else if (bytes[0] == 1) {
-                if (!bytes.contains("Chat"))
-                    return bus.send(asked.createErrorReply(QStringLiteral("org.bluez.Error.Failed"), QStringLiteral("0xa2")));
-                out = bytes.chopped(1) + tuple(0, "Chat");
-            }
-            // The answer comes on its channel before the write is said to be done, in pieces.
-            for (qsizetype at = 0; !mute && at < out.size(); at += 20) {
-                const QByteArray piece = out.mid(at, 20);
-                ::send(m_ends.value(data(), -1), piece.constData(), size_t(piece.size()), 0);
-            }
-            return bus.send(asked.createReply());
-        }
-
-        void changed(const QString& path, const QString& interface, const QVariantMap& values) {
-            QDBusMessage message = QDBusMessage::createSignal(path, QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("PropertiesChanged"));
-            message.setArguments({interface, values, QStringList()});
-            m_bus.send(message);
-        }
-        void signal(const char* name, const QVariantList& arguments) {
-            QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/"), QStringLiteral("org.freedesktop.DBus.ObjectManager"), QLatin1String(name));
-            message.setArguments(arguments);
-            m_bus.send(message);
-        }
-
-        QDBusConnection    m_bus;
-        QString            m_service = QStringLiteral("service0010");
-        QHash<QString, int> m_ends;
-    };
-
-    class OnBluetooth : public ::testing::Test {
-      protected:
-        void SetUp() override {
-            m_daemon.start(QStringLiteral("dbus-daemon"), {QStringLiteral("--session"), QStringLiteral("--nofork"), QStringLiteral("--nopidfile"), QStringLiteral("--print-address=1"),
-                                                           QStringLiteral("--address=unix:path=") + m_dir.path() + QStringLiteral("/bus")});
-            if (!m_daemon.waitForStarted(2000) || !m_daemon.waitForReadyRead(3000))
-                GTEST_SKIP() << "no private dbus-daemon here";
-            const QString address = QString::fromUtf8(m_daemon.readLine()).trimmed();
-            m_theirs.emplace(QDBusConnection::connectToBus(address, QStringLiteral("alerts-theirs")));
-            m_ours.emplace(QDBusConnection::connectToBus(address, QStringLiteral("alerts-ours")));
-            ASSERT_TRUE(m_theirs->isConnected() && m_ours->isConnected());
-            bluez = std::make_unique<FakeBluez>(*m_theirs);
-            ASSERT_TRUE(m_theirs->registerService(QStringLiteral("org.bluez")));
-            ASSERT_TRUE(m_theirs->registerVirtualObject(QStringLiteral("/org/freedesktop/Notifications"), &server));
-            ASSERT_TRUE(m_theirs->registerService(QStringLiteral("org.freedesktop.Notifications")));
-        }
-        void start() {
-            notices    = std::make_unique<Notices>(*m_ours, [](const QStringList&) {});
-            grants     = std::make_unique<Grants>(m_dir.path());
-            activities = std::make_unique<Activities>();
-            telephony  = std::make_unique<Telephony>(*m_ours);
-            bluetooth  = std::make_unique<Bluetooth>(*m_ours);
-            media      = std::make_unique<MediaPause>(*m_ours);
-            calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *bluetooth, *media);
-            phones     = std::make_unique<PhoneAlerts>(*bluetooth, *calls, *notices, *grants);
-            bluetooth->start();
-            ASSERT_TRUE(waitFor([this] { return phones->available(); }));
-        }
-        void TearDown() override {
-            phones.reset();
-            calls.reset();
-            media.reset();
-            bluetooth.reset();
-            telephony.reset();
-            notices.reset();
-            bluez.reset();
-            for (const char* name : {"alerts-theirs", "alerts-ours"})
-                QDBusConnection::disconnectFromBus(QLatin1String(name));
-            m_daemon.terminate();
-            m_daemon.waitForFinished(2000);
-        }
-
-        // A phone that was added, connected and heard.
-        void added() {
-            bluez->paired = true;
-            start();
-            ASSERT_TRUE(waitFor([this] { return phones->phones().size() == 1; }));
-            ASSERT_EQ(phones->setAllowed(bluez->kAddress, true), QString());
-            comes();
-        }
-        void comes(const QString& service = QStringLiteral("service0010")) {
-            bluez->comes(service);
-            ASSERT_TRUE(waitFor([this] { return bluez->listens(); }));
-        }
-        bool is(PhoneAlerts::Phone::State state) {
-            return waitFor([&] { return phones->phones().size() == 1 && phones->phones().first().state == state; });
-        }
-        bool shown(int count) {
-            return waitFor([&] { return server.shown.size() == count; });
-        }
-        void says(const char* signal, const QVariantList& arguments) {
-            QDBusMessage message = QDBusMessage::createSignal(QStringLiteral("/org/freedesktop/Notifications"), QStringLiteral("org.freedesktop.Notifications"), QLatin1String(signal));
-            message.setArguments(arguments);
-            m_theirs->send(message);
-        }
-        static QByteArray at(int seconds) { return QDateTime::currentDateTime().addSecs(seconds).toString(QStringLiteral("yyyyMMdd'T'HHmmss")).toLatin1(); }
-
-        QTemporaryDir                  m_dir;
-        QProcess                       m_daemon;
-        std::optional<QDBusConnection> m_theirs, m_ours;
-        FakeNotices                    server;
-        std::unique_ptr<FakeBluez>     bluez;
-        std::unique_ptr<Notices>       notices;
-        std::unique_ptr<Grants>        grants;
-        std::unique_ptr<Activities>    activities;
-        std::unique_ptr<Telephony>     telephony;
-        std::unique_ptr<Bluetooth>     bluetooth;
-        std::unique_ptr<MediaPause>    media;
-        std::unique_ptr<Calls>         calls;
-        std::unique_ptr<PhoneAlerts>   phones;
-    };
 
     using State = PhoneAlerts::Phone::State;
 
@@ -441,15 +115,19 @@ namespace {
         EXPECT_TRUE(phones->phones().isEmpty());
         EXPECT_EQ(phones->here(), QStringLiteral("atelier"));
         phones->invite(true);
+        // It can be found and paired from the phone's own list. Nothing more is said before it is: an iPhone would make two entries of it.
+        ASSERT_TRUE(waitFor([this] { return bluez->set == QStringList{QStringLiteral("Discoverable true")}; }));
+        EXPECT_FALSE(waitFor([this] { return !bluez->announced.isEmpty(); }, 300));
+        bluez->leaves();
+        bluez->connects();
+        EXPECT_FALSE(waitFor([this] { return !bluez->announced.isEmpty(); }, 300)); // it could be anybody's
+        bluez->pairs();
         ASSERT_TRUE(waitFor([this] { return !bluez->announced.isEmpty(); }));
         EXPECT_EQ(bluez->announced.value(QStringLiteral("SolicitUUIDs")).toStringList(), QStringList{alerts::kService});
         EXPECT_EQ(bluez->announced.value(QStringLiteral("Type")).toString(), QStringLiteral("peripheral"));
         EXPECT_TRUE(bluez->announced.value(QStringLiteral("Discoverable")).toBool());
         EXPECT_EQ(bluez->announced.value(QStringLiteral("Includes")).toStringList(), QStringList{QStringLiteral("local-name")});
-        // One that is not paired could be anybody's.
         bluez->comes();
-        EXPECT_FALSE(waitFor([this] { return bluez->acquired > 0; }, 300));
-        bluez->pairs();
         ASSERT_TRUE(waitFor([this] { return bluez->listens(); }));
         ASSERT_TRUE(is(State::Waiting));
         EXPECT_EQ(phones->phones().first().name, QStringLiteral("Ewa’s phone"));
@@ -458,7 +136,7 @@ namespace {
         ASSERT_TRUE(is(State::Live));
         // The person closes the sheet; the phone is there: nothing is announced any more.
         phones->invite(false);
-        EXPECT_TRUE(waitFor([this] { return bluez->announced.isEmpty(); }));
+        EXPECT_TRUE(waitFor([this] { return bluez->announced.isEmpty() && bluez->set.last() == QStringLiteral("Discoverable false"); }));
         // Away, it is waited for: without a name.
         bluez->leaves();
         ASSERT_TRUE(waitFor([this] { return !bluez->announced.isEmpty(); }));
@@ -643,6 +321,8 @@ namespace {
         bluez->refusesAdvertisement = true;
         start();
         phones->invite(true);
+        bluez->connects();
+        bluez->pairs();
         ASSERT_TRUE(waitFor([this] { return !bluez->advertiser.isEmpty(); }));
         bluez->advertiser.clear();
         EXPECT_FALSE(waitFor([this] { return !bluez->advertiser.isEmpty(); }, 500));

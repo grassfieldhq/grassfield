@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Grassfield Messages (docs/specs/messages.md; ADR-0093 lot C6, CN-19): the SMS of a phone connected with Grassfield Connect. The
+// Grassfield Messages (docs/specs/messages.md; ADR-0093 lots C6 and C7, CN-19, CN-21): the messages of a phone connected with Grassfield Connect. The
 // conversations on the left, the one chosen on the right with the field under it. The phone keeps the messages; when there is nothing
 // to show, the window says why and what to do.
 Window {
@@ -18,6 +18,11 @@ Window {
     readonly property bool ready: root.backend.state === "ready"
     // Something is shown on the right: a conversation, or a new message.
     readonly property bool open: root.ready && (root.backend.thread !== "" || root.backend.composing)
+    // The phone takes no answer to the conversation shown (a group on an iPhone, a sender without a number).
+    readonly property bool mute: root.open && !root.backend.composing && !root.backend.answers
+    onMuteChanged: if (root.mute && messageBox.editor.activeFocus)
+        list.forceActiveFocus(Qt.OtherFocusReason)
+    readonly property string whom: root.backend.bluetooth ? qsTr("Choose a contact, or type a phone number or an email address.") : qsTr("Choose a contact, or type a phone number.")
     // The text that had the keyboard last (the global menu's Edit acts on it); null once it is gone.
     property var lastEditor: null
     readonly property var editor: root.lastEditor !== null && root.lastEditor.visible ? root.lastEditor : null
@@ -105,7 +110,7 @@ Window {
             root.backend.answer(text);
         } else if (!root.backend.writeTo(root.to ? root.to.number : recipient.text, text)) {
             messageBox.text = text;
-            root.notice = qsTr("Choose a contact, or type a phone number.");
+            root.notice = root.whom;
             recipient.forceActiveFocus();
         }
         thread.positionViewAtBeginning();
@@ -204,71 +209,78 @@ Window {
             }
         }
 
-        ListView {
-            id: list
-            objectName: "threads"
+        // It cuts the rows that scroll away, and not the focus ring around the one that is there.
+        Item {
+            id: rows
             anchors {
                 top: head.bottom
                 topMargin: Tokens.spacingSm
                 left: parent.left
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm - Tokens.controlFocusOutline
                 right: parent.right
                 rightMargin: Tokens.spacingSm
                 bottom: parent.bottom
                 bottomMargin: Tokens.windowSidebarPanelInset
             }
-            topMargin: Tokens.controlFocusOutline
-            bottomMargin: Tokens.controlFocusOutline
             visible: root.ready
             clip: true
-            model: root.backend.threads
-            acceptedButtons: Qt.NoButton
-            boundsBehavior: Flickable.StopAtBounds
-            keyNavigationEnabled: false
-            activeFocusOnTab: true
-            // The keyboard is on the conversations when the window opens.
-            focus: true
-            currentIndex: -1
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("Conversations")
-            ScrollBar.vertical: ScrollBar {}
 
-            KeyFocus {
-                id: listKeys
-            }
+            ListView {
+                id: list
+                objectName: "threads"
+                anchors.fill: parent
+                anchors.leftMargin: Tokens.controlFocusOutline
+                topMargin: Tokens.controlFocusOutline
+                bottomMargin: Tokens.controlFocusOutline
+                model: root.backend.threads
+                acceptedButtons: Qt.NoButton
+                boundsBehavior: Flickable.StopAtBounds
+                keyNavigationEnabled: false
+                activeFocusOnTab: true
+                // The keyboard is on the conversations when the window opens.
+                focus: true
+                currentIndex: -1
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("Conversations")
+                ScrollBar.vertical: ScrollBar {}
 
-            function step(by: int): void {
-                const at = root.backend.threads.indexOf(root.backend.thread);
-                const next = at < 0 ? 0 : Math.max(0, Math.min(list.count - 1, at + by));
-                if (list.count === 0)
-                    return;
-                root.openThread(root.backend.threads.at(next).thread, false);
-                list.positionViewAtIndex(next, ListView.Contain);
-            }
-            Keys.onDownPressed: list.step(1)
-            Keys.onUpPressed: list.step(-1)
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
-                    list.step(event.key === Qt.Key_Home ? -list.count : list.count);
-                    event.accepted = true;
-                } else if (ActivationKeys.activation(event.key) && root.backend.thread !== "") {
-                    messageBox.editor.forceActiveFocus();
-                    event.accepted = true;
+                KeyFocus {
+                    id: listKeys
                 }
-            }
 
-            delegate: ConversationRow {
-                width: ListView.view.width - Tokens.spacingSm
-                height: Tokens.messagesRowHeight
-                selected: row.thread === root.backend.thread
-                keyboardFocus: selected && listKeys.active
-                onClicked: root.openThread(row.thread, true)
+                function step(by: int): void {
+                    const at = root.backend.threads.indexOf(root.backend.thread);
+                    const next = at < 0 ? 0 : Math.max(0, Math.min(list.count - 1, at + by));
+                    if (list.count === 0)
+                        return;
+                    root.openThread(root.backend.threads.at(next).thread, false);
+                    list.positionViewAtIndex(next, ListView.Contain);
+                }
+                Keys.onDownPressed: list.step(1)
+                Keys.onUpPressed: list.step(-1)
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Home || event.key === Qt.Key_End) {
+                        list.step(event.key === Qt.Key_Home ? -list.count : list.count);
+                        event.accepted = true;
+                    } else if (ActivationKeys.activation(event.key) && root.backend.thread !== "" && !root.mute) {
+                        messageBox.editor.forceActiveFocus();
+                        event.accepted = true;
+                    }
+                }
+
+                delegate: ConversationRow {
+                    width: ListView.view.width - Tokens.spacingSm
+                    height: Tokens.messagesRowHeight
+                    selected: row.thread === root.backend.thread
+                    keyboardFocus: selected && listKeys.active
+                    onClicked: root.openThread(row.thread, true)
+                }
             }
         }
 
         StateMessage {
             objectName: "listState"
-            anchors.fill: list
+            anchors.fill: rows
             visible: root.ready && list.count === 0
             glyph: search.text !== "" ? "search" : ""
             text: search.text !== "" ? qsTr("No conversation found") : qsTr("No messages")
@@ -336,7 +348,7 @@ Window {
                 anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 accessibleName: qsTr("To")
-                placeholderText: qsTr("Name or phone number")
+                placeholderText: root.backend.bluetooth ? qsTr("Name, phone number or email address") : qsTr("Name or phone number")
                 // A message on its way: its recipient does not change any more.
                 readOnly: !visible || thread.count > 0
                 onTextEdited: {
@@ -360,7 +372,7 @@ Window {
                     else if (number !== "")
                         root.choose({name: "", number: number});
                     else if (recipient.text.trim() !== "")
-                        root.notice = qsTr("Choose a contact, or type a phone number.");
+                        root.notice = root.whom;
                 }
             }
         }
@@ -539,8 +551,28 @@ Window {
                 Accessible.name: text
             }
 
+            // Instead of the field (R-6.14.7).
+            Text {
+                objectName: "mute"
+                visible: root.mute
+                width: parent.width
+                text: qsTr("This conversation can’t be answered from here. Answer it on the phone.")
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Tokens.typographyBodyLineHeight
+                color: Appearance.windowSecondary
+                font.family: Appearance.fontFamily
+                font.pixelSize: Tokens.typographyBodySize
+                font.weight: Tokens.typographyMenuWeight
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
             Composer {
                 id: messageBox
+                visible: !root.mute
                 width: parent.width
                 ready: root.ready
                 placeholder: qsTr("Message")
@@ -569,6 +601,8 @@ Window {
                     return qsTr("“%1” doesn’t give its messages").arg(name);
                 case "closed":
                     return qsTr("The messages of “%1” aren’t allowed here").arg(name);
+                case "refused":
+                    return qsTr("“%1” doesn’t give its messages yet").arg(name);
                 case "waiting":
                     return qsTr("Asking “%1” for its messages…").arg(name);
                 }
@@ -577,19 +611,21 @@ Window {
             detail: {
                 switch (root.backend.state) {
                 case "off":
-                    return qsTr("Connect brings the messages of an Android phone to this computer.");
+                    return qsTr("Connect brings the messages of an iPhone or an Android phone to this computer.");
                 case "none":
-                    return qsTr("Add an Android phone in Settings to read and answer its messages here.");
+                    return qsTr("Add an iPhone or an Android phone in Settings to read and answer its messages here.");
                 case "away":
-                    return qsTr("Its messages come back when it is on and on the same network.");
+                    return root.backend.bluetooth ? qsTr("Its messages come back when it is near, with Bluetooth on.") : qsTr("Its messages come back when it is on and on the same network.");
                 case "cannot":
                     return qsTr("On it, open KDE Connect, choose this computer, and allow it to read and send SMS.");
+                case "refused":
+                    return qsTr("On the iPhone, open Settings › Bluetooth, tap the “i” next to this computer and allow messages and contacts. If neither is there, forget this computer on it, then add the iPhone again in Connect.");
                 case "closed":
                     return qsTr("This computer could read its messages and contacts, and send messages from it. They stay on the phone.");
                 }
                 return "";
             }
-            actionText: root.backend.state === "closed" ? qsTr("Allow") : root.backend.state === "off" || root.backend.state === "none" ? qsTr("Connect Settings…") : ""
+            actionText: root.backend.state === "closed" ? qsTr("Allow") : ["off", "none", "refused"].includes(root.backend.state) ? qsTr("Connect Settings…") : ""
             onActionTriggered: {
                 if (root.backend.state === "closed")
                     root.backend.allow();

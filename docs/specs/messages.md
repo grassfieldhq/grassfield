@@ -1,26 +1,26 @@
 # Messages
 
-Status: built with lot C6 of Grassfield Connect (ADR-0093; cahier des charges R-6.14). Requirement **CN-19** of `docs/specs/connect.md`.
+Status: built with lots C6 and C7 of Grassfield Connect (ADR-0093; cahier des charges R-6.14). Requirements **CN-19** and **CN-21** of `docs/specs/connect.md`.
 
-Grassfield Messages (`apps/messages`, `grassfield-messages`, app id `org.grassfield.Messages`) shows the SMS of an Android phone connected
-with Grassfield Connect, and answers them. The phone keeps the messages: the app is a window on them, and nothing of a message, a contact or
+Grassfield Messages (`apps/messages`, `grassfield-messages`, app id `org.grassfield.Messages`) shows the SMS of an Android phone, and the SMS and iMessages of
+an iPhone, connected with Grassfield Connect, and answers them. The phone keeps the messages: the app is a window on them, and nothing of a message, a contact or
 a draft is written on this computer.
 
 What it is not: a messenger of its own. WhatsApp, Signal, Messenger and the others give their messages to nobody but their own app;
-they are answered in their notification (CN-11).
+they are answered in their notification (CN-11), or on their maker's page for an iPhone (CN-23).
 
 ## Behaviour
 
 | # | Rule |
 |---|---|
-| MS-1 | **Opens** from Quick Settings › Connect (Open Its Messages, on a phone that gives them), from Search and from Apps. Its entry is listed only while Connect is on (`shell/services/Apps.qml`). One window per user: a second launch brings it forward, on the phone asked for (`--phone=<id>`). |
-| MS-2 | **Says why it is empty** (R-6.14.6): Connect is off, no phone is added (both: Connect Settings…), the phone is away, it does not give its messages (what to do on it), they are not allowed here (Allow, the `messages` permission), or it was asked and has not answered. |
-| MS-3 | **Conversations**: the newest first, with whom (the phone's contacts, else the number), when, and the last words on two lines; “You:” before one's own, “Not sent:” before one the phone could not send. Unread ones have their name in bold and a short upright line; they lose both when they are opened **here**. The phone's own mark is not changed: its protocol has no word for it. |
+| MS-1 | **Opens** from Quick Settings › Connect (Open Its Messages, on a phone that gives them; an iPhone is not listed there), from Search and from Apps. Its entry is listed only while Connect is on (`shell/services/Apps.qml`). One window per user: a second launch brings it forward, on the phone asked for (`--phone=<id>`). |
+| MS-2 | **Says why it is empty** (R-6.14.6): Connect is off, no phone is added (both: Connect Settings…), the phone is away, it does not give its messages (what to do on it), they are not allowed here (Allow, the `messages` permission, or the iPhone's switch), the iPhone's owner has not allowed them on it (what to do there; Connect Settings…), or it was asked and has not answered. An iPhone is "near, with Bluetooth on", another phone "on the same network". |
+| MS-3 | **Conversations**: the newest first, with whom (the phone's contacts, else the number), when, and the last words on two lines; “You:” before one's own, “Not sent:” before one the phone could not send. Unread ones have their name in bold and a short upright line; they lose both when they are opened **here**. The phone's own mark is not changed: an Android phone's protocol has no word for it, and an iPhone's is changed by an answer only. |
 | MS-4 | **Search** finds a name, a number or the last words of a conversation. The phone is not asked to search older messages: it cannot. |
 | MS-5 | **A thread** opens at its end and reads upwards; forty messages at a time are asked, more as its top comes near, a thousand at most. The day, then who and when above each run of messages. A message's words are plain text: selected and copied, never read as markup, and no link opens by itself. |
-| MS-6 | **Pictures**: the small one the phone sent is shown; a click asks for the whole picture, film or sound and opens it in the Viewer. It is kept in the session's runtime folder and goes with the session. Any other file stays on the phone, and says so. Sending a file by SMS is not offered: files go to a phone through Files (CN-9). |
-| MS-7 | **Answering**: Return sends, Shift+Return starts a line. The message shows at once with the horizon line under it and “Sending…”, until the phone sends it back among its own: this is the only proof that it left. After 30 s without it: “Not confirmed by the phone”; refused at once: “Not sent”. Both offer Send Again and Remove. |
-| MS-8 | **New Message** (Ctrl+N): one recipient, a contact found by name or number, or a typed number. When there is a conversation with this number already, it opens instead. Several recipients: only in a conversation that exists; a new group is made on the phone. |
+| MS-6 | **Pictures**: the small one the phone sent is shown; a click asks for the whole picture, film or sound and opens it in the Viewer. It is kept in the session's runtime folder and goes with the session. Any other file stays on the phone, and says so; an iPhone gives none of them. Sending a file by SMS is not offered: files go to a phone through Files (CN-9). |
+| MS-7 | **Answering**: Return sends, Shift+Return starts a line. The message shows at once with the horizon line under it and “Sending…”, until the phone sends it back among its own: this is the only proof that it left. After 30 s without it: “Not confirmed by the phone”; refused at once: “Not sent”. Both offer Send Again and Remove. **A conversation that cannot be answered from here** (a company's name for a number, a group on an iPhone) has a line that says so where the field is. |
+| MS-8 | **New Message** (Ctrl+N): one recipient, a contact found by name or number, or a typed number, or an e-mail address on an iPhone. When there is a conversation with this number already, it opens instead. Several recipients: only in a conversation that exists; a new group is made on the phone. |
 | MS-9 | **Drafts** stay in their conversation while the window is open, and go with it. |
 | MS-10 | **New messages** arrive as the phone's notifications, answered there (CN-11); the window only follows. |
 
@@ -41,7 +41,7 @@ Edit. A screen reader hears a conversation as its people, its time and “unread
 
 - `src/messagelogic`: what the service's answers become, pure functions.
 - `src/messagesapp`: the questions to `grassfield-connect` (`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo`, `MessageFile`,
-  `SetPermission`; signals `Changed`, `MessagesChanged`), the messages on their way.
+  `SetPermission`, `SetTexts`; signals `Changed`, `MessagesChanged`), the messages on their way.
 - `qml/Composer.qml`: the field, `Grassfield.Ui`'s `TextArea` (`docs/specs/ui.md`), and its button.
 - `src/rowmodel`: the two lists, updated row by row.
 - `src/messagesinstance.h`: one window per user, `org.grassfield.Messages`.
@@ -62,4 +62,4 @@ Edit. A screen reader hears a conversation as its people, its time and “unread
 - `tests/unit/tst_messages.qml`: the window, its states, keys and names.
 - `tests/integration/connect_phone.sh`: the service with the real engine and a stand-in phone.
 
-Not verified: a real phone's messages.
+Not verified: a real phone's messages, Android or iPhone.

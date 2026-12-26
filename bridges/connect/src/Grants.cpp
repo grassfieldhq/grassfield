@@ -38,7 +38,7 @@ namespace gf::connect {
                 m_now.granted.insert(it.key(), list);
         }
         static const QRegularExpression address(QRegularExpression::anchoredPattern(QStringLiteral("([0-9A-F]{2}:){5}[0-9A-F]{2}")));
-        for (const auto& [key, list] : {std::pair(QStringLiteral("withoutCalls"), &m_now.withoutCalls), std::pair(QStringLiteral("alerts"), &m_now.alerts)}) {
+        for (const auto& [key, list] : {std::pair(QStringLiteral("withoutCalls"), &m_now.withoutCalls), std::pair(QStringLiteral("alerts"), &m_now.alerts), std::pair(QStringLiteral("texts"), &m_now.texts)}) {
             for (const QJsonValue& value : root.value(key).toArray()) {
                 if (address.match(value.toString()).hasMatch() && !list->contains(value.toString()) && list->size() < kMaxPhones)
                     list->append(value.toString());
@@ -77,6 +77,12 @@ namespace gf::connect {
         return save(next);
     }
 
+    bool Grants::setTexts(const QString& address, bool on) {
+        Said next = m_now;
+        put(next.texts, address, on);
+        return save(next);
+    }
+
     bool Grants::forget(const QString& device) {
         Said next = m_now;
         next.granted.remove(device);
@@ -96,7 +102,8 @@ namespace gf::connect {
         file.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
                                              {QStringLiteral("granted"), devices},
                                              {QStringLiteral("withoutCalls"), QJsonArray::fromStringList(next.withoutCalls)},
-                                             {QStringLiteral("alerts"), QJsonArray::fromStringList(next.alerts)}})
+                                             {QStringLiteral("alerts"), QJsonArray::fromStringList(next.alerts)},
+                                             {QStringLiteral("texts"), QJsonArray::fromStringList(next.texts)}})
                        .toJson());
         if (!file.commit())
             return false;

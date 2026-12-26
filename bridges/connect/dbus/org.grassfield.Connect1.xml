@@ -10,10 +10,11 @@
          "refused" | "timeout", "battery": percent or -1, "charging", "lastSeen": seconds or 0, "canRing", "usable": [permission],
          "allowed": {permission: bool}, "edge": "left" | "right" | "above" | "below" | "", "files": {"state": "closed" | "opening" |
          "open", "folders": [{"name", "path"}]}}], "phones": [{"address", "name", "calls": bool}], "alerts": {"available": bool, "name",
-         "inviting": bool, "phones": [{"address", "name", "on": bool, "state": "away" | "waiting" | "live"}]}}. "phones": those
+         "inviting": bool, "phones": [{"address", "name", "connected": bool, "on": bool, "state": "away" | "waiting" | "live",
+         "messages": bool, "messagesState": "away" | "waiting" | "refused" | "ready"}]}}. "phones": those
          connected over Bluetooth that take calls; "calls" says that theirs show here. "alerts": the notifications a phone gives over
          Bluetooth without an app; "available": this computer's Bluetooth can be found, by "name"; "waiting": connected, and its owner has not
-         allowed it there yet. "edge": the edge of the screens where this computer's pointer goes to the device ("input"). -->
+         allowed it there yet; "messages": they are read and answered here, "refused": not allowed on the phone. "edge": the edge of the screens where this computer's pointer goes to the device ("input"). -->
     <method name="State"><arg name="state" type="s" direction="out"/></method>
     <method name="Refresh"/>
     <method name="RequestPairing"><arg name="device" type="s" direction="in"/></method>
@@ -25,7 +26,10 @@
     <method name="SetCalls"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
     <!-- A phone of "alerts", by its Bluetooth address. -->
     <method name="SetAlerts"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
-    <!-- Shows this computer to the phones around for five minutes: a paired phone that comes with its notifications is added. -->
+    <!-- The messages of a phone of "alerts". -->
+    <method name="SetTexts"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
+    <!-- Shows this computer to the phones around for five minutes, by its name and as hands-free equipment: a phone that is paired
+         meanwhile and gives its notifications is added. -->
     <method name="InvitePhone"><arg name="on" type="b" direction="in"/></method>
     <method name="Ring"><arg name="device" type="s" direction="in"/></method>
     <!-- Absolute paths of files and folders, at most 500. A folder arrives as a zip archive. -->
@@ -34,11 +38,12 @@
     <!-- A phone's own files ("browse"): answers with the first of its folders once it can be read, within 15 s. -->
     <method name="OpenFiles"><arg name="device" type="s" direction="in"/><arg name="path" type="s" direction="out"/></method>
     <method name="CloseFiles"><arg name="device" type="s" direction="in"/></method>
-    <!-- A phone's SMS ("messages"). JSON: {"state": "off" | "waiting" | "ready", "threads": [{"thread", "people": [{"number", "name"}],
+    <!-- A phone's messages: `device` is one with "messages", or the address of a phone of "alerts" (in the five methods below too).
+         JSON: {"state": "off" | "waiting" | "refused" | "ready", "threads": [{"thread", "people": [{"number", "name"}],
          "number", "date": Unix ms, "text", "files": how many, "state": "received" | "sent" | "sending" | "failed", "read"}]}, the newest first. -->
     <method name="Conversations"><arg name="device" type="s" direction="in"/><arg name="conversations" type="s" direction="out"/></method>
     <!-- JSON: {"thread", "people", "more": bool, "messages": [{"number", "date", "text", "state", "parts": [{"part", "file", "mime",
-         "thumbnail": base64}], "from": who wrote it, in a group}]}, the oldest first; {} for one that is not known. The phone is asked for older ones until there are `count`. -->
+         "thumbnail": base64}], "from": who wrote it, in a group}], "answers": it can be answered from here}, the oldest first; {} for one that is not known. The phone is asked for older ones until there are `count`. -->
     <method name="Conversation"><arg name="device" type="s" direction="in"/><arg name="thread" type="x" direction="in"/><arg name="count" type="i" direction="in"/><arg name="conversation" type="s" direction="out"/></method>
     <!-- JSON: [{"name", "number"}], the phone's contacts that can be written to. -->
     <method name="People"><arg name="device" type="s" direction="in"/><arg name="people" type="s" direction="out"/></method>

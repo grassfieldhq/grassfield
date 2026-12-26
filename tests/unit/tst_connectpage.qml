@@ -280,8 +280,10 @@ TestCase {
         compare(Connect.parseAlerts(null), {available: false, name: "", inviting: false, phones: []});
         const parsed = Connect.parseAlerts({available: 1, name: "atelier", inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}, {address: other, state: "here"},
                 {address: "x", state: "live"}, null]});
-        compare(parsed, {available: false, name: "atelier", inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]});
+        compare(parsed, {available: false, name: "atelier", inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live", messages: false, messagesState: "away"}]});
+        compare(Connect.parseAlertPhone({address: other, state: "live", messages: "yes", messagesState: "refused"}), {address: other, name: "", on: false, state: "live", messages: false, messagesState: "refused"});
         compare(Connect.alerts("x", true), null);
+        compare(Connect.texts("x", true), null);
     }
 
     function test_theNotificationsOfAPhoneWithoutAnApp() {
@@ -305,6 +307,27 @@ TestCase {
         compare(spy.count, 1);
     }
 
+    // Its messages (lot C7): a switch of their own, and what to do on the iPhone when it does not give them.
+    function test_theMessagesOfAPhoneWithoutAnApp() {
+        const t = make("on open", []);
+        const read = (messages, state) => readAlerts(t, {available: true, name: "atelier", inviting: false, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live", messages: messages, messagesState: state}]});
+        read(false, "away");
+        verify(says(t.page, "Messages of “Ewa’s phone”"));
+        const toggle = findChild(t.page, "texts-" + other);
+        verify(!toggle.checked);
+        toggle.forceActiveFocus();
+        toggle.toggled(true);
+        compare(lastOp(t), {op: "connect.texts", address: other, on: true});
+        read(true, "waiting");
+        verify(toggle.checked && toggle.activeFocus);
+        verify(says(t.page, "Asking the iPhone"));
+        read(true, "refused");
+        verify(says(t.page, "next to “atelier” and allow messages and contacts"));
+        read(true, "ready");
+        verify(says(t.page, "Read and answered in Messages"));
+        verify(!says(t.page, "allow messages and contacts"));
+    }
+
     function test_thisComputerShowsItselfWhileTheSheetIsOpen() {
         const t = make("on open", []);
         const idle = {available: true, name: "atelier", inviting: false, phones: []};
@@ -319,6 +342,8 @@ TestCase {
         readAlerts(t, Object.assign({}, idle, {inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]}));
         verify(!says(sheet, "Waiting for an iPhone"));
         verify(says(sheet, "Notifications of “Ewa’s phone”"));
+        findChild(sheet, "texts-" + other).toggled(true);
+        compare(lastOp(t), {op: "connect.texts", address: other, on: true});
         // The service stopped by itself.
         readAlerts(t, idle);
         verify(says(sheet, "no longer shows itself"));

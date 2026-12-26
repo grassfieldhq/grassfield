@@ -30,13 +30,25 @@ namespace gf::connect {
 
         bool playable(const QString& mime) { return mime.startsWith(QLatin1String("image/")) || mime.startsWith(QLatin1String("video/")) || mime.startsWith(QLatin1String("audio/")); }
 
-        QJsonObject jsonOf(const Text& text) {
-            static const QStringList states{QStringLiteral("received"), QStringLiteral("sent"), QStringLiteral("sending"), QStringLiteral("failed")};
-            QJsonArray               parts;
-            for (const TextPart& part : text.parts)
-                parts.append(QJsonObject{{QStringLiteral("part"), part.part}, {QStringLiteral("file"), part.file}, {QStringLiteral("mime"), part.mime}, {QStringLiteral("thumbnail"), part.thumbnail}});
-            return {{QStringLiteral("number"), text.number}, {QStringLiteral("date"), text.date}, {QStringLiteral("text"), text.body}, {QStringLiteral("state"), states.at(int(text.state))}, {QStringLiteral("parts"), parts}};
-        }
+    }
+
+    QJsonObject jsonOf(const Text& text) {
+        static const QStringList states{QStringLiteral("received"), QStringLiteral("sent"), QStringLiteral("sending"), QStringLiteral("failed")};
+        QJsonArray               parts;
+        for (const TextPart& part : text.parts)
+            parts.append(QJsonObject{{QStringLiteral("part"), part.part}, {QStringLiteral("file"), part.file}, {QStringLiteral("mime"), part.mime}, {QStringLiteral("thumbnail"), part.thumbnail}});
+        return {{QStringLiteral("number"), text.number}, {QStringLiteral("date"), text.date}, {QStringLiteral("text"), text.body}, {QStringLiteral("state"), states.at(int(text.state))}, {QStringLiteral("parts"), parts}};
+    }
+
+    QJsonObject lastOf(const Text& text, const QJsonArray& people) {
+        QJsonObject one = jsonOf(text);
+        one.remove(QStringLiteral("parts"));
+        one.insert(QStringLiteral("text"), cleanText(text.body, kPreview));
+        one.insert(QStringLiteral("files"), text.parts.size());
+        one.insert(QStringLiteral("thread"), text.thread);
+        one.insert(QStringLiteral("read"), text.read || text.state != Text::State::Received);
+        one.insert(QStringLiteral("people"), people);
+        return one;
     }
 
     QDBusArgument& operator<<(QDBusArgument& argument, const TextAddress& address) {
@@ -61,7 +73,7 @@ namespace gf::connect {
         if (argument.currentSignature() != QLatin1String("(isa(s)xiixixa(xsss))"))
             return {};
         Text   text;
-        int    event = 0, type = 0, read = 0;
+        int    event = 0, type = 0, read = 0, number = 0;
         qint64 card  = 0;
         argument.beginStructure();
         argument >> event >> text.body;
@@ -73,7 +85,8 @@ namespace gf::connect {
                 text.addresses.append(address);
         }
         argument.endArray();
-        argument >> text.date >> type >> read >> text.thread >> text.number >> card;
+        argument >> text.date >> type >> read >> text.thread >> number >> card;
+        text.number = number;
         argument.beginArray();
         while (!argument.atEnd()) {
             TextPart part;
@@ -185,16 +198,8 @@ namespace gf::connect {
         }
         std::sort(last.begin(), last.end(), [](const Text* a, const Text* b) { return a->date > b->date; });
         QJsonArray threads;
-        for (const Text* text : std::as_const(last)) {
-            QJsonObject one = jsonOf(*text);
-            one.remove(QStringLiteral("parts"));
-            one.insert(QStringLiteral("text"), cleanText(text->body, kPreview));
-            one.insert(QStringLiteral("files"), text->parts.size());
-            one.insert(QStringLiteral("thread"), text->thread);
-            one.insert(QStringLiteral("read"), text->read || text->state != Text::State::Received);
-            one.insert(QStringLiteral("people"), peopleOf(id, text->addresses));
-            threads.append(one);
-        }
+        for (const Text* text : std::as_const(last))
+            threads.append(lastOf(*text, peopleOf(id, text->addresses)));
         return {{QStringLiteral("state"), phone.ready ? QStringLiteral("ready") : QStringLiteral("waiting")}, {QStringLiteral("threads"), threads}};
     }
 
@@ -231,6 +236,8 @@ namespace gf::connect {
         return {{QStringLiteral("thread"), number},
                 {QStringLiteral("people"), peopleOf(id, addresses)},
                 {QStringLiteral("messages"), messages},
+                // A company that writes under a name has no number to write to.
+                {QStringLiteral("answers"), addresses.size() > 1 || !writable(addresses.value(0)).isEmpty()},
                 {QStringLiteral("more"), !thread.whole || thread.texts.size() > count}};
     }
 

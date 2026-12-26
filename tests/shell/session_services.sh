@@ -228,6 +228,19 @@ desc="grassfield-connect.service: session-only, ready before its engine starts, 
 check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "Type=notify" "$1" && grep -qx "PartOf=graphical-session.target" "$1" && grep -qx "Wants=grassfield-connect-engine.service" "$1" && grep -qx "BindsTo=grassfield-connect.service" "$2" && grep -qx "After=grassfield-connect.service" "$2" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && ! grep -q "^\[Install\]" "$2" && ! grep -rqs "grassfield-connect" "$3/config/hypr" "$3/packaging/arch/grassfield-desktop.install"' _ "$c" "$e" "$root"
 desc="grassfield-connect.service: no network of its own, NoNewPrivileges, seccomp, no option that needs a user namespace"
 check bash -c 'grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && ! grep -qE "^(CapabilityBoundingSet|PrivateTmp|PrivateDevices|PrivateNetwork|ProtectSystem|ProtectHome|ProtectProc|ProtectKernelTunables|ReadWritePaths|ReadOnlyPaths)=" "$1"' _ "$c"
+m=$pk/systemd/grassfield-connect-messages.service k=$pk/systemd/grassfield-connect-class.service
+desc="an iPhone's messages (lot C7): both units are session-only, gone with Connect, started by nothing but it, and installed"
+check bash -c 'for u in "$1" "$2"; do grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$u" && grep -qx "BindsTo=grassfield-connect.service" "$u" && ! grep -q "^\[Install\]" "$u" && grep -qF "packaging/systemd/${u##*/}\"" "$3/arch/PKGBUILD" || exit 1; done; ! grep -rqsE "(Wants|Requires|enable).*grassfield-connect-(messages|class)" "$3"' _ "$m" "$k" "$pk"
+desc="grassfield-connect-messages.service: obexd offers nothing of this computer, no network, NoNewPrivileges, seccomp"
+check bash -c 'grep -qx "ExecStart=/usr/lib/bluetooth/obexd -n -p bluetooth,mns" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qE "^  depends=\(.*[ (]bluez-obex[ )]" "$2/arch/PKGBUILD"' _ "$m" "$pk"
+desc="grassfield-connect-class.service: what it changes is put back when it stops, by the two polkit actions of that program and no password"
+check python3 -I -c 'import sys, xml.etree.ElementTree as E
+a = {i.get("id").rsplit(".", 1)[1]: i for i in E.parse(sys.argv[1]).getroot().iter("action")}
+said = lambda w: ([x.text for x in a[w].iter("annotate")], [x.text for x in a[w].find("defaults")])
+p = "/usr/lib/grassfield/grassfield-connect-class"
+ok = said("hands-free") == ([p, "hands-free"], ["no", "no", "yes"]) and said("computer") == ([p, "computer"], ["no", "yes", "yes"])
+u = open(sys.argv[2]).read()
+sys.exit(not (ok and f"ExecStart=/usr/bin/pkexec --disable-internal-agent {p} hands-free\n" in u and f"ExecStopPost=/usr/bin/pkexec --disable-internal-agent {p} computer\n" in u and "\nRemainAfterExit=yes\n" in u))' "$pk/connect/org.grassfield.connect.policy" "$k"
 desc="drop-in keeps KDE Connect's own autostart entry out of the Grassfield session only"
 check grep -qx "ConditionEnvironment=!GRASSFIELD_SESSION=1" "$pk/systemd/app-org.kde.kdeconnect.daemon@autostart.service.d/10-grassfield.conf"
 desc="Connect: every file of packaging/connect, both units, the drop-in and the service are installed and tested by the PKGBUILD; KDE Connect is only suggested"

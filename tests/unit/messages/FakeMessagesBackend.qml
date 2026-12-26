@@ -20,6 +20,8 @@ QtObject {
     property var phones: [{id: "p1", name: "Pixel 9", reachable: true}]
     property string phone: "p1"
     property string phoneName: "Pixel 9"
+    property bool bluetooth: false
+    property bool answers: true
     property string query: ""
     property string thread: ""
     property string title: ""

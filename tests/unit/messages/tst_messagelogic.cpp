@@ -57,6 +57,29 @@ TEST(MessageLogic, PhonesAreThePairedOnesTheHereFirst)
     EXPECT_TRUE(phonesOf("nothing").isEmpty());
 }
 
+// The iPhones, which give theirs over Bluetooth; one that also has KDE Connect's app is there once.
+TEST(MessageLogic, AnIPhoneIsAPhoneToo)
+{
+    const auto phones = phonesOf(R"({"version": 1, "devices": [
+        {"id": "a", "name": "Ewa’s iPhone", "kind": "phone", "pairing": "paired", "reachable": true, "usable": ["files"], "allowed": {}},
+        {"id": "b", "name": "Pixel", "kind": "phone", "pairing": "paired", "reachable": true, "usable": ["messages"], "allowed": {"messages": true}}],
+        "alerts": {"phones": [{"address": "AA:BB:CC:DD:EE:0F", "name": "Ewa’s iPhone", "connected": true, "messages": true},
+                              {"address": "AA:BB:CC:DD:EE:10", "name": "Pixel", "connected": false, "messages": false}, {"name": "x"}, 3]}})");
+    ASSERT_EQ(phones.size(), 3);
+    EXPECT_EQ(phones.at(0), (Phone{QStringLiteral("AA:BB:CC:DD:EE:0F"), QStringLiteral("Ewa’s iPhone"), true, true, true, true}));
+    EXPECT_EQ(phones.at(1).id, QStringLiteral("b"));
+    EXPECT_EQ(phones.at(2), (Phone{QStringLiteral("AA:BB:CC:DD:EE:10"), QStringLiteral("Pixel"), false, true, false, true}));
+}
+
+TEST(MessageLogic, OnePersonWhateverTheWriting)
+{
+    EXPECT_TRUE(samePerson(QStringLiteral("06 12 34 56 78"), QStringLiteral("+33612345678")));
+    EXPECT_TRUE(samePerson(QStringLiteral("Ama@Example.org"), QStringLiteral("ama@example.org")));
+    EXPECT_FALSE(samePerson(QStringLiteral("ama@example.org"), QStringLiteral("kofi@example.org")));
+    EXPECT_FALSE(samePerson(QStringLiteral("ama12345678@example.org"), QStringLiteral("12345678")));
+    EXPECT_FALSE(samePerson(QStringLiteral("BANK"), QString()));
+}
+
 TEST(MessageLogic, WhoAConversationIsWith)
 {
     EXPECT_EQ(titleOf(json(R"({"p": [{"name": "Ana", "number": "1"}, {"name": "", "number": "+33 6 12"}]})").value(QLatin1String("p")).toArray()), QStringLiteral("Ana, +33 6 12"));
@@ -156,11 +179,19 @@ TEST(MessageLogic, WhomToWriteTo)
     EXPECT_EQ(of(suggestions(people, QStringLiteral("0699"), 8), "name"), QStringList{QStringLiteral("Bo")});
     EXPECT_EQ(of(suggestions(people, QStringLiteral("0612"), 8), "number"), QStringList{QStringLiteral("+33 6 12 34 56 78")}) << "as it is dialled in its country";
     EXPECT_TRUE(suggestions(people, QStringLiteral(" "), 8).isEmpty());
-    EXPECT_EQ(numberOf(people, QStringLiteral("bo")), QStringLiteral("06 99"));
-    EXPECT_EQ(numberOf(people, QStringLiteral("ana")), QString()) << "two numbers: which one?";
-    EXPECT_EQ(numberOf(people, QStringLiteral(" +33 (0)6-12.34 ")), QStringLiteral("+33 (0)6-12.34"));
-    EXPECT_EQ(numberOf(people, QStringLiteral("6")), QString());
-    EXPECT_EQ(numberOf(people, QStringLiteral("nobody")), QString());
+    EXPECT_EQ(numberOf(people, QStringLiteral("bo"), false), QStringLiteral("06 99"));
+    EXPECT_EQ(numberOf(people, QStringLiteral("ana"), false), QString()) << "two numbers: which one?";
+    EXPECT_EQ(numberOf(people, QStringLiteral(" +33 (0)6-12.34 "), false), QStringLiteral("+33 (0)6-12.34"));
+    EXPECT_EQ(numberOf(people, QStringLiteral("6"), false), QString());
+    EXPECT_EQ(numberOf(people, QStringLiteral("nobody"), false), QString());
+    // Only a phone that writes to e-mail addresses takes one.
+    EXPECT_EQ(numberOf(people, QStringLiteral(" ama@example.org "), true), QStringLiteral("ama@example.org"));
+    EXPECT_EQ(numberOf(people, QStringLiteral("ama@example.org"), false), QString());
+    EXPECT_EQ(numberOf(people, QStringLiteral("ama@example"), true), QString());
+    const QJsonArray mail{QJsonObject{{QStringLiteral("name"), QStringLiteral("Ama")}, {QStringLiteral("number"), QStringLiteral("a.mensah99@example.org")}}};
+    EXPECT_EQ(suggestions(mail, QStringLiteral("mensah"), 8).size(), 1);
+    EXPECT_EQ(suggestions(mail, QStringLiteral("99"), 8).size(), 1);
+    EXPECT_TRUE(suggestions(mail, QStringLiteral("0699"), 8).isEmpty());
 }
 
 TEST(RowModel, ReplacesRowByRow)

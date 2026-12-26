@@ -32,6 +32,8 @@ class FakeConnect : public QObject, protected QDBusContext
     Q_CLASSINFO("D-Bus Interface", "org.grassfield.Connect1")
 public:
     bool reachable = true, usable = true, allowed = true, ready = true, more = false;
+    // It is an iPhone, reached over Bluetooth.
+    bool near = false, refused = false, answers = true;
     QString error;
     // The one conversation, and who it is with.
     QList<QJsonObject> texts{textMessage(1, 1000, "hello", "received")};
@@ -52,10 +54,15 @@ public slots:
                                 {QStringLiteral("pairing"), QStringLiteral("paired")}, {QStringLiteral("reachable"), reachable},
                                 {QStringLiteral("usable"), usable ? QJsonArray{QStringLiteral("messages")} : QJsonArray()},
                                 {QStringLiteral("allowed"), QJsonObject{{QStringLiteral("messages"), allowed}}}};
-        return text({{QStringLiteral("version"), 1}, {QStringLiteral("devices"), QJsonArray{phone}}});
+        const QJsonObject iphone{{QStringLiteral("address"), QStringLiteral("AA:BB:CC:DD:EE:0F")}, {QStringLiteral("name"), QStringLiteral("Ewa")}, {QStringLiteral("connected"), reachable},
+                                 {QStringLiteral("messages"), allowed}};
+        return text({{QStringLiteral("version"), 1}, {QStringLiteral("devices"), near ? QJsonArray() : QJsonArray{phone}},
+                     {QStringLiteral("alerts"), QJsonObject{{QStringLiteral("phones"), near ? QJsonArray{iphone} : QJsonArray()}}}});
     }
     QString Conversations(const QString &)
     {
+        if (refused)
+            return text({{QStringLiteral("state"), QStringLiteral("refused")}, {QStringLiteral("threads"), QJsonArray()}});
         if (!ready)
             return text({{QStringLiteral("state"), QStringLiteral("waiting")}, {QStringLiteral("threads"), QJsonArray()}});
         QJsonArray threads;
@@ -74,7 +81,7 @@ public slots:
         QJsonArray list;
         for (const QJsonObject &one : std::as_const(texts))
             list.append(one);
-        return text({{QStringLiteral("thread"), thread}, {QStringLiteral("messages"), list}, {QStringLiteral("more"), more}});
+        return text({{QStringLiteral("thread"), thread}, {QStringLiteral("messages"), list}, {QStringLiteral("answers"), answers}, {QStringLiteral("more"), more}});
     }
     QString People(const QString &) { return QStringLiteral(R"([{"name": "Bo", "number": "3631"}])"); }
     void Answer(const QString &, qlonglong thread, const QString &words)
@@ -96,6 +103,12 @@ public slots:
     void SetPermission(const QString &, const QString &permission, bool on)
     {
         asked.append(QStringLiteral("allow %1 %2").arg(permission).arg(on));
+        allowed = on;
+        emit Changed();
+    }
+    void SetTexts(const QString &address, bool on)
+    {
+        asked.append(QStringLiteral("texts %1 %2").arg(address).arg(on));
         allowed = on;
         emit Changed();
     }
@@ -197,6 +210,40 @@ TEST_F(MessagesAppTest, SaysWhyThereIsNothing)
     emit connect.Changed();
     ASSERT_TRUE(until([&] { return count() == 1; }));
     EXPECT_EQ(app->thread(), QStringLiteral("5"));
+}
+
+// An iPhone (lot C7): allowed by its address, and its owner's refusal on it is said until it is taken back.
+TEST_F(MessagesAppTest, AnIPhoneMayRefuseOnIt)
+{
+    const QString address = QStringLiteral("AA:BB:CC:DD:EE:0F");
+    connect.near = true;
+    connect.allowed = false;
+    turnOn();
+    app = std::make_unique<MessagesApp>(*mine);
+    ASSERT_TRUE(until([&] { return app->state() == QLatin1String("closed"); }));
+    EXPECT_TRUE(app->bluetooth());
+    connect.refused = true;
+    app->allow();
+    ASSERT_TRUE(until([&] { return app->state() == QLatin1String("refused"); }));
+    EXPECT_EQ(connect.asked, QStringList{QStringLiteral("texts AA:BB:CC:DD:EE:0F 1")});
+    connect.refused = false;
+    emit connect.MessagesChanged(address, -1);
+    ASSERT_TRUE(until([&] { return app->state() == QLatin1String("ready"); }));
+    app->openThread(QStringLiteral("5"));
+    ASSERT_TRUE(until([&] { return count() == 1; }));
+    EXPECT_TRUE(app->answers());
+    // A group: it is read, and cannot be answered from here.
+    connect.answers = false;
+    emit connect.MessagesChanged(address, 5);
+    ASSERT_TRUE(until([&] { return !app->answers(); }));
+    app->compose();
+    EXPECT_TRUE(app->answers());
+    EXPECT_EQ(app->numberOf(QStringLiteral("ama@example.org")), QStringLiteral("ama@example.org"));
+    // Taken back on the phone: nothing of it stays.
+    connect.refused = true;
+    emit connect.MessagesChanged(address, -1);
+    ASSERT_TRUE(until([&] { return app->state() == QLatin1String("refused"); }));
+    EXPECT_EQ(qobject_cast<RowModel *>(app->threads())->count(), 0);
 }
 
 TEST_F(MessagesAppTest, AThreadIsReadAndGrows)

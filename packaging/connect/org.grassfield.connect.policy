@@ -5,7 +5,11 @@
      the helper's first argument.
      - turn-on installs KDE Connect if it is missing and opens its ports to private networks: an administrator's password every time.
      - turn-off only takes those rules out of the firewall: no password, so that Connect can always be closed.
-     Never for an inactive or remote session. -->
+     Never for an inactive or remote session.
+     And the two ways to run grassfield-connect-class (lot C7), in the same manner:
+     - hands-free makes this computer's Bluetooth say that it is hands-free equipment, the only kind to which an iPhone gives its messages;
+     - computer puts back what it was, also when the session is ending.
+     No password: bluetoothd already lets the person at this computer change its Bluetooth name, visibility and power. -->
 <policyconfig>
   <vendor>Grassfield</vendor>
   <action id="org.grassfield.connect.turn-on">
@@ -33,5 +37,31 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-connect-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">off</annotate>
+  </action>
+  <action id="org.grassfield.connect.hands-free">
+    <description>Let an iPhone give its messages to this computer</description>
+    <description xml:lang="fr">Laisser un iPhone donner ses messages à cet ordinateur</description>
+    <message>Authentication is required to let an iPhone give its messages to this computer</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour laisser un iPhone donner ses messages à cet ordinateur</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-connect-class</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">hands-free</annotate>
+  </action>
+  <action id="org.grassfield.connect.computer">
+    <description>Say again over Bluetooth that this is a computer</description>
+    <description xml:lang="fr">Se présenter de nouveau comme un ordinateur en Bluetooth</description>
+    <message>Authentication is required to say again over Bluetooth that this is a computer</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour se présenter de nouveau comme un ordinateur en Bluetooth</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>yes</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/grassfield/grassfield-connect-class</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">computer</annotate>
   </action>
 </policyconfig>

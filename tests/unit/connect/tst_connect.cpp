@@ -638,6 +638,7 @@ namespace {
             texts.reset();
             folders.reset();
             alerts.reset();
+            iphones.reset();
             calls.reset();
             names.reset();
             telephony.reset();
@@ -671,7 +672,8 @@ namespace {
             names      = std::make_unique<Bluetooth>(*m_connectBus);
             media      = std::make_unique<MediaPause>(*m_connectBus);
             calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media);
-            alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants);
+            iphones    = std::make_unique<PhoneTexts>(*names, *grants, *m_connectBus, m_dir.path() + QStringLiteral("/letters"), [](const QString&, const QString&) {});
+            alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants, *iphones);
             apps       = std::make_unique<Shown>(*m_connectBus);
             sessions   = std::make_unique<Sessions>(*client, *notices, *apps, *transfers, m_dir.path() + QStringLiteral("/home"));
             folders    = std::make_unique<Folders>(*client, m_dir.path(), m_dir.path() + QStringLiteral("/mounts"));
@@ -681,7 +683,7 @@ namespace {
                       "#!/bin/sh\nlog=${0%/*}/said\n[ -e \"${0%/*}/cannot\" ] && exit 2\necho \"$1\" >>\"$log\"\necho ready\nwhile read -r word; do\n  [ \"$word\" = fall ] && exit 1\n  echo \"$1 $word\" >>\"$log\"\ndone\necho \"$1 ended\" >>\"$log\"\n");
             QFile::setPermissions(m_dir.path() + QStringLiteral("/input"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
             input      = std::make_unique<SharedInput>(*client, m_dir.path() + QStringLiteral("/input"));
-            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *alerts, *sessions, *folders, *texts, *input);
+            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *alerts, *sessions, *folders, *texts, *iphones, *input);
             notes      = std::make_unique<PhoneNotes>(*client, *notices);
             ASSERT_TRUE(transfers->serve());
             ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
@@ -754,6 +756,7 @@ namespace {
         std::unique_ptr<FakePhone>     phone;
         std::unique_ptr<Telephony>     telephony;
         std::unique_ptr<Bluetooth>     names;
+        std::unique_ptr<PhoneTexts>    iphones;
         std::unique_ptr<PhoneAlerts>   alerts;
         std::unique_ptr<MediaPause>    media;
         std::unique_ptr<Calls>         calls;

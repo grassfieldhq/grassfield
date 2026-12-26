@@ -98,6 +98,18 @@ QList<Phone> phonesOf(const QByteArray &state)
         if (out.size() == kMaxPhones)
             break;
     }
+    const QJsonArray near = root.value(QLatin1String("alerts")).toObject().value(QLatin1String("phones")).toArray();
+    for (const QJsonValue &value : near) {
+        const QJsonObject d = value.toObject();
+        const Phone phone{d.value(QLatin1String("address")).toString(), plain(d.value(QLatin1String("name")).toString(), 128), d.value(QLatin1String("connected")).toBool(), true,
+                          d.value(QLatin1String("messages")).toBool(), true};
+        if (phone.id.isEmpty() || phone.name.isEmpty())
+            continue;
+        // The same one with KDE Connect's app, which has no messages to give there.
+        out.removeIf([&phone](const Phone &other) { return !other.bluetooth && !other.usable && other.name == phone.name; });
+        if (out.size() < kMaxPhones)
+            out.append(phone);
+    }
     std::sort(out.begin(), out.end(), [](const Phone &a, const Phone &b) {
         if (a.reachable != b.reachable)
             return a.reachable;
@@ -257,16 +269,29 @@ QVariantList suggestions(const QJsonArray &people, const QString &query, int mos
         return out;
     for (const QJsonValue &value : people) {
         const QString name = plain(value.toObject().value(QLatin1String("name")).toString(), 80);
-        const QString at = plain(value.toObject().value(QLatin1String("number")).toString(), 40);
-        if (out.size() < most && !at.isEmpty() && (holds(name, sought) || (number.size() >= 2 && digits(at).contains(number))))
+        const QString at = plain(value.toObject().value(QLatin1String("number")).toString(), 254);
+        const bool there = at.contains(QLatin1Char('@')) ? holds(at, sought) : number.size() >= 2 && digits(at).contains(number);
+        if (out.size() < most && !at.isEmpty() && (holds(name, sought) || there))
             out.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("number"), at}});
     }
     return out;
 }
 
-QString numberOf(const QJsonArray &people, const QString &typed)
+bool samePerson(const QString &one, const QString &other)
+{
+    if (one.contains(QLatin1Char('@')) || other.contains(QLatin1Char('@')))
+        return one.compare(other, Qt::CaseInsensitive) == 0;
+    // The end of both: one may have its country before it.
+    const QString end = digits(one).right(8);
+    return !end.isEmpty() && end == digits(other).right(8);
+}
+
+QString numberOf(const QJsonArray &people, const QString &typed, bool mail)
 {
     const QString text = typed.simplified();
+    static const QRegularExpression address(QRegularExpression::anchoredPattern(QStringLiteral("[^\\s@<>\"]+@[^\\s@<>\"]+\\.[^\\s@<>\"]+")));
+    if (mail && text.size() <= 254 && address.match(text).hasMatch())
+        return text;
     static const QRegularExpression form(QRegularExpression::anchoredPattern(QStringLiteral("\\+?[0-9*#][0-9*# ().\\-/]*")));
     if (form.match(text).hasMatch() && digits(text).size() >= 2 && digits(text).size() <= 20)
         return text;

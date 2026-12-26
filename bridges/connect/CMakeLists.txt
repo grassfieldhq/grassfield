@@ -33,6 +33,10 @@ set(CONNECT_LOGIC
     src/AlertSession.cpp src/AlertSession.h
     src/Advertisement.cpp src/Advertisement.h
     src/PhoneAlerts.cpp src/PhoneAlerts.h
+    src/TextProtocol.cpp src/TextProtocol.h
+    src/TextSession.cpp src/TextSession.h
+    src/Units.cpp src/Units.h
+    src/PhoneTexts.cpp src/PhoneTexts.h
     src/Peer.cpp src/Peer.h
     src/Shown.cpp src/Shown.h
     src/Sessions.cpp src/Sessions.h
@@ -75,6 +79,11 @@ target_include_directories(grassfield-connect-input PRIVATE input src ${CMAKE_CU
 target_link_libraries(grassfield-connect-input PRIVATE Qt6::Core Qt6::DBus PkgConfig::INPUT)
 install(TARGETS grassfield-connect-input RUNTIME DESTINATION lib/grassfield)
 
+# What kind of device this computer's Bluetooth says that it is (lot C7): a root program of its own, without Qt nor any library.
+add_executable(grassfield-connect-class class/main.cpp class/Management.h)
+set_target_properties(grassfield-connect-class PROPERTIES AUTOMOC OFF)
+install(TARGETS grassfield-connect-class RUNTIME DESTINATION lib/grassfield)
+
 # The plugins without code by which the engine tells what another computer can do: it reads their descriptions from a folder of ours.
 foreach(marker connect pointer)
     add_library(grassfield-${marker}-marker MODULE marker/${marker}.cpp marker/grassfield_${marker}.json)
@@ -95,8 +104,8 @@ find_package(GTest)
 if(GRASSFIELD_BUILD_TESTS AND GTest_FOUND)
     enable_testing()
     add_executable(connect-unit-tests ../../tests/unit/connect/tst_connect.cpp ../../tests/unit/connect/tst_alerts.cpp
-                   ../../tests/unit/connect/tst_shared.cpp input/Typist.cpp ${CONNECT_LOGIC})
-    target_include_directories(connect-unit-tests PRIVATE src input ${BRIDGE})
+                   ../../tests/unit/connect/tst_shared.cpp ../../tests/unit/connect/tst_iphone.cpp input/Typist.cpp ${CONNECT_LOGIC})
+    target_include_directories(connect-unit-tests PRIVATE src input class ${BRIDGE})
     target_compile_definitions(connect-unit-tests PRIVATE GRASSFIELD_CONNECT_DBUS_XML="${CMAKE_CURRENT_SOURCE_DIR}/dbus/org.grassfield.Connect1.xml")
     target_link_libraries(connect-unit-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Network GTest::gtest PkgConfig::INPUT)
     add_test(NAME connect-unit-tests COMMAND connect-unit-tests)

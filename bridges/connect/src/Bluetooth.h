@@ -1,7 +1,8 @@
 #pragma once
 
-// What BlueZ says of the phones this computer knows over Bluetooth, read only: their names, whether they are paired and connected, and
-// the notification service that some of them offer (AlertProtocol.h). Followed by its signals; no scan is ever started from here.
+// What BlueZ says of the phones this computer knows over Bluetooth: their names, whether they are paired and connected, and the
+// notification service that some of them offer (AlertProtocol.h). Followed by its signals; no scan is ever started from here. The one
+// thing that is written: this computer can be found, for the time a phone is added.
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -23,11 +24,14 @@ namespace gf::connect {
             bool    paired    = false;
             bool    connected = false;
             bool    offers    = false; // the service is among those it said it has
+            bool    maker     = false; // it says that it was made by the one that makes the iPhone,
+            bool    handset   = false; // and that it is a phone
             // The service's three characteristics, "" while the phone is not connected.
             QString source;
             QString control;
             QString data;
 
+            bool iphone() const { return offers || !source.isEmpty() || (maker && handset); }
             bool ready() const { return paired && connected && !source.isEmpty() && !control.isEmpty() && !data.isEmpty(); }
             bool operator==(const Phone&) const = default;
         };
@@ -42,6 +46,10 @@ namespace gf::connect {
         QString         name(const QString& address) const;
         // An adapter that is on and can say that this computer is there, "" for none.
         QString adapter() const;
+        // The kind of device it says that this computer is; 0 while it says none.
+        quint32 adapterClass() const { return m_adapters.value(adapter()).kind; }
+        // Every device around can see this computer and ask to be paired with it, until it is said again; then as it was before.
+        void beFound(bool on);
         // What it is called by the devices around.
         QString adapterName() const { return m_adapters.value(adapter()).name; }
 
@@ -62,6 +70,8 @@ namespace gf::connect {
         struct Adapter {
             bool    on         = false;
             bool    advertises = false;
+            bool    found      = false; // by the devices around
+            quint32 kind       = 0;
             QString name;
 
             bool operator==(const Adapter&) const = default;
@@ -71,10 +81,13 @@ namespace gf::connect {
         bool take(const QString& path, const Interfaces& interfaces);
         bool takePhone(const QString& path, const QVariantMap& properties);
         bool forget(const QString& path, const QStringList& interfaces);
+        void show();
 
         QDBusConnection        m_bus;
         QString                m_owner;
         QMap<QString, Adapter> m_adapters;
+        bool                   m_open = false; // beFound()
+        QString                m_shown;        // the adapter that is found because of us
         QMap<QString, Phone>   m_phones;   // by path
         QMap<QString, QString> m_services; // the notification services: path -> phone's path
     };

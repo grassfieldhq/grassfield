@@ -6,7 +6,7 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lots C1 to C6). Pair an Android phone, a tablet or another computer over
+- New: Settings › Connect (owner decisions Q-73 to Q-76, ADR-0093, lots C1 to C7). Pair an Android phone, a tablet or another computer over
   your own network, without an account or a cloud: its notifications show here, files and links come to Downloads and to the browser, each controls
   the other's music, its battery is shown and it can be made to ring. **Off by default**: turning it on installs KDE Connect and opens the
   firewall to private networks only, with an administrator's password; turning it off closes the firewall again. Both devices show the
@@ -23,10 +23,13 @@ Format: one section per version, newest first.
   - **Between two Grassfield computers**: Continue on “Studio”, in the Window menu, offers the folder of Files, the document of Preview (at its page) or what plays to
     the other computer, where one click opens it. Resume Its Session…, in Quick Settings, lists what is open there by desktop; what you choose opens
     here, each thing on the desktop of the same name, and the documents are copied. Each computer says whether the other may ask, and that is off until you say so.
-  - **The notifications of an iPhone, with no app on it**: Settings › Connect › Add Phone… shows this computer to the phone over Bluetooth and says the two things to do there. They
-    show under their own app's name with the phone's own buttons, without an answer in the notification, which that phone does not offer. Off until you add a phone.
+  - **The notifications of an iPhone, with no app on it**: Settings › Connect › Add iPhone… shows this computer to it over Bluetooth and says what to do there. They
+    show under their own app's name with the iPhone's own buttons. Off until you add an iPhone.
+  - **The messages of an iPhone**, SMS and iMessage: read and answered in Messages, and answered in their notification. Off until you allow them here and on the iPhone; meanwhile other devices see this computer as a
+    hands-free kit, which an iPhone asks for. A group is read here and answered on the iPhone. An iPhone lets nobody else answer WhatsApp or Messenger: their notification opens WhatsApp Web, on the conversation when its
+    number is known, or Messenger's page.
   - **The files of an Android phone** in the sidebar of Files: a click opens them over your network, with its card, and Eject closes them.
-  - **Messages**, a new app: the SMS of an Android phone, read and answered here, with the names of its contacts. The phone keeps them. Off until you allow it; it shows in Apps and
+  - **Messages**, a new app: the SMS of an Android phone and the messages of an iPhone, read and answered here, with the names of its contacts. The phone keeps them. Off until you allow it; it shows in Apps and
     Search while Connect is on.
   - **One mouse and one keyboard for two Grassfield computers**: push the pointer past the edge of the screen, and it goes to the other computer with the keyboard. Super+Shift+Esc
     brings it back. The KDE Connect app of a phone can be this computer's trackpad and keyboard. Both are off until you say so, and stop while the computer is locked.

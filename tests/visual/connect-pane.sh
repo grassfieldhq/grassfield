@@ -22,7 +22,7 @@ class='^org\.grassfield\.Settings$'
 
 # The words the checks look for, in the language under test.
 if [[ $VISUAL_LANG == fr ]]; then
-  w_pair='Associer' w_dont='Ne pas associer' w_done='OK' w_files='Envoyer des fichiers et des liens ici' w_unpair='Dissocier…'
+  w_pair='Jumeler' w_dont='Ne pas jumeler' w_done='OK' w_files='Envoyer des fichiers et des liens ici' w_unpair='Dissocier…'
 else
   w_pair='Pair' w_dont='Don.t Pair' w_done='Done' w_files='Send files and links here' w_unpair='Unpair…'
 fi

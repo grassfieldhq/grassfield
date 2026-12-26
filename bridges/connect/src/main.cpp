@@ -144,32 +144,39 @@ int main(int argc, char** argv) {
     Bluetooth      bluetooth(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
     MediaPause     media(bus);
     Calls          calls(telephony, activities, notices, grants, bluetooth, media);
-    // The notifications a phone gives over Bluetooth by itself (lot C5).
-    PhoneAlerts alerts(bluetooth, calls, notices, grants);
+    // systemd's own manager of this session, which runs what is not this program's to run. A development run has none.
+    const auto units = [&bus, dev](const QString& unit, const QString& verb) {
+        if (dev)
+            return log(QStringLiteral("development run: not done: %1 %2").arg(verb, unit));
+        QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
+                                                              QStringLiteral("org.freedesktop.systemd1.Manager"), verb);
+        message.setArguments({unit, QStringLiteral("replace")});
+        bus.asyncCall(message);
+    };
+    // The messages (lot C7) and the notifications (lot C5) an iPhone gives over Bluetooth by itself.
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    PhoneTexts    phoneTexts(bluetooth, grants, bus, runtime + QStringLiteral("/grassfield/iphone"), units);
+    PhoneAlerts   alerts(bluetooth, calls, notices, grants, phoneTexts);
     // Continue and resume, between two Grassfield computers (lot C4).
     Shown    shown(bus);
     Sessions sessions(engine, notices, shown, transfers, QDir::homePath());
 
     // A phone's files and SMS, and one pointer for several devices (lot C6).
     const auto    inDev = [dev](const char* name, const QString& otherwise) { return dev ? qEnvironmentVariable(name, otherwise) : otherwise; };
-    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
     Folders       folders(engine, runtime, inDev("GRASSFIELD_CONNECT_MOUNTS", QStringLiteral("/proc/self/mountinfo")));
     People        people(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
     Texts         texts(engine, people, runtime + QStringLiteral("/grassfield/messages"));
     SharedInput   input(engine, inDev("GRASSFIELD_CONNECT_INPUT", QStringLiteral("/usr/lib/grassfield/grassfield-connect-input")));
-    Service       service(engine, notices, sender, calls, alerts, sessions, folders, texts, input);
+    Service       service(engine, notices, sender, calls, alerts, sessions, folders, texts, phoneTexts, input);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve; and one whose way to the pointer is gone
     // does not ask for another. It is started again, a few times at most.
     int        restarted = 0;
-    const auto restart   = [&bus, &restarted, dev](const QString& why) {
+    const auto restart   = [&units, &restarted, dev](const QString& why) {
         if (dev || ++restarted > 3)
             return;
         log(why + QStringLiteral(": the engine is started again"));
-        QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
-                                                              QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("RestartUnit"));
-        message.setArguments({QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("replace")});
-        bus.asyncCall(message);
+        units(QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("RestartUnit"));
     };
     QObject::connect(&engine, &Engine::confused, &app, [&restart] { restart(QStringLiteral("the engine lists a device it does not serve")); });
     QObject::connect(&input, &SharedInput::lost, &app, [&restart] { restart(QStringLiteral("the program that moves the pointer ended")); });

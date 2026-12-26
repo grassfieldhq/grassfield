@@ -224,15 +224,15 @@ groups other than the administrator right (user accounts are the Users pane sinc
      and hands a new PNG of mode 0600 from the runtime folder to `SetIconFile`, removed once answered. Read in a dev session (a
      canned list from `GRASSFIELD_ACCOUNTS_FIXTURE` in the visual tests, ADR-0019); never changed there.
    - Connect (owner decisions Q-73 to Q-80 of 2026-12-26, ADR-0093, docs/specs/connect.md; R12: security-sensitive; `ConnectPage.qml`,
-     `ConnectPairSheet.qml`, `ConnectClipboardSheet.qml`, `ConnectDeviceSheet.qml`, `UnpairDeviceSheet.qml`, `ConnectPhoneSheet.qml`, `ConnectAlertRow.qml`, `ConnectAddressSheet.qml`, `Connect.js`, the Backend's
+     `ConnectPairSheet.qml`, `ConnectClipboardSheet.qml`, `ConnectDeviceSheet.qml`, `UnpairDeviceSheet.qml`, `ConnectPhoneSheet.qml`, `ConnectAlertRow.qml`, `ConnectMessagesRow.qml`, `ConnectAddressSheet.qml`, `Connect.js`, the Backend's
      `connectbus.h`; `tests/unit/tst_connectpage.qml`, `tests/unit/settings/tst_connectbus.cpp`, `tests/visual/connect-pane.sh`): a sidebar pane
      after Bluetooth (fr « Connect », the symbol `phone`) with the line under its heading. One switch, Connect, runs
      `/usr/lib/grassfield/grassfield-connect-set on` or `off`; read without a word, the same command says whether it is on and what stands
      between this computer and the others. Off, a line says what turning it on changes (KDE Connect installed, which then starts in the
      Omarchy session too, the firewall opened to private networks, an administrator's password); while it works, "Setting up Connect. This can
      take a few minutes."; a failure keeps its reason under the switch. On, a row says what is missing, with its button: KDE Connect
-     removed (Install…), the firewall closed (Open…), another firewall (the ports to open, no button). Calls (lot C3): a switch for each phone connected in Bluetooth, "Calls of “Pixel”", or "No phone connected in Bluetooth" with Bluetooth…, which opens that pane. iPhone (lot C5): a switch for the notifications of each iPhone,
-     with where it is, and Add iPhone…: its sheet says what to do on it, lists the phones as they come, and this computer shows itself
+     removed (Install…), the firewall closed (Open…), another firewall (the ports to open, no button). Calls (lot C3): a switch for each phone connected in Bluetooth, "Calls of “Pixel”", or "No phone connected in Bluetooth" with Bluetooth…, which opens that pane. iPhone (lots C5 and C7): a switch for the notifications of each iPhone,
+     with where it is, one for its messages, with what to do on the iPhone when it does not give them, and Add iPhone…: its sheet says what to do on it, lists the phones as they come, and this computer shows itself
      to the phones around only while it is open, five minutes at most (then Try Again). My Devices: the paired devices, connected
      ones first, each opening its sheet: status or last seen, battery, "This computer may" (lot C6: read and send its text messages, open its files, use this mouse and keyboard on it with "Where it is", the edge of the
      screen the pointer leaves by) then "This device may", with one switch per permission the device can use, one line for what its app does not offer (R-6.14.6), Make It Ring, Unpair… (asked first). Nearby Devices: Pair…, or Answer… for a device that asks; none found: Search Again; the

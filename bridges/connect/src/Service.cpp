@@ -23,8 +23,8 @@ namespace gf::connect {
     }
 
     Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, PhoneAlerts& alerts, Sessions& sessions, Folders& folders,
-                     Texts& texts, SharedInput& input, QObject* parent)
-        : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls), m_alerts(alerts), m_folders(folders), m_texts(texts), m_input(input) {
+                     Texts& texts, PhoneTexts& phoneTexts, SharedInput& input, QObject* parent)
+        : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls), m_alerts(alerts), m_folders(folders), m_texts(texts), m_phoneTexts(phoneTexts), m_input(input) {
         m_changed.setSingleShot(true);
         m_changed.setInterval(kChangedMs);
         connect(&m_changed, &QTimer::timeout, this, &Service::Changed);
@@ -52,11 +52,8 @@ namespace gf::connect {
             for (const auto& [device, thread] : written)
                 emit MessagesChanged(device, thread);
         });
-        connect(&m_texts, &Texts::changed, this, [this](const QString& device, qint64 thread) {
-            m_written.insert({device, thread});
-            if (!m_messages.isActive())
-                m_messages.start();
-        });
+        connect(&m_texts, &Texts::changed, this, &Service::written);
+        connect(&m_phoneTexts, &PhoneTexts::changed, this, &Service::written);
         connect(&m_engine, &Engine::pairingAsked, this, [this](const QString& id) {
             if (const Device* device = m_engine.device(id))
                 m_notices.pairingAsked(id, device->name);
@@ -66,6 +63,12 @@ namespace gf::connect {
             if (const Device* device = m_engine.device(id); device && !sessions.arrived(id, path))
                 m_notices.fileReceived(id, device->name, path);
         });
+    }
+
+    void Service::written(const QString& device, qint64 thread) {
+        m_written.insert({device, thread});
+        if (!m_messages.isActive())
+            m_messages.start();
     }
 
     QString Service::State() const {
@@ -88,9 +91,12 @@ namespace gf::connect {
         for (const Calls::Phone& phone : m_calls.phones())
             phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}});
         static const QStringList states{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("live")};
+        static const QStringList reading{QStringLiteral("away"), QStringLiteral("waiting"), QStringLiteral("refused"), QStringLiteral("ready")};
         QJsonArray               alerting;
         for (const PhoneAlerts::Phone& phone : m_alerts.phones())
-            alerting.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("on"), phone.allowed}, {QStringLiteral("state"), states.at(int(phone.state))}});
+            alerting.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("connected"), phone.connected},
+                                        {QStringLiteral("on"), phone.allowed}, {QStringLiteral("state"), states.at(int(phone.state))},
+                                        {QStringLiteral("messages"), m_phoneTexts.allowed(phone.address)}, {QStringLiteral("messagesState"), reading.at(int(m_phoneTexts.state(phone.address)))}});
         const QJsonObject alerts{{QStringLiteral("available"), m_alerts.available()}, {QStringLiteral("name"), m_alerts.here()}, {QStringLiteral("inviting"), m_alerts.inviting()}, {QStringLiteral("phones"), alerting}};
         const QJsonObject state{{QStringLiteral("version"), 1},
                                 {QStringLiteral("engine"), m_engine.running()},
@@ -149,6 +155,8 @@ namespace gf::connect {
 
     void Service::SetAlerts(const QString& address, bool on) { answer()(m_alerts.setAllowed(address, on)); }
 
+    void Service::SetTexts(const QString& address, bool on) { answer()(m_alerts.setTexts(address, on)); }
+
     void Service::InvitePhone(bool on) { m_alerts.invite(on); }
 
     void Service::Ring(const QString& device) { m_engine.ring(device, answer()); }
@@ -167,17 +175,33 @@ namespace gf::connect {
 
     void Service::CloseFiles(const QString& device) { m_folders.close(device, answer()); }
 
-    QString Service::Conversations(const QString& device) { return QString::fromUtf8(QJsonDocument(m_texts.conversations(device)).toJson(QJsonDocument::Compact)); }
-
-    QString Service::Conversation(const QString& device, qlonglong thread, int count) {
-        return QString::fromUtf8(QJsonDocument(m_texts.conversation(device, thread, count)).toJson(QJsonDocument::Compact));
+    // An iPhone goes by its Bluetooth address, the others by the engine's identifiers: one never looks like the other.
+    QString Service::Conversations(const QString& device) {
+        return QString::fromUtf8(QJsonDocument(PhoneTexts::isOne(device) ? m_phoneTexts.conversations(device) : m_texts.conversations(device)).toJson(QJsonDocument::Compact));
     }
 
-    QString Service::People(const QString& device) { return QString::fromUtf8(QJsonDocument(m_texts.people(device)).toJson(QJsonDocument::Compact)); }
+    QString Service::Conversation(const QString& device, qlonglong thread, int count) {
+        return QString::fromUtf8(
+            QJsonDocument(PhoneTexts::isOne(device) ? m_phoneTexts.conversation(device, thread, count) : m_texts.conversation(device, thread, count)).toJson(QJsonDocument::Compact));
+    }
 
-    void Service::Answer(const QString& device, qlonglong thread, const QString& text) { m_texts.answer(device, thread, text, answer()); }
+    QString Service::People(const QString& device) {
+        return QString::fromUtf8(QJsonDocument(PhoneTexts::isOne(device) ? m_phoneTexts.people(device) : m_texts.people(device)).toJson(QJsonDocument::Compact));
+    }
 
-    void Service::WriteTo(const QString& device, const QStringList& numbers, const QString& text) { m_texts.write(device, numbers, text, answer()); }
+    void Service::Answer(const QString& device, qlonglong thread, const QString& text) {
+        if (PhoneTexts::isOne(device))
+            m_phoneTexts.answer(device, thread, text, answer());
+        else
+            m_texts.answer(device, thread, text, answer());
+    }
+
+    void Service::WriteTo(const QString& device, const QStringList& numbers, const QString& text) {
+        if (PhoneTexts::isOne(device))
+            m_phoneTexts.write(device, numbers, text, answer());
+        else
+            m_texts.write(device, numbers, text, answer());
+    }
 
     QString Service::MessageFile(const QString& device, qlonglong part, const QString& file) {
         m_texts.file(device, part, file, answerPath());

@@ -6,6 +6,7 @@
 #include "Engine.h"
 #include "People.h"
 
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QMap>
 #include <QTimer>
@@ -35,7 +36,7 @@ namespace gf::connect {
         enum class State { Received, Sent, Sending, Failed };
 
         qint64          thread = 0;
-        int             number = 0; // the phone's own, unique there
+        qint64          number = 0; // the phone's own, unique there
         qint64          date   = 0; // Unix ms
         QString         body;
         State           state = State::Received;
@@ -50,6 +51,9 @@ namespace gf::connect {
     std::optional<Text> textOf(const QVariant& message);
     // What a number may be written with; "" when it is not one that can be written to.
     QString writable(const QString& number);
+    // A message of a conversation, and a conversation by its last message, as org.grassfield.Connect1 says them.
+    QJsonObject jsonOf(const Text& text);
+    QJsonObject lastOf(const Text& text, const QJsonArray& people);
 
     class Texts : public QObject {
         Q_OBJECT
@@ -60,7 +64,7 @@ namespace gf::connect {
 
         // {"state": "off" | "waiting" | "ready", "threads": [...]}, the newest first. Asks the phone for them the first time.
         QJsonObject conversations(const QString& id);
-        // {"thread", "people", "messages": [...], "more": bool}, the oldest first; asks the phone until there are `count`.
+        // {"thread", "people", "messages": [...], "more": bool, "answers": bool}, the oldest first; asks the phone until there are `count`.
         QJsonObject conversation(const QString& id, qint64 thread, int count);
         QJsonArray  people(const QString& id);
 
@@ -88,7 +92,7 @@ namespace gf::connect {
         void onFile(const QDBusMessage& message);
 
       private:
-        using Key = std::pair<qint64, int>; // the date, then the number
+        using Key = std::pair<qint64, qint64>; // the date, then the number
         struct Thread {
             QMap<Key, Text> texts;
             bool            opened = false; // a window shows it: more than its last message is kept

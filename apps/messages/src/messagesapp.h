@@ -1,4 +1,4 @@
-// Grassfield Messages' backend (docs/specs/messages.md; ADR-0093 lot C6, CN-19): a phone's SMS through grassfield-connect
+// Grassfield Messages' backend (docs/specs/messages.md; ADR-0093 lots C6 and C7, CN-19, CN-21): a phone's messages through grassfield-connect
 // (org.grassfield.Connect1 on the session bus). The phone keeps them; nothing of a message is written on this computer, and nothing is
 // remembered when the window closes.
 #pragma once
@@ -25,12 +25,15 @@ class MessagesApp : public AppearanceSettings
 {
     Q_OBJECT
     // What the window shows for the phone: "off" (Connect is off), "none" (no phone is added), "away", "cannot" (the phone does not
-    // give its messages), "closed" (not allowed here), "waiting" (asked, nothing yet) or "ready".
+    // give its messages), "closed" (not allowed here), "waiting" (asked, nothing yet), "refused" (an iPhone's owner has not allowed them on
+    // it) or "ready".
     Q_PROPERTY(QString state READ state NOTIFY stateChanged)
     // {id, name, reachable}, and the one shown.
     Q_PROPERTY(QVariantList phones READ phones NOTIFY stateChanged)
     Q_PROPERTY(QString phone READ phone WRITE setPhone NOTIFY stateChanged)
     Q_PROPERTY(QString phoneName READ phoneName NOTIFY stateChanged)
+    // It is an iPhone, reached over Bluetooth.
+    Q_PROPERTY(bool bluetooth READ bluetooth NOTIFY stateChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(QObject *threads READ threads CONSTANT)
     // The conversation shown, "" for none; its messages, the newest first; with whom.
@@ -39,6 +42,8 @@ class MessagesApp : public AppearanceSettings
     Q_PROPERTY(QObject *messages READ messages CONSTANT)
     // The phone may have older ones than those shown.
     Q_PROPERTY(bool more READ more NOTIFY threadChanged)
+    // The conversation shown can be answered from here.
+    Q_PROPERTY(bool answers READ answers NOTIFY threadChanged)
     // A new message is being written (its recipient, then its messages until the conversation is there).
     Q_PROPERTY(bool composing READ composing NOTIFY threadChanged)
     // The part of a message on its way from the phone, "" for none.
@@ -52,6 +57,7 @@ public:
     QString phone() const { return m_phone; }
     void setPhone(const QString &id);
     QString phoneName() const;
+    bool bluetooth() const;
     QString query() const { return m_query; }
     void setQuery(const QString &query);
     QObject *threads() { return &m_threads; }
@@ -59,6 +65,7 @@ public:
     QString title() const { return m_title; }
     QObject *messages() { return &m_messages; }
     bool more() const { return m_more; }
+    bool answers() const { return m_answers; }
     bool composing() const { return m_composing; }
     QString fetching() const { return m_fetching; }
 
@@ -68,11 +75,11 @@ public:
     Q_INVOKABLE void older();
     // Into the conversation shown.
     Q_INVOKABLE void answer(const QString &text);
-    // To a number, or a contact's whole name; false when it is neither.
+    // To a number, a contact's whole name, or an e-mail address when the phone takes one; false when it is none of them.
     Q_INVOKABLE bool writeTo(const QString &to, const QString &text);
     // The conversation there is already with this number alone, "" for none.
     Q_INVOKABLE QString threadWith(const QString &number) const;
-    Q_INVOKABLE QString numberOf(const QString &typed) const { return messages::numberOf(m_people, typed); }
+    Q_INVOKABLE QString numberOf(const QString &typed) const { return messages::numberOf(m_people, typed, bluetooth()); }
     Q_INVOKABLE QVariantList suggestions(const QString &query) const { return messages::suggestions(m_people, query, kSuggestions); }
     // A message that did not leave, or was not confirmed: again, or away.
     Q_INVOKABLE void again(int pending);
@@ -130,8 +137,9 @@ private:
     // The phone the person chose, which may not be known yet (--phone).
     QString m_wanted;
     QString m_state = QStringLiteral("off");
-    // The phone answered with its conversations.
+    // The phone answered with its conversations, or that it does not give them.
     bool m_ready = false;
+    bool m_refused = false;
     QString m_query;
     QJsonObject m_list;
     QJsonObject m_open;
@@ -140,6 +148,7 @@ private:
     QString m_title;
     int m_count = kPage;
     bool m_more = false;
+    bool m_answers = true;
     bool m_composing = false;
     // The conversations opened in this window, by the date of their last message then: shown as read here.
     QHash<QString, qint64> m_seen;

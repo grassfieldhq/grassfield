@@ -65,6 +65,7 @@ TestCase {
             {tag: "away", action: "", busy: false},
             {tag: "cannot", action: "", busy: false},
             {tag: "closed", action: "allow", busy: false},
+            {tag: "refused", action: "settings", busy: false},
             {tag: "waiting", action: "", busy: true}
         ];
     }
@@ -149,6 +150,33 @@ TestCase {
         keyClick(Qt.Key_Tab);
         verify(!composer.editor.activeFocus);
         compare(composer.text, "d");
+    }
+
+    // A group on an iPhone, a company's name: no field, and the keyboard is not left in it.
+    function test_a_conversation_without_an_answer(): void {
+        testCase.win.openThread("1", true);
+        const field = testCase.find("messageField"), mute = testCase.find("mute");
+        verify(field.visible && !mute.visible);
+        testCase.backend.answers = false;
+        verify(!field.visible && mute.visible);
+        verify(mute.Accessible.name.includes("on the phone"));
+        verify(testCase.win.threadsList.activeFocus);
+        keyClick(Qt.Key_Return);
+        verify(testCase.win.threadsList.activeFocus);
+        // A new message goes to somebody.
+        testCase.win.compose();
+        verify(field.visible && !mute.visible);
+    }
+
+    function test_an_iphone_is_near(): void {
+        testCase.backend.state = "away";
+        const state = testCase.find("phoneState");
+        verify(state.detail.includes("network"));
+        testCase.backend.bluetooth = true;
+        verify(state.detail.includes("Bluetooth"));
+        testCase.backend.state = "ready";
+        testCase.win.compose();
+        verify(testCase.win.recipientField.placeholderText.includes("email"));
     }
 
     function test_drafts_stay_with_their_conversation(): void {

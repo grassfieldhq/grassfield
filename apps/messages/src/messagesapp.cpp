@@ -27,17 +27,6 @@ constexpr int kSendMs = 30000;
 constexpr int kFileMs = 25000;
 constexpr int kMaxCount = 1000;
 
-// The end of a number: "06 12 34 56 78" and "+33612345678" are one person.
-QString ending(const QString &number)
-{
-    QString digits;
-    for (const QChar c : number) {
-        if (c >= QLatin1Char('0') && c <= QLatin1Char('9'))
-            digits += c;
-    }
-    return digits.right(8);
-}
-
 QString numberAlone(const QJsonObject &thread)
 {
     const QJsonArray people = thread.value(QLatin1String("people")).toArray();
@@ -118,6 +107,12 @@ QString MessagesApp::phoneName() const
     return phone ? phone->name : QString();
 }
 
+bool MessagesApp::bluetooth() const
+{
+    const Phone *phone = current();
+    return phone && phone->bluetooth;
+}
+
 void MessagesApp::refresh()
 {
     const int asked = ++m_askedState;
@@ -139,7 +134,7 @@ void MessagesApp::setPhones(const QList<Phone> &phones, bool on)
     if (!current() || (m_wanted != m_phone && has(m_wanted))) {
         const auto giving = std::find_if(m_phones.cbegin(), m_phones.cend(), [](const Phone &p) { return p.reachable && p.usable && p.allowed; });
         leaveThread();
-        m_ready = false;
+        m_ready = m_refused = false;
         m_list = {};
         m_phone = has(m_wanted) ? m_wanted : giving != m_phones.cend() ? giving->id : m_phones.isEmpty() ? QString() : m_phones.first().id;
     }
@@ -154,7 +149,7 @@ void MessagesApp::setPhone(const QString &id)
         return;
     leaveThread();
     m_phone = id;
-    m_ready = false;
+    m_ready = m_refused = false;
     m_list = {};
     updateState();
     emit stateChanged();
@@ -175,11 +170,11 @@ void MessagesApp::updateState()
     else if (!phone->allowed)
         m_state = QStringLiteral("closed");
     else
-        m_state = m_ready ? QStringLiteral("ready") : QStringLiteral("waiting");
-    const bool open = m_state == QLatin1String("ready") || m_state == QLatin1String("waiting");
+        m_state = m_ready ? QStringLiteral("ready") : m_refused ? QStringLiteral("refused") : QStringLiteral("waiting");
+    const bool open = m_state == QLatin1String("ready") || m_state == QLatin1String("waiting") || m_state == QLatin1String("refused");
     if (!open) {
         // grassfield-connect forgets a phone's messages when it goes, and so does this window. The conversation stays chosen.
-        m_ready = false;
+        m_ready = m_refused = false;
         m_list = {};
         m_open = {};
         m_people = {};
@@ -209,11 +204,23 @@ void MessagesApp::readThreads()
         if (asked != m_askedThreads || phone != m_phone || !error.isEmpty())
             return;
         const QJsonObject answer = QJsonDocument::fromJson(text.toUtf8()).object();
-        if (answer.value(QLatin1String("state")).toString() != QLatin1String("ready"))
+        const QString state = answer.value(QLatin1String("state")).toString();
+        if (state == QLatin1String("refused") && !m_refused) {
+            // It may be allowed on the phone at any time: it is asked again, as one that has not answered.
+            m_refused = true;
+            m_ready = false;
+            m_list = {};
+            m_open = {};
+            m_people = {};
+            show();
+            updateState();
+        }
+        if (state != QLatin1String("ready"))
             return;
         const bool first = !m_ready;
         m_list = answer;
         m_ready = true;
+        m_refused = false;
         m_askAgain.stop();
         if (first) {
             call(QStringLiteral("People"), {m_phone}, kAskMs, [this, phone](const QString &, const QString &people) {
@@ -281,8 +288,11 @@ void MessagesApp::show()
     const bool more = !m_thread.isEmpty() && m_open.value(QLatin1String("more")).toBool() && m_count < kMaxCount;
     if (title.isEmpty())
         title = m_title;
-    if (title != m_title || more != m_more) {
+    // Only the service knows (a group on an iPhone, a company's name for a number); until it says, the field is there.
+    const bool answers = m_open.value(QLatin1String("answers")).toBool(true);
+    if (title != m_title || more != m_more || answers != m_answers) {
         m_title = title;
+        m_answers = answers;
         m_more = more;
         emit threadChanged();
     }
@@ -305,6 +315,7 @@ void MessagesApp::leaveThread()
     m_open = {};
     m_count = kPage;
     m_more = false;
+    m_answers = true;
     m_composing = false;
     // What was written to nobody yet known goes with its pane, unless it is still on its way.
     m_pending.removeIf([](const Pending &p) { return p.thread < 0 && p.state != Pending::State::Sending; });
@@ -358,7 +369,7 @@ void MessagesApp::answer(const QString &text)
 
 bool MessagesApp::writeTo(const QString &to, const QString &text)
 {
-    const QString number = messages::numberOf(m_people, to);
+    const QString number = messages::numberOf(m_people, to, bluetooth());
     if (number.isEmpty() || m_state != QLatin1String("ready") || text.trimmed().isEmpty())
         return false;
     Pending p;
@@ -409,7 +420,7 @@ void MessagesApp::settle()
     for (const QJsonValue &value : list) {
         const QJsonObject one = value.toObject();
         const auto its = std::find_if(m_pending.begin(), m_pending.end(), [&](const Pending &p) {
-            return p.phone == m_phone && p.thread < 0 && ending(p.number) == ending(numberAlone(one)) && one.value(QLatin1String("state")).toString() != QLatin1String("received")
+            return p.phone == m_phone && p.thread < 0 && samePerson(p.number, numberAlone(one)) && one.value(QLatin1String("state")).toString() != QLatin1String("received")
                 && one.value(QLatin1String("date")).toInteger() > p.newest;
         });
         if (its == m_pending.end())
@@ -424,10 +435,9 @@ void MessagesApp::settle()
 
 QString MessagesApp::threadWith(const QString &number) const
 {
-    const QString sought = ending(number);
     const QJsonArray list = m_list.value(QLatin1String("threads")).toArray();
     for (const QJsonValue &value : list) {
-        if (!sought.isEmpty() && ending(numberAlone(value.toObject())) == sought)
+        if (samePerson(numberAlone(value.toObject()), number))
             return QString::number(value.toObject().value(QLatin1String("thread")).toInteger());
     }
     return {};
@@ -468,7 +478,8 @@ void MessagesApp::openPart(const QString &part, const QString &file)
 
 void MessagesApp::allow()
 {
-    call(QStringLiteral("SetPermission"), {m_phone, QStringLiteral("messages"), true}, kAskMs, [this](const QString &error, const QString &) {
+    const bool near = bluetooth();
+    call(near ? QStringLiteral("SetTexts") : QStringLiteral("SetPermission"), near ? QVariantList{m_phone, true} : QVariantList{m_phone, QStringLiteral("messages"), true}, kAskMs, [this](const QString &error, const QString &) {
         if (!error.isEmpty())
             emit failed(tr("The phone could not be asked for its messages. Try again."));
         refresh();

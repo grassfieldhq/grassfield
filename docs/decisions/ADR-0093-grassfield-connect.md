@@ -1,6 +1,6 @@
 # ADR-0093: Grassfield Connect: phones and other computers
 
-Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-80); lots C1 to C6 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
+Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-80); lots C1 to C7 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
 open pull requests) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
 what it never records), ADR-0045 OC-13 (LocalSend), ADR-0074 (the In Progress capsule and its incoming call), ADR-0019 (run mode),
 ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.14, § 10, R-4.8.1, R-7.3, R-8.4 ·
@@ -394,3 +394,40 @@ the person opens it (R-6.14.4).
 - The names used in Hyprland's configuration were read in the stubs and headers of 0.56.2, and the InputCapture portal's rules in xdg-desktop-portal-hyprland 1.5.0.
 - **Not verified**: a real phone, so no SMS sent and no file read from one; a mount (the machine that built this has no FUSE: the command and the state are checked, not the files behind them); the pointer on Hyprland itself, whose input needs a display; two real
   computers; items put in the Trash on a phone.
+
+## Lot C7 as built
+
+Asked for by Q-79: answer an iPhone's messages from here, "WhatsApp too if possible".
+
+**Its messages come as they come to a car.** The notifications of an iPhone (C5) carry two buttons and never a text. What takes a text is the way a car uses: Bluetooth's message and phone book profiles, over classic Bluetooth. BlueZ has them
+in one more program, `obexd` (`bluez-obex`, 0.6 MB, with `libical`), a **new dependency** of `grassfield-desktop`, for the same reason as `sshfs`. It runs only while an iPhone whose messages are allowed is connected (8 MB measured here), in a unit of ours that loads
+two of its nine parts: BlueZ's own unit also offers files to every paired device.
+
+**The computer says that it is a car kit.** An iPhone gives its messages to hands-free equipment only. The class is a setting of the kernel that `bluetoothd` overwrites with the computer's kind and that root alone can change. Considered: a line in
+`/etc/bluetooth/main.conf` (`Class` is overwritten by the same plugin, and it would stay for good); `btmgmt` (it wants a terminal, and answers without waiting); a small root program of ours, chosen: 200 lines without a library, two words, two polkit actions, and it puts back what
+was there. The side effect, another symbol for this computer on other devices, is said in the pane.
+
+**The order of a pairing changed.** C5 announced the search for notifications from the start. An iPhone that answers it pairs with Bluetooth Low Energy alone, and has no messages and no calls to give to that pairing. So the computer is found as equipment first, and speaks of notifications once the
+iPhone is paired and there. An iPhone added with C5 may have to be added again.
+
+**A field only when it is certain who reads the answer.** The notification has a name; the message has a number. They are joined by the words, the time and the contacts, and a doubt gives no field. A group is the limit of the profile: it names the writer, not the group, so an answer
+would leave the group; there is no field, and the conversation in Messages goes to that person alone.
+
+**WhatsApp and Messenger: the makers' own pages.** Three ways were looked at. An unofficial client can get its user's account banned, and would hold a session of the account on this computer: refused. The iPhone's notifications have no text to give. The third is WhatsApp's own web page, which opens on a
+conversation by its number: a button, built. Messenger's page is opened without a conversation, since nothing here knows which.
+
+**A later choice, for the owner.** From iOS 26.5, a framework for accessories (Accessory Notifications) forwards notifications to a companion app and lets it answer some of them. It needs an app of Grassfield's on the iPhone, published in the App Store, and is offered in the European Union only, to one accessory at a time: a watch would lose
+its own notifications. Nothing of it was built.
+
+### Evidence for C7
+
+- `tests/unit/connect/tst_iphone.cpp` and the lots before, plain and under ASan/UBSan; `tests/integration/connect_alerts.sh`, 47 checks, the real service with a pretend BlueZ, `obexd` and iPhone; `tests/unit/messages`, `tst_messages.qml`, `tst_connectpage.qml`.
+- The real `obexd` 5.88 was started with the options of our unit: its two parts load, the seven others are ignored, and it answers on its bus. It could not reach a radio.
+- Found by the tests: an answer was said "not confirmed" as soon as it was handed over. Fixed before it was committed.
+- The kernel's packets were read in BlueZ 5.88's headers and `doc/mgmt-protocol.rst`, `obexd`'s objects in its source and manual.
+- **Not verified**: an iPhone, so nothing of what it does: its two switches and their delay, the class it wants, the pairing in the new order, an SMS or an iMessage that leaves, what it says of an e-mail address or a group. It is taken from its maker's
+  support pages, two accounts of BlueZ with an iPhone, and one published tool. `grassfield-connect-class` ran against a pretend kernel (`tests/shell/connect_class.sh`), never on an adapter; the units were never run by systemd in a session. WhatsApp's page was not opened with an account. The lot is not finished until an iPhone's message was answered once.
+
+Sources for C7: [Bluetooth profiles of iOS](https://support.apple.com/en-us/HT204387) · ANCS above · [Accessory Notifications](https://developer.apple.com/documentation/accessorynotifications) ·
+[a chat by its number](https://faq.whatsapp.com/5913398998672934) and [unofficial apps](https://faq.whatsapp.com/1217634902127718) (WhatsApp) · [BlueFerry](https://blueferry.weirdware.io/docs/en/user/pairing/) ·
+[an accessory that iOS does not show](https://dev.to/harrisonsec/the-bluetooth-accessory-ios-would-not-show-512e) · BlueZ 5.88's source and manual pages.

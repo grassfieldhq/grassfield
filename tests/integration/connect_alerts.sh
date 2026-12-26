@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The notifications of a phone that gives them over Bluetooth by itself (ADR-0093 lot C5), with the real service and a pretend bluetoothd
-# and phone (tests/fixtures/fake-bluez-alerts.py):
+# The notifications and the messages of a phone that gives them over Bluetooth by itself (ADR-0093 lots C5 and C7), with the real service and a
+# pretend bluetoothd, obexd and phone (tests/fixtures/fake-bluez-alerts.py):
 #
 #   1  nothing is said of this computer, and nothing asked of a phone, before the person adds one
 #   2  while a phone is added, this computer shows itself by its name; the paired phone that comes is added
@@ -8,6 +8,8 @@
 #   4  no text of a notification is ever in a message of the system bus, which every account of the computer can read
 #   5  away, it is waited for without a name; back, it says what came meanwhile, and nothing is shown twice
 #   6  the choice outlives the service; switched off, all of it goes
+#   7  its messages: nothing is asked before they are allowed here, then they are read, and a message is answered in its notification; what
+#      is refused, or not confirmed, is said; no file of them stays
 #
 # There is no radio and no phone here. Everything runs on buses and in directories of the test's own.
 set -uo pipefail
@@ -99,21 +101,25 @@ phone leave
 # 2: known already, it is switched on; the arrival of a new one is in the unit tests.
 until_is "it left" "true|bench|false Ewa’s phone|false|away" alerts
 ask InvitePhone true >/dev/null
-until_is "while a phone is added, this computer shows itself by its name" "true|local-name|$service_id" advert
+until_is "while a phone is added, this computer is found by its name" "#found true" last found
+sleep 0.3
+check "and does not say yet that it takes notifications: an iPhone would pair with that alone" "" "$(advert)"
 ask SetAlerts AA:BB:CC:DD:EE:0F true >/dev/null
+until_is "a phone is awaited: now it does" "true|local-name|$service_id" advert
 phone add 1 0 '{"app": "net.example.Chat", "title": "Old", "message": "Yesterday", "date": "20200101T000000"}'
 phone come
 until_is "the phone that comes is heard" "true|bench|true Ewa’s phone|true|live" alerts
 ask InvitePhone false >/dev/null
 until_is "then nothing is said of this computer any more" "" advert
+until_is "nor is it found" "#found false" last found
 
 # 3
 secret='Rendez-vous à 18 h, code 4711'
 phone add 7 24 "{\"app\": \"net.example.Chat\", \"title\": \"Ama\", \"message\": \"$secret\", \"positive\": \"Répondre\", \"negative\": \"Effacer\"}"
 until_is "a notification is shown with its app, its phone and its two actions" \
-  "#shown 1 {\"actions\": [\"positive\", \"Répondre\", \"negative\", \"Effacer\"], \"app\": \"Chat\", \"body\": \"$secret\", \"from\": \"Ewa’s phone\", \"title\": \"Ama\"}" last shown
+  "#shown 1 {\"actions\": [\"positive\", \"Répondre\", \"negative\", \"Effacer\"], \"app\": \"Chat\", \"body\": \"$secret\", \"field\": null, \"from\": \"Ewa’s phone\", \"title\": \"Ama\"}" last shown
 phone change 7 16 '{"app": "net.example.Chat", "title": "Ama", "message": "Plutôt 19 h", "negative": "Effacer"}'
-until_is "changed there, it changes here" "#shown 1 {\"actions\": [\"negative\", \"Effacer\"], \"app\": \"Chat\", \"body\": \"Plutôt 19 h\", \"from\": \"Ewa’s phone\", \"title\": \"Ama\"}" last shown
+until_is "changed there, it changes here" "#shown 1 {\"actions\": [\"negative\", \"Effacer\"], \"app\": \"Chat\", \"body\": \"Plutôt 19 h\", \"field\": null, \"from\": \"Ewa’s phone\", \"title\": \"Ama\"}" last shown
 phone click 1 negative
 until_is "its action reaches the phone" "#done 7 negative" last done
 phone remove 7
@@ -154,6 +160,57 @@ until_ok grep -qx "#closed $number" "$tmp/phone.log"
 check "switched off, its notifications go" yes "$(grep -qx "#closed $number" "$tmp/phone.log" && echo yes || echo no)"
 until_is "and it is not heard any more" "true|bench|false Ewa’s phone|false|away" alerts
 check "an address that is not a phone's is refused" yes "$([[ $(ask SetAlerts 00:00:00:00:00:01 true) == *Connect1.Error.Unknown* ]] && echo yes || echo no)"
+
+# 7
+phone obex
+texts() {
+  ask State | python3 -I -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])' | jq -r '.alerts.phones[] | "\(.connected)|\(.messages)|\(.messagesState)"'
+}
+ours() { ask "$@" | python3 -I -c 'import ast, sys; print(ast.literal_eval(sys.stdin.read())[0])'; }
+until_is "its messages are off" "true|false|away" texts
+sleep 0.3
+check "and nothing was asked for them" 0 "$(said session)"
+ask SetAlerts AA:BB:CC:DD:EE:0F true >/dev/null
+ask SetTexts AA:BB:CC:DD:EE:0F true >/dev/null
+until_is "not allowed on the phone, that is said" "true|true|refused" texts
+phone allow
+until_ok is ready bash -c "sleep 0.5; $(declare -f ask ours); ours Conversations AA:BB:CC:DD:EE:0F | jq -r .state"
+check "allowed there, they are read" "true|true|ready" "$(texts)"
+phone text +237699123456 "On se voit à midi ?"
+until_ok is 1 bash -c "$(declare -f ask ours); ours Conversations AA:BB:CC:DD:EE:0F | jq -r '.threads | length'"
+check "with who writes" "Ama Mensah|On se voit à midi ?|received" "$(ours Conversations AA:BB:CC:DD:EE:0F | jq -r '.threads[0] | "\(.people[0].name)|\(.text)|\(.state)"')"
+until_is "the phone's notifications are heard again" "true|bench|false Ewa’s phone|true|live" alerts
+sms() { phone add "$1" 16 "{\"app\": \"com.apple.MobileSMS\", \"title\": \"Ama Mensah\", \"subtitle\": \"${3:-}\", \"message\": \"$2\", \"negative\": \"Effacer\"}"; }
+phone text +237699123456 "Tu réponds ?"
+sms 20 "Tu réponds ?"
+until_ok grep -q '"Tu réponds ?"' "$tmp/phone.log"
+check "its notification has a field" "inline-reply Reply to Ama Mensah" "$(last shown | cut -d' ' -f3- | jq -r '"\(.actions[0]) \(.field)"')"
+number=$(last shown | cut -d' ' -f2)
+phone reply "$number" "Oui, à midi"
+until_is "the answer goes to who wrote" "#sent +237699123456 Oui, à midi" last sent
+until_is "then the notification goes" "#closed $number" last closed
+until_ok is "Oui, à midi" bash -c "$(declare -f ask ours); ours Conversations AA:BB:CC:DD:EE:0F | jq -r '.threads[0].text'"
+check "and the answer is in the conversation" "Oui, à midi|sent" "$(ours Conversations AA:BB:CC:DD:EE:0F | jq -r '.threads[0] | "\(.text)|\(.state)"')"
+check "what was answered is read on the phone" 2 "$(grep '^#read' "$tmp/phone.log" | sort -u | wc -l)"
+phone text +237699123456 "Dans le groupe"
+sms 21 "Dans le groupe" "Famille"
+until_ok grep -q 'Dans le groupe"' "$tmp/phone.log"
+check "a group has no field: the answer would go to one alone" "negative null" "$(last shown | cut -d' ' -f3- | jq -r '"\(.actions[0]) \(.field)"')"
+phone end error
+phone text +237699123456 "Et ce soir ?"
+sms 22 "Et ce soir ?"
+until_ok grep -q '"Et ce soir ?"' "$tmp/phone.log"
+number=$(last shown | cut -d' ' -f2)
+phone reply "$number" "Non"
+until_ok grep -q 'Your reply to Ama Mensah was not sent' "$tmp/phone.log"
+check "refused by the phone, that is said" yes "$(grep -q 'Your reply to Ama Mensah was not sent' "$tmp/phone.log" && echo yes || echo no)"
+phone left
+until_ok grep -q '^#left' "$tmp/phone.log"
+check "no file of a message or of the contacts stays" "#left 0 of 3" "$(last left)"
+ask SetTexts AA:BB:CC:DD:EE:0F false >/dev/null
+until_is "switched off, they are forgotten" "true|false|away" texts
+check "and not given any more" '{"state":"off","threads":[]}' "$(ours Conversations AA:BB:CC:DD:EE:0F)"
+check "no word of a message or a name in the journal" 0 "$(grep -cE 'midi|réponds|Ama|\+237' "$tmp/connect.log")"
 grep -vE "^grassfield-connect: |^$" "$tmp/connect.log" | head -5
 ((fail == 0)) || { echo "--- connect.log"; tail -20 "$tmp/connect.log"; echo "--- phone.log"; tail -30 "$tmp/phone.log"; }
 exit $fail

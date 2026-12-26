@@ -1,6 +1,6 @@
 # Connect spec · platform-engineer, shell-engineer, apps-engineer · ADR-0093
 
-**Lots C1 to C6 are built.** Each change updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
+**Lots C1 to C7 are built.** Each change updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
 to Q-80.
 
 Naming: the feature is **Connect** (fr « Connect »), "Grassfield Connect" where the name stands alone. Internal: `bridges/connect/`,
@@ -28,10 +28,13 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
 | CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 built |
-| CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words, no reply field (the phone offers none). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add iPhone…" | C5 built |
+| CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words; what it does not let an app answer has no reply field (its messages do: CN-22). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add iPhone…" | C5 built |
 | CN-18 | **A phone's files in Files**: a place of the sidebar for each phone that lets its files be read, opened by a click as a volume is, then one for each other storage of it (a card), and Eject. Nothing is mounted before that click. They are read and written over the network; the phone's app says which folders it shows | C6 built |
 | CN-19 | **Messages**: the SMS of an Android phone, read and answered in an app of their own (`docs/specs/messages.md`), with the names of the phone's contacts. Off until the person says so. The phone keeps the messages: a message sent is confirmed when the phone gives it back; one read here stays unread there, since the protocol has no word for it | C6 built |
 | CN-20 | **One mouse and one keyboard.** Between two Grassfield computers: the pointer pushed past the edge of the screen where the other one stands goes there, with the keyboard, and comes back by the edge at which it arrived, or with Super+Shift+Esc. A phone's app moves the pointer and types here, as a trackpad and a keyboard. Two switches, both off: what a device may do here, and what this mouse does there. Never while this computer is locked | C6 built |
+| CN-21 | **An iPhone's messages**, SMS and iMessage, in Messages, over Bluetooth and without an app: read, answered, begun, with the names of its contacts. A switch of its own in Settings › Connect, off; the iPhone's owner allows it there too, and what to do on it is said until it is done. **Said, not hidden** (R-6.14.6): a group is read but not answered from here, and what the iPhone does not give (pictures, a group's other people, older messages) stays on it | C7 built |
+| CN-22 | **An iPhone's message is answered in its notification** (R-6.14.7), when it is certain who wrote it: the notification has a name and words only, so the message is looked for among the iPhone's own. Found, one person: a field. A group, two that could be it, or none: no field | C7 built |
+| CN-23 | **WhatsApp and Messenger on an iPhone**: the iPhone gives no way to write in their place, so their notification has no field but a button, "Reply in WhatsApp Web" or "Reply in Messenger", which opens the maker's own page; WhatsApp's on the conversation itself when the contacts name one number for that person, with its country | C7 built |
 
 ## Parts
 
@@ -44,6 +47,8 @@ the names that other systems give to such features stay out (`tests/ci/ui_names.
 | `grassfield-connect-set [on \| off]` | The person's command, run by Settings too. Without a word it prints `on` or `off`, then `open`, `closed`, `none` (no firewall), `other` (not ufw) or `missing` (no engine). Exit codes in its header |
 | `grassfield-connect-helper on \| off` | The root program of the actions `org.grassfield.connect.turn-on` (an administrator's password) and `.turn-off` (none). Installs through `grassfield-store-helper`, writes and removes the ufw rules marked `grassfield-connect` |
 
+| `grassfield-connect-messages.service` | BlueZ's `obexd` (package `bluez-obex`), only while an iPhone whose messages are allowed is connected, gone with Connect. Two of its parts are loaded, the transport and the notices of new messages: it offers nothing of this computer, where BlueZ's own unit would offer its files. The person's own `obexd` is used when it runs already |
+| `grassfield-connect-class.service`, `grassfield-connect-class hands-free \| computer` (`bridges/connect/class/`) | Makes this computer's Bluetooth say that it is hands-free equipment, and puts back what it was. Root, by two polkit actions without a password; see "An iPhone's messages" |
 | `grassfield-clipboard-helper --announce` | Says that something was copied and what kind, never what (`docs/specs/clipboard.md`); run by the shell only while a device that may have the clipboard is connected |
 | `shell/services/Connect.qml`, `ConnectLogic.js` | The shell's end of `connect/1`: the devices for Quick Settings, a copy that passed the filters, the lock, the activities handed to `MenuBridge` |
 | `bridges/connect/marker/`, in `/usr/lib/grassfield/connect/plugins/kdeconnect/` | A plugin for the engine with a description and no code: two Grassfield computers know each other by it (see "Between two Grassfield computers"); a second one says that they may share a pointer |
@@ -70,7 +75,9 @@ person says no; kept as `withoutCalls` in `connect.json`). `SetCalls(address, on
 
 `alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
-`live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most.
+`live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most. Each also has `connected`, `messages`
+(kept as `texts` in `connect.json`, changed by `SetTexts`) and `messagesState` (`away`, `waiting`, `refused`: not allowed on the phone, or no longer; `ready`). Its address stands for a
+device in `Conversations`, `Conversation`, `People`, `Answer` and `WriteTo`. A conversation says `answers`: whether it can be answered from here.
 
 A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
 (`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
@@ -156,10 +163,15 @@ Bluetooth that it is looking for that service (`Advertisement`, BlueZ's `LEAdver
 comes back in reach. `Bluetooth` follows BlueZ, read only; `AlertSession` is one phone while it is connected; `AlertProtocol` is the bytes; `PhoneAlerts` makes
 the notifications. No scan is started, and pairing stays where it is: the phone or Settings › Bluetooth asks, the shell's pairing sheet shows the code.
 
+**It is paired as a car kit is, first** (lot C7): while the sheet is open this computer can be found by any phone (`Discoverable`) and says that it is hands-free equipment; the iPhone lists it and
+pairs over both kinds of Bluetooth at once. The search for its notifications is only said once a paired iPhone is there. Said before, the iPhone pairs with that part alone, and its messages and its calls need
+a second pairing.
+
 | When | What this computer says over Bluetooth |
 |---|---|
 | No phone was added, or every added phone is heard | nothing |
-| The sheet of Add iPhone… is open (five minutes at most) | the service it looks for and its Bluetooth name, visible to all |
+| The sheet of Add iPhone… is open (five minutes at most) | its Bluetooth name and that it is hands-free equipment, visible to all; then, once an iPhone is paired and there, the service it looks for |
+| The messages of an added iPhone are allowed | that it is hands-free equipment, to who is connected or asks its address |
 | An added phone is away, or silent | the service it looks for, without a name and not visible to all |
 
 - **Adding**: while the sheet is open, a paired phone that comes with the service and did not have it before is added. A phone that is not paired never is, nor one that was
@@ -250,6 +262,28 @@ progress as for a server.
 runtime folder, and any other file is refused. The engine writes the phone's contacts as vCards in the person's data folder (`~/.local/share/kpeoplevcard/kdeconnect-<device>/`): they are removed
 as soon as the permission is off or the device is unpaired. A number to write to has 2 to 20 digits; what separates them is taken out, and anything else refuses it.
 
+### An iPhone's messages
+
+An iPhone gives them over classic Bluetooth, as to a car: the Message Access Profile for the messages, the Phone Book Access Profile for the names. `obexd` speaks both; `TextSession` is one iPhone while it is
+connected, `TextProtocol` the bytes, `PhoneTexts` the conversations, the answers and the search. An SMS and an iMessage look the same there, and the iPhone chooses how an answer leaves.
+
+- **The kind of device.** An iPhone offers its messages only to a computer whose Bluetooth class is hands-free equipment, and shows the switch for them after that. BlueZ gives that class no setting, and root alone may change
+  it: hence `grassfield-connect-class`. It is set while Add iPhone… is open and while an iPhone's messages are allowed, again after a restart of BlueZ, and put back after. **The person sees it**: another device lists this
+  computer with a car's or a headset's symbol meanwhile. The pane says so.
+- **Allowed twice**: here (`texts`), and on the iPhone: its Bluetooth settings, the "i" beside this computer, one switch for the messages and one for the contacts. They can take minutes to appear. An iPhone that was paired
+  before this lot, or while this computer said "computer", may not show them: it forgets this computer and is added again. The iPhone does not say why it refuses: "refused" stands for all of it, and it is asked
+  again after 5 s, then less and less often up to every 2 min, and at once when somebody looks.
+- **What is read**: the last 500 messages received and as many sent, their first 255 characters, the rest once a conversation is opened. New ones as the iPhone tells them; every 15 s too while Messages is open, since it does
+  not always. In memory only, dropped when the iPhone leaves.
+- **One conversation a person.** The iPhone gives who wrote and nothing of a group: a group's message shows under its writer, and an answer to it goes **to that person alone**. In a notification the group's name is there, so there is no field.
+- **An answer** is "Sent" when the iPhone says that it took it whole. "Your reply to … was not sent" when it refuses; "may not have been sent" when it does not say, and it is not sent again by itself. The messages answered are marked
+  read on the iPhone; reading here alone marks nothing.
+- **In the notification** (CN-22): a notification of the iPhone's messages without a group's name waits for its message, 1.5 s at most, then shows without a field; the field comes, without a sound, if the message is found
+  within 8 s. The match is the words, the time (within 2 min) and the name, against the contact, its nickname or the number; one message answers for one notification.
+- **WhatsApp and Messenger** (CN-23): the iPhone's notifications carry two buttons and no text. WhatsApp's page takes a number (`web.whatsapp.com/send?phone=`), so it opens on the right conversation if the contacts have that very
+  name once, with one number that begins by its country; a group, two numbers or a local number open the page alone. In a window of its own where Omarchy has one for it, else in the browser. WhatsApp's own client asks to be linked to the
+  phone once. Nothing is typed or read in these pages by Grassfield.
+
 ### One mouse and one keyboard
 
 **From here** (`input`): the engine asks Hyprland's InputCapture portal for a barrier along the edge. When the pointer meets it, what the mouse and the keyboard do goes to the other
@@ -274,6 +308,7 @@ the session opens; the pointer that arrives is not stopped by a far edge; nothin
 | Continue on: the offer shows on the other computer | 1 s at most | 75 ms on the bench, two engines on one machine |
 | A small document opens there after the click | 1 s at most | 450 ms on the bench |
 | An incoming call shows here | 1 s at most after the phone rings | not measured |
+| The field of an iPhone's message | 1.5 s at most after its notification comes, or without it | on the bench; not measured with a phone |
 | A phone's files open | 3 s at most on a home network | not measured |
 | The pointer crosses to the other computer | 100 ms at most | not measured on Hyprland |
 | At rest | no wake-up from Connect; P1 and P2 pass with it on | on the bench, the engine alone: see ADR-0093 |
@@ -283,7 +318,7 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 
 ## States, each in light, dark, French and at 1366 × 768
 
-C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
+C7 adds: an iPhone's messages asked, refused, read, away · a conversation that is not answered from here · a notification with a field, with a button to a page, an answer not sent, not confirmed. C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
 confirmed, not sent, a new message · the edge of a device, shown while its switch is on. C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
@@ -322,6 +357,15 @@ refuses; it writes it to its journal and does not say so on the bus.
   checks the user, the port and the folder that the phone names, and lets it run nothing and act as nobody else (`noexec`, `nosuid`, `nodev`). To be settled upstream.
 - For the review (C6): the phone's contacts are on this computer's disk while `messages` is on, in the engine's own format, readable by the account's programs. No message is.
 - For the review (C6): any program of the session can ask `org.grassfield.Connect1` for the messages of an allowed phone, or send one, as it can already speak with the engine. The app has no privilege of its own.
+- For the review (C7): **`grassfield-connect-class` is a root program** that anybody at this computer can start without a password (`org.grassfield.connect.hands-free`, `.computer`; never from afar). It takes one of two words, reads and
+  writes the class of each adapter through the kernel's management socket, and remembers the old one in `/run/grassfield-connect-class` (0600, never through a link). It has no other effect; `bluetoothd` already lets the same person rename, show and
+  switch off the adapter. Its reading of the kernel's answers is tested on cut and foreign packets.
+- For the review (C7): **the words of an iPhone's messages cross the session bus**, in the signals of `obexd`: any program of the session can read them there, as it could ask `obexd` itself. They never cross the system bus. An iPhone allowed for messages
+  is open to every program of the session while it is connected; the switch here stops `obexd` and with it that way in.
+- For the review (C7): what an iPhone sends is bounded (1,000 messages, 256 KiB for one, 32 MiB for its contacts, 1 MiB for each), read as text, and shown as plain text. Two kinds of files exist for a moment in `$XDG_RUNTIME_DIR/grassfield/iphone` (0700): one that goes out, one that comes in; each is removed once
+  used, and all of them when the service starts and stops. A number to write to is digits, or an address; a name of a company is refused. The journal has no name, number or word.
+- For the review (C7): while Add iPhone… is open this computer can be found and answers a pairing, as with Settings › Bluetooth; the shell's pairing sheet still asks (`shell/security/` and the prompter are unchanged).
+- For the review (C7): WhatsApp's and Messenger's addresses are constants; the only thing added is up to 20 digits of a contact's number, which WhatsApp's page then learns, on a click.
 - For the review: `off` without a password; the engine runs without systemd hardening, since a browser it starts would inherit it.
 
 ## Tests
@@ -334,7 +378,9 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
   (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.
 - `tests/unit/connect/tst_alerts.cpp`: the bytes, then a pretend BlueZ and phone on a private bus: adding, silence, buttons, leaving and coming back, a mute phone, forty at once.
-- `tests/integration/connect_alerts.sh`: the real service, with a pretend BlueZ and phone (`tests/fixtures/fake-bluez-alerts.py`), a listener on the system bus and a restart.
+- `tests/unit/connect/tst_iphone.cpp`: the bytes of a message, a letter and a contact; a pretend `obexd` and iPhone: refused then allowed, new messages, the whole text, answers, the search behind a field, groups, WhatsApp's address, the units
+  and the class, what stays on the disk; the packets of `grassfield-connect-class`.
+- `tests/integration/connect_alerts.sh`: the real service, with a pretend BlueZ, `obexd` and phone (`tests/fixtures/fake-bluez-alerts.py`), a listener on the system bus and a restart; messages read and answered in their notification.
 - `tests/shell/menubar_call.sh`: the real menu bar and popover with a call, over the service's own lines; `tests/unit/tst_ongoing.qml`.
 - `tests/integration/connect_session.sh`: the real engine and a pretend Grassfield computer: the plugin that is listed and never loaded, Continue on both ways, a click, the switch, resuming.
 - `tests/shell/connect_resume.sh`: the shell's real SessionResume and panel: what is told, the list and its keys, what opens, on which desktop, the lock; `tests/unit/tst_resume.qml`, `tst_appmenumodel.qml`.
@@ -345,10 +391,12 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network; SKIPs without KDE Connect.
 - `tests/shell/connect_set.sh`: the command and the helper with stand-ins; `tests/integration/connect_helper.sh` (bare command): the real ufw, polkit,
   pkexec and pacman in a throwaway container.
+- `tests/shell/connect_class.sh`: `grassfield-connect-class` against a pretend kernel: every adapter, what it remembers and puts back, one that refuses, a damaged memory, a link in its place.
 - `tests/unit/settings/tst_connectbus.cpp`, `tests/unit/tst_connectpage.qml`, `tests/visual/connect-pane.sh` (nested captures): the pane.
 - Development runs never touch the owner's devices: with `GRASSFIELD_DEV=1` the service refuses the default session bus (ADR-0019).
 - **By the owner, before it ships**: an Android phone through Omarchy's firewall, a second Grassfield computer, sleep and wake, a change of Wi-Fi; an answer to
   WhatsApp, Messenger and an SMS; the clipboard both ways; the field's keyboard focus on Hyprland; **a call on an Android phone and on an iPhone**, answered here and on the
   phone, with its sound, its echo, Mute, a headset, a second call, and music playing; **an iPhone added with Add iPhone…**: the computer in its Bluetooth list, the choice
-  that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on; **the files, the messages and the trackpad of an Android phone**;
+  that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on; **the messages of that iPhone**: its two switches and how long they take, the car's symbol on other devices, an SMS and an iMessage read
+  and answered, in the notification and in Messages, a group, one from an e-mail address, and that the computer says what it was again after; WhatsApp's button; **the files, the messages and the trackpad of an Android phone**;
   **the pointer between two Grassfield computers** on Hyprland itself, with two screens, two layouts, the key that brings it back, and one of them asleep.

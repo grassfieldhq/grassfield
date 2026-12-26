@@ -6,6 +6,7 @@
 #include "Folders.h"
 #include "Notices.h"
 #include "PhoneAlerts.h"
+#include "PhoneTexts.h"
 #include "Sender.h"
 #include "Sessions.h"
 #include "SharedInput.h"
@@ -27,7 +28,8 @@ namespace gf::connect {
         Q_CLASSINFO("D-Bus Interface", "org.grassfield.Connect1")
 
       public:
-        Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, PhoneAlerts& alerts, Sessions& sessions, Folders& folders, Texts& texts, SharedInput& input,
+        Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, PhoneAlerts& alerts, Sessions& sessions, Folders& folders, Texts& texts,
+                PhoneTexts& phoneTexts, SharedInput& input,
                 QObject* parent = nullptr);
 
         static constexpr int kMaxAddresses = 16;
@@ -44,6 +46,7 @@ namespace gf::connect {
         Q_SCRIPTABLE void    SetPermission(const QString& device, const QString& permission, bool on);
         Q_SCRIPTABLE void    SetCalls(const QString& address, bool on);
         Q_SCRIPTABLE void    SetAlerts(const QString& address, bool on);
+        Q_SCRIPTABLE void    SetTexts(const QString& address, bool on);
         Q_SCRIPTABLE void    InvitePhone(bool on);
         Q_SCRIPTABLE void    Ring(const QString& device);
         Q_SCRIPTABLE void    SendFiles(const QString& device, const QStringList& paths);
@@ -66,6 +69,7 @@ namespace gf::connect {
         Q_SCRIPTABLE void MessagesChanged(const QString& device, qlonglong thread);
 
       private:
+        void written(const QString& device, qint64 thread);
         // The answer to the call being served, given once the engine has answered.
         Engine::Done answer();
         // The same with a path in the answer.
@@ -80,6 +84,7 @@ namespace gf::connect {
         PhoneAlerts&  m_alerts;
         Folders&      m_folders;
         Texts&        m_texts;
+        PhoneTexts&   m_phoneTexts;
         SharedInput&  m_input;
         QSet<QString> m_low; // the devices whose battery was said to be low
         QTimer        m_changed;

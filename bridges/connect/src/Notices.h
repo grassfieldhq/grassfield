@@ -52,6 +52,8 @@ namespace gf::connect {
         // `sent` gets the number the server gave; it is not called when nothing was sent.
         void post(const Post& post, const std::function<void(uint number)>& sent);
         void close(uint number);
+        // A page of the web, in a window of its own where Omarchy gives one to its web applications, else in the browser.
+        void open(const QString& address);
 
         static constexpr int kTogetherMs = 1200;
 

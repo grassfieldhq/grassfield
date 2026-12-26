@@ -8,6 +8,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QFileInfo>
 #include <QMimeDatabase>
+#include <QStandardPaths>
 
 namespace gf::connect {
 
@@ -74,6 +75,11 @@ namespace gf::connect {
         message.setArguments({number});
         message.setAutoStartService(false);
         m_bus.asyncCall(message);
+    }
+
+    void Notices::open(const QString& address) {
+        const QString window = QStandardPaths::findExecutable(QStringLiteral("omarchy-launch-webapp"));
+        m_launch({window.isEmpty() ? QStringLiteral("xdg-open") : window, address});
     }
 
     void Notices::post(const Post& post, const std::function<void(uint)>& sent) {

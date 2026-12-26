@@ -19,8 +19,13 @@ struct Phone
     // The phone lets its messages be read ("usable"), and the person allowed it here ("allowed").
     bool usable = false;
     bool allowed = false;
+    // An iPhone, which gives them over Bluetooth without an app: `id` is its address there, and it writes to e-mail addresses too.
+    bool bluetooth = false;
 
-    bool operator==(const Phone &o) const { return id == o.id && name == o.name && reachable == o.reachable && usable == o.usable && allowed == o.allowed; }
+    bool operator==(const Phone &o) const
+    {
+        return id == o.id && name == o.name && reachable == o.reachable && usable == o.usable && allowed == o.allowed && bluetooth == o.bluetooth;
+    }
 };
 
 // A message of this app's, until the phone sends it back among its own.
@@ -38,8 +43,8 @@ struct Pending
     State state = State::Sending;
 };
 
-// The paired devices of the service's State() that messages can come from: phones, and whatever says it has them. The ones
-// that are here first, then by name.
+// The paired devices of the service's State() that messages can come from: phones, whatever says it has them, and the iPhones that give
+// them over Bluetooth. The ones that are here first, then by name.
 QList<Phone> phonesOf(const QByteArray &state);
 
 // "Ana", "Ana, Bo", or the numbers of those without a name.
@@ -62,7 +67,9 @@ bool arrived(const Pending &pending, const QJsonObject &conversation);
 
 // The contacts of People() whose name or number holds `query`, at most `most`: {name, number}.
 QVariantList suggestions(const QJsonArray &people, const QString &query, int most);
-// A number that a message can be written to, as typed or a contact's; "" otherwise.
-QString numberOf(const QJsonArray &people, const QString &typed);
+// A number that a message can be written to, as typed or a contact's, or an address when `mail`; "" otherwise.
+QString numberOf(const QJsonArray &people, const QString &typed, bool mail);
+// "06 12 34 56 78" and "+33612345678" are one person, an e-mail address only itself.
+bool samePerson(const QString &one, const QString &other);
 
 } // namespace messages

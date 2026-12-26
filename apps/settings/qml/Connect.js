@@ -76,11 +76,13 @@ function parsePhone(raw) {
     return raw !== null && typeof raw === "object" && validPhone(raw.address) ? {address: raw.address, name: text(raw.name, 64), calls: raw.calls === true} : null;
 }
 
-// A paired phone that can give its notifications over Bluetooth by itself, and where it is.
+// A paired phone that can give its notifications over Bluetooth by itself, and its messages, and where each stands.
 const ALERT_STATES = ["away", "waiting", "live"];
+const TEXT_STATES = ["away", "waiting", "refused", "ready"];
 function parseAlertPhone(raw) {
     return raw !== null && typeof raw === "object" && validPhone(raw.address) && ALERT_STATES.indexOf(raw.state) >= 0
-        ? {address: raw.address, name: text(raw.name, 64), on: raw.on === true, state: raw.state} : null;
+        ? {address: raw.address, name: text(raw.name, 64), on: raw.on === true, state: raw.state,
+            messages: raw.messages === true, messagesState: TEXT_STATES.indexOf(raw.messagesState) >= 0 ? raw.messagesState : "away"} : null;
 }
 // What a service of before lot C5 does not say is not offered.
 function parseAlerts(raw) {
@@ -192,6 +194,9 @@ function calls(address, on) {
 }
 function alerts(address, on) {
     return validPhone(address) ? {op: "connect.alerts", address: address, on: on === true} : null;
+}
+function texts(address, on) {
+    return validPhone(address) ? {op: "connect.texts", address: address, on: on === true} : null;
 }
 // This computer shows itself to the phones around, while the sheet is open.
 function invite(on) {

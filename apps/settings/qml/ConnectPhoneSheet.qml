@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Connect > Add iPhone… (ADR-0093 lot C5; docs/specs/connect.md CN-16): what to do on an iPhone, which gives its notifications over
-// Bluetooth by itself. While it is open this computer shows itself to the phones around, and the one that comes with its
+// Connect > Add iPhone… (ADR-0093 lots C5 and C7; docs/specs/connect.md CN-16, CN-21): what to do on an iPhone, which gives its
+// notifications and its messages over Bluetooth by itself. While it is open this computer shows itself to the phones around, and the one that comes with its
 // notifications is added; the service stops by itself after a few minutes.
 Sheet {
     id: root
@@ -43,7 +43,8 @@ Sheet {
 
             Repeater {
                 model: [qsTr("1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.").arg(root.here),
-                    qsTr("2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.").arg(root.here)]
+                    qsTr("2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.").arg(root.here),
+                    qsTr("3. To read and answer its messages here, turn them on below, then allow messages and contacts in the same place on the iPhone.")]
 
                 delegate: Text {
                     id: step
@@ -71,6 +72,16 @@ Sheet {
                     delegate: ConnectAlertRow {
                         id: phone
                         onTurned: on => root.page.setAlerts(phone.address, on)
+                    }
+                }
+
+                Repeater {
+                    model: root.page ? root.page.alertsModel : null
+
+                    delegate: ConnectMessagesRow {
+                        id: messenger
+                        here: root.here
+                        onTurned: on => root.page.setTexts(messenger.address, on)
                     }
                 }
 

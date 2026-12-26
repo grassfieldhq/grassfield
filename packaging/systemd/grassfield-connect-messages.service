@@ -1,0 +1,36 @@
+[Unit]
+Description=Grassfield Connect's way to an iPhone's messages (BlueZ's obexd)
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0093 lot C7. Started and stopped by grassfield-connect.service, only while an iPhone whose messages are allowed is connected, and gone
+# with it. BlueZ's own unit (obex.service) also offers this computer's files and contacts to every paired device: this one loads its two
+# client parts only (the transport, and the notices of new messages).
+BindsTo=grassfield-connect.service
+After=grassfield-connect.service
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=dbus
+BusName=org.bluez.obex
+Slice=session.slice
+ExecStart=/usr/lib/bluetooth/obexd -n -p bluetooth,mns
+Restart=on-failure
+RestartSec=1
+RestartSteps=5
+RestartMaxDelaySec=30
+TimeoutStopSec=5
+UMask=0077
+
+# Hardening without a user namespace, as grassfield-connect.service; the phone is reached by Bluetooth sockets.
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryHigh=64M
+MemoryMax=128M
+TasksMax=16

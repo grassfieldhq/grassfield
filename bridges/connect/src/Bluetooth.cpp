@@ -7,9 +7,11 @@
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusVariant>
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <utility>
 
 using Objects = QMap<QDBusObjectPath, QMap<QString, QVariantMap>>;
 
@@ -79,7 +81,31 @@ namespace gf::connect {
         return {};
     }
 
+    void Bluetooth::beFound(bool on) {
+        m_open = on;
+        show();
+    }
+
+    // bluetoothd takes it back after some minutes: it is said again while it is wanted.
+    void Bluetooth::show() {
+        const auto say = [this](const QString& path, bool on) {
+            QDBusMessage message = QDBusMessage::createMethodCall(m_owner, path, kProperties, QStringLiteral("Set"));
+            message.setArguments({kAdapter, QStringLiteral("Discoverable"), QVariant::fromValue(QDBusVariant(on))});
+            m_bus.asyncCall(message);
+        };
+        if (m_open && !m_adapters.value(adapter()).found && !adapter().isEmpty()) {
+            m_shown                    = adapter();
+            m_adapters[m_shown].found = true;
+            say(m_shown, true);
+        } else if (!m_open && !m_shown.isEmpty()) {
+            const QString path = std::exchange(m_shown, QString());
+            if (!m_owner.isEmpty() && m_adapters.contains(path))
+                say(path, false);
+        }
+    }
+
     void Bluetooth::onOwner(const QString&, const QString&, const QString& now) {
+        m_shown.clear();
         m_adapters.clear();
         m_phones.clear();
         m_services.clear();
@@ -114,9 +140,15 @@ namespace gf::connect {
                 next.on = on.toBool();
             if (const QVariant alias = interfaces.value(kAdapter).value(QStringLiteral("Alias")); alias.isValid())
                 next.name = cleanText(alias.toString(), kMaxNameLength);
+            if (const QVariant found = interfaces.value(kAdapter).value(QStringLiteral("Discoverable")); found.isValid())
+                next.found = found.toBool();
+            if (const QVariant kind = interfaces.value(kAdapter).value(QStringLiteral("Class")); kind.isValid())
+                next.kind = kind.toUInt();
             next.advertises = next.advertises || interfaces.contains(kAdvertising);
             news            = next != m_adapters.value(path);
             m_adapters.insert(path, next);
+            if (m_open)
+                show();
         }
         if (interfaces.contains(kDevice))
             news = takePhone(path, interfaces.value(kDevice)) || news;
@@ -158,6 +190,11 @@ namespace gf::connect {
             next.connected = connected.toBool();
         if (const QVariant uuids = properties.value(QStringLiteral("UUIDs")); uuids.isValid())
             next.offers = uuids.toStringList().contains(alerts::kService, Qt::CaseInsensitive);
+        // Its maker, by the number the Bluetooth SIG gave, and that it is a phone, not a pair of earphones.
+        if (const QString by = properties.value(QStringLiteral("Modalias")).toString(); !by.isEmpty())
+            next.maker = by.startsWith(QLatin1String("bluetooth:v004Cp"), Qt::CaseInsensitive);
+        if (const QVariant icon = properties.value(QStringLiteral("Icon")); icon.isValid())
+            next.handset = icon.toString() == QLatin1String("phone");
         if (next == m_phones.value(path))
             return false;
         m_phones.insert(path, next);
