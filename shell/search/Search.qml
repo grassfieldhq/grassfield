@@ -415,9 +415,9 @@ Scope {
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
         // A sentence that asks why the computer is slow: the diagnosis comes first, whatever its words are.
-        const asked = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
-        if (asked !== null)
-            cmds = [{cmd: asked, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== asked.id));
+        const diagnosis = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
+        if (diagnosis !== null)
+            cmds = [{cmd: diagnosis, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== diagnosis.id));
         let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
