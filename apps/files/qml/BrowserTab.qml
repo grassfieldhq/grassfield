@@ -1159,7 +1159,7 @@ FocusScope {
             items.push({id: "wallpaper", text: qsTr("Use as Wallpaper")});
         // Folders: Add to Sidebar (File menu, Ctrl+Super+T), dimmed when they are all there already.
         if (rows.every(r => model.isDirAt(r)))
-            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Ctrl+Super+T"), enabled: root.sidebarCandidates().length > 0});
+            items.push({id: "addToSidebar", text: qsTr("Add to Sidebar"), shortcut: qsTr("Super+Ctrl+T"), enabled: root.sidebarCandidates().length > 0});
         const editable = root.itemsEditable(model);
         items.push({separator: true});
         items.push({id: "trash", text: qsTr("Move to Trash"), shortcut: qsTr("Ctrl+Backspace"), enabled: editable});
@@ -1175,12 +1175,12 @@ FocusScope {
         const local = model.selectedUrls().every(u => String(u).startsWith("file:"));
         items.push({id: "compress", text: count === 1 ? qsTr("Compress “%1”") : qsTr("Compress %n Items", "", count), name: count === 1 ? name : "", enabled: local && !model.isSearch});
         items.push({id: "duplicate", text: qsTr("Duplicate"), shortcut: qsTr("Ctrl+D"), enabled: model.writable});
-        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Ctrl+Super+A"), enabled: local && model.writable});
+        items.push({id: "alias", text: qsTr("Make Link"), shortcut: qsTr("Super+Ctrl+A"), enabled: local && model.writable});
         if (count === 1 && String(root.app.linkTarget(model.selectedUrls()[0])) !== "")
             items.push({id: "showOriginal", text: qsTr("Show Original"), shortcut: qsTr("Ctrl+R")});
         items.push({id: "glance", text: count === 1 ? qsTr("Glance at “%1”") : qsTr("Glance at %n Items", "", count), name: count === 1 ? name : "", shortcut: qsTr("Space")});
         if (count > 1 && model.writable && !model.isSearch)
-            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Ctrl+Super+N")});
+            items.push({id: "newFolderWithItems", text: qsTr("New Folder with Selection (%n Items)", "", count), shortcut: qsTr("Super+Ctrl+N")});
         items.push({separator: true});
         // Cut (owner request 2026-11-07, which wins over the Finder here): the items fade until Paste moves them; Esc or a new
         // Copy cancels.
@@ -1232,7 +1232,7 @@ FocusScope {
                     alternate: {id: "moveHere", text: n > 1 ? qsTr("Move %n Items Here", "", n) : qsTr("Move Item Here"), shortcut: qsTr("Ctrl+Alt+V"), enabled: pastable}});
         items.push({separator: true});
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});
@@ -1343,7 +1343,7 @@ FocusScope {
             items.push({separator: true});
         }
         items.push(root.viewSubmenu());
-        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Ctrl+Super+0"), checked: root.groupBy > 0});
+        items.push({id: "useGroups", text: qsTr("Use Groups"), shortcut: qsTr("Super+Ctrl+0"), checked: root.groupBy > 0});
         items.push(root.groupSubmenu());
         items.push(root.sortSubmenu());
         items.push({id: "hidden", text: qsTr("Show Hidden Files"), shortcut: qsTr("Ctrl+H"), checked: root.app.showHidden});

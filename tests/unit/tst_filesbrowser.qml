@@ -1577,7 +1577,7 @@ TestCase {
     }
 
     // Add to Sidebar (FP-27; owner report 2026-11-07, "there is no way to pin a folder in the sidebar"): the item menu of
-    // folders and File > Add to Sidebar (Ctrl+Super+T) add the selected folders, or the shown folder when nothing is selected;
+    // folders and File > Add to Sidebar (Super+Ctrl+T) add the selected folders, or the shown folder when nothing is selected;
     // the item is dimmed when they are all in the sidebar already, and a file has none.
     function test_addToSidebar() {
         const files = test.openFiles(false);
@@ -1592,7 +1592,7 @@ TestCase {
         const add = items.find(i => i.id === "addToSidebar");
         verify(add !== undefined, "Add to Sidebar in a folder's menu");
         verify(add.enabled);
-        compare(add.shortcut, "Ctrl+Super+T");
+        compare(add.shortcut, "Super+Ctrl+T");
         tab.runAction("addToSidebar", folder);
         compare(fakeApp.sidebarAdded, [{urls: [String(folder.urlAt(0))], position: -1}]);
         fakeApp.inSidebarUrls = [String(folder.urlAt(0))];
