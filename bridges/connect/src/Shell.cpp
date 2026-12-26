@@ -102,6 +102,10 @@ namespace gf::connect {
                 can.append(QStringLiteral("files"));
             if (device.supported.contains(kPeerPlugin) && allowed(device.plugins, files))
                 can.append(QStringLiteral("session"));
+            // A phone's messages and its own files, in the apps that show them (lot C6).
+            for (const QString& id : {QStringLiteral("messages"), QStringLiteral("browse")})
+                if (allowed(device.plugins, *permission(id)) && usable(device.supported).contains(id))
+                    can.append(id);
             devices.append(QJsonObject{{QStringLiteral("id"), device.id},
                                        {QStringLiteral("name"), device.name},
                                        {QStringLiteral("kind"), device.kind},

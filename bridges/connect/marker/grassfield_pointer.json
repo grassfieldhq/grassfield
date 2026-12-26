@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Description": "Tells which computers give the pointer back",
+        "EnabledByDefault": false,
+        "Name": "Grassfield Connect: one pointer"
+    },
+    "X-KdeConnect-OutgoingPacketType": ["kdeconnect.shareinputdevices.request"],
+    "X-KdeConnect-SupportedPacketType": []
+}

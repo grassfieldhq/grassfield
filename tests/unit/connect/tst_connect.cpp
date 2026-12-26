@@ -24,6 +24,7 @@
 #include <QLocalSocket>
 #include <QMetaMethod>
 #include <QProcess>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThread>
@@ -33,12 +34,22 @@
 
 using namespace gf::connect;
 
+namespace gf::connect {
+    QDBusArgument& operator<<(QDBusArgument& out, const TextPart& part) {
+        out.beginStructure();
+        out << part.part << part.mime << part.thumbnail << part.file;
+        out.endStructure();
+        return out;
+    }
+    const QDBusArgument& operator>>(const QDBusArgument& in, TextPart&) { return in; }
+}
+
 namespace {
 
     const QString kPhone  = QStringLiteral("0123456789abcdef0123456789abcdef");
     const QString kLaptop = QStringLiteral("fedcba9876543210fedcba9876543210");
 
-    // The 31 plugins of KDE Connect 26.12.0 and ours (bridges/connect/marker), each with a decision here. A new one in the package is closed until it is added
+    // The 31 plugins of KDE Connect 26.12.0 and our two (bridges/connect/marker), each with a decision here. A new one in the package is closed until it is added
     // (tests/integration/connect_engine.sh compares this list with the installed engine).
     const QStringList kKnownPlugins = [] {
         QStringList all = alwaysOpen() + reviewedClosed();
@@ -68,8 +79,8 @@ namespace {
     // ---- policy ------------------------------------------------------------------------------------------------------------
 
     TEST(Policy, EveryPluginHasOneDecision) {
-        EXPECT_EQ(kKnownPlugins.size(), 32);
-        EXPECT_EQ(QSet<QString>(kKnownPlugins.cbegin(), kKnownPlugins.cend()).size(), 32);
+        EXPECT_EQ(kKnownPlugins.size(), 33);
+        EXPECT_EQ(QSet<QString>(kKnownPlugins.cbegin(), kKnownPlugins.cend()).size(), 33);
     }
 
     TEST(Policy, ANewDeviceStartsFromTheDefaults) {
@@ -80,9 +91,9 @@ namespace {
                 open.append(it.key());
         }
         EXPECT_EQ(open, (QStringList{QStringLiteral("kdeconnect_battery"), QStringLiteral("kdeconnect_findmyphone"), QStringLiteral("kdeconnect_mpriscontrol"),
-                                     QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_notifications"), QStringLiteral("kdeconnect_share"),
-                                     QStringLiteral("kdeconnect_telephony")}));
-        EXPECT_EQ(states.size(), 32);
+                                     QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_notifications"), QStringLiteral("kdeconnect_sftp"),
+                                     QStringLiteral("kdeconnect_share"), QStringLiteral("kdeconnect_telephony")}));
+        EXPECT_EQ(states.size(), 33);
     }
 
     TEST(Policy, KeepsAChoiceAndClosesTheRest) {
@@ -107,7 +118,13 @@ namespace {
 
     TEST(Policy, UsableIsWhatTheDeviceSupports) {
         EXPECT_EQ(usable({QStringLiteral("kdeconnect_mprisremote"), QStringLiteral("kdeconnect_share"), QStringLiteral("kdeconnect_mousepad")}),
-                  (QStringList{QStringLiteral("files"), QStringLiteral("media")}));
+                  (QStringList{QStringLiteral("files"), QStringLiteral("media"), QStringLiteral("control")}));
+        // A phone takes a pointer and never gives it back: only a device that says when it does is offered ours.
+        EXPECT_FALSE(usable({QStringLiteral("kdeconnect_shareinputdevices")}).contains(QStringLiteral("input")));
+        EXPECT_TRUE(usable({QStringLiteral("kdeconnect_shareinputdevices"), kPointerPlugin}).contains(QStringLiteral("input")));
+        // Nothing moves the pointer when the engine starts, whatever its file says.
+        for (const char* plugin : {"kdeconnect_mousepad", "kdeconnect_shareinputdevicesremote", "kdeconnect_shareinputdevices"})
+            EXPECT_FALSE(policyFor({{QLatin1String(plugin), true}}, kKnownPlugins).value(QLatin1String(plugin), true));
         // The clipboard is never open when the engine starts, whatever the engine's file says.
         EXPECT_FALSE(policyFor({{QStringLiteral("kdeconnect_clipboard"), true}}, kKnownPlugins).value(QStringLiteral("kdeconnect_clipboard"), true));
         EXPECT_EQ(permission(QStringLiteral("mousepad")), nullptr);
@@ -253,13 +270,16 @@ namespace {
         QStringList      declared, served;
         QXmlStreamReader reader(&xml);
         QString          line;
+        bool             signal = false; // its arguments have no direction
         while (!reader.atEnd()) {
             reader.readNext();
             const QString name = reader.attributes().value(QStringLiteral("name")).toString();
             const bool    member = reader.name() == QLatin1String("method") || reader.name() == QLatin1String("signal");
-            if (reader.isStartElement() && member)
-                line = name + QLatin1Char('(');
-            else if (reader.isStartElement() && reader.name() == QLatin1String("arg") && reader.attributes().value(QStringLiteral("direction")) == QLatin1String("in"))
+            if (reader.isStartElement() && member) {
+                line   = name + QLatin1Char('(');
+                signal = reader.name() == QLatin1String("signal");
+            }
+            else if (reader.isStartElement() && reader.name() == QLatin1String("arg") && (signal || reader.attributes().value(QStringLiteral("direction")) == QLatin1String("in")))
                 line += reader.attributes().value(QStringLiteral("type"));
             else if (reader.isEndElement() && member)
                 declared.append(line + QLatin1Char(')'));
@@ -281,6 +301,34 @@ namespace {
     }
 
     // ---- the service against a fake engine -----------------------------------------------------------------------------------------
+
+    // An SMS as the engine's D-Bus interface has it (kdeconnect 26.12.0, ConversationMessage).
+    struct FakeText {
+        QString         body;
+        QStringList     addresses;
+        qint64          date   = 0;
+        int             type   = 1; // 1 received, 2 sent, 3 a draft
+        int             read   = 1;
+        qint64          thread = 0;
+        int             number = 0;
+        QList<TextPart> parts  = {};
+    };
+    QDBusArgument& operator<<(QDBusArgument& out, const FakeText& text) {
+        out.beginStructure();
+        out << 1 << text.body;
+        out.beginArray(QMetaType::fromType<TextAddress>());
+        for (const QString& address : text.addresses)
+            out << TextAddress{address};
+        out.endArray();
+        out << text.date << text.type << text.read << text.thread << text.number << qint64(-1);
+        out.beginArray(QMetaType::fromType<TextPart>());
+        for (const TextPart& part : text.parts)
+            out << part;
+        out.endArray();
+        out.endStructure();
+        return out;
+    }
+    const QDBusArgument& operator>>(const QDBusArgument& in, FakeText&) { return in; }
 
     // What the engine does on the bus, for the calls Connect makes: one file per device, the states and the signals.
     class FakeEngine : public QDBusVirtualObject {
@@ -323,8 +371,28 @@ namespace {
                 return bus.send(call.createErrorReply(QDBusError::UnknownObject, QStringLiteral("no such object")));
             Peer&       peer      = peers[id];
             QStringList supported = kKnownPlugins;
-            if (!peer.grassfield)
+            if (!peer.grassfield) {
                 supported.removeAll(kPeerPlugin);
+                supported.removeAll(kPointerPlugin);
+            }
+            if (call.member() == QLatin1String("activeConversations"))
+                return bus.send(call.createReply(QVariant(texts)));
+            if (call.member() == QLatin1String("getDirectories"))
+                return bus.send(call.createReply(folders));
+            if (call.member() == QLatin1String("replyToConversation"))
+                written.append(QStringLiteral("%1 %2").arg(args.value(0).toLongLong()).arg(args.value(1).toString()));
+            if (call.member() == QLatin1String("sendWithoutConversation")) {
+                QStringList         to;
+                const QDBusArgument list = args.value(0).value<QDBusArgument>();
+                list.beginArray();
+                while (!list.atEnd()) {
+                    QDBusVariant one;
+                    list >> one;
+                    to.append(qdbus_cast<TextAddress>(one.variant()).address);
+                }
+                list.endArray();
+                written.append(to.join(QLatin1Char(',')) + QLatin1Char(' ') + args.value(1).toString());
+            }
             if (call.member() == QLatin1String("GetAll") && path.contains(QLatin1String("/notifications/")))
                 return bus.send(call.createReply(notes.value(path.section(QLatin1Char('/'), -1))));
             if (call.member() == QLatin1String("sendReply"))
@@ -398,6 +466,9 @@ namespace {
         QStringList                 calls, addresses, replies;
         QList<QStringList>          shared;
         QMap<QString, QVariantMap>  notes; // by number
+        QVariantList                texts; // the last SMS of each conversation
+        QVariantMap                 folders;
+        QStringList                 written; // SMS
         bool                        forgets = false; // answers, and writes nothing
 
       private:
@@ -550,6 +621,9 @@ namespace {
             ASSERT_TRUE(m_engineBus->isConnected() && m_connectBus->isConnected() && m_userBus->isConnected());
             engine = std::make_unique<FakeEngine>(*m_engineBus, m_dir.path());
             engine->peers.insert(kPhone, {});
+            qDBusRegisterMetaType<TextAddress>();
+            qDBusRegisterMetaType<TextPart>();
+            qDBusRegisterMetaType<FakeText>();
             ASSERT_TRUE(m_engineBus->registerVirtualObject(QStringLiteral("/modules/kdeconnect"), engine.get(), QDBusConnection::SubPath));
             ASSERT_TRUE(m_engineBus->registerVirtualObject(QStringLiteral("/org/freedesktop/Notifications"), &server));
             ASSERT_TRUE(m_engineBus->registerService(QStringLiteral("org.freedesktop.Notifications")));
@@ -560,6 +634,9 @@ namespace {
             link.reset();
             notes.reset();
             service.reset();
+            input.reset();
+            texts.reset();
+            folders.reset();
             alerts.reset();
             calls.reset();
             names.reset();
@@ -597,7 +674,14 @@ namespace {
             alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants);
             apps       = std::make_unique<Shown>(*m_connectBus);
             sessions   = std::make_unique<Sessions>(*client, *notices, *apps, *transfers, m_dir.path() + QStringLiteral("/home"));
-            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *alerts, *sessions);
+            folders    = std::make_unique<Folders>(*client, m_dir.path(), m_dir.path() + QStringLiteral("/mounts"));
+            contacts   = std::make_unique<People>(m_dir.path());
+            texts      = std::make_unique<Texts>(*client, *contacts, m_dir.path() + QStringLiteral("/messages"));
+            writeFile(m_dir.path() + QStringLiteral("/input"),
+                      "#!/bin/sh\nlog=${0%/*}/said\n[ -e \"${0%/*}/cannot\" ] && exit 2\necho \"$1\" >>\"$log\"\necho ready\nwhile read -r word; do\n  [ \"$word\" = fall ] && exit 1\n  echo \"$1 $word\" >>\"$log\"\ndone\necho \"$1 ended\" >>\"$log\"\n");
+            QFile::setPermissions(m_dir.path() + QStringLiteral("/input"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+            input      = std::make_unique<SharedInput>(*client, m_dir.path() + QStringLiteral("/input"));
+            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *alerts, *sessions, *folders, *texts, *input);
             notes      = std::make_unique<PhoneNotes>(*client, *notices);
             ASSERT_TRUE(transfers->serve());
             ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
@@ -651,7 +735,7 @@ namespace {
         void paired() {
             engine->peers[kPhone].state = 3;
             start();
-            ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 32 && client->device(kPhone) && client->device(kPhone)->battery == 64; }));
+            ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 33 && client->device(kPhone) && client->device(kPhone)->battery == 64; }));
         }
 
         QTemporaryDir                  m_dir;
@@ -677,6 +761,10 @@ namespace {
         std::unique_ptr<Sessions>      sessions;
         std::unique_ptr<ShellLink>     link;
         std::unique_ptr<Shell>         shell;
+        std::unique_ptr<Folders>       folders;
+        std::unique_ptr<People>        contacts;
+        std::unique_ptr<Texts>         texts;
+        std::unique_ptr<SharedInput>   input;
         std::unique_ptr<Service>       service;
         QList<QStringList>             launched;
     };
@@ -692,7 +780,7 @@ namespace {
         ASSERT_TRUE(pairing(QStringLiteral("asked")));
         EXPECT_EQ(shown().value(QLatin1String("code")).toString(), QStringLiteral("D8A69204"));
         const QStringList acts = engine->acts();
-        EXPECT_EQ(acts.size(), 33);
+        EXPECT_EQ(acts.size(), 34);
         EXPECT_TRUE(acts.last().endsWith(QStringLiteral(" requestPairing")));
         EXPECT_EQ(engine->states.value(kPhone), policyFor({}, {}));
 
@@ -703,7 +791,8 @@ namespace {
         EXPECT_EQ(paired.value(QLatin1String("code")).toString(), QString());
         EXPECT_TRUE(paired.value(QLatin1String("charging")).toBool());
         EXPECT_EQ(paired.value(QLatin1String("allowed")).toObject(),
-                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("calls"), true}, {QStringLiteral("files"), true}, {QStringLiteral("clipboard"), false}, {QStringLiteral("session"), false}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false}}));
+                  (QJsonObject{{QStringLiteral("notifications"), true}, {QStringLiteral("calls"), true}, {QStringLiteral("messages"), false}, {QStringLiteral("files"), true}, {QStringLiteral("browse"), true}, {QStringLiteral("clipboard"), false}, {QStringLiteral("session"), false}, {QStringLiteral("media"), true}, {QStringLiteral("volume"), false}, {QStringLiteral("mirror"), false},
+                                {QStringLiteral("control"), false}, {QStringLiteral("input"), false}}));
     }
 
     TEST_F(OnABus, NothingIsAskedWhenThePolicyCannotBeWritten) {
@@ -759,14 +848,14 @@ namespace {
         start();
         ASSERT_TRUE(waitFor([this] { return !shown().isEmpty(); }));
         engine->move(kPhone, 3);
-        ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 32; }));
+        ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 33; }));
         EXPECT_FALSE(engine->states.value(kPhone).value(QStringLiteral("kdeconnect_mousepad"), true));
     }
 
     TEST_F(OnABus, ChangesAPermissionAndRefusesTheRest) {
         engine->peers[kPhone].state = 3;
         start();
-        ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 32; }));
+        ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 33; }));
         EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("media"), false}), QString());
         EXPECT_FALSE(engine->states.value(kPhone).value(QStringLiteral("kdeconnect_mpriscontrol"), true));
         EXPECT_FALSE(engine->states.value(kPhone).value(QStringLiteral("kdeconnect_mprisremote"), true));
@@ -1062,7 +1151,19 @@ namespace {
         ASSERT_EQ(devices.size(), 1);
         EXPECT_EQ(devices.first().toObject().value(QLatin1String("name")).toString(), QStringLiteral("Ama's phone"));
         EXPECT_EQ(devices.first().toObject().value(QLatin1String("battery")).toInt(), 64);
-        EXPECT_EQ(devices.first().toObject().value(QLatin1String("can")).toArray(), (QJsonArray{QStringLiteral("ring"), QStringLiteral("files")}));
+        const auto can = [](const QJsonArray& list) {
+            QStringList out;
+            for (const QJsonValue& one : list.first().toObject().value(QLatin1String("can")).toArray())
+                out.append(one.toString());
+            return out;
+        };
+        EXPECT_EQ(can(devices), (QStringList{QStringLiteral("ring"), QStringLiteral("files"), QStringLiteral("browse")}));
+        // Its messages and its files are offered while they are allowed, and no longer.
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("messages"), true}), QString());
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("browse"), false}), QString());
+        EXPECT_TRUE(first.last(QStringLiteral("state"), [&can](const QJsonObject& state) {
+            return can(state.value(QLatin1String("devices")).toArray()) == QStringList{QStringLiteral("ring"), QStringLiteral("files"), QStringLiteral("messages")};
+        }));
 
         first.say("{\"type\":\"ring\",\"seq\":5,\"device\":\"" + kPhone.toLatin1() + "\"}");
         ASSERT_TRUE(first.last(QStringLiteral("answer"), [](const QJsonObject& a) { return a.value(QLatin1String("seq")).toInt() == 5; }));
@@ -1779,6 +1880,189 @@ namespace {
         ASSERT_TRUE(m_engineBus->unregisterService(QStringLiteral("org.pipewire.Telephony")));
         EXPECT_TRUE(shell->last(QStringLiteral("ongoing-end")));
         EXPECT_TRUE(waitFor([this] { return calls->phones().isEmpty(); }));
+    }
+
+    // ---- one pointer and keyboard, a phone's files, its SMS (lot C6) ----------------------------------------------------------------
+
+    TEST_F(OnABus, ThePointerOpensOnlyOnceItCanBeMoved) {
+        const auto said = [this] {
+            QFile file(m_dir.path() + QStringLiteral("/said"));
+            return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts) : QStringList();
+        };
+        const QString mouse = QStringLiteral("kdeconnect_mousepad");
+        paired();
+        client->setUnlocked(true);
+        EXPECT_FALSE(waitFor([&] { return !said().isEmpty() || engine->open(mouse); }, 200)); // nothing runs until someone may
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("control"), true}), QString());
+        ASSERT_TRUE(waitFor([&] { return engine->open(mouse) && engine->open(QStringLiteral("kdeconnect_shareinputdevicesremote")); }));
+        ASSERT_TRUE(waitFor([&] { return said() == QStringList({QStringLiteral("receive"), QStringLiteral("receive open")}); }));
+        EXPECT_FALSE(engine->open(QStringLiteral("kdeconnect_shareinputdevices")));
+
+        // A device that leaves lets go of what it held; the lock closes, and the program stays for the engine's session with it.
+        engine->reach(kPhone, false);
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive close"); }));
+        engine->reach(kPhone, true);
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive open"); }));
+        client->setUnlocked(false);
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive close") && !engine->open(mouse); }));
+        client->setUnlocked(true);
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive open") && engine->open(mouse); }));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("control"), false}), QString());
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive close") && !engine->open(mouse); }));
+        EXPECT_FALSE(waitFor([&] { return said().contains(QStringLiteral("receive ended")); }, 200));
+        // The engine gone, there is nothing left to serve.
+        m_engineBus->unregisterService(QStringLiteral("org.kde.kdeconnect"));
+        ASSERT_TRUE(waitFor([&] { return said().last() == QLatin1String("receive ended"); }));
+    }
+
+    TEST_F(OnABus, OurPointerGoesByAnEdgeOfItsOwn) {
+        engine->peers[kPhone] = {QStringLiteral("Laptop"), QStringLiteral("laptop"), 3, true, true};
+        engine->peers.insert(kLaptop, {QStringLiteral("Desk"), QStringLiteral("desktop"), 3, true, true});
+        start();
+        client->setUnlocked(true);
+        ASSERT_TRUE(waitFor([this] { return engine->states.value(kPhone).size() == 33 && engine->states.value(kLaptop).size() == 33; }));
+        const auto edge = [this](const QString& id) { return QSettings(m_dir.path() + QStringLiteral("/kdeconnect/") + id + QStringLiteral("/kdeconnect_shareinputdevices/config"), QSettings::IniFormat).value(QStringLiteral("edge")).toInt(); };
+        EXPECT_TRUE(shown().value(QLatin1String("usable")).toArray().contains(QStringLiteral("input")));
+        for (const QString& id : {kPhone, kLaptop})
+            EXPECT_EQ(call(QStringLiteral("SetPermission"), {id, QStringLiteral("input"), true}), QString());
+        ASSERT_TRUE(waitFor([this] { return engine->open(QStringLiteral("kdeconnect_shareinputdevices")); }));
+        EXPECT_EQ(shown().value(QLatin1String("edge")).toString(), QStringLiteral("right"));
+        EXPECT_EQ(shown(kLaptop).value(QLatin1String("edge")).toString(), QStringLiteral("left"));
+        EXPECT_EQ(edge(kPhone), 4); // Qt::RightEdge
+        EXPECT_EQ(edge(kLaptop), 2);
+        EXPECT_EQ(call(QStringLiteral("SetEdge"), {kPhone, QStringLiteral("above")}), QString());
+        EXPECT_EQ(edge(kPhone), 1);
+        EXPECT_EQ(shown().value(QLatin1String("edge")).toString(), QStringLiteral("above"));
+        EXPECT_EQ(call(QStringLiteral("SetEdge"), {kPhone, QStringLiteral("north")}), QStringLiteral("Invalid"));
+
+        // The program that brings the pointer back is gone: nothing sends it away meanwhile.
+        client->setUnlocked(false);
+        EXPECT_TRUE(waitFor([this] { return !engine->open(QStringLiteral("kdeconnect_shareinputdevices")); }));
+    }
+
+    TEST_F(OnABus, AComputerThatCannotMoveThePointerSaysSo) {
+        paired();
+        client->setUnlocked(true);
+        writeFile(m_dir.path() + QStringLiteral("/cannot"), "");
+        EXPECT_TRUE(shown().value(QLatin1String("usable")).toArray().contains(QStringLiteral("control")));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("control"), true}), QString());
+        EXPECT_TRUE(waitFor([this] { return !shown().value(QLatin1String("usable")).toArray().contains(QStringLiteral("control")); }));
+        EXPECT_FALSE(engine->open(QStringLiteral("kdeconnect_mousepad")));
+    }
+
+    TEST_F(OnABus, APhonesFilesOpenOnceTheyAreMounted) {
+        paired();
+        const QString mount = m_dir.path() + QLatin1Char('/') + kPhone;
+        engine->folders     = {{mount + QStringLiteral("/storage/emulated/0"), QStringLiteral("Inter\u202Enal")}, {mount + QStringLiteral("/../../etc"), QStringLiteral("no")}};
+        const auto files    = [this] { return shown().value(QLatin1String("files")).toObject(); };
+        EXPECT_EQ(files().value(QLatin1String("state")).toString(), QStringLiteral("closed"));
+
+        QVariant                path;
+        QDBusMessage            open = QDBusMessage::createMethodCall(QLatin1String(kConnectService), QLatin1String(kConnectPath), QLatin1String(kConnectService), QStringLiteral("OpenFiles"));
+        open.setArguments({kPhone});
+        const QDBusPendingCall pending = m_userBus->asyncCall(open);
+        ASSERT_TRUE(waitFor([&] { return files().value(QLatin1String("state")).toString() == QLatin1String("opening"); }));
+        EXPECT_FALSE(waitFor([&] { return pending.isFinished(); }, 300)); // started is not mounted
+        writeFile(m_dir.path() + QStringLiteral("/mounts"), "36 35 0:50 / " + mount.toUtf8() + " rw,nosuid - fuse.sshfs phone:/ rw\n");
+        ASSERT_TRUE(waitFor([&] { return pending.isFinished(); }));
+        EXPECT_EQ(pending.reply().arguments().value(0).toString(), mount + QStringLiteral("/storage/emulated/0"));
+        EXPECT_EQ(files().value(QLatin1String("folders")).toArray(), (QJsonArray{QJsonObject{{QStringLiteral("name"), QStringLiteral("Internal")}, {QStringLiteral("path"), mount + QStringLiteral("/storage/emulated/0")}}}));
+        EXPECT_EQ(call(QStringLiteral("OpenFiles"), {kPhone}, &path), QString()); // open already
+        EXPECT_EQ(path.toString(), mount + QStringLiteral("/storage/emulated/0"));
+
+        EXPECT_EQ(call(QStringLiteral("CloseFiles"), {kPhone}), QString());
+        EXPECT_FALSE(engine->calls.filter(QStringLiteral("/sftp unmount")).isEmpty());
+        EXPECT_EQ(files().value(QLatin1String("state")).toString(), QStringLiteral("closed"));
+        // The phone refuses: the engine says that it is unmounted.
+        writeFile(m_dir.path() + QStringLiteral("/mounts"), "");
+        const QDBusPendingCall again = m_userBus->asyncCall(open);
+        ASSERT_TRUE(waitFor([&] { return files().value(QLatin1String("state")).toString() == QLatin1String("opening"); }));
+        engine->say(kPhone, QStringLiteral("org.kde.kdeconnect.device.sftp"), QStringLiteral("unmounted"), {}, QStringLiteral("/sftp"));
+        ASSERT_TRUE(waitFor([&] { return again.isFinished(); }));
+        EXPECT_EQ(again.reply().errorName().section(QLatin1Char('.'), -1), QStringLiteral("Failed"));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("browse"), false}), QString());
+        EXPECT_EQ(call(QStringLiteral("OpenFiles"), {kPhone}), QStringLiteral("Unknown"));
+    }
+
+    TEST_F(OnABus, APhonesMessagesAreReadAndAnswered) {
+        const QString cards = m_dir.path() + QStringLiteral("/kpeoplevcard/kdeconnect-") + kPhone;
+        writeFile(cards + QStringLiteral("/1.vcf"), "BEGIN:VCARD\nFN:Kofi Mensah\nTEL;CELL:+237 6 99 12 34 56\nEND:VCARD\n");
+        const auto last = [](const FakeText& text) { return QVariant::fromValue(text); };
+        const auto one  = [last](const FakeText& text) { return QVariant::fromValue(QDBusVariant(last(text))); };
+        engine->texts   = {last({QStringLiteral("On my way"), {QStringLiteral("699123456")}, 2000, 2, 1, 7, 12}), last({QStringLiteral("Hello\u202E"), {QStringLiteral("Bank")}, 1000, 1, 0, 8, 3}),
+                           last({QStringLiteral("not sent"), {QStringLiteral("1")}, 3000, 3, 1, 9, 4})};
+        const auto read = [this](const QString& method, const QVariantList& arguments) {
+            QVariant text;
+            EXPECT_EQ(call(method, arguments, &text), QString());
+            return QJsonDocument::fromJson(text.toString().toUtf8());
+        };
+        const QString conversations = QStringLiteral("Conversations"), conversation = QStringLiteral("Conversation");
+        paired();
+        EXPECT_EQ(read(conversations, {kPhone}).object().value(QLatin1String("state")).toString(), QStringLiteral("off"));
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("messages"), true}), QString());
+        EXPECT_TRUE(engine->open(QStringLiteral("kdeconnect_contacts")));
+
+        EXPECT_EQ(read(conversations, {kPhone}).object().value(QLatin1String("state")).toString(), QStringLiteral("waiting"));
+        ASSERT_TRUE(waitFor([&] { return read(conversations, {kPhone}).object().value(QLatin1String("threads")).toArray().size() == 2; }));
+        EXPECT_EQ(engine->calls.filter(QStringLiteral("requestAllConversationThreads")).size(), 1);
+        const QJsonArray threads = read(conversations, {kPhone}).object().value(QLatin1String("threads")).toArray();
+        const QJsonObject kofi = threads.at(0).toObject(), bank = threads.at(1).toObject();
+        EXPECT_EQ(kofi.value(QLatin1String("people")).toArray().at(0).toObject().value(QLatin1String("name")).toString(), QStringLiteral("Kofi Mensah"));
+        EXPECT_EQ(kofi.value(QLatin1String("state")).toString(), QStringLiteral("sent"));
+        EXPECT_EQ(bank.value(QLatin1String("text")).toString(), QStringLiteral("Hello"));
+        EXPECT_FALSE(bank.value(QLatin1String("read")).toBool(true));
+
+        // Opened, a conversation is asked for once; what comes is kept in order.
+        EXPECT_EQ(read(conversation, {kPhone, 7LL, 30}).object().value(QLatin1String("messages")).toArray().size(), 1);
+        read(conversation, {kPhone, 7LL, 30});
+        EXPECT_EQ(engine->calls.filter(QStringLiteral("requestConversation 7")).size(), 1);
+        const QString talk = QStringLiteral("org.kde.kdeconnect.device.conversations"), updated = QStringLiteral("conversationUpdated");
+        const TextPart picture{5, QStringLiteral("image/jpeg"), QStringLiteral("QUJD"), QStringLiteral("PART_5.jpg")};
+        engine->say(kPhone, talk, updated, {one({QStringLiteral("Where are you?"), {QStringLiteral("699123456")}, 1500, 1, 1, 7, 11, {picture}})});
+        engine->say(kPhone, talk, QStringLiteral("conversationLoaded"), {7LL, 2ULL});
+        ASSERT_TRUE(waitFor([&] { return read(conversation, {kPhone, 7LL, 30}).object().value(QLatin1String("messages")).toArray().size() == 2; }));
+        const QJsonObject first = read(conversation, {kPhone, 7LL, 30}).object().value(QLatin1String("messages")).toArray().at(0).toObject();
+        EXPECT_EQ(first.value(QLatin1String("text")).toString(), QStringLiteral("Where are you?"));
+        EXPECT_EQ(first.value(QLatin1String("parts")).toArray().at(0).toObject().value(QLatin1String("thumbnail")).toString(), QStringLiteral("QUJD"));
+        // The phone has no older one: it says so once, and is left alone.
+        ASSERT_TRUE(waitFor([&] { return engine->calls.filter(QStringLiteral("requestConversation 7")).size() == 2; }));
+        engine->say(kPhone, talk, QStringLiteral("conversationLoaded"), {7LL, 2ULL});
+        EXPECT_TRUE(waitFor([&] { return !read(conversation, {kPhone, 7LL, 30}).object().value(QLatin1String("more")).toBool(true); }));
+        EXPECT_EQ(engine->calls.filter(QStringLiteral("requestConversation 7")).size(), 2);
+
+        EXPECT_EQ(call(QStringLiteral("Answer"), {kPhone, 7LL, QStringLiteral("5 minutes")}), QString());
+        EXPECT_EQ(call(QStringLiteral("Answer"), {kPhone, 7LL, QStringLiteral(" \n")}), QStringLiteral("Invalid"));
+        EXPECT_EQ(call(QStringLiteral("Answer"), {kPhone, 77LL, QStringLiteral("x")}), QStringLiteral("Unknown"));
+        EXPECT_EQ(call(QStringLiteral("WriteTo"), {kPhone, QStringList{QStringLiteral("+237 (6) 99-12"), QStringLiteral("112")}, QStringLiteral("Hi")}), QString());
+        EXPECT_EQ(call(QStringLiteral("WriteTo"), {kPhone, QStringList{QStringLiteral("Bank")}, QStringLiteral("Hi")}), QStringLiteral("Invalid"));
+        EXPECT_EQ(engine->written, (QStringList{QStringLiteral("7 5 minutes"), QStringLiteral("+23769912,112 Hi")}));
+
+        // In a group the phone names first the one who wrote; between two people nothing says it twice.
+        engine->say(kPhone, talk, updated, {one({QStringLiteral("Who has the keys?"), {QStringLiteral("699123456"), QStringLiteral("112")}, 4000, 1, 1, 10, 13})});
+        ASSERT_TRUE(waitFor([&] { return read(conversation, {kPhone, 10LL, 30}).object().value(QLatin1String("messages")).toArray().size() == 1; }));
+        EXPECT_EQ(read(conversation, {kPhone, 10LL, 30}).object().value(QLatin1String("messages")).toArray().at(0).toObject().value(QLatin1String("from")).toString(), QStringLiteral("Kofi Mensah"));
+        EXPECT_FALSE(first.contains(QLatin1String("from")));
+
+        // A picture leaves the engine's cache for the session's own folder.
+        EXPECT_EQ(call(QStringLiteral("MessageFile"), {kPhone, 6LL, QStringLiteral("PART_6.jpg")}), QStringLiteral("Unknown"));
+        const QString cached = m_dir.path() + QStringLiteral("/PART_5.jpg");
+        writeFile(cached, "picture");
+        QDBusMessage ask = QDBusMessage::createMethodCall(QLatin1String(kConnectService), QLatin1String(kConnectPath), QLatin1String(kConnectService), QStringLiteral("MessageFile"));
+        ask.setArguments({kPhone, 5LL, picture.file});
+        const QDBusPendingCall pending = m_userBus->asyncCall(ask);
+        ASSERT_TRUE(waitFor([&] { return !engine->calls.filter(QStringLiteral("requestAttachmentFile 5")).isEmpty(); }));
+        engine->say(kPhone, talk, QStringLiteral("attachmentReceived"), {cached, picture.file});
+        ASSERT_TRUE(waitFor([&] { return pending.isFinished(); }));
+        const QString kept = pending.reply().arguments().value(0).toString();
+        EXPECT_TRUE(kept.startsWith(m_dir.path() + QStringLiteral("/messages/")) && kept.endsWith(QStringLiteral("/PART_5.jpg")));
+        EXPECT_TRUE(QFile::exists(kept));
+        EXPECT_FALSE(QFile::exists(cached));
+
+        EXPECT_EQ(read(QStringLiteral("People"), {kPhone}).array().size(), 1);
+        EXPECT_EQ(call(QStringLiteral("SetPermission"), {kPhone, QStringLiteral("messages"), false}), QString());
+        EXPECT_FALSE(QDir(cards).exists()); // the names go with the permission
+        EXPECT_EQ(read(conversations, {kPhone}).object().value(QLatin1String("state")).toString(), QStringLiteral("off"));
+        EXPECT_TRUE(read(conversation, {kPhone, 7LL, 30}).object().isEmpty());
     }
 
 } // namespace

@@ -12,6 +12,7 @@ TestCase {
     visible: true
     when: windowShown
 
+    property int areaAccepted: 0
     property int clearedCount: 0
     property int modified: 0
 
@@ -22,6 +23,15 @@ TestCase {
             id: field
             accessibleName: "Name"
             placeholderText: "Type"
+        }
+
+        TextArea {
+            id: area
+            width: 160
+            accessibleName: "Message"
+            placeholderText: "Write"
+            maximumTextHeight: 3 * Tokens.typographyBodyLineHeight
+            onAccepted: tc.areaAccepted++
         }
 
         SearchField {
@@ -380,5 +390,40 @@ TestCase {
         Appearance.dark = true;
         verify(Qt.colorEqual(frame.color, frame.fieldFill), "in the dark appearance too");
         Appearance.dark = false;
+    }
+
+    // TextArea (ADR-0093 lot C6): TextField's box for several lines, as tall as its text up to a limit; Return is the host's or a line's.
+    function test_aFieldOfSeveralLines() {
+        const one = area.height;
+        verify(one >= Tokens.controlFieldHeight);
+        area.editor.forceActiveFocus();
+        keyClick(Qt.Key_A);
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        keyClick(Qt.Key_B);
+        compare(area.text, "a\nb");
+        verify(area.height > one, "it grows with its text");
+        const two = area.height;
+        area.text = "1\n2\n3\n4\n5\n6";
+        verify(area.height > two && area.height <= 3 * Tokens.typographyBodyLineHeight + 2 * Tokens.spacingSm + 1, "up to its limit: " + area.height);
+        area.editor.cursorPosition = area.text.length;
+        const c = area.editor.cursorRectangle, shown = area.editor.mapToItem(area, 0, c.y);
+        verify(shown.y >= 0 && shown.y + c.height <= area.height, "the cursor stays in sight");
+        tc.areaAccepted = 0;
+        keyClick(Qt.Key_Return);
+        compare(tc.areaAccepted, 1);
+        compare(area.text.split("\n").length, 6);
+        area.acceptsReturn = false;
+        keyClick(Qt.Key_Return);
+        compare(tc.areaAccepted, 1);
+        compare(area.text.split("\n").length, 7);
+        area.acceptsReturn = true;
+        compare(area.editor.Accessible.role, Accessible.EditableText);
+        compare(area.editor.Accessible.name, "Message");
+        verify(area.editor.Accessible.multiLine);
+        area.enabled = false;
+        verify(area.editor.readOnly, "never written to while disabled");
+        area.enabled = true;
+        area.text = "";
+        compare(area.height, one);
     }
 }

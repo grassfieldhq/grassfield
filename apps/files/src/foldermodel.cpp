@@ -1,6 +1,7 @@
 #include "foldermodel.h"
 
 #include "applicationslogic.h"
+#include "connectdevices.h"
 #include "filelogic.h"
 #include "filesearch.h"
 #include "folderstylestore.h"
@@ -739,7 +740,7 @@ QString FolderModel::title() const
     }
     if (isSearch())
         return TagLogic::displayName(TagLogic::searchTag(m_url));
-    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"));
+    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(m_url, QDir::homePath(), tr("Computer"), tr("Trash"), ConnectDevices::namedFolders());
     return segments.isEmpty() ? m_url.toDisplayString() : segments.last().label;
 }
 

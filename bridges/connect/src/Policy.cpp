@@ -10,13 +10,21 @@ namespace gf::connect {
         static const QList<Permission> list{
             {QStringLiteral("notifications"), true, {QStringLiteral("kdeconnect_notifications")}},
             {QStringLiteral("calls"), true, {QStringLiteral("kdeconnect_telephony")}},
+            // A phone's SMS, and the names of the people who write them (lot C6).
+            {QStringLiteral("messages"), false, {QStringLiteral("kdeconnect_sms"), QStringLiteral("kdeconnect_contacts")}},
             {QStringLiteral("files"), true, {QStringLiteral("kdeconnect_share")}},
+            // The phone's own files, from here: it acts on the phone, which asks its owner too (lot C6).
+            {QStringLiteral("browse"), true, {QStringLiteral("kdeconnect_sftp")}},
             {QStringLiteral("clipboard"), false, {QStringLiteral("kdeconnect_clipboard")}, true},
             // What is open here, for a Grassfield computer that asks (lot C4): no plugin does it, grassfield-connect answers itself.
             {QStringLiteral("session"), false, {}, true, kPeerPlugin},
             {QStringLiteral("media"), true, {QStringLiteral("kdeconnect_mpriscontrol"), QStringLiteral("kdeconnect_mprisremote")}},
             {QStringLiteral("volume"), false, {QStringLiteral("kdeconnect_systemvolume")}},
             {QStringLiteral("mirror"), false, {QStringLiteral("kdeconnect_sendnotifications")}},
+            // One pointer and one keyboard for several devices (lot C6, SharedInput.h): theirs here, ours there. Never while the session is
+            // locked: a device does not type at the lock screen, and what is typed at the lock screen does not go to a device.
+            {QStringLiteral("control"), false, {QStringLiteral("kdeconnect_mousepad"), QStringLiteral("kdeconnect_shareinputdevicesremote")}, true},
+            {QStringLiteral("input"), false, {QStringLiteral("kdeconnect_shareinputdevices")}, true, kPointerPlugin},
         };
         return list;
     }
@@ -34,18 +42,16 @@ namespace gf::connect {
 
     const QStringList& reviewedClosed() {
         static const QStringList list{
-            // Ours, without code: it is there to be listed (bridges/connect/marker), and loading it could only fail.
-            kPeerPlugin,
-            QStringLiteral("kdeconnect_connectivity_report"), QStringLiteral("kdeconnect_contacts"), QStringLiteral("kdeconnect_digitizer"),
+            // Ours, without code: they are there to be listed (bridges/connect/marker), and loading one could only fail.
+            kPeerPlugin,                                    kPointerPlugin,
+            QStringLiteral("kdeconnect_connectivity_report"), QStringLiteral("kdeconnect_digitizer"),
             QStringLiteral("kdeconnect_findthisdevice"),    QStringLiteral("kdeconnect_lockdevice"),
-            QStringLiteral("kdeconnect_mmtelephony"),       QStringLiteral("kdeconnect_mousepad"),
+            QStringLiteral("kdeconnect_mmtelephony"),
             QStringLiteral("kdeconnect_pausemusic"),        QStringLiteral("kdeconnect_ping"),
             QStringLiteral("kdeconnect_presenter"),         QStringLiteral("kdeconnect_remotecommands"),
             QStringLiteral("kdeconnect_remotecontrol"),     QStringLiteral("kdeconnect_remotekeyboard"),
             QStringLiteral("kdeconnect_remotesystemvolume"), QStringLiteral("kdeconnect_runcommand"),
-            QStringLiteral("kdeconnect_screensaver_inhibit"), QStringLiteral("kdeconnect_sftp"),
-            QStringLiteral("kdeconnect_shareinputdevices"), QStringLiteral("kdeconnect_shareinputdevicesremote"),
-            QStringLiteral("kdeconnect_sms"),               QStringLiteral("kdeconnect_virtualmonitor"),
+            QStringLiteral("kdeconnect_screensaver_inhibit"), QStringLiteral("kdeconnect_virtualmonitor"),
         };
         return list;
     }

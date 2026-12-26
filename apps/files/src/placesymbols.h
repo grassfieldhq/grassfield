@@ -19,6 +19,8 @@ QString forLocation(QStandardPaths::StandardLocation location);
 // card, a phone, a camera, or a fixed drive.
 QString forDevice(const QString &backendIcon);
 
+// A phone whose files Grassfield Connect opens.
+QString phone();
 QString recents();
 QString applications();
 // A folder the user added; `local` false for a folder on a server.

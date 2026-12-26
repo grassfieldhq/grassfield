@@ -108,13 +108,15 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
 struct Segment {
     QString label;
     QUrl url;
+    bool operator==(const Segment &other) const { return label == other.label && url == other.url; }
 };
 
 // Path bar and column view segments from the first visible ancestor to `url`:
 // inside the home folder the first segment is the home folder (labelled with its name),
 // other local paths start at the root (`rootLabel`), trash:/ starts with `trashLabel`,
 // other schemes start at "<scheme>:/".
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel);
+// `named`: folders shown by a name of their own, as the start of the path of what is in them (a phone's, ConnectDevices).
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel, const QList<Segment> &named = {});
 
 // A file name as shown in a message or a label: line breaks become a return symbol and the bidirectional override,
 // embedding and isolate controls are written out ("<U+202E>"). The twin of ui/Grassfield/Ui/DisplayName.js (GF-105).

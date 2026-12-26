@@ -106,6 +106,7 @@ const DESCRIPTIONS = [
     QT_TRANSLATE_NOOP("Bindings", "Grassfield Settings"),
     QT_TRANSLATE_NOOP("Bindings", "Music"),
     "Activity Monitor",
+    QT_TRANSLATE_NOOP("Bindings", "Bring the pointer back"),
     QT_TRANSLATE_NOOP("Bindings", "Mute"),
     QT_TRANSLATE_NOOP("Bindings", "Volume up"),
     QT_TRANSLATE_NOOP("Bindings", "Volume down"),

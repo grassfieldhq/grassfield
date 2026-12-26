@@ -28,6 +28,10 @@ namespace gf::connect {
         // when it is loaded, so written before. False when it cannot be.
         bool quietClipboard(const QString& id) const;
 
+        // The edge of the screens where the pointer goes to the device: "left", "right", "above", "below", or "" until one is chosen.
+        QString pointerEdge(const QString& id) const;
+        bool    setPointerEdge(const QString& id, const QString& edge) const;
+
       private:
         QString deviceFile(const QString& id) const;
 

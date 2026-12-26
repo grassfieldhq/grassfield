@@ -260,6 +260,45 @@ TEST(DiskProbe, ASlowShareIsWaitedForUpToTheTotal)
 
 // Files' sidebar (re-review of 65311e0, MAJOR 2): the standard folders are asked about off the GUI thread. The list comes
 // at once; a folder that is not there leaves it; one that does not answer stays, unavailable (dimmed).
+// The phones Grassfield Connect can open (ADR-0093, CN-18): places of their own, opened and ejected as volumes.
+TEST(PlacesModelPhones, ARowThatOpensThenItsStorages)
+{
+    PlacesModel places(nullptr, options());
+    const auto rows = [&] {
+        QStringList out;
+        for (int r = 0; r < places.rowCount(); ++r) {
+            const auto of = [&](int role) { return places.data(places.index(r), role); };
+            if (of(PlacesModel::KindRole).toString() == QLatin1String("phone"))
+                out.append(QStringLiteral("%1 %2 %3%4%5").arg(r).arg(of(PlacesModel::NameRole).toString(), of(PlacesModel::MountedRole).toBool() ? QStringLiteral("m") : QString(),
+                                                                                    of(PlacesModel::EjectableRole).toBool() ? QStringLiteral("e") : QString(), of(PlacesModel::BusyRole).toBool() ? QStringLiteral("b") : QString()));
+        }
+        return out;
+    };
+    QStringList asked;
+    QObject::connect(&places, &PlacesModel::openPhone, &places, [&](const QString &id) { asked.append(QStringLiteral("open ") + id); });
+    QObject::connect(&places, &PlacesModel::closePhone, &places, [&](const QString &id) { asked.append(QStringLiteral("close ") + id); });
+    PlacesModel::Phone phone{QStringLiteral("id"), QStringLiteral("Pixel 9"), false, {}};
+    places.setPhones({phone});
+    ASSERT_EQ(rows().size(), 1);
+    const int row = rows().first().section(QLatin1Char(' '), 0, 0).toInt();
+    EXPECT_EQ(rows().first(), QStringLiteral("%1 Pixel 9 ").arg(row));
+    places.mount(row);
+    phone.opening = true;
+    places.setPhones({phone});
+    EXPECT_EQ(rows().first(), QStringLiteral("%1 Pixel 9 b").arg(row));
+    places.mount(row);
+    EXPECT_EQ(asked, QStringList{QStringLiteral("open id")}) << "asked once";
+    phone.opening = false;
+    phone.folders = {{QStringLiteral("Internal storage"), QUrl(QStringLiteral("file:///run/user/1000/id/storage/emulated/0"))}, {QStringLiteral("SD card"), QUrl(QStringLiteral("file:///run/user/1000/id/storage/AB"))}};
+    places.setPhones({phone});
+    EXPECT_EQ(rows(), (QStringList{QStringLiteral("%1 Pixel 9 me").arg(row), QStringLiteral("%1 SD card (Pixel 9) m").arg(row + 1)}));
+    EXPECT_EQ(places.rowForUrl(phone.folders.first().url), row);
+    places.eject(row);
+    EXPECT_EQ(asked.last(), QStringLiteral("close id"));
+    places.setPhones({});
+    EXPECT_TRUE(rows().isEmpty());
+}
+
 TEST(PlacesModelDisk, AHungStandardFolderIsListedUnavailable)
 {
     const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);

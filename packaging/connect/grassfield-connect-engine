@@ -3,19 +3,23 @@
 #
 # What it adds is an environment, so that the engine leaves two things to Grassfield:
 #   XDG_CONFIG_DIRS  a kdeconnect.notifyrc that silences its own pairing question, whose Accept button would skip the code (D3)
-#   PATH             an xdg-open that opens nothing for the engine: a sender can ask for its file to be opened on arrival
-#   QT_PLUGIN_PATH   a plugin without code, by which two Grassfield computers know each other (bridges/connect/marker)
-# The programs it starts (a browser for a shared link) inherit all three, without effect: that xdg-open passes every other caller on, and
+#   PATH             an xdg-open that opens nothing for the engine: a sender can ask for its file to be opened on arrival; an sshfs that
+#                    checks what a phone says before its files are mounted, and the fusermount that the engine looks for (CN-18)
+#   QT_PLUGIN_PATH   two plugins without code, by which the engine tells what another computer can do (bridges/connect/marker)
+# The programs it starts (a browser for a shared link) inherit all three, without effect: those programs pass every other caller on, and
 # that folder holds nothing for them.
 #
-# And one library, KDE's own (package kio), that says how a job goes, so that a transfer shows in the menu bar and can be stopped (CN-10).
-# The engine names it in its sources, but uses it only by its presence, and Arch links without what no symbol needs. The loader brings
-# it in for the engine alone: LD_PRELOAD would go on to the browser.
+# And two libraries, brought in by the loader for the engine alone (LD_PRELOAD would go on to the browser). KDE's own (package kio), that says
+# how a job goes, so that a transfer shows in the menu bar and can be stopped (CN-10): the engine names it in its sources, but uses it only
+# by its presence, and Arch links without what no symbol needs. And engine-types.so (bridges/connect/engine/types.cpp), without which the
+# pointer never leaves this screen for another computer (CN-20).
 set -euo pipefail
 export PATH=/usr/lib/grassfield/connect:${PATH:-/usr/bin}
 export QT_PLUGIN_PATH=/usr/lib/grassfield/connect/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}
 export XDG_CONFIG_DIRS=/usr/share/grassfield/connect:${XDG_CONFIG_DIRS:-/etc/xdg}
 # --replace: another start of the engine (an application's D-Bus call) runs without this environment.
 engine=(/usr/bin/kdeconnectd --replace)
-[[ ! -x /usr/bin/ld.so ]] || engine=(/usr/bin/ld.so --preload libKF6KIOWidgets.so.6 --argv0 /usr/bin/kdeconnectd "${engine[@]}")
+libraries=libKF6KIOWidgets.so.6
+[[ ! -r /usr/lib/grassfield/connect/engine-types.so ]] || libraries+=:/usr/lib/grassfield/connect/engine-types.so
+[[ ! -x /usr/bin/ld.so ]] || engine=(/usr/bin/ld.so --preload "$libraries" --argv0 /usr/bin/kdeconnectd "${engine[@]}")
 exec "${engine[@]}"

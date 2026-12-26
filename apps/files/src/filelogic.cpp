@@ -384,7 +384,7 @@ QString formatDate(const QDateTime &when, const QDateTime &now, const QLocale &l
     return tr("%1 at %2").arg(locale.toString(when.date(), QLocale::ShortFormat), time);
 }
 
-QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel)
+QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QString &rootLabel, const QString &trashLabel, const QList<Segment> &named)
 {
     QList<Segment> out;
     QString path = url.path();
@@ -399,7 +399,17 @@ QList<Segment> pathSegments(const QUrl &url, const QString &homePath, const QStr
         QString home = homePath;
         while (home.size() > 1 && home.endsWith(QLatin1Char('/')))
             home.chop(1);
-        if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
+        for (const Segment &folder : named) {
+            const QString at = folder.url.toLocalFile();
+            if (at.size() > base.size() && (path == at || path.startsWith(at + QLatin1Char('/')))) {
+                base = at;
+                first = folder.url;
+                out = {folder};
+            }
+        }
+        if (!out.isEmpty()) {
+            // The deepest of them starts the path.
+        } else if (!home.isEmpty() && home != QLatin1String("/") && (path == home || path.startsWith(home + QLatin1Char('/')))) {
             base = home;
             first = QUrl::fromLocalFile(home);
             out.append({home.section(QLatin1Char('/'), -1), first});

@@ -137,6 +137,28 @@ Column {
                 }
             }
 
+            // A phone's messages and its own files (lot C6): their apps come forward on that phone.
+            ListRow {
+                visible: Connect.can(device.deviceId, "messages")
+                checkable: false
+                iconName: "message"
+                text: qsTr("Open Its Messages")
+                onActivated: {
+                    Popups.close();
+                    Connect.openMessages(device.deviceId);
+                }
+            }
+            ListRow {
+                visible: Connect.can(device.deviceId, "browse")
+                checkable: false
+                iconName: "folder"
+                text: qsTr("Open Its Files")
+                onActivated: {
+                    Popups.close();
+                    Connect.openFiles(device.deviceId);
+                }
+            }
+
             // Another Grassfield computer (lot C4): the panel that lists it takes the place of this one.
             ListRow {
                 visible: Connect.can(device.deviceId, "session")

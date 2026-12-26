@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diskprobe.h"
+#include "filelogic.h"
 #include "volumelogic.h"
 
 #include <QAbstractListModel>
@@ -86,6 +87,17 @@ public:
     // The tree udisks2 returned, filtered by VolumeLogic::volumes.
     void setUdisksTree(const VolumeLogic::ObjectMap &tree);
 
+    // The phones whose files Grassfield Connect can open (docs/specs/files.md FP-20b): one place each in Locations, opened and ejected as
+    // a volume, then one for each other storage of an open one. mount() asks openPhone, eject() closePhone.
+    struct Phone {
+        QString id;
+        QString name;
+        bool opening = false;
+        QList<FileLogic::Segment> folders;
+        bool operator==(const Phone &o) const { return id == o.id && name == o.name && opening == o.opening && folders == o.folders; }
+    };
+    void setPhones(const QList<Phone> &phones);
+
     // The Tags section (stored tag names, display order).
     void setTags(const QStringList &tags);
     // Saved searches shown in Favorites (the Finder's smart folders added to the sidebar): {name, search location, file}.
@@ -126,6 +138,8 @@ signals:
     void mountsChanged(const QStringList &points);
     void favoritesChanged();
     void mounted(const QUrl &url);
+    void openPhone(const QString &id);
+    void closePhone(const QString &id);
     void error(const QString &message);
 
 private slots:
@@ -138,7 +152,7 @@ private:
         QString name;
         QUrl url;
         QString iconName;
-        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "network" | "trash" | "tag"
+        QString kind; // "recents" | "folder" | "applications" | "pinned" | "savedSearch" | "volume" | "phone" | "network" | "trash" | "tag"
         QString udi;
         bool mounted = true;
         bool ejectable = false;
@@ -175,9 +189,11 @@ private:
     void refreshUdisks(std::function<void()> then = {});
     void mountUdisks(const QString &path);
     QList<Place> devicePlaces();
+    QList<Place> phonePlaces() const;
 
     QList<Place> m_places;
     QStringList m_tags;
+    QList<Phone> m_phones;
     QList<SavedSearch> m_savedSearches;
     QList<QUrl> m_pinned;
     QList<QUrl> m_hidden;

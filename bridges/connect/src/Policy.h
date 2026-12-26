@@ -25,15 +25,18 @@ namespace gf::connect {
         QString     needs = {};
     };
 
-    // In the order the pane shows them: notifications, calls, files, clipboard, session, media, volume, mirror.
+    // In the order the pane shows them: notifications, calls, messages, files, browse, clipboard, session, media, volume, mirror, control, input.
     const QList<Permission>& permissions();
     const Permission*        permission(const QString& id);
 
     // Open for every paired device, without a switch: its battery, and making it ring.
     const QStringList& alwaysOpen();
 
-    // Reviewed and kept closed: no switch, and one opened elsewhere is closed again (the pointer, the keyboard, the commands and the
-    // lock act on this computer).
+    // Without code, ours: listed for a device that understands what brings the pointer back from it. Phones, and KDE Connect on other systems,
+    // take a pointer and never give it back (bridges/connect/marker).
+    inline const QString kPointerPlugin = QStringLiteral("grassfield_pointer");
+
+    // Reviewed and kept closed: no switch, and one opened elsewhere is closed again (the commands and the lock act on this computer).
     const QStringList& reviewedClosed();
 
     // The state to write for every plugin of `installed` and every one named above: a permission keeps what was recorded and

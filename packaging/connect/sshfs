@@ -1,0 +1,19 @@
+#!/bin/bash
+# The sshfs of Grassfield Connect's engine (see grassfield-connect-engine): a phone's files (ADR-0093 lot C6, CN-18). The phone says whom to
+# connect as, which port and which folder: checked here, since the engine puts them in the command as they come (R12). What it adds: nothing
+# of the phone can be run or act as another user, and a phone that went away is noticed in 15 s, not in minutes. A mount left by an engine
+# that ended badly is taken away first. Any other caller gets the real sshfs.
+real=/usr/bin/sshfs
+grep -q '/grassfield-connect-engine\.service$' /proc/self/cgroup 2>/dev/null || exec "$real" "$@"
+
+refuse() { echo "grassfield-connect: $1: not mounted" >&2; exit 64; }
+source=${1-} mount=${2-}
+[[ $# -ge 4 && $3 == -p ]] || refuse "not the engine's command"
+[[ $source =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*@(\[[0-9A-Fa-f:.]+\]|[0-9.]+):/[^[:cntrl:]]*$ ]] || refuse "the phone's address is not one"
+[[ $4 =~ ^[0-9]{1,5}$ ]] && ((10#$4 >= 1 && 10#$4 <= 65535)) || refuse "the phone's port is not one"
+[[ -n ${XDG_RUNTIME_DIR-} && $mount =~ ^"$XDG_RUNTIME_DIR"/[A-Za-z0-9_-]{32,38}$ ]] || refuse "not a folder of the session"
+if grep -q " $mount .* - fuse" /proc/self/mountinfo; then
+  /usr/bin/fusermount3 -uz -- "$mount" || refuse "the mount before this one is still there"
+fi
+# Before the engine's own options: ssh keeps the first of two.
+exec "$real" "$source" "$mount" -o noexec,nosuid,nodev -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -o ConnectTimeout=8 "${@:3}"

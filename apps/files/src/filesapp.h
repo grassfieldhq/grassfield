@@ -359,6 +359,9 @@ public:
     // Share > Send to a device paired with this computer (Grassfield Connect, connectdevices.h): [{id, name}] of those that take
     // files now, and the send of local paths (ShareLogic.localPaths).
     QVariantList connectDevices();
+    void followConnect();
+    // The phone whose files to open once Connect says that they can be ("" for none).
+    void setWantedPhone(const QString &id) { m_wantedPhone = id; }
     Q_INVOKABLE void sendToDevice(const QString &id, const QStringList &paths);
     // Rename N Items (RenameLogic): options {mode, find, replaceWith, addText, where, format, customFormat, startAt}. The
     // preview is the new names; renameItems returns "" or why nothing was renamed. Local items: all renamed or none (a
@@ -622,6 +625,7 @@ private:
     // Each job of the Copy window is also an ongoing activity in the menu bar, with Stop (ADR-0052).
     grassfield::apps::OngoingPublisher *m_ongoing = nullptr;
     ConnectDevices *m_connect = nullptr; // made when a browser window first asks
+    QString m_wantedPhone;
     void publishJobs();
     // `source`'s amounts, speed and percent are `tracked`'s (the same job, or the copy a paste runs inside).
     void followAmounts(KJob *tracked, KJob *source);

@@ -124,6 +124,10 @@ SettingsPage {
         root.system.act("connect permission", Connect.allow(id, permission, on), "connect.act");
     }
 
+    function edge(id: string, where: string): void {
+        root.system.act("connect edge", Connect.edge(id, where), "connect.act");
+    }
+
     function ring(id: string): void {
         root.system.act("connect ring", Connect.ring(id), "connect.act");
     }

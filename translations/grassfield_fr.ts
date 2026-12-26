@@ -2990,6 +2990,10 @@
         <translation>Musique</translation>
     </message>
     <message>
+        <source>Bring the pointer back</source>
+        <translation>Ramener le pointeur</translation>
+    </message>
+    <message>
         <source>The Feed</source>
         <translation>Le Fil</translation>
     </message>
@@ -4841,6 +4845,13 @@
     </message>
 </context>
 <context>
+    <name>Composer</name>
+    <message>
+        <source>Send</source>
+        <translation>Envoyer</translation>
+    </message>
+</context>
+<context>
     <name>ConfigStore</name>
     <message>
         <source>the file cannot be read</source>
@@ -4950,6 +4961,22 @@
         <translation>Demander ce qui est ouvert ici</translation>
     </message>
     <message>
+        <source>Move the pointer and type here</source>
+        <translation>Déplacer le pointeur et écrire ici</translation>
+    </message>
+    <message>
+        <source>Read and send its text messages</source>
+        <translation>Lire et envoyer ses SMS</translation>
+    </message>
+    <message>
+        <source>Open its files</source>
+        <translation>Ouvrir ses fichiers</translation>
+    </message>
+    <message>
+        <source>Use this mouse and keyboard on it</source>
+        <translation>Y utiliser cette souris et ce clavier</translation>
+    </message>
+    <message>
         <source>Control what is playing</source>
         <translation>Piloter la lecture en cours</translation>
     </message>
@@ -4982,6 +5009,22 @@
         <translation>Pour reprendre cette session là-bas&#xa0;: les noms de vos bureaux, apps et documents, et les documents choisis. Seulement quand cet ordinateur est déverrouillé.</translation>
     </message>
     <message>
+        <source>As if it were this computer’s own mouse and keyboard. Only while this computer is unlocked.</source>
+        <translation>Comme avec la souris et le clavier de cet ordinateur. Seulement quand cet ordinateur est déverrouillé.</translation>
+    </message>
+    <message>
+        <source>In the Messages app. The names of its contacts are kept here while this is on.</source>
+        <translation>Dans l’app Messages. Les noms de ses contacts sont gardés ici tant que c’est activé.</translation>
+    </message>
+    <message>
+        <source>In the sidebar of Files. Its app says which folders it shows.</source>
+        <translation>Dans la barre latérale de Fichiers. Son app dit quels dossiers il montre.</translation>
+    </message>
+    <message>
+        <source>Push the pointer past the edge of the screen to go there. That computer must allow it in its own Settings.</source>
+        <translation>Poussez le pointeur au-delà du bord de l’écran pour y passer. Cet autre ordinateur doit l’autoriser dans ses Réglages.</translation>
+    </message>
+    <message>
         <source>Each of the two controls the other’s music and videos.</source>
         <translation>Chacun des deux pilote la musique et les vidéos de l’autre.</translation>
     </message>
@@ -5004,6 +5047,18 @@
     <message>
         <source>who is calling</source>
         <translation>qui appelle</translation>
+    </message>
+    <message>
+        <source>its text messages</source>
+        <translation>ses SMS</translation>
+    </message>
+    <message>
+        <source>its files</source>
+        <translation>ses fichiers</translation>
+    </message>
+    <message>
+        <source>its pointer and keyboard</source>
+        <translation>son pointeur et son clavier</translation>
     </message>
     <message>
         <source>what is playing</source>
@@ -5046,6 +5101,34 @@
         <translation>%1&#xa0;%</translation>
     </message>
     <message>
+        <source>This computer may</source>
+        <translation>Cet ordinateur peut</translation>
+    </message>
+    <message>
+        <source>Where it is</source>
+        <translation>Où il se trouve</translation>
+    </message>
+    <message>
+        <source>Super+Shift+Esc brings the pointer back.</source>
+        <translation>Super+Maj+Échap ramène le pointeur.</translation>
+    </message>
+    <message>
+        <source>To the Left</source>
+        <translation>À gauche</translation>
+    </message>
+    <message>
+        <source>To the Right</source>
+        <translation>À droite</translation>
+    </message>
+    <message>
+        <source>Above</source>
+        <translation>Au-dessus</translation>
+    </message>
+    <message>
+        <source>Below</source>
+        <translation>En dessous</translation>
+    </message>
+    <message>
         <source>This device may</source>
         <translation>Cet appareil peut</translation>
     </message>
@@ -5073,6 +5156,14 @@
 </context>
 <context>
     <name>ConnectDevices</name>
+    <message>
+        <source>The files of “%1” can’t be opened: it isn’t connected any more.</source>
+        <translation>Les fichiers de «&#xa0;%1&#xa0;» ne peuvent pas s’ouvrir&#xa0;: il n’est plus connecté.</translation>
+    </message>
+    <message>
+        <source>“%1” didn’t open its files. On it, open KDE Connect, choose this computer, and allow access to the files; then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas ouvert ses fichiers. Dessus, ouvrez KDE Connect, choisissez cet ordinateur et autorisez l’accès aux fichiers, puis réessayez.</translation>
+    </message>
     <message>
         <source>Nothing was sent: the device isn’t connected any more.</source>
         <translation>Rien n’a été envoyé&#xa0;: l’appareil n’est plus connecté.</translation>
@@ -5119,6 +5210,14 @@
     <message>
         <source>Send Files…</source>
         <translation>Envoyer des fichiers…</translation>
+    </message>
+    <message>
+        <source>Open Its Messages</source>
+        <translation>Ouvrir ses messages</translation>
+    </message>
+    <message>
+        <source>Open Its Files</source>
+        <translation>Ouvrir ses fichiers</translation>
     </message>
     <message>
         <source>Resume Its Session…</source>
@@ -5525,6 +5624,17 @@
     <message>
         <source>Nothing to show</source>
         <translation>Rien à afficher</translation>
+    </message>
+</context>
+<context>
+    <name>ConversationRow</name>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>%1, %2, unread</source>
+        <translation>%1, %2, non lu</translation>
     </message>
 </context>
 <context>
@@ -7687,6 +7797,10 @@
         <translation>Créer des liens</translation>
     </message>
     <message>
+        <source>Not opened: a development session doesn’t open the files of your devices.</source>
+        <translation>Pas ouvert&#xa0;: une session de développement n’ouvre pas les fichiers de vos appareils.</translation>
+    </message>
+    <message>
         <source>Not sent: a development session doesn’t send files to your devices.</source>
         <translation>Pas envoyé&#xa0;: une session de développement n’envoie pas de fichiers à vos appareils.</translation>
     </message>
@@ -9398,6 +9512,14 @@
     <message>
         <source>Flip Vertical</source>
         <translation>Retourner verticalement</translation>
+    </message>
+    <message>
+        <source>New Message</source>
+        <translation>Nouveau message</translation>
+    </message>
+    <message>
+        <source>Find a Conversation</source>
+        <translation>Rechercher une conversation</translation>
     </message>
 </context>
 <context>
@@ -11850,6 +11972,131 @@
         <source>Act on the selected processes</source>
         <translation>Agir sur les processus sélectionnés</translation>
     </message>
+    <message>
+        <source>Messages</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Choose a contact, or type a phone number.</source>
+        <translation>Choisissez un contact ou saisissez un numéro de téléphone.</translation>
+    </message>
+    <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <source>Search conversations</source>
+        <translation>Rechercher dans les conversations</translation>
+    </message>
+    <message>
+        <source>Conversations</source>
+        <translation>Conversations</translation>
+    </message>
+    <message>
+        <source>No conversation found</source>
+        <translation>Aucune conversation trouvée</translation>
+    </message>
+    <message>
+        <source>No messages</source>
+        <translation>Aucun message</translation>
+    </message>
+    <message>
+        <source>New Message</source>
+        <translation>Nouveau message</translation>
+    </message>
+    <message>
+        <source>To:</source>
+        <extracomment>The label before the field that says who a new message goes to.</extracomment>
+        <translation>À&#xa0;:</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>Name or phone number</source>
+        <translation>Nom ou numéro de téléphone</translation>
+    </message>
+    <message>
+        <source>Contacts</source>
+        <translation>Contacts</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Messages with %1</source>
+        <translation>Messages avec %1</translation>
+    </message>
+    <message>
+        <source>Asking the phone…</source>
+        <translation>Demande au téléphone…</translation>
+    </message>
+    <message>
+        <source>Choose a conversation</source>
+        <translation>Choisissez une conversation</translation>
+    </message>
+    <message>
+        <source>Or start a new message.</source>
+        <translation>Ou commencez un nouveau message.</translation>
+    </message>
+    <message>
+        <source>Message</source>
+        <translation>Message</translation>
+    </message>
+    <message>
+        <source>Connect is off</source>
+        <translation>Connect est désactivé</translation>
+    </message>
+    <message>
+        <source>No phone is connected</source>
+        <translation>Aucun téléphone n’est connecté</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t here</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas là</translation>
+    </message>
+    <message>
+        <source>“%1” doesn’t give its messages</source>
+        <translation>«&#xa0;%1&#xa0;» ne donne pas ses messages</translation>
+    </message>
+    <message>
+        <source>The messages of “%1” aren’t allowed here</source>
+        <translation>Les messages de «&#xa0;%1&#xa0;» ne sont pas autorisés ici</translation>
+    </message>
+    <message>
+        <source>Asking “%1” for its messages…</source>
+        <translation>Demande de ses messages à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connect brings the messages of an Android phone to this computer.</source>
+        <translation>Connect amène les messages d’un téléphone Android sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Add an Android phone in Settings to read and answer its messages here.</source>
+        <translation>Ajoutez un téléphone Android dans Réglages pour lire ses messages et y répondre ici.</translation>
+    </message>
+    <message>
+        <source>Its messages come back when it is on and on the same network.</source>
+        <translation>Ses messages reviennent quand il est allumé et sur le même réseau.</translation>
+    </message>
+    <message>
+        <source>On it, open KDE Connect, choose this computer, and allow it to read and send SMS.</source>
+        <translation>Dessus, ouvrez KDE Connect, choisissez cet ordinateur et autorisez la lecture et l’envoi de SMS.</translation>
+    </message>
+    <message>
+        <source>This computer could read its messages and contacts, and send messages from it. They stay on the phone.</source>
+        <translation>Cet ordinateur pourrait lire ses messages et ses contacts, et envoyer des messages depuis ce téléphone. Ils restent sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>Allow</source>
+        <translation>Autoriser</translation>
+    </message>
+    <message>
+        <source>Connect Settings…</source>
+        <translation>Réglages Connect…</translation>
+    </message>
 </context>
 <context>
     <name>MediaView</name>
@@ -12287,6 +12534,98 @@
     <message>
         <source>Context menu</source>
         <translation>Menu contextuel</translation>
+    </message>
+</context>
+<context>
+    <name>MessagePart</name>
+    <message>
+        <source>Picture</source>
+        <translation>Image</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Vidéo</translation>
+    </message>
+    <message>
+        <source>Sound</source>
+        <translation>Son</translation>
+    </message>
+    <message>
+        <source>A file that stays on the phone</source>
+        <translation>Un fichier qui reste sur le téléphone</translation>
+    </message>
+    <message>
+        <source>%1, on its way from the phone</source>
+        <translation>%1, en route depuis le téléphone</translation>
+    </message>
+</context>
+<context>
+    <name>MessageRow</name>
+    <message>
+        <source>You</source>
+        <translation>Vous</translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>Envoi…</translation>
+    </message>
+    <message>
+        <source>Not confirmed by the phone</source>
+        <translation>Pas confirmé par le téléphone</translation>
+    </message>
+    <message>
+        <source>Not sent</source>
+        <translation>Non envoyé</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <extracomment>Above a run of messages: who wrote them (or You), and when.</extracomment>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Send Again</source>
+        <translation>Renvoyer</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Retirer</translation>
+    </message>
+</context>
+<context>
+    <name>Messages</name>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 et %n autre</numerusform>
+            <numerusform>%1 et %n autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Aujourd’hui</translation>
+    </message>
+    <message>
+        <source>1 attachment</source>
+        <translation>1 pièce jointe</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n attachments</source>
+        <translation>
+            <numerusform>%n pièce jointe</numerusform>
+            <numerusform>%n pièces jointes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not sent: %1</source>
+        <translation>Non envoyé&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>You: %1</source>
+        <translation>Vous&#xa0;: %1</translation>
     </message>
 </context>
 <context>
@@ -13338,6 +13677,11 @@
     <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a storage of a phone, then the phone</comment>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>The volume could not be mounted.</source>
@@ -14459,6 +14803,10 @@
         <translation>Afficher la fiche de chaque emplacement.</translation>
     </message>
     <message>
+        <source>Open the files of this phone, by its identifier in Connect.</source>
+        <translation>Ouvrir les fichiers de ce téléphone, par son identifiant dans Connect.</translation>
+    </message>
+    <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>
         <translation>Afficher des images, des documents PDF, du texte, de l’audio et de la vidéo (lecture seule)</translation>
     </message>
@@ -14505,6 +14853,14 @@
     <message>
         <source>A local PNG file or a file: URL.</source>
         <translation>Un fichier PNG local ou une URL file:.</translation>
+    </message>
+    <message>
+        <source>Read and answer your phone’s messages.</source>
+        <translation>Lire les messages de votre téléphone et y répondre.</translation>
+    </message>
+    <message>
+        <source>The phone to show, by its identifier in Connect.</source>
+        <translation>Le téléphone à afficher, par son identifiant dans Connect.</translation>
     </message>
 </context>
 <context>
@@ -17022,6 +17378,10 @@
     <message>
         <source>Tags</source>
         <translation>Tags</translation>
+    </message>
+    <message>
+        <source>Opening %1</source>
+        <translation>Ouverture de %1</translation>
     </message>
     <message>
         <source>Eject %1</source>
@@ -22583,6 +22943,25 @@
     <message>
         <source>The memos couldn&apos;t be written.</source>
         <translation>Les mémos n’ont pas pu être enregistrés.</translation>
+    </message>
+</context>
+<context>
+    <name>messages::MessagesApp</name>
+    <message>
+        <source>The phone didn’t send this file. Try again while it is on and near.</source>
+        <translation>Le téléphone n’a pas envoyé ce fichier. Réessayez quand il est allumé et à proximité.</translation>
+    </message>
+    <message>
+        <source>The Viewer could not be started.</source>
+        <translation>La Visionneuse n’a pas pu démarrer.</translation>
+    </message>
+    <message>
+        <source>The phone could not be asked for its messages. Try again.</source>
+        <translation>Le téléphone n’a pas pu recevoir la demande de ses messages. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Settings could not be opened.</source>
+        <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>
     </message>
 </context>
 <context>

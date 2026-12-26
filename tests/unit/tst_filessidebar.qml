@@ -18,6 +18,7 @@ TestCase {
 
     property var ejected: []
     property var menus: []
+    property var mounts: []
 
     ListModel {
         id: placesItem
@@ -124,6 +125,7 @@ TestCase {
             tc.ejected = tc.ejected.concat([row]);
         }
         function mount(row: int): void {
+            tc.mounts = tc.mounts.concat([row]);
         }
     }
 
@@ -295,6 +297,33 @@ TestCase {
         tryCompare(sidebar, "ejectRow", -1);
         verify(!sidebar.eject());
         compare(tc.ejected, [], "nothing was ejected");
+    }
+
+    // A phone Grassfield Connect can open (FP-20b): dim, then a turning arc at its end while it answers, then Eject like a volume.
+    function test_aPhoneClosedOpeningAndOpen() {
+        const row = placesItem.count;
+        placesItem.append({section: "locations", name: "Pixel 9", url: "", iconName: "phone", kind: "phone", mounted: false, ejectable: false, busy: false, tag: "", tagColor: -1, unavailable: false});
+        const list = findList(sidebar);
+        tryVerify(() => list.itemAtIndex(row) !== null);
+        const item = list.itemAtIndex(row), arc = findChild(item, "filesPlaceOpening");
+        verify(!arc.visible);
+        tc.mounts = [];
+        mouseClick(item, 40, 8);
+        compare(tc.mounts, [row], "a click opens it");
+        placesItem.setProperty(row, "busy", true);
+        verify(arc.visible);
+        verify(arc.Accessible.name.includes("Pixel 9"), arc.Accessible.name);
+        fuzzyCompare(arc.mapToItem(item, arc.width, 0).x, item.width - Tokens.spacingSm, 1);
+        placesItem.setProperty(row, "busy", false);
+        placesItem.setProperty(row, "mounted", true);
+        placesItem.setProperty(row, "ejectable", true);
+        placesItem.setProperty(row, "url", "file:///run/user/1000/phone/storage");
+        verify(!arc.visible);
+        fakeTab.url = "file:///run/user/1000/phone/storage";
+        tryCompare(sidebar, "ejectRow", row);
+        verify(sidebar.eject());
+        compare(tc.ejected, [row]);
+        placesItem.remove(row);
     }
 
     function test_theKeyboardRowWinsWhileTheSidebarHasTheFocus() {

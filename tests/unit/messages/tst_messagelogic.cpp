@@ -1,0 +1,187 @@
+// What the answers of grassfield-connect become in Grassfield Messages (apps/messages/src/messagelogic.h; docs/specs/messages.md).
+#include "messagelogic.h"
+#include "rowmodel.h"
+
+#include <QJsonArray>
+#include <QJsonDocument>
+
+#include <gtest/gtest.h>
+
+using namespace messages;
+
+namespace {
+
+QJsonObject json(const char *text)
+{
+    const QJsonDocument d = QJsonDocument::fromJson(text);
+    EXPECT_TRUE(d.isObject()) << text;
+    return d.object();
+}
+
+// Saturday 26 December 2026, 14:30.
+QDateTime now()
+{
+    return QDateTime(QDate(2026, 12, 26), QTime(14, 30));
+}
+
+qint64 at(int daysAgo, int hour, int minute)
+{
+    return QDateTime(QDate(2026, 12, 26).addDays(-daysAgo), QTime(hour, minute)).toMSecsSinceEpoch();
+}
+
+const QLocale kLocale(QLocale::French, QLocale::France);
+
+QStringList of(const QVariantList &rows, const char *key)
+{
+    QStringList out;
+    for (const QVariant &row : rows)
+        out.append(row.toMap().value(QLatin1String(key)).toString());
+    return out;
+}
+
+} // namespace
+
+TEST(MessageLogic, PhonesAreThePairedOnesTheHereFirst)
+{
+    const auto phones = phonesOf(R"({"version": 1, "devices": [
+        {"id": "a", "name": "Old phone", "kind": "phone", "pairing": "paired", "reachable": false, "usable": [], "allowed": {"messages": true}},
+        {"id": "b", "name": "Pixel\n9", "kind": "phone", "pairing": "paired", "reachable": true, "usable": ["files", "messages"], "allowed": {"messages": true}},
+        {"id": "c", "name": "Tablet", "kind": "tablet", "pairing": "paired", "reachable": true, "usable": ["files"], "allowed": {}},
+        {"id": "d", "name": "SIM tablet", "kind": "tablet", "pairing": "paired", "reachable": true, "usable": ["messages"], "allowed": {"messages": false}},
+        {"id": "e", "name": "Stranger", "kind": "phone", "pairing": "none", "reachable": true, "usable": ["messages"], "allowed": {"messages": true}}]})");
+    ASSERT_EQ(phones.size(), 3);
+    EXPECT_EQ(phones.at(0), (Phone{QStringLiteral("b"), QStringLiteral("Pixel 9"), true, true, true}));
+    EXPECT_EQ(phones.at(1), (Phone{QStringLiteral("d"), QStringLiteral("SIM tablet"), true, true, false}));
+    EXPECT_EQ(phones.at(2), (Phone{QStringLiteral("a"), QStringLiteral("Old phone"), false, false, true}));
+    EXPECT_TRUE(phonesOf(R"({"version": 2, "devices": [{"id": "b", "name": "x", "kind": "phone", "pairing": "paired"}]})").isEmpty());
+    EXPECT_TRUE(phonesOf("nothing").isEmpty());
+}
+
+TEST(MessageLogic, WhoAConversationIsWith)
+{
+    EXPECT_EQ(titleOf(json(R"({"p": [{"name": "Ana", "number": "1"}, {"name": "", "number": "+33 6 12"}]})").value(QLatin1String("p")).toArray()), QStringLiteral("Ana, +33 6 12"));
+    EXPECT_EQ(titleOf(json(R"({"p": [{"name": "A"}, {"name": "B"}, {"name": "C"}, {"name": "D"}, {"name": "E"}, {"name": "A"}]})").value(QLatin1String("p")).toArray()).section(QLatin1Char(' '), 0, 3),
+              QStringLiteral("A, B, C, D"));
+    // A name never turns the line around it.
+    EXPECT_EQ(titleOf(json(R"({"p": [{"name": "Ana\u202e\u2067 B"}]})").value(QLatin1String("p")).toArray()), QStringLiteral("Ana B"));
+}
+
+TEST(MessageLogic, Times)
+{
+    EXPECT_EQ(shortTime(at(0, 9, 5), now(), kLocale), QStringLiteral("09:05"));
+    EXPECT_EQ(shortTime(at(1, 23, 59), now(), kLocale), QStringLiteral("Yesterday"));
+    EXPECT_EQ(shortTime(at(3, 9, 5), now(), kLocale), QStringLiteral("mer."));
+    EXPECT_EQ(shortTime(at(20, 9, 5), now(), kLocale), QStringLiteral("06/12/2026"));
+    // A phone a little ahead of this computer.
+    EXPECT_EQ(shortTime(at(-1, 0, 1), now(), kLocale), QStringLiteral("00:01"));
+    EXPECT_EQ(dayTitle(at(0, 0, 0), now(), kLocale), QStringLiteral("Today"));
+    EXPECT_EQ(dayTitle(at(3, 0, 0), now(), kLocale), QStringLiteral("mercredi"));
+}
+
+TEST(MessageLogic, Conversations)
+{
+    const QJsonObject answer = json(QStringLiteral(R"({"state": "ready", "threads": [
+        {"thread": 9007199254740993, "people": [{"name": "Ana", "number": "+33 6 12 34 56 78"}], "date": %1, "text": "See\nyou", "files": 0, "state": "received", "read": false},
+        {"thread": 2, "people": [{"name": "", "number": "3631"}], "date": %1, "text": "ok", "files": 0, "state": "sent", "read": true},
+        {"thread": 3, "people": [{"name": "Bo"}], "date": %1, "text": "", "files": 1, "state": "received", "read": true},
+        {"thread": 4, "people": [{"name": "Cy"}], "date": %1, "text": "no", "files": 0, "state": "failed", "read": true},
+        {"thread": 5, "people": [], "date": %1, "text": "nobody", "files": 0, "state": "received", "read": true}]})").arg(at(0, 9, 5)).toUtf8());
+    const QVariantList rows = threadRows(answer, {}, now(), kLocale);
+    EXPECT_EQ(of(rows, "thread"), (QStringList{QStringLiteral("9007199254740993"), QStringLiteral("2"), QStringLiteral("3"), QStringLiteral("4")})) << "whole, though a JavaScript number is not";
+    EXPECT_EQ(of(rows, "title"), (QStringList{QStringLiteral("Ana"), QStringLiteral("3631"), QStringLiteral("Bo"), QStringLiteral("Cy")}));
+    EXPECT_EQ(of(rows, "text").mid(0, 2), (QStringList{QStringLiteral("See you"), QStringLiteral("You: ok")}));
+    EXPECT_EQ(of(rows, "text").at(2), QStringLiteral("1 attachment")) << "a picture without words";
+    EXPECT_EQ(of(rows, "text").at(3), QStringLiteral("Not sent: no"));
+    EXPECT_FALSE(rows.first().toMap().value(QStringLiteral("read")).toBool());
+    // By name, by the words, by the number as anyone writes it.
+    EXPECT_EQ(of(threadRows(answer, QStringLiteral(" ana"), now(), kLocale), "title"), QStringList{QStringLiteral("Ana")});
+    EXPECT_EQ(of(threadRows(answer, QStringLiteral("SEE"), now(), kLocale), "title"), QStringList{QStringLiteral("Ana")});
+    EXPECT_EQ(of(threadRows(answer, QStringLiteral("612-34"), now(), kLocale), "title"), QStringList{QStringLiteral("Ana")});
+    EXPECT_TRUE(threadRows(answer, QStringLiteral("zz"), now(), kLocale).isEmpty());
+}
+
+TEST(MessageLogic, AThread)
+{
+    const QByteArray png = QByteArray::fromHex("89504e470d0a1a0a").toBase64(), html = QByteArray("<svg onload=x>").toBase64();
+    const QJsonObject answer = json(QStringLiteral(R"({"thread": 1, "messages": [
+        {"number": 1, "date": %1, "text": "hello", "state": "received", "parts": []},
+        {"number": 2, "date": %2, "text": "one", "state": "sent", "parts": []},
+        {"number": 3, "date": %3, "text": "two", "state": "sent", "parts": []},
+        {"number": 4, "date": %4, "text": "later", "state": "sent", "parts": [
+            {"part": 9007199254740993, "file": "PART_1", "mime": "image/png", "thumbnail": "%5"}, {"part": 2, "file": "PART_2", "mime": "text/html", "thumbnail": "%6"}]}]})")
+                                        .arg(at(1, 9, 0)).arg(at(0, 9, 0)).arg(at(0, 9, 2)).arg(at(0, 9, 20)).arg(QString::fromLatin1(png), QString::fromLatin1(html)).toUtf8());
+    Pending p;
+    p.key = 7;
+    p.text = QStringLiteral("new");
+    p.date = at(0, 14, 29);
+    const QVariantList rows = messageRows(answer, {p}, now(), kLocale);
+    EXPECT_EQ(of(rows, "text"), (QStringList{QStringLiteral("new"), QStringLiteral("later"), QStringLiteral("two"), QStringLiteral("one"), QStringLiteral("hello")})) << "the newest first";
+    EXPECT_EQ(of(rows, "day"), (QStringList{QString(), QString(), QString(), QStringLiteral("Today"), QStringLiteral("Yesterday")}));
+    EXPECT_EQ(of(rows, "first"), (QStringList{QStringLiteral("true"), QStringLiteral("true"), QStringLiteral("false"), QStringLiteral("true"), QStringLiteral("true")})) << "runs of five minutes";
+    EXPECT_EQ(of(rows, "mine").last(), QStringLiteral("false"));
+    EXPECT_EQ(rows.first().toMap().value(QStringLiteral("pending")).toInt(), 7);
+    EXPECT_EQ(of(rows, "state").first(), QStringLiteral("sending"));
+    const QVariantList parts = rows.at(1).toMap().value(QStringLiteral("parts")).toList();
+    EXPECT_EQ(of(parts, "part").first(), QStringLiteral("9007199254740993"));
+    EXPECT_EQ(of(parts, "kind"), (QStringList{QStringLiteral("image"), QStringLiteral("other")}));
+    EXPECT_TRUE(of(parts, "picture").first().startsWith(QStringLiteral("data:image/png;base64,")));
+    EXPECT_TRUE(of(parts, "picture").last().isEmpty()) << "only a picture is given to a decoder";
+}
+
+TEST(MessageLogic, AGroupSaysWhoWrites)
+{
+    const QVariantList rows = messageRows(json(QStringLiteral(R"({"messages": [
+        {"number": 1, "date": %1, "text": "a", "state": "received", "from": "Ana"}, {"number": 2, "date": %1, "text": "b", "state": "received", "from": "Bo"},
+        {"number": 3, "date": %1, "text": "c", "state": "received", "from": "Bo"}]})").arg(at(0, 9, 0)).toUtf8()), {}, now(), kLocale);
+    EXPECT_EQ(of(rows, "from"), (QStringList{QStringLiteral("Bo"), QStringLiteral("Bo"), QStringLiteral("Ana")}));
+    EXPECT_EQ(of(rows, "first"), (QStringList{QStringLiteral("false"), QStringLiteral("true"), QStringLiteral("true")}));
+}
+
+TEST(MessageLogic, ASentMessageComesBack)
+{
+    Pending p;
+    p.text = QStringLiteral("ok ");
+    p.newest = 1000;
+    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 1, "date": 900, "text": "ok", "state": "sent"}]})"))) << "an older one with the same words";
+    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ok", "state": "received"}]})")));
+    EXPECT_FALSE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ko", "state": "sent"}]})")));
+    EXPECT_TRUE(arrived(p, json(R"({"messages": [{"number": 2, "date": 1100, "text": "ok", "state": "sending"}]})")));
+}
+
+TEST(MessageLogic, WhomToWriteTo)
+{
+    const QJsonArray people = json(R"({"p": [{"name": "Ana", "number": "+33 6 12 34 56 78"}, {"name": "Ana", "number": "3631"}, {"name": "Bo", "number": "06 99"}]})").value(QLatin1String("p")).toArray();
+    EXPECT_EQ(of(suggestions(people, QStringLiteral("an"), 8), "number").size(), 2);
+    EXPECT_EQ(of(suggestions(people, QStringLiteral("an"), 1), "number").size(), 1);
+    EXPECT_EQ(of(suggestions(people, QStringLiteral("0699"), 8), "name"), QStringList{QStringLiteral("Bo")});
+    EXPECT_EQ(of(suggestions(people, QStringLiteral("0612"), 8), "number"), QStringList{QStringLiteral("+33 6 12 34 56 78")}) << "as it is dialled in its country";
+    EXPECT_TRUE(suggestions(people, QStringLiteral(" "), 8).isEmpty());
+    EXPECT_EQ(numberOf(people, QStringLiteral("bo")), QStringLiteral("06 99"));
+    EXPECT_EQ(numberOf(people, QStringLiteral("ana")), QString()) << "two numbers: which one?";
+    EXPECT_EQ(numberOf(people, QStringLiteral(" +33 (0)6-12.34 ")), QStringLiteral("+33 (0)6-12.34"));
+    EXPECT_EQ(numberOf(people, QStringLiteral("6")), QString());
+    EXPECT_EQ(numberOf(people, QStringLiteral("nobody")), QString());
+}
+
+TEST(RowModel, ReplacesRowByRow)
+{
+    const auto row = [](const QString &key, int value) { return QVariant(QVariantMap{{QStringLiteral("key"), key}, {QStringLiteral("value"), value}}); };
+    RowModel model;
+    QStringList told;
+    QObject::connect(&model, &QAbstractItemModel::rowsInserted, &model, [&](const QModelIndex &, int a, int b) { told.append(QStringLiteral("+%1-%2").arg(a).arg(b)); });
+    QObject::connect(&model, &QAbstractItemModel::rowsRemoved, &model, [&](const QModelIndex &, int a, int b) { told.append(QStringLiteral("-%1-%2").arg(a).arg(b)); });
+    QObject::connect(&model, &QAbstractItemModel::rowsMoved, &model, [&](const QModelIndex &, int a, int, const QModelIndex &, int to) { told.append(QStringLiteral("%1>%2").arg(a).arg(to)); });
+    QObject::connect(&model, &QAbstractItemModel::dataChanged, &model, [&](const QModelIndex &a) { told.append(QStringLiteral("~%1").arg(a.row())); });
+    model.setRows({row(QStringLiteral("a"), 1), row(QStringLiteral("b"), 1), row(QStringLiteral("c"), 1)});
+    told.clear();
+    // c is said again and comes first, b goes, d is new.
+    const QVariantList next{row(QStringLiteral("c"), 2), row(QStringLiteral("a"), 1), row(QStringLiteral("d"), 1)};
+    model.setRows(next);
+    EXPECT_EQ(told, (QStringList{QStringLiteral("-1-1"), QStringLiteral("1>0"), QStringLiteral("~0"), QStringLiteral("+2-2")}));
+    EXPECT_EQ(model.count(), 3);
+    EXPECT_EQ(model.indexOf(QStringLiteral("d")), 2);
+    EXPECT_EQ(model.at(0).value(QStringLiteral("value")).toInt(), 2);
+    told.clear();
+    model.setRows(next);
+    EXPECT_TRUE(told.isEmpty()) << "the same rows say nothing";
+}

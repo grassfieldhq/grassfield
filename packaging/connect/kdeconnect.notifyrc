@@ -17,3 +17,7 @@ Action=
 
 [Event/missedCall]
 Action=
+
+# What went wrong with a phone's files: Files says it, where the person asked for them (Folders.h).
+[Event/error]
+Action=

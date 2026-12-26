@@ -32,9 +32,30 @@ Singleton {
     // A desktop entry was launched through launch() (not one of its actions): Recent Items (the Grassfield menu).
     signal launched(string appId)
 
-    // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn.
+    // Entry a launcher may show: not NoDisplay, not hidden by OnlyShowIn / NotShowIn, and Messages only while Connect is on: without it the
+    // app has nothing to show (R-6.14.3).
     function isListed(entry: var): bool {
-        return !entry.noDisplay && !Model.isHidden(root.hiddenIds, entry.id);
+        return !entry.noDisplay && !Model.isHidden(root.hiddenIds, entry.id) && (root.connectOn || entry.id !== "org.grassfield.Messages");
+    }
+
+    // Connect's service speaks with the shell; one that restarts (an update, a wake) does not make Messages leave and come back.
+    property bool connectOn: false
+    readonly property Timer connectSettle: Timer {
+        interval: 10000
+        onTriggered: root.connectOn = Connect.connected
+    }
+    readonly property Connections connectChecks: Connections {
+        target: Connect
+        function onConnectedChanged(): void {
+            if (Connect.connected)
+                root.connectOn = true;
+            else
+                connectSettle.restart();
+        }
+    }
+    onConnectOnChanged: {
+        if (root.hiddenReady)
+            root.listChanged();
     }
 
     // Icon sources of the listed apps in alphabetical order, as the Apps panel and Search ask the icon theme for them: the shape
@@ -208,6 +229,7 @@ Singleton {
     Component.onCompleted: {
         scan.running = true;
         names.running = true;
+        root.connectOn = Connect.connected;
     }
 
     function lookup(id: string): var {

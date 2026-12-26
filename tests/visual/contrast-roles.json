@@ -72,6 +72,7 @@
    {"file": "ui/Grassfield/Ui/SwatchRow.qml", "class": "secondary", "count": 1},
     {"file": "ui/Grassfield/Ui/Sheet.qml", "class": "secondary", "count": 1},
     {"file": "ui/Grassfield/Ui/SearchField.qml", "class": "secondary", "count": 2},
+    {"file": "ui/Grassfield/Ui/TextArea.qml", "class": "secondary", "count": 1},
     {"file": "ui/Grassfield/Ui/TextField.qml", "class": "secondary", "count": 1}
   ]},
   {"id": "danger text on material", "fg": "colors.danger", "backdrop": "material", "kind": "text", "sites": [
@@ -178,6 +179,7 @@
     {"file": "ui/Grassfield/Ui/RadioButton.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "ui/Grassfield/Ui/SegmentedControl.qml", "class": "opacity-dynamic", "count": 1},
     {"file": "ui/Grassfield/Ui/SpinBox.qml", "class": "opacity-dynamic", "count": 1},
+    {"file": "ui/Grassfield/Ui/TextArea.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/TextField.qml", "class": "opacity-dynamic", "count": 2}
   ]},
   {"id": "disabled text in the text colour", "fg": "colors.text", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",

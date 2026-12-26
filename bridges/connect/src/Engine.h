@@ -49,6 +49,24 @@ namespace gf::connect {
 
         // The clipboard goes neither way while the session is locked, nor until the shell has said that it is not (R-6.14.4).
         void setUnlocked(bool unlocked);
+        bool unlocked() const { return m_unlocked; }
+
+        // What a kept permission needs besides the person's choice and an unlocked session (SharedInput.h); looked at by `reapply`.
+        void setGate(const std::function<bool(const QString& permission)>& gate) { m_gate = gate; }
+        void reapply();
+        // Where the pointer goes to this device.
+        void setEdge(const QString& id, const QString& edge, Done done);
+
+        // One call to what a plugin of a device that is there serves, for the parts that speak to one (Folders, Texts). `plugin`: the end of
+        // its path, "" for the device itself. The answer is an error message when the device is not there.
+        using Answer = std::function<void(const QDBusMessage& reply)>;
+        void ask(const QString& id, const QString& plugin, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer);
+        // Hears a signal of that interface, of every device. `slot` takes a QDBusMessage.
+        void hear(const QString& interface, const QString& signal, QObject* receiver, const char* slot);
+        // The device of a signal heard that way, "" when it is not known.
+        QString deviceOf(const QDBusMessage& message) const;
+        // Paired, there, and with this permission on now.
+        bool may(const QString& id, const QString& permission) const;
         // Sends what the clipboard holds now: the engine takes no text (ADR-0093 D4). The caller has checked what that is; it is not
         // sent when the clipboard changed meanwhile (clipboardChanged).
         void sendClipboard(const QString& id, Done done);
@@ -79,6 +97,10 @@ namespace gf::connect {
 
       signals:
         void changed();
+        void lockChanged();
+        // The person has decided, or the device is not paired any more (every permission is then off).
+        void permitted(const QString& id, const QString& permission, bool on);
+        void parted(const QString& id);
         // A device asks to be paired; its policy is written already.
         void pairingAsked(const QString& id);
         void pairingEnded(const QString& id);
@@ -103,7 +125,6 @@ namespace gf::connect {
         void onCall(const QDBusMessage& message);
 
       private:
-        using Answer = std::function<void(const QDBusMessage& reply)>;
         void call(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer);
         void act(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Done& done);
 
@@ -121,6 +142,7 @@ namespace gf::connect {
         void writePolicy(const QString& id, bool fresh, const Done& done);
         // Opens or closes the plugins of the permissions Grassfield keeps itself, when they are not as they should be now.
         void applyGrants(const QString& id, const Done& done);
+        bool freeEdge(const QString& id);
         const Device* ready(const QString& id) const; // paired and reachable, or null
         // `then` once the engine has certainly read the clipboard too, else `changed`: it keeps the copy before until its event loop has
         // gone round, and that copy may be a password.
@@ -139,6 +161,7 @@ namespace gf::connect {
         qint64                 m_pid      = 0;
         bool                   m_running  = false;
         bool                   m_unlocked = false;
+        std::function<bool(const QString&)> m_gate;
         quint64                m_clipboard = 0; // one more at each change of the clipboard
     };
 

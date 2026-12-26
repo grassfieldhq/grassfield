@@ -132,13 +132,43 @@ until_ok owned org.freedesktop.Notifications || { echo "SKIP $name: no fake noti
 # The packaged start of the engine, with the paths of this test. The cgroup is the one it has in the session.
 mkdir -p "$tmp/lib"
 echo '0::/user.slice/user-1000.slice/user@1000.service/session.slice/grassfield-connect-engine.service' >"$tmp/cgroup"
-sed -e "s|/usr/lib/grassfield/connect|$tmp/lib|" -e "s|/usr/share/grassfield/connect|$root/packaging/connect|" "$root/packaging/connect/grassfield-connect-engine" >"$tmp/engine"
+sed -e "s|/usr/lib/grassfield/connect|$tmp/lib|g" -e "s|/usr/share/grassfield/connect|$root/packaging/connect|" "$root/packaging/connect/grassfield-connect-engine" >"$tmp/engine"
 sed -e "s|/proc/self/cgroup|$tmp/cgroup|" -e "s|^if |echo \"\$*\" >>$tmp/opened; if |" -e "s|/usr/bin/xdg-open|/bin/false|" "$root/packaging/connect/xdg-open" >"$tmp/lib/xdg-open"
 chmod +x "$tmp/engine" "$tmp/lib/xdg-open"
-# The plugin without code by which Grassfield computers know each other: built beside the service (build-direct.sh, or CMake's name).
+# A phone's files are mounted by a pretend sshfs: no container has /dev/fuse. It writes its command and the password, and is "mounted"
+# ($tmp/mounts) as long as it runs, one second after the engine started it. The two in front of it are the package's.
+mkdir -p "$tmp/bin"
+for one in sshfs fusermount; do
+  sed -e "s|/proc/self/cgroup|$tmp/cgroup|" -e "s|/proc/self/mountinfo|$tmp/mounts|" -e "s|/usr/bin/|$tmp/bin/|" "$root/packaging/connect/$one" >"$tmp/lib/$one"
+done
+sed "s|@T@|$tmp|" >"$tmp/bin/sshfs" <<'PRETEND'
+#!/bin/bash
+t=@T@
+read -r password
+echo "$* password=$password" >>"$t/sshfs"
+sleep 1
+mkdir -p "$2/storage/emulated/0/DCIM"
+echo "36 35 0:50 / $2 rw,nosuid,nodev - fuse.sshfs $1 rw" >>"$t/mounts"
+exec sleep 600
+PRETEND
+sed "s|@T@|$tmp|" >"$tmp/bin/fusermount3" <<'PRETEND'
+#!/bin/bash
+t=@T@
+echo "fusermount3 $*" >>"$t/sshfs"
+sed -i "\\| ${!#} |d" "$t/mounts"
+PRETEND
+chmod +x "$tmp/lib/sshfs" "$tmp/lib/fusermount" "$tmp/bin/sshfs" "$tmp/bin/fusermount3"
+touch "$tmp/sshfs" "$tmp/mounts"
+export GRASSFIELD_CONNECT_MOUNTS=$tmp/mounts
+# The plugins without code by which the engine tells what another computer can do: built beside the service (build-direct.sh, or CMake).
 mkdir -p "$tmp/lib/plugins/kdeconnect"
-marker=$(ls "$(dirname "$bin")"/{connect-plugins/kdeconnect/,}grassfield_connect.so 2>/dev/null | head -1)
-[[ -z $marker ]] || cp "$marker" "$tmp/lib/plugins/kdeconnect/"
+for marker in "$(dirname "$bin")"/{connect-plugins/kdeconnect/,}grassfield_{connect,pointer}.so; do
+  [[ ! -e $marker ]] || cp "$marker" "$tmp/lib/plugins/kdeconnect/"
+done
+for types in "$(dirname "$bin")"/{connect-plugins/,}engine-types.so; do
+  [[ ! -e $types ]] || cp "$types" "$tmp/lib/"
+done
+export GRASSFIELD_CONNECT_INPUT=${GRASSFIELD_CONNECT_INPUT:-$(dirname "$bin")/grassfield-connect-input}
 touch "$tmp/opened"
 
 K=/modules/kdeconnect
@@ -163,4 +193,4 @@ finish() {
   exit "$fail"
 }
 enabled() { sed -n 's/^\(kdeconnect_[a-z_]*\)Enabled=true$/\1/p' "$XDG_CONFIG_HOME/kdeconnect/$1/config" | sort | tr '\n' ' '; }
-open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_share kdeconnect_telephony "
+open_at_pairing="kdeconnect_battery kdeconnect_findmyphone kdeconnect_mpriscontrol kdeconnect_mprisremote kdeconnect_notifications kdeconnect_sftp kdeconnect_share kdeconnect_telephony "

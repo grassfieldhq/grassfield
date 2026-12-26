@@ -420,9 +420,9 @@ TestCase {
         const t = make("on open", paired({usable: ["notifications", "calls", "files", "clipboard", "media", "volume"], allowed: {}}));
         const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
         sheet.openFor(phone);
-        verify(says(sheet, "Its app does not offer: this computer’s notifications."));
+        verify(says(sheet, "Its app does not offer: this computer’s notifications, its pointer and keyboard, its text messages, its files."));
         verify(says(sheet, "sent from its KDE Connect app"), "a phone's own copies need a tap there");
-        t.backend.finished("connect.state", true, stateOf(paired({kind: "laptop", usable: ["files", "clipboard", "media", "volume", "mirror"]})));
+        t.backend.finished("connect.state", true, stateOf(paired({kind: "laptop", usable: ["files", "clipboard", "media", "volume", "mirror", "control"]})));
         verify(says(sheet, "Its app does not offer: its notifications."));
         verify(!says(sheet, "sent from its KDE Connect app"));
         t.backend.finished("connect.state", true, stateOf(paired({usable: []})));
@@ -433,16 +433,43 @@ TestCase {
     // Between two Grassfield computers (CN-15): a switch of its own, off, that says what it lets the other one read; never missing elsewhere.
     function test_aComputerMayAskWhatIsOpen() {
         const paired = more => [device(phone, "Study", Object.assign({pairing: "paired", kind: "desktop"}, more))];
-        const t = make("on open", paired({usable: ["files", "clipboard", "session", "media", "volume", "mirror"], allowed: {files: true}}));
+        const t = make("on open", paired({usable: ["files", "clipboard", "session", "media", "volume", "mirror", "control"], allowed: {files: true}}));
         const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
         sheet.openFor(phone);
         verify(says(sheet, "Ask what is open here"));
         verify(says(sheet, "the names of your desktops, apps and documents"));
         t.page.allow(phone, "session", true);
         compare(lastOp(t), {op: "connect.allow", id: phone, permission: "session", on: true});
-        t.backend.finished("connect.state", true, stateOf(paired({usable: ["files", "clipboard", "media", "volume", "mirror"]})));
+        t.backend.finished("connect.state", true, stateOf(paired({usable: ["files", "clipboard", "media", "volume", "mirror", "control"]})));
         verify(!says(sheet, "Ask what is open here"));
         verify(says(sheet, "Its app does not offer: its notifications."), "not named where there is no Grassfield");
+    }
+
+    // Lot C6: a phone's messages and files (CN-18, CN-19) and one mouse for both (CN-20) are what this computer may do with it.
+    function test_whatThisComputerMayDoWithIt() {
+        const paired = more => [device(phone, "Study", Object.assign({pairing: "paired", kind: "desktop", usable: ["files", "control", "input"]}, more))];
+        const t = make("on open", paired({allowed: {input: false}, edge: "sideways"}));
+        const sheet = createTemporaryObject(deviceComp, testCase, {page: t.page});
+        sheet.openFor(phone);
+        compare(sheet.switches, [["files", "control"], ["input"]]);
+        verify(says(sheet, "This device may") && says(sheet, "This computer may"));
+        verify(says(sheet, "Move the pointer and type here") && says(sheet, "Only while this computer is unlocked."));
+        verify(says(sheet, "Use this mouse and keyboard on it"));
+        const edge = findChild(sheet, "edge");
+        verify(!edge.visible, "nowhere to go while it is off");
+        compare(edge.value, "");
+        t.page.allow(phone, "input", true);
+        compare(lastOp(t), {op: "connect.allow", id: phone, permission: "input", on: true});
+        t.backend.finished("connect.state", true, stateOf(paired({allowed: {input: true}, edge: "right"})));
+        verify(edge.visible);
+        compare(edge.displayText, "To the Right");
+        edge.picked("above");
+        compare(lastOp(t), {op: "connect.edge", id: phone, edge: "above"});
+        t.backend.finished("connect.state", true, stateOf(paired({kind: "phone", usable: ["messages", "browse"]})));
+        compare(sheet.switches, [[], ["messages", "browse"]]);
+        verify(!says(sheet, "This device may"));
+        verify(says(sheet, "Read and send its text messages") && says(sheet, "Open its files"));
+        verify(!edge.visible);
     }
 
     // CN-7: the clipboard is asked about once, right after a pairing, whoever asked for it.

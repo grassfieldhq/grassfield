@@ -1,6 +1,6 @@
 # ADR-0093: Grassfield Connect: phones and other computers
 
-Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-76); lot C1 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
+Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-76); lots C1 to C6 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
 open pull requests) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
 what it never records), ADR-0045 OC-13 (LocalSend), ADR-0074 (the In Progress capsule and its incoming call), ADR-0019 (run mode),
 ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.14, § 10, R-4.8.1, R-7.3, R-8.4 ·
@@ -354,3 +354,40 @@ WhatsApp or Messenger, through one more program (`obexd`). Not built, and not pr
   specification, BlueFerry's documentation and one published account. Some Realtek adapters are reported not to work. The lot is not finished until an iPhone was added once.
 
 Sources for C5: ANCS and BlueFerry above; the manual pages of BlueZ 5.88.
+
+## Lot C6 as built
+
+**An app for the messages, not a panel.** An SMS conversation is read, searched and written at length: a window, with a place in the Dock while it is open. It is a small app (`apps/messages`), listed in Apps and Search only while
+Connect is on, so a computer without Connect has nothing more than before. It has no network and stores nothing. Considered: a page of Quick Settings (too small, and closed by the first click elsewhere); the notifications
+alone, which already answer an SMS (CN-11) but cannot begin a conversation or show one of last week.
+
+**A phone's files are the engine's mount.** The alternative, KDE's own `kdeconnect:` worker, only points to the same mount, and would show its own words. Files treats a phone as a volume: closed until it is asked, then opened and
+ejected. `sshfs` is a **new dependency** of `grassfield-desktop`, 90 KB, whose libraries are already there. It is not installed with the engine when Connect is turned on, since the root helper installs applications only and widening it
+would add to what R12 has to review.
+
+**The engine mounts badly on Arch, and we mend it from outside.** It takes a mount away with `fusermount`, which Arch does not have (`fusermount3` only): the folder of a phone that left stayed there and answered nothing. The engine's own
+PATH now has a `fusermount`, and an `sshfs` that checks what the phone names before it goes in a command.
+
+**Two portals, one of them ours.** To drive this computer the engine speaks to the RemoteDesktop portal, for which Hyprland has no backend. `grassfield-connect-input` is one, for the engine alone; the person's answer is the switch in Settings, not
+a question at each connection. To take the pointer away it speaks to InputCapture, which Hyprland's portal has since 1.5.0 (the spike this lot asked for).
+
+**Three defects of KDE Connect 26.12.0** would have made the shared pointer impossible here, and none can be waited for: the barrier it computes is never sent (a type it does not declare to Qt's D-Bus); the pointer it gives back is refused by
+the portal, which wants the number of the capture; a session that was refused, closed or lost is never asked for again. Each has a small answer of ours that becomes idle when the engine is mended: a type declared by a preloaded library, a call said
+again with its number, a session that stays open behind a gate. To be reported upstream.
+
+**Never at the lock screen, in either direction**: a device does not type a password here, and a password typed here does not go to a device. The four permissions of this lot and their defaults are in `docs/specs/connect.md`; what acts on this computer is closed until
+the person opens it (R-6.14.4).
+
+**The way back does not depend on the other computer.** Super+Shift+Esc is a binding that Hyprland answers during a capture (`allow_input_capture`) with its own dispatcher.
+
+**Not built**: KDE Connect's presentation remote, its commands, its "lock this device" and the keyboard of the computer on a phone (`kdeconnect_remotekeyboard`): closed, without a switch. Dragging a file across the edge: the protocol has nothing for it.
+
+### Evidence for C6
+
+- `tests/integration/connect_phone.sh`, 37 checks: the real engine and a pretend phone with messages, contacts and a server for files.
+- `tests/integration/connect_input.sh`, 28 checks: the real engine, a compositor without a screen, the real xdg-desktop-portal, a pretend capture portal that refuses what the real one refuses: moving, clicking, typing in two layouts, the pointer that leaves and
+  comes back, the lock both ways.
+- `tests/unit/connect/tst_shared.cpp`, `tst_connect.cpp` (81 cases with the lots before), `tests/unit/messages` and `tests/unit/tst_messages.qml`; plain and under ASan/UBSan for the C++.
+- The names used in Hyprland's configuration were read in the stubs and headers of 0.56.2, and the InputCapture portal's rules in xdg-desktop-portal-hyprland 1.5.0.
+- **Not verified**: a real phone, so no SMS sent and no file read from one; a mount (the machine that built this has no FUSE: the command and the state are checked, not the files behind them); the pointer on Hyprland itself, whose input needs a display; two real
+  computers; items put in the Trash on a phone.

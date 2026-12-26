@@ -57,8 +57,18 @@ public:
     QByteArray answer;
     QString error;
     QList<QPair<QString, QStringList>> sent;
+    QStringList asked;
 
 public slots:
+    QString OpenFiles(const QString &id)
+    {
+        asked.append(QStringLiteral("open ") + id);
+        if (!error.isEmpty())
+            sendErrorReply(QStringLiteral("org.grassfield.Connect1.Error.") + error, QStringLiteral("no"));
+        return QStringLiteral("/run/user/1000/") + id;
+    }
+    void CloseFiles(const QString &id) { asked.append(QStringLiteral("close ") + id); }
+
     QString State() { return QString::fromUtf8(answer); }
     void SendFiles(const QString &to, const QStringList &paths)
     {
@@ -187,6 +197,74 @@ TEST_F(ConnectDevicesTest, FollowsTheServiceAndSends)
 
     ASSERT_TRUE(service->unregisterService(QStringLiteral("org.grassfield.Connect1")));
     EXPECT_TRUE(until([&] { return devices->devices().isEmpty(); })) << "Connect was turned off";
+}
+
+namespace
+{
+QJsonObject phone(const QString &id, const QString &name, const QString &how, const QJsonArray &folders = {})
+{
+    return device(id, name, {{QStringLiteral("usable"), QJsonArray{QStringLiteral("browse")}}, {QStringLiteral("allowed"), QJsonObject{{QStringLiteral("browse"), true}}},
+                             {QStringLiteral("files"), QJsonObject{{QStringLiteral("state"), how}, {QStringLiteral("folders"), folders}}}});
+}
+QJsonObject folder(const QString &name, const QString &path) { return {{QStringLiteral("name"), name}, {QStringLiteral("path"), path}}; }
+const QString kMount = QStringLiteral("/run/user/1000/") + kPhone;
+const QJsonArray kFolders{folder(QStringLiteral("Internal storage"), kMount + QStringLiteral("/storage/emulated/0")), folder(QStringLiteral("SD\ncard"), kMount + QStringLiteral("/storage/AB-12"))};
+}
+
+// CN-18: a phone's own files.
+TEST(ConnectDevices, ThePhonesWhoseFilesCanBeOpened)
+{
+    const QJsonArray folders{kFolders.at(0), folder(QStringLiteral("Out"), kMount + QStringLiteral("/../../etc")), folder(QStringLiteral("Out"), QStringLiteral("/etc")), kFolders.at(1)};
+    const QList<ConnectDevices::Phone> got = ConnectDevices::parsePhones(state({phone(kPhone, QStringLiteral("Pixel 9"), QStringLiteral("open"), folders),
+                                                                                phone(kTablet, QStringLiteral("Tablet"), QStringLiteral("opening"), folders),
+                                                                                device(QString(32, QLatin1Char('c')), QStringLiteral("Not allowed"))}));
+    ASSERT_EQ(got.size(), 2);
+    ASSERT_EQ(got.first().folders.size(), 2) << "only what is in the phone's folder of the session";
+    EXPECT_EQ(got.first().folders.last(), (FileLogic::Segment{QStringLiteral("SDcard"), QUrl::fromLocalFile(kMount + QStringLiteral("/storage/AB-12"))}));
+    EXPECT_FALSE(got.first().opening);
+    EXPECT_TRUE(got.last().opening);
+    EXPECT_TRUE(got.last().folders.isEmpty());
+}
+
+TEST_F(ConnectDevicesTest, OpensAndClosesAPhone)
+{
+    connect.answer = state({phone(kPhone, QStringLiteral("Pixel 9"), QStringLiteral("closed"))});
+    turnOn();
+    devices = std::make_unique<ConnectDevices>(*files);
+    QStringList told;
+    QList<QUrl> opened;
+    QObject::connect(devices.get(), &ConnectDevices::failed, devices.get(), [&](const QString &message) { told.append(message); });
+    QObject::connect(devices.get(), &ConnectDevices::opened, devices.get(), [&](const QString &, const QUrl &url) { opened.append(url); });
+    ASSERT_TRUE(until([&] { return devices->phones().size() == 1; }));
+    EXPECT_TRUE(ConnectDevices::namedFolders().isEmpty());
+
+    connect.answer = state({phone(kPhone, QStringLiteral("Pixel 9"), QStringLiteral("open"), kFolders)});
+    devices->openPhone(kPhone);
+    ASSERT_TRUE(until([&] { return opened.size() == 1; }));
+    EXPECT_EQ(opened.first(), QUrl::fromLocalFile(kMount + QStringLiteral("/storage/emulated/0")));
+    const QList<FileLogic::Segment> named = ConnectDevices::namedFolders();
+    ASSERT_EQ(named.size(), 3) << "known by the time it is shown: its title is the phone's name";
+    EXPECT_EQ(named.first(), (FileLogic::Segment{QStringLiteral("Pixel 9"), QUrl::fromLocalFile(kMount + QStringLiteral("/storage/emulated/0"))}));
+    EXPECT_EQ(named.last(), (FileLogic::Segment{QStringLiteral("Pixel 9"), QUrl::fromLocalFile(kMount)}));
+    devices->openPhone(kPhone);
+    EXPECT_EQ(opened.size(), 2) << "open already: at once";
+    EXPECT_EQ(connect.asked, QStringList{QStringLiteral("open ") + kPhone});
+
+    connect.answer = state({phone(kPhone, QStringLiteral("Pixel 9"), QStringLiteral("closed"))});
+    devices->closePhone(kPhone);
+    ASSERT_TRUE(until([&] { return connect.asked.size() == 2; }));
+    emit connect.Changed();
+    ASSERT_TRUE(until([&] { return devices->phones().first().folders.isEmpty(); }));
+    EXPECT_TRUE(ConnectDevices::namedFolders().isEmpty());
+
+    connect.error = QStringLiteral("Failed");
+    devices->openPhone(kPhone);
+    ASSERT_TRUE(until([&] { return told.size() == 1; }));
+    EXPECT_TRUE(told.first().contains(QStringLiteral("Pixel 9")) && told.first().contains(QStringLiteral("KDE Connect"))) << "what to do, on the phone";
+    connect.error = QStringLiteral("Unknown");
+    devices->openPhone(kPhone);
+    ASSERT_TRUE(until([&] { return told.size() == 2; }));
+    EXPECT_NE(told.first(), told.last());
 }
 
 #include "tst_connectdevices.moc"

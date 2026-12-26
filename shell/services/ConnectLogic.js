@@ -17,8 +17,9 @@ const limits = {
 };
 const kinds = ["phone", "tablet", "laptop", "desktop", "tv"];
 // What can be asked of a device from here.
-// `session`: another Grassfield computer (Continue on, Resume Its Session).
-const abilities = ["ring", "clipboard", "files", "session"];
+// `session`: another Grassfield computer (Continue on, Resume Its Session). `messages`, `browse`: a phone's messages and its own files, which the
+// Messages and Files apps show.
+const abilities = ["ring", "clipboard", "files", "session", "messages", "browse"];
 const itemKinds = ["app", "file", "folder", "url"];
 const standings = ["here", "copy", "absent"];
 

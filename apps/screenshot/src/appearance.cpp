@@ -73,6 +73,7 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
     QString highlight = QStringLiteral("automatic");
     QString doubleClick = QStringLiteral("zoom");
     QString shortcutSetting;
+    QString formats = QStringLiteral("auto");
     QFile f(fileOverride.isEmpty() ? configFile() : fileOverride);
     m_autoAppearance = false;
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
@@ -98,11 +99,15 @@ void AppearanceSettings::readAppearance(const QString &fileOverride)
         if (kAccents.contains(h))
             highlight = h;
         shortcutSetting = root.value(QStringLiteral("keyboard")).toObject().value(QStringLiteral("shortcutStyle")).toString();
+        const QString region = root.value(QStringLiteral("region")).toObject().value(QStringLiteral("formats")).toString();
+        if (!region.isEmpty())
+            formats = region;
     }
     const QString shortcuts = grassfield::apps::shortcutStyle(shortcutSetting, m_macDevice);
     const bool canMinimize = grassfield::apps::minimizeAvailableInFile();
     if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || accent != m_accentColor
-        || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle) {
+        || highlight != m_accentHighlight || doubleClick != m_titlebarDoubleClick || canMinimize != m_canMinimize || shortcuts != m_shortcutStyle || formats != m_formats) {
+        m_formats = formats;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
         m_canMinimize = canMinimize;

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Messages
+Name[fr]=Messages
+GenericName=Phone Messages
+GenericName[fr]=Messages du téléphone
+Comment=Read and answer your phone's messages
+Comment[fr]=Lire les messages de votre téléphone et y répondre
+Keywords=sms;text;phone;message;connect;
+Keywords[fr]=sms;texto;téléphone;message;connect;
+Exec=grassfield-messages
+Icon=org.grassfield.Messages
+Terminal=false
+Categories=Utility;
+StartupWMClass=org.grassfield.Messages

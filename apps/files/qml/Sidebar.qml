@@ -4,7 +4,7 @@ import Grassfield.Ui
 import "TagColors.js" as TagColors
 
 // Sidebar: Favorites (standard folders that exist, then the folders the user added), Locations (system volume, Solid
-// volumes with eject, Network when a KIO network worker is installed, Trash) and Tags (the tags in use: a click lists the
+// volumes and the phones Grassfield Connect can open, with eject, Network when a KIO network worker is installed, Trash) and Tags (the tags in use: a click lists the
 // items with that tag in the shown folder and below, a drop tags the dropped items, the context menu removes the tag from
 // the sidebar). Items accept drops. Favorites can be edited as in the Finder (FP-27, owner report 2026-11-07): folders
 // dragged between its rows are added where the insertion line shows, a folder of the user's own is dragged to another
@@ -477,7 +477,7 @@ FocusScope {
             textFormat: Text.PlainText
             anchors.left: glyph.right
             anchors.leftMargin: Tokens.spacingSm
-            anchors.right: eject.visible ? eject.left : parent.right
+            anchors.right: eject.visible ? eject.left : opening.visible ? opening.left : parent.right
             anchors.rightMargin: Tokens.spacingXs
             anchors.verticalCenter: parent.verticalCenter
             text: DisplayName.text(entry.name)
@@ -485,6 +485,19 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
             font.weight: Tokens.typographyMenuWeight
+        }
+
+        // A volume or a phone being opened: a phone answers in a second or ten (docs/specs/files.md FP-20b).
+        Spinner {
+            id: opening
+            objectName: "filesPlaceOpening"
+            visible: entry.busy && !entry.ejectable
+            anchors.right: parent.right
+            anchors.rightMargin: Tokens.spacingSm
+            anchors.verticalCenter: parent.verticalCenter
+            width: Tokens.filesSidebarEjectSize
+            height: width
+            Accessible.name: qsTr("Opening %1").arg(DisplayName.text(entry.name))
         }
 
         ToolButton {

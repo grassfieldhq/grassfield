@@ -10,6 +10,9 @@ namespace gf::connect {
 
     namespace {
         const QString kEnabled = QStringLiteral("Enabled");
+        // Qt::Edge, as the engine writes it.
+        const QMap<QString, int> kEdges{{QStringLiteral("above"), Qt::TopEdge}, {QStringLiteral("left"), Qt::LeftEdge}, {QStringLiteral("right"), Qt::RightEdge}, {QStringLiteral("below"), Qt::BottomEdge}};
+        const QString            kPointer = QStringLiteral("/kdeconnect_shareinputdevices");
     }
 
     bool isDeviceId(const QString& id) {
@@ -83,6 +86,22 @@ namespace gf::connect {
         QSettings file(folder + QStringLiteral("/config"), QSettings::IniFormat);
         file.setValue(QStringLiteral("autoShare"), false);
         file.setValue(QStringLiteral("sendPassword"), false);
+        file.sync();
+        return file.status() == QSettings::NoError;
+    }
+
+    QString EngineConfig::pointerEdge(const QString& id) const {
+        if (!isDeviceId(id))
+            return {};
+        return kEdges.key(QSettings(m_folder + QLatin1Char('/') + id + kPointer + QStringLiteral("/config"), QSettings::IniFormat).value(QStringLiteral("edge")).toInt());
+    }
+
+    bool EngineConfig::setPointerEdge(const QString& id, const QString& edge) const {
+        const QString folder = m_folder + QLatin1Char('/') + id + kPointer;
+        if (!isDeviceId(id) || !kEdges.contains(edge) || !QDir().mkpath(folder))
+            return false;
+        QSettings file(folder + QStringLiteral("/config"), QSettings::IniFormat);
+        file.setValue(QStringLiteral("edge"), kEdges.value(edge));
         file.sync();
         return file.status() == QSettings::NoError;
     }

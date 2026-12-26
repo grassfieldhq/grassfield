@@ -5,8 +5,12 @@
 
 const SET = "/usr/lib/grassfield/grassfield-connect-set";
 
-// The permissions the service knows, in the order the device's sheet lists them (bridges/connect/src/Policy.cpp).
-const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "session", "media", "volume", "mirror"];
+// The permissions the service knows (bridges/connect/src/Policy.cpp), in the order the device's sheet lists them: THERE is what may be
+// done with the device from here, the others what it may do here.
+const THERE = ["messages", "browse", "input"];
+const PERMISSIONS = ["notifications", "calls", "files", "clipboard", "session", "media", "volume", "mirror", "control"].concat(THERE);
+// Where a device whose pointer is this computer's stands.
+const EDGES = ["left", "right", "above", "below"];
 const PAIRINGS = ["none", "asked", "asking", "paired"];
 const KINDS = ["phone", "tablet", "laptop", "desktop", "tv"];
 const WAYS = ["open", "closed", "none", "other", "missing"];
@@ -53,8 +57,15 @@ function parseDevice(raw) {
         lastSeen: Number.isFinite(raw.lastSeen) && raw.lastSeen > 0 ? raw.lastSeen : 0,
         canRing: raw.canRing === true,
         usable: Array.isArray(raw.usable) ? PERMISSIONS.filter(p => raw.usable.indexOf(p) >= 0) : [],
-        allowed: allowed
+        allowed: allowed,
+        edge: EDGES.indexOf(raw.edge) >= 0 ? raw.edge : ""
     };
+}
+
+// The switches of a device's sheet: [what it may do here, what this computer may do with it].
+function switches(device) {
+    const usable = device ? device.usable : [];
+    return [usable.filter(p => THERE.indexOf(p) < 0), usable.filter(p => THERE.indexOf(p) >= 0)];
 }
 
 // A phone connected over Bluetooth that takes calls.
@@ -144,9 +155,9 @@ function pending(devices) {
 
 // What a paired device has not: said in its sheet (R-6.14.6). Nothing while it is not known yet.
 function missing(device) {
-    // A computer has no calls, and a session only Grassfield can say: nothing they lack.
+    // A computer has no calls, no text messages and no files it gives, and a session or a pointer only Grassfield shares: nothing they lack.
     const computer = device && (device.kind === "laptop" || device.kind === "desktop");
-    const all = PERMISSIONS.filter(p => p !== "session" && !(computer && p === "calls"));
+    const all = PERMISSIONS.filter(p => p !== "session" && p !== "input" && !(computer && ["calls", "messages", "browse"].indexOf(p) >= 0));
     return device && device.usable.length > 0 ? all.filter(p => device.usable.indexOf(p) < 0) : [];
 }
 
@@ -170,6 +181,10 @@ function unpair(id) {
 
 function allow(id, permission, on) {
     return validId(id) && PERMISSIONS.indexOf(permission) >= 0 ? {op: "connect.allow", id: id, permission: permission, on: on === true} : null;
+}
+
+function edge(id, where) {
+    return validId(id) && EDGES.indexOf(where) >= 0 ? {op: "connect.edge", id: id, edge: where} : null;
 }
 
 function calls(address, on) {

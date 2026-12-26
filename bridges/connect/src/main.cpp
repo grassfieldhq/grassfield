@@ -8,16 +8,21 @@
 //   GRASSFIELD_DEV=1                 development run (ADR-0019): refused on the owner's default session bus and on any bus with
 //                                    the systemd user manager; it must be given its own XDG_CONFIG_HOME
 //   GRASSFIELD_CONNECT_PLUGIN_DIR    development run only: the engine's plugins (default: Qt's plugin folder, kdeconnect/)
+//   GRASSFIELD_CONNECT_INPUT         development run only: grassfield-connect-input (default: the installed one, /usr/lib/grassfield)
+//   GRASSFIELD_CONNECT_MOUNTS        development run only: the table of mounts (default: /proc/self/mountinfo)
 //   GRASSFIELD_CONNECT_SOCKET        development run only: the socket to the shell (default: $XDG_RUNTIME_DIR/grassfield/connect.sock;
 //                                    a development run without it has none)
 // Exit status: 0 stopped by a signal, 1 the session bus closed (the unit restarts it), 2 environment error, 3 refused.
 
 #include "Calls.h"
+#include "Folders.h"
 #include "Log.h"
 #include "PhoneAlerts.h"
 #include "PhoneNotes.h"
 #include "Service.h"
+#include "SharedInput.h"
 #include "Shell.h"
+#include "Texts.h"
 #include "Wake.h"
 
 #include "BusLoss.h"
@@ -144,20 +149,30 @@ int main(int argc, char** argv) {
     // Continue and resume, between two Grassfield computers (lot C4).
     Shown    shown(bus);
     Sessions sessions(engine, notices, shown, transfers, QDir::homePath());
-    Service  service(engine, notices, sender, calls, alerts, sessions);
 
-    // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
-    bool restarted = false;
-    QObject::connect(&engine, &Engine::confused, &app, [&bus, &restarted, dev] {
-        if (restarted || dev)
+    // A phone's files and SMS, and one pointer for several devices (lot C6).
+    const auto    inDev = [dev](const char* name, const QString& otherwise) { return dev ? qEnvironmentVariable(name, otherwise) : otherwise; };
+    const QString runtime = qEnvironmentVariable("XDG_RUNTIME_DIR");
+    Folders       folders(engine, runtime, inDev("GRASSFIELD_CONNECT_MOUNTS", QStringLiteral("/proc/self/mountinfo")));
+    People        people(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
+    Texts         texts(engine, people, runtime + QStringLiteral("/grassfield/messages"));
+    SharedInput   input(engine, inDev("GRASSFIELD_CONNECT_INPUT", QStringLiteral("/usr/lib/grassfield/grassfield-connect-input")));
+    Service       service(engine, notices, sender, calls, alerts, sessions, folders, texts, input);
+
+    // Two engines that start at the same moment can leave one listing a device it does not serve; and one whose way to the pointer is gone
+    // does not ask for another. It is started again, a few times at most.
+    int        restarted = 0;
+    const auto restart   = [&bus, &restarted, dev](const QString& why) {
+        if (dev || ++restarted > 3)
             return;
-        restarted = true;
-        log(QStringLiteral("the engine lists a device it does not serve: started again"));
+        log(why + QStringLiteral(": the engine is started again"));
         QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.systemd1"), QStringLiteral("/org/freedesktop/systemd1"),
                                                               QStringLiteral("org.freedesktop.systemd1.Manager"), QStringLiteral("RestartUnit"));
         message.setArguments({QStringLiteral("grassfield-connect-engine.service"), QStringLiteral("replace")});
         bus.asyncCall(message);
-    });
+    };
+    QObject::connect(&engine, &Engine::confused, &app, [&restart] { restart(QStringLiteral("the engine lists a device it does not serve")); });
+    QObject::connect(&input, &SharedInput::lost, &app, [&restart] { restart(QStringLiteral("the program that moves the pointer ended")); });
 
     if (!bus.registerObject(QLatin1String(kConnectPath), &service, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals)
         || !bus.registerService(QLatin1String(kConnectService)))

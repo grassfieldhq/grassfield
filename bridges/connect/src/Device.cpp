@@ -51,11 +51,13 @@ namespace gf::connect {
         return form.match(text).hasMatch() ? text : QString();
     }
 
-    QJsonObject toJson(const Device& device) {
+    QJsonObject toJson(const Device& device, const QStringList& impossible) {
         static const QStringList pairing{QStringLiteral("none"), QStringLiteral("asked"), QStringLiteral("asking"), QStringLiteral("paired")};
         QJsonObject              allowedNow;
         for (const Permission& p : permissions())
             allowedNow.insert(p.id, p.kept ? device.granted.contains(p.id) : allowed(device.plugins, p));
+        QStringList can = usable(device.supported);
+        can.removeIf([&impossible](const QString& id) { return impossible.contains(id); });
         return {{QStringLiteral("id"), device.id},
                 {QStringLiteral("name"), device.name},
                 {QStringLiteral("kind"), device.kind},
@@ -67,7 +69,8 @@ namespace gf::connect {
                 {QStringLiteral("charging"), device.charging},
                 {QStringLiteral("lastSeen"), device.lastSeen},
                 {QStringLiteral("canRing"), device.supported.contains(QStringLiteral("kdeconnect_findmyphone"))},
-                {QStringLiteral("usable"), QJsonArray::fromStringList(usable(device.supported))},
+                {QStringLiteral("edge"), device.edge},
+                {QStringLiteral("usable"), QJsonArray::fromStringList(can)},
                 {QStringLiteral("allowed"), allowedNow}};
     }
 

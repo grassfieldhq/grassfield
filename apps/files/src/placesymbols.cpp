@@ -41,6 +41,11 @@ QString forDevice(const QString &backendIcon)
     return QStringLiteral("drive");
 }
 
+QString phone()
+{
+    return QStringLiteral("phone");
+}
+
 QString recents()
 {
     return QStringLiteral("clock");
@@ -90,7 +95,7 @@ QStringList all()
         out << forLocation(location);
     for (const char *icon : {"media-optical", "phone", "camera-photo", "drive-removable-media", "drive-harddisk"})
         out << forDevice(QLatin1String(icon));
-    out << recents() << applications() << folder(true) << folder(false) << savedSearch() << computer() << network() << trash(true)
+    out << phone() << recents() << applications() << folder(true) << folder(false) << savedSearch() << computer() << network() << trash(true)
         << trash(false) << eject();
     out.removeDuplicates();
     return out;

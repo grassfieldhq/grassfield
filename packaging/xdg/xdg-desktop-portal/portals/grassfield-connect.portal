@@ -1,0 +1,3 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.grassfield_connect
+Interfaces=org.freedesktop.impl.portal.RemoteDesktop;

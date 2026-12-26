@@ -35,6 +35,7 @@ CheckBox 1.0 CheckBox.qml
 RadioButton 1.0 RadioButton.qml
 Switch 1.0 Switch.qml
 TextField 1.0 TextField.qml
+TextArea 1.0 TextArea.qml
 SearchField 1.0 SearchField.qml
 SpinBox 1.0 SpinBox.qml
 SegmentedControl 1.0 SegmentedControl.qml

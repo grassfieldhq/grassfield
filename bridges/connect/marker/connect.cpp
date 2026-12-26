@@ -11,4 +11,4 @@ class Marker : public QObject {
     Q_PLUGIN_METADATA(IID "org.grassfield.Connect.Marker" FILE "grassfield_connect.json")
 };
 
-#include "Marker.moc"
+#include "connect.moc"

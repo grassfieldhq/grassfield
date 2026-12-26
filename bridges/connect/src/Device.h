@@ -32,6 +32,7 @@ namespace gf::connect {
         QStringList  supported;    // the engine's plugins that this device can use
         PluginStates plugins;
         QStringList  granted;      // the permissions Grassfield keeps itself (Permission::kept)
+        QString      edge;         // where this computer's pointer goes to it: "left", "right", "above", "below", "" not chosen
 
         bool operator==(const Device&) const = default;
     };
@@ -46,6 +47,7 @@ namespace gf::connect {
     // The verification code when it has the form the engine makes ("D8A69204"), else "".
     QString codeOf(const QString& text);
 
-    QJsonObject toJson(const Device& device);
+    // `impossible`: the permissions this computer cannot give (SharedInput.h, Folders.h).
+    QJsonObject toJson(const Device& device, const QStringList& impossible = {});
 
 } // namespace gf::connect

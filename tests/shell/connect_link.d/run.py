@@ -165,6 +165,11 @@ def main():
         got = seen("the detail opens", lambda s: s["rows"])
         check("what the permissions leave", [r[0] for r in got["rows"]] == ["Ring", "Send Files…", "Connect Settings…"], got["rows"])
 
+        # A phone's messages and files (lot C6) have a row each, which opens the app that shows them.
+        service.state(device(PHONE, "Pixel 9", can=["ring", "files", "messages", "browse"]))
+        got = seen("their rows", lambda s: len(s["rows"]) == 5)
+        check("a phone's messages and its files", [r[0] for r in got["rows"]] == ["Ring", "Send Files…", "Open Its Messages", "Open Its Files", "Connect Settings…"], got["rows"])
+
         # The clipboard is allowed: the helper runs, and what it says goes on.
         service.state(device(PHONE, "Pixel 9"), device(LAPTOP, "Old laptop", "laptop", False))
         waits("the announcing helper starts", lambda t: t and t[0] == f"start --announce --display {tmp}/runtime/wayland-fake")

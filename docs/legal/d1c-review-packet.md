@@ -37,6 +37,8 @@ conclusion: the review does.
 - **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
+- **Messages** (`apps/messages`, ADR-0093 lot C6, 2026-12-26): a phone's SMS in a window. The name is the ordinary word, which several systems give to such an app, one of Apple's
+  included; the symbol (`message.svg`, two offset plates) is drawn here and is not a speech bubble. The review says whether the name may stay.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
 

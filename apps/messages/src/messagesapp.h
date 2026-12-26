@@ -1,0 +1,161 @@
+// Grassfield Messages' backend (docs/specs/messages.md; ADR-0093 lot C6, CN-19): a phone's SMS through grassfield-connect
+// (org.grassfield.Connect1 on the session bus). The phone keeps them; nothing of a message is written on this computer, and nothing is
+// remembered when the window closes.
+#pragma once
+
+#include "appearance.h"
+#include "messagelogic.h"
+#include "rowmodel.h"
+
+#include <QDBusConnection>
+#include <QDBusServiceWatcher>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QLocale>
+#include <QTimer>
+
+#include <functional>
+
+class QDBusPendingCallWatcher;
+
+namespace messages {
+
+class MessagesApp : public AppearanceSettings
+{
+    Q_OBJECT
+    // What the window shows for the phone: "off" (Connect is off), "none" (no phone is added), "away", "cannot" (the phone does not
+    // give its messages), "closed" (not allowed here), "waiting" (asked, nothing yet) or "ready".
+    Q_PROPERTY(QString state READ state NOTIFY stateChanged)
+    // {id, name, reachable}, and the one shown.
+    Q_PROPERTY(QVariantList phones READ phones NOTIFY stateChanged)
+    Q_PROPERTY(QString phone READ phone WRITE setPhone NOTIFY stateChanged)
+    Q_PROPERTY(QString phoneName READ phoneName NOTIFY stateChanged)
+    Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
+    Q_PROPERTY(QObject *threads READ threads CONSTANT)
+    // The conversation shown, "" for none; its messages, the newest first; with whom.
+    Q_PROPERTY(QString thread READ thread NOTIFY threadChanged)
+    Q_PROPERTY(QString title READ title NOTIFY threadChanged)
+    Q_PROPERTY(QObject *messages READ messages CONSTANT)
+    // The phone may have older ones than those shown.
+    Q_PROPERTY(bool more READ more NOTIFY threadChanged)
+    // A new message is being written (its recipient, then its messages until the conversation is there).
+    Q_PROPERTY(bool composing READ composing NOTIFY threadChanged)
+    // The part of a message on its way from the phone, "" for none.
+    Q_PROPERTY(QString fetching READ fetching NOTIFY fetchingChanged)
+
+public:
+    explicit MessagesApp(const QDBusConnection &bus, QObject *parent = nullptr);
+
+    QString state() const { return m_state; }
+    QVariantList phones() const;
+    QString phone() const { return m_phone; }
+    void setPhone(const QString &id);
+    QString phoneName() const;
+    QString query() const { return m_query; }
+    void setQuery(const QString &query);
+    QObject *threads() { return &m_threads; }
+    QString thread() const { return m_thread; }
+    QString title() const { return m_title; }
+    QObject *messages() { return &m_messages; }
+    bool more() const { return m_more; }
+    bool composing() const { return m_composing; }
+    QString fetching() const { return m_fetching; }
+
+    Q_INVOKABLE void openThread(const QString &thread);
+    Q_INVOKABLE void compose();
+    // Asks for older messages of the conversation (its top was reached).
+    Q_INVOKABLE void older();
+    // Into the conversation shown.
+    Q_INVOKABLE void answer(const QString &text);
+    // To a number, or a contact's whole name; false when it is neither.
+    Q_INVOKABLE bool writeTo(const QString &to, const QString &text);
+    // The conversation there is already with this number alone, "" for none.
+    Q_INVOKABLE QString threadWith(const QString &number) const;
+    Q_INVOKABLE QString numberOf(const QString &typed) const { return messages::numberOf(m_people, typed); }
+    Q_INVOKABLE QVariantList suggestions(const QString &query) const { return messages::suggestions(m_people, query, kSuggestions); }
+    // A message that did not leave, or was not confirmed: again, or away.
+    Q_INVOKABLE void again(int pending);
+    Q_INVOKABLE void discard(int pending);
+    // A picture, a film or a sound of a message: in the Viewer.
+    Q_INVOKABLE void openPart(const QString &part, const QString &file);
+    Q_INVOKABLE void allow();
+    Q_INVOKABLE void openConnectSettings();
+    Q_INVOKABLE void copy(const QString &text) const;
+
+    // Messages of a conversation, asked at a time.
+    static constexpr int kPage = 40;
+    static constexpr int kSuggestions = 8;
+    // A phone gives a message back once its network took it.
+    static constexpr int kConfirmMs = 30000;
+    // The phone is asked again for its conversations while it has said nothing (grassfield-connect's own rhythm).
+    static constexpr int kAskAgainMs = 21000;
+
+    // Tests only.
+    void setConfirmMs(int ms) { m_confirmMs = ms; }
+    std::function<bool(const QString &program, const QStringList &args)> start;
+
+public slots:
+    void refresh();
+
+signals:
+    void stateChanged();
+    void queryChanged();
+    void threadChanged();
+    void fetchingChanged();
+    // One sentence to show.
+    void failed(const QString &message);
+
+private slots:
+    void onMessages(const QString &device, qlonglong thread);
+
+private:
+    using Answered = std::function<void(const QString &error, const QString &text)>;
+    void call(const QString &method, const QVariantList &arguments, int timeout, Answered answered);
+    void setPhones(const QList<Phone> &phones, bool on);
+    void updateState();
+    void readThreads();
+    void readThread();
+    void show();
+    void leaveThread();
+    void send(int pending);
+    void settle();
+    const Phone *current() const;
+
+    QDBusConnection m_bus;
+    QDBusServiceWatcher m_watcher;
+    bool m_on = false;
+    QList<Phone> m_phones;
+    QString m_phone;
+    // The phone the person chose, which may not be known yet (--phone).
+    QString m_wanted;
+    QString m_state = QStringLiteral("off");
+    // The phone answered with its conversations.
+    bool m_ready = false;
+    QString m_query;
+    QJsonObject m_list;
+    QJsonObject m_open;
+    QJsonArray m_people;
+    QString m_thread;
+    QString m_title;
+    int m_count = kPage;
+    bool m_more = false;
+    bool m_composing = false;
+    // The conversations opened in this window, by the date of their last message then: shown as read here.
+    QHash<QString, qint64> m_seen;
+    QList<Pending> m_pending;
+    int m_lastPending = 0;
+    int m_confirmMs = kConfirmMs;
+    QString m_fetching;
+    RowModel m_threads;
+    RowModel m_messages;
+    // Each question's number: an answer that a later one overtook is dropped.
+    int m_askedState = 0;
+    int m_askedThreads = 0;
+    int m_askedThread = 0;
+    QTimer m_askAgain;
+    // The words "Today" and "Yesterday" follow the calendar.
+    QTimer m_midnight;
+};
+
+} // namespace messages

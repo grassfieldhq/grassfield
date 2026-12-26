@@ -5,7 +5,7 @@
 #include <QString>
 #include <QTimer>
 
-// What the Screenshot window takes from the user's settings (grassfield.json, read only), as every Grassfield app reads it
+// What the Screenshot window, and Grassfield Messages', takes from the user's settings (grassfield.json, read only), as every app reads it
 // (Preview's PreviewApp::readAppearance): appearance, accessibility, accent, the title bar's double click and the menu
 // shortcut style. The values reach the shared Grassfield.Ui through Theme.qml.
 class AppearanceSettings : public QObject
@@ -26,6 +26,8 @@ class AppearanceSettings : public QObject
     Q_PROPERTY(bool canMinimize READ canMinimize NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentColor READ accentColor NOTIFY appearanceChanged)
     Q_PROPERTY(QString accentHighlight READ accentHighlight NOTIFY appearanceChanged)
+    // region.formats: "auto" or a locale's name (Grassfield Messages, which shares this reader, writes dates).
+    Q_PROPERTY(QString formats READ formats NOTIFY appearanceChanged)
     // "mac" or "pc", keyboard.shortcutStyle resolved for this device (shortcutstyle.h).
     Q_PROPERTY(QString shortcutStyle READ shortcutStyle NOTIFY appearanceChanged)
 
@@ -43,6 +45,7 @@ public:
     QString accentColor() const { return m_accentColor; }
     QString accentHighlight() const { return m_accentHighlight; }
     QString shortcutStyle() const { return m_shortcutStyle; }
+    QString formats() const { return m_formats; }
 
     // Reads grassfield.json again; emits appearanceChanged() only when a value changed. The file is the one of
     // grassfield::apps::runmode::configDir(), or `file` when given (tests).
@@ -67,4 +70,5 @@ private:
     QString m_accentColor = QStringLiteral("multicolor");
     QString m_accentHighlight = QStringLiteral("automatic");
     QString m_shortcutStyle;
+    QString m_formats = QStringLiteral("auto");
 };

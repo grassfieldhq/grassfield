@@ -290,6 +290,17 @@ TEST(PathSegments, OutsideHomeStartsAtRoot)
     EXPECT_EQ(labels(s), QStringList({"Computer", "usr", "share"}));
     EXPECT_EQ(urls(s), QStringList({"file:///", "file:///usr", "file:///usr/share"}));
     EXPECT_EQ(labels(pathSegments(QUrl::fromLocalFile("/"), "/home/ana", "Computer", "Trash")), QStringList({"Computer"}));
+
+    // A phone's folders (ADR-0093, CN-18): shown by their names, never by the session's folder they are in.
+    const auto file = [](const char *path) { return QUrl::fromLocalFile(QString::fromLatin1(path)); };
+    const QList<Segment> named{{"Pixel 9", file("/run/user/1000/abc/storage/emulated/0")}, {"SD card", file("/run/user/1000/abc/storage/AB-12")}, {"Pixel 9", file("/run/user/1000/abc")}};
+    const auto shown = [&](const char *path) { return labels(pathSegments(file(path), "/home/ana", "Computer", "Trash", named)); };
+    EXPECT_EQ(shown("/run/user/1000/abc/storage/emulated/0/DCIM/Camera"), QStringList({"Pixel 9", "DCIM", "Camera"}));
+    EXPECT_EQ(shown("/run/user/1000/abc/storage/emulated/0"), QStringList({"Pixel 9"})) << "nothing above it: Enclosing Folder stops here";
+    EXPECT_EQ(shown("/run/user/1000/abc/storage/AB-12/Music"), QStringList({"SD card", "Music"}));
+    EXPECT_EQ(shown("/run/user/1000/abc/storage"), QStringList({"Pixel 9", "storage"}));
+    EXPECT_EQ(shown("/run/user/1000/abcd"), QStringList({"Computer", "run", "user", "1000", "abcd"}));
+    EXPECT_EQ(pathSegments(file("/run/user/1000/abc/storage/emulated/0/DCIM"), "/home/ana", "Computer", "Trash", named).last().url, file("/run/user/1000/abc/storage/emulated/0/DCIM"));
 }
 
 TEST(PathSegments, TrashAndOtherSchemes)

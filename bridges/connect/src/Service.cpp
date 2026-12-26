@@ -22,8 +22,9 @@ namespace gf::connect {
         return name.match(address).hasMatch();
     }
 
-    Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, PhoneAlerts& alerts, Sessions& sessions, QObject* parent)
-        : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls), m_alerts(alerts) {
+    Service::Service(Engine& engine, Notices& notices, Sender& sender, Calls& calls, PhoneAlerts& alerts, Sessions& sessions, Folders& folders,
+                     Texts& texts, SharedInput& input, QObject* parent)
+        : QObject(parent), m_engine(engine), m_notices(notices), m_sender(sender), m_calls(calls), m_alerts(alerts), m_folders(folders), m_texts(texts), m_input(input) {
         m_changed.setSingleShot(true);
         m_changed.setInterval(kChangedMs);
         connect(&m_changed, &QTimer::timeout, this, &Service::Changed);
@@ -42,6 +43,20 @@ namespace gf::connect {
         };
         connect(&m_calls, &Calls::changed, this, phones);
         connect(&m_alerts, &PhoneAlerts::changed, this, phones);
+        connect(&m_folders, &Folders::changed, this, phones);
+        connect(&m_input, &SharedInput::changed, this, phones);
+        m_messages.setSingleShot(true);
+        m_messages.setInterval(kChangedMs);
+        connect(&m_messages, &QTimer::timeout, this, [this] {
+            const auto written = std::exchange(m_written, {});
+            for (const auto& [device, thread] : written)
+                emit MessagesChanged(device, thread);
+        });
+        connect(&m_texts, &Texts::changed, this, [this](const QString& device, qint64 thread) {
+            m_written.insert({device, thread});
+            if (!m_messages.isActive())
+                m_messages.start();
+        });
         connect(&m_engine, &Engine::pairingAsked, this, [this](const QString& id) {
             if (const Device* device = m_engine.device(id))
                 m_notices.pairingAsked(id, device->name);
@@ -55,8 +70,20 @@ namespace gf::connect {
 
     QString Service::State() const {
         QJsonArray devices;
-        for (const Device& device : m_engine.devices())
-            devices.append(toJson(device));
+        QStringList impossible;
+        for (const char* permission : {"control", "input"}) {
+            if (!m_input.possible(QLatin1String(permission)))
+                impossible.append(QLatin1String(permission));
+        }
+        static const QStringList open{QStringLiteral("closed"), QStringLiteral("opening"), QStringLiteral("open")};
+        for (const Device& device : m_engine.devices()) {
+            QJsonObject one = toJson(device, impossible);
+            QJsonArray  folders;
+            for (const Folders::Folder& folder : m_folders.folders(device.id))
+                folders.append(QJsonObject{{QStringLiteral("name"), folder.name}, {QStringLiteral("path"), folder.path}});
+            one.insert(QStringLiteral("files"), QJsonObject{{QStringLiteral("state"), open.at(int(m_folders.state(device.id)))}, {QStringLiteral("folders"), folders}});
+            devices.append(one);
+        }
         QJsonArray phones;
         for (const Calls::Phone& phone : m_calls.phones())
             phones.append(QJsonObject{{QStringLiteral("address"), phone.address}, {QStringLiteral("name"), phone.name}, {QStringLiteral("calls"), phone.allowed}});
@@ -80,6 +107,15 @@ namespace gf::connect {
         return [bus = connection(), call = message()](const QString& error) {
             const QString kind = error == QLatin1String("unknown") ? QStringLiteral("Unknown") : error == QLatin1String("invalid") ? QStringLiteral("Invalid") : QStringLiteral("Failed");
             bus.send(error.isEmpty() ? call.createReply() : call.createErrorReply(QStringLiteral("org.grassfield.Connect1.Error.") + kind, error));
+        };
+    }
+
+    std::function<void(const QString& error, const QString& path)> Service::answerPath() {
+        return [done = answer(), bus = connection(), call = message()](const QString& error, const QString& path) {
+            if (error.isEmpty())
+                bus.send(call.createReply(path));
+            else
+                done(error);
         };
     }
 
@@ -118,6 +154,35 @@ namespace gf::connect {
     void Service::Ring(const QString& device) { m_engine.ring(device, answer()); }
 
     void Service::SendFiles(const QString& device, const QStringList& paths) { m_sender.send(device, paths, answer()); }
+
+    void Service::SetEdge(const QString& device, const QString& edge) { m_engine.setEdge(device, edge, answer()); }
+
+    QString Service::OpenFiles(const QString& device) {
+        m_folders.open(device, [this, device, done = answerPath()](const QString& error) {
+            const QList<Folders::Folder> folders = m_folders.folders(device);
+            done(error.isEmpty() && folders.isEmpty() ? QStringLiteral("failed") : error, folders.isEmpty() ? QString() : folders.first().path);
+        });
+        return {};
+    }
+
+    void Service::CloseFiles(const QString& device) { m_folders.close(device, answer()); }
+
+    QString Service::Conversations(const QString& device) { return QString::fromUtf8(QJsonDocument(m_texts.conversations(device)).toJson(QJsonDocument::Compact)); }
+
+    QString Service::Conversation(const QString& device, qlonglong thread, int count) {
+        return QString::fromUtf8(QJsonDocument(m_texts.conversation(device, thread, count)).toJson(QJsonDocument::Compact));
+    }
+
+    QString Service::People(const QString& device) { return QString::fromUtf8(QJsonDocument(m_texts.people(device)).toJson(QJsonDocument::Compact)); }
+
+    void Service::Answer(const QString& device, qlonglong thread, const QString& text) { m_texts.answer(device, thread, text, answer()); }
+
+    void Service::WriteTo(const QString& device, const QStringList& numbers, const QString& text) { m_texts.write(device, numbers, text, answer()); }
+
+    QString Service::MessageFile(const QString& device, qlonglong part, const QString& file) {
+        m_texts.file(device, part, file, answerPath());
+        return {};
+    }
 
     void Service::AddAddress(const QString& address) {
         const QStringList now = m_engine.addresses();

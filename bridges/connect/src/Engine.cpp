@@ -208,6 +208,7 @@ namespace gf::connect {
         now.code            = waiting ? codeOf(properties.value(QStringLiteral("verificationKey")).toString()) : QString();
         now.plugins         = m_config.recorded(id);
         now.granted         = m_grants.of(id);
+        now.edge            = m_config.pointerEdge(id);
         if (before.reachable && !now.reachable)
             now.lastSeen = QDateTime::currentSecsSinceEpoch();
         if (!now.reachable || now.pairing != Pairing::Paired)
@@ -224,6 +225,8 @@ namespace gf::connect {
         // A pairing that ended or never came leaves no choice behind.
         if (before.pairing != Pairing::None && now.pairing == Pairing::None && m_grants.forget(id))
             m_devices[id].granted.clear();
+        if (before.pairing == Pairing::Paired && now.pairing != Pairing::Paired)
+            emit parted(id);
         if (now.pairing == Pairing::Paired)
             applyGrants(id, [](const QString&) {});
         if (before.pairing != Pairing::Paired && now.pairing == Pairing::Paired && now.plugins != policyFor(now.plugins, m_config.installedPlugins())) {
@@ -423,9 +426,12 @@ namespace gf::connect {
         if (!known || !wanted || (known->pairing != Pairing::Paired && !(wanted->kept && known->pairing != Pairing::None)))
             return done(QStringLiteral("unknown"));
         if (wanted->kept) {
+            if (name == QLatin1String("input") && on && !freeEdge(id))
+                return done(QStringLiteral("failed"));
             if (!m_grants.set(id, name, on))
                 return done(QStringLiteral("failed"));
             m_devices[id].granted = m_grants.of(id);
+            emit permitted(id, name, on);
             return applyGrants(id, [this, done](const QString& error) {
                 emit changed();
                 done(error);
@@ -434,10 +440,44 @@ namespace gf::connect {
         PluginStates states;
         for (const QString& plugin : wanted->plugins)
             states.insert(plugin, on);
-        write(id, states, [this, done](const QString& error) {
+        write(id, states, [this, id, name, on, done](const QString& error) {
+            emit permitted(id, name, on);
             emit changed();
             done(error);
         });
+    }
+
+    // Two devices on the same edge would both take the pointer: a device starts on one that no other has.
+    bool Engine::freeEdge(const QString& id) {
+        QStringList taken;
+        for (const Device& device : m_devices) {
+            if (device.id != id && device.granted.contains(QStringLiteral("input")))
+                taken.append(device.edge);
+        }
+        const QString now = m_config.pointerEdge(id);
+        if (!now.isEmpty() && !taken.contains(now))
+            return true;
+        for (const char* edge : {"right", "left", "above", "below"}) {
+            if (taken.contains(QLatin1String(edge)))
+                continue;
+            m_devices[id].edge = QLatin1String(edge);
+            return m_config.setPointerEdge(id, QLatin1String(edge));
+        }
+        return !now.isEmpty();
+    }
+
+    void Engine::setEdge(const QString& id, const QString& edge, Done done) {
+        const Device* known = device(id);
+        if (!known || known->pairing != Pairing::Paired)
+            return done(QStringLiteral("unknown"));
+        if (!m_config.setPointerEdge(id, edge))
+            return done(QStringLiteral("invalid"));
+        m_devices[id].edge = edge;
+        // How the engine learns that a file of its settings changed.
+        m_bus.send(QDBusMessage::createSignal(QStringLiteral("/kdeconnect/") + id + QStringLiteral("/kdeconnect_shareinputdevices"), QStringLiteral("org.kde.kdeconnect.config"),
+                                              QStringLiteral("configChanged")));
+        emit changed();
+        done({});
     }
 
     void Engine::ring(const QString& id, Done done) {
@@ -451,12 +491,38 @@ namespace gf::connect {
         return known && known->pairing == Pairing::Paired && known->reachable ? known : nullptr;
     }
 
+    bool Engine::may(const QString& id, const QString& name) const {
+        const Device*     known  = ready(id);
+        const Permission* wanted = permission(name);
+        return known && wanted && (wanted->kept ? m_unlocked && known->granted.contains(name) : allowed(known->plugins, *wanted));
+    }
+
+    void Engine::ask(const QString& id, const QString& plugin, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer) {
+        if (!ready(id))
+            return answer(QDBusMessage::createError(QDBusError::ServiceUnknown, QStringLiteral("the device is not there")));
+        call(kDevices + id + (plugin.isEmpty() ? QString() : QLatin1Char('/') + plugin), interface, method, arguments, answer);
+    }
+
+    void Engine::hear(const QString& interface, const QString& signal, QObject* receiver, const char* slot) {
+        m_bus.connect(kService, QString(), interface, signal, receiver, slot);
+    }
+
+    QString Engine::deviceOf(const QDBusMessage& message) const {
+        const QString id = idOf(message.path());
+        return m_devices.contains(id) ? id : QString();
+    }
+
     // ---- the clipboard, files, notifications ---------------------------------------------------------------------------------
 
     void Engine::setUnlocked(bool unlocked) {
         if (unlocked == m_unlocked)
             return;
         m_unlocked            = unlocked;
+        emit lockChanged();
+        reapply();
+    }
+
+    void Engine::reapply() {
         const QStringList ids = m_devices.keys();
         for (const QString& id : ids)
             applyGrants(id, [](const QString&) {});
@@ -471,7 +537,7 @@ namespace gf::connect {
         for (const Permission& p : permissions()) {
             if (!p.kept)
                 continue;
-            bool open = m_unlocked && known->granted.contains(p.id);
+            bool open = m_unlocked && known->granted.contains(p.id) && (!m_gate || m_gate(p.id));
             if (open && p.id == QLatin1String("clipboard") && !m_config.quietClipboard(id)) {
                 log(QStringLiteral("the clipboard stays closed: the engine's own sending cannot be turned off"));
                 open = false;
@@ -481,11 +547,14 @@ namespace gf::connect {
                     wanted.insert(plugin, open);
             }
         }
-        // The session can lock while the engine is still opening it: looked at again, against what it wrote.
-        write(id, wanted, [this, id, done, unlocked = m_unlocked](const QString& error) {
-            if (unlocked != m_unlocked)
-                applyGrants(id, [](const QString&) {});
-            done(error);
+        // The session can lock while the engine is still opening one: looked at again, against what it wrote.
+        if (wanted.isEmpty())
+            return done({});
+        write(id, wanted, [this, id, done](const QString& error) {
+            if (error.isEmpty())
+                applyGrants(id, done);
+            else
+                done(error);
         });
     }
 

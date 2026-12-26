@@ -1,0 +1,6 @@
+#!/bin/bash
+# The fusermount of Grassfield Connect's engine (see grassfield-connect-engine). KDE Connect takes a phone's files away with
+# "fusermount -u", and Arch has only fusermount3: without this the folder of a phone that left stays there and answers nothing ("Transport
+# endpoint is not connected"). Lazily: the engine waits for this command, and a window can still show the folder.
+[[ $# == 2 && $1 == -u ]] || exec /usr/bin/fusermount3 "$@"
+exec /usr/bin/fusermount3 -uz -- "$2"

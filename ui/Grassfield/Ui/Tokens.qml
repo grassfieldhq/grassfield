@@ -4163,6 +4163,27 @@ QtObject {
     // estimate: the in-memo Delete alert's Cancel button, the memo ink at this opacity on the paper (the paper is light in both appearances, so the system's button fill and label, white in the dark appearance, would be unreadable on it) [ref: docs/decisions/ADR-0051-memos.md; docs/specs/memos.md]
     readonly property real memosAlertButtonFillOpacity: 0.12
 
+    // Messages' first width, px: the conversations beside a thread whose lines stay short enough to read [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowWidth: 860
+    // Messages' first height, px: about a dozen messages above the field [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowHeight: 600
+    // the narrowest Messages window, px: the conversations whole and a thread of about forty characters, in French too; it tiles in half of 1366 x 768 [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowMinWidth: 620
+    // the shortest Messages window, px: a few messages above the field [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesWindowMinHeight: 400
+    // the conversations' column, px: a name of twenty characters and its time on one line [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesSidebarWidth: 260
+    // a conversation's row, px: its name over two lines of its last words, on the 8-pt scale [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesRowHeight: 56
+    // the widest a message's plate gets, as a share of the thread: the free side says who wrote it [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property real messagesPlateShare: 0.72
+    // a picture of a message, px, its longer side at most: enough to know it; a click opens it whole in the Viewer [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesPictureSide: 200
+    // the field's most, px: seven lines of body text (17 px each); then it scrolls [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesFieldMaxHeight: 119
+    // an unread conversation's mark, px: a short upright line of the horizon's weight at the row's start, one text line tall (never a dot) [ref: docs/cahier-des-charges.md § 6.14 Connect; docs/design-system.md § 12.1 Window and titlebar; docs/specs/messages.md § The window]
+    readonly property int messagesUnreadMark: 16
+
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property string mistTintLight: "#E8F1E6"
     // R-5.2: Highland Mist recipe (Fondations v2 board) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]

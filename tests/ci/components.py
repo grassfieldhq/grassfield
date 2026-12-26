@@ -9,7 +9,7 @@ Two forms came back one surface at a time until the audit found seven popovers a
 
 - A popover's tail is Grassfield.Ui's Popover (`tailEdge`, `tailAt`): a `Shape` whose body speaks of a tail (a tail token such
   as Tokens.popoverTailWidth, an id or property named tail) anywhere else is a popover redrawn by hand. It fails here.
-- A text entry is Grassfield.Ui's TextField, SearchField, PasswordField or SpinBox, which bring the one fill (FieldFrame), the
+- A text entry is Grassfield.Ui's TextField, TextArea, SearchField, PasswordField or SpinBox, which bring the one fill (FieldFrame), the
   field height and the focus ring: an `Accessible.EditableText` role anywhere else is a field redrawn by hand. A read-only text
   that can be selected and copied (a log, a detail) is no field: its block says `Accessible.readOnly: true` and passes.
 
@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parents[2]
 ROOTS = ("shell", "apps", "ui/Grassfield", "packaging/greetd/ui")
 # The components that own the two forms.
 TAIL_OWNERS = ("ui/Grassfield/Ui/Popover.qml",)
-FIELD_OWNERS = ("ui/Grassfield/Ui/TextField.qml", "ui/Grassfield/Ui/SearchField.qml", "ui/Grassfield/Ui/PasswordField.qml",
+FIELD_OWNERS = ("ui/Grassfield/Ui/TextField.qml", "ui/Grassfield/Ui/TextArea.qml", "ui/Grassfield/Ui/SearchField.qml", "ui/Grassfield/Ui/PasswordField.qml",
                 "ui/Grassfield/Ui/SpinBox.qml")
 ALLOWED_TAILS = {
     "shell/overlay/DockMenu.qml": "a menu of the menu class (section 12.6), not a popover: its tail is the Dock menu's, the "

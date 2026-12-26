@@ -60,6 +60,15 @@ Singleton {
     function chooseFiles(id: string): void {
         root.ask(id, "files", seq => Logic.deviceLine("choose-files", id, seq));
     }
+    // The app that shows a phone's messages or its files, on that phone (docs/specs/messages.md, files.md FP-20b).
+    function openMessages(id: string): void {
+        if (root.can(id, "messages"))
+            Apps.openDetached((Mode.devValue("MESSAGES_CMD") || "grassfield-messages").split(" ").concat("--phone=" + id));
+    }
+    function openFiles(id: string): void {
+        if (root.can(id, "browse"))
+            Apps.openDetached((Mode.devValue("FILES_CMD") || "grassfield-files").split(" ").concat("--phone=" + id));
+    }
     // The button `action` of the activity `id`.
     function act(id: string, action: string): void {
         root.send(Logic.line("ongoing-action", {id: id, action: action}));

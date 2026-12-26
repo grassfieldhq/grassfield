@@ -51,7 +51,9 @@
 #include <QTimer>
 #include <QWindow>
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 
 #include <dirent.h>
 #include <fcntl.h>
@@ -291,6 +293,8 @@ FilesApp::FilesApp(const QList<QUrl> &initialUrls, QObject *parent)
     readClipboardCut();
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &FilesApp::focusWindowChanged);
     connect(m_places, &PlacesModel::error, this, &FilesApp::operationFailed);
+    // The phones Grassfield Connect can open, once the window is up.
+    QTimer::singleShot(0, this, &FilesApp::followConnect);
     m_savedSearches = new SavedSearches(QString(), this);
     connect(m_savedSearches, &SavedSearches::changed, this, &FilesApp::publishSavedSearches);
     publishSavedSearches();
@@ -924,7 +928,7 @@ QVariantList FilesApp::pathSegments(const QUrl &url) const
     // A tag search: the segments of its folder, then the tag.
     const bool search = TagLogic::isSearchUrl(url);
     const QUrl folder = search ? TagLogic::searchFolder(url) : url;
-    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"));
+    const QList<FileLogic::Segment> segments = FileLogic::pathSegments(folder, QDir::homePath(), tr("Computer"), tr("Trash"), ConnectDevices::namedFolders());
     for (const FileLogic::Segment &s : segments)
         out.append(QVariantMap{{QStringLiteral("label"), s.label}, {QStringLiteral("url"), s.url}});
     if (search)
@@ -2400,12 +2404,38 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
 
 QVariantList FilesApp::connectDevices()
 {
-    if (!m_connect) {
-        m_connect = new ConnectDevices(QDBusConnection::sessionBus(), this);
-        connect(m_connect, &ConnectDevices::changed, this, &FilesApp::connectDevicesChanged);
-        connect(m_connect, &ConnectDevices::failed, this, &FilesApp::operationFailed);
-    }
+    followConnect();
     return m_connect->devices();
+}
+
+void FilesApp::followConnect()
+{
+    if (m_connect)
+        return;
+    m_connect = new ConnectDevices(QDBusConnection::sessionBus(), this);
+    connect(m_connect, &ConnectDevices::changed, this, &FilesApp::connectDevicesChanged);
+    connect(m_connect, &ConnectDevices::failed, this, &FilesApp::operationFailed);
+    // A phone's own files (CN-18): a row of the sidebar, opened and closed as a volume is.
+    const auto list = [this] {
+        QList<PlacesModel::Phone> phones;
+        const QList<ConnectDevices::Phone> known = m_connect->phones();
+        for (const ConnectDevices::Phone &p : known)
+            phones.append({p.id, p.name, p.opening, p.folders});
+        m_places->setPhones(phones);
+        // Asked for on the command line: opened once the service has said that it can be.
+        if (std::any_of(phones.cbegin(), phones.cend(), [this](const PlacesModel::Phone &p) { return p.id == m_wantedPhone; }))
+            emit m_places->openPhone(std::exchange(m_wantedPhone, QString()));
+    };
+    connect(m_connect, &ConnectDevices::phonesChanged, this, list);
+    connect(m_connect, &ConnectDevices::opened, m_places, [this](const QString &, const QUrl &folder) { emit m_places->mounted(folder); });
+    connect(m_places, &PlacesModel::openPhone, this, [this](const QString &id) {
+        // As sendToDevice: a development session does nothing to the user's own devices.
+        if (devSession())
+            emit operationFailed(tr("Not opened: a development session doesn’t open the files of your devices."));
+        else
+            m_connect->openPhone(id);
+    });
+    connect(m_places, &PlacesModel::closePhone, m_connect, &ConnectDevices::closePhone);
 }
 
 void FilesApp::sendToDevice(const QString &id, const QStringList &paths)

@@ -102,6 +102,11 @@ bool validConnectAction(const QVariantMap &op)
         const QVariant permission = op.value(QStringLiteral("permission"));
         return op.size() == 4 && isId(id) && isSwitch(on) && isText(permission, 24) && word.match(permission.toString()).hasMatch();
     }
+    if (name == QLatin1String("connect.edge")) {
+        static const QStringList edges{QStringLiteral("left"), QStringLiteral("right"), QStringLiteral("above"), QStringLiteral("below")};
+        const QVariant edge = op.value(QStringLiteral("edge"));
+        return op.size() == 3 && isId(id) && isText(edge, 5) && edges.contains(edge.toString());
+    }
     if (name == QLatin1String("connect.address"))
         return op.size() == 3 && isSwitch(on) && isText(op.value(QStringLiteral("address")), 253);
     if (name == QLatin1String("connect.calls") || name == QLatin1String("connect.alerts"))
@@ -134,6 +139,9 @@ QString runConnectAction(BusCaller &bus, const QVariantMap &op)
     } else if (name == QLatin1String("connect.ring")) {
         member = QStringLiteral("Ring"); // i18n-ignore: a D-Bus method name
         args = {id};
+    } else if (name == QLatin1String("connect.edge")) {
+        member = QStringLiteral("SetEdge"); // i18n-ignore: a D-Bus method name
+        args = {id, op.value(QStringLiteral("edge")).toString()};
     } else if (name == QLatin1String("connect.address")) {
         member = on ? QStringLiteral("AddAddress") : QStringLiteral("RemoveAddress"); // i18n-ignore: D-Bus method names
         args = {op.value(QStringLiteral("address")).toString()};

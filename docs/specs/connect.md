@@ -1,6 +1,6 @@
 # Connect spec · platform-engineer, shell-engineer, apps-engineer · ADR-0093
 
-**Lots C1 to C5 are built; C6 is the contract below.** Each lot updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
+**Lots C1 to C6 are built.** Each change updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
 to Q-76.
 
 Naming: the feature is **Connect** (fr « Connect »), "Grassfield Connect" where the name stands alone. Internal: `bridges/connect/`,
@@ -18,7 +18,7 @@ on a phone and the package that turning Connect on installs. The words of other 
 | CN-5 | **A device's sheet**: connected or last seen, battery, Make It Ring, its permissions, Unpair… (asked first). What a device can't do is not offered as a switch: one line names it, "Its app does not offer: …" (R-6.14.6) | C1, C2 built |
 | CN-6 | Received files go to Downloads, never over an existing file; a notification offers Open and Show in Folder. A program, a script or a web page has no Open | C1 built |
 | CN-7 | **Clipboard**: a copy that passes ADR-0034's filters reaches the other devices, and theirs reaches this one. Never a secret, a protected app's copy, or anything while locked. Off for a device: neither way. **Off until the person says otherwise**: the pane asks once, right after a pairing ("Share the clipboard with “Pixel”?", Share or Not Now) | C2 built |
-| CN-8 | **Quick Settings**: a Connect tile once a device is paired (its name and battery, or "2 devices"); its detail lists them with Ring, Send Clipboard and Send Files…, each only where the device allows it, and "Connect Settings…" last | C2 built |
+| CN-8 | **Quick Settings**: a Connect tile once a device is paired (its name and battery, or "2 devices"); its detail lists them with Ring, Send Clipboard, Send Files…, Open Its Messages and Open Its Files, each only where the device allows it, and "Connect Settings…" last | C2, C6 built |
 | CN-9 | **Files**: Share › the paired devices that are reachable, then LocalSend. A folder is sent as a zip archive. (Dropping items on a device in Quick Settings was planned and is not built: the panel closes at the first press outside it, so it cannot be open during a drag) | C2 built |
 | CN-10 | A transfer either way is an In Progress activity (ADR-0052) with its size, its device and Stop | C2 built |
 | CN-11 | **A phone's notification** shows under its own app's name, with "on <device>". **It is answered in place** (R-6.14.7) when it came with a reply (`replyId`): a field in the notification, Return sends, Esc keeps the text, one reply per notification, text only; the engine carries it (`kdeconnect.notification.reply`, tried on the bench). Without a reply, no field. Dismissed here, dismissed there. Calm applies. Never sent back to where it came from. Not drawn: the buttons the phone's app put on it ("Mark as read"), which the engine does not give | C2 built |
@@ -28,6 +28,9 @@ on a phone and the package that turning Connect on installs. The words of other 
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
 | CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 built |
 | CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words, no reply field (the phone offers none). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add Phone…" | C5 built |
+| CN-18 | **A phone's files in Files**: a place of the sidebar for each phone that lets its files be read, opened by a click as a volume is, then one for each other storage of it (a card), and Eject. Nothing is mounted before that click. They are read and written over the network; the phone's app says which folders it shows | C6 built |
+| CN-19 | **Messages**: the SMS of an Android phone, read and answered in an app of their own (`docs/specs/messages.md`), with the names of the phone's contacts. Off until the person says so. The phone keeps the messages: a message sent is confirmed when the phone gives it back; one read here stays unread there, since the protocol has no word for it | C6 built |
+| CN-20 | **One mouse and one keyboard.** Between two Grassfield computers: the pointer pushed past the edge of the screen where the other one stands goes there, with the keyboard, and comes back by the edge at which it arrived, or with Super+Shift+Esc. A phone's app moves the pointer and types here, as a trackpad and a keyboard. Two switches, both off: what a device may do here, and what this mouse does there. Never while this computer is locked | C6 built |
 
 ## Parts
 
@@ -42,7 +45,11 @@ on a phone and the package that turning Connect on installs. The words of other 
 
 | `grassfield-clipboard-helper --announce` | Says that something was copied and what kind, never what (`docs/specs/clipboard.md`); run by the shell only while a device that may have the clipboard is connected |
 | `shell/services/Connect.qml`, `ConnectLogic.js` | The shell's end of `connect/1`: the devices for Quick Settings, a copy that passed the filters, the lock, the activities handed to `MenuBridge` |
-| `bridges/connect/marker/`, in `/usr/lib/grassfield/connect/plugins/kdeconnect/` | A plugin for the engine with a description and no code: two Grassfield computers know each other by it (see "Between two Grassfield computers") |
+| `bridges/connect/marker/`, in `/usr/lib/grassfield/connect/plugins/kdeconnect/` | A plugin for the engine with a description and no code: two Grassfield computers know each other by it (see "Between two Grassfield computers"); a second one says that they may share a pointer |
+| `grassfield-connect-input receive \| return` (`bridges/connect/input/`) | Run by the service while a device may move the pointer here, or this pointer may leave: see "One mouse and one keyboard" |
+| `engine-types.so`, `packaging/connect/sshfs`, `packaging/connect/fusermount` | Beside the engine, for it alone: a type it forgets to declare on the bus, and the two commands with which it shows a phone's files |
+| `packaging/xdg/xdg-desktop-portal/portals/grassfield-connect.portal` | The RemoteDesktop portal of the Grassfield session, answered by `grassfield-connect-input` for the engine and refused to anyone else |
+| `apps/messages/` | Grassfield Messages (`docs/specs/messages.md`) |
 | `shell/services/SessionResume.qml`, `ResumeLogic.js`, `shell/overlay/ResumePanel.qml` | The shell's part of Continue on and Resume Its Session: what is open here, the list of what is open there, opening each thing on its desktop |
 | `apps/shownwindows.h` | In Files and Preview: what each window shows, on `org.grassfield.Shown1` |
 | `apps/files/src/connectdevices.cpp` | Files' end, over `org.grassfield.Connect1`; it never starts the service |
@@ -63,6 +70,12 @@ person says no; kept as `withoutCalls` in `connect.json`). `SetCalls(address, on
 `alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
 that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
 `live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most.
+
+A device also has `edge` (`left`, `right`, `above`, `below`, or empty), changed by `SetEdge`, and `files`: `state` (`closed`, `opening`, `open`) and `folders`
+(`name`, `path`). `OpenFiles(id)` answers with the first folder once it can be read, within 15 s; `CloseFiles(id)` takes them away.
+
+`Conversations`, `Conversation`, `People`, `Answer`, `WriteTo` and `MessageFile` are what Messages asks; `MessagesChanged(device, thread)` says to ask again. Their
+JSON is in the XML file. They answer `off` or `.Unknown` for a device that is not paired or not allowed.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.
 
@@ -86,7 +99,7 @@ while the service listens: the shell watches that file and never polls.
 
 | From the service | |
 |---|---|
-| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`) |
+| `state` | the paired devices: `id`, `name`, `kind`, `reachable`, `battery` (−1 unknown), `charging`, `can` (`ring`, `clipboard`, `files`, `session`, `messages`, `browse`) |
 | `windows` (`id`) | another computer that may ask, asks what is open here |
 | `session` (`device`, `id`, `desktops`: `name`, `items`: `app`, `name`, `title`, `kind`, `size`, `standing`) | what is open there. `kind`: `app`, `file`, `folder`, `url`. `standing`: `here`, `copy` (the document comes to Downloads), `absent` |
 | `open` (`device`, `id`, `item`, `kind`, `app`, `path`, `url`, `page`, `safe`) | something to open now, that the person chose; `id` is empty and `item` −1 for an offer |
@@ -96,6 +109,11 @@ while the service listens: the shell watches that file and never polls.
 
 | `SetPermission` | Words in the sheet | At pairing |
 |---|---|---|
+| | **This computer may** | |
+| `messages` | Read and send its text messages (with the names of its contacts) | off |
+| `browse` | Open its files (the phone asks its owner too) | on |
+| `input` | Use this mouse and keyboard on it (another Grassfield computer only), with where it stands | off |
+| | **This device may** | |
 | `notifications` | Show its notifications here | on |
 | `calls` | Say who is calling (its name or its number) | on |
 | `files` | Send files and links here (links open in the browser, text goes to the clipboard) | on |
@@ -104,13 +122,16 @@ while the service listens: the shell watches that file and never polls.
 | `session` | Ask what is open here (another Grassfield computer only) | off |
 | `volume` | Change this computer's volume | off |
 | `mirror` | Receive this computer's notifications | off |
+| `control` | Move the pointer and type here | off |
 
 Battery and Make It Ring need none. The calls of a phone connected in Bluetooth are not a permission of a paired device (that phone may not be paired in Connect,
 nor have its app): they have their own switch, below. Every other plugin of the engine is closed, without a switch (`bridges/connect/src/Policy.cpp`). A device
 paired again starts from this table.
 
-`clipboard` is kept in `~/.config/grassfield/connect.json` (0600), not only in the engine's files: the engine's plugin is loaded while the session is
-unlocked **and** the permission is on, so its own file says "closed" at each lock.
+`clipboard`, `session`, `control` and `input` are kept in `~/.config/grassfield/connect.json` (0600), not only in the engine's files: the engine's plugin is loaded while
+the session is unlocked **and** the permission is on, so its own file says "closed" at each lock.
+
+The sheet shows the switches in these two groups, and only those the device can use. The edge starts on the right, or on the next one that no other device has.
 
 ### The pane
 
@@ -213,6 +234,36 @@ the session is locked nothing opens: it waits for the unlock.
 `org.grassfield.Shown1` (session bus, `org.grassfield.Shown.p<pid>`, `/org/grassfield/Shown`): `Windows() → s`, a JSON list of `{title, url, page, key}`. Read-only, asked for and never watched. A window that
 means nothing elsewhere (the Trash, a search, a server) says an empty address; a Glance is not a document that is open.
 
+### A phone's files
+
+The engine mounts them with `sshfs` in the session's runtime folder, on the phone's own server and with a password it gives for this once. Files opens the place when the system's table of
+mounts has it, not when the engine says that it began. The phone names its storages; a path outside of the mount is left out. They stay open while the
+session is locked, as a USB stick does, and go with Eject, with the permission, when the phone leaves (within 15 s), and when the session ends.
+
+A phone answers in one to ten seconds the first time. After that Files says what to do on it: "“Pixel” didn’t open its files. On it, open KDE Connect, choose this computer, and allow access to the files; then try again." Copies go over Wi-Fi: Files shows their
+progress as for a server.
+
+### Messages
+
+`grassfield-connect` asks the phone for its conversations when Messages does, and keeps them in memory while the phone is there. A picture, a film or a sound that is opened is written in the session's
+runtime folder, and any other file is refused. The engine writes the phone's contacts as vCards in the person's data folder (`~/.local/share/kpeoplevcard/kdeconnect-<device>/`): they are removed
+as soon as the permission is off or the device is unpaired. A number to write to has 2 to 20 digits; what separates them is taken out, and anything else refuses it.
+
+### One mouse and one keyboard
+
+**From here** (`input`): the engine asks Hyprland's InputCapture portal for a barrier along the edge. When the pointer meets it, what the mouse and the keyboard do goes to the other
+computer, and the pointer stands still here. It comes back by the edge at which it arrived there, or with Super+Shift+Esc, which Hyprland itself answers whatever became of the other computer.
+
+**To here** (`control`): the engine asks the RemoteDesktop portal for a pointer and a keyboard. Hyprland offers none, so `grassfield-connect-input receive` answers that portal for the engine
+alone, and makes a virtual pointer and virtual keyboards in the compositor. What was typed there is typed here whatever the two layouts are: a character is looked for in the layout of this computer, and goes
+through a second keyboard made for it when it is not there. Shortcuts go by their keys.
+
+**Three defects of KDE Connect 26.12.0** are worked around, each with something that does nothing once it is mended: the edge it never sends, for want of a type (`engine-types.so`); the pointer it gives back in a way
+that the portal refuses (`grassfield-connect-input return` says it again as asked); a session of the portal that it asks for once and never again (ours stays open, and is closed by a gate).
+
+**What it does not do**: a key held there does not repeat here and none stays pressed, so it is no way to play; the right and the middle button only click; the first movement is lost while
+the session opens; the pointer that arrives is not stopped by a far edge; nothing is dragged from one screen to the other. A locked computer is not driven, so it is unlocked with its own keyboard.
+
 ## Fluidity
 
 | What | Target | Where it stands |
@@ -222,6 +273,8 @@ means nothing elsewhere (the Trash, a search, a server) says an empty address; a
 | Continue on: the offer shows on the other computer | 1 s at most | 75 ms on the bench, two engines on one machine |
 | A small document opens there after the click | 1 s at most | 450 ms on the bench |
 | An incoming call shows here | 1 s at most after the phone rings | not measured |
+| A phone's files open | 3 s at most on a home network | not measured |
+| The pointer crosses to the other computer | 100 ms at most | not measured on Hyprland |
 | At rest | no wake-up from Connect; P1 and P2 pass with it on | on the bench, the engine alone: see ADR-0093 |
 
 A paired device that goes away stays in place, "Not Connected" with the time it was last seen: nothing jumps (P-7), also while the engine
@@ -229,7 +282,8 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 
 ## States, each in light, dark, French and at 1366 × 768
 
-C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
+C6 adds: a phone's place closed, opening, open, with a card, not opened · Messages: Connect off, no phone, away, not given, not allowed, asked, no conversation chosen, a thread, a message on its way, not
+confirmed, not sent, a new message · the edge of a device, shown while its switch is on. C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
 refuses; it writes it to its journal and does not say so on the bus.
@@ -258,6 +312,13 @@ refuses; it writes it to its journal and does not say so on the bus.
 - For the review (C5): while an added phone is away, this computer can be recognised over Bluetooth by the service it looks for, without its name; its address is the adapter's
   own unless BlueZ is set to change it (`Privacy` in `/etc/bluetooth/main.conf`). Switching the phone off ends it.
 - For the review (C5): any program of the session can speak with BlueZ, and read the same notifications, with or without Connect, once the phone is paired.
+- For the review (C6): **a device that may control this computer can do what the person at the keyboard can.** The switch is off at pairing, one a device, closed by the lock, and says so; the program that moves the pointer runs only while a
+  device has it, and answers the engine's process only (its bus name's owner, asked at each call). Any other application that asks for the RemoteDesktop portal is refused, as before.
+- For the review (C6): with `input` on, what is typed after the pointer crossed goes to the other computer, encrypted, never at the lock screen. The bus monitor that brings the pointer back hears one method of one interface.
+- For the review (C6): **sshfs trusts the phone it reaches**: the engine gives no key of the phone's server, so who answers at the paired phone's address is not proved (the password it gave, for one use, is). Our `sshfs`
+  checks the user, the port and the folder that the phone names, and lets it run nothing and act as nobody else (`noexec`, `nosuid`, `nodev`). To be settled upstream.
+- For the review (C6): the phone's contacts are on this computer's disk while `messages` is on, in the engine's own format, readable by the account's programs. No message is.
+- For the review (C6): any program of the session can ask `org.grassfield.Connect1` for the messages of an allowed phone, or send one, as it can already speak with the engine. The app has no privilege of its own.
 - For the review: `off` without a password; the engine runs without systemd hardening, since a browser it starts would inherit it.
 
 ## Tests
@@ -274,6 +335,10 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/shell/menubar_call.sh`: the real menu bar and popover with a call, over the service's own lines; `tests/unit/tst_ongoing.qml`.
 - `tests/integration/connect_session.sh`: the real engine and a pretend Grassfield computer: the plugin that is listed and never loaded, Continue on both ways, a click, the switch, resuming.
 - `tests/shell/connect_resume.sh`: the shell's real SessionResume and panel: what is told, the list and its keys, what opens, on which desktop, the lock; `tests/unit/tst_resume.qml`, `tst_appmenumodel.qml`.
+- `tests/unit/connect/tst_shared.cpp`: the layouts and what is typed, the portal and who may ask, the input's socket, the pointer that is brought back.
+- `tests/integration/connect_phone.sh`: the real engine and a pretend phone with messages, contacts and files; the mount's command, the permission that closes, what is left on the disk.
+- `tests/integration/connect_input.sh`: the real engine, a compositor without a screen and a pretend capture portal: a phone that moves the pointer and types, in two layouts; the pointer that leaves and comes back; the lock.
+- `tests/unit/messages/`, `tests/unit/tst_messages.qml`: the app.
 - `tests/integration/connect_engine.sh`: the real engine and a pretend phone, on a private bus and network; SKIPs without KDE Connect.
 - `tests/shell/connect_set.sh`: the command and the helper with stand-ins; `tests/integration/connect_helper.sh` (bare command): the real ufw, polkit,
   pkexec and pacman in a throwaway container.
@@ -282,4 +347,5 @@ refuses; it writes it to its journal and does not say so on the bus.
 - **By the owner, before it ships**: an Android phone through Omarchy's firewall, a second Grassfield computer, sleep and wake, a change of Wi-Fi; an answer to
   WhatsApp, Messenger and an SMS; the clipboard both ways; the field's keyboard focus on Hyprland; **a call on an Android phone and on an iPhone**, answered here and on the
   phone, with its sound, its echo, Mute, a headset, a second call, and music playing; **an iPhone added with Add Phone…**: the computer in its Bluetooth list, the choice
-  that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on.
+  that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on; **the files, the messages and the trackpad of an Android phone**;
+  **the pointer between two Grassfield computers** on Hyprland itself, with two screens, two layouts, the key that brings it back, and one of them asleep.

@@ -505,6 +505,7 @@ void PlacesModel::relist()
     computer.kind = QStringLiteral("volume");
     places.append(computer);
     places += devicePlaces();
+    places += phonePlaces();
 
     if (networkAvailable()) {
         Place network;
@@ -674,6 +675,41 @@ QList<PlacesModel::Place> PlacesModel::devicePlaces()
         out.append(p);
     }
     return out;
+}
+
+QList<PlacesModel::Place> PlacesModel::phonePlaces() const
+{
+    QList<Place> out;
+    for (const Phone &phone : m_phones) {
+        Place p;
+        p.section = QStringLiteral("locations");
+        p.name = phone.name;
+        p.udi = phone.id;
+        p.kind = QStringLiteral("phone");
+        p.iconName = PlaceSymbols::phone();
+        p.mounted = !phone.folders.isEmpty();
+        p.ejectable = p.mounted;
+        p.busy = phone.opening;
+        p.url = p.mounted ? phone.folders.first().url : QUrl();
+        out.append(p);
+        for (qsizetype i = 1; i < phone.folders.size(); ++i) {
+            Place other = p;
+            // "SD card (Pixel 9)": two phones may each have one.
+            other.name = tr("%1 (%2)", "a storage of a phone, then the phone").arg(phone.folders[i].label, phone.name);
+            other.url = phone.folders[i].url;
+            other.ejectable = false;
+            out.append(other);
+        }
+    }
+    return out;
+}
+
+void PlacesModel::setPhones(const QList<Phone> &phones)
+{
+    if (phones == m_phones)
+        return;
+    m_phones = phones;
+    relist();
 }
 
 void PlacesModel::setUdisksVolumes(const QList<VolumeLogic::Volume> &volumes)
@@ -915,6 +951,12 @@ void PlacesModel::mount(int row)
     if (row < 0 || row >= m_places.size() || m_places[row].udi.isEmpty())
         return;
     const QString udi = m_places[row].udi;
+    if (m_places[row].kind == QLatin1String("phone")) {
+        // Its row is busy from here until the state says how it ended (setPhones).
+        if (!m_places[row].busy)
+            emit openPhone(udi);
+        return;
+    }
     if (m_places[row].udisks) {
         if (m_places[row].mounted)
             emit mounted(m_places[row].url);
@@ -958,6 +1000,10 @@ void PlacesModel::eject(int row)
     if (m_places[row].udisks)
         return;
     const QString udi = m_places[row].udi;
+    if (m_places[row].kind == QLatin1String("phone")) {
+        emit closePhone(udi);
+        return;
+    }
     Solid::Device device(udi);
     auto *access = device.as<Solid::StorageAccess>();
     if (!access)

@@ -52,7 +52,7 @@ echo pair >&7
 until_ok phone_is .pairing asking
 connect AnswerPairing "$phone" true >/dev/null
 until_ok phone_is .pairing paired
-check "the shell knows the device and what can be asked of it" "Test phone|true|ring,files" "$(until_ok told '.type == "state" and (.devices[0].can | length) == 2'; jq -rs 'map(select(.type == "state" and .devices != [])) | last | .devices[0] | "\(.name)|\(.reachable)|\(.can | join(","))"' "$tmp/shell")"
+check "the shell knows the device and what can be asked of it" "Test phone|true|ring,files,browse" "$(until_ok told '.type == "state" and (.devices[0].can | length) == 3'; jq -rs 'map(select(.type == "state" and .devices != [])) | last | .devices[0] | "\(.name)|\(.reachable)|\(.can | join(","))"' "$tmp/shell")"
 
 # 1
 pasted() { timeout 5 wl-paste --no-newline 2>/dev/null; }
