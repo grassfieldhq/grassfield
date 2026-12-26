@@ -40,7 +40,7 @@ check(re.search(r"^ACK_SECONDS = 1\.0$", source, re.M) is not None and re.search
 short = os.path.join(tmp, "grassfield-capture-ack-short")
 write(short, re.sub(r"^ACK_SECONDS = [0-9.]+$", "ACK_SECONDS = 0.5", source, flags=re.M))
 
-for name in ("grim", "hyprctl", "wl-copy", "notify-send", "xdg-user-dir", "gpu-screen-recorder"):
+for name in ("grim", "hyprctl", "wl-copy", "notify-send", "xdg-user-dir", "gpu-screen-recorder", "ffmpeg", "ffprobe"):
     write(os.path.join(fake, name), r'''#!/usr/bin/python3 -I
 import json, os, signal, sys, time
 name = os.path.basename(sys.argv[0])
@@ -65,6 +65,12 @@ elif name == "xdg-user-dir":
         sys.exit(1)
 elif name == "notify-send":
     print(17, flush=True)
+elif name == "ffprobe":
+    print("7.4000")
+elif name == "ffmpeg":
+    if env.get("FAKE_FFMPEG") == "fail":
+        sys.exit(1)
+    sys.stdout.buffer.write(b"\x89PNG first frame")
 elif name == "gpu-screen-recorder":
     out = sys.argv[sys.argv.index("-o") + 1]
     open(out, "wb").write(b"movie")
@@ -275,6 +281,27 @@ check(rec_result is None and len(calls("notify-send")) == 1, "a recording with t
 
 # ---- C2: the result file ----
 set_config({})
+# A recording's says how long the movie is and has its first frame beside it, private (audit of 2026-12-26, A4-38).
+poster = os.path.join(folder, "capture-poster.png")
+for how, has in (("", True), ("fail", False)):
+    reset()
+    shell = Shell("good")
+    shell.start()
+    proc = subprocess.Popen([helper, "record", "screen"], env=env_of({"FAKE_FFMPEG": how}), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    until = time.monotonic() + 10
+    while not (state().get("phase") == "recording" and calls("gpu-screen-recorder")) and time.monotonic() < until:
+        time.sleep(0.02)
+    subprocess.run([helper, "stop"], env=env_of({}), capture_output=True, timeout=30)
+    proc.wait(timeout=30)
+    shell.finish()
+    try:
+        got = json.load(open(result_file))
+    except (OSError, ValueError):
+        got = {}
+    check(got.get("kind") == "recording" and got.get("duration") == 7400 and got.get("poster") is has and os.path.exists(poster) is has
+          and (not has or stat.S_IMODE(os.lstat(poster).st_mode) == 0o600) and not calls("notify-send"),
+          "a recording's result: 7.4 s long, its first frame %s [%r]" % ("beside it" if has else "missing: the card says it in words", got))
+reset()
 r, took, began, shell = shot(["screen"], "good", FAKE_PNG="2400x1350")
 st = os.lstat(result_file) if os.path.lexists(result_file) else None
 res = json.load(open(result_file)) if st else {}

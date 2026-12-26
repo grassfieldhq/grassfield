@@ -20,7 +20,7 @@ SettingsRow {
 
     symbol: "bluetooth"
     activatable: !root.nearby
-    subtitle: root.nearby ? "" : root.battery >= 0 ? root.status + " – " + qsTr("Battery %1 %").arg(root.battery) : root.status
+    subtitle: root.nearby ? "" : root.battery >= 0 ? root.status + " – " + qsTr("Battery %1%").arg(root.battery) : root.status
     onClicked: root.activated()
 
     InfoButton {

@@ -9,10 +9,12 @@ import fcntl
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
 import time
+import zlib
 
 root, tmp = sys.argv[1:3]
 failed = False
@@ -66,6 +68,22 @@ def record(**extra):
                                 **extra)) + "\n")
 record()
 env = os.environ
+if name == "grim" and "ppm" in sys.argv:
+    # A binary PPM: a window's content in red, the screen in blue, at the asked scale.
+    def of(option):
+        return sys.argv[sys.argv.index(option) + 1] if option in sys.argv else None
+    scale = float(of("-s") or env.get("FAKE_SCALE", "1"))
+    if of("-T"):
+        size = next((c["size"] for c in json.loads(env.get("FAKE_CLIENTS", "[]")) if c.get("stableId") == of("-T")), None)
+        if size is None:
+            sys.exit(1)
+        colour = b"\xff\0\0"
+    else:
+        size = [int(v) for v in re.fullmatch(r"\S+ (\d+)x(\d+)", of("-g")).groups()]
+        colour = b"\0\0\xff"
+    w, h = round(size[0] * scale), round(size[1] * scale)
+    sys.stdout.buffer.write(b"P6\n%d %d\n255\n" % (w, h) + colour * (w * h))
+    sys.exit(0)
 if name == "grim":
     picture = b"\x89PNG fake " + " ".join(sys.argv[1:-1]).encode()
     if sys.argv[-1] == "-":
@@ -99,6 +117,16 @@ elif name == "hyprctl":
         if "FAKE_CURSOR" not in env:
             sys.exit(1)
         print(env["FAKE_CURSOR"])
+    elif sys.argv[2] in ("getprop", "getoption"):
+        value = env.get("FAKE_ROUNDING", "")
+        if sys.argv[-1].endswith("power"):
+            print('{"option": "decoration:rounding_power", "float": 2.0, "set": true}')
+        elif value == "":
+            sys.exit(1)
+        else:
+            print('{"rounding": %s}' % value if sys.argv[2] == "getprop" else "{}")
+    elif sys.argv[1] == "dispatch":
+        print("ok")
     else:
         print(env.get("FAKE_MONITORS" if sys.argv[2] == "monitors" else "FAKE_CLIENTS", "[]"))
 elif name == "xdg-user-dir":
@@ -116,6 +144,8 @@ elif name == "notify-send":
     answer = env.get("FAKE_ANSWER", "")
     if answer:
         print(answer, flush=True)
+elif name == "gpu-screen-recorder" and "--list-audio-devices" in sys.argv:
+    print("default_output|Default output\ndefault_input|Default input\nalsa_input.usb-micro|A microphone")
 elif name == "gpu-screen-recorder":
     how = env.get("FAKE_RECORDER", "")
     if how == "fail":
@@ -241,6 +271,89 @@ r, _ = capture(["window", "--geometry", "100,50 800x600", "--pointer"])
 grim = calls("grim")
 check(r.returncode == 0 and calls("slurp") == [] and grim and grim[0]["argv"][:3] == ["-g", "100,50 800x600", "-c"],
       "Capture Selected Window with the window clicked: its box, no crosshair [%r]" % (grim[0]["argv"] if grim else None))
+# --window: the window clicked is captured itself (grim -T, its stableId), so one stacked under another still gives that window
+# alone, with the title bar the plugin draws above it and its round corners, the picture clear outside them (audit of 2026-12-26,
+# A11-18, A4-37); gone meanwhile, its box.
+
+
+def picture_of(path):
+    # A PNG of the helper's own (RGBA, no filter): (width, height, pixel(x, y)).
+    data = open(path, "rb").read()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    w, h, body, at = 0, 0, b"", 8
+    while at < len(data):
+        n, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        chunk = data[at + 8:at + 8 + n]
+        if kind == b"IHDR":
+            w, h, colour = int.from_bytes(chunk[:4], "big"), int.from_bytes(chunk[4:8], "big"), chunk[9]
+        elif kind == b"IDAT":
+            body += chunk
+        at += 12 + n
+    rows, each = zlib.decompress(body), 4 if colour == 6 else 3
+    return w, h, lambda x, y: tuple(rows[y * (w * each + 1) + 1 + x * each:y * (w * each + 1) + 1 + (x + 1) * each])
+
+
+def newest(folder):
+    return max((os.path.join(folder, f) for f in files(folder)), key=os.path.getmtime)
+
+
+RED, BLUE = (255, 0, 0, 255), (0, 0, 255, 255)
+STACKED = json.dumps([dict(client(1, [100, 82], [80, 60]), address="0x5a1", stableId="18000020"),
+                      dict(client(1, [100, 82], [80, 60]), address="0x5a2", stableId="18000034")])
+caps = os.path.join(runtime, "grassfield", "capabilities.json")
+
+
+def plugin(features):
+    os.makedirs(os.path.dirname(caps), mode=0o700, exist_ok=True)
+    if features is None:
+        os.unlink(caps)
+    else:
+        with open(caps, "w") as f:
+            json.dump({"v": 1, "pluginPresent": True, "features": features}, f)
+
+
+r, _ = capture(["window", "--geometry", "100,82 80x60", "--window", "5a1", "--pointer"], FAKE_CLIENTS=STACKED)
+grim = calls("grim")
+check(r.returncode == 0 and calls("slurp") == [] and [g["argv"] for g in grim] == [["-t", "ppm", "-T", "18000020", "-c", "-"]],
+      "the window clicked: that window itself, even under another of the same box [%r]" % [g["argv"] for g in grim])
+w, h, pixel = picture_of(newest(desktop))
+check((w, h) == (80, 60) and pixel(0, 0) == RED and pixel(40, 30) == RED, "without the plugin: the window alone, its corners as they are")
+plugin(["client-chrome"])
+r, _ = capture(["window", "--geometry", "100,50 80x92", "--window", "0x5a2"], FAKE_CLIENTS=STACKED, FAKE_SCALE="2", FAKE_ROUNDING="10")
+grim = calls("grim")
+check(r.returncode == 0 and [g["argv"] for g in grim] == [["-t", "ppm", "-T", "18000034", "-"], ["-t", "ppm", "-s", "2.0", "-g", "100,50 80x32", "-"]]
+      and not [c for c in calls("hyprctl") if c["argv"][0] == "dispatch"],
+      "the top window: its content and its title bar, nothing is moved [%r]" % [g["argv"] for g in grim])
+w, h, pixel = picture_of(newest(desktop))
+check((w, h) == (160, 184) and pixel(80, 10) == BLUE and pixel(80, 100) == RED, "one picture, the bar above the content, in the display's pixels")
+check([pixel(x, y)[3] for x, y in ((0, 0), (159, 0), (0, 183), (159, 183), (20, 0), (0, 20), (80, 0))] == [0, 0, 0, 0, 255, 255, 255],
+      "its four corners are clear, as the window's are round")
+r, _ = capture(["window", "--geometry", "100,50 80x92", "--window", "5a1"], FAKE_CLIENTS=STACKED)
+moved = [c["argv"][1] for c in calls("hyprctl") if c["argv"][0] == "dispatch"]
+check(r.returncode == 0 and len(moved) == 2 and "0x5a1" in moved[0] and "0x5a2" in moved[1] and all('mode = "top"' in m for m in moved)
+      and picture_of(newest(desktop))[:2] == (80, 92),
+      "a window whose bar is covered: in front for the picture, then what was in front is again [%r]" % moved)
+# The crosshair takes the same picture of the same window (one gesture, one result): its boxes have the title bar.
+TWO = json.dumps([dict(client(1, [100, 82], [80, 60]), address="0x5a1", stableId="18000020"),
+                  dict(client(1, [300, 82], [80, 60]), address="0x5a3", stableId="18000035", tags=["grassfield-client-chrome*"])])
+r, _ = capture(["selection"], FAKE_CLIENTS=TWO, FAKE_SLURP="click:150,60")
+slurp, grim = calls("slurp"), calls("grim")
+check(slurp and slurp[0]["stdin"].startswith("100,50 80x92\n300,82 80x60\n") and grim and grim[0]["argv"][:4] == ["-t", "ppm", "-T", "18000020"]
+      and picture_of(newest(desktop))[:2] == (80, 92),
+      "a click on a title bar with the crosshair: the window with its bar; an app that draws its own has none added [%r]" % (slurp[0] if slurp else None))
+r, _ = capture(["window", "--save", "clipboard"], FAKE_CLIENTS=TWO, FAKE_SLURP="click:350,100")
+copied = calls("wl-copy")
+check(r.returncode == 0 and copied and copied[0]["stdin"].startswith("\ufffdPNG"), "to the clipboard too")
+plugin(None)
+r, _ = capture(["window", "--geometry", "100,50 800x600", "--window", "5a9"], FAKE_CLIENTS=STACKED)
+grim = calls("grim")
+check(r.returncode == 0 and grim and grim[0]["argv"][:2] == ["-g", "100,50 800x600"],
+      "--window of a window gone meanwhile: its box [%r]" % (grim[0]["argv"] if grim else None))
+for bad in (["window", "--window", "5a1"], ["selection", "--geometry", "100,50 800x600", "--window", "5a1"],
+            ["window", "--geometry", "100,50 800x600", "--window", "5A1"], ["window", "--geometry", "100,50 800x600", "--window", "x"],
+            ["record", "selection", "--geometry", "100,50 800x600", "--window", "5a1"]):
+    r, _ = capture(bad)
+    check(r.returncode == 2 and calls() == [], "--window refused, nothing run: %r" % bad)
 for off, why in (("2500,40 300x200", "across two displays"), ("4400,0 200x100", "past the right edge"),
                  ("-10,0 100x100", "left of every display"), ("0,2800 100x100", "below DP-1")):
     r, _ = capture(["selection", "--geometry", off])
@@ -408,6 +521,32 @@ note = calls("notify-send")
 check(any(rec_name.fullmatch(f) for f in files(documents)) and note and note[0]["argv"][-1] == "Saved to Documents.",
       "saved to Documents, and the notice says so")
 
+# An input chosen by its name (A11-46): that one while it is there, else the default one.
+for asked, given in (("alsa_input.usb-micro", "alsa_input.usb-micro"), ("alsa_input.gone", "default_input")):
+    proc, ok = recording(["screen", "--mic", asked, "--save", "documents"])
+    wait_for(lambda: len(calls("gpu-screen-recorder")) == 2)  # the list of the inputs, then the recording
+    argv = calls("gpu-screen-recorder")[-1]["argv"]
+    stop()
+    proc.wait(timeout=30)
+    check(ok and argv[-4:] == ["-a", given, "-ac", "aac"], "the microphone %s: %s is recorded [%r]" % (asked, given, argv[-4:]))
+# Another folder (A11-46): capture.folder, the default place while it is not there.
+other = os.path.join(home, "Sorties d’écran")
+os.makedirs(other)
+settings = os.path.join(home, ".config", "grassfield", "grassfield.json")
+kept = open(settings).read()
+with open(settings, "w") as f:
+    json.dump({"version": 1, "capture": {"location": "folder", "folder": other, "showThumbnail": False}}, f)
+r, _ = capture(["selection"], FAKE_SLURP="10,20 300x200")
+note = calls("notify-send")
+check(r.returncode == 0 and len(files(other)) == 1 and note and note[0]["argv"][-1] == "Saved to Sorties d’écran and copied.",
+      "the keys follow the folder that was chosen, and the notice names it [%r]" % files(other))
+shutil.rmtree(other)
+before = len(files(screenshots))
+r, _ = capture(["selection", "--save", "folder"], FAKE_SLURP="10,20 300x200")
+check(r.returncode == 0 and len(files(screenshots)) == before + 1 and not os.path.exists(other), "a folder that is gone: the default place, nothing lost")
+with open(settings, "w") as f:
+    f.write(kept)
+
 proc, ok = recording(["selection"], FAKE_SLURP="10,20 300x200")
 argv = recorder_argv()
 check(ok and argv[:2] == ["-w", "300x200+10+20"] and "-s" not in argv and state().get("rect") == {"x": 10, "y": 20, "w": 300, "h": 200},
@@ -470,8 +609,9 @@ count = len(files(desktop))
 r, _ = capture(["record", "screen"], FAKE_RECORDER="fail")
 note = calls("notify-send")
 check(r.returncode == 1 and len(files(desktop)) == count and not any(f.startswith(".") for f in os.listdir(desktop)) and note
-      and note[0]["argv"][-1] == "The screen recording could not be saved." and "-A" not in note[0]["argv"]
-      and state().get("phase") == "idle", "a recorder that fails: no file, the notice says so, no button")
+      and note[0]["argv"][-1].startswith("The recording could not start.") and "Settings, About" in note[0]["argv"][-1]
+      and "-A" not in note[0]["argv"] and state().get("phase") == "idle",
+      "a recorder that cannot start: no file; the notice says that nothing was recorded and where to look, no button (A4-39)")
 # Without gpu-screen-recorder (an Omarchy base package): nothing runs, exit 3 (the toolbar hides its Record buttons then).
 r, _ = capture(["record", "selection"], PATH=norec, FAKE_SLURP="10,20 300x200")
 check(r.returncode == 3 and calls() == [], "without gpu-screen-recorder: exit 3, nothing run")

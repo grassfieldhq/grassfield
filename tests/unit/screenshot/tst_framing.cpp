@@ -603,7 +603,11 @@ TEST_F(FrameApp, DoneWritesTheEditedPictureAndRevertPutsTheCaptureBack)
     EXPECT_EQ(QImage(m_file).size(), QSize(60, 40));
     EXPECT_TRUE(samePixels(QImage(m_file), m_original));
     EXPECT_EQ(m_app->imageWidth(), 60);
-    EXPECT_FALSE(m_app->canUndo());
+    m_app->undo(); // the turn and the mirror are back with the drawings
+    EXPECT_EQ(m_app->imageWidth(), 40);
+    m_app->redo();
+    EXPECT_EQ(m_app->imageWidth(), 60);
+    EXPECT_FALSE(m_app->dirty());
 }
 
 TEST_F(FrameApp, TheCropToolApplyCropsToTheRectangleAndMovesTheLayers)

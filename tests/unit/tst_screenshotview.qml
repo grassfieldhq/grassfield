@@ -21,6 +21,10 @@ TestCase {
         property string imageSource: ""
         property bool dirty: false
         property bool canRevert: false
+        property bool canForget: false
+        property int keptDays: 7
+        property int forgetCalls: 0
+        property int copyCalls: 0
         property string lastError: ""
         property bool dark: true
         property bool reduceMotion: true
@@ -149,6 +153,16 @@ TestCase {
             revertCalls++;
             return true;
         }
+        function forgetOriginal() {
+            forgetCalls++;
+            return true;
+        }
+        signal copied
+        function copyPicture() {
+            copyCalls++;
+            copied();
+            return true;
+        }
         function toolPress(x, y, tolerance) {
             pressArgs = [x, y, tolerance];
             return true;
@@ -202,6 +216,9 @@ TestCase {
     function init() {
         editor.zoomView.fit();
         backendItem.canRevert = false;
+        backendItem.canForget = false;
+        backendItem.forgetCalls = 0;
+        backendItem.copyCalls = 0;
         backendItem.lastError = "";
         backendItem.doneCalls = 0;
         backendItem.revertCalls = 0;
@@ -224,6 +241,7 @@ TestCase {
         backendItem.cropChanges = false;
         backendItem.toolFill = false;
         keepSheet().close();
+        findChild(editor.contentItem, "forgetSheet").close();
     }
 
     function keepSheet() {
@@ -304,6 +322,44 @@ TestCase {
         compare(button.parent.parent.visible, true);
         button.clicked();
         compare(backendItem.revertCalls, 1);
+    }
+
+    // Copy (audit of 2026-12-26, A5-58): the button and Ctrl+C; the button says it is done. While a text is typed the key is the
+    // text's.
+    function test_copyIsAButtonAndAKey() {
+        editor.requestActivate();
+        const button = findChild(editor.contentItem, "copyButton");
+        compare(button.iconName, "copy");
+        button.clicked();
+        compare(backendItem.copyCalls, 1);
+        compare(button.iconName, "checkmark");
+        compare(button.accessibleName, "Copied");
+        keyClick(Qt.Key_C, Qt.ControlModifier);
+        compare(backendItem.copyCalls, 2);
+        backendItem.textEditing = true;
+        keyClick(Qt.Key_C, Qt.ControlModifier);
+        compare(backendItem.copyCalls, 2);
+        backendItem.textEditing = false;
+    }
+
+    // What Redact hides is still in the original the history keeps (audit of 2026-12-26, S1-25): the tool says it and for how long,
+    // and File > Delete the Kept Original… removes it, asked first.
+    function test_theKeptOriginalIsSaidAndCanBeDeleted() {
+        const sheet = findChild(editor.contentItem, "forgetSheet");
+        backendItem.tool = "redact";
+        verify(findChild(editor.contentItem, "styleBar").regionNote.indexOf("7 days") >= 0);
+        backendItem.tool = "select";
+        editor.forgetOriginal();
+        verify(!sheet.shown, "nothing is kept");
+        backendItem.canForget = true;
+        editor.forgetOriginal();
+        verify(sheet.shown);
+        compare(backendItem.forgetCalls, 0);
+        editor.requestActivate();
+        keyClick(Qt.Key_X);
+        compare(backendItem.tool, "select", "the keys are the question's");
+        sheet.accepted();
+        compare(backendItem.forgetCalls, 1);
     }
 
     function test_doneSavesAndAFailureKeepsTheWindow() {
@@ -610,6 +666,7 @@ TestCase {
         compare(bar.visible, true);
         compare(note.visible, true);
         verify(note.text.indexOf("secrets") >= 0);
+        verify(note.text.indexOf("original stays") >= 0 && note.text.indexOf("7 days") >= 0, note.text);
         compare(findChild(editor.contentItem, "colorSwatches").visible, true, "Redact has a colour of its own");
         backendItem.tool = "pixelate";
         verify(note.text.indexOf("Use Redact for secrets") >= 0);

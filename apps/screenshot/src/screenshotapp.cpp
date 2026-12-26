@@ -811,13 +811,65 @@ bool ScreenshotApp::replaceClipboard(const QByteArray &png)
 bool ScreenshotApp::revert()
 {
     QString why;
+    finishText();
     const bool ok = m_document.revert(&why);
+    setLastError(ok ? QString() : why);
+    if (ok) {
+        m_tools.cancel();
+        m_picking = false;
+        m_crop.cancel();
+        m_tools.select(0);
+        m_undo.commit({}); // Undo brings the drawings back over the original
+        layersEdited();
+    }
+    m_lastDirty = m_document.dirty();
+    emit documentChanged();
+    return ok;
+}
+
+bool ScreenshotApp::forgetOriginal()
+{
+    QString why;
+    const bool ok = m_document.forgetOriginal(&why);
     setLastError(ok ? QString() : why);
     m_lastDirty = m_document.dirty();
     if (ok)
-        publish();
+        publish(); // the file is the picture now, with nothing over it
     else
         emit documentChanged();
+    return ok;
+}
+
+bool ScreenshotApp::copyPicture()
+{
+    finishText(); // the text being typed is part of the picture
+    if (!m_document.isOpen())
+        return false;
+    QString why;
+    const QByteArray png = m_document.exportPng(&why);
+    if (png.isEmpty()) {
+        setLastError(why);
+        return false;
+    }
+    if (m_clipboardWriter)
+        return pictureCopied(m_clipboardWriter(screenshot::clipboardArguments(false), png));
+    // Off the window's thread, with the time a busy computer takes (2.6 s seen): copied() or lastError says how it went.
+    constexpr int kCopyMs = 10000;
+    m_copyPool.start([this, png] {
+        const screenshot::BoundedRun run = screenshot::runBlocking(screenshot::clipboardArguments(false), png, kCopyMs);
+        const bool ok = run.finished && run.exitCode == 0;
+        QMetaObject::invokeMethod(this, [this, ok] { pictureCopied(ok); }, Qt::QueuedConnection);
+    });
+    return true;
+}
+
+bool ScreenshotApp::pictureCopied(bool ok)
+{
+    setLastError(ok ? QString() : QStringLiteral("the picture could not be copied"));
+    if (ok) {
+        m_clipboardPng.clear(); // the clipboard no longer holds the capture as it was taken
+        emit copied();
+    }
     return ok;
 }
 

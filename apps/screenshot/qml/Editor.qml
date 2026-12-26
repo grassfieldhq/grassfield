@@ -25,7 +25,12 @@ Window {
     readonly property var zoomView: view
 
     // The toolbar's items, never overlapping: its inset, the lights, the groups and their margins.
-    readonly property real toolbarRest: leadingRow.width + undoGroup.width + (revertGroup.visible ? revertGroup.width : 0) + doneButton.width + 6 * Tokens.spacingMd
+    readonly property real toolbarRest: leadingRow.width + undoGroup.width + (revertGroup.visible ? revertGroup.width : 0) + copyGroup.width + doneButton.width + 7 * Tokens.spacingMd
+
+    // One of the window's questions is up: the keys are its own.
+    readonly property bool asking: keepSheet.shown || forgetSheet.shown
+    // How long the picture as captured is kept, as the texts say it.
+    readonly property string keptFor: qsTr("%n days", "", editorWin.backend.keptDays)
 
     // Set when the changes are given up (Don't Save): the window then closes without asking.
     property bool discarding: false
@@ -67,6 +72,27 @@ Window {
             close.accepted = false;
             keepSheet.open();
         }
+    }
+
+    // Copy: the picture as it is seen, to paste in a message; the button says that it is done.
+    function copyPicture(): void {
+        editorWin.backend.copyPicture();
+    }
+    Connections {
+        target: editorWin.backend
+        function onCopied(): void {
+            copiedMark.restart();
+        }
+    }
+    Timer {
+        id: copiedMark
+        interval: Tokens.searchClipCopiedMs
+    }
+
+    // File > Delete the Kept Original…: asked first, there is no way back.
+    function forgetOriginal(): void {
+        if (editorWin.backend.canForget)
+            forgetSheet.open();
     }
 
     // A shortcut as the device's style writes it (Ctrl+Z on a PC, the symbols on a Mac; keyboard.shortcutStyle).
@@ -155,6 +181,12 @@ Window {
         onActivatedAmbiguously: editorWin.finish()
     }
     Shortcut {
+        sequence: "Ctrl+C"
+        enabled: !editorWin.asking && !editorWin.typing
+        onActivated: editorWin.copyPicture()
+        onActivatedAmbiguously: editorWin.copyPicture()
+    }
+    Shortcut {
         sequences: ["+", "=", "Ctrl++", "Ctrl+="]
         onActivated: view.zoomIn()
         onActivatedAmbiguously: view.zoomIn()
@@ -178,7 +210,7 @@ Window {
     // typed it is the editor's own (it gives the text up).
     Shortcut {
         sequence: "Esc"
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: {
             if (editorWin.backend.cropChanges)
                 editorWin.backend.cancelCrop();
@@ -191,7 +223,7 @@ Window {
     // Return applies the crop, or edits the selected text.
     Shortcut {
         sequences: ["Return", "Enter"]
-        enabled: !keepSheet.shown && !editorWin.typing && (editorWin.backend.tool === "crop" || editorWin.backend.selectedType === "text")
+        enabled: !editorWin.asking && !editorWin.typing && (editorWin.backend.tool === "crop" || editorWin.backend.selectedType === "text")
         onActivated: {
             if (editorWin.backend.tool === "crop")
                 editorWin.backend.applyCrop();
@@ -202,73 +234,73 @@ Window {
     // Tools > Rotate Left and Rotate Right (the global menu repeats them).
     Shortcut {
         sequence: "Ctrl+L"
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.rotateLeft()
         onActivatedAmbiguously: editorWin.backend.rotateLeft()
     }
     Shortcut {
         sequence: "Ctrl+R"
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.rotateRight()
         onActivatedAmbiguously: editorWin.backend.rotateRight()
     }
     Shortcut {
         sequence: "Ctrl+Z"
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.undo()
         onActivatedAmbiguously: editorWin.backend.undo()
     }
     Shortcut {
         sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.redo()
         onActivatedAmbiguously: editorWin.backend.redo()
     }
     Shortcut {
         sequences: ["Delete", "Backspace"]
-        enabled: !keepSheet.shown && !editorWin.typing
+        enabled: !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.deleteSelected()
         onActivatedAmbiguously: editorWin.backend.deleteSelected()
     }
     // The arrow keys move the selection by 1 pixel, 10 with Shift (as the pins).
     Shortcut {
         sequence: "Left"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(-1, 0)
     }
     Shortcut {
         sequence: "Right"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(1, 0)
     }
     Shortcut {
         sequence: "Up"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(0, -1)
     }
     Shortcut {
         sequence: "Down"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(0, 1)
     }
     Shortcut {
         sequence: "Shift+Left"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(-10, 0)
     }
     Shortcut {
         sequence: "Shift+Right"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(10, 0)
     }
     Shortcut {
         sequence: "Shift+Up"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(0, -10)
     }
     Shortcut {
         sequence: "Shift+Down"
-        enabled: editorWin.backend.selectedId !== 0 && !keepSheet.shown && !editorWin.typing
+        enabled: editorWin.backend.selectedId !== 0 && !editorWin.asking && !editorWin.typing
         onActivated: editorWin.backend.nudgeSelected(0, 10)
     }
     // Tool letters.
@@ -293,7 +325,7 @@ Window {
         delegate: Shortcut {
             required property var modelData
             sequence: modelData.key
-            enabled: !keepSheet.shown && !editorWin.typing
+            enabled: !editorWin.asking && !editorWin.typing
             onActivated: editorWin.backend.tool = modelData.tool
             onActivatedAmbiguously: editorWin.backend.tool = modelData.tool
         }
@@ -412,7 +444,8 @@ Window {
                 rightMargin: Tokens.spacingMd
                 verticalCenter: parent.verticalCenter
             }
-            visible: width > 0
+            // A name cut to nothing says nothing: the tools need the room (Revert's words in French).
+            visible: width >= Tokens.screenshotTitleMinWidth
 
             ElidedText {
                 width: parent.width
@@ -490,8 +523,23 @@ Window {
                     capsule: true
                     text: qsTr("Revert")
                     accessibleName: qsTr("Revert to the original")
-                    tooltip: qsTr("Put the picture back as it was captured")
+                    tooltip: qsTr("Put the picture back as it was captured. Undo brings your drawings back.")
                     onClicked: editorWin.backend.revert()
+                }
+            }
+
+            // Copy, beside Done: sending the picture is what most captures are for.
+            ToolbarGroup {
+                id: copyGroup
+                objectName: "copyGroup"
+
+                ToolButton {
+                    objectName: "copyButton"
+                    capsule: true
+                    iconName: copiedMark.running ? "checkmark" : "copy"
+                    accessibleName: copiedMark.running ? qsTr("Copied") : qsTr("Copy")
+                    tooltip: qsTr("Copy the picture (%1)").arg(editorWin.keyLabel(qsTr("Ctrl+C")))
+                    onClicked: editorWin.copyPicture()
                 }
             }
 
@@ -525,6 +573,7 @@ Window {
         width: parent.width
         backend: editorWin.backend
         unit: editorWin.unit
+        keptFor: editorWin.keptFor
     }
 
     ZoomView {
@@ -575,6 +624,18 @@ Window {
         }
     }
 
+    // The picture as captured goes for good: the saved one stays, with what it hides, and cannot be changed back.
+    Sheet {
+        id: forgetSheet
+        objectName: "forgetSheet"
+        title: qsTr("Delete the original of “%1”?").arg(editorWin.title)
+        message: qsTr("The picture as it was captured, without your drawings, is removed from this computer. The saved picture stays as it is and can no longer be changed back.")
+        confirmText: qsTr("Delete")
+        destructive: true
+        returnCancels: true
+        onAccepted: editorWin.backend.forgetOriginal()
+    }
+
     // The last failure of Done or Revert, as a written sentence for its kind (UI audit 2026-12-09, section 10.6): the backend's
     // reason is a developer's (English, an errno text), so it goes to the journal and never on screen.
     function failureSentence(reason: string): string {
@@ -583,6 +644,10 @@ Window {
         console.warn("capture editor: " + reason);
         if (reason.indexOf("clipboard") >= 0)
             return qsTr("The capture was saved, but the clipboard could not be updated, so it was emptied. Choose Done again to try once more.");
+        if (reason.indexOf("could not be copied") >= 0)
+            return qsTr("The picture could not be copied. Try once more.");
+        if (reason.indexOf("cannot remove the kept original") >= 0)
+            return qsTr("The original could not be deleted. It is still on this computer.");
         if (reason.indexOf("changed since it was opened") >= 0)
             return qsTr("The picture file was changed by another app after it was opened. Your edits are still here.");
         return qsTr("The capture could not be saved. The file is unchanged, and your edits are still here.");

@@ -219,6 +219,7 @@
  {"path": "tests/unit/tst_previewlisting.qml", "layer": "headless"},
  {"path": "tests/unit/tst_previewtoolbar.qml", "layer": "headless"},
  {"path": "tests/unit/tst_previewviewer.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_previewedit.qml", "layer": "headless"},
  {"path": "tests/unit/tst_previewfind.qml", "layer": "headless"},
  {"path": "tests/unit/tst_previewglance.qml", "layer": "headless"},
  {"path": "tests/unit/tst_previewmarkdown.qml", "layer": "headless"},

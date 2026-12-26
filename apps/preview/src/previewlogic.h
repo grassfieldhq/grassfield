@@ -20,10 +20,14 @@ enum class Kind { Image, Pdf, Text, Audio, Video, Unsupported };
 constexpr int kMaxImageSide = 16384;               // px per side
 constexpr int kAllocationLimitMb = 256;            // QImageReader allocation limit
 constexpr qint64 kMaxImageBytes = qint64(kAllocationLimitMb) * 1024 * 1024;
-constexpr qint64 kMaxTextBytes = 2 * 1024 * 1024; // plain text / code
+// A JPEG over them is decoded smaller (reducedSize): its decoder scales while it reads, so the memory is the small picture's. Up to
+// this many pixels: a decode still reads the whole file.
+constexpr qint64 kMaxReducedPixels = 512LL * 1000 * 1000;
+constexpr qint64 kMaxTextBytes = 2 * 1024 * 1024; // plain text / code: what is read of a longer one
 constexpr qint64 kMaxVectorBytes = 8 * 1024 * 1024; // an SVG (svgz) file: its size is known only by parsing it whole (P4)
 constexpr int kTextChunkChars = 64 * 1024;         // a longer text is shown in pieces of whole lines of about this many characters (P7)
 constexpr int kMaxFiles = 200;                     // files accepted on one command line
+constexpr int kMaxBrowsed = 20000;                 // files of a folder that can be walked
 
 // Local path for a command line argument (a path or a file: URL), empty with `error` set when the
 // argument is rejected (other schemes, remote file hosts, empty). Relative paths use `cwd`.
@@ -31,6 +35,9 @@ QString localPathFromArgument(const QString &arg, const QString &cwd, QString *e
 
 // Routing by MIME type: images, PDF, text and code, audio, video.
 Kind classify(const QString &path);
+// The same from the file's name alone, for the list of a folder (thousands of files are not opened for it; the one shown is
+// classified by its content, classify).
+Kind classifyByName(const QString &path);
 
 // Markdown (the owner's report on 1.0.0-rc9: a .md file showed its source): a file whose type is text/markdown (or a type
 // inheriting it) is shown rendered, up to kMaxMarkdownChars characters (a longer one shows its source in
@@ -72,6 +79,9 @@ int fitMarkdownImages(QTextDocument *document, qreal maxWidth);
 // never end: it is opened without blocking and checked with fstat on the descriptor, so a swap after the check does not
 // matter), and one larger than `maxSize` bytes gives "" (a thumbnail of a huge log is not worth the disk).
 QString textSnippetOf(const QString &path, qint64 maxSize = 16 * 1024 * 1024);
+// The text of a file's bytes: a byte order mark says UTF-8, UTF-16 or UTF-32; else UTF-8 when the bytes are (a character cut at the
+// end is let go), else Windows-1252, what Excel and the Windows notepad write in western languages (audit of 2026-12-26, S2-12).
+QString decodeText(const QByteArray &bytes);
 QString kindName(Kind kind);
 
 // A vector picture (.svg, .svgz) larger than kMaxVectorBytes: refused before any parse (its size alone needs the whole
@@ -86,12 +96,17 @@ bool onBatteryIn(const QString &powerSupplyRoot);
 
 // An image of this size (4 bytes per pixel) fits the per-side and allocation caps.
 bool imageSizeAllowed(const QSize &size);
+// The size a picture of `raw` pixels is decoded at: `raw` within the caps; smaller, its shape kept, for a JPEG over them (`format`:
+// QImageReader's) up to kMaxReducedPixels; invalid when it is refused.
+QSize reducedSize(const QByteArray &format, const QSize &raw);
+// A JPEG that stops before its end: no end mark follows the start of its picture (its last lines come out grey). `bytes`: the file.
+bool jpegIsCut(const QByteArray &bytes);
 // Dimensions from the first bytes of a PNG file (IHDR), invalid when it is not a PNG. Used to say
 // "too large" for images the decoder refuses before reporting their size.
 QSize pngSize(const QByteArray &head);
 // "File too large" check for text.
 bool textSizeAllowed(qint64 bytes);
-// NUL bytes in the sample: not text.
+// NUL bytes in the sample, without a mark that says UTF-16 or UTF-32: not text.
 bool looksBinary(const QByteArray &sample);
 
 // Canonical (symlink-resolved) path under /proc, /sys or /dev: never previewed.
@@ -123,21 +138,26 @@ bool isOpenableLink(const QString &link);
 
 // Command line: accepted local paths (at most kMaxFiles, regular files only, duplicates removed) and
 // one message per rejected argument.
+// `errors` is for the terminal, in English. `refusal` is why the first refused argument was, for the window: "missing" (no such file),
+// "remote" (not on this computer) or "notFile" (a folder, a device); `refused`: its name.
 struct Arguments {
     QStringList paths;
     QStringList errors;
+    QString refusal;
+    QString refused;
 };
 Arguments resolveArguments(const QStringList &args, const QString &cwd);
 
 // The other files of the folder of `path`, in the order Grassfield Files shows them (same comparison: numeric,
-// case-insensitive names; the Files view settings decide key and direction). Only regular, readable, visible files
+// case-insensitive names; the folder's own arrangement in Files decides key, direction and groups). Only regular, readable, visible files
 // of the wanted kind (by file name: images only, or every kind Preview can show). `path` itself is always in the list
 // at its sorted position, hidden or unreadable or not (the opened file is always shown, an unreadable one with
-// an error); unreadable siblings are skipped. At most kMaxFiles entries (a window around `path`). Read only. Meant for
+// an error); unreadable siblings are skipped. At most kMaxBrowsed entries. Read only. Meant for
 // a worker thread: `cancel` (when set to true) stops the listing early and gives just `path`.
 struct SortSpec {
-    int key = 0; // 0 name, 1 kind, 2 date, 3 size (FileLogic::SortKey)
+    int key = 0; // FileLogic::SortKey, 0 to 7 (by application: by name here, the Viewer does not know them)
     bool descending = false;
+    int groupBy = 0; // FileLogic::GroupBy, 0 for none
     bool foldersFirst = true; // folders are not listed: kept for the shared comparison
 };
 struct Browse {
@@ -146,7 +166,8 @@ struct Browse {
 };
 enum class BrowseKinds { ImagesOnly, Previewable };
 Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort, const std::atomic_bool *cancel = nullptr);
-// View sort settings of Grassfield Files (QSettings Grassfield/Files, read only; defaults when absent).
-SortSpec filesSortSpec();
+// How Grassfield Files shows `folder`: its own arrangement (`views`: files-views.json, FolderViews; "" for the state folder's), else
+// the defaults of the Files settings (QSettings Grassfield/Files). Read only.
+SortSpec filesSortSpec(const QString &folder, const QString &views = {});
 
 } // namespace preview

@@ -121,6 +121,7 @@ ShellRoot {
             "capture.mode": "captureMode",
             "capture.saveTo": "captureSaveTo",
             "capture.location": "captureLocation",
+            "capture.folder": "captureFolder",
             "capture.timer": "captureTimer",
             "capture.microphone": "captureMicrophone",
             "capture.showPointer": "captureShowPointer",

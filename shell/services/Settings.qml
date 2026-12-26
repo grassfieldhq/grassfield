@@ -195,6 +195,7 @@ Singleton {
     readonly property string captureMode: store.captureMode
     // Save to: the Screenshots folder (Videos for a recording) unless another place was chosen (SettingsStore.captureLocation).
     readonly property string captureLocation: store.captureLocation
+    readonly property string captureFolder: store.captureFolder
     readonly property string captureTimer: store.captureTimer
     readonly property string captureMicrophone: store.captureMicrophone
     readonly property bool captureShowPointer: store.captureShowPointer

@@ -37,6 +37,10 @@ Singleton {
     // its own preview and again to share (Chromium's WebRTC) is not asked twice (bug report on rc6). An older stand-in sends no
     // options line: false.
     property bool allowToken: false
+    // What the portal asks xdph to choose and xdph has not answered (Logic.portalAsks): how long the app that asks may keep the choice.
+    // Read from the session bus by `busctl monitor`, narrowed to that call and xdph's own answers; none while it does not run, and
+    // then only the box gives a token.
+    property var asks: []
     // The panel was shown for the current request.
     property bool shown: false
     // The handles of the listed windows that hide themselves from capture (no_screen_share; step 7b): greyed, never chosen.
@@ -86,7 +90,7 @@ Singleton {
     // The user's choice: a display's name, a window's handle or an area (`<display>@x,y,w,h`); `remember` for Remember this
     // choice.
     function share(kind: string, value: string, remember: bool): void {
-        const line = Logic.selection(kind, value, remember, root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
+        const line = Logic.selection(kind, value, remember || Logic.untilItQuits(root.asks), root.outputs(), root.windows, root.sizes(), root.blockedKnown ? root.blocked : null);
         if (line === "" || root.current === null)
             return;
         const w = kind === "window" ? root.windows.find(x => x.handle === value) : null;
@@ -174,6 +178,27 @@ Singleton {
     function lost(sock: Socket): void {
         if (sock !== null && sock === root.channel && root.current !== null && !sock.connected)
             root.finish("");
+    }
+
+    // It dies with the shell; one that ends (the bus restarted) is started again.
+    Process {
+        id: portalWatch
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "busctl", "--user", "--json=short"].concat(Logic.MATCHES.map(m => "--match=" + m)).concat(["monitor"])
+        running: true
+        stdout: SplitParser {
+            onRead: line => root.asks = Logic.portalAsks(root.asks, line)
+        }
+        onRunningChanged: {
+            if (running)
+                return;
+            root.asks = [];
+            portalWatchAgain.restart();
+        }
+    }
+    Timer {
+        id: portalWatchAgain
+        interval: 30000
+        onTriggered: portalWatch.running = true
     }
 
     Process {
@@ -307,6 +332,7 @@ Singleton {
                 outputs: root.outputs(),
                 windows: root.windows,
                 allowToken: root.allowToken,
+                asks: root.asks,
                 blocked: root.blockedKnown ? root.blocked : null,
                 streams: root.streams.length,
                 labels: root.labels,

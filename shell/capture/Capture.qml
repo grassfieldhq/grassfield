@@ -43,6 +43,12 @@ Scope {
     // The Options as stored (capture.*): what the menu checks and what the helper is given.
     readonly property var options: ({
             location: Settings.captureLocation,
+            folder: Settings.captureFolder,
+            // The inputs there are now, for the Microphone rows (their names as the sound settings give them).
+            inputs: Audio.sources.map(s => ({
+                        name: s.name,
+                        text: Audio.describe(s)
+                    })),
             timer: Settings.captureTimer,
             microphone: Settings.captureMicrophone,
             showPointer: Settings.captureShowPointer,
@@ -134,8 +140,61 @@ Scope {
             return;
         if (change.action === "previous")
             capturePrevious();
+        else if (change.action === "folder")
+            chooseFolder();
         else
             Settings.setCaptureOption(change.key, change.value);
+    }
+
+    // Other Folder…: the toolbar holds every click and key, so it goes while the folder is chosen (the Capture app asks for it, in the
+    // session's own file panel) and comes back with the choice.
+    function chooseFolder(): void {
+        if (folderChooser.running)
+            return;
+        hide();
+        folderChooser.running = true;
+    }
+
+    Process {
+        id: folderChooser
+        command: ["grassfield-screenshot", "--choose-folder"]
+        environment: Apps.openEnvironment()
+        stdout: StdioCollector {
+            id: chosenFolder
+        }
+        // qmllint disable signal-handler-parameters
+        onExited: code => {
+            // qmllint enable signal-handler-parameters
+            const folder = chosenFolder.text.split("\n")[0];
+            if (code === 0 && folder !== "") {
+                Settings.setCaptureOption("folder", folder);
+                Settings.setCaptureOption("location", "folder");
+            }
+            root.show();
+        }
+    }
+
+    // What the editor keeps of an edited capture, the picture before anything was hidden in it, does not stay (docs/specs/
+    // capture-suite.md § 3.3): the Capture app removes what is a week old or whose capture is gone. A while after the session
+    // starts, then a few times a day; at once when a capture is thrown away from its thumbnail.
+    function cleanHistory(): void {
+        cleaner.running = true;
+    }
+
+    Timer {
+        property bool first: true
+        interval: first ? Tokens.captureHistoryFirstCleanMs : Tokens.captureHistoryCleanMs
+        running: true
+        repeat: true
+        onTriggered: {
+            first = false;
+            root.cleanHistory();
+        }
+    }
+
+    Process {
+        id: cleaner
+        command: ["sh", "-c", "command -v grassfield-screenshot >/dev/null && exec grassfield-screenshot --clean-history"]
     }
 
     // Capture Previous Area (Options, Capture Selected Portion): the toolbar goes and the helper captures the last frame of the
@@ -151,11 +210,12 @@ Scope {
     // Capture or Record (the button, Return, a click on a display or a window): the toolbar goes first, then the helper runs,
     // so that neither the bar, its frame nor its keyboard is in the picture and the window it captures is key again. `output`:
     // the display to capture or record ("" for every display, the toolbar's for Record Entire Screen); `geometry`: the frame or
-    // the window clicked, "X,Y WxH" in the compositor's coordinates ("" lets the helper's crosshair choose: the fallback).
-    function trigger(output: string, geometry: string): void {
+    // the window clicked, "X,Y WxH" in the compositor's coordinates ("" lets the helper's crosshair choose: the fallback). `window`:
+    // the window clicked in Capture Selected Window, its Hyprland address ("" for none), which the helper captures by itself.
+    function trigger(output: string, geometry: string, window: string): void {
         if (!open || (Model.isRecord(mode) && !canRecord))
             return;
-        pending = Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry);
+        pending = Model.helperArgs(mode, options, mode === "recordScreen" && output === "" ? screenName : output, geometry, window);
         hide();
         launch.restart();
     }
@@ -258,5 +318,6 @@ Scope {
     // The floating thumbnail (A2, A3): it steps aside for the toolbar and for the other full-attention surfaces (`attention`).
     CaptureThumbnails {
         held: root.open || root.attention
+        onThrown: root.cleanHistory()
     }
 }

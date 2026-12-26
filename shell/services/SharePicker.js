@@ -79,6 +79,47 @@ function parseOptions(line, id) {
     };
 }
 
+// What xdph is asked to choose, from the session bus (`busctl monitor`, one JSON message a line): the portal's SelectSources calls to
+// xdph that it has not answered yet, [{cookie, from, persist}], the oldest first. persist is what the app asks to keep of the
+// choice (the portal's persist_mode): 0 nothing, 1 until the app quits, 2 until the user removes it. Any other message, or one that
+// does not read, changes nothing.
+const MAX_ASKS = 16;
+const MATCHES = ["type='method_call',interface='org.freedesktop.impl.portal.ScreenCast',member='SelectSources'", "type='method_return',sender='org.freedesktop.impl.portal.desktop.hyprland'", "type='error',sender='org.freedesktop.impl.portal.desktop.hyprland'"];
+
+function portalAsks(asks, line) {
+    let m;
+    try {
+        m = JSON.parse(line);
+    } catch (e) {
+        return asks;
+    }
+    if (m === null || typeof m !== "object")
+        return asks;
+    if (m.type === "method_return" || m.type === "error")
+        return asks.filter(a => a.cookie !== m.reply_cookie || a.from !== m.destination);
+    if (m.type !== "method_call" || m.member !== "SelectSources" || typeof m.cookie !== "number")
+        return asks;
+    const data = m.payload && Array.isArray(m.payload.data) ? m.payload.data : [];
+    const mode = data[3] && data[3].persist_mode ? data[3].persist_mode.data : 0;
+    return asks.concat([
+        {
+            cookie: m.cookie,
+            from: m.sender,
+            persist: mode === 1 || mode === 2 ? mode : 0
+        }
+    ]).slice(-MAX_ASKS);
+}
+
+// The app whose choice is being answered keeps it until it quits and no longer: it asked for that (persist 1), and it is the only one
+// that waits (xdph answers one at a time, so with several the picker's app is not known). Then the answer carries the token flag
+// though Remember this choice is not ticked: a browser captures twice for one share, for its own preview and then for the page, and
+// gives the token back for the second. Without it the picker opened again behind a share that had begun, and the page was blank until
+// the second answer (docs/testing/user-reported-regressions.md URR-044, URR-045). An app that asks for more (persist 2) gets the flag
+// only from the box: nothing lasts that the user did not ask for (owner decision Q14).
+function untilItQuits(asks) {
+    return asks.length === 1 && asks[0].persist === 1;
+}
+
 // The windows in the order the Window tab shows them: grouped by app (its name), then by title.
 function ordered(windows, nameFor) {
     return windows.slice().sort((a, b) => {
@@ -88,8 +129,8 @@ function ordered(windows, nameFor) {
 }
 
 // The answer line for xdph's grammar: `<flags>/screen:<output>`, `<flags>/window:<handle>` or
-// `<flags>/region:<output>@x,y,w,h`, flag "r" when Remember this choice is ticked (it opens unticked, or as xdph's --allow-token says
-// once SharePickerPanel.followAllowToken is true). "" for anything that is not a listed choice: a display that is not there, a window xdph did not list or that
+// `<flags>/region:<output>@x,y,w,h`, flag "r" (xdph gives the app a token for this choice) when Remember this choice is ticked (it opens
+// unticked, or as xdph's --allow-token says once SharePickerPanel.followAllowToken is true) or untilItQuits(). "" for anything that is not a listed choice: a display that is not there, a window xdph did not list or that
 // hides itself from capture (`blocked`, step 7b), an area that is not inside its display's logical size (`sizes`: name ->
 // {width, height}). `blocked` null: Hyprland has not said yet which windows hide from capture, so no window is answered.
 function selection(kind, value, remember, outputs, windows, sizes, blocked) {
