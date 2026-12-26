@@ -300,7 +300,8 @@ QtObject {
     // during the update), and a check while Omarchy's lock is still held only joins the waiter (integrator review of a9a5974).
     function checkIfStale(now: double): void {
         const last = Math.max(SoftwareUpdateLogic.timeOf(root.file.checkedAt), root.askedAt);
-        if (!root.checking && now - last >= Tokens.softwareUpdatePaneFreshMs)
+        // A last check dated later than now was dated by a clock that was wrong (A12-07): it is not fresh.
+        if (!root.checking && (now < last || now - last >= Tokens.softwareUpdatePaneFreshMs))
             root.check();
     }
 

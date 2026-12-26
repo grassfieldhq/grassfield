@@ -340,7 +340,8 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   `%INSTALLDATE%`), the version this Grassfield was built with (`/usr/share/grassfield/BUILD-DEPS`) and whether it moved
   away from that record by U27's rule (`null` without a record, `true` when the record does not name it). A package
   installed at or after the session started (Hyprland's start, read from `HYPRLAND_INSTANCE_SIGNATURE`, so the same after a
-  crash and restart of the shell; a time that cannot be read counts as this session), whatever the record says, means the
+  crash and restart of the shell; dated by U50 on the clock as it is now; a time that cannot be read counts as this session),
+  whatever the record says, means the
   session runs on a file that was replaced under it: the shell posts "Log out to finish updating" once per session ("Some
   updates finish when you log out. Log out and back in to use them.", opening Software Update; no package name in a
   sentence, the journal names them) and writes U14's pending log out with its reason, so the pane shows "Log out to finish
@@ -382,6 +383,21 @@ Update Now without a terminal (step 3, owner decision SU-M1; ADR-0033 "Step 3")
   (`grassfield-migrate-notify --pending`, asked when the pane opens, when a check ends and when the window comes back to the
   front); the apps from the AUR after an update in Omarchy's terminal (`software-update-settled` beside the run's state names
   that run).
+- U50. A clock that is or was wrong is named, and nothing else is concluded from it (usage audit of 24 December, A12-07: a dead clock
+  battery without a network, a clock left on local time by another system).
+  - The checker dates the session's start by how long ago its compositor started (`/proc/<pid>/stat` against the time since the
+    computer started, the pid from Hyprland's own `hyprland.lock`), on the clock the answer is made with, and gives it with the
+    instance signature it belongs to (`toolkit.session`). U31 compares the packages' dates with that time, never with a clock that
+    was corrected since; another session's reading, or none, leaves the time of the signature. The announcement keeps the signature's
+    time as the session's id: it never moves.
+  - A package dated more than 10 minutes later than the clock (`ahead`) was dated by another clock: nothing was replaced, nothing
+    is recorded as asked for.
+  - Servers that fail while the clock is more than a day before the build of the checker itself (its file's date, which is its
+    package's) are `failed` with `error` `clock`, asked again 15 minutes later, never counted towards `blocking`; without a network it is
+    `offline`. The pane says "The date of this computer is wrong. No secure connection works without the right date." with "Set the
+    Date…" (Date & Time) in the place of Check Now; the shell posts "The date of this computer is wrong" once per session, which opens the
+    same pane.
+  - A last check dated later than now holds back neither the automatic check nor the pane's.
 - U41. Update Now never waits without end (rc11 field report: "it spins but nothing happens"). Each wait has a bound, and
   each bound ends in a sentence with a next step; the run's state (`result`, `step`) and its log say which step stalled.
   Nothing installed and the order of the steps are unchanged; the run keeps Omarchy's update lock throughout.
@@ -688,6 +704,7 @@ place of Omarchy's terminal; R12 review: the helper and the runner changed)
 - `grassfield-update-check` output, version 1: `{"version":1,"state":…,"channel":…,"checkedAt":…,"lastSuccessAt":…,
   "error":…,"grassfield":{"installed":…,"available":…,"notes":[…]},"omarchy":{"installed":…,"available":…},"others":N}`.
   Step 2 adds `otherPackages` (the list behind `others`), cut first when the output would pass 256 KiB (ADR-0033 d.3).
+  U50 adds `error` `clock`, `ahead` on an entry of `toolkit` and `toolkit.session` (`{"id","startedAt"}` or `null`).
   ADR-0041 step 2b adds `toolkit` (U31: `{"record":bool,"packages":[{"name","installed","installedAt","built","moved"}]}`,
   one entry per tracked package pacman names), in every state that runs the checker (not in `busy` or `update-running`,
   answered before it: the shell then keeps the file's).

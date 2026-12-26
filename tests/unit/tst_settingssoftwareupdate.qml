@@ -356,6 +356,8 @@ TestCase {
         const fresh = make(available(Date.now() - 20 * 1000));
         compare(fresh.backend.asks, [], "a check finished 20 s ago");
         verify(!fresh.updates.checking);
+        const ahead = make(available(Date.now() + 86400 * 1000));
+        compare(ahead.backend.asks.length, 1, "dated later than now by a clock that was wrong: checked again (A12-07)");
         const never = make(null);
         compare(never.backend.asks, ["update.ask"], "never checked");
     }
@@ -669,6 +671,17 @@ TestCase {
         verify(row(f.page, "Omarchy 4.0.6"));
         compare(status(f.page).detail, "This computer is offline.");
         verify(!shown(row(t.page, "Beta versions of Grassfield"), i => i.toggled !== undefined && i.large !== undefined).enabled, "the beta switch waits for Set Up");
+    }
+
+    // A12-07: a wrong date is named, with the way to set it; the servers are not blamed.
+    function test_aWrongDateIsNamed() {
+        const t = make(answer("failed", {error: "clock", message: "error: failed to synchronize all databases"}), {channel: "stable"});
+        compare(status(t.page).detail, "The date of this computer is wrong. No secure connection works without the right date.");
+        compare(status(t.page).actionText, "Set the Date…");
+        let pane = "";
+        t.page.paneRequested.connect(id => pane = id);
+        button(t.page, "Set the Date…").clicked();
+        compare(pane, "datetime");
     }
 
     // Degraded: neither Grassfield's update helper nor Omarchy's launcher: no Update Now, a sentence says why, nothing runs.

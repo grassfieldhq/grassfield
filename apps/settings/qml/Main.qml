@@ -1515,6 +1515,7 @@ Window {
             store: cfg
             system: sys
             onInfoRequested: topic => updateSheet.openFor(topic)
+            onPaneRequested: id => root.select(id)
             onEndSessionRequested: action => (action === "restart" ? restartSheet : logOutSheet).open()
         }
     }

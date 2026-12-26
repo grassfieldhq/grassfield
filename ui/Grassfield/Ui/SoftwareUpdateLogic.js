@@ -171,6 +171,9 @@ function toolkitAsked(file) {
 function toolkitReplaced(answer, sessionStartMs, asked) {
     const a = asked || {};
     return toolkitPackages(answer).filter(p => {
+        // Dated later than the clock says: another clock wrote it, before the session as far as anyone can tell (A12-07).
+        if (p.ahead === true)
+            return false;
         const at = timeOf(p.installedAt);
         return at > 0 ? at >= sessionStartMs : a[p.name] !== p.installed;
     });
@@ -211,9 +214,18 @@ function toolkitMoved(answer) {
 // and ask for nothing, while the compositor keeps running on the replaced libraries); never later than `fallbackMs` (the
 // shell's start: a later signature would hide installs), and `fallbackMs` without a signature or with one of another shape.
 function sessionStart(signature, fallbackMs) {
-    const m = /^[0-9a-fA-F]+_([0-9]{9,11})_[0-9]+$/.exec(String(signature || ""));
+    const m = /^[0-9a-fA-F]+_([0-9]{1,11})_[0-9]+$/.exec(String(signature || ""));
     const t = m ? Number(m[1]) * 1000 : 0;
     return t > 0 ? Math.min(t, fallbackMs) : fallbackMs;
+}
+
+// The session's start to compare the answer's install times with: the checker's own reading for this very session
+// (`toolkit.session`: how long ago the compositor started, on the clock the answer was made with), so a clock corrected after
+// the login cannot turn yesterday's packages into this session's, nor hide today's (A12-07); `sessionStartMs` without one.
+function sessionSince(answer, signature, sessionStartMs) {
+    const s = isObject(answer) && isObject(answer.toolkit) && isObject(answer.toolkit.session) ? answer.toolkit.session : null;
+    const at = s !== null && typeof s.id === "string" && s.id !== "" && s.id === signature ? timeOf(s.startedAt) : 0;
+    return at > 0 ? at : sessionStartMs;
 }
 
 // --- Staged rollout (ADR-0050; docs/specs/updates.md U34-U38) -------------------------------------------------------------
@@ -245,7 +257,9 @@ function lowBattery(onBattery, batteryPresent, percent, minimumPercent) {
 // What an answer brings that was never announced: each Grassfield or Omarchy version found for the first time (U20), a
 // `blocking` episode (U22), and a toolkit replaced under the running session (U31: once per session, whatever the versions,
 // the id carries the session's start and the `announced` list survives a restart of the shell). [{id, kind, version, installed}].
-function news(file, answer, sessionStartMs) {
+// `sinceMs`: sessionSince's time, for the comparison; the id keeps the session's own start, which never moves. A computer whose
+// date is behind this version of Grassfield (`clock`, A12-07) is told once per session too.
+function news(file, answer, sessionStartMs, sinceMs) {
     const announced = normalize(file).announced;
     const out = [];
     if (isObject(answer) && LISTING.indexOf(answer.state) >= 0) {
@@ -259,7 +273,9 @@ function news(file, answer, sessionStartMs) {
     }
     if (isObject(answer) && answer.state === "blocking" && answer.episode)
         out.push({kind: "blocking", version: String(answer.episode), installed: ""});
-    if (toolkitLogout(answer, sessionStartMs, toolkitAsked(file)))
+    if (isObject(answer) && answer.state === "failed" && answer.error === "clock")
+        out.push({kind: "clock", version: String(sessionStartMs), installed: ""});
+    if (toolkitLogout(answer, sinceMs === undefined ? sessionStartMs : sinceMs, toolkitAsked(file)))
         out.push({kind: "toolkit", version: String(sessionStartMs), installed: ""});
     // A Grassfield release is announced once, as a security release or not, whatever a later descriptor says.
     const twin = n => n.kind === "security" ? "grassfield " + n.version : n.kind === "grassfield" ? "security " + n.version : "";
@@ -347,9 +363,10 @@ function checkerArgs(program, offline, waiter) {
 // When the next automatic check is due (U7): firstMs after the shell started, but not before intervalMs after the last
 // check (a restarted shell does not check again at once); a retry the checker asked for (retryAt, the second
 // [grassfield]-only sync of U3) comes first.
-function nextAutomatic(startedAt, lastCheckedAt, retryAt, firstMs, intervalMs) {
+// `now`: a last check dated later than it was dated by a clock that was wrong, and holds nothing back (A12-07).
+function nextAutomatic(startedAt, lastCheckedAt, retryAt, firstMs, intervalMs, now) {
     let next = startedAt + firstMs;
-    if (lastCheckedAt > 0)
+    if (lastCheckedAt > 0 && !(now !== undefined && lastCheckedAt > now))
         next = Math.max(next, lastCheckedAt + intervalMs);
     if (retryAt > 0)
         next = Math.min(next, retryAt);

@@ -30,6 +30,8 @@ SettingsPage {
     signal infoRequested(string topic)
     // "logout" or "restart".
     signal endSessionRequested(string action)
+    // Another pane, by its id.
+    signal paneRequested(string id)
 
     title: qsTr("Updates")
 
@@ -356,6 +358,8 @@ SettingsPage {
         case "failed":
             if (root.view.error === "offline")
                 return qsTr("This computer is offline.");
+            if (root.view.error === "clock")
+                return qsTr("The date of this computer is wrong. No secure connection works without the right date.");
             // The checker's own message is a program's (English): the journal and Show Details only.
             return qsTr("The package servers did not answer.");
         case "blocking":
@@ -423,7 +427,7 @@ SettingsPage {
             return root.canInstallWithout ? "without" : "off";
         if (root.canInstall)
             return "update";
-        return root.fix === "" && root.view.kind === "failed" && !root.stalled ? "check" : root.fix;
+        return root.fix === "" && root.view.kind === "failed" && !root.stalled ? (root.view.error === "clock" ? "date" : "check") : root.fix;
     }
     // The other action: Cancel while a run prepares (U45), the fix beside Update Now, or the hold's Allow… after a refusal.
     readonly property string secondary: {
@@ -448,6 +452,8 @@ SettingsPage {
             return qsTr("Try Again");
         case "check":
             return qsTr("Check Now");
+        case "date":
+            return qsTr("Set the Date…");
         case "setup":
             return qsTr("Set Up…");
         case "repair":
@@ -475,6 +481,9 @@ SettingsPage {
             break;
         case "check":
             root.updates.check();
+            break;
+        case "date":
+            root.paneRequested("datetime");
             break;
         case "setup":
             root.updates.setChannel(root.updates.defaultChannel, "setup");

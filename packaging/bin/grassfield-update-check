@@ -57,12 +57,13 @@ Output: {"version":1,"state":…,"channel":…,"checkedAt":…,"lastSuccessAt":�
          [grassfield]),
          "rollout":{"descriptor":"ok|none|invalid|stale","cohort":N|null,"staged":{"version","security","offerAt"}|null,
                     "withdrawn":…|null,"security":true|false} (null when [grassfield] is not set up),
-         "toolkit":{"record":true|false,"packages":[{"name","installed","installedAt","built","moved"}]} (one entry per
-         tracked package pacman lists; built and moved null without a record, moved true when the record does not name
-         the package)}
+         "toolkit":{"record":true|false,"packages":[{"name","installed","installedAt","built","moved"}],
+                    "session":{"id","startedAt"}|null} (one entry per tracked package pacman lists; built and moved null
+         without a record, moved true when the record does not name the package; "ahead":true on an install time the
+         clock has not reached; session: when this Hyprland session started, on the clock as it is now)}
 At the 256 KiB cap the list of other updates is cut first, then the notes (notesError "unavailable"); the counts stay
 (ADR-0033 d.3.5).
-States: not-set-up, repair, blocking, up-to-date, available, failed (error offline|unavailable), update-running, busy.
+States: not-set-up, repair, blocking, up-to-date, available, failed (error offline|clock|unavailable), update-running, busy.
 """
 import argparse
 import calendar
@@ -114,6 +115,9 @@ TIMESTAMP = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z
 ROLLOUT_KEYS = {"schema", "channel", "arch", "cohorts", "generatedAt", "expiresAt", "releases"}
 RELEASE_KEYS = {"version", "importance", "state", "rollout"}
 RAMP_KEYS = {"startAt", "startPercent", "durationHours"}
+# An install time further ahead of the clock than this was written by another clock (A12-07).
+INSTALL_AHEAD = 600
+SIGNATURE = re.compile(r"^[0-9a-fA-F]+_[0-9]{1,11}_[0-9]+$")
 # Control characters except the line feed, and the bidirectional formatting characters: notes are plain text.
 UNSAFE = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f‎‏‪-‮⁦-⁩]")
 
@@ -242,6 +246,34 @@ def install_time(name, version):
                 return None
             return t if 0 <= t <= 253402300799 else None  # a four-digit year: 9999-12-31T23:59:59Z at most
     return None
+
+
+def session_start(now):
+    """{"id": Hyprland's instance signature, "startedAt"}: when this session's compositor started, on the clock as it is
+    now; None outside a session. The signature's own time was read from the clock of that moment, which the network may
+    have corrected since (a dead clock battery, a clock left on local time by another system), so it cannot be compared
+    with the packages' dates; how long ago a process started does not change with the clock (A12-07)."""
+    signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or ""
+    if not SIGNATURE.match(signature):
+        return None
+    lock = read_text(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/nonexistent", "hypr", signature, "hyprland.lock"), 256)
+    try:
+        pid = int((lock or "").split()[0])
+        # Field 22 of /proc/<pid>/stat, counted after the name, which may hold anything: ticks since the computer started.
+        ticks = int(read_text(f"/proc/{pid}/stat", 4096).rpartition(")")[2].split()[19])
+        ago = time.clock_gettime(time.CLOCK_BOOTTIME) - ticks / os.sysconf("SC_CLK_TCK")
+    except (AttributeError, IndexError, OSError, ValueError):
+        return None
+    return {"id": signature, "startedAt": iso(int(now - ago))} if 0 <= ago <= now else None
+
+
+def built_at():
+    """When this program was built (a package's files carry its build's date): the clock of a computer that runs it is
+    behind when it says an earlier day."""
+    try:
+        return os.stat(os.path.abspath(__file__)).st_mtime
+    except OSError:
+        return 0
 
 
 def servers(conf_text):
@@ -492,6 +524,18 @@ class Checker:
         self.result.update(state="failed", error=error, message=message, lastSuccessAt=iso(self.last_success()))
         return self.result
 
+    def clock_behind(self):
+        return self.now < built_at() - CLOCK_AHEAD
+
+    def unreached(self, message):
+        """The servers could not be used: no network; else a clock that is behind, with which no secure connection works and
+        no signature is valid yet (A12-07); else the servers themselves."""
+        if not self.offline and self.clock_behind():
+            self.failed("clock", message)
+            self.result["retryAt"] = iso(int(self.now) + BLOCKING_GAP)
+            return self.result
+        return self.failed("offline" if self.offline else "unavailable", message)
+
     def drop_grassfield(self):
         for db in (self.checkup, self.health):
             for name in ("grassfield.db", "grassfield.db.sig", "grassfield.files", "grassfield.files.sig"):
@@ -529,12 +573,15 @@ class Checker:
             now = self.installed(name)
             if now is None or not RECORD_VERSION.match(now):
                 continue
-            entry = {"name": name, "installed": now, "installedAt": iso(install_time(name, now)), "built": None, "moved": None}
+            at = install_time(name, now)
+            entry = {"name": name, "installed": now, "installedAt": iso(at), "built": None, "moved": None}
+            if at is not None and at > self.now + INSTALL_AHEAD:
+                entry["ahead"] = True
             if built is not None:
                 entry["built"] = built.get(name)
                 entry["moved"] = entry["built"] is None or compare_key(name, now) != compare_key(name, entry["built"])
             packages.append(entry)
-        return {"record": text is not None, "packages": packages}
+        return {"record": text is not None, "packages": packages, "session": session_start(self.now)}
 
     # -- steps
     def run(self):
@@ -611,8 +658,7 @@ class Checker:
         success (None: `available` or `up-to-date`); `grassfield`: the names [grassfield] lists."""
         rc, out, err = self.children.run(["checkupdates", "--nocolor"], env=child_env(CHECKUPDATES_DB=self.checkup))
         if rc not in (0, 2):
-            return self.failed("offline" if self.offline else "unavailable",
-                               (err.strip().splitlines() or ["checkupdates failed"])[-1][:200])
+            return self.unreached((err.strip().splitlines() or ["checkupdates failed"])[-1][:200])
         self.split(out, state, grassfield, [])
         gf = self.result["grassfield"]
         self.result["state"] = state or ("available" if gf["available"] or self.result["omarchy"]["available"] else "up-to-date")
@@ -711,8 +757,8 @@ class Checker:
         return rc == 0
 
     def health_failed(self):
-        if self.offline:
-            return self.failed("offline", self.health_error)
+        if self.offline or self.clock_behind():
+            return self.unreached(self.health_error)
         text = read_text(self.path("failures"))
         try:
             value = json.loads(text)["first"] if text else None

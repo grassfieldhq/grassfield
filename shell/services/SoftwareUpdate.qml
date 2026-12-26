@@ -114,6 +114,8 @@ Singleton {
     // The session's start (U31): Hyprland's, from HYPRLAND_INSTANCE_SIGNATURE, the same across a restart of the shell; the
     // shell's own start without a signature. A test seam too.
     property double sessionStartedAt: SoftwareUpdateLogic.sessionStart(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"), startedAt)
+    // The compositor's instance, whose start the checker dates by the clock as it is now (A12-07).
+    property string sessionSignature: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? ""
     // A user asked for the running check (Settings, the Store): its findings are not announced (U20).
     property bool userAsked: false
     // An automatic check waits for the connectivity to come back.
@@ -193,8 +195,9 @@ Singleton {
                 busyTimer.restart();
             return;
         }
-        const items = SoftwareUpdateLogic.news(file, answer, sessionStartedAt);
-        const replaced = SoftwareUpdateLogic.toolkitReplaced(answer, sessionStartedAt, SoftwareUpdateLogic.toolkitAsked(file));
+        const since = SoftwareUpdateLogic.sessionSince(answer, sessionSignature, sessionStartedAt);
+        const items = SoftwareUpdateLogic.news(file, answer, sessionStartedAt, since);
+        const replaced = SoftwareUpdateLogic.toolkitReplaced(answer, since, SoftwareUpdateLogic.toolkitAsked(file));
         if (replaced.length > 0) {
             if (!toolkitLogout)
                 console.info("software update: a toolkit package was replaced under this session (log out due): " + replaced.map(p => p.name + " " + p.installed + (p.moved ? " (not the version Grassfield was built with: " + p.built + ")" : "")).join(", "));
@@ -250,7 +253,7 @@ Singleton {
     // f8b0916). The caller saves the adopted file once.
     function adopt(f: var): var {
         const n = SoftwareUpdateLogic.normalize(f);
-        const replaced = SoftwareUpdateLogic.toolkitReplaced(n, sessionStartedAt, SoftwareUpdateLogic.toolkitAsked(n));
+        const replaced = SoftwareUpdateLogic.toolkitReplaced(n, SoftwareUpdateLogic.sessionSince(n, sessionSignature, sessionStartedAt), SoftwareUpdateLogic.toolkitAsked(n));
         if (replaced.length > 0 || SoftwareUpdateLogic.toolkitDueFromFile(n, sessionStartedAt))
             toolkitLogout = true;
         return SoftwareUpdateLogic.withLogoutPending(replaced.length > 0 ? SoftwareUpdateLogic.withToolkitAsked(n, replaced) : n, logoutPending, toolkitLogout);
@@ -260,7 +263,7 @@ Singleton {
     function reschedule(): void {
         if (!loaded)
             return;
-        const at = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs);
+        const at = SoftwareUpdateLogic.nextAutomatic(startedAt, SoftwareUpdateLogic.timeOf(file.checkedAt), SoftwareUpdateLogic.timeOf(file.retryAt), Tokens.softwareUpdateFirstCheckMs, Tokens.softwareUpdateIntervalMs, Date.now());
         autoTimer.interval = Math.max(1000, Math.min(at - Date.now(), 2147483647));
         autoTimer.restart();
     }

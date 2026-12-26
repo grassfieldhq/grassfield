@@ -86,7 +86,7 @@ SH
 chmod +x "$tmp/bin"/*
 
 cat >"$tmp/test.py" <<'PY'
-import fcntl, importlib.machinery, importlib.util, json, os, shutil, signal, subprocess, sys, time
+import calendar, fcntl, importlib.machinery, importlib.util, json, os, shutil, signal, subprocess, sys, time
 sys.dont_write_bytecode = True  # no __pycache__ in packaging/bin (it would be packaged)
 root, tmp = sys.argv[1:3]
 helper = root + "/packaging/bin/grassfield-update-check"
@@ -148,6 +148,7 @@ def notes(releases, channel="stable", raw=None):
     with open(d + "/grassfield-notes.json", "wb") as f: f.write(data)
     with open(d + "/grassfield-notes.json.sig", "wb") as f: f.write(b"sig")
 
+m.built_at = lambda: 0  # the fake clock's days are before this checkout's file; the cases of the clock set their own
 def run(now=1793000000, offline=False, seconds=None):
     c = m.Checker(tmp + "/cache/grassfield", offline, now=now, children=m.Children(seconds) if seconds else None)
     return c.run()
@@ -316,6 +317,37 @@ r = run()
 check("the Server changed: its own grassfield.{db,files}{,.sig} dropped, extra.db kept",
       not any(os.path.exists(c + "/" + db + "/sync/grassfield.db" + s) for db in ("checkup-db", "health-db") for s in ("", ".sig"))
       and os.path.exists(c + "/checkup-db/sync/extra.db"), os.listdir(c + "/checkup-db/sync"))
+
+# -- A12-07: a clock that is behind is named, never the servers, and starts no `blocking` episode
+setup(); put("health-fail", ""); m.built_at = lambda: 1793000000
+r = run(now=90000); r2 = run(now=90000 + 7200)
+check("a clock before this program was built: failed/clock, asked again 15 minutes later, never blocking", r["state"] == "failed" and r["error"] == "clock"
+      and r["retryAt"] == m.iso(90900) and r2["error"] == "clock" and not os.path.exists(c + "/health-db/failures"), (r, r2))
+check("without a network it is the network that is named", run(now=90000, offline=True)["error"] == "offline")
+check("a day behind is no wrong clock (a build dated in another time zone)", run(now=1793000000 - 80000)["error"] == "unavailable")
+rm("health-fail"); put("checkupdates-fail", ""); r = run(now=90000); rm("checkupdates-fail")
+check("the other servers refused for the clock: the same", r["error"] == "clock", r)
+check("a clock that is right, or servers that answer all the same: nothing about it", run(now=90000)["state"] == "up-to-date")
+m.built_at = lambda: 0
+
+# -- A12-07: the session's start on the clock as it is now, whatever the clock said at the login
+sig = "abc123_4242_77"; rt = tmp + "/runtime"; os.makedirs(rt + "/hypr/" + sig)
+p = subprocess.Popen(["sleep", "60"]); began = time.time()
+with open(rt + "/hypr/" + sig + "/hyprland.lock", "w") as f: f.write("%d\nwayland-1\n" % p.pid)
+old = {k: os.environ.get(k) for k in ("HYPRLAND_INSTANCE_SIGNATURE", "XDG_RUNTIME_DIR")}
+os.environ.update(HYPRLAND_INSTANCE_SIGNATURE=sig, XDG_RUNTIME_DIR=rt)
+time.sleep(1)
+s = m.session_start(time.time())
+check("the session started when its compositor did, not in 1970 as its signature says", s["id"] == sig
+      and abs(calendar.timegm(time.strptime(s["startedAt"], "%Y-%m-%dT%H:%M:%SZ")) - began) <= 2, (s, began))
+s = m.session_start(1893456000)
+check("the clock moved years ahead: still a second or two ago on it", abs(calendar.timegm(time.strptime(s["startedAt"], "%Y-%m-%dT%H:%M:%SZ")) - 1893456000) <= 4, s)
+p.kill(); p.wait()
+check("the compositor is gone: no time", m.session_start(time.time()) is None)
+os.environ["HYPRLAND_INSTANCE_SIGNATURE"] = "../../etc_1_1"
+check("a signature of another shape: no time, no path", m.session_start(time.time()) is None)
+for k, v in old.items():
+    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
 
 # -- A7h: blocking only after two failures in a row, 15 minutes apart (fake clock)
 setup(); put("health-fail", ""); t0 = 1793000000

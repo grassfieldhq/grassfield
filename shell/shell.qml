@@ -527,6 +527,8 @@ ShellRoot {
                 Notifications.postInternalAction(qsTr("Important security update"), qsTr("Grassfield %1 includes important security fixes. Install it in Updates.").arg(name), open);
             else if (kind === "omarchy")
                 Notifications.postInternalAction(qsTr("Omarchy %1 is available").arg(name), qsTr("Update Now in Updates installs it."), open);
+            else if (kind === "clock")   // the date is before this version of Grassfield was made (A12-07)
+                Notifications.postInternalAction(qsTr("The date of this computer is wrong"), qsTr("It is set to %1. Websites and updates do not work without the right date. Open Date & Time to set it.").arg(Appearance.dateTimeText(new Date())), () => SettingsApp.openSection("datetime"));
             else if (kind === "toolkit")   // ADR-0041 step 2b (U31): no package name in the sentence (the service logs them)
                 Notifications.postInternalAction(qsTr("Log out to finish updating"), qsTr("Some updates finish when you log out. Log out and back in to use them."), open);
         }

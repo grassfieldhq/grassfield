@@ -16999,6 +16999,10 @@
         <translation>«&#xa0;Mettre à jour maintenant&#xa0;» demande l’assistant de mise à jour de Grassfield, absent de ce système.</translation>
     </message>
     <message>
+        <source>The date of this computer is wrong. No secure connection works without the right date.</source>
+        <translation>La date de cet ordinateur est fausse. Sans la bonne date, aucune connexion sécurisée ne marche.</translation>
+    </message>
+    <message>
         <source>The system’s own updates, listed below, can be installed here without it. In a terminal they stop until it works again, or until you turn Grassfield updates off.</source>
         <translation>Les mises à jour du système, listées plus bas, peuvent être installées ici sans lui. Dans un terminal, elles restent bloquées jusqu’à ce qu’il fonctionne de nouveau, ou jusqu’à ce que vous désactiviez les mises à jour de Grassfield.</translation>
     </message>
@@ -17025,6 +17029,10 @@
     <message>
         <source>Try Again</source>
         <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Set the Date…</source>
+        <translation>Régler la date…</translation>
     </message>
     <message>
         <source>Cancelling…</source>
@@ -22037,6 +22045,14 @@
     <message>
         <source>Omarchy %1 is available</source>
         <translation>Omarchy %1 est disponible</translation>
+    </message>
+    <message>
+        <source>The date of this computer is wrong</source>
+        <translation>La date de cet ordinateur est fausse</translation>
+    </message>
+    <message>
+        <source>It is set to %1. Websites and updates do not work without the right date. Open Date &amp; Time to set it.</source>
+        <translation>Elle est réglée sur&#xa0;:&#xa0;%1. Sans la bonne date, les sites et les mises à jour ne marchent pas. Ouvrez Date et heure pour la régler.</translation>
     </message>
     <message>
         <source>Restart to finish updating</source>
