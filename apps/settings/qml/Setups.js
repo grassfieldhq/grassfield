@@ -28,6 +28,19 @@ var TERMINAL = {
     // VPN: NetworkManager's OpenVPN plug-in. Network > Firewall: ufw, which Omarchy installs and only root starts.
     "openvpn-setup": "omarchy-pkg-add networkmanager-openvpn",
     "firewall-on": "sudo ufw enable",
+    // Sharing > Share the Connection: NetworkManager needs dnsmasq to give the devices their addresses; ufw refuses their requests and what
+    // they send on, unless told (10.42.x.0: the addresses NetworkManager gives a shared connection).
+    "hotspot-setup": "omarchy-pkg-add dnsmasq",
+    "hotspot-firewall": "sudo ufw allow in proto udp to any port 67 && sudo ufw allow in from 10.42.0.0/16 to any port 53 && sudo ufw route allow from 10.42.0.0/16",
+    // Displays > Turn the picture with the computer: what reads the sensor.
+    "rotation-setup": "omarchy-pkg-add iio-sensor-proxy",
+    // Accessibility > Keyboard > On-screen keyboard.
+    "osk-setup": "omarchy-pkg-add squeekboard",
+    // Updates > Firmware and System Snapshots (audit 2, A11-41).
+    "firmware": "omarchy-update-firmware",
+    "snapshot-create": "omarchy-snapshot create",
+    "snapshot-list": "omarchy-snapshot list",
+    "snapshot-restore": "omarchy-snapshot restore",
     // Keyboard > Input Sources: Omarchy's input methods (Grassfield.Ui InputMethods.METHODS; its command installs the engine, adds it to
     // fcitx5 and the fonts that go with it).
     "input-mozc": "omarchy-setup-input mozc",

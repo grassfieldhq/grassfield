@@ -152,6 +152,7 @@ FocusScope {
     Component.onCompleted: {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
+        OnScreenKeyboard.refresh();
         // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
         // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
         if (root.wanted !== "" && Popups.data.network)
@@ -431,6 +432,29 @@ FocusScope {
                         toggleOn: NightShift.on
                         available: NightShift.available
                         onToggled: NightShift.setOn(!NightShift.on)
+                    }
+
+                    // The keyboard on the screen: shown and put away from here (Settings > Accessibility > Keyboard installs it).
+                    ToggleTile {
+                        id: onScreenKeyboard
+                        iconName: "keyboard"
+                        title: qsTr("On-Screen Keyboard")
+                        subtitle: Settings.onScreenKeyboard ? qsTr("On") : qsTr("Off")
+                        toggleOn: Settings.onScreenKeyboard
+                        available: OnScreenKeyboard.installed
+                        onToggled: Settings.setOnScreenKeyboard(!Settings.onScreenKeyboard)
+                    }
+
+                    // Rotation Lock: the picture stays as it is when the computer turns. Only where the picture turns by itself
+                    // (Settings > Displays; platform/PanelRotation.qml).
+                    ToggleTile {
+                        id: rotationLock
+                        iconName: "rotate-left"
+                        title: qsTr("Rotation Lock")
+                        subtitle: Settings.rotationLocked ? qsTr("On") : qsTr("Off")
+                        toggleOn: Settings.rotationLocked
+                        available: PanelRotation.available
+                        onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
                     }
 
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.

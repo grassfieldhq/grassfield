@@ -207,10 +207,11 @@ function M.control_changes_desktop(path)
   return saved ~= nil and saved.desktop_keys == "control"
 end
 
--- Whether Super alone opens Apps, and whether the keys learnt on Windows are on (Settings > Keyboard): bindings.lua asks.
-function M.super_alone(path)
+-- Whether Super alone opens Apps, and whether the keys learnt on Windows are on (Settings > Keyboard): bindings.lua asks. Not with Sticky
+-- Keys: Super let go waits there for the next key, which Apps would take.
+function M.super_alone(path, definition)
   local saved = read_table(path or M.keyboard_path())
-  return not (saved and saved.super_alone == "off")
+  return not (saved and saved.super_alone == "off") and M.sticky_options(path, definition) == nil
 end
 function M.windows_keys(path)
   local saved = read_table(path or M.keyboard_path())

@@ -2,8 +2,9 @@
 # Startup files an update could not prepare (docs/specs/updates.md U48): grassfield-update-helper's `startup-files` verb builds
 # them again, and no later run hides that they are still missing. The helper is root-only: its own block and finish() are cut out
 # of it and run on stand-ins (nothing here builds an image or needs root).
-#   1. what it runs: Omarchy's rebuild when it is root's alone, else limine-mkinitcpio, else mkinitcpio -P; what it answers for a
-#      build that works, one that fails, and limine-mkinitcpio's exit 0 beside "mkinitcpio failed for kernel";
+#   1. what it runs: Omarchy's rebuild when it is root's alone and Omarchy manages the boot loader, else limine-mkinitcpio, else
+#      mkinitcpio -P; what it answers for a build that works, one that fails, one that builds nothing, and limine-mkinitcpio's exit 0
+#      beside "mkinitcpio failed for kernel";
 #   2. finish(): a run after a failed one still says `bootimage failed`, unless it built the images; a clean one says nothing;
 #   3. the runner: --startup-files asks for that verb and no migration, and ends `done` with a restart, or `bootimage`.
 set -uo pipefail
@@ -20,7 +21,7 @@ expect() { [[ $2 == "$3" ]] && pass "$1" || fail "$1: got '$2', want '$3'"; }
 echo "== 1. the verb"
 mkdir -p "$tmp/usr/bin" "$tmp/usr/share/omarchy/bin" "$tmp/status"
 awk '/^if \[\[ \$verb == startup-files \]\]; then$/ && !done { on = 1 } on { print } on && /^fi$/ { exit }' "$helper" |
-  sed "s#/usr/share/omarchy/bin/omarchy-boot-rebuild#$tmp/usr/share/omarchy/bin/omarchy-boot-rebuild#; s#/usr/bin/\(limine-\)\?mkinitcpio#$tmp/usr/bin/\1mkinitcpio#g" >"$tmp/verb.sh"
+  sed "s#/usr/share/omarchy/bin/omarchy-boot-\(rebuild\|backend\)#$tmp/usr/share/omarchy/bin/omarchy-boot-\1#g; s#/usr/bin/\(limine-\)\?mkinitcpio#$tmp/usr/bin/\1mkinitcpio#g" >"$tmp/verb.sh"
 grep -q 'startup ready' "$tmp/verb.sh" && pass "the block exists in the helper" || fail "the block is missing"
 stub() { printf '#!/bin/sh\necho "%s $*" >>"%s/ran"\n%s\n' "$1" "$tmp" "$3" >"$2"; chmod +x "$2"; }
 verb() { # root's alone (1|0): the block's end
@@ -33,14 +34,28 @@ verb() { # root's alone (1|0): the block's end
     . "$tmp/verb.sh" ) >>"$tmp/log" 2>&1 9</dev/null
   echo "$(cat "$tmp/end") ($(tr '\n' ',' <"$tmp/ran" | sed 's/ ,/,/; s/,$//'))"
 }
-stub mkinitcpio "$tmp/usr/bin/mkinitcpio" 'exit 0'
+made='echo "==> Initcpio image generation successful"'
+stub mkinitcpio "$tmp/usr/bin/mkinitcpio" "$made"
 expect "neither Limine's tool nor Omarchy's: every preset" "$(verb 1)" "0 startup ready (mkinitcpio -P)"
 stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" 'exit 0'
+expect "it exits 0 and made no image: not ready" "$(verb 1)" "0 bootimage failed (limine-mkinitcpio)"
+stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" "$made"
 expect "Limine's tool" "$(verb 1)" "0 startup ready (limine-mkinitcpio)"
-stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" 'echo "==> ERROR: mkinitcpio failed for kernel linux"; exit 0'
+stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" "$made; echo '==> ERROR: mkinitcpio failed for kernel linux'; exit 0"
 expect "it exits 0 and says a kernel failed" "$(verb 1)" "0 bootimage failed (limine-mkinitcpio)"
-stub rebuild "$tmp/usr/share/omarchy/bin/omarchy-boot-rebuild" 'exit 0'
-expect "Omarchy's rebuild, root's alone" "$(verb 1)" "0 startup ready (rebuild)"
+stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" "$made"
+stub rebuild "$tmp/usr/share/omarchy/bin/omarchy-boot-rebuild" "$made"
+expect "Omarchy's rebuild without the program that names its boot loader: not used" "$(verb 1)" "0 startup ready (limine-mkinitcpio)"
+backend() { printf '#!/bin/sh\n[ "$1" = --managed ] || exit 1\n%s\n' "$1" >"$tmp/usr/share/omarchy/bin/omarchy-boot-backend"; chmod +x "$tmp/usr/share/omarchy/bin/omarchy-boot-backend"; }
+backend 'echo none'
+expect "Omarchy manages no boot loader here: its rebuild would build nothing" "$(verb 1)" "0 startup ready (limine-mkinitcpio)"
+rm "$tmp/usr/bin/limine-mkinitcpio"
+expect "nor is there Limine's tool: every preset" "$(verb 1)" "0 startup ready (mkinitcpio -P)"
+stub limine-mkinitcpio "$tmp/usr/bin/limine-mkinitcpio" 'echo "==> ERROR: mkinitcpio failed for kernel linux"; exit 0'
+for loader in 'echo systemd-boot' 'echo limine' 'echo limine; echo systemd-boot'; do
+  backend "$loader"
+  expect "Omarchy's rebuild, root's alone ($loader)" "$(verb 1)" "0 startup ready (rebuild)"
+done
 expect "Omarchy's rebuild someone else can write: never run as root" "$(verb 0)" "0 bootimage failed (limine-mkinitcpio)"
 stub rebuild "$tmp/usr/share/omarchy/bin/omarchy-boot-rebuild" 'exit 1'
 expect "it fails" "$(verb 1)" "0 bootimage failed (rebuild)"

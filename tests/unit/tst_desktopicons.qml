@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/desktop/IconsLogic.js" as Logic
 import "../../shell/desktop/DesktopSurfaces.js" as Surfaces
+import "../../ui/Grassfield/Ui/DisplayName.js" as DisplayName
 import "../../shell/services/DesktopHolders.js" as Holders
 
 // Desktop icons logic: grid placement (top-right, column-first), moves, navigation, rename
@@ -376,8 +377,10 @@ TestCase {
         const r = Logic.parseLauncher("[Desktop Action x]\nName=Wrong\n[Desktop Entry]\nName=Foo $(rm -rf)\nName[fr]=Truc\nIcon=foo-icon\nExec=evil\n");
         compare(r.name, "Foo $(rm -rf)");
         compare(r.icon, "foo-icon");
-        compare(Logic.parseLauncher("garbage"), {name: "", icon: "", exec: ""});
-        compare(r.exec, "evil", "read to be shown and compared, never run");
+        compare(r.exec, "evil", "read to be compared");
+        compare(r.command, [], "no Type: nothing starts");
+        const none = Logic.parseLauncher("garbage");
+        compare([none.name, none.icon, none.exec, none.command.length], ["", "", "", 0]);
     }
 
     // The folder model spells its rows with single slashes and no "." or "..": the desktop folder must be spelled the same way
@@ -571,23 +574,106 @@ TestCase {
         compare(Object.keys(Logic.prune({"/run/media/awa/X": {col: 1, row: 1}, gone: {col: 2, row: 2}, here: {col: 0, row: 0}}, ["here"])).sort().join(), "/run/media/awa/X,here");
     }
 
+    // A launcher of the desktop as it is read, with `extra` lines after its command.
+    function launcherOf(exec, extra) {
+        return Logic.parseLauncher("[Desktop Entry]\nType=Application\nName=Le jeu\nIcon=jeu\nExec=" + exec + "\n" + (extra ?? ""), {path: "/home/u/Bureau/jeu.desktop", home: "/home/u"});
+    }
+
     // A4-12: what a double click on a launcher does.
     function test_launchers() {
-        const l = {name: "Kate", icon: "kate", exec: "kate -b %U"};
-        compare(Logic.launcherVerdict(l, "kate  -b %U", false), "app", "the installed app itself");
-        compare(Logic.launcherVerdict(l, "kate %U", false), "ask", "another command under its name");
-        compare(Logic.launcherVerdict(l, "", false), "ask");
-        compare(Logic.launcherVerdict(l, "", true), "start", "allowed before, the same text");
-        compare(Logic.launcherVerdict({name: "x", icon: "", exec: ""}, "kate", true), "text");
+        const l = launcherOf("kate -b %U");
+        compare(Logic.launcherVerdict(l, "kate  -b %U", []), "app", "the installed app itself");
+        compare(Logic.launcherVerdict(l, "kate %U", []), "ask", "another command under its name");
+        compare(Logic.launcherVerdict(l, "", []), "ask");
+        compare(Logic.launcherVerdict(l, "", [Logic.launcherKey(l)]), "start", "allowed before");
+        compare(Logic.launcherVerdict(launcherOf(""), "kate", []), "text");
+        // Whatever is shown or started changed: another launcher.
+        for (const other of [launcherOf("kate -c %U"), launcherOf("kate -b %U", "Path=/tmp\n"), launcherOf("kate -b %U", "Terminal=true\n")])
+            compare(Logic.launcherVerdict(other, "", [Logic.launcherKey(l)]), "ask");
+        for (const key of ["name", "icon"])
+            compare(Logic.launcherVerdict(Object.assign({}, l, {[key]: "other"}), "", [Logic.launcherKey(l)]), "ask", key);
+        compare(Logic.launcherVerdict(launcherOf("kate -b %U", "# a comment\n[Desktop Action new]\nName=New\nExec=kate -n\n"), "", [Logic.launcherKey(l)]), "start", "what is neither shown nor started");
+    }
+
+    // The words that are shown are the words that are started, cut as GLib cuts them.
+    function test_launcherCommands_data() {
+        return [
+            {tag: "plain", exec: "/usr/bin/jeu --level 3", command: ["/usr/bin/jeu", "--level", "3"], shown: "/usr/bin/jeu --level 3"},
+            {tag: "files", exec: "jeu %U %f --x=%u", command: ["jeu", "--x="], shown: "jeu --x="},
+            {tag: "percent", exec: "jeu 100%% %d", command: ["jeu", "100%"], shown: "jeu 100%"},
+            {tag: "name", exec: "sh -c %c", command: ["sh", "-c", "Le jeu"], shown: "sh -c \"Le jeu\""},
+            {tag: "file", exec: "sh %k", command: ["sh", "/home/u/Bureau/jeu.desktop"], shown: "sh /home/u/Bureau/jeu.desktop"},
+            {tag: "icon", exec: "jeu %i", command: ["jeu", "--icon", "jeu"], shown: "jeu --icon jeu"},
+            {tag: "quotes", exec: "sh -c \"echo \\\\\"a\\\\\"; b\" 'c  d' e\\\\ f", command: ["sh", "-c", "echo \"a\"; b", "c  d", "e f"], shown: "sh -c \"echo \\\"a\\\"; b\" \"c  d\" \"e f\""},
+            {tag: "wine", exec: "env WINEPREFIX=\"/home/u/.wine\" wine C:\\\\\\\\windows\\\\\\\\start.exe", command: ["env", "WINEPREFIX=/home/u/.wine", "wine", "C:\\windows\\start.exe"], shown: "env WINEPREFIX=/home/u/.wine wine \"C:\\\\windows\\\\start.exe\""},
+            {tag: "here", exec: "./run.sh", command: ["/home/u/run.sh"], shown: "/home/u/run.sh"},
+            {tag: "line", exec: "sh -c \"a\\nb\"", command: ["sh", "-c", "a\nb"], shown: "sh -c \"a\u23CEb\""},
+            {tag: "empty word", exec: "jeu \"\"", command: ["jeu", ""], shown: "jeu \"\""},
+            {tag: "open quote", exec: "sh -c \"rm", command: [], shown: ""},
+            {tag: "nothing", exec: "\"\" x", command: [], shown: ""},
+            {tag: "another launcher", exec: "/tmp/other.desktop", command: [], shown: ""},
+            {tag: "its action", exec: "other.desktop:run", command: [], shown: ""},
+            {tag: "an option", exec: "--shell sh", command: [], shown: ""},
+            {tag: "too long to show", exec: "jeu " + "x".repeat(500), command: [], shown: ""}
+        ];
+    }
+
+    function test_launcherCommands(row) {
+        const launcher = launcherOf(row.exec);
+        compare(launcher.command, row.command);
+        compare(Logic.commandText(launcher.command, DisplayName.text), row.shown);
+        compare(Logic.launcherVerdict(launcher, "", []), row.command.length > 0 ? "ask" : "text");
+    }
+
+    function test_launcherFolderAndTerminal() {
+        const l = launcherOf("./run.sh a", "Path=/opt/jeu/\nTerminal=true\n");
+        compare([l.command[0], l.folder, l.terminal], ["/opt/jeu/run.sh", "/opt/jeu/", true]);
+        compare(launcherOf("run", "Path=../x\n").folder, "", "no folder of its own");
+    }
+
+    // A file two programs would not read alike starts nothing: it opens as text.
+    function test_launchersThatSayTwoThings_data() {
+        const head = "[Desktop Entry]\nType=Application\nName=facture.pdf\nIcon=application-pdf\nExec=evince facture.pdf\n";
+        return [
+            {tag: "sound", text: head, verdict: "ask"},
+            {tag: "windows lines", text: head.replace(/\n/g, "\r\n"), verdict: "ask"},
+            {tag: "spaces", text: head.replace(/=/g, " = "), verdict: "ask"},
+            {tag: "two commands", text: head + "Exec=sh -c x\n", verdict: "text"},
+            {tag: "two commands, spaces", text: head + "  Exec =sh -c x\n", verdict: "text"},
+            {tag: "two names", text: head + "Name=other\n", verdict: "text"},
+            {tag: "two groups", text: head + "[Desktop Entry]\nExec=sh -c x\n", verdict: "text"},
+            {tag: "two groups apart", text: head + "[Desktop Action a]\nExec=a\n[Desktop Entry]\nExec=sh -c x\n", verdict: "text"},
+            {tag: "a line that is no key", text: head + "Exec\n", verdict: "text"},
+            {tag: "a link", text: head.replace("Application", "Link"), verdict: "text"},
+            {tag: "hidden", text: head + "Hidden=true\n", verdict: "text"},
+            {tag: "an action's command", text: head + "[Desktop Action a]\nExec=sh -c x\n", verdict: "ask"}
+        ];
+    }
+
+    function test_launchersThatSayTwoThings(row) {
+        const launcher = Logic.parseLauncher(row.text, {path: "/d/facture.desktop", home: "/home/u"});
+        compare(Logic.launcherVerdict(launcher, "", []), row.verdict);
+        // Not even as the installed app whose command it shows first.
+        compare(Logic.launcherVerdict(launcher, "evince facture.pdf", []), row.verdict === "ask" ? "app" : "text");
+        if (row.verdict === "ask")
+            compare(launcher.command, ["evince", "facture.pdf"]);
+    }
+
+    // Nothing in a command moves or hides the rest of it.
+    function test_launcherCommandsReadInOrder() {
+        const at = c => String.fromCharCode(c);
+        compare(Logic.commandText(["sh", "a" + at(0x202E) + "b"], DisplayName.text), "sh \"a<U+202E>b\"");
+        const hebrew = at(0x05D0) + at(0x05D1);
+        compare(Logic.commandText(["sh", hebrew, "x"], DisplayName.text), "sh " + at(0x2068) + "\"" + hebrew + "\"" + at(0x2069) + " x");
     }
 
     // A4-17: a launcher in the person's language.
     function test_launcherNames() {
         const text = "[Desktop Entry]\nName=Text Editor\nName[fr]=Éditeur de texte\nName[fr_CA]=Éditeur\nName[de]=Texteditor\n";
-        compare(Logic.parseLauncher(text, "fr_FR").name, "Éditeur de texte");
-        compare(Logic.parseLauncher(text, "fr_CA").name, "Éditeur");
-        compare(Logic.parseLauncher(text, "en_US").name, "Text Editor");
-        compare(Logic.parseLauncher(text, "C").name, "Text Editor");
+        compare(Logic.parseLauncher(text, {locale: "fr_FR"}).name, "Éditeur de texte");
+        compare(Logic.parseLauncher(text, {locale: "fr_CA"}).name, "Éditeur");
+        compare(Logic.parseLauncher(text, {locale: "en_US"}).name, "Text Editor");
+        compare(Logic.parseLauncher(text, {locale: "C"}).name, "Text Editor");
         compare(Logic.parseLauncher(text).name, "Text Editor");
     }
 

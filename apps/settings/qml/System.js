@@ -690,6 +690,50 @@ function vpnAccount(uuid, user, password) {
     return validUuid(uuid) && user !== "" && password !== "" ? {op: "vpn.account", uuid: uuid, user: user, password: password} : null;
 }
 
+// ---- Share the Connection (Sharing) -------------------------------------------------------------------------------------------
+
+// `hotspot.state` (systembus.h), null when it is not that.
+function parseHotspot(text) {
+    let j;
+    try {
+        j = JSON.parse(String(text));
+    } catch (e) {
+        return null;
+    }
+    if (j === null || typeof j !== "object" || typeof j.available !== "boolean" || typeof j.state !== "string")
+        return null;
+    const s = v => typeof v === "string" ? v : "";
+    return {available: j.available, iface: s(j.interface), made: s(j.uuid) !== "", name: s(j.ssid), state: j.state, source: s(j.source?.name), sourceType: s(j.source?.type),
+        sameCard: j.sameCard === true, ufw: j.firewall?.name === "ufw" && j.firewall?.active === true};
+}
+
+// A network's name in UTF-8 takes 1 to 32 bytes; a WPA2 password 8 to 63 characters any keyboard has.
+function hotspotNameOk(name) {
+    const hex = textToHex(name);
+    return name.trim() !== "" && hex !== "" && hex.length <= 64;
+}
+
+function hotspotPasswordOk(password) {
+    return /^[\x20-\x7e]{8,63}$/.test(password);
+}
+
+function hotspotSet(name, password, on) {
+    return hotspotNameOk(name) && hotspotPasswordOk(password) ? {op: "hotspot.set", hex: textToHex(name), psk: password, on: on === true} : null;
+}
+
+function hotspotOn(on) {
+    return {op: "hotspot.on", on: on === true};
+}
+
+// `iw dev <interface> station dump`: how many devices are joined; its argument vector, null for a name that is none.
+function stationCount(text) {
+    return String(text).split("\n").filter(l => /^Station [0-9a-f:]{17} /i.test(l)).length;
+}
+
+function stationQuery(iface) {
+    return /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(iface) ? ["iw", "dev", iface, "station", "dump"] : null;
+}
+
 // Disconnect the Wi-Fi device (the Backend takes the first Wi-Fi device; `device` is the one the page knows, a valid name).
 function wifiDisconnect(device) {
     return typeof device === "string" && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(device) ? {op: "wifi.disconnect"} : null;

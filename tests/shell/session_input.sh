@@ -113,6 +113,7 @@ elseif case == "sticky" then
   say("sticky-on", tostring(m.sticky_options(put("return {\n  sticky_keys = true,\n}\n"), def)))
   m.apply(d .. "/none.lua", d .. "/keyboard.lua", def)
   say("sticky-applied", tostring(flat("kb_options")))
+  say("super-alone", tostring(m.super_alone(d .. "/keyboard.lua", def)), tostring(m.super_alone(d .. "/keyboard.lua", d .. "/missing")), tostring(m.super_alone(d .. "/none.lua", def)))
   -- "Use This Page" (wins): once more after the person's own input.lua, Sticky Keys with the rest.
   log.config = {}
   m.apply_last(d .. "/none.lua", put("return {\n  repeat_rate = 15,\n  sticky_keys = true,\n  wins = true,\n}\n"), def)
@@ -357,6 +358,8 @@ out=$(run sticky)
 desc="Sticky Keys joins the options in use, and both Shifts for Caps Lock leaves them (A8-18)"
 check grep -q "^sticky-on compose:caps,grassfield:sticky_keys$" <<<"$out"
 check grep -q "^sticky-applied compose:caps,grassfield:sticky_keys$" <<<"$out"
+desc="Sticky Keys: Super alone waits for the next key and does not open Apps; without them it opens Apps"
+check grep -q "^super-alone false true true$" <<<"$out"
 desc="Sticky Keys: nothing without its definition, nothing when it is off"
 check grep -q "^sticky-undefined nil$" <<<"$out"
 check grep -q "^sticky-off nil$" <<<"$out"

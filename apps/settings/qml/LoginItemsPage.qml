@@ -15,6 +15,7 @@ SettingsPage {
 
     required property var backend
     required property var system
+    required property var store
 
     // + : Main.qml opens AppPickerSheet with the applications and hands the choice back to add().
     signal addRequested(var apps)
@@ -122,6 +123,21 @@ SettingsPage {
             } else if (tag === "units.act") {
                 root.pendingUnit = "";
                 root.readUnits();
+            }
+        }
+    }
+
+    // The apps of last time (the shell keeps their list and starts them: shell/services/ReopenApps.qml).
+    SettingsGroup {
+        SettingsRow {
+            place: "reopen"
+            title: qsTr("Reopen the apps that were open")
+            subtitle: qsTr("The apps you leave open when you log out, restart or shut down start again at your next login. Each app chooses what it shows: save your documents before you leave.")
+
+            Toggle {
+                accessibleName: qsTr("Reopen the apps that were open")
+                checked: root.store.value("session.reopenApps") === true
+                onToggled: c => root.store.set("session.reopenApps", c)
             }
         }
     }

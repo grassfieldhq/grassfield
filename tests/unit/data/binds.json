@@ -570,6 +570,18 @@
 "release": false,
 "repeat": false,
 "has_description": true,
+"modmask": 64,
+"submap": "",
+"key": "semicolon",
+"keycode": 0,
+"description": "Emoji & Characters"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
 "modmask": 0,
 "submap": "",
 "key": "F4",
@@ -3275,6 +3287,18 @@
 "modmask": 68,
 "submap": "",
 "key": "SPACE",
+"keycode": 0,
+"description": "Emoji & Characters"
+},
+{
+"locked": false,
+"mouse": false,
+"release": false,
+"repeat": false,
+"has_description": true,
+"modmask": 64,
+"submap": "",
+"key": "semicolon",
 "keycode": 0,
 "description": "Emoji & Characters"
 },

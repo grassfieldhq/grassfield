@@ -14,12 +14,17 @@ Sheet {
     property var changes: []
     property var signs: null
     readonly property var effective: OwnShortcuts.withChanges(root.shortcuts, root.changes, root.signs)
+    // The keys of the shell's own list now, as printed on this keyboard and with the person's change; "" when it has none.
+    readonly property string listKeys: {
+        const list = root.effective.find(e => e.description === "Keyboard shortcuts" && e.keys !== "");
+        return list ? MenuShortcut.label(Bindings.translateKeys(list.keys, t => qsTranslate("Bindings", t)).split(" + ").join("+"), Appearance.shortcutStyle) : "";
+    }
     readonly property string path: root.backend.configFile.replace(/[^/]*$/, "shortcuts.lua")
 
     signal changeRequested(var shortcuts, var changes, var signs, var entry, string title)
 
     title: qsTr("Keyboard Shortcuts")
-    message: root.shortcuts.length > 0 ? qsTr("Super+/ shows this list from anywhere.") : qsTr("The list of shortcuts could not be read.")
+    message: root.shortcuts.length === 0 ? qsTr("The list of shortcuts could not be read.") : root.listKeys !== "" ? qsTr("%1 shows this list from anywhere.").arg(root.listKeys) : ""
     confirmText: qsTr("Done")
     showCancel: false
     // Every shortcut back as Grassfield has it.
@@ -39,6 +44,8 @@ Sheet {
         root.changes = own.ok ? OwnShortcuts.parse(own.text) : [];
         root.shortcuts = OwnShortcuts.entries(binds, root.changes, signs);
         root.open();
+        // What is typed searches the list, as in the shell's.
+        root.bodyItem?.forceActiveFocus();
     }
 
     // "" once written, else why not.

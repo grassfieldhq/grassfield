@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Grassfield.Ui
 import "FailureNotice.js" as FailureNotice
 
 // The shell's one failure notice (UI audit 2026-12-09, section 10.6: a failed operation is said, never silent). A service whose
@@ -18,7 +19,8 @@ Singleton {
     // name, or "". `detail`: what the journal gets (English, a developer's words), never shown.
     function report(kind: string, subject: string, detail: string): void {
         console.warn("grassfield-shell: " + kind + " failed" + (subject !== "" ? " (" + subject + ")" : "") + (detail !== "" ? ": " + detail : ""));
-        const n = FailureNotice.notice(kind, subject);
+        // A name comes from outside (a file, a device, a network): nothing in it may reorder the sentence.
+        const n = FailureNotice.notice(kind, DisplayName.text(subject));
         if (n === null)
             return;
         root.reported(n.title, n.body, n.section, n.repair ?? "");

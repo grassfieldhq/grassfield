@@ -89,6 +89,10 @@ TestCase {
                 watched.push(path);
                 return true;
             }
+            // None of Omarchy's own commands: Firmware and System Snapshots have their test (tst_settingsupkeep.qml).
+            function hasCommand(name: string): bool {
+                return false;
+            }
             function query(argv: var, tag: string): void {
                 queries.push({argv: argv, tag: tag});
             }

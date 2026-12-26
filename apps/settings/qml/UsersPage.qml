@@ -149,6 +149,21 @@ SettingsPage {
             : qsTr("Your password was changed, but the Vault could not be changed: it still opens with your old password.")
     }
 
+    SettingsGroup {
+        caption: qsTr("Internet accounts")
+
+        HelperAppRow {
+            place: "internet-accounts"
+            backend: root.backend
+            system: root.system
+            app: "mail"
+            appName: "Thunderbird"
+            title: qsTr("Mail and calendars")
+            installedText: qsTr("Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.")
+            missingText: qsTr("Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.")
+        }
+    }
+
     DevNote {
         system: root.system
     }
