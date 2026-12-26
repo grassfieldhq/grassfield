@@ -5125,15 +5125,15 @@
     </message>
     <message>
         <source>There is no Trash there: this can’t be undone.</source>
-        <translation>Il n’y a pas de Corbeille à cet endroit&#xa0;: ce sera définitif.</translation>
+        <translation>Il n’y a pas de corbeille à cet endroit&#xa0;: ce sera définitif.</translation>
     </message>
     <message>
         <source>They go to the Trash.</source>
-        <translation>Ils vont dans la Corbeille.</translation>
+        <translation>Ils vont dans la corbeille.</translation>
     </message>
     <message>
         <source>It goes to the Trash.</source>
-        <translation>Il va dans la Corbeille.</translation>
+        <translation>Il va dans la corbeille.</translation>
     </message>
     <message>
         <source>Show</source>
@@ -8157,7 +8157,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Items in the Trash can’t be renamed.</source>
-        <translation>Les éléments de la Corbeille ne peuvent pas être renommés.</translation>
+        <translation>Les éléments de la corbeille ne peuvent pas être renommés.</translation>
     </message>
     <message>
         <source>Items of a read-only folder can’t be renamed.</source>
@@ -9282,13 +9282,13 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <name>FolderSync</name>
     <message>
         <source>“%1” couldn’t be put back: it is no longer in the Trash, or its place is taken.</source>
-        <translation>«&#xa0;%1&#xa0;» n’a pas pu être remis en place&#xa0;: il n’est plus dans la Corbeille, ou sa place est prise.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être remis en place&#xa0;: il n’est plus dans la corbeille, ou sa place est prise.</translation>
     </message>
     <message numerus="yes">
         <source>%n items couldn’t be put back: they are no longer in the Trash, or their places are taken.</source>
         <translation>
-            <numerusform>%n élément n’a pas pu être remis en place&#xa0;: il n’est plus dans la Corbeille, ou sa place est prise.</numerusform>
-            <numerusform>%n éléments n’ont pas pu être remis en place&#xa0;: ils ne sont plus dans la Corbeille, ou leurs places sont prises.</numerusform>
+            <numerusform>%n élément n’a pas pu être remis en place&#xa0;: il n’est plus dans la corbeille, ou sa place est prise.</numerusform>
+            <numerusform>%n éléments n’ont pas pu être remis en place&#xa0;: ils ne sont plus dans la corbeille, ou leurs places sont prises.</numerusform>
         </translation>
     </message>
 </context>
@@ -20348,7 +20348,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Network locations and the Trash</source>
-        <translation>Emplacements réseau et Corbeille</translation>
+        <translation>Emplacements réseau et corbeille</translation>
     </message>
     <message>
         <source>Network settings</source>
