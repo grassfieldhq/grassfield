@@ -14,6 +14,7 @@ import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
 import "Details.js" as Details
+import "Why.js" as WhyJs
 import "Files.js" as Files
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
@@ -353,6 +354,8 @@ Scope {
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
+        // The diagnosis (ADR-0094 D-11): it opens beside the results.
+        why.entries,
         // X2: the user's script commands (nothing runs before the approval gate, X7).
         scripts.entries
     ])
@@ -365,6 +368,17 @@ Scope {
         screenName: root.screenName
         onStartSaver: root.startScreenSaver()
     }
+
+    Why {
+        id: why
+        onShown: level => root.openDetail(level)
+        onChanged: patch => root.updateDetail(why.levelId, patch)
+        onLeft: root.hide()
+    }
+
+    // Its level closed: nothing goes on being measured.
+    onDetailsChanged: if (why.running && !details.some(l => l.id === why.levelId))
+        why.stop()
 
     Scripts {
         id: scripts
@@ -412,6 +426,10 @@ Scope {
 
         let apps = showApps && q !== "" ? Ranking.rank(appRecords, q, usage, 8) : [];
         let cmds = showCommands && q !== "" ? Commands.match(commandRegistry, q) : [];
+        // A sentence that asks why the computer is slow: the diagnosis comes first, whatever its words are.
+        const asked = showCommands && WhyJs.asks(q) ? Commands.find(commandRegistry, "sys.why") : null;
+        if (asked !== null)
+            cmds = [{cmd: asked, score: Infinity}].concat(cmds.filter(c => c.cmd.id !== asked.id));
         let pages = showSettings && q !== "" ? SettingsPages.match(settingsPageList, q) : [];
         // A command and a Settings page that read the same are one row, the command (the action wins; the page is one click
         // away in Settings). In French the page is "Écran verrouillé" and the command "Verrouiller l’écran": both stay.
@@ -609,7 +627,8 @@ Scope {
             return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
-            if (isScript(item.command)) {
+            // The diagnosis answers here.
+            if (isScript(item.command) || item.command === "sys.why") {
                 runCommand(item.command);
                 return;
             }
@@ -857,10 +876,11 @@ Scope {
             if (question !== null)
                 question.handle.stop();
             return;
-        case "again":
-            askModel(askedText);
-            return;
         }
+        if (detail.id === why.levelId)
+            why.action(id);
+        else if (id === "again")
+            askModel(askedText);
     }
 
     // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8); `paste`: then closes Search and pastes it into
