@@ -750,8 +750,8 @@ Print may stand alone), a chord of the forwarded keys, or one that another short
 the file). It is read without following a link and without blocking (`grassfield.probe.read_file`, else a
 bounded `head`), 16 KiB at most, and matched line by line against one pattern; nothing of it reaches `load`, a shell or a
 dispatcher. Settings observes no keystroke of another window: the recorder is a text field, and the shortcut inhibitor only lets the
-focused window receive its own keys. The reviewer should weigh one thing: while the field records (ten seconds at most, and only with the
-focus), Super+Ctrl+Q goes to the field, which answers "used by Lock screen", and does not lock. Any window can ask the same of
+focused window receive its own keys. One consequence, accepted by the owner (Q-76): while the field records (ten seconds at most, and only
+with the focus), Super+Ctrl+Q goes to the field, which answers "used by Lock screen", and does not lock. Any window can ask the same of
 Hyprland today; `dont_inhibit` on the `keep` bindings would close it for all of them, at the price of the refusal's words.
 Tests: `tests/shell/shortcuts.sh`, `tests/unit/tst_chords.qml`, `tst_settingsshortcuts.qml`, `tests/shell/displays_trial.sh`
 (the reload and the shell's labels), `tst_appmenumodel.qml` (the menus' labels are the session's).
