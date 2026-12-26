@@ -150,6 +150,27 @@ TestCase {
     // What Main.qml and the windows read of FilesApp.
     // A FolderCompare that has nothing to say.
     Component {
+        id: duplicatesComponent
+        ListModel {
+            property string name: "a"
+            property string phase: "done"
+            property string error: ""
+            property int found: 0
+            property int percent: -1
+            property string keep: "every"
+            property int copies: 0
+            property string copiesSize: ""
+            property int marked: 0
+            property string markedSize: ""
+            property int leftOut: 0
+            property bool busy: false
+            property int spared: 0
+            function again(): void {}
+            function stop(): void {}
+        }
+    }
+
+    Component {
         id: comparisonComponent
         ListModel {
             property string leftName: "a"
@@ -310,6 +331,14 @@ TestCase {
         function compareFolders(left: url, right: url): var {
             fakeApp.compared = [String(left), String(right)];
             return comparisonComponent.createObject(test);
+        }
+        property var searched: []
+        function duplicatesRefusal(folders: var): string {
+            return folders.length === 0 ? "Select a folder." : String(folders[0]).startsWith("file:") ? "" : "On this computer only.";
+        }
+        function findDuplicates(folders: var): var {
+            fakeApp.searched = folders.map(String);
+            return duplicatesComponent.createObject(test);
         }
         // The views each folder was given (FilesApp.setFolderView), by url.
         property var folderViews: ({})
@@ -1255,6 +1284,34 @@ TestCase {
         compare(browser.panes.map(tab => String(tab.folder.url)), ["file:///sandbox/a", "file:///sandbox/b"]);
         w.close();
         tryCompare(browser.ownWindows, "length", 0);
+    }
+
+    // Find Duplicates (docs/specs/files.md, "Finding duplicates"): in the folders selected, or in the one shown.
+    function test_findDuplicates() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        browser.findDuplicates();
+        compare(fakeApp.searched, [String(browser.tab.targetFolder.url)]);
+        const w = test.newOwnWindow(browser, 0);
+        verify(w instanceof DuplicatesWindow);
+        test.giveKeys(browser);
+        const model = browser.tab.activeFolder;
+        model.dirRows = [0, 1];
+        model.selected = [0, 1];
+        model.selectedCount = 2;
+        verify(browser.tab.quickActions(model).some(action => action.id === "findDuplicates"));
+        browser.tab.runAction("findDuplicates", model);
+        compare(fakeApp.searched, model.selectedUrls().map(String));
+        compare(fakeApp.searched.length, 2);
+        model.selected = [0, 2];
+        verify(!browser.tab.quickActions(model).some(action => action.id === "findDuplicates"));
+        browser.findDuplicates();
+        compare(fakeApp.searched, [String(browser.tab.targetFolder.url)]);
+        browser.tab.navigate("sftp://host/home", true);
+        const windows = browser.ownWindows.length;
+        browser.findDuplicates();
+        compare(browser.notice, "On this computer only.");
+        compare(browser.ownWindows.length, windows);
     }
 
     // Transfers (docs/specs/files.md): the window comes back when it was closed, a paused one is shown, and goes on when no window is left.

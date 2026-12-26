@@ -1403,6 +1403,8 @@ FocusScope {
             return [];
         const urls = model.selectedUrls();
         const actions = [];
+        if (model.selectedRows().every(r => model.isDirAt(r)) && root.app.duplicatesRefusal(urls) === "")
+            actions.push({id: "findDuplicates", icon: "copy", text: qsTr("Find Duplicates…")});
         if (root.app.rotatableImages(urls).length === urls.length) {
             actions.push({id: "rotateLeft", icon: "rotate-left", text: qsTr("Rotate Left")});
             actions.push({id: "rotateRight", text: qsTr("Rotate Right")});
@@ -1788,6 +1790,9 @@ FocusScope {
             break;
         case "compare":
             root.win.compareFolders(model.selectedUrls()[0], model.selectedUrls()[1]);
+            break;
+        case "findDuplicates":
+            root.win.findDuplicates();
             break;
         case "beside":
             root.win.openBeside(model.selectedUrls()[0]);

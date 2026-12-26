@@ -2347,6 +2347,10 @@ QtObject {
     readonly property real filesCompareSideShare: 0.32
     // Files' window that compares two folders: the column between the two with what happens to an item, px: its sign (files.listIconSize) with room for a click, and the gap before the next column [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Synchronising two folders]
     readonly property int filesCompareSignWidth: 44
+    // Files' window of the files that hold the same: its width, px: a box, a name with the folder it is in, and its date (files.listDateWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Finding duplicates]
+    readonly property int filesDuplicatesWidth: 720
+    // Files' window of the files that hold the same: its height, px: that of the window that compares two folders [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Finding duplicates]
+    readonly property int filesDuplicatesHeight: filesCompareHeight
     // Files' settings window: its width, px: a question over two lines at most in French beside its pop-up button (files.settingsChoiceWidth) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]
     readonly property int filesSettingsWidth: 480
     // Files' settings window: never shorter than this on a small screen, px: its first two groups; the rest scrolls [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Settings]

@@ -564,6 +564,11 @@ Platform.MenuBar {
             onTriggered: bar.win.compareShown()
         }
         Platform.MenuItem {
+            text: qsTr("Find Duplicates…")
+            enabled: bar.keysHere && bar.tab !== null && bar.folder !== null && !bar.folder.isTrash && !bar.folder.isApplications && !bar.folder.isSearch
+            onTriggered: bar.win.findDuplicates()
+        }
+        Platform.MenuItem {
             text: bar.app.sidebarShown ? qsTr("Hide Sidebar") : qsTr("Show Sidebar")
             shortcut: "Ctrl+Super+S"
             enabled: bar.keysHere

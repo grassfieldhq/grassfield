@@ -522,6 +522,11 @@ public:
     // Synchronise (docs/specs/files.md, "Synchronising two folders"): what `comparison` has decided is done, as one transfer and one Undo step,
     // then its folders are compared again. There is no Undo when something on a server was replaced or removed.
     Q_INVOKABLE void synchronize(QObject *comparison);
+    // Find Duplicates (docs/specs/files.md, "Finding duplicates"): why there is nothing to look for in these folders, "" when there is; what is
+    // found (a FolderDuplicates, whose window owns it); and what is marked in it, to the Trash.
+    Q_INVOKABLE QString duplicatesRefusal(const QList<QUrl> &folders) const;
+    Q_INVOKABLE QObject *findDuplicates(const QList<QUrl> &folders);
+    Q_INVOKABLE void trashDuplicates(QObject *duplicates);
     // Rename N Items (docs/specs/files.md, "Renaming several items"): the names the sheet shows (a RenameBatch, the caller's), and the renames to
     // `names`, one for each of `urls`: "", or why nothing was renamed. Local items: all renamed or none (a failure part-way puts back what was
     // done), ONE undo step, in an order that lets one take the name another one leaves; items on a server are renamed one by one through KIO.
@@ -961,6 +966,7 @@ private:
         QPointer<QObject> comparison = {};
     };
     void unsynchronize(const CustomCommand &command);
+    KJob *startTrash(const QList<QUrl> &urls);
     void runSync(FolderSync *job, const QString &activity);
     void recordCustom(const QString &text, const BatchOps::Steps &steps);
     void recordCustom(CustomCommand command);
