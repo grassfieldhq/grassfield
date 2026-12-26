@@ -16,10 +16,12 @@ local function count_file()
   return dir .. "/hypr/" .. instance .. "/grassfield-config-tries"
 end
 
+-- Hyprland's own `require` reports a module that failed and leaves an empty table in its place (0.57, safeLuaRequire).
 function M.missing()
   local out = {}
   for _, name in ipairs(M.MODULES) do
-    if not package.loaded["grassfield." .. name] then out[#out + 1] = name end
+    local loaded = package.loaded["grassfield." .. name]
+    if not loaded or (type(loaded) == "table" and next(loaded) == nil) then out[#out + 1] = name end
   end
   return out
 end

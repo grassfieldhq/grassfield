@@ -16,7 +16,11 @@ local asked, handler = 0, nil
 hl = { on = function(name, fn) if name == "config.reloaded" then handler = fn end end, exec_cmd = function(c) if c:find("hyprctl reload", 1, true) then asked = asked + 1 end end }
 print = function() end
 local M = dofile(arg[1] .. "/config/hypr/grassfield/whole.lua")
-for _, name in ipairs(M.MODULES) do package.loaded["grassfield." .. name] = not (" " .. arg[2] .. " "):find(" " .. name .. " ", 1, true) or nil end
+-- A module that was stopped leaves an empty table (Hyprland 0.57's require), one never reached leaves nothing.
+for _, name in ipairs(M.MODULES) do
+  local lost = (" " .. arg[2] .. " "):find(" " .. name .. " ", 1, true)
+  package.loaded["grassfield." .. name] = not lost and (name == "core" or { ok = true }) or (name == "bindings" and {} or nil)
+end
 handler()
 io.write(asked, "\n")
 LUA
