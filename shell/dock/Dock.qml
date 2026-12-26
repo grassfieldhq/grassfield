@@ -271,7 +271,7 @@ Scope {
         onTriggered: root.attentionReveal = false
     }
 
-    // Keys of the listed apps that had a window at the previous rebuild (null: no rebuild yet).
+    // The listed apps that had a window at the previous rebuild, with their windows: [{key, windows: [addresses]}] (null: no rebuild yet).
     property var previousRunning: null
 
     // The copies into the folders of the Dock, and how far they are.
@@ -314,12 +314,13 @@ Scope {
         const apps = split.rest;
         // Apps that were running and quit while not kept in the Dock become "recent" (DockModel.recentsAfter: a pure
         // function of the previous and current running sets, written only when the list really changes).
-        const runningKeys = apps.filter(a => a.windows.length > 0 && a.entry && Apps.isListed(a.entry)).map(a => a.key);
+        const runningApps = apps.filter(a => a.windows.length > 0 && a.entry && Apps.isListed(a.entry));
+        const runningKeys = runningApps.map(a => a.key);
         // Not before the desktop entries and the hidden-entry list are loaded (DockModel.recentsStep).
         const ready = Apps.hiddenReady && DesktopEntries.applications.values.length > 0;
         const pinnedKeys = apps.filter(a => a.pinned).map(a => a.key);
-        const step = DockModel.recentsStep(ready, Settings.dockRecent, previousRunning, runningKeys, pinnedKeys, Tokens.dockRecentMax);
-        previousRunning = step.previous;
+        const step = DockModel.recentsStep(ready, Settings.dockRecent, DockModel.goneKeys(previousRunning, liveAddresses()), runningKeys, pinnedKeys, Tokens.dockRecentMax);
+        previousRunning = step.previous === null ? null : runningApps.map(a => ({key: a.key, windows: a.windows.map(t => Compositor.addressOf(t))}));
         if (ready && Settings.dockShowRecents)
             writeRecents(step.recent);
         const shown = ready && Settings.dockShowRecents ? DockModel.withRecents(apps, Settings.dockRecent, Apps.lookup, Tokens.dockRecentMax, e => Apps.isListed(e) && !DockModel.isFilesId(e.id)) : apps;
