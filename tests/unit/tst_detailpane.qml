@@ -59,6 +59,29 @@ Item {
             verify(!findChild(pane, "detailText").visible);
         }
 
+        // Every button stays in the view, in its order, whatever its width.
+        function test_buttonsInside() {
+            const inside = () => {
+                let end = -1;
+                for (let i = 0; i < 3; i++) {
+                    const b = findChild(pane, "detailAction" + i), at = b.mapToItem(pane, 0, 0);
+                    if (at.x < Tokens.searchFieldInset - 0.5 || at.x + b.width > pane.width - Tokens.searchFieldInset + 0.5 || at.y + b.height > pane.height || at.y * 10000 + at.x <= end)
+                        return false;
+                    end = at.y * 10000 + at.x;
+                }
+                return true;
+            };
+            show({actions: [{id: "a", text: "Expliquer"}, {id: "b", text: "Résumer"}, {id: "c", text: "Traduire en anglais"}]});
+            tryVerify(inside);
+            const one = findChild(pane, "detailAction2").mapToItem(pane, 0, 0);
+            compare(findChild(pane, "detailAction0").mapToItem(pane, 0, 0).y, one.y, "on one line");
+            fuzzyCompare(one.x + findChild(pane, "detailAction2").width, pane.width - Tokens.searchFieldInset, 1, "at the end of the view");
+            pane.width = 260;
+            tryVerify(() => findChild(pane, "detailAction2").mapToItem(pane, 0, 0).y > findChild(pane, "detailAction0").mapToItem(pane, 0, 0).y);
+            tryVerify(inside, 1000, "on two when it is narrow");
+            pane.width = 440;
+        }
+
         function test_heightAndScroll() {
             const flick = findChild(pane, "detailFlick");
             // The columns lay their items out at the next polish.
