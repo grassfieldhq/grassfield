@@ -40,7 +40,8 @@ TestCase {
             property string config: ""
             property var files: ({
                     "/proc/cpuinfo": "processor\t: 0\nmodel name\t: AMD Ryzen 7 7840U\nprocessor\t: 1\nmodel name\t: AMD Ryzen 7 7840U\n",
-                    "/proc/meminfo": "MemTotal:       32555000 kB\n"
+                    "/proc/meminfo": "MemTotal:       32555000 kB\n",
+                    "/etc/os-release": "NAME=\"Omarchy\"\nVERSION_ID=\"4.0.4\"\nID=omarchy\n"
                 })
             property var busQueries: []
             property var queries: []
@@ -217,6 +218,24 @@ TestCase {
         compare(t.win.minimumHeight, t.win.maximumHeight);
         compare(t.win.height, t.win.minimumHeight);
         compare(t.win.gfChromeRole, "info");
+    }
+
+    // "based on …" names another distribution from its os-release, and reads /usr/lib/os-release when /etc/os-release is
+    // missing (os-release(5)).
+    function test_baseSystemOfAnotherDistribution_data() {
+        const ubuntu = "NAME=\"Ubuntu\"\nVERSION_ID=\"27.04\"\nID=ubuntu\nID_LIKE=debian\n";
+        return [{tag: "/etc/os-release", path: "/etc/os-release", text: ubuntu},
+            {tag: "/usr/lib/os-release", path: "/usr/lib/os-release", text: ubuntu}];
+    }
+    function test_baseSystemOfAnotherDistribution(data) {
+        const files = {
+            "/proc/cpuinfo": "processor\t: 0\nmodel name\t: AMD Ryzen 7 7840U\n",
+            "/proc/meminfo": "MemTotal:       32555000 kB\n"
+        };
+        files[data.path] = data.text;
+        const t = make(undefined, files);
+        testCase.answer(t);
+        verify(text(t.win, "Built for Omarchy · based on Ubuntu"));
     }
 
     // Integrator nested pass of 85c2c10 (MINOR): the processor's name and thread count wrapped to three lines in French. The
