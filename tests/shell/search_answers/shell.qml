@@ -92,6 +92,15 @@ ShellRoot {
 
         check("no script without a runner", !search.scriptRunner && search.commandRegistry.entries.every(e => e.kind !== "script"));
 
+        // The Help: asked for, its page is the best result; its words alone, the last answer, never chosen by itself.
+        keys = ask("help");
+        check("help opens the Help", keys[0] === "help:start" && search.selected === 0);
+        check("a question finds its page", ask("how do I split the screen")[0] === "help:windows" && search.selected === 0);
+        keys = ask("three fingers");
+        check("words nothing else knows find a page", keys.length === 1 && keys[0] === "help:overview" && search.selected === -1);
+        check("...and nothing sends elsewhere", search.groups[0].id === "help");
+        check("a page of Settings is enough", ask("wifi").every(k => !k.startsWith("help:")));
+
         // Down and Up from no selection.
         ask("sound");
         search.selected = -1;

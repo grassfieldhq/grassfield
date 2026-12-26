@@ -8,6 +8,8 @@
 //   - an AppStream component is offered alone only when it is a desktop application whose package is in a repository the
 //     Store offers (SD1: the Store installs from the repositories only apps it can remove again), and our catalog does not
 //     list its id (an entry hidden because its pinned source lacks the package stays hidden);
+//   - a package of several apps (LibreOffice's seven) is offered once, under the app that names the whole (mainApp), found by
+//     the words of each (A6-03);
 //   - while Flathub is on (step 3c), a desktop application of Flathub's AppStream (the user's installation's copy) is offered
 //     when neither our catalog nor Arch's AppStream has its id (an app in several sources shows the first of: setup,
 //     repository, Flathub, AUR; ADR-0037 a); a catalog entry of source flatpak takes its Flathub data, and is hidden when
@@ -44,7 +46,8 @@ struct StoreApp {
     QString icon;          // a local file, or "" (the generic glyph)
     QStringList screenshots;
     QStringList categories; // our catalog's category ids
-    QStringList keywords;
+    QStringList keywords, keywordsFr; // for the search (storesearch.h)
+    QList<LocalizedText> others;      // the names of the package's other apps (LibreOffice: Writer, Calc…), for the search
     QStringList mediaTypes; // the document types its AppStream says it opens (the search by type)
     bool installed = false;
     bool inCatalog = false;
@@ -71,9 +74,9 @@ struct ModelInputs {
 
 QList<StoreApp> buildModel(const ModelInputs &in);
 
-// The local search (SR6): name, keywords, summary and package name; name prefixes first. Case and accents are ignored.
-// Returns indexes into `apps`, best first, at most `limit`.
-QList<int> searchApps(const QList<StoreApp> &apps, const QString &query, const QString &language, int limit = 200);
+// Of the names of a package's apps, the one that names the whole: the package's own name ("Kate" of kate), or the longest one
+// the package's name begins with ("LibreOffice" of libreoffice-fresh), else the shortest. An index into `names`, -1 for none.
+int mainApp(const QStringList &names, const QString &package);
 
 // The search by document type (ADR-0035 5c-3, step 4): the apps whose AppStream says they open `types`, the type asked first
 // then its parents in order (the MIME database's), exact matches first, then by name; at most `limit`.

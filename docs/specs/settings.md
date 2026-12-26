@@ -327,7 +327,9 @@ groups other than the administrator right (user accounts are the Users pane sinc
      "Français — French"; the current one from `omarchy-language`), read only in a real session and only when the command is
      installed (`Backend.omarchyLanguage`). Limit: Omarchy 4.0.4 has no `omarchy-language`; the row then shows the
      session's language ("Français") and the group says "Changing the language needs a newer version of Omarchy." (a real
-     session where it gave no list: "Omarchy did not give its list of languages."). Choosing one runs `omarchy-language <code>` (an action:
+     session where it gave no list: "Omarchy did not give its list of languages."). Under it, while some installed apps lack their
+     translation (a package of its own on Arch Linux), "2 apps have a translation to install" with their names and "Install…",
+     which opens the Store's sheet (`TranslationsRow.qml`; `docs/specs/store.md` SR14b). Choosing one runs `omarchy-language <code>` (an action:
      one validated code, never in a dev session; it may wait for Omarchy's own pkexec prompt, so it has 130 s). Then the
      group says "Log out and back in to use <language> everywhere." (Omarchy sets LANG for the next login and for what
      Hyprland starts; grassfield-shell keeps its language until then). The formats group: a preview (the long date and time,

@@ -13287,8 +13287,20 @@
         <translation>Chargement des apps…</translation>
     </message>
     <message>
+        <source>The Store doesn’t have this app.</source>
+        <translation>Le Store n’a pas cette app.</translation>
+    </message>
+    <message>
+        <source>“%1”: %2</source>
+        <translation>«&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
+    </message>
+    <message>
         <source>A package manager stopped mid-way and left its lock: nothing installs until it goes.</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route et a laissé son verrou&#xa0;: rien ne s’installe tant qu’il est là.</translation>
+    </message>
+    <message>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
     </message>
     <message>
         <source>Try Again</source>
@@ -13339,16 +13351,16 @@
         <translation>Le Store ne peut pas désinstaller cette app.</translation>
     </message>
     <message>
+        <source>Translations</source>
+        <translation>Traductions</translation>
+    </message>
+    <message>
         <source>The script yay runs to build this package, as the AUR has it now. Read it before you install it: yay fetches it again when it builds, and the package’s other files, such as a script run with administrator rights when it is installed, are not shown here.</source>
         <translation>Le script que yay exécute pour construire ce paquet, tel que l&apos;AUR le fournit maintenant. Lisez-le avant de l&apos;installer&#xa0;: yay le télécharge de nouveau au moment de construire, et les autres fichiers du paquet, comme un script exécuté avec les droits d&apos;administrateur lors de son installation, ne sont pas montrés ici.</translation>
     </message>
     <message>
         <source>A package manager stopped mid-way</source>
         <translation>Un gestionnaire de paquets s’est arrêté en cours de route</translation>
-    </message>
-    <message>
-        <source>The catalog is from %1 and may be out of date.</source>
-        <translation>Le catalogue date du %1 et n’est peut-être plus à jour.</translation>
     </message>
     <message>
         <source>Installations: %1</source>
@@ -14803,8 +14815,20 @@
         <translation>Installer Flatpak&#xa0;?</translation>
     </message>
     <message>
+        <source>Install the translations of your apps?</source>
+        <translation>Installer les traductions de vos apps&#xa0;?</translation>
+    </message>
+    <message>
         <source>This computer is offline</source>
         <translation>Cet ordinateur est hors ligne</translation>
+    </message>
+    <message>
+        <source>There isn’t enough room on the disk</source>
+        <translation>Il n’y a pas assez de place sur le disque</translation>
+    </message>
+    <message>
+        <source>There is nothing to translate</source>
+        <translation>Il n’y a rien à traduire</translation>
     </message>
     <message>
         <source>“%1” can’t be uninstalled</source>
@@ -14863,6 +14887,14 @@
         <translation>Attention&#xa0;:</translation>
     </message>
     <message>
+        <source>They will be in your language the next time you open them.</source>
+        <translation>Elles seront dans votre langue la prochaine fois que vous les ouvrirez.</translation>
+    </message>
+    <message>
+        <source>Its translation into your language comes with it.</source>
+        <translation>Sa traduction dans votre langue est comprise.</translation>
+    </message>
+    <message>
         <source>Some packages are newer in the repositories than on this computer, and installing one of them alone could break the others. Grassfield updates your system first, as Settings does, then installs “%1”.</source>
         <translation>Des paquets sont plus récents dans les dépôts que sur cet ordinateur, et en installer un seul pourrait casser les autres. Grassfield met d’abord votre système à jour, comme le font les Réglages, puis installe «&#xa0;%1&#xa0;».</translation>
     </message>
@@ -14877,6 +14909,10 @@
     <message>
         <source>Your system needs to be updated before you can install apps. Update it in Settings &gt; General &gt; Updates, then get the app again.</source>
         <translation>Votre système doit être mis à jour avant que vous puissiez installer des apps. Mettez-le à jour dans Réglages &gt; Général &gt; Mises à jour, puis obtenez de nouveau l’app.</translation>
+    </message>
+    <message>
+        <source>It needs %1, and %2 are free. Make room, then try again.</source>
+        <translation>Il faut&#xa0;%1 et il reste&#xa0;%2. Faites de la place, puis réessayez.</translation>
     </message>
     <message>
         <source>It would build %1 from the AUR, a name the system, Omarchy or Grassfield uses. The Store doesn’t install it.</source>
@@ -14917,6 +14953,10 @@
     <message>
         <source>Update, Then Install</source>
         <translation>Mettre à jour, puis installer</translation>
+    </message>
+    <message>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
     </message>
     <message>
         <source>Checking</source>
@@ -16330,6 +16370,10 @@
         <translation>Les captures d’écran ne sont pas chargées tant que cet ordinateur est hors ligne.</translation>
     </message>
     <message>
+        <source>See Storage</source>
+        <translation>Voir le stockage</translation>
+    </message>
+    <message>
         <source>What’s New</source>
         <translation>Nouveautés</translation>
     </message>
@@ -16605,8 +16649,12 @@
         <translation>Trouver des apps pour Grassfield, les découvrir et les ouvrir.</translation>
     </message>
     <message>
-        <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed or updates.</source>
-        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed ou updates.</translation>
+        <source>Open this page first: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;words&gt;, installed, updates or translations.</source>
+        <translation>Ouvrir d’abord cette page&#xa0;: discover, section:&lt;id&gt;, categories, category:&lt;id&gt;, app:&lt;id&gt;, search:&lt;mots&gt;, installed, updates ou translations.</translation>
+    </message>
+    <message>
+        <source>Print, as JSON, the installed apps whose translation into this language can be installed.</source>
+        <translation>Afficher, en JSON, les apps installées dont la traduction dans cette langue peut être installée.</translation>
     </message>
     <message>
         <source>Print, as JSON, the installed apps by application entry and whether the Store may uninstall each.</source>
@@ -17406,6 +17454,10 @@
     <message>
         <source>Settings › %1</source>
         <translation>Réglages › %1</translation>
+    </message>
+    <message>
+        <source>Help</source>
+        <translation>Aide</translation>
     </message>
     <message>
         <source>Best Result</source>
@@ -18400,6 +18452,10 @@
         <translation>Omarchy installe Flatpak dans une fenêtre de Terminal.</translation>
     </message>
     <message>
+        <source>The catalog from %1, verified. It may be out of date.</source>
+        <translation>Le catalogue du&#xa0;%1, vérifié. Il n’est peut-être plus à jour.</translation>
+    </message>
+    <message>
         <source>Flathub needs Flatpak, which installs its apps in your own folder.</source>
         <translation>Flathub a besoin de Flatpak, qui installe ses apps dans votre propre dossier.</translation>
     </message>
@@ -18422,6 +18478,10 @@
     <message>
         <source>Arch’s app data is not available yet: apps show their package’s description.</source>
         <translation>Les données d’apps d’Arch ne sont pas encore disponibles&#xa0;: les apps affichent la description de leur paquet.</translation>
+    </message>
+    <message>
+        <source>Adding Flathub…</source>
+        <translation>Ajout de Flathub…</translation>
     </message>
     <message>
         <source>Flathub couldn’t be reached. The Store adds it once you’re online; Refresh tries again.</source>
@@ -20473,6 +20533,10 @@
         <translation>Activez Flathub dans les réglages du Store pour installer depuis celui-ci.</translation>
     </message>
     <message>
+        <source>Your apps are already in your language, or have no translation to add.</source>
+        <translation>Vos apps sont déjà dans votre langue, ou n’ont pas de traduction à ajouter.</translation>
+    </message>
+    <message>
         <source>Installing from the AUR hasn’t been checked with your version of Omarchy yet. The Store offers it again once its catalog has been.</source>
         <translation>L&apos;installation depuis l&apos;AUR n&apos;a pas encore été vérifiée avec votre version d&apos;Omarchy. Le Store la propose de nouveau dès que son catalogue l&apos;a été.</translation>
     </message>
@@ -20492,8 +20556,36 @@
         </translation>
     </message>
     <message>
+        <source>Stopping…</source>
+        <translation>Arrêt…</translation>
+    </message>
+    <message>
         <source>Updating the system first…</source>
         <translation>Mise à jour du système d’abord…</translation>
+    </message>
+    <message>
+        <source>Too late to stop: the installation is finishing…</source>
+        <translation>Trop tard pour arrêter&#xa0;: l’installation se termine…</translation>
+    </message>
+    <message>
+        <source>Checking what was downloaded…</source>
+        <translation>Vérification du téléchargement…</translation>
+    </message>
+    <message>
+        <source>Downloading: %1 of %2</source>
+        <translation>Téléchargement&#xa0;:&#xa0;%1 sur&#xa0;%2</translation>
+    </message>
+    <message>
+        <source>Preparing the installation…</source>
+        <translation>Préparation de l’installation…</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk for this update.</source>
+        <translation>Il n’y a plus de place sur le disque pour cette mise à jour.</translation>
+    </message>
+    <message>
+        <source>The connection was lost during the download. Check it, then try again.</source>
+        <translation>La connexion a été coupée pendant le téléchargement. Vérifiez-la, puis réessayez.</translation>
     </message>
     <message>
         <source>The uninstallation was interrupted: 1 of %1 packages was removed.</source>
@@ -20524,6 +20616,14 @@
     <message>
         <source>This package isn’t an app: the Store installs only apps.</source>
         <translation>Ce paquet n’est pas une app&#xa0;: le Store n’installe que des apps.</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk.</source>
+        <translation>Il n’y a plus de place sur le disque.</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the disk to install it.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour l’installer.</translation>
     </message>
     <message>
         <source>Update Now…</source>
@@ -20968,6 +21068,10 @@
         <source>Flatpak apps</source>
         <translation>Apps Flatpak</translation>
     </message>
+    <message>
+        <source>Translations</source>
+        <translation>Traductions</translation>
+    </message>
 </context>
 <context>
     <name>StoreButton</name>
@@ -21009,6 +21113,49 @@
     </message>
 </context>
 <context>
+    <name>StoreNotification</name>
+    <message>
+        <source>“%1” is uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» est désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” is updated</source>
+        <translation>«&#xa0;%1&#xa0;» est à jour</translation>
+    </message>
+    <message>
+        <source>“%1” is installed</source>
+        <translation>«&#xa0;%1&#xa0;» est installée</translation>
+    </message>
+    <message>
+        <source>“%1” could not be uninstalled</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être désinstallée</translation>
+    </message>
+    <message>
+        <source>“%1” could not be updated</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être mise à jour</translation>
+    </message>
+    <message>
+        <source>“%1” could not be installed</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être installée</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk. Open the Store to see what to do.</source>
+        <translation>Il n’y a plus de place sur le disque. Ouvrez le Store pour savoir quoi faire.</translation>
+    </message>
+    <message>
+        <source>The connection was lost during the download. Open the Store to try again.</source>
+        <translation>La connexion a été coupée pendant le téléchargement. Ouvrez le Store pour réessayer.</translation>
+    </message>
+    <message>
+        <source>Open the Store to see why and to try again.</source>
+        <translation>Ouvrez le Store pour savoir pourquoi et réessayer.</translation>
+    </message>
+    <message>
+        <source>Grassfield Store</source>
+        <translation>Grassfield Store</translation>
+    </message>
+</context>
+<context>
     <name>StoreOngoing</name>
     <message>
         <source>Uninstalling “%1”</source>
@@ -21037,6 +21184,10 @@
     <message>
         <source>Finishing…</source>
         <translation>Finalisation…</translation>
+    </message>
+    <message>
+        <source>Waiting for another installation</source>
+        <translation>En attente d’une autre installation</translation>
     </message>
     <message>
         <source>%1 of %2</source>
@@ -22018,6 +22169,28 @@
     <message>
         <source>Set Up Bluetooth Trackpad…</source>
         <translation>Configurer un trackpad Bluetooth…</translation>
+    </message>
+</context>
+<context>
+    <name>TranslationsRow</name>
+    <message>
+        <source>1 app has a translation to install</source>
+        <translation>1 app a une traduction à installer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n apps have a translation to install</source>
+        <translation>
+            <numerusform>%n app a une traduction à installer</numerusform>
+            <numerusform>%n apps ont une traduction à installer</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Install the translations…</source>
+        <translation>Installer les traductions…</translation>
     </message>
 </context>
 <context>
