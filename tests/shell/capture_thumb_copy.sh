@@ -70,7 +70,7 @@ copy() { # path out: runs as the shell does (timeout, setpriv, python3 -I), 64 M
 png_magic() { [ "$(head -c 8 "$1" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ]; }
 
 # A real PNG (1 x 1) copies to a PNG of its own.
-printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==' | base64 -d >"$shots/a.png"
+printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==' | base64 -d >"$shots/a.png"
 copy "$shots/a.png" "$tmp/out1.png"
 rc=$?
 desc="a PNG is copied: status 0, a PNG, mode 600"
