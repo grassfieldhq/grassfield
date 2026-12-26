@@ -1,0 +1,25 @@
+# The bus activation file of org.freedesktop.FileManager1, for the length of the Grassfield session only (ADR-0082). Omarchy's
+# Folio ships one for the same name in /usr/share/dbus-1/services: a second one there would leave the choice to chance and take the
+# Omarchy session's "Show in folder" from Folio. $XDG_RUNTIME_DIR/dbus-1/services is read first; the file leaves with the session.
+[Unit]
+Description=Grassfield: the bus name of "Show in folder" for this session
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/install -Dm644 /usr/share/grassfield/dbus-1/org.freedesktop.FileManager1.service %t/dbus-1/services/org.freedesktop.FileManager1.service
+# The bus keeps the files it read at its start until it is asked to look again.
+ExecStart=/usr/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
+ExecStop=/usr/bin/rm -f %t/dbus-1/services/org.freedesktop.FileManager1.service
+ExecStop=-/usr/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig
+TimeoutStartSec=10
+TimeoutStopSec=5
+Slice=session.slice
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+SystemCallArchitectures=native

@@ -627,7 +627,7 @@ Scope {
             bumpUsage("file:" + item.path);
             hide();
             if (reveal)
-                Apps.openDetached(["gio", "open", Files.dirName(item.path)]);
+                Apps.showInFolder(item.path);
             else
                 Apps.openDetached(["xdg-open", item.path]);
             return;

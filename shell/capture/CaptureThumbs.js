@@ -281,7 +281,7 @@ function opened(action, card, output) {
     if (folder === "")
         return null;
     if (action === "reveal")
-        return ["gio", "open", folder];
+        return ["grassfield-files", "--select", "--", path];
     if (action === "annotate" && card.kind === "shot" && extensionOf(card.name) === "png")
         return [EDITOR, path];
     if (action === "open" || action === "annotate")

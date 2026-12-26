@@ -118,11 +118,22 @@ for unit in crash-watch battery-watch migrate-notify automount; do
   u=$pk/systemd/grassfield-$unit.service
   check bash -c 'grep -q "grassfield-$3.service" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && grep -qx "NoNewPrivileges=yes" "$2" && grep -qx "ProtectSystem=strict" "$2" && grep -qx "PrivateTmp=yes" "$2" && grep -q "grassfield-\$unit.service" "$4" && grep -q "for unit in .*$3" "$4"' _ "$auto" "$u" "$unit" "$pk/arch/PKGBUILD"
 done
+# "Show in folder" (ADR-0082): the units, the activation file and the program name each other, and the file is never installed
+# beside Folio's.
+desc="grassfield-file-manager.service and its -name unit: session-only, part of the session target, hardened, the activation file only in the runtime folder"
+check bash -c 'u=$1/systemd/grassfield-file-manager.service n=$1/systemd/grassfield-file-manager-name.service f=$1/dbus/org.freedesktop.FileManager1.service
+  for l in Type=dbus BusName=org.freedesktop.FileManager1 ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target Wants=grassfield-file-manager-name.service \
+    NoNewPrivileges=yes ProtectSystem=strict ExecStart=/usr/lib/grassfield/grassfield-file-manager; do grep -qxF -- "$l" "$u" || exit 1; done
+  for l in ConditionEnvironment=GRASSFIELD_SESSION=1 PartOf=graphical-session.target RemainAfterExit=yes; do grep -qxF -- "$l" "$n" || exit 1; done
+  grep -qF "%t/dbus-1/services/org.freedesktop.FileManager1.service" "$n" && [ "$(grep -c "ReloadConfig$" "$n")" = 2 ] &&
+  grep -qx "Name=org.freedesktop.FileManager1" "$f" && grep -qx "SystemdService=grassfield-file-manager.service" "$f" && grep -qx "Exec=/usr/lib/grassfield/grassfield-file-manager" "$f" &&
+  grep -q "share/grassfield/dbus-1/org.freedesktop.FileManager1.service" "$1/arch/PKGBUILD" && ! grep -q "share/dbus-1/services/org.freedesktop.FileManager1" "$1/arch/PKGBUILD" &&
+  grep -q "for unit in .* file-manager file-manager-name " "$1/arch/PKGBUILD"' _ "$pk"
 # The Secret Service handover (ADR-0035 D-12): its first phase (a leftover ksecretd lets go of org.freedesktop.secrets) ends
 # before the shell starts, so no app opened from the Dock reaches KWallet there; the shell never waits more than 10 s for it.
 u=$pk/systemd/grassfield-secrets-handover.service
-desc="grassfield-prompter.service, grassfield-secrets-handover.service, grassfield-portal-settings.service and grassfield-security.service (the prompter, the portal backend and the security process not waited for): started before the shell in the same chain, after the menu bridge"
-check bash -c 'grep -qF "start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service;" "$1"' _ "$auto"
+desc="grassfield-prompter.service, grassfield-secrets-handover.service, grassfield-portal-settings.service grassfield-security.service and grassfield-file-manager.service (the prompter, the portal backend, the security process and the file manager's name not waited for): started before the shell in the same chain, after the menu bridge"
+check bash -c 'grep -qF "start grassfield-menu-bridge.service; systemctl --user start --no-block grassfield-prompter.service; systemctl --user start grassfield-secrets-handover.service; systemctl --user start --no-block grassfield-portal-settings.service; systemctl --user start --no-block grassfield-file-manager.service; systemctl --user start --no-block grassfield-security.service; systemctl --user start grassfield-shell.service;" "$1"' _ "$auto"
 desc="grassfield-secrets-handover.service: started by the session, skips itself outside it, NoNewPrivileges, seccomp, no CapabilityBoundingSet= (no user namespace), installed by the PKGBUILD"
 check bash -c 'grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$1" && grep -qx "NoNewPrivileges=yes" "$1" && grep -qx "SystemCallFilter=@system-service" "$1" && grep -qx "RestrictAddressFamilies=AF_UNIX" "$1" && ! grep -q "^CapabilityBoundingSet=" "$1" && grep -q "for unit in .*secrets-handover" "$2"' _ "$u" "$pk/arch/PKGBUILD"
 desc="grassfield-secrets-handover.service: no core file, no swap, no Qt D-Bus message dump (secret values pass through it)"

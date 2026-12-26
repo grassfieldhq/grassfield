@@ -3456,6 +3456,14 @@
         </translation>
     </message>
     <message>
+        <source>“%1” is hidden: Show Hidden Files shows it.</source>
+        <translation>«&#xa0;%1&#xa0;» est caché&#xa0;: Afficher les fichiers cachés le montre.</translation>
+    </message>
+    <message>
+        <source>“%1” isn’t in this folder.</source>
+        <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
+    </message>
+    <message>
         <source>Show Card</source>
         <translation>Afficher la fiche</translation>
     </message>
@@ -13839,6 +13847,10 @@
     <message>
         <source>Show the card of each location.</source>
         <translation>Afficher la fiche de chaque emplacement.</translation>
+    </message>
+    <message>
+        <source>Show each location selected in its folder.</source>
+        <translation>Afficher chaque emplacement sélectionné dans son dossier.</translation>
     </message>
     <message>
         <source>View images, PDF documents, text, audio and video (read only)</source>

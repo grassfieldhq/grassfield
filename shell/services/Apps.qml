@@ -602,6 +602,11 @@ Singleton {
         devOpen(argv);
     }
 
+    // A file or folder shown selected in its folder, in Files.
+    function showInFolder(path: string): void {
+        openDetached(AppLaunch.selectArgv(path));
+    }
+
     // A short helper that is not an application (gio trash): never in a scope of its own, only an application is. Same
     // isolated environment and dev policy as openDetached.
     function runHelper(argv: var): void {

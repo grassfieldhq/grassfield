@@ -191,7 +191,7 @@ TestCase {
         compare(Thumbs.plan("copy", c, dirs, script), {check: null, run: guarded("copy")});
         compare(Thumbs.plan("trash", c, dirs, script), {check: null, run: guarded("trash")});
         compare(Thumbs.plan("open", c, dirs, script), {check: guarded("check"), run: ["gio", "open", c.path]});
-        compare(Thumbs.plan("reveal", c, dirs, script), {check: guarded("check"), run: ["gio", "open", shots]});
+        compare(Thumbs.plan("reveal", c, dirs, script), {check: guarded("check"), run: ["grassfield-files", "--select", "--", c.path]});
         compare(Thumbs.plan("delete", c, dirs, script), null, "no action deletes");
         compare(Thumbs.plan("", c, dirs, script), null);
     }
@@ -216,7 +216,7 @@ TestCase {
         const c = card();
         compare(Thumbs.opened("open", c, "/real/Pictures/Screenshots/Screenshot.png\n"), ["gio", "open", "/real/Pictures/Screenshots/Screenshot.png"]);
         compare(Thumbs.opened("annotate", c, "/real/Pictures/Screenshots/Screenshot.png\n"), ["grassfield-screenshot", "/real/Pictures/Screenshots/Screenshot.png"]);
-        compare(Thumbs.opened("reveal", c, "/real/Pictures/Screenshots/Screenshot.png\n"), ["gio", "open", "/real/Pictures/Screenshots"]);
+        compare(Thumbs.opened("reveal", c, "/real/Pictures/Screenshots/Screenshot.png\n"), ["grassfield-files", "--select", "--", "/real/Pictures/Screenshots/Screenshot.png"]);
         const jpg = card({paths: [shots + "/a.jpg"], primary: shots + "/a.jpg"});
         compare(Thumbs.opened("annotate", jpg, "/r/a.jpg\n"), ["gio", "open", "/r/a.jpg"], "the editor opens PNG files");
         const name = "/home/u/Videos/Screen Recording.mp4";

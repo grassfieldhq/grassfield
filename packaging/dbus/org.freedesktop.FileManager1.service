@@ -1,0 +1,6 @@
+# "Show in folder" (ADR-0082). Never installed in /usr/share/dbus-1/services: grassfield-file-manager-name.service copies it to
+# $XDG_RUNTIME_DIR/dbus-1/services for the length of the Grassfield session, where it comes before Folio's.
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=/usr/lib/grassfield/grassfield-file-manager
+SystemdService=grassfield-file-manager.service
