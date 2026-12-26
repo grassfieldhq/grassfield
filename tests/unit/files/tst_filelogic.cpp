@@ -246,7 +246,7 @@ TEST(Groups, KindNameSizeTagsApplication)
 
     EXPECT_EQ(groupOf(file("f", 0), GroupBy::Size, now, en).title, QStringLiteral("Zero bytes"));
     EXPECT_EQ(groupOf(file("f", 5000), GroupBy::Size, now, en).title, QStringLiteral("Less than 100 kB"));
-    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 KB to 1 MB"));
+    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 kB to 1 MB"));
     EXPECT_EQ(groupOf(file("f", 5000000), GroupBy::Size, now, en).title, QStringLiteral("1 MB to 100 MB"));
     EXPECT_EQ(groupOf(file("f", 500000000), GroupBy::Size, now, en).title, QStringLiteral("100 MB to 1 GB"));
     EXPECT_EQ(groupOf(file("f", 5000000000LL), GroupBy::Size, now, en).title, QStringLiteral("More than 1 GB"));

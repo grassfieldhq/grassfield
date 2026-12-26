@@ -118,9 +118,11 @@ TEST(TagColors, TypedNamesResolveToStoredNames)
         EXPECT_EQ(TagLogic::typedTag(kKeys[i].toLower()), kKeys[i]);
         EXPECT_EQ(TagLogic::typedTag(QStringLiteral("  ") + kKeys[i].toUpper()), kKeys[i]);
     }
+    // The name shown is not always the stored key: "Grey" is stored as "Gray", as it always was.
+    EXPECT_EQ(TagLogic::typedTag(QStringLiteral("grey")), QStringLiteral("Gray"));
+    EXPECT_EQ(TagLogic::displayName(QStringLiteral("Gray")), QStringLiteral("Grey"));
     // Anything else is a tag of its own, as typed, trimmed.
     EXPECT_EQ(TagLogic::typedTag(QStringLiteral(" Work ")), QStringLiteral("Work"));
-    EXPECT_EQ(TagLogic::typedTag(QStringLiteral("Grey")), QStringLiteral("Grey"));
     EXPECT_EQ(TagLogic::typedTag(QStringLiteral("Redder")), QStringLiteral("Redder"));
     EXPECT_TRUE(TagLogic::typedTag(QStringLiteral("   ")).isEmpty());
 }
