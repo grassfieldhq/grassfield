@@ -812,7 +812,8 @@ apps. Grassfield.Ui's `HorizonProgress` draws it; nothing else draws a progress 
   percentage in the Dock's tooltip and name). Disabled, it dims to `material.disabledOpacity`.
 - **Sites**: `ProgressBar` draws it (Files' copy window under the item's name, Settings' updates and wallpaper, the Store's
   operation sheet); the Slider's track (12.7); the Store's page loading along its toolbar's bottom edge (indeterminate); the
-  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11).
+  Dock's progress under a tile's icon (12.4); Files' spring-loaded targets (12.19); the OSD's level (12.11); Glance's card under
+  "Preparing the pages…" (indeterminate, `preview.cardIconSize` wide, ADR-0085).
 - **Pages**: `HorizonPager` shows pages as dashes on the line: one dash of `horizon.pagerDash` per page, the shown page's
   `horizon.pagerDashShown` long and in `accentLine`, the others in the surface's secondary ink, `horizon.pagerThickness` thick
   (the Dock's line under an open app), `horizon.pagerGap` apart; told by the length, never by colour alone. Horizontal under the

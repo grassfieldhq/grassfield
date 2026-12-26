@@ -65,7 +65,7 @@ case ${1:-} in
     # tst_pathparity.cpp runs Preview's own path rules next to this app's: their sources are compiled in (not changed).
     # shellcheck disable=SC2046
     g++ "${cxxflags[@]}" "-DGF_SCREENSHOT_GOLDEN_DIR=\"$root/tests/unit/screenshot/golden\"" "-DGF_SCREENSHOT_QML_DIR=\"$here/qml\"" -I"$here/src" -I"$here/.." -I"$here/../preview/src" -I"$here/../files/src" $(pkg-config --cflags Qt6Core Qt6Gui Qt6Qml Qt6Quick) \
-      "${objects[@]}" "${tests[@]}" "$here/../preview/src/previewlogic.cpp" "$here/../files/src/filelogic.cpp" \
+      "${objects[@]}" "${tests[@]}" "$here/../preview/src/previewlogic.cpp" "$here/../preview/src/officesandbox.cpp" "$here/../files/src/filelogic.cpp" \
       $(pkg-config --libs Qt6Core Qt6Gui Qt6Qml Qt6Quick Qt6DBus) -lgtest -pthread -o "$out/screenshot-unit-tests$suffix"
     echo "built $out/screenshot-unit-tests$suffix"
     ;;

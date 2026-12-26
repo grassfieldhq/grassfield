@@ -1,5 +1,7 @@
 #include "previewlogic.h"
 
+#include "officesandbox.h"
+
 #include "filelogic.h"
 
 #include <QCollator>
@@ -146,6 +148,9 @@ Kind classify(const QString &path)
     const QString name = mime.name();
     if (name == QLatin1String("application/pdf"))
         return Kind::Pdf;
+    // Before the text: RTF and the flat OpenDocument types are text too, and nobody reads them as such.
+    if (office::formatOf(name))
+        return Kind::Office;
     if (isPlaylist(mime, path))
         return Kind::Text;
     if (name.startsWith(QLatin1String("image/")))
@@ -355,6 +360,7 @@ QString kindName(Kind kind)
     case Kind::Text: return QStringLiteral("text");
     case Kind::Audio: return QStringLiteral("audio");
     case Kind::Video: return QStringLiteral("video");
+    case Kind::Office: return QStringLiteral("office");
     case Kind::Folder: return QStringLiteral("folder");
     case Kind::Unsupported: break;
     }

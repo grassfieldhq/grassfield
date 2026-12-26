@@ -23,10 +23,16 @@ FocusScope {
     property int matches: 0
 
     Accessible.role: Accessible.Document
-    Accessible.name: qsTr("PDF document %1").arg(root.info.name ?? "")
+    Accessible.name: (root.info.office === true ? qsTr("Document %1") : qsTr("PDF document %1")).arg(DisplayName.text(root.info.name ?? ""))
 
     function fit(): void {
         view.scaleToWidth(view.width, view.height);
+    }
+    // Once the pages have their places. A timer, which goes with the view: Qt.callLater calls a view that has gone.
+    Timer {
+        id: fitSoon
+        interval: 0
+        onTriggered: root.fit()
     }
     function actualSize(): void {
         view.resetScale();
@@ -50,15 +56,22 @@ FocusScope {
         view.searchBack();
     }
 
+    // Kept when the item leaves: an empty one would load, and its pages fail, in a view about to go.
+    property url source
+    onInfoChanged: {
+        if (root.info.url)
+            root.source = root.info.url;
+    }
+
     PdfDocument {
         id: doc
-        source: root.info.url ?? ""
+        source: root.source
         onStatusChanged: () => {
             // Each load starts at Loading: what the load before it asked for is forgotten.
             if (doc.status !== PdfDocument.Error)
                 root.passwordAsked = false;
             if (doc.status === PdfDocument.Ready)
-                Qt.callLater(root.fit);
+                fitSoon.restart();
         }
     }
 
@@ -79,13 +92,17 @@ FocusScope {
 
     PdfMultiPageView {
         id: view
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            bottomMargin: some.visible ? some.height : 0
+        }
+        clip: some.visible // its pages would show under the words below them
         document: doc
         visible: doc.status === PdfDocument.Ready
         searchString: root.searchText
         focus: true
         onWidthChanged: if (doc.status === PdfDocument.Ready && width > 0 && renderScale === 1)
-            Qt.callLater(root.fit)
+            fitSoon.restart()
 
         Keys.onPressed: event => {
             if (event.key === Qt.Key_PageDown) {
@@ -147,6 +164,26 @@ FocusScope {
         alert: !root.locked
         title: root.locked ? qsTr("Password protected") : qsTr("This PDF cannot be opened.")
         text: root.locked ? qsTr("Encrypted documents are not supported yet.") : qsTr("The file is damaged or not a PDF document.")
+    }
+
+    // An office document's pages stop at a count (ADR-0085): said when they reach it, as nothing else would (R-6.13.3).
+    Text {
+        id: some
+        objectName: "firstPagesOnly"
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        visible: root.info.mostPages !== undefined && root.pageCount >= root.info.mostPages
+        topPadding: Tokens.spacingSm
+        bottomPadding: Tokens.spacingSm
+        horizontalAlignment: Text.AlignHCenter
+        textFormat: Text.PlainText
+        text: qsTr("The first %n pages are shown.", "", root.info.mostPages ?? 0)
+        color: Appearance.windowSecondary
+        font.family: Appearance.fontFamily
+        font.pixelSize: Tokens.typographyCaptionSize
     }
 
     // Loading: the shared Spinner with its word (the state form of every surface).

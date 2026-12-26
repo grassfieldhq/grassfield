@@ -71,6 +71,16 @@ TestCase {
         function openInPreview(i) {
             calls.push("viewer " + i);
         }
+        // The pages of an office document (ADR-0085).
+        property int pagesAsked: 0
+        signal pagesReady(int request, string pages, string error)
+        function requestPages(i) {
+            calls.push("pages " + i);
+            return ++pagesAsked;
+        }
+        function cancelPages() {
+            calls.push("no pages");
+        }
     }
 
     // Stand-in for the window the header acts on: the calls a drag or a double-click makes.
@@ -194,6 +204,59 @@ TestCase {
         backendItem.calls = [];
         compare(cardOf().open(), data.call !== "");
         compare(backendItem.calls, data.call === "" ? [] : [data.call]);
+    }
+
+    readonly property var workbook: ({kind: "office", office: true, mostPages: 50, action: "open", mimeType: "application/vnd.ms-excel", type: "Workbook", size: 2048})
+
+    // ADR-0085: the card at once, with a line and its words, then the pages in its place; it still opens with its own application.
+    function test_anOfficeDocumentGetsItsPages() {
+        show("budget.xls", workbook);
+        const button = findChild(header(), "glanceOpenButton");
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        const line = findChild(glance.contentItem, "cardProgress");
+        verify(line.visible && line.indeterminate, "a line while the pages are made");
+        verify(line.accessibleName !== "", "and its words");
+        compare(findChild(cardOf(), "cardNote").text, "Preparing the pages…");
+        compare(button.text, "Open with Calc");
+        compare(backendItem.calls.filter(c => c === "pages 1").length, 1, backendItem.calls.join(","));
+
+        // The answer to an earlier item changes nothing.
+        backendItem.pagesReady(backendItem.pagesAsked - 1, "file:///x/other.pdf", "");
+        verify(line.visible);
+
+        backendItem.pagesReady(backendItem.pagesAsked, "file:///x/none.pdf", "");
+        tryVerify(() => cardOf() === null);
+        verify(String(findChild(glance.contentItem, "contentLoader").source).endsWith("PdfView.qml"));
+        compare(button.text, "Open with Calc", "its pages are a look: it is written with its application");
+        backendItem.calls = [];
+        button.clicked();
+        compare(backendItem.calls.join(","), "open 1");
+    }
+
+    function test_anOfficeDocumentWithoutPagesSaysWhy() {
+        show("budget.xls", workbook);
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        backendItem.pagesReady(backendItem.pagesAsked, "", "This document takes too long to show.");
+        compare(findChild(cardOf(), "cardNote").text, "This document takes too long to show.");
+        verify(!findChild(glance.contentItem, "cardProgress").visible, "nothing is on its way");
+        compare(findChild(header(), "glanceOpenButton").text, "Open with Calc");
+        compare(backendItem.calls.filter(c => c === "pages 1").length, 1, "asked once");
+    }
+
+    function test_anOfficeDocumentThatCannotShowAsksForNothing() {
+        show("budget.xls", {kind: "office", action: "open", mimeType: "application/vnd.ms-excel", type: "Workbook", size: 2048, error: "LibreOffice is not installed."});
+        tryVerify(() => cardOf() !== null);
+        compare(findChild(cardOf(), "cardNote").text, "LibreOffice is not installed.");
+        compare(backendItem.calls.filter(c => c.startsWith("pages")).length, 0);
+    }
+
+    // Leaving stops the reading: a document nobody looks at is not read.
+    function test_leavingAnOfficeDocumentStopsIt() {
+        show("budget.xls", workbook);
+        tryVerify(() => findChild(glance.contentItem, "cardProgress") !== null);
+        backendItem.calls = [];
+        glance.current = 0;
+        tryVerify(() => backendItem.calls.includes("no pages"));
     }
 
     function test_aFolderSaysWhatItHolds() {

@@ -122,6 +122,9 @@ TEST(PreviewLogic, RoutesByType)
     EXPECT_EQ(classify(QStringLiteral("/x/a.mp3")), Kind::Audio);
     EXPECT_EQ(classify(QStringLiteral("/x/a.flac")), Kind::Audio);
     EXPECT_EQ(classify(QStringLiteral("/x/a.wav")), Kind::Audio);
+    for (const char *name : {"a.docx", "a.doc", "a.odt", "a.rtf", "a.fodt", "a.xlsx", "a.xls", "a.ods", "a.pptx", "a.ppt", "a.odp", "a.odg"})
+        EXPECT_EQ(classify(QStringLiteral("/x/") + QLatin1String(name)), Kind::Office) << name;
+    EXPECT_EQ(classify(QStringLiteral("/x/a.csv")), Kind::Text);
     EXPECT_EQ(classify(QStringLiteral("/x/a.zip")), Kind::Unsupported);
     EXPECT_EQ(classify(QStringLiteral("/x/a.exe")), Kind::Unsupported);
     EXPECT_EQ(classify(QStringLiteral("/x/a.m3u")), Kind::Text);
@@ -133,6 +136,7 @@ TEST(PreviewLogic, RoutesByType)
     EXPECT_EQ(classify(QStringLiteral("/x/a.wpl")), Kind::Text);
     EXPECT_EQ(classify(QStringLiteral("/x/a.vlc")), Kind::Text);
     EXPECT_EQ(kindName(Kind::Pdf), QStringLiteral("pdf"));
+    EXPECT_EQ(kindName(Kind::Office), QStringLiteral("office"));
     EXPECT_EQ(kindName(Kind::Unsupported), QStringLiteral("unsupported"));
 }
 

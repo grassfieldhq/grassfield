@@ -9721,22 +9721,6 @@
 <context>
     <name>ItemCard</name>
     <message>
-        <source>Open in Files</source>
-        <translation>Ouvrir dans Fichiers</translation>
-    </message>
-    <message>
-        <source>Show in Files</source>
-        <translation>Afficher dans Fichiers</translation>
-    </message>
-    <message>
-        <source>Open with %1</source>
-        <translation>Ouvrir avec %1</translation>
-    </message>
-    <message>
-        <source>Open with Files</source>
-        <translation>Ouvrir avec Fichiers</translation>
-    </message>
-    <message>
         <source>more than %1</source>
         <comment>a folder&apos;s size, when it took too long to sum up</comment>
         <translation>plus de %1</translation>
@@ -9766,6 +9750,10 @@
         <translation>Impossible de lancer Fichiers.</translation>
     </message>
     <message>
+        <source>Preparing the pages…</source>
+        <translation>Préparation des pages…</translation>
+    </message>
+    <message>
         <source>%1 · %2</source>
         <comment>a file&apos;s kind, then its size</comment>
         <translation>%1 · %2</translation>
@@ -9773,6 +9761,25 @@
     <message>
         <source>Modified: %1</source>
         <translation>Modification&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ItemOpener</name>
+    <message>
+        <source>Open in Files</source>
+        <translation>Ouvrir dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Open with %1</source>
+        <translation>Ouvrir avec %1</translation>
+    </message>
+    <message>
+        <source>Open with Files</source>
+        <translation>Ouvrir avec Fichiers</translation>
     </message>
 </context>
 <context>
@@ -12364,6 +12371,33 @@
     </message>
 </context>
 <context>
+    <name>OfficePreview</name>
+    <message>
+        <source>This document takes too long to show.</source>
+        <translation>Ce document met trop de temps à s’afficher.</translation>
+    </message>
+    <message>
+        <source>LibreOffice shows the content of these documents. It is not installed.</source>
+        <translation>C’est LibreOffice qui montre le contenu de ces documents. Il n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>This document can’t be read safely on this computer, so its content is not shown.</source>
+        <translation>Ce document ne peut pas être lu sans risque sur cet ordinateur&#xa0;: son contenu n’est pas affiché.</translation>
+    </message>
+    <message>
+        <source>This document can’t be shown. It may be damaged, or protected by a password.</source>
+        <translation>Ce document ne peut pas être affiché. Il est peut-être endommagé, ou protégé par un mot de passe.</translation>
+    </message>
+    <message>
+        <source>This file cannot be read.</source>
+        <translation>Ce fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>This document is too large to show here.</source>
+        <translation>Ce document est trop volumineux pour être affiché ici.</translation>
+    </message>
+</context>
+<context>
     <name>OngoingCapsule</name>
     <message>
         <source>In Progress</source>
@@ -12818,6 +12852,10 @@
         <translation>Document PDF %1</translation>
     </message>
     <message>
+        <source>Document %1</source>
+        <translation>Document %1</translation>
+    </message>
+    <message>
         <source>Password protected</source>
         <translation>Protégé par mot de passe</translation>
     </message>
@@ -12832,6 +12870,13 @@
     <message>
         <source>The file is damaged or not a PDF document.</source>
         <translation>Le fichier est endommagé ou n’est pas un document PDF.</translation>
+    </message>
+    <message numerus="yes">
+        <source>The first %n pages are shown.</source>
+        <translation>
+            <numerusform>La première page est affichée.</numerusform>
+            <numerusform>Les %n premières pages sont affichées.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Loading…</source>
