@@ -21,6 +21,7 @@
 #include <KFileItem>
 
 #include <memory>
+#include <optional>
 
 class FolderStyleStore;
 class KDirLister;
@@ -70,6 +71,9 @@ class FolderModel : public QSortFilterProxyModel
     Q_PROPERTY(QString filterText READ filterText WRITE setFilterText NOTIFY filterTextChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    // What the selection weighs, written ("4.2 MB"); it says when folders are left out ("4.2 MB without the folders"), since
+    // their content was not measured. "" when no size is known: folders alone, applications, nothing selected.
+    Q_PROPERTY(QString selectedSizeText READ selectedSizeText NOTIFY selectedSizeChanged)
     Q_PROPERTY(int currentRow READ currentRow NOTIFY currentRowChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(qint64 freeSpace READ freeSpace NOTIFY freeSpaceChanged)
@@ -162,6 +166,7 @@ public:
     void setFilterText(const QString &text);
     int count() const { return rowCount(); }
     int selectedCount() const { return int(m_selected.size()); }
+    QString selectedSizeText() const;
     int currentRow() const;
     bool loading() const { return m_loading; }
     qint64 freeSpace() const { return m_freeSpace; }
@@ -265,6 +270,7 @@ signals:
     void filterTextChanged();
     void countChanged();
     void selectionChanged();
+    void selectedSizeChanged();
     void currentRowChanged();
     void loadingChanged();
     void freeSpaceChanged();
@@ -420,6 +426,9 @@ private:
     QString m_error;
     QString m_errorDetail;
     QSet<QUrl> m_selected;
+    // Measured when it is asked for, once per change of the selection; m_selectedSizeTimer gathers the changes of the items.
+    mutable std::optional<QString> m_selectedSize;
+    QTimer m_selectedSizeTimer;
     QUrl m_current;
     QUrl m_anchor;
     QHash<QUrl, QDeadlineTimer> m_expected;

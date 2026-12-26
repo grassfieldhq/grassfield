@@ -950,3 +950,84 @@ TEST(FolderModelSlowMounts, AttributesAreReadOnlyOnALocalDisk)
     FsKindCache::setProbeForTest({});
     FsKindCache::instance()->forgetForTest();
 }
+
+// Files audit E1.7 (R-6.13.8): the selection says what it weighs. Files only; folders are named as not counted, since their
+// content was not measured. A size that changes under the selection is told again.
+TEST(SelectionSize, AddsUpTheFilesAndSaysWhenFoldersAreLeftOut)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const auto put = [&dir](const char *name, int bytes) {
+        QFile f(dir.filePath(QString::fromLatin1(name)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray(bytes, 'x'));
+    };
+    put("a.bin", 1500);
+    put("b.bin", 2500);
+    put("empty.txt", 0);
+    ASSERT_TRUE(QDir(dir.path()).mkdir(QStringLiteral("sub")));
+    const auto wait = [](const std::function<bool()> &done) {
+        QDeadlineTimer deadline(10000);
+        while (!done() && !deadline.hasExpired())
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        return done();
+    };
+    FolderModel model;
+    int told = 0;
+    QObject::connect(&model, &FolderModel::selectedSizeChanged, &model, [&told] { ++told; });
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    ASSERT_TRUE(wait([&] { return !model.loading() && model.count() == 4; }));
+    const auto url = [&dir](const char *name) { return QUrl::fromLocalFile(dir.filePath(QString::fromLatin1(name))); };
+
+    EXPECT_EQ(model.selectedSizeText(), QString()) << "nothing selected";
+    model.selectUrls({url("a.bin")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(1500));
+    EXPECT_EQ(told, 1);
+    model.selectUrls({url("a.bin"), url("b.bin")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(4000));
+    model.selectUrls({url("empty.txt")});
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(0)) << "an empty file has a size";
+    model.selectUrls({url("sub")});
+    EXPECT_EQ(model.selectedSizeText(), QString()) << "no size is known for a folder: none is given";
+    model.selectAll();
+    EXPECT_EQ(model.selectedCount(), 4);
+    EXPECT_TRUE(model.selectedSizeText().startsWith(FileLogic::formatSize(4000)));
+    EXPECT_NE(model.selectedSizeText(), FileLogic::formatSize(4000)) << "it says that the folder is not counted";
+
+    // The file grows while it is selected (a download): the total follows.
+    model.selectUrls({url("a.bin")});
+    told = 0;
+    put("a.bin", 6000);
+    EXPECT_TRUE(wait([&] { return told > 0 && model.selectedSizeText() == FileLogic::formatSize(6000); })) << model.selectedSizeText().toStdString();
+}
+
+// Select All in a folder of thousands: one pass over the rows, whatever the number of items the types are found for.
+TEST(SelectionSize, OneMeasureForManyChanges)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    constexpr int kFiles = 3000;
+    for (int i = 0; i < kFiles; i++) {
+        QFile f(dir.filePath(QStringLiteral("f%1.txt").arg(i)));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("xy");
+    }
+    FolderModel model;
+    model.setUrl(QUrl::fromLocalFile(dir.path()));
+    QDeadlineTimer deadline(20000);
+    while ((model.loading() || model.count() < kFiles) && !deadline.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_EQ(model.count(), kFiles);
+    model.selectAll();
+    int told = 0;
+    QObject::connect(&model, &FolderModel::selectedSizeChanged, &model, [&told] { ++told; });
+    // KDirModel reports each item whose type it found, one by one.
+    for (int row = 0; row < kFiles; row++)
+        emit model.dataChanged(model.index(row, 0), model.index(row, 0));
+    EXPECT_EQ(told, 0) << "not measured again for each row";
+    QDeadlineTimer wait(5000);
+    while (told == 0 && !wait.hasExpired())
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    EXPECT_EQ(told, 1);
+    EXPECT_EQ(model.selectedSizeText(), FileLogic::formatSize(2 * kFiles));
+}

@@ -8,6 +8,8 @@ Format: one section per version, newest first.
 
 - Fixed, Files: typing a name that contains a space ("Photo 7") reaches the file; the space no longer opens Glance in the
   middle of it. Space alone still opens Glance.
+- New, Files: a selection of several items says what it weighs, in the status bar and in the preview pane ("4.2 MB", or
+  "4.2 MB without the folders": the content of a folder is not measured).
 
 - Fixed: Ctrl-Super-X starts and stops dictation again. The key's command began with a shell test in brackets, which
   Hyprland reads as window rules, so the key did nothing even with Dictation on in Settings › Keyboard.
