@@ -26,6 +26,12 @@ offers some of them in a terminal; Grassfield hid them.
 
 ## Consequences
 
-- `accessibility.colorFilter`, `colorFilterKind`, `colorFilterStrength` in the settings contract; Super+Alt+9.
-- Updates has two more groups, Firmware and System Snapshots.
+- The settings contract has `accessibility.colorFilter`, `colorFilterKind`, `colorFilterStrength`, `accessibility.onScreenKeyboard`,
+  `displays.autoRotate`, `displays.rotationLocked` and `session.reopenApps`. Super+Alt+9 is the colour filter's.
+- displays.conf has a third kind of line, `#icc` (ADR-0031, ADR-0081). Older readers take it for a comment.
+- Settings has one more page, Fonts, and one more desktop entry, hidden, that opens a font file with it.
+- Optional packages are installed by Omarchy's `omarchy-pkg-add` when the person asks for what needs them: dnsmasq, iio-sensor-proxy, squeekboard,
+  fwupd (by Omarchy's own command). None is a dependency of Grassfield.
 - fwupd, when it is installed, starts when Updates opens and stops by itself.
+- The Trash emptied after 30 days is Files' (its own request), and a set of apps opened at their places is « Mise en place » (R-6.14.9): reopening
+  the apps of last time is neither, it asks for nothing and keeps no place.

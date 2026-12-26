@@ -11,7 +11,12 @@ on)
     # A session that ended under it left it as failed.
     systemctl --user reset-failed $unit 2>/dev/null
     systemctl --user start $unit || exit 1
-    busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true >/dev/null
+    # Its name is there a moment before its window can be: asked until it says it is shown, three seconds at most.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        busctl --user call sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 SetVisible b true >/dev/null
+        sleep 0.3
+        [ "$(busctl --user get-property sm.puri.OSK0 /sm/puri/OSK0 sm.puri.OSK0 Visible)" = "b true" ] && break
+    done
     ;;
 off)
     systemctl --user stop $unit

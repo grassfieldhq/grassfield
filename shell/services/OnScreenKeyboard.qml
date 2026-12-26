@@ -28,6 +28,9 @@ Singleton {
     }
 
     function apply(): void {
+        // The session's layouts are not read yet: they come in a moment, and call again.
+        if (root.wanted && InputSource.sources.length === 0)
+            return;
         const next = root.wanted ? root.sources : "";
         if (next === root.told)
             return;
