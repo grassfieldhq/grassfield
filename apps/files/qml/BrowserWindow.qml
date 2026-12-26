@@ -353,6 +353,23 @@ Window {
             browserWin.openOwnWindow(compareComponent, {app: browserWin.app, browser: browserWin, comparison: browserWin.app.compareFolders(left, right)});
     }
 
+    Component {
+        id: duplicatesComponent
+        DuplicatesWindow {}
+    }
+
+    // View > Find Duplicates…: in the folders selected, or in the folder shown (docs/specs/files.md, "Finding duplicates").
+    function findDuplicates(): void {
+        const m = browserWin.tab?.activeFolder;
+        const rows = m ? m.selectedRows() : [];
+        const folders = rows.length > 0 && rows.every(r => m.isDirAt(r)) ? m.selectedUrls() : browserWin.tab?.targetFolder ? [browserWin.tab.targetFolder.url] : [];
+        const why = browserWin.app.duplicatesRefusal(folders);
+        if (why !== "")
+            browserWin.showNotice(why);
+        else
+            browserWin.openOwnWindow(duplicatesComponent, {app: browserWin.app, browser: browserWin, duplicates: browserWin.app.findDuplicates(folders)});
+    }
+
     // An item of a comparison, in the folder it is in on each side: face to face when it is in both.
     function showCompared(left: string, right: string): void {
         const inFolder = (tab, url) => {

@@ -1368,9 +1368,30 @@ R-6.13.3, R-6.13.7, R-6.13.8, R-6.13.9, R-6.13.12 (audit of 2026-12-25, E3.8). T
 - What could not be read is never touched, and a row that can't be decided has no sign.
 - A disk or a server that does not keep the dates it is given makes every copy the newer one: the next comparison says so.
 
+## Finding duplicates
+
+R-6.13.3, R-6.13.7, R-6.13.8, R-6.13.9, R-6.13.12 (audit of 2026-12-25, E3.8). **View > Find Duplicates…** looks in the selected folders, or in the folder shown, and in all they
+hold; a selected folder also has it in its **Quick Actions**. A window lists the files that hold the same, group after group, the heaviest copies first: how many they are and
+what each weighs, then each file with the folder it is in and its date.
+
+- **The same** is every byte, whatever the names and the dates: files of one size, then of one beginning (64 KB), then read whole and compared by their digest (BLAKE2b,
+  256 bits). A file that changes while it is read is left out.
+- **What is looked at** (`src/duplicatelogic.h`): the files of this computer's disks, not what is on a server, even mounted: it would be a download of everything. Not the empty files, not
+  the hidden ones nor what a hidden folder holds (a program looks for its own files where it put them), not through links. A file with several names (hard links) is
+  one file: removing one of its names frees nothing.
+- **One of each group always stays.** Each file has a box: ticked, it goes to the Trash. Nothing is ticked at first; **Tick all but the oldest of each** or **the newest**
+  ticks the others (by the modification date, then the shortest path). The last one that is not ticked can't be: its box is dimmed, and says so.
+- **Move to Trash** looks at the files again first: one that changed since it was read stays, and so do all those of a group whose kept file changed or went away (R-6.13.7).
+  The window says how many. It is one Undo step, as any move to the Trash. The weights are what the files weigh: on a disk where copies share their blocks (btrfs), or until
+  the Trash is emptied, less is freed.
+- **What couldn't be read is counted** at the top of the window.
+- **Keys**: the arrows, Page Up, Page Down, Home, End; Return shows the file in its folder; Space glances at the group; Delete ticks the file or no longer; Esc closes.
+- **It never holds the window** (R-6.13.12): the walk and the reading are on a worker, the horizon line and the sentence at the foot say how far they are, and closing the window
+  stops them. More than 500,000 files are refused: it is said, and to look in the folders inside.
+
 ## Quick actions
 
-What can be done to the selected pictures without opening them (`BrowserTab.quickActions`, one list for its three places): the strip under the preview
+What can be done to the selected items without opening them, pictures most of all (`BrowserTab.quickActions`, one list for its three places): the strip under the preview
 pane (the first action, then More…), the item menu's **Quick Actions** and File > Quick Actions. A picture could only be turned from the pane, so not at
 all with the pane hidden, nor by someone who reads the menus (R-6.13.9). They are there when every selected item can take them, and nowhere in an Open
 or Save panel, the Trash or Applications.

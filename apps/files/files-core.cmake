@@ -62,6 +62,8 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/filefacts.cpp ${GF_FILES_SRC}/filefacts.h ${GF_FILES_SRC}/factsreader.cpp ${GF_FILES_SRC}/factsreader.h
     ${GF_FILES_SRC}/comparelogic.cpp ${GF_FILES_SRC}/comparelogic.h ${GF_FILES_SRC}/foldercompare.cpp ${GF_FILES_SRC}/foldercompare.h
     ${GF_FILES_SRC}/foldersync.cpp ${GF_FILES_SRC}/foldersync.h
+    ${GF_FILES_SRC}/folderduplicates.cpp ${GF_FILES_SRC}/folderduplicates.h
+    ${GF_FILES_SRC}/duplicatelogic.cpp ${GF_FILES_SRC}/duplicatelogic.h
     ${GF_FILES_SRC}/gitlogic.cpp ${GF_FILES_SRC}/gitlogic.h ${GF_FILES_SRC}/gitwatch.cpp ${GF_FILES_SRC}/gitwatch.h
     ${CMAKE_CURRENT_LIST_DIR}/../confine.cpp ${CMAKE_CURRENT_LIST_DIR}/../confine.h
     ${GF_FILES_SRC}/recents.cpp ${GF_FILES_SRC}/recents.h

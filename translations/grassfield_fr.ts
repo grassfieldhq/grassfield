@@ -3593,6 +3593,10 @@
         <translation>«&#xa0;%1&#xa0;» n’est pas dans ce dossier.</translation>
     </message>
     <message>
+        <source>Find Duplicates…</source>
+        <translation>Rechercher les doublons…</translation>
+    </message>
+    <message>
         <source>Rotate Left</source>
         <translation>Pivoter à gauche</translation>
     </message>
@@ -6469,6 +6473,146 @@
     </message>
 </context>
 <context>
+    <name>DuplicatesWindow</name>
+    <message>
+        <source>Duplicates</source>
+        <translation>Doublons</translation>
+    </message>
+    <message>
+        <source>Duplicates in “%1”</source>
+        <translation>Doublons dans «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>One of them always stays.</source>
+        <translation>Il en reste toujours un.</translation>
+    </message>
+    <message>
+        <source>What goes to the Trash</source>
+        <translation>Ce qui va dans la corbeille</translation>
+    </message>
+    <message>
+        <source>Tick them one by one</source>
+        <translation>Cocher un par un</translation>
+    </message>
+    <message>
+        <source>Tick all but the oldest of each</source>
+        <translation>Cocher tout sauf le plus ancien de chacun</translation>
+    </message>
+    <message>
+        <source>Tick all but the newest of each</source>
+        <translation>Cocher tout sauf le plus récent de chacun</translation>
+    </message>
+    <message>
+        <source>1 item couldn’t be read</source>
+        <translation>1 élément n’a pas pu être lu</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items couldn’t be read</source>
+        <translation>
+            <numerusform>%Ln élément n’a pas pu être lu</numerusform>
+            <numerusform>%Ln éléments n’ont pas pu être lus</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Moving to the Trash…</source>
+        <translation>Déplacement vers la corbeille…</translation>
+    </message>
+    <message>
+        <source>Looking for the files…</source>
+        <translation>Recherche des fichiers…</translation>
+    </message>
+    <message numerus="yes">
+        <source>Looking for the files… %Ln</source>
+        <comment>how many were found</comment>
+        <translation>
+            <numerusform>Recherche des fichiers… %Ln</numerusform>
+            <numerusform>Recherche des fichiers… %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Reading the files… %1%</source>
+        <translation>Lecture des fichiers… %1 %</translation>
+    </message>
+    <message>
+        <source>Reading the files of the same size…</source>
+        <translation>Lecture des fichiers de même taille…</translation>
+    </message>
+    <message>
+        <source>1 file to the Trash, %1</source>
+        <translation>1 fichier vers la corbeille, %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files to the Trash, %1</source>
+        <translation>
+            <numerusform>%Ln fichier vers la corbeille, %1</numerusform>
+            <numerusform>%Ln fichiers vers la corbeille, %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 file has changed, and stays</source>
+        <translation>1 fichier a changé et reste en place</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files have changed, and stay</source>
+        <translation>
+            <numerusform>%Ln fichier a changé et reste en place</numerusform>
+            <numerusform>%Ln fichiers ont changé et restent en place</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 file too many, %1</source>
+        <translation>1 fichier en trop, %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files too many, %1</source>
+        <translation>
+            <numerusform>%Ln fichier en trop, %1</numerusform>
+            <numerusform>%Ln fichiers en trop, %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Files that hold the same</source>
+        <translation>Fichiers au contenu identique</translation>
+    </message>
+    <message>
+        <source>in %1</source>
+        <comment>the folder an item is in</comment>
+        <translation>dans %1</translation>
+    </message>
+    <message>
+        <source>always stays</source>
+        <translation>reste toujours</translation>
+    </message>
+    <message>
+        <source>One of them always stays</source>
+        <translation>Il en reste toujours un</translation>
+    </message>
+    <message>
+        <source>Goes to the Trash</source>
+        <translation>Va dans la corbeille</translation>
+    </message>
+    <message>
+        <source>Stays</source>
+        <translation>Reste en place</translation>
+    </message>
+    <message>
+        <source>No two files here hold the same.</source>
+        <translation>Aucun fichier n’est en double ici.</translation>
+    </message>
+    <message>
+        <source>Look Again</source>
+        <translation>Chercher à nouveau</translation>
+    </message>
+    <message>
+        <source>Show in Folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Move to Trash</source>
+        <translation>Mettre à la corbeille</translation>
+    </message>
+</context>
+<context>
     <name>Editor</name>
     <message>
         <source>Zoom Out</source>
@@ -9056,6 +9200,29 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>FolderDuplicates</name>
+    <message>
+        <source>Select a folder to look for duplicates in it.</source>
+        <translation>Sélectionnez un dossier pour y chercher des doublons.</translation>
+    </message>
+    <message>
+        <source>Duplicates are looked for on this computer’s disks only.</source>
+        <translation>Les doublons ne se cherchent que sur les disques de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>There are more than %L1 files here. Look in the folders inside.</source>
+        <translation>Il y a plus de %L1 fichiers ici. Cherchez dans les dossiers à l’intérieur.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of %1</source>
+        <comment>files that hold the same, and what each weighs</comment>
+        <translation>
+            <numerusform>%Ln fichier de %1</numerusform>
+            <numerusform>%Ln fichiers de %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>FolderModel</name>
     <message>
         <source>This folder can’t be shown: Files is expanding or compressing items in it.</source>
@@ -9981,6 +10148,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Compare Folders…</source>
         <translation>Comparer les dossiers…</translation>
+    </message>
+    <message>
+        <source>Find Duplicates…</source>
+        <translation>Rechercher les doublons…</translation>
     </message>
     <message>
         <source>Hide Selection Card</source>

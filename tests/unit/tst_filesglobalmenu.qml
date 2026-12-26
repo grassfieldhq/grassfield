@@ -133,6 +133,9 @@ TestCase {
         function compareShown(): void {
             fakeWin.asked = fakeWin.asked.concat(["compare"]);
         }
+        function findDuplicates(): void {
+            fakeWin.asked = fakeWin.asked.concat(["duplicates"]);
+        }
         function goToOtherFolder(): void {
             fakeWin.asked = fakeWin.asked.concat(["other"]);
         }
@@ -254,6 +257,7 @@ TestCase {
 
     // View > Two Folders and Go > Other Folder.
     function test_twoFolders() {
+        fakeWin.asked = [];
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);
         const two = findAny(bar, "Two Folders");
@@ -280,6 +284,20 @@ TestCase {
         test.select([1, 2], {1: true});
         verify(!comparison.enabled, "a folder and a file");
         test.select([], {});
+    }
+
+    // View > Find Duplicates…: in the folder shown, whatever is selected; not in the Trash.
+    function test_findDuplicates() {
+        const bar = createTemporaryObject(menuComponent, test);
+        const item = findAny(bar, "Find Duplicates…");
+        fakeWin.asked = [];
+        verify(item.enabled);
+        item.triggered();
+        compare(fakeWin.asked, ["duplicates"]);
+        folderItem.isTrash = true;
+        verify(!item.enabled);
+        folderItem.isTrash = false;
+        verify(item.enabled);
     }
 
     // Edit > Copy and Move to the Other Folder; File > Open Beside.

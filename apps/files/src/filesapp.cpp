@@ -19,6 +19,7 @@
 #include "permissionlogic.h"
 #include "programlaunch.h"
 #include "foldercompare.h"
+#include "folderduplicates.h"
 #include "foldermodel.h"
 #include "folderstylelogic.h"
 #include "fskind.h"
@@ -2599,16 +2600,19 @@ void FilesApp::startPaste(const QList<QUrl> &urls, bool cut, const QUrl &destina
 
 void FilesApp::trash(const QList<QUrl> &urls)
 {
-    if (refuseApplicationItems(urls))
-        return;
-    if (urls.isEmpty())
-        return;
+    if (!refuseApplicationItems(urls) && !urls.isEmpty())
+        startTrash(urls);
+}
+
+KJob *FilesApp::startTrash(const QList<QUrl> &urls)
+{
     KIO::CopyJob *job = KIO::trash(urls, KIO::HideProgressInfo);
     attachDelegate(job);
     KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Trash, urls, QUrl(QStringLiteral("trash:/")), job);
     // A first item trashed on a volume makes its trash folder, which nothing watched yet: the Trash place looks again.
     connect(job, &KJob::result, m_places, &PlacesModel::trashTouched);
     track(job, countText(tr("Moving 1 item to the Trash…"), tr("Moving %n items to the Trash…", "", int(urls.size())), urls.size()));
+    return job;
 }
 
 void FilesApp::restore(const QList<QUrl> &urls)
@@ -3239,6 +3243,40 @@ void FilesApp::synchronize(QObject *comparison)
             folders->end();
     });
     runSync(job, tr("Synchronizing “%1” and “%2”").arg(FileLogic::displayName(folders->leftName()), FileLogic::displayName(folders->rightName())));
+}
+
+QString FilesApp::duplicatesRefusal(const QList<QUrl> &folders) const
+{
+    return FolderDuplicates::refusal(folders);
+}
+
+QObject *FilesApp::findDuplicates(const QList<QUrl> &folders)
+{
+    return duplicatesRefusal(folders).isEmpty() ? new FolderDuplicates(folders) : nullptr; // the window's: JavaScript owns it
+}
+
+void FilesApp::trashDuplicates(QObject *duplicates)
+{
+    QPointer<FolderDuplicates> found(qobject_cast<FolderDuplicates *>(duplicates));
+    if (!found || found->busy() || found->marked() == 0)
+        return;
+    found->begin();
+    // Looked at again first, on a worker: a file that changed since it was read is no longer a copy.
+    const auto urls = std::make_shared<QList<QUrl>>();
+    const auto spared = std::make_shared<int>(0);
+    Workers::run(
+        this, [urls, spared, removals = found->removals()] { *urls = FolderDuplicates::ready(removals, *spared); },
+        [this, found, urls, spared] {
+            const auto end = [found, spared] {
+                if (found)
+                    found->end(*spared);
+            };
+            if (urls->isEmpty() || refuseApplicationItems(*urls)) {
+                end();
+                return;
+            }
+            connect(startTrash(*urls), &KJob::result, this, end);
+        });
 }
 
 void FilesApp::runSync(FolderSync *job, const QString &activity)
