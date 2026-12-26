@@ -52,7 +52,8 @@ SettingsPage {
     readonly property var spoken: typeof root.backend.interfaceLanguages === "function" ? root.backend.interfaceLanguages() : ["en"]
     readonly property var localNames: {
         const english = root.languages.map(l => l.english);
-        return Qt.locale().name.indexOf("en") === 0 || typeof root.backend.languageNames !== "function" ? english : root.backend.languageNames(english);
+        return Qt.locale().name.indexOf("en") === 0 || typeof root.backend.languageNames !== "function" ? english
+            : General.writingNamed(root.backend.languageNames(english), root.languages, qsTr("simplified %1", "Chinese, by its writing"), qsTr("traditional %1", "Chinese, by its writing"));
     }
     // "English and French".
     readonly property string spokenText: Qt.locale().createSeparatedList(root.languages.map((l, i) => ({l: l, name: root.localNames[i] || l.name}))

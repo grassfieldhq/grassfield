@@ -306,15 +306,23 @@ function languageSpoken(code, spoken) {
     return (spoken || []).some(s => s === c || s === c.split("_")[0]);
 }
 
+// Chinese is two languages of the list with one name in iso-codes: which writing, in the interface's words (`simplified`, `traditional`:
+// "simplified %1").
+function writingNamed(names, languages, simplified, traditional) {
+    return names.map((n, i) => n === "" ? n : / \(Simplified\)$/.test(languages[i].english) ? simplified.arg(n) : / \(Traditional\)$/.test(languages[i].english) ? traditional.arg(n) : n);
+}
+
 // The pop-up's languages: those Grassfield speaks first, then the others, each in the list's order. `second` holds their names in the
 // interface's language, in the order of `languages` ("" when unknown; `english` in an English interface): said beside the native name,
-// and left out when both are the same word. [{id, text}] ("%1 — %2" is `form`).
+// and left out when both are the same word. [{id, text}] ("%1 — %2" is `form`). A name written from right to left (Arabic, Hebrew) keeps its
+// place in the list, at the leading edge with the others: the mark before it says which way the line goes.
 function languageChoices(languages, spoken, second, form) {
     const same = (a, b) => a.toLowerCase() === b.toLowerCase();
     const items = languages.map((l, i) => {
         const other = second && second[i] !== undefined ? second[i] : l.english;
         const variant = / \(/.test(l.name) || other === "" || same(other, l.name);
-        return {id: l.code, text: variant ? l.name : form.arg(l.name).arg(other), spoken: languageSpoken(l.code, spoken)};
+        const mark = /^[\u0590-\u08ff]/.test(l.name) ? "\u200e" : "";
+        return {id: l.code, text: mark + (variant ? l.name : form.arg(l.name).arg(other)), spoken: languageSpoken(l.code, spoken)};
     });
     return items.filter(i => i.spoken).concat(items.filter(i => !i.spoken)).map(i => ({id: i.id, text: i.text}));
 }

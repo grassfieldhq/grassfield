@@ -100,6 +100,10 @@ TestCase {
         const french = ["anglais", "allemand", "espagnol", "français", "portugais", ""];
         compare(General.languageChoices(list, ["en", "fr"], french, "%1 — %2").map(i => i.text),
             ["English — anglais", "Français", "Deutsch — allemand", "Español (México)", "Português (Brasil)", "Kiswahili"]);
+        // Two Chinese with one name in iso-codes are told apart; a name written from right to left keeps the others' side of the list.
+        const chinese = [{name: "简体中文", code: "zh-CN", english: "Chinese (Simplified)"}, {name: "繁體中文", code: "zh-TW", english: "Chinese (Traditional)"}, {name: "العربية", code: "ar", english: "Arabic"}];
+        compare(General.languageChoices(chinese, [], General.writingNamed(["chinois", "chinois", "arabe"], chinese, "%1 simplifié", "%1 traditionnel"), "%1 — %2").map(i => i.text),
+            ["简体中文 — chinois simplifié", "繁體中文 — chinois traditionnel", "\u200eالعربية — arabe"]);
         compare(General.languageChoices(list, ["en"], undefined, "%1 — %2").map(i => i.id), ["en", "de", "es-MX", "fr", "pt-BR", "sw"]);
         verify(General.languageSpoken("fr", ["en", "fr"]) && General.languageSpoken("pt-BR", ["pt_BR"]) && General.languageSpoken("es-MX", ["es"]));
         verify(!General.languageSpoken("pt", ["pt_BR"]) && !General.languageSpoken("de", ["en", "fr"]));

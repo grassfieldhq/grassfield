@@ -10794,6 +10794,16 @@
         <translation>Langue et région</translation>
     </message>
     <message>
+        <source>simplified %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation>%1 simplifié</translation>
+    </message>
+    <message>
+        <source>traditional %1</source>
+        <comment>Chinese, by its writing</comment>
+        <translation>%1 traditionnel</translation>
+    </message>
+    <message>
         <source>Preferred Languages</source>
         <translation>Langues préférées</translation>
     </message>
