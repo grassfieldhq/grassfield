@@ -578,9 +578,9 @@ if [[ $verb == startup-files ]]; then
   [[ -x /usr/bin/limine-mkinitcpio ]] && builder=(/usr/bin/limine-mkinitcpio)
   # Omarchy's rebuild builds for the boot loaders Omarchy manages, and builds nothing, with success, when it manages none.
   rebuild=/usr/share/omarchy/bin/omarchy-boot-rebuild backend=/usr/share/omarchy/bin/omarchy-boot-backend
-  if [[ -x $rebuild && -x $backend ]] && root_alone "$rebuild" && root_alone "$backend" &&
-    PATH=/usr/bin:/usr/share/omarchy/bin OMARCHY_PATH=/usr/share/omarchy "$backend" --managed 2>/dev/null 9<&- | grep -qxE 'limine|systemd-boot'; then
-    builder=("$rebuild")
+  if [[ -x $rebuild && -x $backend ]] && root_alone "$rebuild" && root_alone "$backend"; then
+    managed=$(PATH=/usr/bin:/usr/share/omarchy/bin OMARCHY_PATH=/usr/share/omarchy "$backend" --managed 2>/dev/null 9<&-) || managed=""
+    grep -qxE 'limine|systemd-boot' <<<"$managed" && builder=("$rebuild")
   fi
   say "preparing the startup files: ${builder[*]}"
   # Its commands by name (omarchy-boot-backend): Omarchy's folder is root's alone, as checked above.
