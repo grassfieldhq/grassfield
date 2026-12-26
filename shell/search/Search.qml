@@ -12,6 +12,7 @@ import "Actions.js" as Actions
 import "Calc.js" as Calc
 import "Commands.js" as Commands
 import "ClipboardView.js" as ClipView
+import "Details.js" as Details
 import "Files.js" as Files
 import "Filters.js" as Filters
 import "KeyedRows.js" as KeyedRows
@@ -86,8 +87,8 @@ Scope {
     property bool actionsOpen: false
     property var actionsItem: null
     property var actionList: []
-    // "field", "chips", "more" (the Clipboard view's More button), "notNow" and "allow" (the first-use prompt's buttons): where
-    // the keyboard ring is while the field keeps the text focus.
+    // "field", "chips", "more" (the Clipboard view's More button), "notNow" and "allow" (the first-use prompt's buttons), "detail"
+    // (a button of the detail view, `detailAction`): where the keyboard ring is while the field keeps the text focus.
     property string zone: "field"
     property int chipIndex: -1
 
@@ -109,6 +110,13 @@ Scope {
     property string clipPreviewPath: ""
     property string clipPreviewText: ""
     property bool clipPreviewReady: false
+
+    // The detail view (P11, Details.js): the levels open over each other, the one shown, the button its ring is on (-1: none) and
+    // whether its copy button says "Copied". It shows beside the results until the query changes, Esc, or Search closes.
+    property var details: []
+    readonly property var detail: Details.top(details)
+    property int detailAction: -1
+    property bool detailCopied: false
 
     // The panel's field shows `query` again (the view changed it).
     signal queryReset
@@ -259,9 +267,17 @@ Scope {
         if (open)
             return;
         closePreview();
+        closeDetails();
         view = "";
         clipNotice = "";
         noticeSticky = false;
+    }
+
+    // The session locks: Search closes and drops what was typed and what was read, at once.
+    function closeForLock(): void {
+        hide();
+        setQuery("");
+        closeDetails();
     }
 
     function toggle(): void {
@@ -282,6 +298,7 @@ Scope {
         clearStickyNotice();
         filter = "";
         closeActions();
+        closeDetails();
         leaveChips();
         fileHits = [];
         cancelFiles();
@@ -752,6 +769,104 @@ Scope {
         }
     }
 
+    // ---- the detail view (P11) ------------------------------------------------------------
+
+    // Shows a level (Details.js) beside the results. Refused, and says so, while Search is closed or shows the clipboard, whose
+    // preview stands in the same place. Whoever opened it fills it with updateDetail.
+    function openDetail(level: var): bool {
+        if (!open || clipboardView)
+            return false;
+        const next = Details.push(details, level);
+        if (next === details)
+            return false;
+        closeActions();
+        leaveChips();
+        showDetails(next);
+        return true;
+    }
+
+    // Changes the open level `id`; nothing happens once it closed.
+    function updateDetail(id: string, patch: var): void {
+        details = Details.update(details, id, patch);
+        if (detail !== null && detailAction >= detail.actions.length)
+            ringDetail(-1);
+    }
+
+    // Esc, Backspace in the empty field: one level back.
+    function leaveDetail(): void {
+        showDetails(Details.pop(details));
+    }
+
+    function closeDetails(): void {
+        if (details.length > 0)
+            showDetails([]);
+    }
+
+    function showDetails(next: var): void {
+        ringDetail(-1);
+        detailCopied = false;
+        details = next;
+    }
+
+    // The keyboard ring on the button `index` of the detail view, or back in the field (-1).
+    function ringDetail(index: int): void {
+        detailAction = index;
+        if (index >= 0)
+            zone = "detail";
+        else if (zone === "detail")
+            zone = "field";
+    }
+
+    // A button of the detail view, by its pointer or its keys. An action the level does not show does nothing.
+    function runDetailAction(id: string): void {
+        if (detail === null || !detail.actions.some(a => a.id === id))
+            return;
+        if (id === "copy")
+            copyDetail();
+    }
+
+    // Copies the text and keeps the view open, as the Clipboard view's Copy does (CB-8). The text goes to wl-copy on its standard
+    // input: it may be long, and the arguments of a process can be read by others. In a scope of its own, as for the calculator.
+    function copyDetail(): void {
+        if (detail === null || detail.text === "" || detailCopy.running)
+            return;
+        detailCopy.level = detail.id;
+        detailCopy.pending = detail.text;
+        detailCopy.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Search copy");
+        detailCopy.stdinEnabled = true;
+        detailCopy.running = true;
+    }
+
+    Process {
+        id: detailCopy
+
+        property string level: ""
+        property string pending: ""
+
+        onStarted: {
+            write(pending);
+            pending = "";
+            stdinEnabled = false; // the end of the text: wl-copy takes the clipboard, then serves it from the background
+        }
+        onExited: exitCode => {
+            pending = "";
+            if (root.detail === null || root.detail.id !== level)
+                return;
+            if (exitCode === 0) {
+                root.detailCopied = true;
+                detailCopiedTimer.restart();
+            } else {
+                root.updateDetail(level, {message: qsTr("The text could not be copied")});
+            }
+        }
+    }
+
+    Timer {
+        id: detailCopiedTimer
+        interval: Tokens.searchClipCopiedMs
+        onTriggered: root.detailCopied = false
+    }
+
     // ---- the Clipboard view (ADR-0034) ----------------------------------------------------
 
     // Super+Ctrl+V: Search opens in the Clipboard view, or closes when that view is shown (CB-5). Opening goes through show()
@@ -777,6 +892,7 @@ Scope {
         cancelFiles();
         fileHits = [];
         leaveChips();
+        closeDetails();
         filter = "";
         clearStickyNotice();
         view = "clipboard";
@@ -1014,10 +1130,8 @@ Scope {
         // Either lock source (this shell's lock or another program's, the helper's notifier): Search closes and drops what was
         // typed, as below (PV-9). This handler may run before SessionState's, which then finds Search closed.
         function onLockedChanged(): void {
-            if (Clipboard.locked && root.open) {
-                root.hide();
-                root.setQuery("");
-            }
+            if (Clipboard.locked && root.open)
+                root.closeForLock();
         }
     }
 
@@ -1101,18 +1215,14 @@ Scope {
         target: SessionState
 
         function onLockedChanged(): void {
-            if (SessionState.locked && root.open) {
-                root.hide();
-                root.setQuery("");
-            }
+            if (SessionState.locked && root.open)
+                root.closeForLock();
         }
 
         // Search opened while the lock was unconfirmed (the security process down) closes once the lock is confirmed.
         function onLockConfirmedChanged(): void {
-            if (SessionState.locked && SessionState.lockConfirmed && root.open) {
-                root.hide();
-                root.setQuery("");
-            }
+            if (SessionState.locked && SessionState.lockConfirmed && root.open)
+                root.closeForLock();
         }
     }
 
@@ -1191,6 +1301,13 @@ Scope {
             root.toggleFilter(id);
         }
 
+        // Opens the detail view on a level given as JSON (Details.js), for the visual tests.
+        function detail(json: string): void {
+            if (!VisualFixtures.active)
+                return;
+            root.openDetail(JSON.parse(json));
+        }
+
         // The Settings app's requests for commands.json (E1b; docs/specs/security.md "IPC surface"). The payload is JSON of at most
         // 64 KiB: {"list": "links" | "replacements" | "aiCommands", "item": {...}}.
         function addItem(json: string): string {
@@ -1236,6 +1353,7 @@ Scope {
                 noticeRect: root.noticeRect,
                 copied: root.clipCopiedKey,
                 preview: root.clipPreview ? root.clipPreview.id : "",
+                detail: root.detail ? root.detail.id : "",
                 groups: root.groups.map(g => ({id: g.id, title: g.title, items: g.items.map(i => ({kind: i.kind, title: i.title, subtitle: i.subtitle}))}))
             });
         }

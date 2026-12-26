@@ -255,6 +255,10 @@ Properties added to a public type (not machine-checked: the block above tracks t
   comment), which amends the line above that says no shipped field does. `UninstallLogic.jiggleAngle()` removed (the delete
   mode stands still). Test: `tests/unit/tst_shellforms.qml`.
 
+- 2026-12-26 `SearchField.escapeClears` (bool, default `true`): `false` leaves Escape to the host with the text untouched. Search sets
+  it: Esc on a chip, in the detail view or in the clipboard's preview cleared the text before Search saw the key. Test:
+  `tests/unit/tst_controlstext.qml`.
+
 - 2026-12-10 `ToolButton` takes the focus by Tab (`focusPolicy: Qt.TabFocus`, was `Qt.NoFocus`): every toolbar button is in
   the Tab chain, a click still does not take the focus (audit T6). `FocusRing` gains `outset` (readonly real,
   `control.focusOutline` + `control.focusGap`): the ring stands 2 px off the shape. Tests: `tst_controlsbuttons`,

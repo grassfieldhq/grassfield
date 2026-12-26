@@ -10,6 +10,7 @@ import qs.platform
 import qs.services
 import "Actions.js" as ActionsJs
 import "ClipboardView.js" as ClipView
+import "Details.js" as Details
 import "KeyedRows.js" as KeyedRows
 import "PointerGate.js" as PointerGate
 
@@ -94,6 +95,11 @@ Variants {
 
             Region {
                 item: preview.visible ? preview : null
+                radius: Tokens.searchPanelRadius
+            }
+
+            Region {
+                item: detail.visible ? detail : null
                 radius: Tokens.searchPanelRadius
             }
 
@@ -307,6 +313,36 @@ Variants {
                 return true;
             }
             return false;
+        }
+
+        // An action of Details.keyAction, while the detail view is open.
+        function detailKey(action: string): void {
+            const c = root.controller;
+            const actions = c.detail.actions;
+            switch (action) {
+            case "back":
+                c.leaveDetail();
+                return;
+            case "field":
+                c.ringDetail(-1);
+                return;
+            case "next":
+                c.ringDetail(Details.stepAction(c.detailAction, actions.length, 1));
+                return;
+            case "previous":
+                c.ringDetail(Details.stepAction(c.detailAction, actions.length, -1));
+                return;
+            case "press":
+                c.runDetailAction(actions[c.detailAction]?.id ?? "");
+                return;
+            case "primary":
+                c.runDetailAction(actions[0]?.id ?? "");
+                return;
+            case "copy":
+                c.runDetailAction("copy");
+                return;
+            }
+            detail.scrollBy(action);
         }
 
         function rowMenuModel(item: var): var {
@@ -582,6 +618,8 @@ Variants {
                 Accessible.description: win.clipView ? qsTr("Type to search the clipboard history") : qsTr("Type to search applications, files, calculations and commands")
                 focus: true
                 focusRing: false
+                // Esc is one of the keys below: it leaves the chips, the detail view or the preview before it clears the text.
+                escapeClears: false
                 // No blinking caret in the visual fixture: a captured frame must not depend on the blink phase.
                 cursorVisible: activeFocus && !VisualFixtures.active
 
@@ -607,6 +645,15 @@ Variants {
                         c.enterClipboard();
                         event.accepted = true;
                         return;
+                    }
+                    // The detail view has its own keys (Details.keyAction); a key it does not use types into the field.
+                    if (c.detail !== null) {
+                        const act = Details.keyAction(event.key, event.modifiers, field.text === "", field.selectedText !== "", c.zone === "detail");
+                        if (act !== "") {
+                            win.detailKey(act);
+                            event.accepted = true;
+                            return;
+                        }
                     }
                     event.accepted = true;
                     // The chips hold the keyboard reach (the field keeps the text focus): they take their keys first, and
@@ -982,7 +1029,10 @@ Variants {
                             radius: Tokens.searchRowRadius
                             color: Appearance.withAlpha(Appearance.colors.fill, Tokens.searchSelectionFillOpacity)
 
+                            // While the detail view is open, Return and the arrows are its own: the row keeps its fill, the
+                            // place it opened from, and the ring goes (one target for Return at a time).
                             SelectionRing {
+                                visible: root.controller.detail === null
                                 inside: true
                                 shapeRadius: Tokens.searchRowRadius
                             }
@@ -1374,6 +1424,28 @@ Variants {
                     Accessible.name: text
                 }
             }
+        }
+
+        // The detail view (P11): the text a row opened, where the clipboard's preview stands and never at the same time (the
+        // Clipboard view opens none). It is as tall as its text: beside the panel, from the panel's own height to the tallest the
+        // results may be; under it, on a narrow display, at most the room there. Past that the text scrolls.
+        DetailPane {
+            id: detail
+
+            readonly property var place: ClipView.previewPlace(win.width, win.height, {x: panel.x, y: panel.y, w: panel.width, h: panel.restHeight}, Tokens.searchClipPreviewGap, Tokens.searchEdgeMargin, Tokens.searchClipPreviewWidth, Tokens.searchClipPreviewMinWidth, Tokens.searchEmptyHeight)
+
+            visible: level !== null && panel.visible
+            opacity: win.panelMotion.opacity
+            x: place.x
+            y: place.y
+            width: place.w
+            height: implicitHeight
+            minHeight: place.beside ? place.h : 0
+            maxHeight: place.beside ? Math.max(place.h, win.height * Tokens.searchMaxHeightFraction) : place.h
+            level: root.controller.detail
+            ringed: root.controller.detailAction
+            copied: root.controller.detailCopied
+            onActionTriggered: id => root.controller.runDetailAction(id)
         }
 
         // The row menu (secondary click, the Menu key, Shift+F10) and the More menu, inside this window: it already covers the

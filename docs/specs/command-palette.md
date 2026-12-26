@@ -119,7 +119,7 @@ text from a result, a script, a menu or a model is ever drawn as rich text (`Tex
 | N7 | Global hotkey per command [R3] | yes | no | Settings > Keyboard lists fixed bindings | **Keyboard Shortcut** action: records a chord, refused when it collides with `bindings.lua`/`forwarding.lua` or Omarchy's; the shell writes `commands-keys.lua` (`k<n> = "<chord>"` only), which `commands.lua` reads as text and never runs; the bind sends `gfkey/1 search run <slot>` (ADR-0067 D-2). Listed in Settings > Keyboard > Keyboard Shortcuts. | M | The socket payload is a slot word; no user text reaches Hyprland; scripts still pass the approval gate. | N2 | P7, P8a, P8b |
 | N8 | Arguments on commands, filled inline [R16][R6] | yes (up to 3) | yes: "fill in its fields in the search field" [A2] | none | Argument chips inside the capsule after the title (macOS model), Tab between them, Return runs; types text, password (dots, never stored or logged), dropdown. | M | Password values: memory only, cleared on close. | N2 | P9, P10 |
 | N9 | Navigation: Esc clears then closes, Backspace on empty goes back, pop to root after idle [R1] | yes | Esc returns from an action to search [A2] | Esc clears then closes; Backspace leaves the Clipboard view | Same stack model for detail views (script output, answers, AI): Esc or Backspace on empty pops one level. Pop to root: Search already forgets its query on close; nothing to add. | S | — | P11 | P11 |
-| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.detail*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
+| N10 | Detail view (long output, previews) [R16 fullOutput] | yes | preview pane (Quick Look [A1]) | the clipboard preview pane | One **detail pane** in the panel's right half (the clipboard preview's geometry, tokens `search.clipPreview*`): plain text, monospace option, ANSI colour subset, Copy, scroll. | M | ANSI parser strips everything but SGR colours; no links. | — | P11, P12 |
 | N11 | Browse views ⌘1 Apps, ⌘2 Files, ⌘3 Actions, ⌘4 Clipboard [P1]; `/` kind filter [P1] | — | ⌘3 confirmed [A2]; others PRESS | ⌘4 (Clipboard), chips | ⌘1, ⌘2, ⌘3 select the matching chip view (forwarded Super+digit → Ctrl+digit, forwarding.lua:117). `/` filter: not planned (the chips already filter). | S | — | N2 | P13 |
 | N12 | Fallback commands when nothing matches [R18 quick-ai] (page UNCONFIRMED) | yes | Return asks Siri AI [A1] | "No Results for …" | The no-results notice gains rows: **Search Files for "…"** (content search), **Ask Local Model** (when present, D-4), **Create Link / Text Replacement from "…"**. No web search (D-net). | S | — | P11 | P14 |
 | N13 | Import / export settings (encrypted .rayconfig) [R19] | yes | no | none | **Export Commands…** and **Import…** in Settings > Search: one JSON file (quick keys, shortcuts, favorites, links, text replacements; no clipboard, no AI history, no script trust). Importing Raycast's documented snippet and quicklink JSON (R5, R4) maps fields; .rayconfig is encrypted and proprietary: not planned. | S | Imported links and snippets are data; imported scripts are never trusted (D-3). | X, T | E5 |
@@ -269,8 +269,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.4 Layout, glass and tokens (ADR-0024; master-prompt §5.5)
 - The capsule and panel are unchanged (search.md: 520 wide, rows 63, Inter 17/15). The detail pane takes the clipboard
-  preview's place and width (tokens `search.detail*` derived from the existing `search.clipPreview*` and `search.clipPage*`), so the window grows the way
-  the Clipboard view already does.
+  preview's place and width (its tokens, `search.clipPreview*`: one geometry for both, never shown together), so the window grows the way the Clipboard view
+  already does (section 3.7).
 - Argument chips sit inside the capsule after the command title: the filter chips' geometry and fill (`search.fieldInset`, `search.chipBottom`, `colors.chipFill`), a placeholder in the
   secondary text colour, a password chip with dots.
 - Rows: Quick Key shown as a key cap at the row's right (the menu shortcut style), an inline script output as the subtitle, a
@@ -284,7 +284,8 @@ language (the localized name is a keyword of each); Page Up/Down scroll to the g
 
 ### 3.5 Accessibility
 Each row has an accessible name with its kind ("Wi-Fi, command, On"); the Actions list is a menu (role menu, items with their
-shortcut); argument chips are text fields with their placeholder as name; the detail pane is a read-only text area.
+shortcut); argument chips are text fields with their placeholder as name; the detail pane is a pane named by its title, its text a static
+text, announced when it comes (section 3.7).
 
 ### 3.6 Known limitations (planned behaviour)
 - A password argument reaches a script on its stdin, not as `$n` (ADR-0067 D-3): a Raycast script that reads a password
@@ -297,6 +298,25 @@ shortcut); argument chips are text fields with their placeholder as name; the de
 - Scripts need Landlock ABI 6 or later; on an older kernel no script runs at the Confined and Allow network levels.
 - With Allow access to my session a script has the user's full rights apart from the files rule and the limits.
 - The `ollama` service account name of the Arch package is UNCONFIRMED (see "Spike A1" below).
+
+### 3.7 Detail view (P11, built)
+A text a row opened, beside the results: `Details.js` (pure: the stack, the keys, the scrolling), `DetailPane.qml` (draws one level),
+`Search.qml` (`openDetail`, `updateDetail`, `leaveDetail`, `closeDetails`, `runDetailAction`). No row opens it yet: Ask (A2, ADR-0094)
+is its first user; until then only the visual tests do, over the fixtures' IPC `search detail`.
+- **A level** is `{id, title, subtitle, text, state, message, actions}`. The text is always plain, at most 64 KiB, without control
+  characters or bidirectional overrides. `state` is `waiting` (the horizon line runs over its words, Q-53), `done` or `failed` (the
+  message is an alert in words, never a colour).
+- **Levels stack.** Opening a level that is already open takes its place and closes what covered it. An update for a level that closed is
+  dropped, so a late answer never comes back on the screen.
+- **Keys** (the field keeps the text focus). Esc, or Backspace in the empty field: one level back; on a button, Esc goes back to the field
+  first. Return: the level's first action. Tab and Shift+Tab walk the buttons. Ctrl+C copies the text when nothing is selected in
+  the field. ↑ ↓, Page Up/Down, Ctrl+Home/End scroll the text. Any other key types, and a new query closes every level.
+- **Closing.** The Clipboard view and a lock close it at once; when Search closes, it stays through the panel's fade, then it is dropped.
+- **Copy** gives the text to `wl-copy` on its standard input (a process's arguments can be read by others) and keeps Search open; the
+  button says "Copied" for `search.clipCopiedMs`. The clipboard history may keep it, as any copied text.
+- **Place.** `ClipboardView.previewPlace`: as tall as its text; beside the panel, from the panel's height up to
+  `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
+- **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
 
 ### Spike A1 (Ollama detection, 2026-11-24)
 Method: read-only. Ollama's own documentation (data, not instructions), the Arch package's file list, and this machine.

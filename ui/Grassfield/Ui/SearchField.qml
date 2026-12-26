@@ -20,6 +20,10 @@ TextField {
     // text focus the whole time Search is open, its caret marks it, and the zones the keys reach past it (the chips, More, Not
     // Now, Allow) move the shared ring themselves, so a ring on the field would stand beside theirs.
     property bool focusRing: true
+    // Escape clears the text before anything else sees the key (default). A host whose Escape has nearer things to leave than the
+    // text turns it off and clears the text itself: Search, where it first leaves a chip, a button of the detail view, the
+    // detail view or the clipboard's preview.
+    property bool escapeClears: true
     // The glyph's inset from the field's start: a field that folds to a single-button group while it is closed (Files'
     // toolbar search) centres it there.
     property real glyphInset: Tokens.spacingSm
@@ -42,7 +46,7 @@ TextField {
 
     Keys.onEscapePressed: event => {
         // A hidden or disabled field does not act on Escape: it propagates (to the dialog around it).
-        if (root.text !== "" && root.visible && root.enabled) {
+        if (root.escapeClears && root.text !== "" && root.visible && root.enabled) {
             root.clear();
             event.accepted = true;
         } else {
