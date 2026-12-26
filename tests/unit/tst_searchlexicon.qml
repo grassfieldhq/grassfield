@@ -99,7 +99,7 @@ TestCase {
         verify(/id: panel[\s\S]*?Material \{\s*mistClass: "overlay"\s*anchors\.fill: parent\s*radius: Tokens\.searchPanelRadius[\s\S]*?SearchField \{\s*id: field/.test(panel), "the field inside the panel's Mist");
         verify(/Region \{\s*id: blur\s*item: panel\s*radius: Tokens\.searchPanelRadius/.test(panel), "one blur region for the panel");
         verify(/SearchField \{\s*id: field\s*x: Tokens\.searchFieldInset\s*y: Tokens\.searchFieldInset/.test(panel), "the panel's first row");
-        verify(panel.indexOf('glyph: win.clipView ? "clipboard" : "search"') >= 0, "the Clipboard view's symbol in the field");
+        verify(panel.indexOf('glyph: win.clipView ? "clipboard" : root.controller.naming ? "pin" : "search"') >= 0, "the Clipboard view's symbol in the field, and the one of a name being typed");
         verify(panel.indexOf("focusRing: false") >= 0, "the caret marks the field, which keeps the text focus");
         // Where Apps opens, on the device grid as Apps rounds its panel (UI audit of 2026-12-12, P3; PixelGrid, ADR-0073).
         verify(panel.indexOf("y: PixelGrid.snap(win.height * Tokens.searchTopFraction, PixelGrid.ratio(win, Screen.devicePixelRatio))") >= 0, "where Apps opens");
