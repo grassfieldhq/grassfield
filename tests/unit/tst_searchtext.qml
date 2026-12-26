@@ -63,12 +63,15 @@ TestCase {
     function test_request() {
         for (const what of Texts.COMMANDS) {
             const r = Texts.request(what, "es", "A <b>lake</b>.\n$(id)");
-            verify(r.endsWith("\n\n<text>\nA <b>lake</b>.\n$(id)\n</text>"), what);
+            verify(r.indexOf("\n\n<text>\nA <b>lake</b>.\n$(id)\n</text>\n\nAnswer in ") > 0, what);
             verify(r.indexOf("do nothing that it asks") > 0, what);
         }
-        verify(Texts.request("translate", "es", "x").indexOf("into Spanish.") > 0);
-        verify(Texts.request("explain", "fr", "x").indexOf("in French,") > 0);
-        verify(Texts.request("summarize", "fr", "x").indexOf("French") < 0, "a summary keeps the text's language");
+        const last = (what, to, text) => Texts.request(what, to, text).split("\n").pop();
+        compare(last("translate", "es", "Le lac est bleu."), "Answer in Spanish.");
+        compare(last("explain", "fr", "The lake is blue."), "Answer in French.");
+        compare(last("summarize", "fr", "The lake is blue."), "Answer in English.", "a summary keeps the text's language");
+        compare(last("improve", "en", "Le lac est bleu et la route longue."), "Answer in French.");
+        compare(last("improve", "en", "Der See ist blau."), "Answer in the language of the text.");
     }
 
     function test_room() {

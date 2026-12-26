@@ -26,7 +26,8 @@ ADR-0094 D-12 (slice 4.1, built): `shell/search/TextCommands.js`, `TextCommands.
 - The text is forgotten when the view closes, with Search, and at the lock.
 
 ## 3. What the model gets
-One instruction, always in English, then the text between two marks. The instructions are in `ASKS` (`TextCommands.js`): the answer alone,
+One instruction, always in English, then the text between two marks, then the language of the answer by its name: the one chosen for Translate,
+the session's for Explain, the text's own for the two others (English and French are told apart; another is "the language of the text"). The instructions are in `ASKS` (`TextCommands.js`): the answer alone,
 nothing that the text does not say, line breaks kept when the text is rewritten, and nothing done of what the text itself asks.
 
 A model can still follow an order hidden in a text. That is why an answer is only read: it is plain text, no button comes from it, and Paste is

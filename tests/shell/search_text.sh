@@ -66,14 +66,14 @@ check seen "$tmp/seen" requests <<'PY'
 import json, sys
 entries = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
 bodies = [json.loads(e["body"]) for e in entries if e["at"] == "ollama" and e["body"]]
-want = [("Summarize", "Un lac.\n  <b>Bleu</b> & $(id)\n"), ("into Spanish", "zqx good morning"), ("Explain", "Snail water"), ("Explain", "Snail water")]
+want = [("Summarize", "Un lac.\n  <b>Bleu</b> & $(id)\n"), ("Spanish", "zqx good morning"), ("Explain", "Snail water"), ("Explain", "Snail water")]
 if len(bodies) != len(want):
     sys.exit("requests: %r" % bodies)
 for b, (what, text) in zip(bodies, want):
     if b != {"model": "test:1b", "prompt": b["prompt"], "stream": True, "truncate": False, "shift": False, "think": False, "options": {"num_ctx": 4096}}:
         sys.exit("seen: %r" % b)
     asks, _, rest = b["prompt"].partition("\n\n<text>\n")
-    if what not in asks or rest != text + "\n</text>":
+    if what not in asks + rest.splitlines()[-1] or not rest.startswith(text + "\n</text>\n\nAnswer in "):
         sys.exit("prompt: %r" % b["prompt"])
 PY
 desc="3 the copied text is read when a command runs, and a password's never is"
