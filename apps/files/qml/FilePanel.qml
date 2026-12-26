@@ -80,9 +80,9 @@ Window {
         if (!panel.choosingApp)
             return "";
         if (panel.request.filename)
-            return qsTr("Choose an application to open the document “%1”.");
+            return qsTr("Choose an app to open the document “%1”.");
         if (panel.messageName !== "")
-            return qsTr("Choose an application to open “%1”.");
+            return qsTr("Choose an app to open “%1”.");
         return "";
     }
     readonly property string message: {
@@ -92,8 +92,8 @@ Window {
             return panel.messageText.arg(panel.messageName);
         // Files' Open With > Other… for several documents.
         if (panel.request.count > 1)
-            return qsTr("Choose an application to open the %n selected documents.", "", panel.request.count);
-        return qsTr("Choose an application.");
+            return qsTr("Choose an app to open the %n selected documents.", "", panel.request.count);
+        return qsTr("Choose an app.");
     }
     readonly property string shownMessage: panel.messageText !== "" ? panel.messageText.arg(nameMetrics.elidedText) : panel.message
     // New Folder where a folder is the answer, or the place of a new file.
@@ -157,7 +157,7 @@ Window {
     // (config/hypr/grassfield/windows.lua, gf-client-chrome-panel).
     property string gfChromeRole: "file-panel"
 
-    title: panel.choosingApp ? qsTr("Choose Application") : panel.request.title !== "" ? panel.request.title : panel.kind === "open" ? qsTr("Open") : qsTr("Save")
+    title: panel.choosingApp ? qsTr("Choose an App") : panel.request.title !== "" ? panel.request.title : panel.kind === "open" ? qsTr("Open") : qsTr("Save")
     color: Appearance.colors.windowBackground
     // Modal to the application's window when the application asked for it and gave one (xdg-dialog's modal; with no
     // parent Qt would block nothing anyway).
@@ -257,7 +257,7 @@ Window {
     function refuseRemote(): void {
         panel.alert(qsTr("This location can’t be used"),
                     panel.appName !== "" ? qsTr("“%1” can only use items on this computer. Choose an item in a folder on this computer.").arg(panel.appName)
-                                         : qsTr("The application can only use items on this computer. Choose an item in a folder on this computer."));
+                                         : qsTr("The app can only use items on this computer. Choose an item in a folder on this computer."));
     }
 
     function open(): void {

@@ -8,16 +8,17 @@ namespace TagLogic
 
 namespace
 {
-// Stored keys of the colour tags, in palette order (tokens files.tagRed ... files.tagGray). The translated names are
-// looked up in context "Tags".
-const char *const kColorKeys[kColorCount] = {
+// Stored keys of the colour tags, in palette order (tokens files.tagRed ... files.tagGray): what is written on the disk, never changed.
+const char *const kColorKeys[kColorCount] = {"Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Gray"};
+// The names a person reads, looked up in context "Tags".
+const char *const kColorNames[kColorCount] = {
     QT_TRANSLATE_NOOP("Tags", "Red"),
     QT_TRANSLATE_NOOP("Tags", "Orange"),
     QT_TRANSLATE_NOOP("Tags", "Yellow"),
     QT_TRANSLATE_NOOP("Tags", "Green"),
     QT_TRANSLATE_NOOP("Tags", "Blue"),
     QT_TRANSLATE_NOOP("Tags", "Purple"),
-    QT_TRANSLATE_NOOP("Tags", "Gray"),
+    QT_TRANSLATE_NOOP("Tags", "Grey"),
 };
 
 QString clean(const QString &tag)
@@ -140,7 +141,7 @@ QString colorKey(int index)
 QString displayName(const QString &tag)
 {
     const int i = colorIndex(tag);
-    return i >= 0 ? QCoreApplication::translate("Tags", kColorKeys[i]) : tag;
+    return i >= 0 ? QCoreApplication::translate("Tags", kColorNames[i]) : tag;
 }
 
 QString typedTag(const QString &typed)

@@ -80,7 +80,7 @@ Group groupOf(const SortEntry &e, GroupBy by, const QDateTime &now, const QLocal
 // Negative when group a comes before b.
 int compareGroups(const Group &a, const Group &b, const QCollator &collator);
 
-// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 KB",
+// Decimal (SI) sizes: "Zero bytes", "1 byte", "999 bytes", "12 kB",
 // "1.23 MB", "12.3 GB", "123 TB". Negative sizes (folders) give "--".
 QString formatSize(qint64 bytes, const QLocale &locale = QLocale());
 

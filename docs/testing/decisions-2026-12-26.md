@@ -19,21 +19,23 @@ Dites « oui », ou dites lesquels changer : chacun se défait seul. Le détail 
 ## Ensuite
 
 11. Un bouton « Changer d'utilisateur » sur l'écran verrouillé. (Q-90)
-12. Un minuteur sonne même pendant Calme. (Q-92)
-13. Le volume peut dépasser 100 %, si on l'allume dans Réglages. (Q-93)
-14. Un ordinateur sans carte graphique démarre sans transparence et presque sans animation. (Q-104)
-15. Les clés USB se montrent sur le bureau. (Q-98)
-16. Quand la Recherche ne trouve rien, elle propose le Store ou Internet, avec votre navigateur. (Q-109)
-17. Chercher dans le contenu des documents est proposé, pas installé d'office. (Q-119)
-18. Le lecteur d'écran s'installe à la demande, depuis Réglages. (Q-115)
-19. « Mettre à jour sans Grassfield », quand notre serveur ne répond pas. (Q-108)
-20. Plusieurs apps du Store à la suite : un seul mot de passe. (Q-107)
-21. La sauvegarde est confiée à Déjà Dup, installée à la demande. (Q-117)
-22. « Rétablir les réglages d'origine » ne vide ni le Dock, ni l'historique du presse-papiers. (Q-120)
-23. L'essai avec des personnes (D1b) montre le mode sombre, celui du premier démarrage. (`docs/testing/d1-protocol.md`)
-24. Quatorze décisions d'architecture, livrées sans être acceptées, le sont. (Q-122)
+12. Un document ouvert depuis un serveur a une copie de travail : rien n'est perdu si le serveur ne répond pas. (Q-123)
+13. Un minuteur sonne même pendant Calme. (Q-92)
+14. Le volume peut dépasser 100 %, si on l'allume dans Réglages. (Q-93)
+15. Un ordinateur sans carte graphique démarre sans transparence et presque sans animation. (Q-104)
+16. Les clés USB se montrent sur le bureau. (Q-98)
+17. Quand la Recherche ne trouve rien, elle propose le Store ou Internet, avec votre navigateur. (Q-109)
+18. Chercher dans le contenu des documents est proposé, pas installé d'office. (Q-119)
+19. Le lecteur d'écran s'installe à la demande, depuis Réglages. (Q-115)
+20. « Mettre à jour sans Grassfield », quand notre serveur ne répond pas. (Q-108)
+21. Plusieurs apps du Store à la suite : un seul mot de passe. (Q-107)
+22. La sauvegarde est confiée à Déjà Dup, installée à la demande. (Q-117)
+23. « Rétablir les réglages d'origine » ne vide ni le Dock, ni l'historique du presse-papiers. (Q-120)
+24. L'essai avec des personnes (D1b) montre le mode sombre, celui du premier démarrage. (`docs/testing/d1-protocol.md`)
+25. Quatorze décisions d'architecture, livrées sans être acceptées, le sont. (Q-122)
 
 ## Ce qui n'attend que vous
 
+- Fusionner vos demandes ouvertes qui complètent ces corrections ; leurs numéros sont en tête de `docs/testing/ui-audit-2026-12-25.md`.
 - La revue juridique (D1c) et l'essai avec des personnes (D1b), avant la 1.0 publique.
 - Vérifier sur votre ordinateur les défauts que vous avez signalés, avec la rc16 : `docs/testing/user-reported-regressions.md`.

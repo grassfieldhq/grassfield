@@ -327,7 +327,7 @@ TestCase {
         let target = "";
         let opened = 0;
         fakeWin.tab = Object.assign({}, before, {terminalTarget: m => target, openTerminal: m => opened++});
-        const entry = test.item(bar.menus[0], "New Terminal at Folder");
+        const entry = test.item(bar.menus[0], "Open Terminal Here");
         verify(entry !== null, "File has New Terminal at Folder");
         compare(entry.shortcut.toString(), "Ctrl+Alt+T");
         compare(entry.enabled, false, "no folder on this computer to open");
@@ -427,12 +427,12 @@ TestCase {
             if (group.items[i].checked)
                 checked = group.items[i].text;
         }
-        compare(titles, ["None", "Name", "Kind", "Application", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
+        compare(titles, ["None", "Name", "Kind", "App", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
         compare(checked, "Tags");
         const sorts = [];
         for (let i = 0; i < bar.sortMenu.items.length; i++)
             sorts.push(bar.sortMenu.items[i].text);
-        compare(sorts.slice(0, 8), ["Name", "Kind", "Application", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
+        compare(sorts.slice(0, 8), ["Name", "Kind", "App", "Date Last Opened", "Date Modified", "Date Created", "Size", "Tags"]);
     }
 
     // Sort By checks the tab's arrangement (the shown folder's own), not a global setting.

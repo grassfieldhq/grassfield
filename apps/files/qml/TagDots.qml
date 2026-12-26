@@ -26,7 +26,7 @@ Row {
     // "Tags: Red, Blue", as the tags are named everywhere (TagLogic); "" without any.
     readonly property string names: {
         const known = [qsTranslate("Tags", "Red"), qsTranslate("Tags", "Orange"), qsTranslate("Tags", "Yellow"), qsTranslate("Tags", "Green"),
-                       qsTranslate("Tags", "Blue"), qsTranslate("Tags", "Purple"), qsTranslate("Tags", "Gray")];
+                       qsTranslate("Tags", "Blue"), qsTranslate("Tags", "Purple"), qsTranslate("Tags", "Grey")];
         const list = root.firstColors(root.colors, known.length).map(c => known[c]).filter(name => name !== undefined);
         return list.length === 0 ? "" : qsTr("Tags: %1").arg(list.join(", "));
     }

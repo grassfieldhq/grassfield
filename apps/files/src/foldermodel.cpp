@@ -773,7 +773,7 @@ bool FolderModel::writable() const
 QString FolderModel::title() const
 {
     if (isApplications())
-        return tr("Applications");
+        return tr("Apps");
     if (isRecents())
         return tr("Recents");
     if (isFileSearch()) {
@@ -862,7 +862,7 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
         case ModifiedTextRole:
             return QString();
         case KindRole:
-            return tr("Application");
+            return tr("App");
         }
     }
     // Lazy refinement: the lister only guessed the type from the name (setDelayedMimeTypes). A row a
@@ -1659,7 +1659,7 @@ QVariantMap FolderModel::info(int row) const
             a[QStringLiteral("url")] = m_url;
             a[QStringLiteral("iconName")] = QStringLiteral("folder");
             a[QStringLiteral("thumbnail")] = QString();
-            a[QStringLiteral("kind")] = tr("Applications");
+            a[QStringLiteral("kind")] = tr("Apps");
             a[QStringLiteral("isDir")] = true;
             a[QStringLiteral("readable")] = true;
             a[QStringLiteral("writable")] = false;
@@ -1673,7 +1673,7 @@ QVariantMap FolderModel::info(int row) const
         a[QStringLiteral("url")] = shown.url();
         a[QStringLiteral("iconName")] = applicationIconName(it->icon);
         a[QStringLiteral("thumbnail")] = QString();
-        a[QStringLiteral("kind")] = tr("Application");
+        a[QStringLiteral("kind")] = tr("App");
         a[QStringLiteral("isApplication")] = true;
         a[QStringLiteral("genericName")] = it->genericName;
         a[QStringLiteral("comment")] = it->comment;

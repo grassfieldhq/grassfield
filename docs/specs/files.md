@@ -42,7 +42,7 @@ Link** (« Créer un lien »; the link is named "%1 link", « %1 (lien) », and 
 - One name for one folder (R-8.5, audit A5-41): the person's own folders of `user-dirs.dirs` that keep their English name on the disk
   (Downloads, Pictures, Music, Videos, Documents, Desktop, Templates, Public) are shown in the person's language wherever they
   appear: the views, the title, the path bar, the menus, the messages of a view, the Open and Save panels, as in the sidebar
-  (`FileLogic::shownFolderName`, the one rule). The disk is untouched: the address stays (Go to Folder, Copy as Pathname), a folder
+  (`FileLogic::shownFolderName`, the one rule). The disk is untouched: the address stays (Go to Folder, Copy Path), a folder
   the person renamed keeps its own name, and the card tells the name on the disk. A rename that keeps the shown name does nothing.
 - Kinds are written with a capital, and the usual types whose comment in the MIME database is long or unclear have a short name of our
   own (`FileLogic::kindText`: Text, TAR archive, Excel spreadsheet, App launcher…), so the Kind column holds them at the default width.
@@ -339,7 +339,7 @@ selection").
   portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most
   (`FilesApp::readDrop`); a drop that still names nothing says so in the banner.
 - External programs, never through a shell: `localsearch search -f -l N -- <term>` and `plocate -i -b -l N -- <words>`
-  (search backends, ADR-0027), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (New Terminal at Folder and
+  (search backends, ADR-0027), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (Open Terminal Here and
   terminal applications, decision F-7), `/usr/bin/chmod -R -- <ops> <folder>` (Apply to enclosed items, ADR-0028 option 1).
 - Extended attribute `user.xdg.tags` (F16): UTF-8 tag names separated by commas, no escaping (a comma inside a tag
   becomes a space when Files writes it); colour tags under the keys Red, Orange, Yellow, Green, Blue, Purple, Gray.
@@ -659,7 +659,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-61 | Sharing & Permissions editable, the padlock for items you do not own | partial (combined PR 3–5): one's own items (owner, group, everyone, the group's pop-up, Apply to enclosed items…); the padlock stays closed for other items until the owner's pkexec check and the opus review of ADR-0028's privileged path. The table keeps the window's one content margin; the Privilege and group cells are inline pop-ups (text and the up-down disc, no bezel). Known limit (follow-up: a small pop-up size for table cells, as Finder's): in French, beside "Lecture et écriture", the group pop-up has only a few letters at the 264-pt window (F1 gap 17), "ale…" for "alexandra" on screen, and its text is the menu size, larger than the name labels; English shows short names in full | Finder-Get-Info | unprivileged: `KIO::chmod`/`KIO::chown`; privileged: ADR-0028 (polkit) | — | 4 |
 | FP-62 | Inspector ⌥⌘I (one Info window that follows the selection) | missing | none | — | — | later |
 | FP-63 | Tags… editor: named tags, Add Tags field in Info and the preview pane | done (combined PR 3–5): Tags… adds and removes named tags (a colour's name gives the colour tag); the preview pane's field (PR 2); Info keeps the colour row | Finder-Gallery, Finder-Get-Info | `user.xdg.tags` | — | 5 |
-| FP-64 | Copy as Pathname ⌥⌘C | done (combined PR 3–5): ⌥⌘C, one path per line | none | clipboard | — | 4 |
+| FP-64 | Copy Path ⌥⌘C | done (combined PR 3–5): ⌥⌘C, one path per line | none | clipboard | — | 4 |
 | FP-65 | Open With: the list, Other…, Change All… | done (combined PR 3–5): Other… (the Choose Application panel, ADR-0035), Change All… in Get Info (mimeapps.list) | Finder-Get-Info | KApplicationTrader, `mimeapps.list` | — | 5 |
 | FP-66 | Drag modifiers: ⌥ copies, ⌘ moves, ⌥⌘ makes an alias | done (PR 2) | none | `FilesApp.drop` | ⌘ is Ctrl: Ctrl-drag moves, Alt-drag copies, Ctrl+Alt makes a link (PR 2) | 2 |
 | FP-67 | File-exists sheet: Keep Both / Stop / Replace, Apply to All | done (ADR-0035 step 4a): Keep Both (the default since 2026-12-24, ADR-0035 Q18 amended) / Skip / Stop / Replace, Merge for folders, Apply to All | Finder-Replace | KIO `AskUserActionInterface` (ADR-0022) | — | 5 |
@@ -673,7 +673,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-71 | Find ⌘F; title "Searching “This Mac”"; scope bar This Mac / "folder" (Grassfield says "This Computer", F-12) | done (combined PR 3–5): ⌘F searches This Computer as one types (250 ms), "Searching “This Computer”", the scope bar measured on Finder-Search; the Open and Save panels still filter their folder | Finder-Search | ADR-0027 | — | 3 |
 | FP-72 | Filters: Kind, Last opened, Last modified, Created, Name, Contents, Size, Tags (the + rows) | done (combined PR 3–5): the + rows (attribute, condition, value, unit; − removes); Contents only through localsearch, said in the view without it, with a button that installs it | Finder-Search (+) | ADR-0027 | contents only where localsearch indexed them, or a bounded scan of the folder | 3 |
 | FP-72b | The field's suggestion tokens: typing offers "Name matches", "Contents matches", Kind and date suggestions that become capsule tokens inside the field | **gap, recorded (review of PR #98)**: the same filters are all there as the + rows of the scope bar (FP-72), reached with one click and no typed syntax; the typed text is matched against names (and contents through localsearch) | Finder-Search (suggestion list) | the criteria of ADR-0027 (`SearchLogic`) | a token field is a new control of the shared UI (the field's text, the tokens, a suggestion pop-up, keyboard and VoiceOver model for deleting a token), well over the size of this PR and not verifiable here without a nested visual pass; the engine needs nothing new (a token is a criterion row) | later (own PR with `SearchField` tokens) |
-| FP-73 | Saved searches (Save, a smart folder in the sidebar), New Smart Folder ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Smart Folder ⌥⌘N (its search field open with the keyboard, a first Kind rule, and a sentence that says what to do) | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
+| FP-73 | Saved searches (Save, a smart folder in the sidebar), New Saved Search ⌥⌘N | done (combined PR 3–5): Save (name, Add To Sidebar; one place, so no Where pop-up), saved searches in Favorites (Remove from Sidebar, Move to Trash: the file goes to the Trash, as the Finder does for a smart folder), File > New Saved Search ⌥⌘N (its search field open with the keyboard, a first Kind rule, and a sentence that says what to do) | Finder-Search (Save) | JSON saved searches (ADR-0027) | — | 3 |
 | FP-74 | The path bar shows the selected result's path | done (combined PR 3–5): the path bar shows itself while searching, with the selected result's path (nothing without a selection) | Finder-Search | — | — | 3 |
 
 ### Go menu and Linux power, the macOS way
@@ -683,7 +683,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | FP-76 | Go to Folder ⇧⌘G: inline completion and a "Go to:" list of matching paths | done (combined PR 3–5): the panel measured on Finder-Go-To-Folder, inline completion (Tab, →), the Go to: list listed off the GUI thread, the recent folders while empty; Return opens the typed folder itself when it exists ("/" and "~/" open the root and the home folder, not their first subfolder) and completes only a partial path (an arrow key's choice is kept); a file's path opens its folder with the file selected (as the Finder); completion of local folders only (a URL is typed whole) | Finder-Go-To-Folder | `KUrlCompletion`-like listing (own, async) | — | 4 |
 | FP-77 | Connect to Server ⌘K: address field with history, Favorite Servers (+, −), Browse, Connect | done (combined PR 3–5): its own window measured on Finder-Connect-to-Server (address and history, Favorite Servers + −, Browse, Connect); no ? button (no help book) | Finder-Connect-to-Server | KIO `smb`, `sftp` (kio-extras), `ftp`, `webdav(s)` (KIO) | the password is asked on Grassfield's sheet (`bridges/prompter`); a document opens in a copy that goes back to the server at each save ("A document of a server" below, ADR-0093); `\\nas\photos`, `//nas/photos`, `cifs://`, `dav(s)://` and `ssh://` are taken too | 4 |
 | FP-78 | Show hidden files ⇧⌘. | done (combined PR 3–5): Ctrl+H, shown in the menus (the same on every keyboard), and ⇧⌘., also where Shift types the dot (French: A5-35) | none | KDirLister | — | 4 |
-| FP-79 | New Terminal at Folder | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
+| FP-79 | Open Terminal Here | done: an item of the folder's and the background's context menus and of the File menu, Ctrl+Alt+T, opening the selected folder, else the folder shown, in the session's default terminal (dimmed for the Trash, a search, Applications, a server or a file) | Finder-Menu | `xdg-terminal-exec` (decision F-7) | the folder goes as `--dir` (each terminal's own working-directory option; a '/' after a trailing '=' because xdg-terminal-exec 0.14 drops it; no `--dir` for a name with a line break); the default terminal is chosen in Settings > Desktop & Dock > Default Apps | 4 |
 | FP-80 | Terminal applications open (Open With nvim) | done (combined PR 3–5): Terminal=true applications run behind xdg-terminal-exec | none | `xdg-terminal-exec` (F-7) | — | 5 |
 | FP-81 | KIO's widget dialogs replaced by Grassfield sheets: file exists, Open With chooser, undo confirmation | done (ADR-0035 step 4a) but the Open With chooser (a notice until ADR-0035 D-5) | Finder-Replace | `AskUserActionInterface`, `OpenWithHandlerInterface`, `FileUndoManager::UiInterface` | kiod's password dialog stays (F-9) | 5 |
 | FP-82 | Network browsing | partial: `remote:/` (smb, sftp) | Finder-Network | kio-extras, avahi | SMB discovery needs wsdd or avahi on the network | 4 |
@@ -715,7 +715,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   A cut made in another file manager still pastes as a move (interop: the clipboard says so; Files shows the move in the
   paste's progress). **Amended by F-18** (owner request 2026-11-07): Files has Cut ⌘X as well.
 - **F-7 Terminal**: the session's terminal is `xdg-terminal-exec` (Omarchy; the shell uses it for `Terminal=true` entries,
-  ADR-0011). Files starts terminal applications and "New Terminal at Folder" through it, never through KIO's konsole
+  ADR-0011). Files starts terminal applications and "Open Terminal Here" through it, never through KIO's konsole
   lookup; the working directory is the folder. Launches keep `launchguard.cpp`'s rules (the terminal itself is an
   application the user chose; a script runs there only through Open With > Terminal, after the downloaded-file sheet when it
   came from the Internet, amendment of 2026-11-08).
@@ -775,8 +775,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   names in its menus; the menu keeps its usual width whatever the name (a short name: 255 pt, a 90-character one: 332 pt
   instead of `menu.maxWidth` 400). The shared `PopupMenu` row takes the name (`name`, MenuItem), so Files' item, Action and
   panel menus and the desktop's item menu share it, and the accessible name keeps the whole name; the global menu's labels
-  are shortened by Files before they are sent (`BrowserWindow.menuName`). Copy as Pathname became Copy's Option (Alt)
-  alternate in the item menu, as in the Finder (its label was the widest row); Edit > Copy as Pathname and ⌥⌘C stay.
+  are shortened by Files before they are sent (`BrowserWindow.menuName`). Copy Path became Copy's Option (Alt)
+  alternate in the item menu, as in the Finder (its label was the widest row); Edit > Copy Path and ⌥⌘C stay.
   Tests: `tst_popupmenu.qml` (`test_aLongNameIsShortenedInTheMiddleAndTheMenuKeepsItsWidth`, `test_aLongLabelStopsTheMenuAtItsCap`),
   `tst_filesglobalmenu.qml`, `tst_iconmenu.qml`, `tst_filesbrowser.qml`.
 - **F-16 Column view selection** (owner report 2026-11-07, "sometimes it goes back to the previous folder"): a column
@@ -1155,7 +1155,7 @@ macOS: the toolbar's Share button and the item menu's Share open the sharing ser
 one service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
 - **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
-  toolbar, and Share… « Partager… » after Copy / Copy as Pathname in the item menu (and the Action menu), which opens the
+  toolbar, and Share… « Partager… » after Copy / Copy Path in the item menu (and the Action menu), which opens the
   same menu (`BrowserTab.shareMenu`) where the item menu was (macOS 13 and later; `openShareMenu`, at the menu layer's
   anchor, a row selected when the item menu came from the keyboard). Its first item is "Send with LocalSend…" « Envoyer avec LocalSend… ». Both exist only while `localsend` and `systemd-run` are on
   PATH (`FilesApp.localSendAvailable`, `QStandardPaths::findExecutable`, looked up when a window opens or becomes active and

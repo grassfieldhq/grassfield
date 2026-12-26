@@ -52,7 +52,7 @@ TestCase {
     // description, for a screen reader and in a tooltip.
     function test_theDotsSayTheirNames() {
         const dots = createTemporaryObject(dotsComponent, test, {colors: [0, 4, 6, 3]});
-        compare(dots.names, "Tags: Red, Blue, Gray, Green");
+        compare(dots.names, "Tags: Red, Blue, Grey, Green");
         compare(dots.shown.length, Tokens.filesTagDotsMax);
         mouseMove(dots, dots.width / 2, dots.height / 2);
         tryVerify(() => test.find(test.Window.contentItem, "tagTip") !== null);

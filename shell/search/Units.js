@@ -142,7 +142,7 @@ const DEGREES = {"C": "°C", "F": "°F"};
 const FRENCH = {
     "in": ["pouce", "pouces"], "ft": ["pied", "pieds"], "yd": ["yard", "yards"],
     "oz": ["once", "onces"], "lb": ["livre", "livres"],
-    "B": ["octet", "octets"], "KB": ["Ko"], "MB": ["Mo"], "GB": ["Go"], "TB": ["To"],
+    "B": ["octet", "octets"], "KB": ["ko"], "MB": ["Mo"], "GB": ["Go"], "TB": ["To"],
     "KiB": ["Kio"], "MiB": ["Mio"], "GiB": ["Gio"], "TiB": ["Tio"],
     "mph": ["mi/h"], "ft/s": ["pied/s", "pieds/s"], "kn": ["nœud", "nœuds"],
     "acre": ["acre", "acres"],
@@ -156,7 +156,7 @@ function label(unit, value, locale) {
     if (unit in DEGREES)
         return DEGREES[unit];
     if (Numbers.languageOf(locale) !== "fr" || !(unit in FRENCH))
-        return unit;
+        return unit === "KB" ? "kB" : unit; // 1000 bytes: the small k of a thousand, as every size of the system
     const forms = FRENCH[unit];
     return Math.abs(value) >= 2 && forms.length > 1 ? forms[1] : forms[0];
 }

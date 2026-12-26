@@ -324,10 +324,10 @@ function undoLoses(request) {
 // Store is there: request.store) opens the Store on the apps that open this type; Cancel and Esc open nothing.
 function noApplication(request) {
     return {
-        title: qsTr("There is no application set to open the document “%1”.").arg(request.name),
-        message: request.store ? qsTr("Search Grassfield Store for an app that opens it, or choose an application on this computer.")
-                               : qsTr("Choose an application on this computer to open it."),
-        confirmText: qsTr("Choose Application…"),
+        title: qsTr("There is no app set to open the document “%1”.").arg(request.name),
+        message: request.store ? qsTr("Search Grassfield Store for an app that opens it, or choose an app on this computer.")
+                               : qsTr("Choose an app on this computer to open it."),
+        confirmText: qsTr("Choose an App…"),
         confirmId: "choose",
         destructive: false,
         showCancel: true,

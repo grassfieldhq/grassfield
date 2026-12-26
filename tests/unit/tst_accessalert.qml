@@ -102,9 +102,9 @@ TestCase {
 
     function test_the_labels_are_grassfields_or_the_frontends(): void {
         const alert = test.openAlert({});
-        verify(test.button(alert, "Don't Allow") !== null);
+        verify(test.button(alert, "Don’t Allow") !== null);
         verify(test.button(alert, "Allow") !== null);
-        const deny = test.button(alert, "Don't Allow");
+        const deny = test.button(alert, "Don’t Allow");
         const grant = test.button(alert, "Allow");
         compare(deny.width, grant.width, "one width");
         verify(deny.capsule && grant.capsule, "alert capsules");
@@ -135,7 +135,7 @@ TestCase {
         compare(fakeHost.answers.length, 0, "Return answers nothing");
         keyClick(Qt.Key_Tab);
         keyClick(Qt.Key_Tab);
-        verify(test.button(alert, "Allow").activeFocus || test.button(alert, "Don't Allow").activeFocus, "Tab reaches the buttons");
+        verify(test.button(alert, "Allow").activeFocus || test.button(alert, "Don’t Allow").activeFocus, "Tab reaches the buttons");
         keyClick(Qt.Key_Space);
         tryVerify(() => fakeHost.answers.length === 1);
     }
@@ -157,7 +157,7 @@ TestCase {
 
     function test_a_click_on_a_button_answers(): void {
         const alert = test.openAlert({});
-        const deny = test.button(alert, "Don't Allow");
+        const deny = test.button(alert, "Don’t Allow");
         mouseClick(deny, deny.width / 2, deny.height / 2);
         tryVerify(() => fakeHost.answers.length === 1);
         compare(fakeHost.answers[0].grant, false);
@@ -183,7 +183,7 @@ TestCase {
     // never grants; Return grants where Allow is the default.
     function test_space_never_grants_from_the_start(): void {
         const alert = test.openAlert({});
-        verify(!test.button(alert, "Allow").activeFocus && !test.button(alert, "Don't Allow").activeFocus, "no button has the keyboard");
+        verify(!test.button(alert, "Allow").activeFocus && !test.button(alert, "Don’t Allow").activeFocus, "no button has the keyboard");
         keyClick(Qt.Key_Space);
         wait(50);
         compare(fakeHost.answers.length, 0, "Space answers nothing");
@@ -220,14 +220,14 @@ TestCase {
     function test_becoming_active_again_rearms_it(): void {
         const alert = test.openAlert({});
         keyClick(Qt.Key_Tab);
-        verify(test.button(alert, "Allow").activeFocus || test.button(alert, "Don't Allow").activeFocus, "Tab reached a button");
+        verify(test.button(alert, "Allow").activeFocus || test.button(alert, "Don’t Allow").activeFocus, "Tab reached a button");
         // Away a moment, then the active window again (onActiveChanged's calls: the offscreen platform moves no activation
         // between windows; the first activation, which openAlert waits on, goes through the same function).
         alert.inactiveSince = Date.now();
         alert.becameActive();
         verify(!alert.armed, "not armed right after it became active again");
         verify(!alert.keysHeld, "back after a moment: no hold");
-        verify(!test.button(alert, "Allow").activeFocus && !test.button(alert, "Don't Allow").activeFocus, "the keyboard is on the alert");
+        verify(!test.button(alert, "Allow").activeFocus && !test.button(alert, "Don’t Allow").activeFocus, "the keyboard is on the alert");
         const grant = test.button(alert, "Allow");
         mouseClick(grant, grant.width / 2, grant.height / 2);
         keyClick(Qt.Key_Space);
@@ -335,13 +335,13 @@ TestCase {
         verify(deny.implicitWidth <= deny.width, "the label is not cut");
     }
 
-    // With no default (the camera), "Don't Allow" stays on top when they stack.
+    // With no default (the camera), "Don’t Allow" stays on top when they stack.
     function test_stacked_without_a_default_dont_allow_on_top(): void {
         const alert = test.openAlert({icon: "camera-web-symbolic", noDefault: true, denyLabel: "Ne pas autoriser", grantLabel: "Autoriser"});
         const deny = test.button(alert, "Ne pas autoriser");
         const grant = test.button(alert, "Autoriser");
         verify(!grant.primary, "no default");
-        verify(deny.mapToItem(alert.contentItem, 0, 0).y < grant.mapToItem(alert.contentItem, 0, 0).y, "Don't Allow on top");
+        verify(deny.mapToItem(alert.contentItem, 0, 0).y < grant.mapToItem(alert.contentItem, 0, 0).y, "Don’t Allow on top");
         verify(grant.mapToItem(alert.contentItem, 0, 0).y + grant.height <= alert.height, "inside the alert's height");
     }
 

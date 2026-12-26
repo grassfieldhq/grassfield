@@ -32,7 +32,7 @@ Window {
     required property var request
 
     readonly property bool hasDefault: alert.request.noDefault !== true
-    readonly property string denyText: alert.request.denyLabel ? String(alert.request.denyLabel) : qsTr("Don't Allow")
+    readonly property string denyText: alert.request.denyLabel ? String(alert.request.denyLabel) : qsTr("Don’t Allow")
     readonly property string grantText: alert.request.grantLabel ? String(alert.request.grantLabel) : qsTr("Allow")
     // The choices' values by id.
     property var choiceValues: {

@@ -405,7 +405,7 @@ Window {
                     wrapMode: Text.Wrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyCaptionLineHeight
-                    text: qsTr("Use this application to open all documents like this one.")
+                    text: qsTr("Use this app to open all documents like this one.")
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
@@ -490,7 +490,7 @@ Window {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             enabled: root.permissions.editable
-                            accessibleName: qsTr("Privilege of %1").arg(DisplayName.text(permissionRow.modelData.name))
+                            accessibleName: qsTr("Permission of %1").arg(DisplayName.text(permissionRow.modelData.name))
                             model: root.accessChoices
                             value: String(root.permissions.access[permissionRow.modelData.who])
                             onPicked: id => root.app.setAccess(root.info.url, permissionRow.modelData.who, parseInt(id))
@@ -556,7 +556,7 @@ Window {
         confirmText: qsTr("Continue")
         confirmHandler: () => {
             if (!root.app.setDefaultApplication(root.mimeType, root.chosenApp))
-                return qsTr("The default application couldn’t be changed.");
+                return qsTr("The default app couldn’t be changed.");
             root.defaultApp = root.app.defaultApplication(root.mimeType);
             return "";
         }
@@ -565,7 +565,7 @@ Window {
     Sheet {
         id: applySheet
         title: qsTr("Apply these permissions to the items in “%1”?").arg(DisplayName.text(root.info.name))
-        message: qsTr("The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.")
+        message: qsTr("Everything in the folder gets the same permissions. What belongs to someone else stays as it is.")
         confirmText: qsTr("OK")
         confirmHandler: () => {
             root.app.applyToEnclosed(root.info.url);

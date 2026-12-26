@@ -343,7 +343,7 @@ FocusScope {
             // The Tags header has a menu (Show Hidden Tag) that a right click opens: the same menu through an accessible
             // action (A11Y-09). The other headers are plain headings.
             Accessible.role: header.section === "tags" && !root.choosing ? Accessible.Button : Accessible.Heading
-            Accessible.name: header.section === "favorites" ? qsTr("Favorites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
+            Accessible.name: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? (root.choosing ? qsTr("Tags") : qsTr("Tags menu")) : qsTr("Locations")
             Accessible.onPressAction: {
                 if (header.section === "tags") {
                     const p = header.mapToItem(null, header.width / 2, header.height / 2);
@@ -367,7 +367,7 @@ FocusScope {
                 anchors.leftMargin: Tokens.spacingSm
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: Tokens.spacingXs
-                text: header.section === "favorites" ? qsTr("Favorites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
+                text: header.section === "favorites" ? qsTr("Favourites") : header.section === "tags" ? qsTr("Tags") : qsTr("Locations")
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize

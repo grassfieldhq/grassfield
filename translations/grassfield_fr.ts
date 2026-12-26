@@ -221,7 +221,7 @@
 <context>
     <name>AccessAlert</name>
     <message>
-        <source>Don&apos;t Allow</source>
+        <source>Don’t Allow</source>
         <translation>Ne pas autoriser</translation>
     </message>
     <message>
@@ -234,11 +234,11 @@
     </message>
     <message>
         <source>Allow Apps to Use the Camera?</source>
-        <translation>Autoriser les applications à utiliser la caméra&#xa0;?</translation>
+        <translation>Autoriser les apps à utiliser la caméra&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to access the camera</source>
-        <translation>Une application souhaite accéder à la caméra</translation>
+        <translation>Une app souhaite accéder à la caméra</translation>
     </message>
     <message>
         <source>This permission can be changed at any time from the privacy settings</source>
@@ -246,11 +246,11 @@
     </message>
     <message>
         <source>Allow Apps to Access Your Location?</source>
-        <translation>Autoriser les applications à accéder à votre position&#xa0;?</translation>
+        <translation>Autoriser les apps à accéder à votre position&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to use your location</source>
-        <translation>Une application souhaite utiliser votre position</translation>
+        <translation>Une app souhaite utiliser votre position</translation>
     </message>
     <message>
         <source>Location access can be changed at any time from the privacy settings</source>
@@ -258,7 +258,7 @@
     </message>
     <message>
         <source>Allow Apps to Take Screenshots?</source>
-        <translation>Autoriser les applications à faire des captures d’écran&#xa0;?</translation>
+        <translation>Autoriser les apps à faire des captures d’écran&#xa0;?</translation>
     </message>
     <message>
         <source>Allow to Take a Screenshot?</source>
@@ -266,23 +266,23 @@
     </message>
     <message>
         <source>An app wants to take screenshots at any time</source>
-        <translation>Une application souhaite faire des captures d’écran à tout moment</translation>
+        <translation>Une app souhaite faire des captures d’écran à tout moment</translation>
     </message>
     <message>
         <source>An app wants to take a screenshot</source>
-        <translation>Une application souhaite faire une capture d’écran</translation>
+        <translation>Une app souhaite faire une capture d’écran</translation>
     </message>
     <message>
         <source>Allow Apps to Set Backgrounds?</source>
-        <translation>Autoriser les applications à changer le fond d’écran&#xa0;?</translation>
+        <translation>Autoriser les apps à changer le fond d’écran&#xa0;?</translation>
     </message>
     <message>
         <source>An app wants to change the background image</source>
-        <translation>Une application souhaite changer le fond d’écran</translation>
+        <translation>Une app souhaite changer le fond d’écran</translation>
     </message>
     <message>
         <source>The ‘run in background’ permission can be changed at any time from the app settings</source>
-        <translation>Vous pouvez modifier l’autorisation «&#xa0;exécution en arrière-plan&#xa0;» à tout moment dans les réglages de l’application</translation>
+        <translation>Vous pouvez modifier l’autorisation «&#xa0;exécution en arrière-plan&#xa0;» à tout moment dans les réglages de l’app</translation>
     </message>
     <message>
         <source>Allow %1 to Use the Camera?</source>
@@ -4219,6 +4219,10 @@
         <translation>Ctrl+Alt+T</translation>
     </message>
     <message>
+        <source>Open Terminal Here</source>
+        <translation>Ouvrir un terminal ici</translation>
+    </message>
+    <message>
         <source>Use as Wallpaper</source>
         <translation>Utiliser comme fond d’écran</translation>
     </message>
@@ -4297,13 +4301,6 @@
             <numerusform>Couper %n éléments</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>Copy %n Items as Pathnames</source>
-        <translation>
-            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
-            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Share…</source>
         <translation>Partager…</translation>
@@ -4341,6 +4338,17 @@
         <translation>
             <numerusform>Coller %n élément</numerusform>
             <numerusform>Coller %n éléments</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Copy the Path of “%1”</source>
+        <translation>Copier le chemin de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy the Paths of %n Items</source>
+        <translation>
+            <numerusform>Copier le chemin de %n élément</numerusform>
+            <numerusform>Copier le chemin de %n éléments</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4389,6 +4397,10 @@
     <message>
         <source>Super+4</source>
         <translation>Super+4</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
     </message>
     <message>
         <source>Original Location</source>
@@ -4447,16 +4459,8 @@
         <translation>Ctrl+X</translation>
     </message>
     <message>
-        <source>Copy “%1” as Pathname</source>
-        <translation>Copier «&#xa0;%1&#xa0;» en tant que chemin d’accès</translation>
-    </message>
-    <message>
         <source>Ctrl+Alt+C</source>
         <translation>Ctrl+Alt+C</translation>
-    </message>
-    <message>
-        <source>New Terminal at Folder</source>
-        <translation>Nouveau terminal au dossier</translation>
     </message>
     <message>
         <source>Paste Item</source>
@@ -4497,10 +4501,6 @@
     <message>
         <source>None</source>
         <translation>Aucun</translation>
-    </message>
-    <message>
-        <source>Application</source>
-        <translation>Application</translation>
     </message>
     <message>
         <source>Date Last Opened</source>
@@ -4619,7 +4619,7 @@
     </message>
     <message>
         <source>Done</source>
-        <translation>OK</translation>
+        <translation>Terminé</translation>
     </message>
     <message>
         <source>Add Tags…</source>
@@ -5828,19 +5828,19 @@
         <translation>Effacer les serveurs récents</translation>
     </message>
     <message>
-        <source>Favorite Servers:</source>
+        <source>Favourite Servers:</source>
         <translation>Serveurs favoris&#xa0;:</translation>
     </message>
     <message>
-        <source>Favorite Servers</source>
+        <source>Favourite Servers</source>
         <translation>Serveurs favoris</translation>
     </message>
     <message>
-        <source>Add to Favorite Servers</source>
+        <source>Add to Favourite Servers</source>
         <translation>Ajouter aux serveurs favoris</translation>
     </message>
     <message>
-        <source>Remove from Favorite Servers</source>
+        <source>Remove from Favourite Servers</source>
         <translation>Retirer des serveurs favoris</translation>
     </message>
     <message>
@@ -7874,6 +7874,10 @@
 <context>
     <name>FileList</name>
     <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
@@ -7910,10 +7914,6 @@
         <translation>Étiquettes</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>Was in</source>
         <translation>Venait de</translation>
     </message>
@@ -7941,16 +7941,8 @@
         <translation>Images</translation>
     </message>
     <message>
-        <source>Movies</source>
-        <translation>Vidéos</translation>
-    </message>
-    <message>
         <source>Music</source>
         <translation>Musique</translation>
-    </message>
-    <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
     </message>
     <message>
         <source>Archives</source>
@@ -7993,14 +7985,6 @@
         <translation>1 Mo à 100 Mo</translation>
     </message>
     <message>
-        <source>100 KB to 1 MB</source>
-        <translation>100 ko à 1 Mo</translation>
-    </message>
-    <message>
-        <source>Less than 100 KB</source>
-        <translation>Moins de 100 ko</translation>
-    </message>
-    <message>
         <source>Zero bytes</source>
         <translation>Zéro octet</translation>
     </message>
@@ -8040,6 +8024,22 @@
     <message>
         <source>Videos</source>
         <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
+    </message>
+    <message>
+        <source>100 kB to 1 MB</source>
+        <translation>100 ko à 1 Mo</translation>
+    </message>
+    <message>
+        <source>Less than 100 kB</source>
+        <translation>Moins de 100 ko</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1 ko</translation>
     </message>
     <message>
         <source>Templates</source>
@@ -8158,10 +8158,6 @@
         <translation>1 octet</translation>
     </message>
     <message>
-        <source>%1 KB</source>
-        <translation>%1 ko</translation>
-    </message>
-    <message>
         <source>%1 MB</source>
         <translation>%1 Mo</translation>
     </message>
@@ -8230,18 +8226,6 @@
 <context>
     <name>FilePanel</name>
     <message>
-        <source>Choose an application to open the document “%1”.</source>
-        <translation>Choisissez une application pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Choose an application to open “%1”.</source>
-        <translation>Choisissez une application pour ouvrir «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Choose an application.</source>
-        <translation>Choisissez une application.</translation>
-    </message>
-    <message>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
@@ -8250,20 +8234,12 @@
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <source>Choose Application</source>
-        <translation>Choisir une application</translation>
-    </message>
-    <message>
         <source>This location can’t be used</source>
         <translation>Cet emplacement ne peut pas être utilisé</translation>
     </message>
     <message>
         <source>“%1” can only use items on this computer. Choose an item in a folder on this computer.</source>
         <translation>«&#xa0;%1&#xa0;» ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>The application can only use items on this computer. Choose an item in a folder on this computer.</source>
-        <translation>L’app ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
     </message>
     <message>
         <source>The name “%1” can’t be used.</source>
@@ -8297,13 +8273,6 @@
         <source>A folder in “%1” has the name of an item to save.</source>
         <translation>Un dossier de «&#xa0;%1&#xa0;» porte le nom d’un élément à enregistrer.</translation>
     </message>
-    <message numerus="yes">
-        <source>Choose an application to open the %n selected documents.</source>
-        <translation>
-            <numerusform>Choisissez une application pour ouvrir le document sélectionné.</numerusform>
-            <numerusform>Choisissez une application pour ouvrir les %n documents sélectionnés.</numerusform>
-        </translation>
-    </message>
     <message>
         <source>Recommended</source>
         <translation>Recommandées</translation>
@@ -8311,6 +8280,33 @@
     <message>
         <source>Other apps</source>
         <translation>Autres apps</translation>
+    </message>
+    <message>
+        <source>Choose an app to open the document “%1”.</source>
+        <translation>Choisissez une app pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Choose an app to open “%1”.</source>
+        <translation>Choisissez une app pour ouvrir «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message numerus="yes">
+        <source>Choose an app to open the %n selected documents.</source>
+        <translation>
+            <numerusform>Choisissez une app pour ouvrir le document sélectionné.</numerusform>
+            <numerusform>Choisissez une app pour ouvrir les %n documents sélectionnés.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Choose an app.</source>
+        <translation>Choisissez une app.</translation>
+    </message>
+    <message>
+        <source>Choose an App</source>
+        <translation>Choisir une app</translation>
+    </message>
+    <message>
+        <source>The app can only use items on this computer. Choose an item in a folder on this computer.</source>
+        <translation>L’app ne peut utiliser que des éléments de cet ordinateur. Choisissez un élément dans un dossier de cet ordinateur.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
@@ -8458,14 +8454,6 @@
         <translation>Le lien web n’a pas été ouvert&#xa0;: aucun navigateur web par défaut n’est défini.</translation>
     </message>
     <message>
-        <source>An application is not a file: it cannot be opened with another application.</source>
-        <translation>Une application n’est pas un fichier&#xa0;: elle ne peut pas être ouverte avec une autre application.</translation>
-    </message>
-    <message>
-        <source>The application is no longer installed.</source>
-        <translation>L’application n’est plus installée.</translation>
-    </message>
-    <message>
         <source>“%1” could not be started.</source>
         <translation>Impossible de démarrer «&#xa0;%1&#xa0;».</translation>
     </message>
@@ -8528,10 +8516,6 @@
     <message>
         <source>The terminal couldn’t be started (xdg-terminal-exec).</source>
         <translation>Le terminal n’a pas pu être démarré (xdg-terminal-exec).</translation>
-    </message>
-    <message>
-        <source>Applications can’t be renamed here.</source>
-        <translation>Les applications ne peuvent pas être renommées ici.</translation>
     </message>
     <message>
         <source>The name “%1” can’t be used. Names can’t be empty, “.” or “..”, contain “/”, or be longer than 255 bytes.</source>
@@ -8620,10 +8604,6 @@
     <message>
         <source>Copying</source>
         <translation>Copie</translation>
-    </message>
-    <message>
-        <source>The Store can’t uninstall this application.</source>
-        <translation>Le Store ne peut pas désinstaller cette application.</translation>
     </message>
     <message>
         <source>“%1” can’t be opened because it isn’t made for this computer.</source>
@@ -8770,10 +8750,6 @@
         <translation>Arrêter</translation>
     </message>
     <message>
-        <source>The default application couldn’t be changed.</source>
-        <translation>L’application par défaut n’a pas pu être modifiée.</translation>
-    </message>
-    <message>
         <source>copy</source>
         <translation>copie</translation>
     </message>
@@ -8808,12 +8784,20 @@
         </translation>
     </message>
     <message>
+        <source>These kept the change: %1. Choose “Undo” to put them back.</source>
+        <translation>Ces éléments ont gardé la modification&#xa0;: %1. Choisissez «&#xa0;Annuler&#xa0;» pour les remettre comme avant.</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
     <message>
         <source>Redo</source>
         <translation>Rétablir</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message numerus="yes">
         <source>%n items were not opened. Open them one by one to see why.</source>
@@ -8843,12 +8827,24 @@
         <translation>Son fichier est peut-être abîmé. Téléchargez-le de nouveau, ou cherchez l’app dans Grassfield Store.</translation>
     </message>
     <message>
+        <source>An app is not a file: it cannot be opened with another app.</source>
+        <translation>Une app n’est pas un fichier&#xa0;: elle ne peut pas être ouverte avec une autre app.</translation>
+    </message>
+    <message>
+        <source>The app is no longer installed.</source>
+        <translation>L’app n’est plus installée.</translation>
+    </message>
+    <message>
         <source>“%1” could not be started. Open it from Apps to see whether it still works, or choose another app with Open With.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. Ouvrez-la depuis Apps pour voir si elle marche encore, ou choisissez une autre app avec «&#xa0;Ouvrir avec&#xa0;».</translation>
     </message>
     <message>
         <source>“%1” could not be started. Installing it again from Grassfield Store may repair it.</source>
         <translation>«&#xa0;%1&#xa0;» n’a pas pu être ouverte. La réinstaller depuis Grassfield Store peut la réparer.</translation>
+    </message>
+    <message>
+        <source>The Store can’t uninstall this app.</source>
+        <translation>Le Store ne peut pas désinstaller cette app.</translation>
     </message>
     <message>
         <source>What was copied is no longer there. Copy it again, then paste.</source>
@@ -8925,6 +8921,10 @@
         <source>Make Links</source>
         <translation>les liens</translation>
     </message>
+    <message>
+        <source>Apps can’t be renamed here.</source>
+        <translation>Les apps ne peuvent pas être renommées ici.</translation>
+    </message>
     <message numerus="yes">
         <source>Rename %n Items</source>
         <translation>
@@ -8954,6 +8954,10 @@
             <numerusform>%1 sur&#xa0;%n élément</numerusform>
             <numerusform>%1 sur&#xa0;%n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>The default app couldn’t be changed.</source>
+        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
     </message>
     <message>
         <source>The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again.</source>
@@ -9074,8 +9078,16 @@
         <translation>se termine par</translation>
     </message>
     <message>
-        <source>is within last</source>
-        <translation>date de moins de</translation>
+        <source>is within the last</source>
+        <translation>est dans les derniers</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <translation>Vidéo</translation>
     </message>
     <message>
         <source>is exactly</source>
@@ -9134,10 +9146,6 @@
         <translation>ans</translation>
     </message>
     <message>
-        <source>KB</source>
-        <translation>ko</translation>
-    </message>
-    <message>
         <source>MB</source>
         <translation>Mo</translation>
     </message>
@@ -9146,12 +9154,12 @@
         <translation>Go</translation>
     </message>
     <message>
-        <source>Any</source>
-        <translation>Tous</translation>
+        <source>kB</source>
+        <translation>ko</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
+        <source>Any</source>
+        <translation>Tous</translation>
     </message>
     <message>
         <source>Archive</source>
@@ -9168,10 +9176,6 @@
     <message>
         <source>Image</source>
         <translation>Image</translation>
-    </message>
-    <message>
-        <source>Movie</source>
-        <translation>Vidéo</translation>
     </message>
     <message>
         <source>Music</source>
@@ -9218,20 +9222,12 @@
         <translation>«&#xa0;%1&#xa0;» ne peut pas être copié ou déplacé ici&#xa0;: le dossier contient «&#xa0;%2&#xa0;», qui a le même nom une fois les accents composés. Renommez l’un des deux d’abord.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
-    </message>
-    <message>
         <source>“%1” couldn’t be turned: %2.</source>
-        <translation>Impossible de faire pivoter «&#xa0;%1&#xa0;»&#xa0;: %2.</translation>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu pivoter&#xa0;: %2.</translation>
     </message>
     <message>
         <source>Nothing was changed.</source>
         <translation>Rien n’a été modifié.</translation>
-    </message>
-    <message>
-        <source>These stayed changed: %1. Undo puts them back.</source>
-        <translation>Ces éléments sont restés modifiés&#xa0;: %1. Annuler les remet en place.</translation>
     </message>
     <message>
         <source>Recents</source>
@@ -9786,12 +9782,12 @@
         <translation>Ce dossier ne peut pas être affiché&#xa0;: Fichiers y décompresse ou y compresse des éléments.</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
-    </message>
-    <message>
         <source>The connection was cancelled.</source>
         <translation>La connexion a été annulée.</translation>
+    </message>
+    <message>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Recents</source>
@@ -9814,8 +9810,8 @@
         <translation>Corbeille</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
+        <source>App</source>
+        <translation>App</translation>
     </message>
     <message>
         <source>%1 × %2</source>
@@ -9971,11 +9967,11 @@
         <translation>une autre fenêtre de Fichiers enregistre ses réglages de présentation</translation>
     </message>
     <message>
-        <source>the view settings lock file can&apos;t be created</source>
+        <source>the view settings lock file can’t be created</source>
         <translation>le fichier de verrou des réglages de présentation ne peut pas être créé</translation>
     </message>
     <message>
-        <source>the view settings file can&apos;t be read, so it is left as it is</source>
+        <source>the view settings file can’t be read, so it is left as it is</source>
         <translation>le fichier des réglages de présentation est illisible, il est laissé tel quel</translation>
     </message>
     <message>
@@ -10452,6 +10448,18 @@
         <source>Tags</source>
         <translation>Étiquettes</translation>
     </message>
+    <message>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <source>New Saved Search</source>
+        <translation>Nouvelle recherche enregistrée</translation>
+    </message>
+    <message>
+        <source>Open Terminal Here</source>
+        <translation>Ouvrir un terminal ici</translation>
+    </message>
     <message numerus="yes">
         <source>Glance at %n Items</source>
         <translation>
@@ -10612,10 +10620,6 @@
         <translation>Type</translation>
     </message>
     <message>
-        <source>Application</source>
-        <translation>Application</translation>
-    </message>
-    <message>
         <source>Date Modified</source>
         <translation>Date de modification</translation>
     </message>
@@ -10645,14 +10649,6 @@
             <numerusform>Nouveau dossier avec la sélection (%n élément)</numerusform>
             <numerusform>Nouveau dossier avec la sélection (%n éléments)</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>New Smart Folder</source>
-        <translation>Nouveau dossier intelligent</translation>
-    </message>
-    <message>
-        <source>New Terminal at Folder</source>
-        <translation>Nouveau terminal au dossier</translation>
     </message>
     <message>
         <source>%1 (default)</source>
@@ -10691,10 +10687,6 @@
         <translation>Couper «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Copy as Pathname</source>
-        <translation>Copier en tant que chemin d’accès</translation>
-    </message>
-    <message>
         <source>Paste Item</source>
         <translation>Coller l’élément</translation>
     </message>
@@ -10717,11 +10709,15 @@
         </translation>
     </message>
     <message numerus="yes">
-        <source>Copy %n Items as Pathnames</source>
+        <source>Copy the Paths of %n Items</source>
         <translation>
-            <numerusform>Copier %n élément en tant que chemin d’accès</numerusform>
-            <numerusform>Copier %n éléments en tant que chemins d’accès</numerusform>
+            <numerusform>Copier le chemin de %n élément</numerusform>
+            <numerusform>Copier le chemin de %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Copy Path</source>
+        <translation>Copier le chemin</translation>
     </message>
     <message numerus="yes">
         <source>Paste %n Items</source>
@@ -12318,8 +12314,20 @@
         <translation>Autre…</translation>
     </message>
     <message>
-        <source>Use this application to open all documents like this one.</source>
-        <translation>Utiliser cette application pour ouvrir tous les documents de ce type.</translation>
+        <source>Use this app to open all documents like this one.</source>
+        <translation>Utiliser cette app pour ouvrir tous les documents de ce type.</translation>
+    </message>
+    <message>
+        <source>Permission of %1</source>
+        <translation>Autorisation de %1</translation>
+    </message>
+    <message>
+        <source>The default app couldn’t be changed.</source>
+        <translation>L’app par défaut n’a pas pu être modifiée.</translation>
+    </message>
+    <message>
+        <source>Everything in the folder gets the same permissions. What belongs to someone else stays as it is.</source>
+        <translation>Tout le contenu du dossier reçoit les mêmes autorisations. Ce qui appartient à quelqu’un d’autre ne change pas.</translation>
     </message>
     <message>
         <source>Change All…</source>
@@ -12336,10 +12344,6 @@
     <message>
         <source>Group</source>
         <translation>Groupe</translation>
-    </message>
-    <message>
-        <source>Privilege of %1</source>
-        <translation>Privilège de %1</translation>
     </message>
     <message>
         <source>Mode %1</source>
@@ -12362,16 +12366,8 @@
         <translation>Continuer</translation>
     </message>
     <message>
-        <source>The default application couldn’t be changed.</source>
-        <translation>L’application par défaut n’a pas pu être modifiée.</translation>
-    </message>
-    <message>
         <source>Apply these permissions to the items in “%1”?</source>
         <translation>Appliquer ces autorisations aux éléments de «&#xa0;%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>The privileges of the owner, the group and everyone are given to everything in the folder. Folders, and files some class can already run, can be opened or run by those who can read them. Items that belong to someone else stay as they are.</source>
-        <translation>Les privilèges du propriétaire, du groupe et de tout le monde sont donnés à tout le contenu du dossier. Les dossiers, et les fichiers déjà exécutables par l’un d’eux, peuvent être ouverts ou exécutés par ceux qui peuvent les lire. Les éléments qui appartiennent à quelqu’un d’autre restent tels quels.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -12399,7 +12395,7 @@
     </message>
     <message>
         <source>Sharing &amp; Permissions</source>
-        <translation>Partage et permissions</translation>
+        <translation>Partage et autorisations</translation>
     </message>
     <message>
         <source>You can:</source>
@@ -13234,22 +13230,6 @@
         <translation>Supprimer la copie</translation>
     </message>
     <message>
-        <source>There is no application set to open the document “%1”.</source>
-        <translation>Aucune application n’est définie pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
-    </message>
-    <message>
-        <source>Search Grassfield Store for an app that opens it, or choose an application on this computer.</source>
-        <translation>Recherchez dans Grassfield Store une app qui l’ouvre, ou choisissez une application de cet ordinateur.</translation>
-    </message>
-    <message>
-        <source>Choose an application on this computer to open it.</source>
-        <translation>Choisissez une application de cet ordinateur pour l’ouvrir.</translation>
-    </message>
-    <message>
-        <source>Choose Application…</source>
-        <translation>Choisir une application…</translation>
-    </message>
-    <message>
         <source>Search the Store</source>
         <translation>Rechercher dans le Store</translation>
     </message>
@@ -13392,6 +13372,22 @@
     <message>
         <source>The one you’re copying</source>
         <translation>Celui que vous copiez</translation>
+    </message>
+    <message>
+        <source>There is no app set to open the document “%1”.</source>
+        <translation>Aucune app n’est définie pour ouvrir le document «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Search Grassfield Store for an app that opens it, or choose an app on this computer.</source>
+        <translation>Recherchez dans Grassfield Store une app qui l’ouvre, ou choisissez une app de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Choose an app on this computer to open it.</source>
+        <translation>Choisissez une app de cet ordinateur pour l’ouvrir.</translation>
+    </message>
+    <message>
+        <source>Choose an App…</source>
+        <translation>Choisir une app…</translation>
     </message>
     <message>
         <source>This file contains an app made for another operating system, which can’t work on Linux.</source>
@@ -17162,8 +17158,8 @@
         <translation>Vidéos</translation>
     </message>
     <message>
-        <source>Applications</source>
-        <translation>Applications</translation>
+        <source>Apps</source>
+        <translation>Apps</translation>
     </message>
     <message>
         <source>Computer</source>
@@ -17564,7 +17560,7 @@
     </message>
     <message>
         <source>Rotate Left</source>
-        <translation>Faire pivoter à gauche</translation>
+        <translation>Pivoter à gauche</translation>
     </message>
     <message>
         <source>More…</source>
@@ -17572,7 +17568,7 @@
     </message>
     <message>
         <source>Rotate Right</source>
-        <translation>Faire pivoter à droite</translation>
+        <translation>Pivoter à droite</translation>
     </message>
 </context>
 <context>
@@ -21227,10 +21223,6 @@
         <translation>Afficher une étiquette masquée</translation>
     </message>
     <message>
-        <source>Favorites</source>
-        <translation>Favoris</translation>
-    </message>
-    <message>
         <source>Locations</source>
         <translation>Emplacements</translation>
     </message>
@@ -21241,6 +21233,10 @@
     <message>
         <source>Tags</source>
         <translation>Étiquettes</translation>
+    </message>
+    <message>
+        <source>Favourites</source>
+        <translation>Favoris</translation>
     </message>
     <message>
         <source>Eject %1</source>
@@ -23893,7 +23889,7 @@
         <translation>%1&#xa0;Mo/s</translation>
     </message>
     <message>
-        <source>%1 KB/s</source>
+        <source>%1 kB/s</source>
         <translation>%1&#xa0;Ko/s</translation>
     </message>
     <message>
@@ -24341,7 +24337,7 @@
         <translation>Violet</translation>
     </message>
     <message>
-        <source>Gray</source>
+        <source>Grey</source>
         <translation>Gris</translation>
     </message>
 </context>

@@ -229,7 +229,7 @@ TEST(Groups, KindNameSizeTagsApplication)
     EXPECT_EQ(groupOf(typed({"image/png"}), GroupBy::Kind, now, en).title, QStringLiteral("Images"));
     EXPECT_EQ(groupOf(typed({"application/pdf"}), GroupBy::Kind, now, en).title, QStringLiteral("PDF Documents"));
     EXPECT_EQ(groupOf(typed({"application/x-shellscript", "application/x-executable", "text/plain"}), GroupBy::Kind, now, en).title,
-              QStringLiteral("Applications"))
+              QStringLiteral("Apps"))
         << "the type's own match wins over its ancestors'";
     EXPECT_EQ(groupOf(typed({"text/markdown", "text/plain"}), GroupBy::Kind, now, en).title, QStringLiteral("Documents"));
     EXPECT_EQ(groupOf(typed({"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), GroupBy::Kind, now, en).title,
@@ -245,8 +245,8 @@ TEST(Groups, KindNameSizeTagsApplication)
     EXPECT_LT(compareGroups(groupOf(file("2026"), GroupBy::Name, now, en), groupOf(file("a"), GroupBy::Name, now, en), c), 0);
 
     EXPECT_EQ(groupOf(file("f", 0), GroupBy::Size, now, en).title, QStringLiteral("Zero bytes"));
-    EXPECT_EQ(groupOf(file("f", 5000), GroupBy::Size, now, en).title, QStringLiteral("Less than 100 KB"));
-    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 KB to 1 MB"));
+    EXPECT_EQ(groupOf(file("f", 5000), GroupBy::Size, now, en).title, QStringLiteral("Less than 100 kB"));
+    EXPECT_EQ(groupOf(file("f", 500000), GroupBy::Size, now, en).title, QStringLiteral("100 kB to 1 MB"));
     EXPECT_EQ(groupOf(file("f", 5000000), GroupBy::Size, now, en).title, QStringLiteral("1 MB to 100 MB"));
     EXPECT_EQ(groupOf(file("f", 500000000), GroupBy::Size, now, en).title, QStringLiteral("100 MB to 1 GB"));
     EXPECT_EQ(groupOf(file("f", 5000000000LL), GroupBy::Size, now, en).title, QStringLiteral("More than 1 GB"));
@@ -282,11 +282,11 @@ TEST(SizeFormat, Bytes)
 TEST(SizeFormat, DecimalUnits)
 {
     const QLocale c = QLocale::c();
-    EXPECT_EQ(formatSize(1000, c), "1 KB");
-    EXPECT_EQ(formatSize(1499, c), "1 KB");
-    EXPECT_EQ(formatSize(1500, c), "2 KB");
-    EXPECT_EQ(formatSize(12345, c), "12 KB");
-    EXPECT_EQ(formatSize(999499, c), "999 KB");
+    EXPECT_EQ(formatSize(1000, c), "1 kB");
+    EXPECT_EQ(formatSize(1499, c), "1 kB");
+    EXPECT_EQ(formatSize(1500, c), "2 kB");
+    EXPECT_EQ(formatSize(12345, c), "12 kB");
+    EXPECT_EQ(formatSize(999499, c), "999 kB");
     EXPECT_EQ(formatSize(999500, c), "1 MB");
     EXPECT_EQ(formatSize(1234567, c), "1.23 MB");
     EXPECT_EQ(formatSize(1200000, c), "1.2 MB");

@@ -950,7 +950,7 @@ column are not shown any more. `tests/ci/ui_names.py` (`HOUSE`) refuses those th
 | The chip that calculates | processeur | CPU | CPU (in French) |
 | Where sound goes | périphérique | device | appareil (that one is Bluetooth's and USB's) |
 | Make a package or the extension | construire | build | compiler |
-| Two files of one name | Conserver les deux | Keep Both | garder les deux |
+| Two files of one name | Garder les deux | Keep Both | conserver les deux |
 | Windows side by side | Disposer | Arrange | Organiser |
 | A search kept in Files | recherche enregistrée | saved search | dossier intelligent, Smart Folder |
 | Films and clips | Vidéos | Videos | Movies |

@@ -116,7 +116,7 @@ Window {
         Text {
             textFormat: Text.PlainText
             width: parent.width
-            text: root.errorText !== "" ? root.errorText : qsTr("Favorite Servers:")
+            text: root.errorText !== "" ? root.errorText : qsTr("Favourite Servers:")
             color: root.errorText !== "" ? Appearance.colors.destructive : Appearance.colors.text
             wrapMode: Text.Wrap
             lineHeightMode: Text.FixedHeight
@@ -141,7 +141,7 @@ Window {
                 model: root.app.favoriteServers
                 boundsBehavior: Flickable.StopAtBounds
                 Accessible.role: Accessible.List
-                Accessible.name: qsTr("Favorite Servers")
+                Accessible.name: qsTr("Favourite Servers")
 
                 delegate: Rectangle {
                     id: favorite
@@ -208,7 +208,7 @@ Window {
                 ToolButton {
                     iconName: "plus"
                     compact: true
-                    accessibleName: qsTr("Add to Favorite Servers")
+                    accessibleName: qsTr("Add to Favourite Servers")
                     enabled: String(root.address) !== ""
                     onClicked: {
                         if (!root.app.addFavoriteServer(field.text))
@@ -219,7 +219,7 @@ Window {
                 ToolButton {
                     iconName: "minus"
                     compact: true
-                    accessibleName: qsTr("Remove from Favorite Servers")
+                    accessibleName: qsTr("Remove from Favourite Servers")
                     enabled: root.chosen >= 0 && root.chosen < favorites.count
                     onClicked: {
                         root.app.removeFavoriteServer(root.chosen);

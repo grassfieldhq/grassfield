@@ -57,25 +57,19 @@ HOUSE_FR = [
     (r"(?-i:[Ee])mojis?\b", "émoji"), (r"(?:re)?compil(?:er|ée?s?|ent|e)\b", "construire"), (r"de hyprland", "d’Hyprland"),
     (r"(?:dans|ouvrir|ouvrez) les (?-i:Réglages)\b(?! rapides)", "Réglages, sans article"), (r"privilèges?\b", "autorisation"),
     (r"permissions?\b", "autorisation"), (r"dossiers? intelligents?", "recherche enregistrée"), (r"applications?\b(?! des)(?<!dossier Applications)", "app"),
-    (r"garder les deux", "conserver les deux"), (r"(?-i:Réglages (?:Son|Réseau|Wi-Fi))…", "Réglages du son…"),
+    (r"conserver les deux", "garder les deux"), (r"(?-i:Réglages (?:Son|Réseau|Wi-Fi))…", "Réglages du son…"),
     (r"organiser les fenêtres", "Disposer"), (r"le changement n’a pas pu", "la modification n’a pas pu"),
 ]
 HOUSE_EN = [
     (r"applications?\b(?<!your Applications)", "app"), (r"end task", "Stop"), (r"colors?\b", "colour"), (r"center(?:ed|s)?\b", "centre"), (r"gray\b", "grey"),
     (r"favorites?\b", "favourite"), (r"catalogs?\b", "catalogue"), (r"canceled", "cancelled"), (r"behavior", "behaviour"), (r"recogniz", "recognise"),
-    (r"titlebars?\b", "title bar"), (r"startup\b", "start-up"), (r"control\+", "Ctrl+"), (r"ctrl\+super", "Super first"), (r"(?-i:%1 KB)\b", "kB"),
+    (r"titlebars?\b", "title bar"), (r"startup\b", "start-up"), (r"control\+", "Ctrl+"), (r"ctrl\+super", "Super first"), (r"(?-i:(?:%1|\d+) KB)\b|(?-i:KB)$", "kB"),
     (r"smart folders?", "saved search"), (r"movies?\b", "video"),
 ]
 HOUSE = [("fr", HOUSE_FR), ("en", HOUSE_EN)]
 HOUSE = {lang: [(re.compile(r"(?<!\w)(?:" + rx + ")", re.I), word) for rx, word in words] for lang, words in HOUSE}
 # Search words: no capital, no punctuation of a sentence. They keep the names people bring.
 KEYWORDS = re.compile(r"[^A-ZÀ-Þ.,:;!?%…“”«»()]*")
-# The sources of apps/files are being rewritten in two other branches: their contexts wait for them, and leave this list with the last one.
-LATER = set("""AccessAlert ArchiveJob BrowserTab BrowserWindow ColumnView ConnectWindow CustomizeFolderWindow FileList FileLogic FilePanel
-FilesApp FolderModel FolderState FolderStyleStore FolderViews GalleryView GlobalMenu GoToFolderPanel GrassfieldJobUiDelegate
-GrassfieldUndoUi GrassfieldUntrustedProgramHandler IconView ImageRotate InfoWindow KioSheets KioSheetsLogic MenuLayer NavCapsule
-PathBar PlacesModel PreviewPane PrintSheet ProgressWindow RenameField SavedSearches ScopeBar SearchCapsule Sidebar TabBar Tags
-ViewSwitcher""".split())
 # Whole words only. "Mac" is matched case-sensitively (the Mac, not a "MAC address").
 PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in BANNED) + r")(?!\w)", re.I)
 WORDS = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(n) for n in LEXICON) + r")(?!\w)")
@@ -107,13 +101,11 @@ def hits_in(text, kind):
     return out
 
 
-def house_hits(text, later=LATER):
+def house_hits(text):
     """[(context, word shown, word to say, string)] of a catalogue."""
     out = []
     for block in re.findall(r"<context>.*?</context>", text, re.S):
         context = html.unescape(re.search(r"<name>([^<]*)</name>", block).group(1))
-        if context in later:
-            continue
         for lang, tag in (("en", "source"), ("fr", "translation|numerusform")):
             for raw in re.findall(r"<(?:%s)[^>]*>([^<]*)</" % tag, block):
                 s = html.unescape(raw).replace("\u00a0", " ").replace("\u202f", " ").strip()

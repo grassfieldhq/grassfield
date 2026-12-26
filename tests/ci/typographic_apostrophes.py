@@ -4,7 +4,7 @@ written as English does, "80%": the space of other languages is in their catalog
 
   python3 -I tests/ci/typographic_apostrophes.py            check the sources, the catalogue and the polkit messages, exit 1 on a hit
   python3 -I tests/ci/typographic_apostrophes.py --selftest the scanner on fixed samples
-  python3 -I tests/ci/typographic_apostrophes.py --fix      rewrite the apostrophes of the QML in place (never in an allowlisted file)
+  python3 -I tests/ci/typographic_apostrophes.py --fix      rewrite the apostrophes of the QML in place
 
 Grassfield's words are part of its design (cahier des charges R-4.8.5; docs/design-system.md sections 13 and 16.1, Words):
 "can’t", "Don’t Save", "Omarchy’s". The UI audit of 2026-12-09 (section 10.6) counted 128 straight apostrophes in visible
@@ -20,14 +20,6 @@ import sys
 from pathlib import Path
 
 ROOTS = ("shell", "ui", "apps", "bridges", "packaging")
-# Files whose strings this lint may not rewrite, each with its reason. A file leaves the list when its owner fixes it; a file
-# listed here that has no straight apostrophe left fails (the list only shrinks).
-ALLOW = {
-    "apps/files/qml/AccessAlert.qml": "being rewritten in another branch (audit of 2026-12-26, lot files)",
-    "apps/files/src/folderviews.cpp": "being rewritten in another branch (audit of 2026-12-26, lot files)",
-}
-# The same strings, in the catalogue.
-LATER = ("Don't Allow", "the view settings lock file can't be created", "the view settings file can't be read, so it is left as it is")
 # A double-quoted QML string literal, escapes included.
 LITERAL = r'"((?:[^"\\\n]|\\.)*)"'
 # "80 %", "%1 % done"; not "%1 %2".
@@ -118,10 +110,6 @@ def scan(root, fix=False):
             found = hits(text)
             for line, s in percents(text):
                 problems.append(f"{rel}:{line}: a space before the percent sign, write \"%1%\" (the translation has its own): \"{s}\"")
-            if rel in ALLOW:
-                if not found:
-                    problems.append(f"{rel}: listed in ALLOW but has no straight apostrophe left: remove it from the list")
-                continue
             if found and fix and path.suffix in (".qml", ".js"):
                 path.write_text(fixed(text), encoding="utf-8")
                 continue
@@ -129,11 +117,7 @@ def scan(root, fix=False):
                 problems.append(f"{rel}:{line}: straight apostrophe or quotes in a visible string, write ’ or “ ”: \"{s}\"")
     for rel, pattern in [(p, CATALOGUE) for p in (root / "translations").glob("*.ts")] + [(p, POLICY) for p in (root / "packaging").rglob("*.policy")]:
         for line, s in data_hits(rel.read_text(encoding="utf-8"), pattern):
-            if s not in LATER:
-                problems.append(f"{rel.relative_to(root).as_posix()}:{line}: straight apostrophe or quotes, write ’ or “ ”: \"{s}\"")
-    for rel in ALLOW:
-        if not (root / rel).exists():
-            problems.append(f"{rel}: listed in ALLOW but missing")
+            problems.append(f"{rel.relative_to(root).as_posix()}:{line}: straight apostrophe or quotes, write ’ or “ ”: \"{s}\"")
     return problems
 
 

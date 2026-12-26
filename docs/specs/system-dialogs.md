@@ -227,7 +227,7 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   a search field, the recommended ones first under a section header, every other one added by a "Show all apps" switch row;
   Return opens with the selected app. No "Always Open With" (5b-3).
 - Privacy alert (TCC): the alert shape (app icon at the top left, bold title "“App” would like to access the camera.", the app's
-  purpose as the message), "Don't Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
+  purpose as the message), "Don’t Allow" and "Allow" of equal width; for camera, microphone and screen recording neither is
   the default (Return does nothing until a button has focus); asked once per app and category, the answer is changeable in
   System Settings > Privacy & Security; never over the lock screen.
 
@@ -239,7 +239,7 @@ parent and the look (A-FC2, A-FC3 nested, A-FC5) are the integrator's nested pas
   returns `choice` and `activation_token`.
 - AC1 `AccessDialog(handle, app_id, parent_window, title, subtitle, body, options{deny_label, grant_label, icon, choices})`:
   the alert with the app's icon (from `app_id`) and its name as the frontend's title gives it ("Allow Example to Use the
-  Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don't Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
+  Camera?"; "Allow Apps to …" when it cannot name it), title/subtitle/body as given (plain text, capped), the labels given (else "Don’t Allow"/"Allow"), `choices` as radio groups or check boxes; returns response
   0 (grant) or 1 (deny) and the choices.
 - AC2 no default button on Camera and Screenshot alerts (the frontend's icon or title tells which: `camera-web-symbolic`,
   `applets-screenshooter-symbolic`); other alerts default to the grant label as the frontend's wording intends.
@@ -266,13 +266,13 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
   Hyprland draws its border and shadow round that corner, the frame drawing square without an edge or an entrance of its own
   (AlertFrame `windowCut`; the compositor's window animation is the entrance; UI audit of 2026-12-12, O4: a round alert in a
   window cut at 17 left transparent crescents between the alert and its shadow), the frontend's title in bold, its question, its note in the secondary
-  colour, its choices (pop-ups and check boxes), "Don't Allow" and "Allow" (or the frontend's labels) of one width; the
+  colour, its choices (pop-ups and check boxes), "Don’t Allow" and "Allow" (or the frontend's labels) of one width; the
   application's icon from its desktop entry, the frontend's symbolic icon, in the text colour, for an application it cannot
-  name; the buttons one above the other when they do not fit side by side, the default on top ("Don't Allow" on top where
+  name; the buttons one above the other when they do not fit side by side, the default on top ("Don’t Allow" on top where
   neither is the default); one alert at a time, the others waiting in order; the frontend's own wording in Grassfield's language
   (5a-4, 5a-9).
 - AC2 for the camera and screen capture (the frontend's icon names them; xdg-desktop-portal 1.22.1 asks nothing about the
-  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don't Allow" (5a-6); the keyboard
+  microphone); Return grants the other questions, as AC2 says; Esc and the window closed are "Don’t Allow" (5a-6); the keyboard
   starts on the alert, never on a button, and no click, key or close answers for 500 ms each time the alert becomes the active
   window (a key meanwhile starts that time again), and an alert back after more than 1.5 s away (the lock, another window) takes
   keys only after a click, as at a late first activation; that click, armed or not, only ends the hold, and the hint stands in
@@ -286,7 +286,7 @@ Built in step 5a (`grassfield-portal`'s Access, `apps/files/qml/AccessAlert.qml`
 Built in step 5b (`grassfield-portal`'s AppChooser, Choose Application in `apps/files/qml/FilePanel.qml`; the decisions are
 ADR-0035 5b-1 to 5b-7):
 - OW1 (recomposed with the UI audit of 2026-12-09, 10.4, owner decision Q-35; step 5b built it as an Open panel with an
-  "Enable:" pop-up, now gone): the panel titled "Choose Application", the document named over the list ("Choose an
+  "Enable:" pop-up, now gone): the panel titled "Choose an App", the document named over the list ("Choose an
   application to open the document “notes.txt”."); one list of the Applications location in the list view whatever Files'
   view, under the search field, with no sidebar, no Back, Forward or location pop-up, no view controls and none of their keys
   (Go to Folder, the place keys, Back, Forward, Up, Ctrl+1 to Ctrl+4); the frontend's candidates and its last choice under
@@ -305,13 +305,13 @@ ADR-0035 5b-1 to 5b-7):
 Built in step 5c (Files' own Open With; ADR-0035 5c-1 to 5c-7):
 - OW2 Files' Open With, in the item menu and the File menu, lists the applications for the selected files' type, then Other…
   (Other… alone when none); Other… opens the same Choose Application panel, modal over the Files window the user worked in,
-  for the selection ("Choose an application to open the document “X”.", or "… the N selected documents."); the application
+  for the selection ("Choose an app to open the document “X”.", or "… the N selected documents."); the application
   chosen opens the documents; Cancel and Esc open nothing. No "Always Open With" box (5c-4).
-- OW3 A document whose type has no application (KIO's question in Files): Finder's alert, "There is no application set to open
+- OW3 A document whose type has no application (KIO's question in Files): Finder's alert, "There is no app set to open
   the document “X”.", with Choose Application… (the default, Return) and Cancel (Esc); Choose Application… opens the panel,
   and the application chosen opens the document. A job that ends takes its alert or panel away. With Grassfield Store
   installed (Store step 4, 5c-3's follow-up): "Search the Store" too, Finder's App Store button, and the message "Search
-  Grassfield Store for an app that opens it, or choose an application on this computer."; it opens the Store on the apps
+  Grassfield Store for an app that opens it, or choose an app on this computer."; it opens the Store on the apps
   that open the document's type (`grassfield-store --page=type:<type>`, ADR-0037 SD34) and the document stays closed.
 - The panel's line cuts a long name in its middle (its extension and the closing quote stay) and shows an address decoded,
   without its password.

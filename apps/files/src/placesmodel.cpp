@@ -443,7 +443,7 @@ void PlacesModel::relist()
         if (s.location == QStandardPaths::DesktopLocation && !m_hidden.contains(ApplicationsLogic::locationUrl())) {
             Place apps;
             apps.section = QStringLiteral("favorites");
-            apps.name = tr("Applications");
+            apps.name = tr("Apps");
             apps.url = ApplicationsLogic::locationUrl();
             apps.iconName = PlaceSymbols::applications();
             apps.kind = QStringLiteral("applications");

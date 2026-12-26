@@ -1085,7 +1085,6 @@
  {"path": "compositor/tests/MonitorPresentedTest.cpp", "layer": "logic"},
  {"path": "tests/shell/placement_settle.sh", "layer": "logic"},
  {"path": "tests/shell/placement_windows.sh", "layer": "logic"},
- {"path": "tests/shell/config_whole.sh", "layer": "logic"},
  {"path": "tests/unit/tst_shelluifluidity.qml", "layer": "headless"},
  {"path": "tests/shell/dock_forms.sh", "layer": "headless"},
  {"path": "tests/shell/dock_copy_into.sh", "layer": "headless"},
