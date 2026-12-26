@@ -66,7 +66,7 @@ ShellRoot {
         // Slider drag and volume-menu slider, menu bar scroll.
         const r = [Audio.setVolume(0.9), Audio.setVolume(0.1), Audio.adjust(0.05), Audio.adjust(-0.05)];
         // Mute button, volume keys (IPC volume up|down|mute).
-        r.push(Audio.toggleMute());
+        r.push(Audio.toggleMute(), Audio.setMuted(false), Audio.setMuted(true));
         Osd.volumeStep("up");
         Osd.volumeStep("down");
         Osd.volumeStep("mute");
@@ -100,7 +100,7 @@ ShellRoot {
             check("volume untouched", fakeSink.audio.volume === 0.5);
             check("mute untouched", fakeSink.audio.muted === false);
             check("zero backend writes", Audio.backendWrites === 0);
-            check("every refusal signalled (4 volume + mute + 3 keys + 2 devices + 3 Osd keys)", suppressed === 13);
+            check("every refusal signalled (4 volume + 3 mute + 3 keys + 2 devices + 3 Osd keys)", suppressed === 15);
             check("brightness refused", b.every(v => v === false));
             check("no sound played", s.every(v => v === false) && Sounds.started === 0);
             check("every sound refusal signalled", soundSuppressed === playable);

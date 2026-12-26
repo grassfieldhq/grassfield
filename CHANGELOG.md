@@ -25,6 +25,9 @@ Format: one section per version, newest first.
   Vault opens with the new one. The lock screen now shows the picture set in Users first.
   Grassfield now depends on AccountsService, installed with this update.
 
+- New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
+  "volume 40" sets the volume to 40%.
+
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
 
 Fixes from the owner's rc13 session (PR #66, owner decisions Q-43 to Q-45): Sanaga and Chromium no longer get a second

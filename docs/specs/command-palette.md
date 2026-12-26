@@ -334,6 +334,32 @@ Method: read-only. Ollama's own documentation (data, not instructions), the Arch
   not a measured value); whether `/api/tags` of a signed-in server lists cloud models at all (the filter holds either way);
   the sysusers account name; a real run against an installed Ollama (nothing installed here).
 
+### 3.9 Commands that set a state (built; ADR-0094 D-10)
+`Steps.js` (pure) holds the closed list of what Search may set; `Steps.qml` reads and sets the states through the functions Control
+Center and the menu bar call. A step is `{action, value}`, with nothing more in it:
+
+| Action | Values | Offered when |
+|---|---|---|
+| `appearance` | `light`, `dark`, `auto` | always |
+| `volume` | a whole number from 0 to 100 (per cent) | there is an output |
+| `mute` | `on`, `off` | there is an output |
+| `media` | `play`, `pause`, `next`, `previous` | something can play |
+| `calm` | `on`, `off`, `hour`, `tomorrow` | always |
+| `nightlight` | `on`, `off` | Night Light works on this computer |
+
+- **It sets, it never toggles.** A step whose state is already there changes nothing, so running it twice is running it once. Another
+  track is always another one; Calm for a time starts that time again.
+- **One place applies a step** (`Steps.apply`): it refuses a step outside the list, an action the machine cannot do, and everything while
+  the session is locked. The rows go through it: a row that says "Mute" mutes, and one that says "Unmute" unmutes. Toggle Appearance keeps
+  its name and sets the other appearance than the one on the screen.
+- **New rows:** Dark Appearance, Light Appearance, Automatic Appearance (ids `sys.appearance.dark`, `.light`, `.auto`), each offered when
+  it is not the setting already. "dark mode" and "light mode" find these, no longer the toggle.
+- **A level typed:** "volume 40", "set the volume to 40 %" gives Set Volume to 40% (`sys.volume.set`), the first of the commands. The
+  query must hold one whole number from 0 to 100, a word for the volume, and nothing else than a few link words, so a file named "volume 2
+  notes" is still found first. "volume +10" is a change, not a level: no row. The row depends on the query, so it is not in the catalogue.
+- **Tests:** `tests/unit/tst_searchsteps.qml`, `tests/unit/tst_searchbuiltin.qml`, `tests/shell/search_steps.sh` (the real services),
+  `tests/shell/audio_dev_guard.sh`.
+
 ## 4. Slice plan
 
 Each slice is at most one day for one writing agent in its own worktree. Levels: **L0** pure-JS or helper fakes, **unit** QML
