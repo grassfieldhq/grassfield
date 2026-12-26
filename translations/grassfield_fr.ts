@@ -3971,7 +3971,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>The original item can’t be found.</source>
@@ -4165,6 +4165,14 @@
         <translation>Ctrl+Maj+N</translation>
     </message>
     <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
+    </message>
+    <message>
         <source>Ctrl+V</source>
         <translation>Ctrl+V</translation>
     </message>
@@ -4193,6 +4201,10 @@
     <message>
         <source>Show Hidden Files</source>
         <translation>Afficher les fichiers cachés</translation>
+    </message>
+    <message>
+        <source>Ctrl+H</source>
+        <translation>Ctrl+H</translation>
     </message>
     <message>
         <source>Ctrl+Shift+P</source>
@@ -4307,10 +4319,6 @@
         <translation>Ctrl+Alt+V</translation>
     </message>
     <message>
-        <source>Ctrl+Shift+.</source>
-        <translation>Ctrl+Maj+.</translation>
-    </message>
-    <message>
         <source>Hide Preview</source>
         <translation>Masquer l’aperçu</translation>
     </message>
@@ -4391,11 +4399,11 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Tags…</source>
-        <translation>Tags…</translation>
+        <translation>Étiquettes…</translation>
     </message>
     <message>
         <source>Action</source>
@@ -4443,7 +4451,7 @@
     </message>
     <message>
         <source>Tags of “%1”</source>
-        <translation>Tags de «&#xa0;%1&#xa0;»</translation>
+        <translation>Étiquettes de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
         <source>Done</source>
@@ -4451,15 +4459,19 @@
     </message>
     <message>
         <source>Add Tags…</source>
-        <translation>Ajouter des tags…</translation>
+        <translation>Ajouter des étiquettes…</translation>
     </message>
     <message>
         <source>Add Tags</source>
-        <translation>Ajouter des tags</translation>
+        <translation>Ajouter des étiquettes</translation>
     </message>
     <message>
         <source>Remove the tag %1</source>
-        <translation>Retirer le tag %1</translation>
+        <translation>Retirer l’étiquette&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>New Name</source>
+        <translation>Nouveau nom</translation>
     </message>
     <message numerus="yes">
         <source>%n items</source>
@@ -4478,8 +4490,8 @@
     <message numerus="yes">
         <source>Tags of %n Items</source>
         <translation>
-            <numerusform>Tags de %n élément</numerusform>
-            <numerusform>Tags de %n éléments</numerusform>
+            <numerusform>Étiquettes de&#xa0;%n élément</numerusform>
+            <numerusform>Étiquettes de&#xa0;%n éléments</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -4539,7 +4551,7 @@
     </message>
     <message>
         <source>Name and Index</source>
-        <translation>Nom et index</translation>
+        <translation>Nom et numéro</translation>
     </message>
     <message>
         <source>Name and Counter</source>
@@ -4548,10 +4560,6 @@
     <message>
         <source>Name and Date</source>
         <translation>Nom et date</translation>
-    </message>
-    <message>
-        <source>Custom Format</source>
-        <translation>Format personnalisé</translation>
     </message>
     <message>
         <source>Start at</source>
@@ -4564,6 +4572,10 @@
     <message>
         <source>Example: %1</source>
         <translation>Exemple&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Type the name the items share: Village gives Village 1, Village 2…</source>
+        <translation>Tapez le nom commun des éléments&#xa0;: Village donne Village 1, Village 2…</translation>
     </message>
     <message>
         <source>Untitled Search</source>
@@ -5920,11 +5932,11 @@
     </message>
     <message>
         <source>Nothing is replaced. With Keep Both, a number is added to the new name.</source>
-        <translation>Rien n’est remplacé. Avec «&#xa0;Conserver les deux&#xa0;», un numéro est ajouté au nouveau nom.</translation>
+        <translation>Rien n’est remplacé. Avec «&#xa0;Garder les deux&#xa0;», un numéro est ajouté au nouveau nom.</translation>
     </message>
     <message>
         <source>Keep Both</source>
-        <translation>Conserver les deux</translation>
+        <translation>Garder les deux</translation>
     </message>
     <message>
         <source>Open “%1”?</source>
@@ -6733,6 +6745,25 @@
     </message>
 </context>
 <context>
+    <name>DocumentIndex</name>
+    <message>
+        <source>The password was not accepted.</source>
+        <translation>Le mot de passe n’a pas été accepté.</translation>
+    </message>
+    <message>
+        <source>Another installation is still in progress. Try again in a moment.</source>
+        <translation>Une autre installation est encore en cours. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>The system needs its updates first: in Settings, open Updates and install them, then try again.</source>
+        <translation>Le système a d’abord besoin de ses mises à jour&#xa0;: dans Réglages, ouvrez Mises à jour et installez-les, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>The search index could not be downloaded or installed. Look at your internet connection, then try again.</source>
+        <translation>L’index de recherche n’a pas pu être téléchargé ou installé. Vérifiez votre connexion à Internet, puis réessayez.</translation>
+    </message>
+</context>
+<context>
     <name>DropRing</name>
     <message>
         <source>Can’t drop here</source>
@@ -7202,6 +7233,14 @@
         <translation>Le dossier est peut-être plein, ou vous n’avez pas le droit de le modifier. Rien n’a été remplacé.</translation>
     </message>
     <message>
+        <source>The file could not be dropped</source>
+        <translation>Le fichier n’a pas pu être déposé</translation>
+    </message>
+    <message>
+        <source>It is still where it was. Drag it again.</source>
+        <translation>Il est toujours à sa place. Faites-le glisser de nouveau.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -7286,6 +7325,22 @@
 </context>
 <context>
     <name>FileList</name>
+    <message>
+        <source>Created</source>
+        <translation>Créé</translation>
+    </message>
+    <message>
+        <source>Last Opened</source>
+        <translation>Dernière ouverture</translation>
+    </message>
+    <message>
+        <source>Tags</source>
+        <translation>Étiquettes</translation>
+    </message>
+    <message>
+        <source>Application</source>
+        <translation>Application</translation>
+    </message>
     <message>
         <source>Files</source>
         <translation>Fichiers</translation>
@@ -7428,7 +7483,7 @@
     </message>
     <message>
         <source>No Tags</source>
-        <translation>Sans tag</translation>
+        <translation>Sans étiquette</translation>
     </message>
     <message>
         <source>1 byte</source>
@@ -7483,6 +7538,78 @@
     <message>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Desktop</source>
+        <translation>Bureau</translation>
+    </message>
+    <message>
+        <source>Downloads</source>
+        <translation>Téléchargements</translation>
+    </message>
+    <message>
+        <source>Pictures</source>
+        <translation>Images</translation>
+    </message>
+    <message>
+        <source>Videos</source>
+        <translation>Vidéos</translation>
+    </message>
+    <message>
+        <source>Templates</source>
+        <translation>Modèles</translation>
+    </message>
+    <message>
+        <source>Public</source>
+        <translation>Public</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>Texte</translation>
+    </message>
+    <message>
+        <source>Contact card</source>
+        <translation>Carte de contact</translation>
+    </message>
+    <message>
+        <source>Calendar event</source>
+        <translation>Événement d’agenda</translation>
+    </message>
+    <message>
+        <source>E-book</source>
+        <translation>Livre numérique</translation>
+    </message>
+    <message>
+        <source>App launcher</source>
+        <translation>Lanceur d’app</translation>
+    </message>
+    <message>
+        <source>AppImage app</source>
+        <translation>App AppImage</translation>
+    </message>
+    <message>
+        <source>Disk image</source>
+        <translation>Image de disque</translation>
+    </message>
+    <message>
+        <source>TAR archive</source>
+        <translation>Archive TAR</translation>
+    </message>
+    <message>
+        <source>ODS spreadsheet</source>
+        <translation>Classeur ODS</translation>
+    </message>
+    <message>
+        <source>Excel spreadsheet</source>
+        <translation>Classeur Excel</translation>
+    </message>
+    <message>
+        <source>PowerPoint slides</source>
+        <translation>Diapos PowerPoint</translation>
+    </message>
+    <message>
+        <source>Word document</source>
+        <translation>Document Word</translation>
     </message>
     <message>
         <source>Today at %1</source>
@@ -8069,6 +8196,18 @@
             <numerusform> et %n autres</numerusform>
         </translation>
     </message>
+    <message>
+        <source>What was copied is no longer there. Copy it again, then paste.</source>
+        <translation>Ce qui avait été copié n’est plus là. Copiez-le de nouveau, puis collez-le.</translation>
+    </message>
+    <message>
+        <source>Pasted picture</source>
+        <translation>Image collée</translation>
+    </message>
+    <message>
+        <source>Pasted text</source>
+        <translation>Texte collé</translation>
+    </message>
     <message numerus="yes">
         <source>Moving %n items…</source>
         <translation>
@@ -8136,6 +8275,10 @@
         <translation>Un lien garde ses propres autorisations&#xa0;: modifiez celles de l’élément original.</translation>
     </message>
     <message>
+        <source>The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again.</source>
+        <translation>L’élément n’a pas pu être déposé&#xa0;: son app n’a pas dit à temps duquel il s’agit. Faites-le glisser de nouveau.</translation>
+    </message>
+    <message>
         <source>Only files and folders can be tagged.</source>
         <translation>Seuls les fichiers et les dossiers peuvent recevoir des étiquettes.</translation>
     </message>
@@ -8145,17 +8288,17 @@
     </message>
     <message>
         <source>Items in the Trash can’t be tagged.</source>
-        <translation>Les éléments de la corbeille ne peuvent pas recevoir de tags.</translation>
+        <translation>Les éléments de la corbeille ne peuvent pas recevoir d’étiquettes.</translation>
     </message>
     <message>
         <source>Tags are available for files on this computer only.</source>
-        <translation>Les tags ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
+        <translation>Les étiquettes ne sont disponibles que pour les fichiers de cet ordinateur.</translation>
     </message>
     <message numerus="yes">
         <source>The tags of %n items couldn’t be changed: %1</source>
         <translation>
-            <numerusform>Impossible de modifier les tags de&#xa0;%n élément&#xa0;:&#xa0;%1</numerusform>
-            <numerusform>Impossible de modifier les tags de&#xa0;%n éléments&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>Impossible de modifier les étiquettes de&#xa0;%n élément&#xa0;:&#xa0;%1</numerusform>
+            <numerusform>Impossible de modifier les étiquettes de&#xa0;%n éléments&#xa0;:&#xa0;%1</numerusform>
         </translation>
     </message>
     <message>
@@ -8219,7 +8362,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>is</source>
@@ -8427,19 +8570,19 @@
     </message>
     <message>
         <source>Links can’t carry tags.</source>
-        <translation>Les liens ne peuvent pas recevoir de tags.</translation>
+        <translation>Les liens ne peuvent pas recevoir d’étiquettes.</translation>
     </message>
     <message>
         <source>This volume can’t store tags.</source>
-        <translation>Ce volume ne peut pas enregistrer de tags.</translation>
+        <translation>Ce volume ne peut pas enregistrer d’étiquettes.</translation>
     </message>
     <message>
         <source>The tags of “%1” couldn’t be read: %2</source>
-        <translation>Impossible de lire les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
+        <translation>Impossible de lire les étiquettes de «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
     <message>
         <source>The tags of “%1” couldn’t be changed: %2</source>
-        <translation>Impossible de modifier les tags de «&#xa0;%1&#xa0;»&#xa0;: %2</translation>
+        <translation>Impossible de modifier les étiquettes de «&#xa0;%1&#xa0;»&#xa0;:&#xa0;%2</translation>
     </message>
 </context>
 <context>
@@ -8917,7 +9060,7 @@
     </message>
     <message>
         <source>Tags are only searched in local folders.</source>
-        <translation>Les tags ne sont recherchés que dans les dossiers locaux.</translation>
+        <translation>Les étiquettes ne sont recherchées que dans les dossiers locaux.</translation>
     </message>
     <message>
         <source>This search can’t be read.</source>
@@ -8981,6 +9124,34 @@
     <message>
         <source>This folder is empty.</source>
         <translation>Ce dossier est vide.</translation>
+    </message>
+    <message>
+        <source>What are you looking for?</source>
+        <translation>Que cherchez-vous&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Turning on document search…</source>
+        <translation>Activation de la recherche dans les documents…</translation>
+    </message>
+    <message>
+        <source>Words inside documents can’t be searched yet.</source>
+        <translation>Les mots écrits dans les documents ne peuvent pas encore être cherchés.</translation>
+    </message>
+    <message>
+        <source>Type a word, or choose a rule above.</source>
+        <translation>Tapez un mot, ou choisissez une règle au-dessus.</translation>
+    </message>
+    <message>
+        <source>Your documents have to be read once for that. It happens on this computer, and nothing is sent.</source>
+        <translation>Pour cela, vos documents doivent d’abord être lus une fois. Tout se passe sur cet ordinateur, rien n’est envoyé.</translation>
+    </message>
+    <message>
+        <source>Your documents are being read for the first time. Search again in a few minutes.</source>
+        <translation>Vos documents sont lus pour la première fois. Cherchez de nouveau dans quelques minutes.</translation>
+    </message>
+    <message>
+        <source>Turn On Document Search…</source>
+        <translation>Activer la recherche dans les documents…</translation>
     </message>
 </context>
 <context>
@@ -9321,7 +9492,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message numerus="yes">
         <source>Glance at %n Items</source>
@@ -9539,7 +9710,7 @@
     </message>
     <message>
         <source>Tags…</source>
-        <translation>Tags…</translation>
+        <translation>Étiquettes…</translation>
     </message>
     <message>
         <source>Compress “%1”</source>
@@ -9596,6 +9767,14 @@
             <numerusform>Coller %n élément</numerusform>
             <numerusform>Coller %n éléments</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Paste Picture</source>
+        <translation>Coller l’image</translation>
+    </message>
+    <message>
+        <source>Paste Text</source>
+        <translation>Coller le texte</translation>
     </message>
     <message>
         <source>Move Item Here</source>
@@ -10769,11 +10948,11 @@
     <name>ImageRotate</name>
     <message>
         <source>its tags could not be read, so it was left as it is</source>
-        <translation>ses tags n’ont pas pu être lus, elle a été laissée telle quelle</translation>
+        <translation>ses étiquettes n’ont pas pu être lues, elle a été laissée telle quelle</translation>
     </message>
     <message>
         <source>its tags could not be kept, so it was left as it is</source>
-        <translation>ses tags n’auraient pas pu être conservés, elle a été laissée telle quelle</translation>
+        <translation>ses étiquettes n’auraient pas pu être conservées, elle a été laissée telle quelle</translation>
     </message>
     <message>
         <source>only pictures themselves can be turned, not links to them</source>
@@ -10918,6 +11097,10 @@
         <translation>%1 (%2 octets)</translation>
     </message>
     <message>
+        <source>Name on disk:</source>
+        <translation>Nom sur le disque&#xa0;:</translation>
+    </message>
+    <message>
         <source>Open with</source>
         <translation>Ouvrir avec</translation>
     </message>
@@ -11057,7 +11240,7 @@
     </message>
     <message>
         <source>Tags:</source>
-        <translation>Tags&#xa0;:</translation>
+        <translation>Étiquettes&#xa0;:</translation>
     </message>
     <message>
         <source>%1 (%2)</source>
@@ -11065,7 +11248,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
 </context>
 <context>
@@ -11625,7 +11808,7 @@
     </message>
     <message>
         <source>Do you want to keep both items?</source>
-        <translation>Voulez-vous conserver les deux éléments&#xa0;?</translation>
+        <translation>Voulez-vous garder les deux éléments&#xa0;?</translation>
     </message>
     <message>
         <source>Do you want to merge it with the one you’re moving? Items with the same name are asked about one by one.</source>
@@ -11645,7 +11828,7 @@
     </message>
     <message>
         <source>Keep Both</source>
-        <translation>Conserver les deux</translation>
+        <translation>Garder les deux</translation>
     </message>
     <message>
         <source>Skip</source>
@@ -15607,15 +15790,15 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Add Tags</source>
-        <translation>Ajouter des tags</translation>
+        <translation>Ajouter des étiquettes</translation>
     </message>
     <message>
         <source>Add Tags…</source>
-        <translation>Ajouter des tags…</translation>
+        <translation>Ajouter des étiquettes…</translation>
     </message>
     <message>
         <source>Rotate Left</source>
@@ -15813,6 +15996,214 @@
         <translation>Bac de sortie</translation>
     </message>
     <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>Plain paper</source>
+        <translation>Papier ordinaire</translation>
+    </message>
+    <message>
+        <source>Thin paper</source>
+        <translation>Papier fin</translation>
+    </message>
+    <message>
+        <source>Thick paper</source>
+        <translation>Papier épais</translation>
+    </message>
+    <message>
+        <source>Recycled paper</source>
+        <translation>Papier recyclé</translation>
+    </message>
+    <message>
+        <source>Coated paper</source>
+        <translation>Papier couché</translation>
+    </message>
+    <message>
+        <source>Inkjet paper</source>
+        <translation>Papier jet d’encre</translation>
+    </message>
+    <message>
+        <source>Letterhead</source>
+        <translation>Papier à en-tête</translation>
+    </message>
+    <message>
+        <source>Preprinted paper</source>
+        <translation>Papier préimprimé</translation>
+    </message>
+    <message>
+        <source>Punched paper</source>
+        <translation>Papier perforé</translation>
+    </message>
+    <message>
+        <source>Coloured paper</source>
+        <translation>Papier de couleur</translation>
+    </message>
+    <message>
+        <source>Bond paper</source>
+        <translation>Papier à lettres</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Carton</translation>
+    </message>
+    <message>
+        <source>Photo paper</source>
+        <translation>Papier photo</translation>
+    </message>
+    <message>
+        <source>Glossy photo paper</source>
+        <translation>Papier photo brillant</translation>
+    </message>
+    <message>
+        <source>High-gloss photo paper</source>
+        <translation>Papier photo très brillant</translation>
+    </message>
+    <message>
+        <source>Semi-gloss photo paper</source>
+        <translation>Papier photo semi-brillant</translation>
+    </message>
+    <message>
+        <source>Satin photo paper</source>
+        <translation>Papier photo satiné</translation>
+    </message>
+    <message>
+        <source>Matte photo paper</source>
+        <translation>Papier photo mat</translation>
+    </message>
+    <message>
+        <source>Envelope</source>
+        <translation>Enveloppe</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Planche d’étiquettes</translation>
+    </message>
+    <message>
+        <source>Transparency</source>
+        <translation>Transparent</translation>
+    </message>
+    <message>
+        <source>CD or DVD</source>
+        <translation>CD ou DVD</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autre</translation>
+    </message>
+    <message>
+        <source>Main tray</source>
+        <translation>Bac principal</translation>
+    </message>
+    <message>
+        <source>Other tray</source>
+        <translation>Autre bac</translation>
+    </message>
+    <message>
+        <source>Manual feed</source>
+        <translation>Alimentation manuelle</translation>
+    </message>
+    <message>
+        <source>Multipurpose tray</source>
+        <translation>Bac multi-usage</translation>
+    </message>
+    <message>
+        <source>Top tray</source>
+        <translation>Bac du haut</translation>
+    </message>
+    <message>
+        <source>Middle tray</source>
+        <translation>Bac du milieu</translation>
+    </message>
+    <message>
+        <source>Bottom tray</source>
+        <translation>Bac du bas</translation>
+    </message>
+    <message>
+        <source>Left tray</source>
+        <translation>Bac de gauche</translation>
+    </message>
+    <message>
+        <source>Right tray</source>
+        <translation>Bac de droite</translation>
+    </message>
+    <message>
+        <source>Side tray</source>
+        <translation>Bac de côté</translation>
+    </message>
+    <message>
+        <source>Rear tray</source>
+        <translation>Bac arrière</translation>
+    </message>
+    <message>
+        <source>Envelope tray</source>
+        <translation>Bac à enveloppes</translation>
+    </message>
+    <message>
+        <source>Photo tray</source>
+        <translation>Bac à photos</translation>
+    </message>
+    <message>
+        <source>Large tray</source>
+        <translation>Grand bac</translation>
+    </message>
+    <message>
+        <source>Disc tray</source>
+        <translation>Tiroir à disques</translation>
+    </message>
+    <message>
+        <source>Main roll</source>
+        <translation>Rouleau principal</translation>
+    </message>
+    <message>
+        <source>Other roll</source>
+        <translation>Autre rouleau</translation>
+    </message>
+    <message>
+        <source>Printed side down</source>
+        <translation>Face imprimée dessous</translation>
+    </message>
+    <message>
+        <source>Printed side up</source>
+        <translation>Face imprimée dessus</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Haut</translation>
+    </message>
+    <message>
+        <source>Middle</source>
+        <translation>Milieu</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Bas</translation>
+    </message>
+    <message>
+        <source>Left</source>
+        <translation>Gauche</translation>
+    </message>
+    <message>
+        <source>Right</source>
+        <translation>Droite</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Côté</translation>
+    </message>
+    <message>
+        <source>Rear</source>
+        <translation>Arrière</translation>
+    </message>
+    <message>
+        <source>Tray %1</source>
+        <translation>Bac&#xa0;%1</translation>
+    </message>
+    <message>
+        <source>Roll %1</source>
+        <translation>Rouleau&#xa0;%1</translation>
+    </message>
+    <message>
         <source>Preparing preview…</source>
         <translation>Préparation de l’aperçu…</translation>
     </message>
@@ -15861,6 +16252,10 @@
         <translation>Numéros de page</translation>
     </message>
     <message>
+        <source>Type the pages to print, for example 1-3, 5.</source>
+        <translation>Tapez les pages à imprimer, par exemple 1-3, 5.</translation>
+    </message>
+    <message>
         <source>Layout</source>
         <translation>Disposition</translation>
     </message>
@@ -15903,6 +16298,71 @@
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>US Letter</source>
+        <translation>Lettre US</translation>
+    </message>
+    <message>
+        <source>US Legal</source>
+        <translation>Légal US</translation>
+    </message>
+    <message>
+        <source>Tabloid</source>
+        <translation>Tabloïd</translation>
+    </message>
+    <message>
+        <source>Executive</source>
+        <translation>Executive</translation>
+    </message>
+    <message>
+        <source>Statement</source>
+        <translation>Demi-lettre US</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <translation>Photo</translation>
+    </message>
+    <message>
+        <source>Postcard</source>
+        <translation>Carte postale</translation>
+    </message>
+    <message>
+        <source>Index card</source>
+        <translation>Fiche</translation>
+    </message>
+    <message>
+        <source>DL envelope</source>
+        <translation>Enveloppe DL</translation>
+    </message>
+    <message>
+        <source>C4 envelope</source>
+        <translation>Enveloppe C4</translation>
+    </message>
+    <message>
+        <source>C5 envelope</source>
+        <translation>Enveloppe C5</translation>
+    </message>
+    <message>
+        <source>C6 envelope</source>
+        <translation>Enveloppe C6</translation>
+    </message>
+    <message>
+        <source>US envelope</source>
+        <translation>Enveloppe US</translation>
+    </message>
+    <message>
+        <source>%1 × %2 in</source>
+        <translation>%1 ×&#xa0;%2 po</translation>
+    </message>
+    <message>
+        <source>%1 × %2 mm</source>
+        <translation>%1 ×&#xa0;%2 mm</translation>
+    </message>
+    <message>
+        <source>%1 (%2)</source>
+        <comment>a paper and its size</comment>
+        <translation>%1 (%2)</translation>
     </message>
 </context>
 <context>
@@ -17077,7 +17537,7 @@
     </message>
     <message>
         <source>Tag name</source>
-        <translation>Nom du tag</translation>
+        <translation>Nom de l’étiquette</translation>
     </message>
     <message>
         <source>Unit</source>
@@ -18807,7 +19267,7 @@
     </message>
     <message>
         <source>Show Hidden Tag</source>
-        <translation>Afficher un tag masqué</translation>
+        <translation>Afficher une étiquette masquée</translation>
     </message>
     <message>
         <source>Favorites</source>
@@ -18823,7 +19283,7 @@
     </message>
     <message>
         <source>Tags</source>
-        <translation>Tags</translation>
+        <translation>Étiquettes</translation>
     </message>
     <message>
         <source>Eject %1</source>
@@ -21757,6 +22217,13 @@
     <message>
         <source>New Tab</source>
         <translation>Nouvel onglet</translation>
+    </message>
+</context>
+<context>
+    <name>TagDots</name>
+    <message>
+        <source>Tags: %1</source>
+        <translation>Étiquettes&#xa0;:&#xa0;%1</translation>
     </message>
 </context>
 <context>

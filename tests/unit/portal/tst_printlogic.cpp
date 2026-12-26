@@ -233,7 +233,7 @@ TEST(PrintLogic, TheAnswerHasGtksKeysAndTypes)
         EXPECT_EQ(it.value().metaType(), QMetaType::fromType<QString>()) << it.key().toStdString() << ": GTK reads strings";
     const QVariantMap wantPage{
         {QStringLiteral("Name"), QStringLiteral("iso_a4_210x297mm")},
-        {QStringLiteral("DisplayName"), QStringLiteral("A4")}, {QStringLiteral("Width"), 210.0},
+        {QStringLiteral("DisplayName"), QStringLiteral("A4 (210 × 297 mm)")}, {QStringLiteral("Width"), 210.0},
         {QStringLiteral("Height"), 297.0},            {QStringLiteral("MarginTop"), 4.2},
         {QStringLiteral("MarginBottom"), 4.2},        {QStringLiteral("MarginLeft"), 4.2},
         {QStringLiteral("MarginRight"), 4.2},         {QStringLiteral("Orientation"), QStringLiteral("landscape")},
