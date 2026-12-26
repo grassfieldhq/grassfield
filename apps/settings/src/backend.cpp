@@ -464,7 +464,18 @@ QString Backend::softwareUpdateFile() const
 void Backend::askShellToCheck(const QString &tag)
 {
     const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
-    if (ipc.isEmpty()) {
+    askShell(ipc.isEmpty() ? QStringList() : ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag);
+}
+
+void Backend::askShellForModels(const QString &tag)
+{
+    const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
+    askShell(ipc.isEmpty() ? QStringList() : ipc + QStringList{QStringLiteral("search"), QStringLiteral("localModels")}, tag);
+}
+
+void Backend::askShell(const QStringList &argv, const QString &tag)
+{
+    if (argv.isEmpty()) {
         // Answered on the next turn of the event loop, like a run: the pane asks while it is being built (its Component.onCompleted),
         // before its connections to this signal exist, and a refusal emitted at once was lost and left it on "Checking" for good.
         const QString refusal = grassfield::apps::runmode::shellIpcRefusal().left(kMaxReason);
@@ -480,8 +491,10 @@ void Backend::askShellToCheck(const QString &tag)
         if (key.startsWith(QLatin1String("QS_")))
             env.remove(key);
     }
-    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("update"), QStringLiteral("check"), QStringLiteral("user")}, tag,
-          grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+    // A UTF-8 one: in the C locale Quickshell writes a warning about it on its standard output, before the shell's answer.
+    env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C.UTF-8"));
+    env.insert(QStringLiteral("LANG"), QStringLiteral("C.UTF-8"));
+    start(QStringList{QStringLiteral("qs")} + argv, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
 QString Backend::updateCheckerProgram()

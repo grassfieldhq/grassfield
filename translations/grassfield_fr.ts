@@ -10571,10 +10571,6 @@
         <translation>Barre des menus</translation>
     </message>
     <message>
-        <source>search results history calculator conversions documents commands clipboard copy paste</source>
-        <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller</translation>
-    </message>
-    <message>
         <source>Notifications</source>
         <translation>Notifications</translation>
     </message>
@@ -10637,6 +10633,10 @@
     <message>
         <source>menu bar clock date time seconds 24-hour hide status items battery percentage wifi sound calm focus now playing background transparent</source>
         <translation>barre des menus horloge date heure secondes 24 heures masquer éléments d’état batterie pourcentage wifi son calme concentration en cours de lecture arrière-plan transparent</translation>
+    </message>
+    <message>
+        <source>search results history calculator conversions documents commands clipboard copy paste ask model ollama</source>
+        <translation>recherche résultats historique calculatrice conversions documents commandes presse-papiers copier coller demander modèle ollama</translation>
     </message>
     <message>
         <source>the feed calm do not disturb previews banners</source>
@@ -15299,6 +15299,43 @@
     <message>
         <source>System Commands</source>
         <translation>Commandes système</translation>
+    </message>
+    <message>
+        <source>Ask</source>
+        <comment>the results&apos; group whose row asks a model</comment>
+        <translation>Demander</translation>
+    </message>
+    <message>
+        <source>The last row of Search puts what you typed to a model that runs on this computer with Ollama, when you choose it. Only the text is sent, and it stays on this computer.</source>
+        <translation>La dernière ligne de la Recherche transmet ce que vous avez saisi à un modèle qui fonctionne sur cet ordinateur avec Ollama, quand vous la choisissez. Seul le texte est transmis, et il reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Ask a model from Search</source>
+        <translation>Demander à un modèle depuis la Recherche</translation>
+    </message>
+    <message>
+        <source>Model</source>
+        <translation>Modèle</translation>
+    </message>
+    <message>
+        <source>Takes at least %1 of memory while it answers and for a few minutes after.</source>
+        <translation>Occupe au moins %1 de mémoire pendant qu’il répond et quelques minutes après.</translation>
+    </message>
+    <message>
+        <source>No model found</source>
+        <translation>Aucun modèle trouvé</translation>
+    </message>
+    <message>
+        <source>Ollama has no model that runs on this computer. The row appears in Search once it has one.</source>
+        <translation>Ollama n’a aucun modèle qui fonctionne sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il en aura un.</translation>
+    </message>
+    <message>
+        <source>Ollama isn’t running on this computer. The row appears in Search once it is.</source>
+        <translation>Ollama ne fonctionne pas sur cet ordinateur. La ligne apparaîtra dans la Recherche dès qu’il fonctionnera.</translation>
+    </message>
+    <message>
+        <source>Clipboard</source>
+        <translation>Presse-papiers</translation>
     </message>
     <message>
         <source>Results from Clipboard</source>

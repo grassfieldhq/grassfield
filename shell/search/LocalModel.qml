@@ -23,10 +23,27 @@ Scope {
     // machine, and a question typed in a test must not reach the owner's model.
     readonly property bool allowed: !Mode.dev || Mode.devValue("LOCAL_MODEL") === "1"
 
+    property bool looking: false
+
     // Looks for Ollama; an answer less than a minute old is used again.
     function look(): void {
-        if (root.enabled && root.allowed)
-            detector.detect(result => root.found = result, false);
+        if (!root.enabled || !root.allowed)
+            return;
+        root.looking = true;
+        detector.detect(result => {
+            root.looking = false;
+            root.found = result;
+        }, false);
+    }
+
+    // What Settings > Search shows, after a look: {state: "off" | "looking" | "absent" | "present", models: [{name, size}]}.
+    function summary(): var {
+        root.look();
+        const present = root.enabled && root.found.state === "present";
+        return {
+            state: !root.enabled ? "off" : root.looking ? "looking" : root.found.state,
+            models: present ? root.found.models.map(name => ({name: name, size: root.found.sizes[name]})) : []
+        };
     }
 
     // LocalModel.js's `ask`.

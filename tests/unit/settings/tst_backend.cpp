@@ -156,6 +156,16 @@ protected:
         ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
     }
 
+    // A command that answers with the locale it runs in.
+    void writeLocaleRecorder(const QString &tool)
+    {
+        QFile f(m_dir.filePath(tool));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\nprintf '%s\\n' \"$LC_ALL\"\n");
+        f.close();
+        ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    }
+
     QStringList recorded(const QString &tool) const
     {
         QFile f(m_dir.filePath(tool + QStringLiteral(".args")));
@@ -553,6 +563,36 @@ TEST_F(BackendTest, TheShellIsAskedToCheckByItsDirectory)
     const QStringList calls = recorded(QStringLiteral("qs"));
     ASSERT_EQ(calls.size(), 1);
     EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call update check user|unset|"))) << calls.at(0).toStdString();
+    // In the C locale Quickshell writes a warning before the answer, on the same stream, and "ok" is not "ok" any more.
+    writeLocaleRecorder(QStringLiteral("qs"));
+    backend.askShellToCheck(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("C.UTF-8"));
+}
+
+// Settings > Search asks it for the models of this computer the same way, and gets its answer as it is.
+TEST_F(BackendTest, TheShellIsAskedForTheModels)
+{
+    EnvGuard env{"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_SHELL_DIR"};
+    writeRecorder(QStringLiteral("qs"), R"({"state":"absent","models":[]})");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("search.models");
+    backend.askShellForModels(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_TRUE(seen.ok.value(tag));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral(R"({"state":"absent","models":[]})"));
+    ASSERT_EQ(recorded(QStringLiteral("qs")).size(), 1);
+    EXPECT_TRUE(recorded(QStringLiteral("qs")).at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call search localModels|")));
+
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    qunsetenv("GRASSFIELD_SHELL_DIR");
+    backend.askShellForModels(tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    EXPECT_FALSE(seen.ok.value(tag)) << "a dev session without a shell asks none";
+    EXPECT_EQ(recorded(QStringLiteral("qs")).size(), 1);
 }
 
 // A dev session asks the shell GRASSFIELD_SHELL_DIR names, and no shell at all without it (never the installed one).

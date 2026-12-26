@@ -337,8 +337,13 @@ processes), `Search.qml` (`mkAsk`, `askModel`, `answerEnded`).
 - **It ends** with Stop, a new query, its view closed, Search closed and the lock. The connection closes, which makes Ollama stop. Nothing is
   kept: the question and its answer go with the view.
 - **What is sent:** the model's name and the text. No instruction, date, language, name, file, window or clipboard is added.
-- **Not built here:** its switch and the model's choice in Settings (ADR-0094 slice 1.3; the stored settings are honoured already), the
-  row's wording when nothing is found (1.4), follow-up questions (A4, out of 1.0).
+- **Settings > Search > Ask** (slice 1.3, E4): the switch (`search.localModel.enabled`, on: it does nothing without a model); the model
+  (`search.localModel.model`; empty, or removed since, means the first by name) among those found; and the memory it takes, at least the
+  size Ollama gives for it, since it loads the whole model. Off, the shell asks Ollama nothing. The pane asks the running shell
+  (`search localModels`, which looks and answers `{state, models}`) when it is shown, when its window is active again and when the
+  switch is turned on, again every `settings.modelRetryMs` while the shell looks. Without a model it says which part is missing. "Keep
+  conversations" has no control: conversations are out of 1.0 (A4, A5).
+- **Not built here:** the row's wording when nothing is found (1.4), follow-up questions (A4, out of 1.0).
 - **Development:** a development session looks for Ollama only with `GRASSFIELD_LOCAL_MODEL=1`, so that no test reaches the owner's.
 - **Tests:** `tests/unit/tst_searchask.qml`, `tests/unit/tst_searchlocalmodel.qml`, and `tests/shell/search_ask.sh`: the real Search and
   the real `curl` against a stand-in on port 11434, in a network of its own; a proxy and the target of a redirect must see nothing.
@@ -497,7 +502,7 @@ slice runs `just check-quick`, the tests it touches, `just check-inventory` for 
 | E1b | `CommandStore.qml`, the one writer of `commands.json` (atomic, 0600, `write-private.sh`), and the `search` IPC item functions for the Settings app (`addItem`, `updateItem`, `removeItem`, `importFile`), refused while locked; `docs/specs/security.md` IPC surface. | E1a | Unit: validation through the IPC path, the 64 KiB cap, refusal under the lock, the file's mode, two quick requests both kept; `tests/security/ipc_inventory.sh`. Review note (X1/E1a): a commands.json that fails validation is kept aside and never overwritten; the store keeps serving the last good copy and writes only after the person agrees. |
 | E2 | Settings > Search: Scripts folders (Add Folder…, Open Folder), show Menu Items, show System State, Links list entry. | E1a | `tst_settingssearch.qml` extended; L1 screenshot. |
 | E3 | Settings > Keyboard > Text Replacements (macOS pane: table Replace / With, +, −). | E1b, T4 | Unit for the model; L1 screenshot en and fr. |
-| E4 | Settings > Search > Local Model (on/off, model, keep conversations, Clear). | E1a, A1 | Unit; L1. |
+| E4 | **Built** without the conversations (section 3.8). Settings > Search > Ask (on/off, model, memory). | E1a, A1 | Unit; L1. |
 | E5 | Export Commands… / Import… (and Raycast snippet and quicklink JSON import). | E1b, T2, T4 | Unit: round trip; Raycast fixtures map; approvals and history never exported. |
 
 **The `commands.json` v1 format (E1a; `shell/search/CommandsFile.js`, tests `tst_commandsfile.qml`).** `{"v": 1}` plus six optional lists, each at most 2 000 items, the file at most 256 KiB (262 144 bytes; a bigger file is refused as `too-big` like any other and never truncated), read with the JsonSafety rules; any unknown key, wrong type, out-of-bounds value or duplicate refuses the whole file (the result carries the path and a reason, never a partly accepted file):

@@ -1481,6 +1481,11 @@ Scope {
             return root.commandImportResult();
         }
 
+        // Settings > Search: whether a model of this computer was found, and which (LocalModel.qml `summary`). Nothing is asked of it.
+        function localModels(): string {
+            return JSON.stringify(root.localModel.summary());
+        }
+
         // JSON of the visible groups.
         function status(): string {
             if (!VisualFixtures.dev)

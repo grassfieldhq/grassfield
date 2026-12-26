@@ -110,6 +110,14 @@ TestCase {
         compare(LocalModel.parseTags('{"models": [null, 3, "a", []]}'), []);
     }
 
+    function test_sizes() {
+        const tags = JSON.stringify({models: [model("llama3.2:3b"), model("x:cloud", {size: 384}), model("big:70b", {size: 42000000000}), model("__proto__")]});
+        const sizes = LocalModel.parseSizes(tags);
+        compare(Object.keys(sizes).sort(), ["big:70b", "llama3.2:3b"], "only the models that are offered");
+        compare(sizes["big:70b"], 42000000000);
+        compare(LocalModel.parseSizes("nope"), {});
+    }
+
     function test_malformedModelFieldDropsEntry() {
         const tags = JSON.stringify({models: [
                 model("ok:1b"),
@@ -224,6 +232,7 @@ TestCase {
         compare(r.version, "0.40.17");
         compare(r.models, ["llama3.2:3b"]);
         compare(r.base, "http://127.0.0.1:11434");
+        verify(r.sizes["llama3.2:3b"] > 0);
         compare(requests, ["GET http://127.0.0.1:11434/api/version", "GET http://127.0.0.1:11434/api/tags"]);
         compare(timers.filter(t => t.live).length, 0);
     }

@@ -176,6 +176,19 @@ function parseTags(text) {
     return names.sort();
 }
 
+// What each of those models takes, by name: the bytes Ollama gives for it. It loads them all to answer, so it needs at least that.
+function parseSizes(text) {
+    const sizes = {};
+    const o = _json(text);
+    if (o && Array.isArray(o.models)) {
+        for (const m of o.models) {
+            if (isLocalModel(m))
+                sizes[m.name] = m.size;
+        }
+    }
+    return sizes;
+}
+
 // The model to use: the setting when it is still installed, else the first one ("" without any).
 function chooseModel(models, wanted) {
     if (!Array.isArray(models) || models.length === 0)
@@ -226,7 +239,7 @@ function askFailure(error) {
 
 // ---- the detector -----------------------------------------------------------------------------------------------------------
 
-const ABSENT = {state: "absent", reason: "", version: "", models: [], base: ""};
+const ABSENT = {state: "absent", reason: "", version: "", models: [], sizes: {}, base: ""};
 
 // deps:
 //   newRequest()          -> an XMLHttpRequest-like (open, send, abort, onreadystatechange, readyState, status, responseText)
@@ -251,8 +264,8 @@ function create(deps) {
             d.log("search: local model: " + msg);
     }
 
-    function result(state, reason, version, models, base) {
-        return {state: state, reason: reason, version: version || "", models: models || [], base: base || ""};
+    function result(state, reason, version, models, base, sizes) {
+        return {state: state, reason: reason, version: version || "", models: models || [], sizes: sizes || {}, base: base || ""};
     }
 
     // One GET of a constant URL: cb(status, text) with status 0 on a timeout or a network error. A real QML XHR follows a
@@ -309,7 +322,7 @@ function create(deps) {
                     tryBase(i + 1, cb);
                     return;
                 }
-                cb(result("present", "", version, parseTags(text2), base));
+                cb(result("present", "", version, parseTags(text2), base, parseSizes(text2)));
             });
         });
     }
