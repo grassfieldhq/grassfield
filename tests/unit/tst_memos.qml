@@ -625,10 +625,10 @@ TestCase {
     // M3: the first line comes from the live document's plain text (no HTML written and parsed again for it).
     function test_logicFirstLine() {
         compare(MemoLogic.firstLine(""), "");
-        compare(MemoLogic.firstLine("     Groceries  milk"), "Groceries");
-        compare(MemoLogic.firstLine("a b"), "a");
+        compare(MemoLogic.firstLine("\u2029  \u2029 Groceries \u2029milk"), "Groceries");
+        compare(MemoLogic.firstLine("a\u2028b"), "a");
         compare(MemoLogic.firstLine("\n\r\n x \n"), "x");
-        compare(MemoLogic.firstLine("￼ Second"), "Second", "an object placeholder alone is not a line");
+        compare(MemoLogic.firstLine("￼\u2029Second"), "Second", "an object placeholder alone is not a line");
         compare(MemoLogic.firstLine(undefined), "");
     }
 
