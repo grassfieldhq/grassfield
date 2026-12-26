@@ -120,12 +120,11 @@ SettingsPage {
             }
         }
 
-        // With several displays: one Dock on each display (default) or one Dock that moves to the display where the pointer last
-        // reached its edge. Every other Dock setting above applies to each Dock that is shown.
+        // With several displays: one Dock on each display (default) or one Dock that follows the active display (Q-21, Q-22). Every other Dock setting above applies to each Dock that is shown.
         SettingsRow {
             visible: root.displayCount > 1
             title: qsTr("Show the Dock on all displays")
-            subtitle: qsTr("Off: the Dock is on one display at a time, the one where the pointer last reached its edge.")
+            subtitle: qsTr("Off: there is one Dock, on the display in use.")
             Toggle {
                 accessibleName: qsTr("Show the Dock on all displays")
                 checked: root.store.value("dock.allDisplays")

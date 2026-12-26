@@ -64,7 +64,7 @@ builtin=()
 while IFS= read -r line; do
   [[ -z ${line//[[:space:]]/} || $line == \#* ]] || builtin+=("class=$line")
 done <"$root/shell/services/protected-classes.txt"
-((${#builtin[@]} == 3)) && pass "the one list: protected-classes.txt holds the 3 password-manager matches" || bad "protected-classes.txt: ${#builtin[@]} lines"
+((${#builtin[@]} >= 9)) && pass "the one list: protected-classes.txt holds ${#builtin[@]} password-manager matches" || bad "protected-classes.txt: ${#builtin[@]} lines"
 
 # --- omarchy: the installed rule set ---
 apps=/usr/share/omarchy/default/hypr/apps
@@ -127,7 +127,7 @@ else
   pass "fixture: only no_screen_share rules up to a stop"
 fi
 n=$(grep -c '^gf-no-screen-share-' <<<"$out" || true)
-((n == 6)) && pass "fixture: exactly 6 rules (3 read, 3 built-in)" || bad "fixture: $n rules"
+((n == 3 + ${#builtin[@]})) && pass "fixture: exactly $n rules (3 read, ${#builtin[@]} built-in)" || bad "fixture: $n rules"
 for m in "${builtin[@]}"; do
   grep -qF "|true|$m" <<<"$out" && pass "fixture: built-in $m applied although the tree does not declare it" || bad "fixture: built-in $m missing"
 done
@@ -143,7 +143,7 @@ out=$(run "$tmp/om2")
 grep -qF "|true|${builtin[0]}" <<<"$out" && [[ ! -e $tmp/marker-1p ]] \
   && pass "stopped file: 1Password still protected by the built-in match, nothing of the file ran" || bad "stopped file: 1Password unprotected: $out"
 n=$(grep -c '^gf-no-screen-share-' <<<"$out" || true)
-((n == 3)) && pass "stopped file: no duplicate rules (3)" || bad "stopped file: $n rules"
+((n == ${#builtin[@]})) && pass "stopped file: no duplicate rules ($n)" || bad "stopped file: $n rules"
 
 # --- builtin: nothing readable ---
 out=$(run "$tmp/none")

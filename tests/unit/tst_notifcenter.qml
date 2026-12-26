@@ -191,4 +191,33 @@ TestCase {
         compare(CenterLogic.headStep("clear", false, false, true), "close", "Clear All with no Calm before it");
         compare(CenterLogic.headStep("close", true, false, true), "clear");
     }
+
+    // S1-16, S1-17: what a click does, for each notification (a default action, other actions, none) with its application open or closed,
+    // in the Feed and on a banner.
+    function test_clickPlan() {
+        const plan = c => CenterLogic.clickPlan(Object.assign({own: false, action: false, app: true, windows: 1, feed: true}, c));
+        compare(plan({action: true}), {stay: false, run: true, show: "window"}, "a default action, the app open: both");
+        compare(plan({action: true, windows: 0}), {stay: false, run: true, show: ""}, "the app has no window: its action opens one");
+        compare(plan({}), {stay: false, run: false, show: "window"}, "no default action (other ones or none): the app comes forward");
+        compare(plan({windows: 0}), {stay: false, run: false, show: "launch"}, "the app is closed: it starts");
+        compare(plan({app: false, windows: 0}), {stay: true, run: false, show: ""}, "from nobody known: the card is not erased for nothing");
+        compare(plan({app: false, windows: 0, feed: false}), {stay: false, run: false, show: ""}, "a banner goes");
+        compare(plan({app: false, windows: 0, action: true}), {stay: false, run: true, show: ""});
+        compare(plan({own: true, app: false, windows: 0}), {stay: false, run: true, show: ""}, "a notice of the shell");
+        compare(plan({feed: false}), {stay: false, run: false, show: "window"}, "a banner leads to the app too");
+        compare(plan({feed: false, windows: 0}).show, "launch");
+    }
+
+    // The window comes forward once the Feed's layer is gone (Hyprland refuses it the focus before), the Feed closed first.
+    function test_clickWaitsForTheFeed() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/notifications/Notifications.qml"), false);
+        xhr.send();
+        const text = xhr.responseText;
+        const body = text.slice(text.indexOf("function activateDefault("), text.indexOf("function invokeAction("));
+        verify(body.length > 200, "read (QML_XHR_ALLOW_FILE_READ=1)");
+        verify(body.indexOf("closeCenter()") < body.indexOf("activateAfterLayer(Compositor.mostRecent(windows), surface, true)"));
+        verify(body.indexOf("runAfterLayer(surface, own)") > 0);
+        verify(text.indexOf("Compositor.toplevelsFor(n.desktopEntry)") < 0, "never by the launcher's id alone");
+    }
 }

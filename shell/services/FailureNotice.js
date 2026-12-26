@@ -45,6 +45,13 @@ function notice(kind, subject) {
         return {title: qsTr("“%1” could not be opened").arg(name), body: qsTr("No app may be set for it. Right-click it and choose Open With."), section: ""};
     case "driveEject":
         return {title: qsTr("“%1” can’t be taken out yet").arg(name), body: qsTr("One of its files is still in use. Close the app that uses it, then eject it again."), section: ""};
+    // Files dropped on a folder of the Dock (FolderCopies); `subject` the one that failed, "" for several.
+    case "dockCopy":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be copied").arg(name) : qsTr("Some items could not be copied"),
+            body: qsTr("The folder may be full, or you may not be allowed to change it. Nothing was replaced."),
+            section: ""
+        };
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

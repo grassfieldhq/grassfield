@@ -95,8 +95,8 @@ def docs_model(adr_text):
         line = raw.strip()
         if not line:
             continue
-        ev = re.fullmatch(r"event ([a-z][a-z-]*):((?: [A-Za-z_]+)*)", line)
-        rp = re.fullmatch(r"reply ([a-z][a-z-]*):((?: [A-Za-z_]+)+)", line)
+        ev = re.fullmatch(r"event ([a-z][a-z-]*):((?: [A-Za-z_][A-Za-z0-9_]*)*)", line)
+        rp = re.fullmatch(r"reply ([a-z][a-z-]*):((?: [A-Za-z_][A-Za-z0-9_]*)+)", line)
         en = re.fullmatch(r"enum ([a-z][a-z-]*\.[a-z]+):((?: [a-z][a-z-]*)+)", line)
         ft = re.fullmatch(r"feature((?: [a-z][a-z0-9-]*)+)", line)
         vb = re.fullmatch(r"verb((?: [a-z][a-z_]*)+)", line)
@@ -137,7 +137,7 @@ def marked_bodies(text):
 
 
 def json_fields(text):
-    return {f for f in re.findall(r'"([A-Za-z_]+)":', text) if f not in IMPLICIT}
+    return {f for f in re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)":', text) if f not in IMPLICIT}
 
 
 def code_model(files):

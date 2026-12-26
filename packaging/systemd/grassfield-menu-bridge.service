@@ -11,7 +11,11 @@ Requisite=graphical-session.target
 ConditionEnvironment=GRASSFIELD_SESSION=1
 
 [Service]
-Type=simple
+# Ready once its names are owned: the session starts it before the shell, whose status item host then finds the bridge's watcher
+# (docs/specs/menu-bridge.md MB20). A start that takes longer does not hold the session back.
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=5
 Slice=session.slice
 ExecStart=/usr/bin/grassfield-menu-bridge
 Restart=on-failure

@@ -12,12 +12,14 @@ mkdir -p "$out/menu-bridge-moc"
 
 # GCC 16 warns inside Qt headers (-Wsfinae-incomplete); keep our own warnings visible.
 cxxflags=(-std=c++20 -O2 -g -Wall -Wextra -Wno-sfinae-incomplete -fPIC "-DGRASSFIELD_VERSION=\"$(tr -d "[:space:]" <"$root/VERSION")\"") # VERSION: the one version source
-logic=("$here/src/Protocol.cpp" "$here/src/Layout.cpp" "$here/src/Safety.cpp" "$here/src/Penalties.cpp" "$here/src/DBusObjects.cpp" "$here/src/Launcher.cpp" "$here/src/ScreenSaver.cpp" "$here/src/Registrations.cpp" "$here/src/Ongoing.cpp" "$here/src/OngoingObject.cpp")
+logic=("$here/src/Protocol.cpp" "$here/src/Layout.cpp" "$here/src/Safety.cpp" "$here/src/Penalties.cpp" "$here/src/DBusObjects.cpp" "$here/src/Launcher.cpp" "$here/src/ScreenSaver.cpp" "$here/src/Registrations.cpp" "$here/src/Ongoing.cpp" "$here/src/OngoingObject.cpp" "$here/src/Pixels.cpp" "$here/src/PictureStore.cpp" "$here/src/NotifyWatch.cpp" "$here/src/TrayWatcher.cpp" "$here/src/TrayPictures.cpp" "$out/menu-bridge-moc/moc_TrayPictures.cpp")
 
 moc=/usr/lib/qt6/moc
 [[ -x $moc ]] || moc=$(command -v moc-qt6 || command -v moc)
 "$moc" "$here/src/MenuClient.h" -o "$out/menu-bridge-moc/moc_MenuClient.cpp"
 "$moc" "$here/src/LauncherWatcher.h" -o "$out/menu-bridge-moc/moc_LauncherWatcher.cpp"
+"$moc" "$here/src/TrayPictures.h" -o "$out/menu-bridge-moc/moc_TrayPictures.cpp"
+"$moc" "$here/src/Bridge.h" -o "$out/menu-bridge-moc/moc_Bridge.cpp"
 "$moc" "$here/src/BusLoss.h" -o "$out/menu-bridge-moc/moc_BusLoss.cpp"
 "$moc" "$root/apps/ongoing.h" -o "$out/menu-bridge-moc/moc_ongoing.cpp"
 
@@ -31,9 +33,9 @@ if [[ ${1:-} == "--tests" ]]; then
   # shellcheck disable=SC2046
   g++ "${cxxflags[@]}" "${extra[@]}" -I"$here/src" -I"$root/apps" -DGRASSFIELD_MENU_BRIDGE_DBUS_XML="\"$here/dbus/org.grassfield.MenuBridge1.xml\"" -DGRASSFIELD_ONGOING_DBUS_XML="\"$here/dbus/org.grassfield.Ongoing1.xml\"" \
     -DGRASSFIELD_RUN_MODE_VECTORS="\"$root/tests/fixtures/run-mode-vectors.json\"" \
-    $(pkg-config --cflags Qt6Core Qt6DBus) \
-    "$root/tests/unit/menu-bridge/tst_menubridge.cpp" "$root/tests/unit/menu-bridge/tst_screensaver.cpp" "$root/tests/unit/menu-bridge/tst_ongoing.cpp" "$here/src/MenuClient.cpp" "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_ongoing.cpp" "${logic[@]}" \
-    $(pkg-config --libs Qt6Core Qt6DBus) -lgtest -pthread \
+    $(pkg-config --cflags Qt6Core Qt6DBus libsystemd) \
+    "$root/tests/unit/menu-bridge/tst_menubridge.cpp" "$root/tests/unit/menu-bridge/tst_screensaver.cpp" "$root/tests/unit/menu-bridge/tst_ongoing.cpp" "$root/tests/unit/menu-bridge/tst_pictures.cpp" "$here/src/MenuClient.cpp" "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_ongoing.cpp" "${logic[@]}" \
+    $(pkg-config --libs Qt6Core Qt6DBus libsystemd) -lgtest -pthread \
     -o "$out/menu-bridge-unit-tests$suffix"
   echo "built $out/menu-bridge-unit-tests$suffix"
   exit 0
@@ -41,10 +43,10 @@ fi
 
 # shellcheck disable=SC2046
 g++ "${cxxflags[@]}" -I"$here/src" \
-  $(pkg-config --cflags Qt6Core Qt6DBus Qt6Network) \
+  $(pkg-config --cflags Qt6Core Qt6DBus Qt6Network libsystemd) \
   "$here/src/main.cpp" "$here/src/Bridge.cpp" "$here/src/LauncherWatcher.cpp" "$here/src/MenuClient.cpp" "${logic[@]}" \
-  "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_LauncherWatcher.cpp" "$out/menu-bridge-moc/moc_BusLoss.cpp" \
-  $(pkg-config --libs Qt6Core Qt6DBus Qt6Network) \
+  "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_LauncherWatcher.cpp" "$out/menu-bridge-moc/moc_BusLoss.cpp" "$out/menu-bridge-moc/moc_Bridge.cpp" \
+  $(pkg-config --libs Qt6Core Qt6DBus Qt6Network libsystemd) \
   -o "$out/grassfield-menu-bridge"
 echo "built $out/grassfield-menu-bridge"
 # shellcheck disable=SC2046

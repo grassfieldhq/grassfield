@@ -323,7 +323,8 @@ for site in 'shell/overview/MiniDesktop.qml:ThemeIcons.appIcon(Apps.lookup(card.
   'shell/security/lock/Lock.qml:Machine.avatarSource(Machine.accountsIconPath(loginName), facePath, path => avatar.sourceOf(path), path => avatar.stateOf(path))' \
   'shell/security/lock/LockAvatar.qml:readonly property string helper: Quickshell.shellPath("services/image-copy.py")' \
   'shell/security/lock/LockAvatar.qml:maker.command = ["/usr/bin/timeout", "-k", "2", "20", "/usr/bin/setpriv", "--pdeathsig", "KILL", "--", "/usr/bin/python3", "-I", root.helper, "file", path, String(root.maxBytes), out];' \
-  'shell/menubar/TrayButton.qml:readonly property string own: ThemeIcons.trayIcon(root.item ? root.item.icon : "")'; do
+  'shell/menubar/TrayButton.qml:readonly property var shown: TrayHost.iconOf(root.item)' 'shell/menubar/StatusMoreMenu.qml:TrayHost.iconOf(tray).source' \
+  'shell/menubar/TrayHost.qml:const source = icon !== "" ? ThemeIcons.trayIcon(icon) : "";'; do
   grep -qF -- "${site#*:}" "${site%%:*}" || { echo "missing: $site"; site_ok=0; }
 done
 for f in shell/overview/OverviewWindow.qml shell/overview/MiniDesktop.qml shell/overlay/ForceQuitPanel.qml shell/overlay/AppAboutPanel.qml shell/switcher/SwitcherWindow.qml shell/search/SearchPanel.qml shell/apps/AppsCell.qml shell/desktop/DesktopIcon.qml shell/dock/Dock.qml shell/dock/StackIcon.qml shell/plateaus/Plateaus.qml; do
@@ -331,7 +332,9 @@ for f in shell/overview/OverviewWindow.qml shell/overview/MiniDesktop.qml shell/
 done
 # Nothing else hands a player's art URL, a tray item's icon URL or the account picture's path to an Image.
 if grep -rn 'artUrl\|trackArtUrl' shell --include=*.qml | grep -v '^shell/services/Media.qml:'; then site_ok=0; fi
-if grep -rn 'item\.icon\b\|modelData\.icon\b' shell/menubar --include=*.qml | grep -v 'ThemeIcons.trayIcon('; then site_ok=0; fi
+if grep -rn 'item\.icon\b\|modelData\.icon\b' shell/menubar --include=*.qml | grep -v '^shell/menubar/TrayHost.qml:'; then site_ok=0; fi
+# Nor the raw pixels an app sent (A10-10): Quickshell's pictures of them are named only where they are told apart.
+if grep -rn 'image://qs\(image\|pixmap\)' shell --include=*.qml | grep -v '^[^:]*:[0-9]*: *//\|TrayHost.qml:[0-9]*:.*startsWith("image://qspixmap/")'; then site_ok=0; fi
 if grep -n '\.face\|AccountsService' shell/security/lock/*.qml | grep -v 'facePath: \|^[^:]*:[0-9]*: *//'; then site_ok=0; fi
 # ADR-0041 S2: the lock runs in the security process, which makes its one picture with the same helper (image-copy.py file)
 # and never uses ThemeIcons (whose start empties the UI's copy directory).
@@ -573,7 +576,7 @@ for c in themepath-fifo:generic themepath-dotdot:generic iconname-abs-fifo:gener
 done
 tcheck "themepath-svgref: a gzip SVG naming FIFOs in the app's folder becomes a PNG the shell made" "$(tray_expect "$out" themepath-svgref copy && echo 1)"
 tcheck "themepath-reg: a regular icon in the app's own theme folder is shown as a PNG the shell made" "$(tray_expect "$out" themepath-reg copy && echo 1)"
-tcheck "pixmap: the IconPixmap pixels pass as they are" "$(tray_expect "$out" pixmap pixmap && echo 1)"
+tcheck "pixmap: the pixels an app sent never reach an Image; without the bridge the generic icon shows (A10-10)" "$(tray_expect "$out" pixmap generic && echo 1)"
 tcheck "plain-user: a user-installed icon name is shown as a copy" "$(tray_expect "$out" plain-user copy && echo 1)"
 tcheck "the image loader and the GUI thread never stalled" "$([[ $rc == 0 && $(grep -o 'probe: done .*' <<<"$out") == "probe: done ctl=1" ]] && echo 1)"
 note=$(fifos_untouched "$s") && copies_are_pngs "$s" >/dev/null && tcheck "no FIFO was opened; every copy is a PNG the shell made" 1 || tcheck "no FIFO was opened; every copy is a PNG the shell made: $note" 0

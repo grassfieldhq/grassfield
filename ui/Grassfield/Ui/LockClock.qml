@@ -24,7 +24,7 @@ Column {
         textFormat: Text.PlainText
         anchors.horizontalCenter: parent.horizontalCenter
         // The region's order: "Wednesday, November 5" where the month comes first (LockFace.datePattern).
-        text: Qt.locale().toString(root.date, Face.datePattern(qsTr("dddd d MMMM"), Qt.locale().dateFormat(Locale.ShortFormat)))
+        text: Qt.locale().toString(root.date, Face.datePattern(qsTr("dddd d MMMM"), Qt.locale().dateFormat(Locale.LongFormat)))
         color: root.textColor
         // Inter Display at display sizes, with its tracking, as every display text (Appearance.fontFamilyFor; U24).
         font.family: Appearance.fontFamilyFor(Tokens.lockDateSize)

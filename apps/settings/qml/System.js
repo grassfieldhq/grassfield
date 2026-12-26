@@ -19,7 +19,9 @@ function byName(a, b) {
 // column); Wi-Fi and Bluetooth are read over D-Bus (SystemService.queryBus).
 var QUERY = {
     audio: ["wpctl", "status"],
-    audioNames: ["wpctl", "status", "-n"]
+    audioNames: ["wpctl", "status", "-n"],
+    // The output a processing one (a speaker tuning, EasyEffects) feeds: where the loudness is (Omarchy's own tool; S1-22).
+    audioFed: ["omarchy-audio-output-sink"]
 };
 
 function validUuid(s) {
@@ -448,6 +450,15 @@ function audioNodeNames(text) {
     return names;
 }
 
+// The output whose volume is what one hears while `output` is the selected one: itself, or for a processing output the device
+// `fed` (audioFed's answer, a node name; `names`: node id -> node name) names, when it is in the list.
+function levelOutput(output, sinks, names, fed) {
+    if (!output || audioKind(names[output.id] ?? "alsa_output.") !== "virtual")
+        return output;
+    const node = String(fed).trim();
+    return sinks.find(d => names[d.id] !== undefined && names[d.id] === node) ?? output;
+}
+
 function defaultOf(list) {
     for (const d of list) {
         if (d.isDefault)
@@ -591,21 +602,24 @@ function setDefaultDevice(id) {
     return validId(id) ? ["wpctl", "set-default", String(id)] : null;
 }
 
-function setVolume(id, volume) {
+// `max`: 1, or VOLUME_ABOVE_100 for an output while "Allow more than 100%" is on.
+const VOLUME_ABOVE_100 = 1.5;
+function setVolume(id, volume, max) {
     if (!validId(id) || typeof volume !== "number" || isNaN(volume))
         return null;
-    return ["wpctl", "set-volume", String(id), (Math.max(0, Math.min(1, volume))).toFixed(2)];
+    return ["wpctl", "set-volume", String(id), Math.max(0, Math.min(max === VOLUME_ABOVE_100 ? max : 1, volume)).toFixed(2)];
 }
 
 function setMute(id, muted) {
     return validId(id) ? ["wpctl", "set-mute", String(id), muted ? "1" : "0"] : null;
 }
 
-// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage.
+// Displays > Brightness: the shell's own command (Brightness.qml), one backlight and a whole percentage, never below 1 %: at 0 some
+// panels go black (docs/specs/osd.md O6).
 function setBrightness(device, level) {
     if (typeof device !== "string" || !/^[A-Za-z0-9_.:][A-Za-z0-9_.:-]{0,63}$/.test(device) || typeof level !== "number" || isNaN(level))
         return null;
-    return ["brightnessctl", "-q", "-d", device, "set", Math.round(Math.max(0, Math.min(1, level)) * 100) + "%"];
+    return ["brightnessctl", "-q", "-d", device, "set", Math.max(1, Math.round(Math.min(1, level) * 100)) + "%"];
 }
 
 // Displays > Brightness of an external display (ADR-0045 OC-4): Omarchy's DDC/CI command, as the shell runs it

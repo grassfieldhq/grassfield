@@ -18,6 +18,13 @@ TestCase {
 
     // R-4.2.8 and the stability audit 2026-11-30, 4.4: three pulses of the veil, then the still plate; never an endless animation,
     // never a jump of the icon.
+    function test_theOpenerOfTheFocusedPanel() {
+        const none = {};
+        verify(Attention.request(none, "0xaa", ["bb", "aa"]) === none, "its panel has the keyboard");
+        verify(Attention.request(none, "0xcc", ["bb", "aa"]) !== none);
+        verify(Attention.request(none, "0xaa", []) !== none, "nothing focused");
+    }
+
     function test_pulsesAreBounded() {
         compare(Tokens.dockAttentionPulses, 3);
         compare(Tokens.dockAttentionPeriod, 1500);

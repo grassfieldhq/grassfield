@@ -81,7 +81,7 @@ Singleton {
     // Raise() when it can, the app's window when it is minimized or Raise() is missing, else the desktop entry).
     // `fromOverlay`: the click came from a panel of the overlay window, which holds the keyboard exclusively until it is
     // gone; Hyprland refuses to focus a window meanwhile, so the focus waits for `closelayer` of `grassfield-overlay`
-    // (the Dock menu's mechanism, Compositor.layerClosed, at most Tokens.dockMenuLayerWait ms).
+    // (Compositor.runAfterLayer, the Dock menu's mechanism; nothing runs when the session locked meanwhile).
     function openPlayerApp(fromOverlay: bool): void {
         if (!available || SessionState.locked)
             return;
@@ -107,47 +107,9 @@ Singleton {
         if (Logic.skipsFocusReturn(fromOverlay, plan))
             FocusReturn.skip();
         if (fromOverlay === true && (plan === "raise" || plan === "activate")) {
-            deferred = run;
-            layerWait.restart();
+            Compositor.runAfterLayer("grassfield-overlay", run);
         } else {
             run();
-        }
-    }
-
-    property var deferred: null
-
-    function runDeferred(): void {
-        const f = deferred;
-        deferred = null;
-        layerWait.stop();
-        // A session that locked meanwhile is never acted on.
-        if (f && !SessionState.locked)
-            f();
-    }
-
-    Timer {
-        id: layerWait
-        interval: Tokens.dockMenuLayerWait
-        onTriggered: root.runDeferred()
-    }
-
-    Connections {
-        target: SessionState
-
-        function onLockedChanged(): void {
-            if (SessionState.locked) {
-                root.deferred = null;
-                layerWait.stop();
-            }
-        }
-    }
-
-    Connections {
-        target: Compositor
-
-        function onLayerClosed(namespace: string): void {
-            if (root.deferred && namespace === "grassfield-overlay")
-                root.runDeferred();
         }
     }
 }

@@ -186,7 +186,7 @@ TestCase {
         // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
         const date = block(top, "Text {");
         verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
-        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.ShortFormat\)\)\)\n/.test(date));
+        verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.LongFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
         // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
         verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));

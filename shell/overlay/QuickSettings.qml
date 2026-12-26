@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import Quickshell
 import Grassfield.Ui
+import qs.lib
 import qs.notifications
 import qs.platform
 import qs.services
@@ -36,13 +38,24 @@ FocusScope {
     property bool devNote: false
     // Text of the note: "dev: not applied" for the dev guard, or why Airplane Mode used its fallback.
     property string noteText: qsTr("dev: not applied")
-    // What the Display level drives (ADR-0045 OC-4): the built-in display's backlight, else the main display when it answers DDC/CI
-    // ({kind: "ddc", output}), else nothing (hidden).
-    readonly property var brightnessTarget: BrightnessLogic.sliderTarget(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
+    // What the Display levels drive (ADR-0045 OC-4; A11-45): the built-in display's backlight and every external display that answers
+    // DDC/CI, the main one first ([{kind, output}]; none: hidden).
+    readonly property var brightnessTargets: BrightnessLogic.sliderTargets(Brightness.outputNames, Brightness.available, Brightness.ddc, MainDisplay.screenName)
     // Which level rows exist: each row's own condition (the rows' `visible` is the effective visibility, never read for this).
-    readonly property bool levelDisplay: brightnessTarget.kind !== "none"
+    readonly property bool levelDisplay: brightnessTargets.length > 0
     readonly property bool levelKeyboard: Brightness.kbdAvailable
     readonly property bool levelSound: Audio.ready
+
+    // The name of the display on `output`, as Settings and the menus name it; two of one model are told apart by their connector.
+    function displayLabel(output: string): string {
+        if (output === "" || BrightnessLogic.isBuiltIn(output))
+            return qsTr("Built-in Display");
+        const model = n => String((Screens.list.find(s => s.name === n) ?? {model: ""}).model).trim();
+        const mine = model(output);
+        if (mine === "")
+            return output;
+        return Screens.names.filter(n => model(n) === mine).length > 1 ? mine + " (" + output + ")" : mine;
+    }
 
     readonly property real gap: Tokens.quicksettingsGap
     readonly property real pad: Tokens.quicksettingsPadding
@@ -339,11 +352,12 @@ FocusScope {
 
                     ToggleTile {
                         id: wifi
-                        iconName: Connectivity.wifiEnabled ? Connectivity.iconName === "wifi-off" ? "wifi-3" : Connectivity.iconName : "wifi-off"
+                        iconName: Connectivity.wifiEnabled && Connectivity.wifiIconName === "wifi-off" ? "wifi-3" : Connectivity.wifiIconName
                         title: qsTr("Wi-Fi")
                         subtitle: !Connectivity.wifiEnabled ? qsTr("Off")
                             : Connectivity.wifiConnected && Connectivity.signInNeeded ? qsTr("Sign-in needed")
-                            : Connectivity.wifiConnected ? Connectivity.wifiConnected.name : qsTr("Not connected")
+                            : Connectivity.wifiConnected ? Connectivity.wifiConnected.name
+                            : Connectivity.wiredConnected ? qsTr("Wired network") : qsTr("Not connected")
                         toggleOn: Connectivity.wifiEnabled && Connectivity.wifiDevice !== null
                         // Without the network service or a Wi-Fi adapter the tile is hidden, never shown dead: Settings › Wi-Fi
                         // explains why (docs/specs/controlcenter.md, States).
@@ -450,37 +464,63 @@ FocusScope {
                         y: Tokens.spacingXs
                         width: parent.width - 2 * root.pad
 
-                        LevelRow {
-                            id: displayRow
-                            visible: root.levelDisplay
-
-                            LevelGlyph {
-                                name: "sun"
+                        // One slider a display; with several, each under the name of its own.
+                        Repeater {
+                            model: ScriptModel {
+                                // Words, not objects: a level that changes does not make the rows again under the pointer.
+                                values: root.brightnessTargets.map(t => t.kind + " " + t.output)
                             }
 
-                            Slider {
-                                id: displaySlider
-                                trackHeight: Tokens.controlSliderTrackCompact
-                                knobless: true
-                                verticalKeys: false
-                                width: displayRow.trackWidth
-                                anchors.verticalCenter: parent.verticalCenter
-                                accessibleName: qsTr("Display brightness")
-                                value: root.brightnessTarget.kind === "ddc" ? Math.max(0, Brightness.outputLevel(root.brightnessTarget.output)) : Brightness.level
-                                onMoved: v => {
-                                    // An external display takes the last value of a drag (one DDC/CI command at a time).
-                                    const target = root.brightnessTarget;
-                                    const taken = target.kind === "ddc" ? Brightness.setOutputLevel(target.output, v) : Brightness.setLevel(v);
-                                    // A refused change (dev guard, no device) snaps the slider back to the real value.
-                                    if (!taken) {
-                                        displaySlider.reset();
-                                        if (Brightness.devSession)
-                                            root.showDevNote();
+                            Column {
+                                id: display
+                                required property string modelData
+                                readonly property bool ddc: modelData.startsWith("ddc ")
+                                readonly property string output: modelData.slice(modelData.indexOf(" ") + 1)
+                                readonly property string name: root.displayLabel(output)
+                                readonly property bool named: root.brightnessTargets.length > 1
+                                width: parent.width
+
+                                Caption {
+                                    objectName: "displayName"
+                                    visible: display.named
+                                    x: displayRow.leadWidth + displayRow.spacing
+                                    topPadding: Tokens.spacingXs
+                                    width: displayRow.trackWidth
+                                    text: display.name
+                                    Accessible.ignored: true
+                                }
+
+                                LevelRow {
+                                    id: displayRow
+
+                                    LevelGlyph {
+                                        name: "sun"
                                     }
+
+                                    Slider {
+                                        id: displaySlider
+                                        trackHeight: Tokens.controlSliderTrackCompact
+                                        knobless: true
+                                        verticalKeys: false
+                                        width: displayRow.trackWidth
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        accessibleName: display.named ? qsTr("Brightness of %1", "a display's name").arg(display.name) : qsTr("Display brightness")
+                                        value: display.ddc ? Math.max(0, Brightness.outputLevel(display.output)) : Brightness.level
+                                        onMoved: v => {
+                                            // An external display takes the last value of a drag (one DDC/CI command at a time).
+                                            const taken = display.ddc ? Brightness.setOutputLevel(display.output, v) : Brightness.setLevel(v);
+                                            // A refused change (dev guard, no device) snaps the slider back to the real value.
+                                            if (!taken) {
+                                                displaySlider.reset();
+                                                if (Brightness.devSession)
+                                                    root.showDevNote();
+                                            }
+                                        }
+                                    }
+
+                                    LevelTrail {}
                                 }
                             }
-
-                            LevelTrail {}
                         }
 
                         LevelRow {
@@ -551,6 +591,7 @@ FocusScope {
                                 width: soundRow.trackWidth
                                 anchors.verticalCenter: parent.verticalCenter
                                 accessibleName: qsTr("Output volume")
+                                to: Audio.maxVolume
                                 value: Audio.volume
                                 onMoved: v => {
                                     if (!Audio.setVolume(v))

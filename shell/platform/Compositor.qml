@@ -9,6 +9,7 @@ import Grassfield.Ui
 import qs.lib
 import qs.platform.shortcuts
 import qs.services // layering-exception: GF-087
+import "LayerWait.js" as LayerWait
 import "Minimized.js" as Minimized
 import "QuickLook.js" as QuickLook
 import "ShowDesktop.js" as ShowDesktop
@@ -49,7 +50,7 @@ Singleton {
         const list = toplevels ? toplevels.values : [];
         return regularToplevel && list.indexOf(regularToplevel) >= 0 ? regularToplevel : null;
     }
-    readonly property string frontAppId: frontToplevel ? frontToplevel.appId : ""
+    readonly property string frontAppId: frontToplevel ? appIdOf(frontToplevel) : ""
 
     // Last Stages state (StagesFront.parse of the reply StagesLink fetched: the `stages` event is only a change notice) or
     // null (Stages off, not active, or its state unknown). Set by applyStagesState only.
@@ -174,9 +175,56 @@ Singleton {
         return all.map(t => t.wayland);
     }
 
+    function normalAddress(address: string): string {
+        return Minimized.normalizeAddress(address);
+    }
+
+    // ---- The windows a window opened: file panels, questions, dialogs (docs/specs/dock.md 3b, docs/specs/menubar.md) ----
+    // Such a window belongs to the application that opened it, whatever application id it carries (a file panel is drawn by
+    // Files' own process, a question of LibreOffice by another part of it): the Dock, the menu bar, the menus and the switcher
+    // read appIdOf. The plugin tells who opened what (TilingLink.parents); without it a window counts for itself.
+
+    // The window at the root of `toplevel`'s openers, itself when no window opened it.
+    function ownerOf(toplevel: var): var {
+        const address = addressOf(toplevel);
+        const owner = WindowTiling.ownerAddress(TilingLink.parents, address);
+        return owner === "" || owner === address ? toplevel : toplevelByAddress(owner) ?? toplevel;
+    }
+
+    function appIdOf(toplevel: var): string {
+        const owner = ownerOf(toplevel);
+        return owner ? owner.appId : "";
+    }
+
+    // A window that opened a moment ago and may still turn out to be another window's.
+    function arriving(toplevel: var): bool {
+        return TilingLink.arriving[addressOf(toplevel)] === true;
+    }
+
+    // The window that must stand over `toplevel`: the panel or question it waits for, null for none.
+    function panelOf(toplevel: var): var {
+        const address = WindowTiling.panelAddress(TilingLink.parents, addressOf(toplevel));
+        return address !== "" ? toplevelByAddress(address) : null;
+    }
+
+    // A window that is never put away by itself: the panel another window waits for, or a file panel (its xdg-toplevel tag).
+    function isPanel(toplevel: var): bool {
+        const own = TilingLink.parents[addressOf(toplevel)];
+        if (own && own.modal)
+            return true;
+        const top = hyprlandToplevel(toplevel);
+        return !!top && !!top.lastIpcObject && top.lastIpcObject.xdgTag === "file-panel";
+    }
+
+    // Activate a toplevel; the panel it waits for comes with it, in front of it and with the keyboard.
+    function activate(toplevel: var): void {
+        activateAlone(toplevel);
+        activateAlone(panelOf(toplevel));
+    }
+
     // Activate (focus, un-minimize) a toplevel through the protocol. A window parked by hide()
     // is first moved back to the focused workspace.
-    function activate(toplevel: var): void {
+    function activateAlone(toplevel: var): void {
         if (!toplevel)
             return;
         // Show Desktop ends: every window goes back first, then the chosen one gets the focus (both requests go through the
@@ -206,14 +254,15 @@ Singleton {
     // Activate once a shell layer surface is gone. Hyprland refuses to focus a window while an Exclusive layer surface exists
     // (the switcher waits for `closelayer` for the same reason), and a popup menu that is closing still has its surface for a
     // moment: a window chosen from a menu is activated, its tile group coming forward with it (TL29), when the compositor
-    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes. One pending request at a
-    // time (the latest wins).
+    // reports `namespace` unmapped, or after Tokens.dockMenuLayerWait if that event never comes and the surface is not known to be mapped. One pending request at a
+    // time (the latest wins). `unlessFront`: nothing when a window of that application is in front by then (a notification's own
+    // action opened the one it is about).
     property var pendingActivation: null
 
-    function activateAfterLayer(toplevel: var, namespace: string): void {
+    function activateAfterLayer(toplevel: var, namespace: string, unlessFront = false): void {
         if (!toplevel)
             return;
-        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null};
+        pendingActivation = {toplevel: toplevel, namespace: namespace, members: null, unlessFront: unlessFront};
         layerWaitTimer.restart();
     }
 
@@ -225,6 +274,18 @@ Singleton {
         layerWaitTimer.restart();
     }
 
+    // The same for anything that opens a window or a panel (a notice of the shell clicked in the Feed).
+    function runAfterLayer(namespace: string, run: var): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, run: run};
+        layerWaitTimer.restart();
+    }
+
+    // The same for a menu's "Bring All to Front": every shown window of an app, the most recent one last.
+    function bringAllAfterLayer(appId: string, namespace: string): void {
+        pendingActivation = {toplevel: null, namespace: namespace, members: null, appId: appId};
+        layerWaitTimer.restart();
+    }
+
     function runPendingActivation(): void {
         const p = pendingActivation;
         pendingActivation = null;
@@ -232,17 +293,38 @@ Singleton {
         // The lock engaged while the menu's surface went away (integrator review of cd74af2): nothing moves behind it.
         if (!p || SessionState.refuses("menu activation"))
             return;
-        if (p.members)
+        if (p.unlessFront && root.focusedToplevel && appIdOf(root.focusedToplevel) === appIdOf(p.toplevel))
+            return;
+        if (p.run)
+            p.run();
+        else if (p.appId)
+            bringAllToFront(p.appId);
+        else if (p.members)
             showTileGroup(p.toplevel, p.members);
         else
             activateWithGroup(p.toplevel);
     }
 
+    // The surfaces mapped now, by namespace (openlayer and closelayer events). Whether something that waits for one of them to go
+    // waits once more when its timer fires for the `round`th time (LayerWait.js).
+    property var openLayers: Object.create(null)
+    function waitsForLayer(namespace: string, round: int): bool {
+        return LayerWait.waitsMore(root.openLayers, namespace, round);
+    }
+
     Timer {
         id: layerWaitTimer
+        property int round: 0
         interval: Tokens.dockMenuLayerWait
-        onTriggered: root.runPendingActivation()
+        onTriggered: {
+            if (root.waitsForLayer(root.pendingActivation ? root.pendingActivation.namespace : "", ++layerWaitTimer.round))
+                layerWaitTimer.start();
+            else
+                root.runPendingActivation();
+        }
     }
+
+    onPendingActivationChanged: layerWaitTimer.round = 0
 
     onLayerClosed: namespace => {
         if (pendingActivation && pendingActivation.namespace === namespace)
@@ -366,6 +448,12 @@ Singleton {
             console.info("grassfield: minimize refused: a window in full screen or on a Split View Desktop");
             return false;
         }
+        // A panel stays with the window that waits for it, and that window with its panel: put away, the panel would leave a
+        // window that answers nothing, and nobody would know why.
+        if (isPanel(toplevel) || panelOf(toplevel) !== null) {
+            console.info("grassfield: minimize refused: a panel, or the window that waits for it");
+            return false;
+        }
         const top = hyprlandToplevel(toplevel);
         const address = top ? Minimized.normalizeAddress(top.address) : "";
         if (address === "")
@@ -373,7 +461,7 @@ Singleton {
         // Rectangle of the tile this window gets (appended after the existing minimized tiles),
         // computed before the list changes.
         const tile = dockRect(windowScreenName(top) || focusedScreenName, root.minimized.filter(r => !r.intoApp).length, true, toplevel, intoApp);
-        root.minimized = Minimized.add(root.minimized, {toplevel: toplevel, address: address, appId: toplevel.appId, title: toplevel.title, screen: windowScreenName(top), intoApp: intoApp});
+        root.minimized = Minimized.add(root.minimized, {toplevel: toplevel, address: address, appId: appIdOf(toplevel), title: toplevel.title, screen: windowScreenName(top), intoApp: intoApp});
         if (Capabilities.has("minimize"))
             dispatchRequest(pluginWindowCall("minimize", address, tile));
         else
@@ -995,6 +1083,7 @@ Singleton {
             return;
         activate(toplevel);
         groupForward(addressOf(toplevel));
+        activateAlone(panelOf(toplevel));
     }
 
     // Restore a minimized window (unminimize: a Dock tile, the Overview's strip), its tile group coming forward with it.
@@ -1371,7 +1460,7 @@ Singleton {
         const keep = appId.toLowerCase();
         const all = root.toplevels ? root.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
-            if (all[i].appId.toLowerCase() !== keep && !isMinimized(all[i]))
+            if (appIdOf(all[i]).toLowerCase() !== keep && !isMinimized(all[i]))
                 hide(all[i]);
         }
     }
@@ -1381,7 +1470,7 @@ Singleton {
         const keep = appId.toLowerCase();
         const hidden = hiddenWindows(revision).map(w => w.toplevel);
         const all = root.toplevels ? root.toplevels.values : [];
-        return all.filter(t => t.appId.toLowerCase() !== keep && !isMinimized(t) && hidden.indexOf(t) < 0).length;
+        return all.filter(t => appIdOf(t).toLowerCase() !== keep && !isMinimized(t) && hidden.indexOf(t) < 0).length;
     }
 
     // Regular workspace id of a toplevel, 0 if unknown (special workspaces report <= 0).
@@ -1577,6 +1666,8 @@ Singleton {
             }
             if (root.interruptingEvents.indexOf(event.name) >= 0)
                 root.interrupted(event.name);
+            if (event.name === "openlayer" || event.name === "closelayer")
+                root.openLayers = LayerWait.track(root.openLayers, event.name, event.data);
             if (event.name === "closelayer") {
                 root.layerClosed(event.data);
                 return;
@@ -1754,7 +1845,7 @@ Singleton {
             out.push({
                 address: top.address,
                 toplevel: top.wayland,
-                appId: top.wayland ? top.wayland.appId : (data["class"] ? data["class"] : ""),
+                appId: top.wayland ? appIdOf(top.wayland) : (data["class"] ? data["class"] : ""),
                 title: top.title,
                 x: data.at[0] - mon.x,
                 y: data.at[1] - mon.y,
@@ -2009,6 +2100,8 @@ Singleton {
             "focused": toplevel === root.focusedToplevel,
             "fullscreen": !!toplevel.fullscreen,
             "split": root.inSplit(toplevel),
+            // A panel, or the window that waits for one: never put away by a click on the Dock (Launch.clickPlan).
+            "panel": root.isPanel(toplevel) || root.panelOf(toplevel) !== null,
             "stamp": recency.has(toplevel) ? recency.get(toplevel) : 0
         };
     }
@@ -2067,13 +2160,13 @@ Singleton {
     }
 
     // Running toplevels belonging to an app id (case-insensitive, as desktop entry ids and
-    // Wayland app ids differ in case for some toolkits).
+    // Wayland app ids differ in case for some toolkits), the panels and dialogs its windows opened included (appIdOf).
     function toplevelsFor(appId: string): var {
         const wanted = appId.toLowerCase();
         const out = [];
         const all = root.toplevels ? root.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
-            if (all[i].appId.toLowerCase() === wanted)
+            if (appIdOf(all[i]).toLowerCase() === wanted)
                 out.push(all[i]);
         }
         return out;

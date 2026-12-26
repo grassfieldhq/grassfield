@@ -16,6 +16,8 @@ Item {
     // Plain text in the right-hand column, before the shortcut: the Grassfield menu's "Settings…  1 update" (ADR-0033 U19).
     property string detail: ""
     property string iconName: ""
+    // An application's own picture in the icon's place (a status item of the menu bar's overflow), "" for none.
+    property string imageSource: ""
     // A tiling glyph ({zones, own}: TileGlyph) in the icon's place, or null (Window > Move & Resize, docs/specs/tiling.md TL25).
     property var glyph: null
     property bool highlighted: false
@@ -39,7 +41,7 @@ Item {
 
     // Where the icon (if any) and the label start: the check column or the plain inset, then the icon and its gap.
     readonly property real iconX: PixelGrid.snap(root.checkColumn || root.checked ? Tokens.menuCheckInset : Tokens.menuItemPadding, root.pixelRatio)
-    readonly property real labelX: root.iconX + PixelGrid.snap(root.iconName !== "" || root.glyph ? Tokens.menuIconSize + Tokens.spacingSm : 0, root.pixelRatio)
+    readonly property real labelX: root.iconX + PixelGrid.snap(root.iconName !== "" || root.imageSource !== "" || root.glyph ? Tokens.menuIconSize + Tokens.spacingSm : 0, root.pixelRatio)
 
     // The shortcut and the chevron sit in their own right-aligned column (docs/specs/ui.md); the
     // minimum gap to the label is unchanged. Whole pixels, so that the menu's edges and right-aligned shortcuts are sharp.
@@ -84,6 +86,19 @@ Item {
         size: Tokens.menuIconSize
         name: root.iconName
         color: root.foreground
+    }
+
+    Image {
+        visible: root.imageSource !== ""
+        x: root.iconX
+        y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
+        width: Tokens.menuIconSize
+        height: width
+        source: root.imageSource
+        sourceSize: Qt.size(width * 2, height * 2)
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        opacity: root.enabled ? 1 : Tokens.materialDisabledOpacity
     }
 
     TileGlyph {

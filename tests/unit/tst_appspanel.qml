@@ -17,6 +17,16 @@ TestCase {
 
     // ---- categories -------------------------------------------------------------------------
 
+    // A6-23, A13-17: Omarchy's own launchers, in the person's folder, by the names of the session; a renamed one keeps its name.
+    function test_sessionNames() {
+        compare(Model.sessionName("Activity Monitor", "Activity Monitor"), "btop (terminal)");
+        compare(Model.sessionName("Activity Monitor.desktop", "Activity Monitor"), "btop (terminal)");
+        compare(Model.sessionName("Activity Monitor", "My monitor"), "", "renamed by the person");
+        compare(Model.sessionName("omarchy-agent", "Agent"), "Coding Agent");
+        compare(Model.sessionName("org.example.Monitor", "Activity Monitor"), "", "another app");
+        compare(Model.sessionName("constructor", "x"), "");
+    }
+
     // UX-11: Grassfield Files and GNOME Files are both "Files": one keeps the plain name (Grassfield's own app), the
     // other is told apart, nothing is hidden and an app with a name of its own is untouched.
     function test_sameNameIsToldApart() {

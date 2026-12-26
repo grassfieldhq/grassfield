@@ -69,7 +69,8 @@ Singleton {
         return Logic.menu(root.applications, root.documents, {
             applications: qsTr("Applications"),
             documents: qsTr("Documents"),
-            clear: qsTr("Clear Menu")
+            clear: qsTr("Clear Menu"),
+            none: qsTr("Nothing Recent Yet")
         });
     }
 

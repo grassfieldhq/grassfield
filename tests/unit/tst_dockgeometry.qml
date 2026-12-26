@@ -471,6 +471,59 @@ TestCase {
         compare(Geometry.fitSize(32, 3, 1, 12, 4, 10, 4000, 16), 32);
     }
 
+    // A4-34: at the smallest size a row that is still too long loses its tiles from the least useful ones, and always fits.
+    function test_leftOutMakesTheRowFit() {
+        const app = (key, o) => Object.assign({kind: "app", key: key, windows: [], pinned: true}, o);
+        const items = [{kind: "files", key: "files", windows: []}, {kind: "apps", key: "apps"}];
+        for (let i = 0; i < 25; i++)
+            items.push(app("p" + i, {windows: i === 24 ? [1] : []}));
+        items.push({kind: "separator", divider: true});
+        for (let i = 0; i < 3; i++)
+            items.push(app("r" + i, {pinned: false, recent: true}));
+        items.push({kind: "separator"}, {kind: "folder", key: "~/Downloads"}, {kind: "minimized", key: "m0"}, {kind: "trash"});
+        const total = (list, out) => 2 * 10 - 7 + list.reduce((sum, it, i) => sum + (out[i] ? 0 : (it.kind === "separator" ? 12 : 16) + 7), 0);
+        const left = room => Geometry.leftOut(items, room, 16, 12, 7, 10);
+        const names = out => items.filter((it, i) => out[i]).map(it => it.kind === "separator" ? "divider" : it.key).join(" ");
+        compare(left(total(items, [])), [], "exactly as long as the room: all of them");
+        compare(names(left(total(items, []) - 1)), "r2");
+        compare(names(left(722)), "divider r0 r1 r2", "the recents and their divider");
+        compare(names(left(692)), "p22 p23 divider r0 r1 r2", "a side Dock at 1366x768: then the apps that do not run, from the last one");
+        for (const room of [650, 500, 300, 160]) {
+            const out = left(room);
+            verify(total(items, out) <= room, room + ": it fits");
+            for (const kept of ["files", "apps", "folder", "trash"])
+                verify(!out[items.findIndex(it => it.kind === kept)], room + ": " + kept + " stays");
+        }
+        verify(!left(200)[items.findIndex(it => it.key === "p24")], "a running app goes last");
+        compare(Geometry.leftOut([], 100, 16, 12, 7, 10), []);
+        compare(Geometry.leftOut(items, 0, 16, 12, 7, 10), [], "an unknown room");
+    }
+
+    function test_centersOfTheTilesShown() {
+        const at = Geometry.centersShown([16, 16, 12, 16], [false, true, false, false], 4, 100);
+        compare(at[0], 108);
+        verify(isNaN(at[1]), "a tile left out has no place");
+        compare(at[2], 126);
+        compare(at[3], 144);
+        compare(Geometry.centersShown([16, 16], [], 4, 0), Geometry.centersFor([16, 16], 4, 0), "all shown: the same layout");
+        compare(Geometry.centreOf(at, 0), 108);
+        compare(Geometry.centreOf(at, 1), 144, "a window going to a tile left out goes to the end of the Dock");
+        compare(DockModel.dropSlot(at, [0, 1, 3], 118), 0, "a dragged tile never lands on one that is left out");
+        verify(Geometry.badgeCompact(16, 20) && !Geometry.badgeCompact(32, 20) && !Geometry.badgeCompact(48, 20), "a counter fits its tile");
+    }
+
+    // A11-30: one Dock follows the active display (R-4.2.7), when nobody is using it.
+    function test_followScreen() {
+        const names = ["DP-1", "DP-2"];
+        compare(Geometry.followScreen(false, true, false, "DP-2", "DP-1", names), "DP-2");
+        compare(Geometry.followScreen(false, true, false, "DP-1", "DP-1", names), "", "already there");
+        compare(Geometry.followScreen(true, true, false, "DP-2", "DP-1", names), "", "a Dock on every display");
+        compare(Geometry.followScreen(false, false, false, "DP-2", "DP-1", names), "", "not before it is settled");
+        compare(Geometry.followScreen(false, true, true, "DP-2", "DP-1", names), "", "not under the pointer");
+        compare(Geometry.followScreen(false, true, false, "", "DP-1", names), "", "no active display known");
+        compare(Geometry.followScreen(false, true, false, "DP-9", "DP-1", names), "", "a display that is gone");
+    }
+
     function test_fitSizeIgnoresUnknownRoom() {
         compare(Geometry.fitSize(48, 10, 0, 12, 4, 10, 0, 16), 48);
         compare(Geometry.fitSize(48, 10, 0, 12, 4, 10, NaN, 16), 48);

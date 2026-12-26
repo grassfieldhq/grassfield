@@ -1083,6 +1083,15 @@
           "x-grassfield": {
             "rule": "plainText"
           }
+        },
+        "theme": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9 ._+-]{0,62})?$",
+          "description": "The Omarchy theme chosen in Settings while Match Appearance is off, as `omarchy-theme-list` names it: the shell runs `grassfield-terminal-theme own` when it changes, never at login. Default \"\": nothing was chosen here.",
+          "default": "",
+          "x-grassfield": {
+            "rule": "plainText"
+          }
         }
       }
     },
@@ -1611,6 +1620,11 @@
           "type": "boolean",
           "default": false,
           "description": "Play feedback when the volume is changed with the volume keys (once the keys rest)."
+        },
+        "above100": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow more than 100%: the output's volume goes up to 150 %, amplified, for a sound that is too quiet; loud sounds may distort."
         },
         "notifications": {
           "type": "boolean",

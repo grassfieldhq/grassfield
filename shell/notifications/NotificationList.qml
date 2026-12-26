@@ -805,11 +805,8 @@ ListView {
             Accessible.onPressAction: row.open()
 
             function open(): void {
-                // A card of the past (its sender let it go, or the shell restarted): nothing is left to invoke, it leads to its app.
-                if (!live && !Notifications.openSender(item.key))
-                    return;
-                Notifications.activateDefault(item.key);
-                Notifications.closeCenter();
+                // Its action, or its application; a card that leads nowhere stays.
+                Notifications.activateDefault(item.key, "grassfield-notification-center");
             }
 
             Keys.onPressed: event => {

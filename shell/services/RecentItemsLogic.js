@@ -58,19 +58,18 @@ function documentsForApp(list, app, state, max) {
     return documents(list, state, Infinity).filter(d => Array.isArray(d.apps) && d.apps.some(a => a && ((cmd !== "" && String(a.cmd || "").toLowerCase() === cmd) || (name !== "" && String(a.name || "").toLowerCase() === name)))).slice(0, max);
 }
 
-// The submenu rows: a header and the items of each section (both headers, also when a section is empty, so the menu keeps its shape),
-// then Clear Menu (disabled when there is nothing to clear). `t` holds the translated texts.
+// The submenu rows: a header and the items of each section that has some, then Clear Menu; with nothing opened yet, one greyed row
+// that says so (A4-03: two headings with nothing under them told nobody anything). `t` holds the translated texts.
 // The two headers are section titles (MenuHeader), not greyed rows (ADR-0039 step 25, the menu grammar of step 8).
 function menu(apps, docs, t) {
-    const rows = [{id: "recentHeader", text: t.applications, header: true}];
-    for (const a of apps)
-        rows.push({id: "recentApp", appId: a.id, text: a.name});
-    rows.push({separator: true});
-    rows.push({id: "recentHeader", text: t.documents, header: true});
-    for (const d of docs)
-        rows.push({id: "recentDocument", path: d.path, text: baseName(d.path)});
-    rows.push({separator: true});
-    rows.push({id: "recentClear", text: t.clear, enabled: apps.length + docs.length > 0});
+    if (apps.length + docs.length === 0)
+        return [{id: "recentNone", text: t.none, enabled: false}];
+    const rows = [];
+    if (apps.length > 0)
+        rows.push({id: "recentHeader", text: t.applications, header: true}, ...apps.map(a => ({id: "recentApp", appId: a.id, text: a.name})), {separator: true});
+    if (docs.length > 0)
+        rows.push({id: "recentHeader", text: t.documents, header: true}, ...docs.map(d => ({id: "recentDocument", path: d.path, text: baseName(d.path)})), {separator: true});
+    rows.push({id: "recentClear", text: t.clear, enabled: true});
     return rows;
 }
 

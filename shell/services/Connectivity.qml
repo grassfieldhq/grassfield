@@ -54,9 +54,10 @@ Singleton {
         return null;
     }
 
-    readonly property string iconName: {
-        if (wiredConnected)
-            return "network-wired";
+    // The network's glyph (the menu bar's item): the cable's while it carries the connection, else the Wi-Fi's.
+    readonly property string iconName: wiredConnected ? "network-wired" : wifiIconName
+    // The Wi-Fi's own glyph (its tile): the state of the radio alone, whatever the cable does (A4-21).
+    readonly property string wifiIconName: {
         if (!wifiEnabled || wifiDevice === null)
             return "wifi-off";
         if (wifiConnected === null)

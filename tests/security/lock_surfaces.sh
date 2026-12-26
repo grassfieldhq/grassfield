@@ -244,10 +244,10 @@ calls("shell/platform/Compositor.qml", "showTileGroup", r"groupFront\(step\.addr
 calls("shell/platform/Compositor.qml", "fillAlone", r"return root\.tile\(toplevel, \"fill\"\)", compositor)
 calls("shell/services/TilingSuggest.qml", "", r"readonly property var lonely: SessionState\.locked \? \[\] : WindowTiling\.lonelyMembers\(")
 calls("shell/platform/Compositor.qml", "runPendingActivation", r"showTileGroup\(p\.toplevel, p\.members\)[\s\S]*activateWithGroup\(p\.toplevel\)", compositor)
-calls("shell/dock/Dock.qml", "", r"Compositor\.groupForward\(Compositor\.addressOf\(plan\[plan\.length - 1\]\)\)")
+calls("shell/dock/Dock.qml", "", r"Compositor\.groupForward\(Compositor\.addressOf\(plan\.refs\[plan\.refs\.length - 1\]\)\)")
 calls("shell/dock/Dock.qml", "", r"Compositor\.unminimizeWithGroup\(item\.toplevel\)")
 calls("shell/switcher/Switcher.qml", "activateTarget", r"Compositor\.activateWithGroup\(main\)")
-calls("shell/menubar/AppMenus.qml", "", r"case \"window\":\s*FocusReturn\.skip\(\);\s*Compositor\.activateWithGroup\(item\.ref\)")
+calls("shell/menubar/AppMenus.qml", "", r"case \"window\":\s*(?://[^\n]*\s*)*FocusReturn\.skip\(\);\s*Popups\.close\(\);\s*Compositor\.activateAfterLayer\(item\.ref, \"grassfield-overlay\"\)")
 calls("shell/overlay/DockMenu.qml", "", r"Compositor\.activateAfterLayer\(item\.ref, \"grassfield-overlay\"\)")
 calls("shell/overlay/DockMenu.qml", "", r"Compositor\.showTileGroupAfterLayer\(item\.ref, \"grassfield-overlay\", item\.members\)")
 calls("shell/overview/Overview.qml", "closeAnd", r"if \(target\.kind === \"window\" && !locked\)\s*Compositor\.groupForward\(target\.address\)")
@@ -895,9 +895,9 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/overview/Overview.qml#        focusViaPlugin = target.kind !== "skip" && !locked && Capabilities.has("overview-focus") && Compositor.overviewFocus(target);\n        // A window chosen brings its tile group forward (TL29), sent after its focus request as from the other entry points.\n        if (target.kind === "window" && !locked)\n            Compositor.groupForward(target.address);#        if (target.kind === "window" && !locked)\n            Compositor.groupForward(target.address);\n        focusViaPlugin = target.kind !== "skip" && !locked && Capabilities.has("overview-focus") && Compositor.overviewFocus(target);' \
   'shell/overview/Overview.qml#if (restore && !locked)\n            Compositor.unminimizeWithGroup(restore);#if (restore)\n            Compositor.unminimizeWithGroup(restore);' \
   'shell/switcher/Switcher.qml#Compositor.activateWithGroup(main)#Compositor.activate(main)' \
-  'shell/menubar/AppMenus.qml#Compositor.activateWithGroup(item.ref)#Compositor.activate(item.ref)' \
+  'shell/menubar/AppMenus.qml#Compositor.activateAfterLayer(item.ref, "grassfield-overlay")#Compositor.activate(item.ref)' \
   'shell/dock/Dock.qml#Compositor.unminimizeWithGroup(item.toplevel)#Compositor.unminimize(item.toplevel)' \
-  'shell/dock/Dock.qml#            Compositor.groupForward(Compositor.addressOf(plan[plan.length - 1]));#            ;' \
+  'shell/dock/Dock.qml#            Compositor.groupForward(Compositor.addressOf(plan.refs[plan.refs.length - 1]));#            ;' \
   'shell/platform/Compositor.qml#        unminimize(toplevel);\n        groupForward(addressOf(toplevel));#        unminimize(toplevel);' \
   'shell/overlay/DockMenu.qml#Compositor.showTileGroupAfterLayer(item.ref, "grassfield-overlay", item.members)#Compositor.activateAfterLayer(item.ref, "grassfield-overlay")' \
   'shell/platform/Compositor.qml#SessionState.refuses("windows minimize request")#false' \

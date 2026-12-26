@@ -36,8 +36,9 @@ SearchField {
     }
     Accessible.name: root.tab && root.tab.chooser ? qsTr("Search in this folder") : qsTr("Search")
 
-    // A size that changes in place: the move curve (ADR-0039 step 20).
+    // A size that changes in place: the move curve (ADR-0039 step 20); at once under Reduce Motion (R-7.3).
     Behavior on width {
+        enabled: !Appearance.reduceMotion
         NumberAnimation {
             duration: Appearance.duration(Tokens.motionNormal)
             easing.type: Easing.BezierSpline

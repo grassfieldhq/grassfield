@@ -19,13 +19,31 @@ SettingsPage {
     property var backend: null
     // Omarchy's theme names (TerminalThemes.parse); empty while unread, and when Omarchy's command is missing (the group is
     // hidden then, ADR-0045 OC-0.3).
-    property var terminalThemes: []
+    property var terminalThemes: ({light: [], dark: [], current: ""})
+    readonly property bool themeFollows: root.store.value("terminal.matchAppearance") === true
+    // The theme in use while the switch is off: the one just chosen here, else Omarchy's (it may change in its own session too).
+    property string pickedTheme: ""
+    readonly property string ownTheme: root.pickedTheme !== "" ? root.pickedTheme : root.terminalThemes.current
+    function askThemes(): void {
+        if (root.system !== null)
+            root.system.query(["/usr/lib/grassfield/grassfield-terminal-theme", "list"], "appearance.themes");
+    }
+    // Turned off, the shell puts the theme from before back: read again once it had the time.
+    onThemeFollowsChanged: {
+        root.pickedTheme = "";
+        themesAgain.restart();
+    }
+    Timer {
+        id: themesAgain
+        interval: Tokens.settingsSystemRefreshMs
+        onTriggered: root.askThemes()
+    }
 
     title: qsTr("Appearance")
 
     Component.onCompleted: {
         if (root.system !== null)
-            root.system.query(["omarchy-theme-list"], "appearance.themes");
+            root.askThemes();
     }
 
     Connections {
@@ -34,7 +52,7 @@ SettingsPage {
 
         function onFinished(tag: string, ok: bool, output: string): void {
             if (tag === "appearance.themes")
-                root.terminalThemes = ok ? TerminalThemes.parse(output, n => SettingsContract.validate("terminal.lightTheme", n) === "") : [];
+                root.terminalThemes = TerminalThemes.parse(ok ? output : "", n => SettingsContract.validate("terminal.lightTheme", n) === "");
         }
     }
 
@@ -276,7 +294,7 @@ SettingsPage {
     // pop-ups follow the switch (dimmed while it is off, as every row a switch governs). Omarchy's theme is the
     // Omarchy session's too: the footnote says so.
     SettingsGroup {
-        visible: root.terminalThemes.length > 0
+        visible: root.terminalThemes.light.length + root.terminalThemes.dark.length > 0
         caption: qsTr("Terminal and Developer Apps")
         footnote: qsTr("The Omarchy session uses the same theme and its wallpaper.")
 
@@ -291,28 +309,45 @@ SettingsPage {
         }
 
         SettingsRow {
+            visible: root.themeFollows
             title: qsTr("Light Theme")
 
             ComboBox {
                 inline: true
-                enabled: root.store.value("terminal.matchAppearance") === true
                 accessibleName: qsTr("Light Theme")
-                model: TerminalThemes.choices(root.terminalThemes, root.store.value("terminal.lightTheme"))
+                model: TerminalThemes.choices(root.terminalThemes.light, root.store.value("terminal.lightTheme"))
                 value: root.store.value("terminal.lightTheme")
                 onPicked: id => root.store.set("terminal.lightTheme", id)
             }
         }
 
         SettingsRow {
+            visible: root.themeFollows
             title: qsTr("Dark Theme")
 
             ComboBox {
                 inline: true
-                enabled: root.store.value("terminal.matchAppearance") === true
                 accessibleName: qsTr("Dark Theme")
-                model: TerminalThemes.choices(root.terminalThemes, root.store.value("terminal.darkTheme"))
+                model: TerminalThemes.choices(root.terminalThemes.dark, root.store.value("terminal.darkTheme"))
                 value: root.store.value("terminal.darkTheme")
                 onPicked: id => root.store.set("terminal.darkTheme", id)
+            }
+        }
+
+        // The switch off: the one theme, the one that was there before the switch or the one chosen here.
+        SettingsRow {
+            visible: !root.themeFollows
+            title: qsTr("Theme")
+
+            ComboBox {
+                inline: true
+                accessibleName: qsTr("Theme")
+                model: TerminalThemes.choices(root.terminalThemes.light.concat(root.terminalThemes.dark), root.ownTheme)
+                value: root.ownTheme
+                onPicked: id => {
+                    root.pickedTheme = id;
+                    root.store.set("terminal.theme", id);
+                }
             }
         }
     }

@@ -52,6 +52,15 @@ Item {
     Component.onCompleted: {
         slide = 0;
         entrance = 1;
+        Qt.callLater(root.speak);
+    }
+    // Said when it arrives (R-8.2; A8-03): a banner is born on screen, so its role alone tells a screen reader nothing, and it is gone
+    // five seconds later. Once per notification, in the words the card shows (what the person hides from previews stays hidden).
+    readonly property bool speechReady: Notifications.speechReady
+    onSpeechReadyChanged: root.speak()
+    function speak(): void {
+        if (!root.leaving && Notifications.takeSpeech(root.key))
+            root.Accessible.announce(Notifications.spokenOf([content.sender, content.summary !== "" ? content.summary : root.appName, content.body]), Accessible.Assertive);
     }
 
     enabled: !leaving

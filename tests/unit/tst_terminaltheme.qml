@@ -16,9 +16,10 @@ TestCase {
     function test_keyNamesTheAppearanceAndItsTheme() {
         compare(Logic.key(inputs()), "light\nCatppuccin Latte");
         compare(Logic.key(inputs({dark: true})), "dark\nTokyo Night");
-        compare(Logic.key(inputs({on: false})), "", "Match Appearance off");
+        compare(Logic.key(inputs({on: false})), "own\n", "Match Appearance off: the person's own theme");
+        compare(Logic.key(inputs({on: false, theme: "Nord"})), "own\nNord");
         compare(Logic.key(inputs({loaded: false})), "", "grassfield.json not read yet");
-        compare(Logic.key(inputs({on: "true"})), "", "only a real true turns it on");
+        compare(Logic.key(inputs({on: "true"})), "own\n", "only a real true turns it on");
         compare(Logic.key(null), "");
         compare(Logic.mode(true), "dark");
         compare(Logic.mode(undefined), "light");
@@ -54,12 +55,21 @@ TestCase {
         compare(Logic.decide(inputs({darkTheme: "Nord"}), last).action, "none");
     }
 
-    function test_offForgetsSoOnRunsAgain() {
+    // A2b-25: turning the switch off gives the theme from before back, and a theme chosen then is applied; a login does nothing.
+    function test_offGivesTheOwnThemeBack() {
         const last = Logic.decide(inputs(), "").last;
         const off = Logic.decide(inputs({on: false}), last);
-        compare(off.action, "idle");
-        compare(off.last, "");
-        compare(Logic.decide(inputs(), off.last).action, "run", "turning it on again runs once");
+        compare(off.action, "run");
+        compare(off.mode, "own");
+        compare(Logic.decide(inputs({on: false}), off.last).action, "none");
+        const chosen = Logic.decide(inputs({on: false, theme: "Nord"}), off.last);
+        compare([chosen.action, chosen.mode], ["run", "own"]);
+        compare(Logic.decide(inputs(), chosen.last).action, "run", "turning it on again runs once");
+        const login = Logic.decide(inputs({on: false, theme: "Nord"}), "");
+        compare(login.action, "idle", "a login changes no theme");
+        compare(Logic.decide(inputs({on: false, theme: "Nord"}), login.last).action, "none");
+        compare(Logic.decide(inputs({on: false, theme: "Gruvbox"}), login.last).action, "run");
+        compare(Logic.decide(inputs({on: false, dev: true}), last).action, "suppress");
     }
 
     function test_oneRunAtATime() {

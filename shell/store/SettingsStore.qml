@@ -383,6 +383,7 @@ Scope {
     readonly property string soundEffectsOutput: read("sound.effectsOutput")
     readonly property bool soundUiEffects: read("sound.uiEffects")
     readonly property bool soundVolumeFeedback: read("sound.volumeFeedback")
+    readonly property bool soundAbove100: read("sound.above100")
     // A sound when a notification banner is posted (Q-38).
     readonly property bool soundNotifications: read("sound.notifications")
     // The default list of the first releases (a file written by them holds it) reads as the current default: Files is the
@@ -465,6 +466,7 @@ Scope {
     readonly property bool terminalMatchAppearance: read("terminal.matchAppearance")
     readonly property string terminalLightTheme: read("terminal.lightTheme")
     readonly property string terminalDarkTheme: read("terminal.darkTheme")
+    readonly property string terminalTheme: read("terminal.theme")
     // automatic | mac | pc (Settings > Keyboard): how menus label shortcuts; "automatic" follows the device (MenuShortcut.style).
     readonly property string keyboardShortcutStyle: read("keyboard.shortcutStyle")
     // Settings > Keyboard > Input Sources: the Input menu of the menu bar (it exists from two input sources on).

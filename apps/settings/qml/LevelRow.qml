@@ -8,8 +8,9 @@ SettingsRow {
     id: root
 
     required property var system
-    // The level, 0 to 1, as read.
+    // The level, 0 to `maximum`, as read; above 1 a dot marks 100 %.
     property real value: 0
+    property real maximum: 1
     // The command that sets a level (an argument vector, or null when it cannot be set), what it is called in the log, and the
     // tag its answer comes back with.
     property var command: null
@@ -101,7 +102,8 @@ SettingsRow {
             accessibleName: root.accessibleName
             enabled: root.settable && (root.command !== null || root.apply !== null)
             from: 0
-            to: 1
+            to: root.maximum
+            tickValues: root.maximum > 1 ? [1] : []
             stepSize: 0.05
             value: root.value
             onMoved: v => {
