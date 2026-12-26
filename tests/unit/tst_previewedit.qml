@@ -166,6 +166,18 @@ TestCase {
         t.backend.saved("p1.jpg", 1);
         compare(t.win.current, 1);
         verify(find(t.win.contentItem, "said").visible);
+        // Escape goes back one step at a time: the sheet, then the crop.
+        keyClick(Qt.Key_K, Qt.ControlModifier);
+        tryVerify(() => t.win.view.cropping, 1000);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => sheet.shown, 1000);
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !sheet.shown, 1000);
+        verify(t.win.view.cropping);
+        keyClick(Qt.Key_Right);
+        compare(t.win.view.cropPart.x, 101, "the arrows are the crop's again");
+        keyClick(Qt.Key_Escape);
+        verify(!t.win.view.cropping);
         // Escape gives a crop up.
         keyClick(Qt.Key_K, Qt.ControlModifier);
         tryVerify(() => t.win.view.cropping, 1000);

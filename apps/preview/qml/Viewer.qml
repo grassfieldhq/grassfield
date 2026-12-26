@@ -120,7 +120,7 @@ Window {
         if (!viewerWin.canEdit)
             return;
         const part = viewerWin.view.cropping ? viewerWin.view.cropPart : null;
-        copySheet.focusBack = content;
+        copySheet.focusBack = viewerWin.view.cropItem ?? content; // given up, the crop has its keys again
         copySheet.ask(content.info.name, part ? part.w : viewerWin.view.dispW, part ? part.h : viewerWin.view.dispH, part !== null, viewerWin.backend.imageFormats());
     }
 

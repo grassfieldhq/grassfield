@@ -66,6 +66,8 @@ Item {
     // A part of the picture is being chosen (Tools > Crop…): `cropPart` in the pixels shown.
     property bool cropping: false
     readonly property var cropPart: cropLoader.item?.part ?? null
+    // What has the keys while a part is chosen, for a sheet that gives them back.
+    readonly property Item cropItem: cropLoader.item as Item
     // A still picture of one page, decoded at its own size: what can be cropped, resized and converted.
     readonly property bool canEdit: root.actionable && !root.animated && root.pageCount === 1 && root.info.reduced !== true
     signal cropChosen
