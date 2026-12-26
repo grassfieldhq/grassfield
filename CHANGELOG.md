@@ -29,6 +29,9 @@ Format: one section per version, newest first.
   "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever
   window is in front. "undo" puts back what the last command changed, and leaves alone what you changed since.
 
+- New: keep what Search did as a command of your own. Type "keep" after it, give it a name, and that name runs it again from Search. Tab on
+  it renames or deletes it. A command that lacks something (an app that is gone, a window that is closed) says so and changes nothing.
+
 ## 1.0.0-rc14 (release candidate, 2026-12-13)
 
 Fixes from the owner's rc13 session (PR #66, owner decisions Q-43 to Q-45): Sanaga and Chromium no longer get a second

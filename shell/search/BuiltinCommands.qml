@@ -24,6 +24,8 @@ Scope {
 
     // Start Screen Saver was chosen (Search forwards it to shell.qml, which owns the Saver).
     signal startSaver
+    // The person keeps the last list as a command (Kept.qml).
+    signal keep
 
     function untilText(until: double): string {
         if (until <= 0)
@@ -58,8 +60,13 @@ Scope {
 
     // What a step does, in the words of its row.
     function describe(step: var): string {
-        return Builtin.stepTitle(root.words, step, step.app !== undefined ? Apps.displayName(Apps.lookup(step.app)) || step.app : "");
+        const app = step.action === "open" ? step.value : step.app;
+        const name = step.action === "settings" ? root.pages.find(p => p.id === step.value)?.title ?? step.value : app !== undefined ? Apps.displayName(Apps.lookup(app)) || app : "";
+        return Builtin.stepTitle(root.words, step, name);
     }
+
+    // The Settings pages Search lists: [{id, title}].
+    property var pages: []
 
     // Search's own records of the apps (names in the shell's language).
     property var apps: []
@@ -151,6 +158,7 @@ Scope {
             },
             nextDisplay: qsTr("Move Window to Next Display"), previousDisplay: qsTr("Move Window to Previous Display"),
             displayWords: [qsTr("monitor"), qsTr("screen")],
+            openFmt: qsTr("Open %1", "an app's name"), settingsFmt: qsTr("Open Settings: %1", "a Settings page's name"), keep: qsTr("Keep as a Command…"), keepWords: [qsTr("keep"), qsTr("new command")],
             tileNamedFmt: qsTr("Move %1: %2", "an app's name, then a place on the screen"), minimizeNamedFmt: qsTr("Minimize %1", "an app's name"),
             minimize: qsTr("Minimize Window"), minimizeWords: [qsTr("minimize"), qsTr("hide")],
             enterFullscreen: qsTr("Enter Full Screen"), exitFullscreen: qsTr("Exit Full Screen"), fullscreenWords: [qsTr("full screen"), qsTr("fullscreen")],
@@ -180,11 +188,13 @@ Scope {
             muted: Audio.muted,
             mediaAvailable: Media.available,
             playing: Media.playing,
-            undo: Steps.undoable.map(r => root.describe(r.step))
+            undo: Steps.undoable.map(r => root.describe(r.step)),
+            last: Steps.last.length <= StepsJs.MAX_STEPS ? Steps.last.map(s => root.describe(s)) : []
         };
         const actSystem = {
             set: root.set,
             undo: () => Steps.undo(),
+            keep: () => root.keep(),
             // The Dock menu's question; Power.run("emptytrash") deletes only after it is confirmed.
             emptyTrash: () => Popups.confirm(qsTr("Are you sure you want to permanently erase the items in the Trash?"), qsTr("You can’t undo this action."), qsTr("Empty Trash"), "emptytrash", {}, true, root.screenName),
             openTrash: () => Trash.open(),

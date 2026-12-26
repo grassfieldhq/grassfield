@@ -259,6 +259,7 @@ Scope {
         if (open)
             return;
         closePreview();
+        keeper.cancel();
         view = "";
         clipNotice = "";
         noticeSticky = false;
@@ -287,7 +288,7 @@ Scope {
         cancelFiles();
         compute();
         const q = text.trim();
-        if (showDocuments && q.length >= 2 && !q.startsWith("-"))
+        if (!naming && showDocuments && q.length >= 2 && !q.startsWith("-"))
             fileTimer.restart();
         else
             fileTimer.stop();
@@ -329,6 +330,8 @@ Scope {
         }, lockAvailable),
         // S1, S3, S6: system extras, window commands for the window Search opened over, and the Control Center toggles.
         builtins.entries,
+        // The lists of actions the person kept (ADR-0094 D-13).
+        keeper.entries,
         // X2: the user's script commands (nothing runs before the approval gate, X7).
         scripts.entries
     ])
@@ -340,7 +343,53 @@ Scope {
         id: builtins
         screenName: root.screenName
         apps: root.appRecords
+        pages: root.settingsPageList
         onStartSaver: root.startScreenSaver()
+        onKeep: keeper.begin("")
+    }
+
+    Kept {
+        id: keeper
+        store: commandStoreItem
+        describe: builtins.describe
+        front: builtins.windowAddress
+        onAsked: text => root.showQuery(text)
+        onTold: text => root.say(text, true)
+    }
+
+    // A command changed (kept, renamed, deleted, or edited in the file): the rows follow, and the selection stays on its row.
+    Connections {
+        target: commandStoreItem
+
+        function onChanged(): void {
+            if (!root.open || root.clipboardView || root.naming)
+                return;
+            root.fileHitsOnly = true;
+            root.compute();
+            root.fileHitsOnly = false;
+        }
+    }
+
+    // While the person names the list of actions they keep, the field holds the name and the only row is what Return does.
+    readonly property bool naming: keeper.naming !== null
+
+    // The field shows `text`, as if it had been typed there.
+    function showQuery(text: string): void {
+        query = text;
+        clearStickyNotice();
+        filter = "";
+        closeActions();
+        leaveChips();
+        fileTimer.stop();
+        fileHits = [];
+        cancelFiles();
+        compute();
+        queryReset();
+    }
+
+    function cancelNaming(): void {
+        keeper.cancel();
+        showQuery("");
     }
 
     Scripts {
@@ -359,7 +408,7 @@ Scope {
     }
 
     function mkCommand(c: var): var {
-        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions};
+        return {kind: "command", key: "cmd:" + c.id, title: c.title, subtitle: c.subtitle, glyph: c.glyph, command: c.id, window: c.window ?? "", actions: c.actions, stays: c.stays === true};
     }
 
     function mkSetting(h: var): var {
@@ -374,6 +423,14 @@ Scope {
     function compute(): void {
         if (clipboardView) {
             computeClip();
+            return;
+        }
+        if (naming) {
+            typedCommand = null;
+            chips = [];
+            groups = [{id: "keep", title: qsTr("New Command"), items: [keeper.row(query)]}];
+            setResults(groups[0].items.map(it => Object.assign({groupId: "keep"}, it)), [{item: groups[0].items[0], itemIndex: 0, groupId: "keep"}]);
+            selected = 0;
             return;
         }
         const q = query.trim();
@@ -583,6 +640,16 @@ Scope {
                 runCommand(item.command);
                 return;
             }
+            if (item.stays) {
+                runCommand(item.command);
+                return;
+            }
+            // All of a kept list can run, or none of it does: Search says what is missing.
+            const missing = keeper.obstacle(item.command);
+            if (missing !== "") {
+                say(missing, true);
+                return;
+            }
             // The window the row is about comes forward, not the one Search opened over.
             if (item.window !== "")
                 FocusReturn.choose(item.window);
@@ -603,6 +670,13 @@ Scope {
                 Apps.openDetached(["gio", "open", Files.dirName(item.path)]);
             else
                 Apps.openDetached(["xdg-open", item.path]);
+            return;
+        case "keep":
+            const name = keeper.save(query);
+            if (name !== "") {
+                showQuery(name);
+                say(qsTr("Kept. Type its name here to run it again"), true);
+            }
             return;
         case "clip":
             clipPaste(item, false);
@@ -757,7 +831,8 @@ Scope {
             return;
         if (id.startsWith("x:")) {
             // An entry's own action goes through the registry's gate (availability), like Run.
-            hide();
+            if (a.stays !== true)
+                hide();
             Commands.runAction(commandRegistry, item.command, id.slice(2), "row");
         } else if (id === "reveal") {
             activate(item, true);
@@ -793,6 +868,7 @@ Scope {
         leaveChips();
         filter = "";
         clearStickyNotice();
+        keeper.cancel();
         view = "clipboard";
         query = "";
         clipMatch = null;
