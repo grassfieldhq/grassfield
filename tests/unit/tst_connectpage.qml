@@ -287,12 +287,12 @@ TestCase {
     function test_theNotificationsOfAPhoneWithoutAnApp() {
         const t = make("on open", []);
         const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "phoneRequested"});
-        verify(says(t.page, "No phone added"));
-        verify(says(t.page, "it cannot show itself to a phone"));
+        verify(says(t.page, "No iPhone added"));
+        verify(says(t.page, "it cannot show itself to an iPhone"));
         readAlerts(t, {available: true, name: "atelier", inviting: false, phones: [{address: other, name: "Ewa’s phone", on: true, state: "waiting"}]});
         verify(says(t.page, "Notifications of “Ewa’s phone”"));
         verify(says(t.page, "nothing received yet"));
-        verify(!says(t.page, "it cannot show itself to a phone"));
+        verify(!says(t.page, "it cannot show itself to an iPhone"));
         const toggle = findChild(t.page, "alerts-" + other);
         verify(toggle.checked);
         toggle.forceActiveFocus();
@@ -313,11 +313,11 @@ TestCase {
         sheet.open();
         compare(lastOp(t), {op: "connect.invite", on: true});
         verify(says(sheet, "choose “atelier”"));
-        verify(says(sheet, "Waiting for a phone"));
+        verify(says(sheet, "Waiting for an iPhone"));
         compare(sheet.extraButtons.length, 0);
         readAlerts(t, Object.assign({}, idle, {inviting: true}));
         readAlerts(t, Object.assign({}, idle, {inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]}));
-        verify(!says(sheet, "Waiting for a phone"));
+        verify(!says(sheet, "Waiting for an iPhone"));
         verify(says(sheet, "Notifications of “Ewa’s phone”"));
         // The service stopped by itself.
         readAlerts(t, idle);

@@ -3,6 +3,9 @@ Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Pr
 
 **Superseded in part by ADR-0068** (direction change, accepted 2026-12-02): D5 parity, the reference-measurement method and gate F1, the traffic-light section, the font rationale "close to SF Pro", the Apple-name fontconfig aliases and the icon stroke justified by macOS symbols. Inter for text, Grassfield's own icons, no Apple asset and the wallpaper provenance stay. Where this ADR and ADR-0068 or the cahier des charges (`docs/cahier-des-charges.md`) disagree, they win.
 
+**Amended 2026-12-26** (owner decision Q-78, cahier R-4.8.6): no Apple name for anything of Grassfield's, as before; a person's
+iPhone is called an iPhone when the interface speaks of it.
+
 ## Context
 D5: near-identical macOS 27 layout, proportions, typography scale, spacing and motion, with a frosted,
 low-transparency material and a transparency slider; all assets Grassfield's own; no Apple assets ever.

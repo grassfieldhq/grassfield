@@ -1,7 +1,7 @@
 import QtQuick
 import Grassfield.Ui
 
-// A phone whose notifications come over Bluetooth by themselves (docs/specs/connect.md CN-16): its switch and where it is, in the pane
+// An iPhone, whose notifications come over Bluetooth by themselves (docs/specs/connect.md CN-16): its switch and where it is, in the pane
 // and in the sheet that adds one.
 SettingsRow {
     id: root

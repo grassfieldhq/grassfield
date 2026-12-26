@@ -41,7 +41,7 @@ namespace gf::connect {
             if (!known.paired || !(known.offers || known.ready() || allowed))
                 continue;
             const AlertSession* session = m_sessions.value(known.path);
-            out.append({known.address, known.name.isEmpty() ? tr("Phone") : known.name, allowed,
+            out.append({known.address, known.name.isEmpty() ? tr("iPhone") : known.name, allowed,
                         !session ? Phone::State::Away : session->live() ? Phone::State::Live : Phone::State::Waiting});
         }
         std::sort(out.begin(), out.end(), [](const Phone& a, const Phone& b) { return std::pair(a.name, a.address) < std::pair(b.name, b.address); });
@@ -191,7 +191,7 @@ namespace gf::connect {
         post.body     = body;
         post.replaces = note->shown;
         // The phone it comes from, and the mark that keeps it from being sent to any device.
-        const QString from = session->phone().name.isEmpty() ? tr("Phone") : session->phone().name;
+        const QString from = session->phone().name.isEmpty() ? tr("iPhone") : session->phone().name;
         post.hints         = {{QStringLiteral("x-kde-origin-name"), from}, {QStringLiteral("x-kdeconnect-source-device"), from}};
         if (event.silent)
             post.hints.insert(QStringLiteral("suppress-sound"), true);
@@ -229,7 +229,7 @@ namespace gf::connect {
             if (error.isEmpty())
                 return;
             const QString name = m_bluetooth.name(address);
-            m_notices.say(tr("“%1” did not do it").arg(name.isEmpty() ? tr("Phone") : name), tr("The notification may have left it. Use the phone."));
+            m_notices.say(tr("“%1” did not do it").arg(name.isEmpty() ? tr("iPhone") : name), tr("The notification may have left it. Use the iPhone."));
         };
         const Note* note    = byKey(address, key);
         const auto  session = std::find_if(m_sessions.cbegin(), m_sessions.cend(), [&address](const AlertSession* s) { return s->phone().address == address; });

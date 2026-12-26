@@ -38,7 +38,9 @@ conclusion: the review does.
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
 - **Messages** (`apps/messages`, ADR-0093 lot C6, 2026-12-26): a phone's SMS in a window. The name is the ordinary word, which several systems give to such an app, one of Apple's
-  included; the symbol (`message.svg`, two offset plates) is drawn here and is not a speech bubble. The review says whether the name may stay.
+  included; the symbol (`message.svg`, two offset plates) is drawn here and is not a speech bubble. The owner keeps the name (Q-77); the review sees it.
+- **Other makers' names in sentences** (Q-78, cahier R-4.8.6, 2026-12-26): Settings › Connect says "iPhone", "Android" and "KDE Connect" of a person's own devices and apps. Words
+  only: no logo, no icon of theirs, never the name of a feature or an app of Grassfield.
 - **Token sources**: the count of tokens whose source still cites a macOS measurement only goes down
   (`REFERENCE_CITING_MAX` in `tests/visual/test_token_provenance.py`); the remaining ones are listed by that test.
 

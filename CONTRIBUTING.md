@@ -88,7 +88,7 @@ rewrite the history of a branch someone has already reviewed.
   a reason. When a screen has no precedent here, follow the cahier and the design system.
 - **Tokens only**, each with a source that cites a Grassfield decision. `just check-literals` fails on a literal.
 - **Highland Mist** is the only translucent material. Blur is real (the compositor's effect or layer rules).
-- **No Apple assets, no Apple names** (`tests/ci/ui_names.py`, ADR-0003).
+- **No Apple assets, no Apple names for what is Grassfield's** (`tests/ci/ui_names.py`, ADR-0003, cahier R-4.8.6).
 - **Every visible string is translatable**; English is the source, French the first translation.
 - **Accessibility and motion**: Reduce Motion, Increase Contrast and Reduce Transparency honoured; contrast roles tested
   (`just check-contrast`); colour gates D1a and A2.

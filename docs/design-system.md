@@ -843,6 +843,10 @@ footnote) is full sentences that each end with a full stop ("This folder is empt
 for work under way, and the typographic ’ “ ” (`tests/ci/typographic_apostrophes.py`). Offline always reads "This computer
 is offline". A visible string never names a daemon, a protocol or a command.
 
+**Other makers' products** (cahier R-4.8.6, Q-78). A device or a service that is not ours keeps its real name, written as its
+maker writes it, in a sentence about it: "Add an iPhone", "Reply in WhatsApp Web". It never names a feature, an app or a
+setting of Grassfield, has no logo (the glyph is ours: `phone`, `message`), and is the same in every language.
+
 English is the source language of the strings (`qsTr`), French the first translation. Generic words (File, Edit, View,
 Window, Help, Favourites, Tags) stay.
 

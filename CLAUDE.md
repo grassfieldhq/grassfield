@@ -33,7 +33,8 @@ Grassfield's own.
 ## 3. Never
 
 - An Apple asset, font, symbol, sound, wallpaper, icon or artwork, traced or copied; SF Pro, SF Symbols or a clone.
-- An Apple product name in a visible string or in a new identifier (`tests/ci/ui_names.py`). Use the words of
+- An Apple product name for something of Grassfield's, in a visible string or in a new identifier (`tests/ci/ui_names.py`).
+  Someone else's device or service keeps its real name in a sentence about it (iPhone, WhatsApp; R-4.8.6). Use the words of
   `docs/design-system.md` section 13 (Regard, Afficher la fiche, Le Fil, Silence, Plateaux…).
 - Traffic lights (three coloured dots), a Genie minimize, Dock magnification (not even as an option), a launch bounce, an
   attention hop, a "poof", fanned stacks, a running dot.
@@ -109,7 +110,7 @@ pass; the spec is updated; the captures are attached; it meets the finish standa
 >   a reason. When a screen has no precedent here, follow the cahier and the design system.
 > - **Tokens only**, each with a source that cites a Grassfield decision. `just check-literals` fails on a literal.
 > - **Highland Mist** is the only translucent material. Blur is real (the compositor's effect or layer rules).
-> - **No Apple assets, no Apple names** (`tests/ci/ui_names.py`, ADR-0003).
+> - **No Apple assets, no Apple names for what is Grassfield's** (`tests/ci/ui_names.py`, ADR-0003, cahier R-4.8.6).
 > - **Every visible string is translatable**; English is the source, French the first translation.
 > - **Accessibility and motion**: Reduce Motion, Increase Contrast and Reduce Transparency honoured; contrast roles tested
 >   (`just check-contrast`); colour gates D1a and A2.

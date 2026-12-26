@@ -1,6 +1,6 @@
 # ADR-0093: Grassfield Connect: phones and other computers
 
-Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-76); lots C1 to C6 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
+Status: **Accepted** (owner, 2026-12-26: Q-73 to Q-80); lots C1 to C6 built, R12 review due · Date: 2026-12-26 · Decider: owner · Number: 0093 (0078 to 0092 are taken on `main` or in
 open pull requests) · Related: ADR-0008 and ADR-0052 (the bridge, its socket, In Progress), ADR-0034 (the clipboard history and
 what it never records), ADR-0045 OC-13 (LocalSend), ADR-0074 (the In Progress capsule and its incoming call), ADR-0019 (run mode),
 ADR-0030 (system changes through polkit), #185 (phones over USB in Files), cahier des charges § 6.7, § 6.14, § 10, R-4.8.1, R-7.3, R-8.4 ·
@@ -168,7 +168,7 @@ Sources: [KDE Connect 26.12.0](https://invent.kde.org/network/kdeconnect-kde/-/t
 
 ## Owner's decisions (26 December 2026)
 
-The owner accepted the four recommendations; the cahier has them (§ 6.14, R-6.14.1 to R-6.14.7).
+The owner accepted the four recommendations (Q-73 to Q-76), then, with the lots C1 to C6 built, took the four decisions they left open (Q-77 to Q-80). The cahier has them (§ 6.14, R-6.14.1 to R-6.14.7, R-4.8.6).
 
 | Decision | Question | Answer |
 |---|---|---|
@@ -176,6 +176,10 @@ The owner accepted the four recommendations; the cahier has them (§ 6.14, R-6.1
 | Q-74 | When | After the public 1.0, built meanwhile on its own branches: every lot reopens R12 |
 | Q-75 | Default | Off; installed when the person turns it on |
 | Q-76 | The first phone | Android first; an iPhone's notifications without an app in C5 |
+| Q-77 | The name of the messages' app | Messages, kept |
+| Q-78 | The name of other makers' products | Written as it is, "iPhone" included, when the interface speaks of them (cahier R-4.8.6) |
+| Q-79 | Answering from an iPhone | Yes: its SMS and iMessages, in the notification and in Messages; WhatsApp "if possible" (lot C7) |
+| Q-80 | Decline and Answer in the capsule | Kept while a phone rings: the one exception to Q-51 |
 
 The owner also asked for the answer to a message **in the notification itself** (R-6.14.7): "The reply in the bubble", below.
 
@@ -282,7 +286,7 @@ pane lists the phones by their Bluetooth name, apart from the paired devices.
 be heard on the desk. `RejectSCO` is set for each phone as it arrives. `grassfield-connect` stopped or absent, PipeWire goes back to its own rule.
 
 **Buttons in the capsule.** ADR-0074 P1 says that the capsule has none (Q-51.3). CN-12, accepted with Q-73, asks for Answer and Decline there: a call does not wait for a
-second click. The exception is a ringing phone call and nothing else.
+second click. The exception is a ringing phone call and nothing else. The owner kept them (Q-80).
 
 **What the engine adds** is the caller's name (its telephony plugin, open at pairing under "Say who is calling"), which many phones do not send over Bluetooth, and, for a
 phone that is not connected in Bluetooth, a notification that somebody calls.
@@ -338,8 +342,7 @@ computer. BlueZ has another way, a socket for the caller alone (`AcquireNotify`)
 **What the service does not say is not guessed.** A phone gives two actions with their words and no meaning; so they are buttons with those words, and closing a notification here does not "clear" it there. It
 does not say either that its owner has not allowed it yet: the pane says "nothing received yet", and the channels are opened again from time to time, since a subscription made before that choice stays silent.
 
-**Not named in the interface.** `tests/ci/ui_names.py` keeps the names of other makers' products out of visible strings. The pane therefore speaks of "a phone other than an Android phone", and the sheet of "the sharing of
-notifications"; whether to name the iPhone there is the owner's to decide.
+**Named in the interface since Q-78.** The lot was built with "a phone other than an Android phone". The pane and its sheet now say "iPhone", and call the choice on it by the name it has there, "Share System Notifications".
 
 **A reply, one day.** The service has none. BlueFerry shows that an iPhone also gives its messages over Bluetooth's message profile (MAP), where a text can be sent back: SMS and iMessage only, not
 WhatsApp or Messenger, through one more program (`obexd`). Not built, and not promised: a decision to take on its own.

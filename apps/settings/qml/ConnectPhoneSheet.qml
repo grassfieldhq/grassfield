@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
 
-// Connect > Add Phone… (ADR-0093 lot C5; docs/specs/connect.md CN-16): what to do on a phone that gives its notifications over
+// Connect > Add iPhone… (ADR-0093 lot C5; docs/specs/connect.md CN-16): what to do on an iPhone, which gives its notifications over
 // Bluetooth by itself. While it is open this computer shows itself to the phones around, and the one that comes with its
 // notifications is added; the service stops by itself after a few minutes.
 Sheet {
@@ -17,8 +17,8 @@ Sheet {
     // It showed itself, and no longer does.
     property bool over: false
 
-    title: qsTr("Add a Phone")
-    message: root.over ? qsTr("This computer no longer shows itself to the phones around.") : qsTr("This computer shows itself to the phones around as “%1”.").arg(root.here)
+    title: qsTr("Add an iPhone")
+    message: root.over ? qsTr("This computer no longer shows itself to the iPhones around.") : qsTr("This computer shows itself to the iPhones around as “%1”.").arg(root.here)
     confirmText: qsTr("Done")
     showCancel: false
     extraButtons: root.over ? [{id: "again", text: qsTr("Try Again")}] : []
@@ -42,8 +42,8 @@ Sheet {
             spacing: Tokens.spacingMd
 
             Repeater {
-                model: [qsTr("1. On the phone, open the Bluetooth settings and choose “%1”. Pair only if both show the same code.").arg(root.here),
-                    qsTr("2. In the same settings, open the details of “%1” and turn on the sharing of notifications. This choice can take a minute to appear.").arg(root.here)]
+                model: [qsTr("1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.").arg(root.here),
+                    qsTr("2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.").arg(root.here)]
 
                 delegate: Text {
                     id: step
@@ -76,7 +76,7 @@ Sheet {
 
                 SettingsRow {
                     visible: root.alerts === null || root.alerts.phones.length === 0
-                    title: qsTr("Waiting for a phone")
+                    title: qsTr("Waiting for an iPhone")
                     Spinner {
                         visible: root.inviting
                     }

@@ -370,11 +370,11 @@ SettingsPage {
         }
     }
 
-    // A phone that gives its notifications by itself over Bluetooth: no app there, and none of the engine's network.
+    // An iPhone gives its notifications by itself over Bluetooth: no app there, and none of the engine's network.
     SettingsGroup {
         visible: root.on && root.reading !== null && root.reading.running
-        caption: qsTr("Notifications over Bluetooth")
-        footnote: qsTr("For a phone other than an Android phone, with nothing to install on it. A notification closed here stays on the phone.")
+        caption: qsTr("iPhone")
+        footnote: qsTr("The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone.")
 
         Repeater {
             model: root.alertsModel
@@ -386,12 +386,12 @@ SettingsPage {
         }
 
         SettingsRow {
-            title: root.alerts.phones.length > 0 ? qsTr("Another phone") : qsTr("No phone added")
-            subtitle: root.alerts.available ? "" : qsTr("This computer’s Bluetooth is off, or it cannot show itself to a phone.")
+            title: root.alerts.phones.length > 0 ? qsTr("Another iPhone") : qsTr("No iPhone added")
+            subtitle: root.alerts.available ? "" : qsTr("This computer’s Bluetooth is off, or it cannot show itself to an iPhone.")
             Button {
                 push: true
                 enabled: root.alerts.available
-                text: qsTr("Add Phone…")
+                text: qsTr("Add iPhone…")
                 onClicked: root.phoneRequested()
             }
         }

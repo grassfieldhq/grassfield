@@ -5355,28 +5355,28 @@
         <translation>Ouvrir les réglages Bluetooth</translation>
     </message>
     <message>
-        <source>Notifications over Bluetooth</source>
-        <translation>Notifications par Bluetooth</translation>
+        <source>iPhone</source>
+        <translation>iPhone</translation>
     </message>
     <message>
-        <source>For a phone other than an Android phone, with nothing to install on it. A notification closed here stays on the phone.</source>
-        <translation>Pour un téléphone autre qu’Android, sans rien y installer. Une notification fermée ici reste sur le téléphone.</translation>
+        <source>The notifications of an iPhone come here over Bluetooth, with nothing to install on it. One that is closed here stays on the iPhone.</source>
+        <translation>Les notifications d’un iPhone viennent ici en Bluetooth, sans rien y installer. Une notification fermée ici reste sur l’iPhone.</translation>
     </message>
     <message>
-        <source>Another phone</source>
-        <translation>Un autre téléphone</translation>
+        <source>Another iPhone</source>
+        <translation>Un autre iPhone</translation>
     </message>
     <message>
-        <source>No phone added</source>
-        <translation>Aucun téléphone ajouté</translation>
+        <source>No iPhone added</source>
+        <translation>Aucun iPhone ajouté</translation>
     </message>
     <message>
-        <source>This computer’s Bluetooth is off, or it cannot show itself to a phone.</source>
-        <translation>Le Bluetooth de cet ordinateur est désactivé, ou ne permet pas de se montrer à un téléphone.</translation>
+        <source>This computer’s Bluetooth is off, or it cannot show itself to an iPhone.</source>
+        <translation>Le Bluetooth de cet ordinateur est désactivé, ou ne permet pas de se montrer à un iPhone.</translation>
     </message>
     <message>
-        <source>Add Phone…</source>
-        <translation>Ajouter un téléphone…</translation>
+        <source>Add iPhone…</source>
+        <translation>Ajouter un iPhone…</translation>
     </message>
     <message>
         <source>Nearby Devices</source>
@@ -5513,16 +5513,16 @@
         <translation>cet ordinateur</translation>
     </message>
     <message>
-        <source>Add a Phone</source>
-        <translation>Ajouter un téléphone</translation>
+        <source>Add an iPhone</source>
+        <translation>Ajouter un iPhone</translation>
     </message>
     <message>
-        <source>This computer no longer shows itself to the phones around.</source>
-        <translation>Cet ordinateur ne se montre plus aux téléphones alentour.</translation>
+        <source>This computer no longer shows itself to the iPhones around.</source>
+        <translation>Cet ordinateur ne se montre plus aux iPhone alentour.</translation>
     </message>
     <message>
-        <source>This computer shows itself to the phones around as “%1”.</source>
-        <translation>Cet ordinateur se montre aux téléphones alentour sous le nom «&#xa0;%1&#xa0;».</translation>
+        <source>This computer shows itself to the iPhones around as “%1”.</source>
+        <translation>Cet ordinateur se montre aux iPhone alentour sous le nom « %1 ».</translation>
     </message>
     <message>
         <source>Done</source>
@@ -5533,16 +5533,16 @@
         <translation>Réessayer</translation>
     </message>
     <message>
-        <source>1. On the phone, open the Bluetooth settings and choose “%1”. Pair only if both show the same code.</source>
-        <translation>1. Sur le téléphone, ouvrez les réglages Bluetooth et choisissez «&#xa0;%1&#xa0;». Jumelez seulement si les deux affichent le même code.</translation>
+        <source>1. On the iPhone, open Settings › Bluetooth and choose “%1”. Pair only if both show the same code.</source>
+        <translation>1. Sur l’iPhone, ouvrez Réglages › Bluetooth et choisissez « %1 ». Jumelez seulement si les deux affichent le même code.</translation>
     </message>
     <message>
-        <source>2. In the same settings, open the details of “%1” and turn on the sharing of notifications. This choice can take a minute to appear.</source>
-        <translation>2. Dans les mêmes réglages, ouvrez les détails de «&#xa0;%1&#xa0;» et activez le partage des notifications. Ce choix peut mettre une minute à apparaître.</translation>
+        <source>2. In the same list, tap the “i” next to “%1” and turn on “Share System Notifications”. It can take a minute to appear.</source>
+        <translation>2. Dans la même liste, touchez le « i » à côté de « %1 » et activez « Partager les notifications système ». Ce choix peut mettre une minute à apparaître.</translation>
     </message>
     <message>
-        <source>Waiting for a phone</source>
-        <translation>En attente d’un téléphone</translation>
+        <source>Waiting for an iPhone</source>
+        <translation>En attente d’un iPhone</translation>
     </message>
 </context>
 <context>
@@ -11265,10 +11265,6 @@
         <translation>Accessibilité</translation>
     </message>
     <message>
-        <source>connect phone tablet android computer pair share files send notifications calls media kde connect</source>
-        <translation>connect téléphone tablette android ordinateur jumeler associer partager fichiers envoyer notifications appels médias kde connect</translation>
-    </message>
-    <message>
         <source>battery power low power mode energy health charging charge limit hibernation hibernate swap</source>
         <translation>batterie énergie mode économie d’énergie état charge limite de charge hibernation hiberner fichier d’échange</translation>
     </message>
@@ -11351,6 +11347,10 @@
     <message>
         <source>Connect</source>
         <translation>Connect</translation>
+    </message>
+    <message>
+        <source>connect phone tablet android iphone computer pair share files send notifications calls messages media kde connect</source>
+        <translation>connect téléphone tablette android iphone ordinateur jumeler associer partager fichiers envoyer notifications appels messages médias kde connect</translation>
     </message>
     <message>
         <source>Network</source>
@@ -22728,16 +22728,16 @@
 <context>
     <name>gf::connect::PhoneAlerts</name>
     <message>
-        <source>Phone</source>
-        <translation>Téléphone</translation>
+        <source>iPhone</source>
+        <translation>iPhone</translation>
     </message>
     <message>
         <source>“%1” did not do it</source>
         <translation>«&#xa0;%1&#xa0;» ne l’a pas fait</translation>
     </message>
     <message>
-        <source>The notification may have left it. Use the phone.</source>
-        <translation>La notification n’y est peut-être plus. Utilisez le téléphone.</translation>
+        <source>The notification may have left it. Use the iPhone.</source>
+        <translation>La notification n’y est peut-être plus. Utilisez l’iPhone.</translation>
     </message>
 </context>
 <context>

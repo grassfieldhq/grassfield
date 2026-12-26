@@ -47,7 +47,7 @@ Window {
         {id: "wifi", group: 1, title: qsTr("Wi-Fi"), icon: "wifi-3", keywords: qsTr("wireless network internet networkmanager")},
         {id: "bluetooth", group: 1, title: qsTr("Bluetooth"), icon: "bluetooth", keywords: qsTr("devices headphones pair connect")},
         // Grassfield Connect (cahier des charges section 6.14, ADR-0093): the phones, tablets and other computers of the same person.
-        {id: "connect", group: 1, title: qsTr("Connect"), icon: "phone", keywords: qsTr("connect phone tablet android computer pair share files send notifications calls media kde connect")},
+        {id: "connect", group: 1, title: qsTr("Connect"), icon: "phone", keywords: qsTr("connect phone tablet android iphone computer pair share files send notifications calls messages media kde connect")},
         {id: "network", group: 1, title: qsTr("Network"), icon: "network-wired", keywords: qsTr("ethernet wired ip address router dns firewall")},
         {id: "vpn", group: 1, title: qsTr("VPN"), icon: "vpn", keywords: qsTr("vpn wireguard openvpn tunnel")},
         {id: "battery", group: 1, title: qsTr("Battery"), icon: "battery", keywords: qsTr("battery power low power mode energy health charging charge limit hibernation hibernate swap")},
@@ -1110,7 +1110,7 @@ Window {
         }
     }
 
-    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair…, Add Phone… and Add Address…; the page acts on the answers.
+    // Connect: a device's sheet, the code to compare, the clipboard's question, Unpair…, Add iPhone… and Add Address…; the page acts on the answers.
     ConnectDeviceSheet {
         id: connectDevice
         page: root.pageItem as ConnectPage

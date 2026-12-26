@@ -1,11 +1,12 @@
 # Connect spec · platform-engineer, shell-engineer, apps-engineer · ADR-0093
 
 **Lots C1 to C6 are built.** Each change updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
-to Q-76.
+to Q-80.
 
 Naming: the feature is **Connect** (fr « Connect »), "Grassfield Connect" where the name stands alone. Internal: `bridges/connect/`,
 `grassfield-connect`, `org.grassfield.Connect1`. A visible string names no protocol, and one engine only, KDE Connect: it is the app to install
-on a phone and the package that turning Connect on installs. The words of other systems stay out (`tests/ci/ui_names.py`).
+on a phone and the package that turning Connect on installs. A phone and a service are called by their real names, iPhone, Android, WhatsApp (R-4.8.6);
+the names that other systems give to such features stay out (`tests/ci/ui_names.py`).
 
 ## Behaviour
 
@@ -27,7 +28,7 @@ on a phone and the package that turning Connect on installs. The words of other 
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
 | CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 built |
-| CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words, no reply field (the phone offers none). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add Phone…" | C5 built |
+| CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words, no reply field (the phone offers none). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add iPhone…" | C5 built |
 | CN-18 | **A phone's files in Files**: a place of the sidebar for each phone that lets its files be read, opened by a click as a volume is, then one for each other storage of it (a card), and Eject. Nothing is mounted before that click. They are read and written over the network; the phone's app says which folders it shows | C6 built |
 | CN-19 | **Messages**: the SMS of an Android phone, read and answered in an app of their own (`docs/specs/messages.md`), with the names of the phone's contacts. Off until the person says so. The phone keeps the messages: a message sent is confirmed when the phone gives it back; one read here stays unread there, since the protocol has no word for it | C6 built |
 | CN-20 | **One mouse and one keyboard.** Between two Grassfield computers: the pointer pushed past the edge of the screen where the other one stands goes there, with the keyboard, and comes back by the edge at which it arrived, or with Super+Shift+Esc. A phone's app moves the pointer and types here, as a trackpad and a keyboard. Two switches, both off: what a device may do here, and what this mouse does there. Never while this computer is locked | C6 built |
@@ -148,9 +149,9 @@ notification; the engine's own copy is silenced (`kdeconnect.notifyrc`). At most
 Return is pressed, and the notification goes. What the app posts again within 3 s, with the answer in it, comes without a sound. The field, its keys and its
 states are the notification's (`docs/specs/notifications.md`), for any application that offers a reply, not for Connect alone.
 
-### The notifications of a phone without an app
+### The notifications of an iPhone
 
-A phone offers its notifications to a computer it is paired with over Bluetooth Low Energy (ANCS: ADR-0093, Sources). **It comes to us**: the computer says over
+An iPhone offers its notifications to a computer it is paired with over Bluetooth Low Energy (ANCS: ADR-0093, Sources). **It comes to us**: the computer says over
 Bluetooth that it is looking for that service (`Advertisement`, BlueZ's `LEAdvertisement1` with `SolicitUUIDs`), and the phone connects by itself, then and each time it
 comes back in reach. `Bluetooth` follows BlueZ, read only; `AlertSession` is one phone while it is connected; `AlertProtocol` is the bytes; `PhoneAlerts` makes
 the notifications. No scan is started, and pairing stays where it is: the phone or Settings › Bluetooth asks, the shell's pairing sheet shows the code.
@@ -158,7 +159,7 @@ the notifications. No scan is started, and pairing stays where it is: the phone 
 | When | What this computer says over Bluetooth |
 |---|---|
 | No phone was added, or every added phone is heard | nothing |
-| The sheet of Add Phone… is open (five minutes at most) | the service it looks for and its Bluetooth name, visible to all |
+| The sheet of Add iPhone… is open (five minutes at most) | the service it looks for and its Bluetooth name, visible to all |
 | An added phone is away, or silent | the service it looks for, without a name and not visible to all |
 
 - **Adding**: while the sheet is open, a paired phone that comes with the service and did not have it before is added. A phone that is not paired never is, nor one that was
@@ -348,6 +349,6 @@ refuses; it writes it to its journal and does not say so on the bus.
 - Development runs never touch the owner's devices: with `GRASSFIELD_DEV=1` the service refuses the default session bus (ADR-0019).
 - **By the owner, before it ships**: an Android phone through Omarchy's firewall, a second Grassfield computer, sleep and wake, a change of Wi-Fi; an answer to
   WhatsApp, Messenger and an SMS; the clipboard both ways; the field's keyboard focus on Hyprland; **a call on an Android phone and on an iPhone**, answered here and on the
-  phone, with its sound, its echo, Mute, a headset, a second call, and music playing; **an iPhone added with Add Phone…**: the computer in its Bluetooth list, the choice
+  phone, with its sound, its echo, Mute, a headset, a second call, and music playing; **an iPhone added with Add iPhone…**: the computer in its Bluetooth list, the choice
   that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on; **the files, the messages and the trackpad of an Android phone**;
   **the pointer between two Grassfield computers** on Hyprland itself, with two screens, two layouts, the key that brings it back, and one of them asleep.

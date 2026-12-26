@@ -19,6 +19,8 @@ Control Center -> Quick Settings / Réglages rapides...).
 They are matched as names only, case-sensitively (a label or a sentence writes them with capitals): a lower-case search
 keyword such as "do not disturb" or "software update" keeps someone's habit finding the row the lexicon renamed, and is not
 a visible name. Exception: `ui-names-ignore` on the line.
+Owner decision Q-78 (2026-12-26, cahier R-4.8.6): someone else's device or service keeps its real name in a sentence about it (iPhone,
+Android, WhatsApp), so "iPhone" is not in the list. The rest of it stays: those would name something of Grassfield's.
 tests/visual/test_token_provenance.py reads these lists too (BANNED, LEXICON and the "Mac" rule): a token's source names none
 of them (gate D1a, cahier R-5.1.2), so the names live here only. Run as a script, not imported, this file scans the tree.
 """
@@ -167,6 +169,11 @@ def selftest():
         ('<translation>Centre de contrôle</translation>', "ts", 1),
         ('title: qsTr("Quick Settings")', "code", 0),
         ('keywords: qsTr("quick settings control center")', "code", 0),
+        # R-4.8.6: a person's own device, and a service, by their names; not their maker, nor a feature of its systems.
+        ('title: qsTr("Add an iPhone")', "code", 0),
+        ('text: qsTr("Reply in WhatsApp Web")', "code", 0),
+        ('text: qsTr("Your Apple phone")', "code", 1),
+        ('text: qsTr("Handoff from your iPhone")', "code", 1),
     ]
     bad = [c for c in cases if len(hits_in(c[0], c[1])) != c[2]]
     for text, kind, want in bad:
