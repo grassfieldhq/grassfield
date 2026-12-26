@@ -2722,16 +2722,16 @@
         <translation>Touche au-dessus de Tab</translation>
     </message>
     <message>
-        <source>8</source>
-        <translation>8</translation>
-    </message>
-    <message>
         <source>=</source>
         <translation>=</translation>
     </message>
     <message>
         <source>-</source>
         <translation>-</translation>
+    </message>
+    <message>
+        <source>8</source>
+        <translation>8</translation>
     </message>
     <message>
         <source>U</source>
@@ -2958,6 +2958,22 @@
         <translation>Zoom arrière</translation>
     </message>
     <message>
+        <source>Bring Plateau 1 forward</source>
+        <translation>Mettre le plateau 1 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 2 forward</source>
+        <translation>Mettre le plateau 2 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 3 forward</source>
+        <translation>Mettre le plateau 3 au premier plan</translation>
+    </message>
+    <message>
+        <source>Bring Plateau 4 forward</source>
+        <translation>Mettre le plateau 4 au premier plan</translation>
+    </message>
+    <message>
         <source>Calculator</source>
         <translation>Calculatrice</translation>
     </message>
@@ -3124,22 +3140,6 @@
     <message>
         <source>Focus the Dock</source>
         <translation>Activer le Dock</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 1 forward</source>
-        <translation>Mettre le plateau 1 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 2 forward</source>
-        <translation>Mettre le plateau 2 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 3 forward</source>
-        <translation>Mettre le plateau 3 au premier plan</translation>
-    </message>
-    <message>
-        <source>Bring Plateau 4 forward</source>
-        <translation>Mettre le plateau 4 au premier plan</translation>
     </message>
     <message>
         <source>Move the window to a plateau of its own</source>
@@ -3865,6 +3865,10 @@
         <source>Remove the tag %1</source>
         <translation>Retirer le tag %1</translation>
     </message>
+    <message>
+        <source>Example: %1</source>
+        <translation>Exemple&#xa0;: %1</translation>
+    </message>
     <message numerus="yes">
         <source>%n items</source>
         <translation>
@@ -3964,10 +3968,6 @@
     <message>
         <source>Start numbers at</source>
         <translation>Commencer la numérotation à</translation>
-    </message>
-    <message>
-        <source>Example: %1</source>
-        <translation>Exemple&#xa0;: %1</translation>
     </message>
     <message>
         <source>Untitled Search</source>

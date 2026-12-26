@@ -40,11 +40,12 @@ function parseHover(data) {
 
 // ---- what a window fits (ADR-0036 D69) ----
 
-// At most this many names in a list, each at most kMaxFitName characters (the plugin lists 26 zones and 13 places at most).
-var kMaxFitNames = 64;
+// At most this many names in a list, each at most kMaxFitName characters (the plugin lists 26 zones and 13 places at most, and up to
+// 128 zones of the person's own layouts, TL36).
+var kMaxFitNames = 192;
 var kMaxFitName = 24;
 
-// The names of a list of the plugin (a zone "x,y,w,h" in twelfths, a place "top-left"): the strings of at most kMaxFitName
+// The names of a list of the plugin (a zone "x,y,w,h" in twelfths, with one decimal off them, a place "top-left"): the strings of at most kMaxFitName
 // characters, at most kMaxFitNames of them; [] for a missing or malformed list.
 function fitNames(list) {
     return (Array.isArray(list) ? list : []).filter(n => typeof n === "string" && n.length > 0 && n.length <= kMaxFitName).slice(0, kMaxFitNames);

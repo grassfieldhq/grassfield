@@ -44,6 +44,8 @@ namespace gf::gfc {
     inline constexpr std::string_view kLuaOverviewFocus = "overview_focus"; // hl.plugin.grassfield.overview_focus(json): focus after the Overview closes
     inline constexpr std::string_view kLuaTile = "tile"; // hl.plugin.grassfield.tile(address, place): Window > Move & Resize (core/Tiling.hpp)
     inline constexpr std::string_view kLuaArrange = "arrange"; // hl.plugin.grassfield.arrange(json): a layout of several windows (core/Tiling.hpp)
+    // hl.plugin.grassfield.layouts(json): the person's own layouts, the whole set (core/Tiling.hpp parseLayouts; tiling.md TL36)
+    inline constexpr std::string_view kLuaLayouts = "layouts";
     // hl.plugin.grassfield.tile_popover(address): the tiling popover with the keyboard (a tile-hover "open" event, tiling.md TL26)
     inline constexpr std::string_view kLuaTilePopover = "tile_popover";
     // hl.plugin.grassfield.move_to(address, output): the window onto another output (Move to <display>, tiling.md TL23, TL26)
@@ -164,6 +166,9 @@ namespace gf::gfc {
     // ADR-0036 step 6e (tiling.md TL33, D73): a Split View member's titlebar is away (revealed at the top edge of its half) and
     // no band is kept above it. Always right after tiling-split-rows: the shell's Overview lays a member out without a strip.
     inline constexpr std::string_view kFeatureTilingSplitTitles = "tiling-split-titles";
+    // ADR-0079 lot 8a (tiling.md TL36): hl.plugin.grassfield.layouts, the person's own layouts beside the catalogue (arrange, the
+    // suggestions, the groups and the shared edge take them, up to 8 zones). Only together with tiling-arrange.
+    inline constexpr std::string_view kFeatureTilingCustomLayouts = "tiling-custom-layouts";
     // No verb (ADR-0036 amendment 2026-11-08, URR-030): the plugin serves xdg_toplevel_drag_manager_v1, so a browser tab torn
     // off moves with the pointer, drops back into a tab strip and tiles like any dragged window. Informational: the shell needs
     // nothing; advertised while the global is up.
@@ -187,13 +192,14 @@ namespace gf::gfc {
     // overview-focus, minimize-effect, window-tiling with zoom-fill, layer-pointer, appearance, client-chrome, frame-times, keyboard-focus,
     // tiling-arrange with tiling-layouts, tile-hover (each only together with window-tiling), tiling-groups,
     // tiling-shared-edge and tiling-split (each only together with tiling-arrange; tiling-split with tiling-split-rows and
-    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule.
+    // tiling-split-titles), toplevel-drag, monitor-reapply, monitor-presented, capsule, tiling-custom-layouts (only together
+    // with tiling-arrange).
     std::vector<std::string_view> features(bool minimize, bool config, bool appmenu, bool overview = false, bool desktopFocus = false, bool stagesAvailable = false,
                                            bool stagesEnabled = false, bool cursorRefresh = false, bool overviewFocus = false, bool minimizeEffect = false,
                                            bool windowTiling = false, bool layerPointer = false, bool appearance = false, bool clientChrome = false,
                                            bool frameTimes = false, bool keyboardFocus = false, bool tilingArrange = false, bool tileHover = false,
                                            bool tilingGroups = false, bool sharedEdge = false, bool split = false, bool toplevelDrag = false,
-                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false);
+                                           bool monitorReapply = false, bool monitorPresented = false, bool capsule = false, bool customLayouts = false);
 
     // Settings the shell pushes with hl.plugin.grassfield.config(key, value). Allowlist: this key, appearance (below),
     // stagesEnabled (core/Stages.hpp), minimizeEffect (core/Minimize.hpp) and the tiling keys (core/Tiling.hpp).

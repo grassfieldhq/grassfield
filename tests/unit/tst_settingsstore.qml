@@ -83,6 +83,10 @@ TestCase {
         delete leaves["dock.recent"];
         // The named desktops belong to the shell (ADR-0070).
         delete leaves["desktops.names"];
+        // The window layouts too (ADR-0079): the Layout Editor and the layout menu write them.
+        delete leaves["windows.layouts"];
+        delete leaves["windows.activeLayouts.displays"];
+        delete leaves["windows.activeLayouts.desktops"];
         compare(Object.keys(Store.RULES).sort(), Object.keys(leaves).sort());
         compare(Object.keys(Store.DEFAULTS).sort(), Object.keys(leaves).sort());
         for (const path in leaves) {

@@ -5,6 +5,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import "CaptureLocation.js" as CaptureLocation
 import "../lib/DesktopNames.js" as DesktopNames
+import "../lib/WindowLayouts.js" as WindowLayouts
 
 // grassfield.json (contract version 1): schema, defaults, persistence. Not a singleton so that
 // tests can create independent instances; the shell uses it through the Settings singleton.
@@ -413,6 +414,12 @@ Scope {
     readonly property bool windowsTilingLayouts: read("windows.tilingLayouts")
     readonly property bool windowsTilingSuggestions: read("windows.tilingSuggestions")
     readonly property bool windowsTilingGroups: read("windows.tilingGroups")
+    // The person's own window layouts (R-6.14.2; ADR-0079 section 2; docs/specs/tiling.md TL36): [{id, name, zones}], cleaned on
+    // read (WindowLayouts.fromStored). The shell owns the key: the Layout Editor writes it.
+    readonly property var windowLayouts: stable("windowLayouts", WindowLayouts.fromStored(rawValue("windows.layouts"), Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan))
+    // The stored choices of an active layout (TL38), as they are: services/Layouts reads them against the layouts there are.
+    readonly property var activeLayoutsDisplays: stable("activeLayoutsDisplays", rawValue("windows.activeLayouts.displays") ?? [])
+    readonly property var activeLayoutsDesktops: stable("activeLayoutsDesktops", rawValue("windows.activeLayouts.desktops") ?? [])
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
@@ -679,6 +686,21 @@ Scope {
     // [{id, name}] in id order, cleaned again.
     function setDesktopNames(names: var): void {
         change("desktops.names", DesktopNames.toStored(names, Tokens.overviewDesktopNameMax));
+    }
+
+    // The person's window layouts (WindowLayouts, the Layout Editor's Save), cleaned again.
+    function setWindowLayouts(layouts: var): void {
+        change("windows.layouts", WindowLayouts.fromStored(layouts, Tokens.tilingLayoutNameMax, Tokens.tilingMinZoneSpan));
+    }
+
+    // The active layouts (WindowLayouts.activeFor): of the displays, {identity: layout id}, and of the desktops, {workspace id:
+    // layout id}.
+    function setActiveLayoutsDisplays(displays: var): void {
+        change("windows.activeLayouts.displays", WindowLayouts.activeDisplaysToStored(displays));
+    }
+
+    function setActiveLayoutsDesktops(desktops: var): void {
+        change("windows.activeLayouts.desktops", WindowLayouts.activeDesktopsToStored(desktops));
     }
 
     // corner: topLeft | topRight | bottomLeft | bottomRight.

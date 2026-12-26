@@ -423,6 +423,10 @@ TestCase {
         // plugin would refuse (and that could break out of the Lua string).
         for (const layout of ["wide-left", "thirds", "LEFT-RIGHT", "", "left-right\") end os.exit() --", null])
             compare(Minimized.arrangeCall("55ab", layout), "", String(layout));
+        // A layout of the person's (TL36): its id, nothing like it.
+        verify(Minimized.arrangeCall("55ab", "user-12").indexOf("user-12") > 0);
+        for (const layout of ["user-0", "user-", "user-12345", "user-1\") end os.exit() --"])
+            compare(Minimized.arrangeCall("55ab", layout) + Minimized.zoneCall("55ab", layout, 0), "", layout);
         for (const address of ["", "zz", "0x", "0x12345678901234567", "55ab\"", null])
             compare(Minimized.arrangeCall(address, "quarters") + Minimized.tilePopoverCall(address) + Minimized.moveToCall(address, "DP-1"), "", String(address));
         for (const output of ["", "DP 1", "DP-1\"", "DP-1\\", "é", "a".repeat(65), null, 7])
@@ -481,6 +485,8 @@ TestCase {
             compare(Minimized.zoneCall("55ab", layout, 0), "", String(layout));
         for (const zone of [-1, 4, 1.5, "1", null, undefined, NaN])
             compare(Minimized.zoneCall("55ab", "quarters", zone), "", String(zone));
+        verify(Minimized.zoneCall("55ab", "user-3", 7) !== "", "up to eight zones in a layout of the person's (TL36)");
+        compare(Minimized.zoneCall("55ab", "user-3", 8), "");
         for (const address of ["", "zz", "0x", "55ab\"", null])
             compare(Minimized.zoneCall(address, "quarters", 0) + Minimized.zoneCall("55ab", "quarters", 0, address === "" ? "zz" : address), "", String(address));
         compare(Minimized.zoneCall("55ab", "quarters", 0, "0x55AB"), "", "with the window itself");

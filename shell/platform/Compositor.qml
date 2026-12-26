@@ -18,6 +18,7 @@ import "showdesktop"
 import "StagesFront.js" as StagesFront
 import "WindowTiling.js" as WindowTiling
 import "../lib/DesktopNames.js" as DesktopNames
+import "../lib/WindowLayouts.js" as WindowLayouts
 
 // Compositor state and actions for the shell (master-prompt 5.2: the only place, together
 // with Capabilities, that talks to the compositor). Event-driven; never polls hyprctl.
@@ -705,6 +706,7 @@ Singleton {
     onChromeAppearanceChanged: pushPluginConfig()
     onControlsSideChanged: pushPluginConfig()
     onAccentColorsChanged: pushPluginConfig()
+    onOwnLayoutsChanged: pushLayouts()
     onStagesFlagChanged: pushStagesFlag()
     onStagesAvailableChanged: pushStagesFlag()
 
@@ -746,6 +748,18 @@ Singleton {
         }
         root.tilingSent = sent;
         root.tilingSendCount++;
+        root.pushLayouts();
+    }
+
+    // The person's own layouts (docs/specs/tiling.md TL36): the plugin takes the whole set, ids and zones only, after each of its
+    // capabilities events and after each change; the same set again changes nothing there. An older plugin (without the feature)
+    // gets none, and the shell then shows the built-in layouts only (services/Layouts).
+    readonly property bool canCustomLayouts: Capabilities.has("tiling-custom-layouts")
+    readonly property string ownLayouts: WindowLayouts.payload(Settings.windowLayouts)
+
+    function pushLayouts(): void {
+        if (root.canCustomLayouts && dispatchRequest(Minimized.layoutsCall(root.ownLayouts)))
+            console.info("grassfield: compositor layouts:", Settings.windowLayouts.length);
     }
 
     // Window > Move & Resize and the tiling keys: the plugin places the window (FR49). Refused while locked (the

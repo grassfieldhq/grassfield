@@ -61,6 +61,9 @@ namespace gf::ipc {
     // Also hl.plugin.grassfield.tile_popover and hl.plugin.grassfield.move_to (tile-hover: the zoom light's popover events).
     bool tileHoverAvailable();
 
+    // Also hl.plugin.grassfield.layouts, with tiling-arrange (tiling-custom-layouts: the person's own layouts, TL36).
+    bool customLayoutsAvailable();
+
     // Also hl.plugin.grassfield.group_front, with tiling-arrange (tiling-groups: the tile groups, TL29).
     bool tilingGroupsAvailable();
 
