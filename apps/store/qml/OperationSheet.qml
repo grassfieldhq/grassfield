@@ -229,6 +229,8 @@ Sheet {
             return qsTr("Try again when it has finished.");
         case "offline":
             return qsTr("Installing an app needs a connection to the internet.");
+        case "noSpace":
+            return qsTr("It needs %1, and %2 are free. Make room, then try again.").arg(root.plan.needed || "").arg(root.plan.room || "");
         case "dependency":
             return qsTr("Other apps need it: %1.").arg((root.plan.dependents || []).join(", "));
         case "protected":
@@ -252,13 +254,13 @@ Sheet {
             return qsTr("Update");
         if (root.refusal === "")
             return root.handedOver ? qsTr("Delete") : root.removing ? qsTr("Uninstall") : root.aur ? qsTr("Install from the AUR") : qsTr("Install");
-        return root.updateThen ? qsTr("Update, Then Install") : root.updateFirst ? qsTr("Update Now…") : qsTr("OK");
+        return root.updateThen ? qsTr("Update, Then Install") : root.updateFirst ? qsTr("Update Now…") : root.noRoom ? qsTr("See Storage") : qsTr("OK");
     }
     destructive: root.removing && root.refusal === ""
     // An AUR install is never the default: a click, or Tab and Space, on "Install from the AUR".
     // A removal is destructive: Cancel is the default (docs/specs/system-dialogs.md section 3).
     returnCancels: (root.aur && !root.removing && root.refusal === "") || (root.handedOver && root.refusal === "") || (root.removing && root.refusal === "")
-    showCancel: root.refusal === "" || root.updateFirst
+    showCancel: root.refusal === "" || root.updateFirst || root.noRoom
     confirmEnabled: root.plan !== null
 
     onAccepted: {
@@ -269,6 +271,8 @@ Sheet {
                 root.backend.uninstall(root.app.id);
             else
                 root.backend.install(root.app.id);
+        } else if (root.noRoom) {
+            root.backend.openStorage();
         } else if (root.updateFirst) {
             if (!root.updateThen || !root.backend.updateThenInstall(root.app.id))
                 root.backend.openSoftwareUpdate();
@@ -389,7 +393,7 @@ Sheet {
         width: parent.width
         visible: text !== ""
         textFormat: Text.PlainText
-        text: root.plan && !root.updating && ["", "unavailable", "notOnAur", "repository", "outdated"].indexOf(root.refusal) < 0
+        text: root.plan && !root.updating && ["", "unavailable", "notOnAur", "repository", "outdated", "noSpace"].indexOf(root.refusal) < 0
               ? (root.refusal === "unfinished" ? (root.plan.unfinished || []).slice(0, 6).join("\n") : (root.plan.detail || "")) : ""
         wrapMode: Text.WrapAnywhere
         lineHeightMode: Text.FixedHeight

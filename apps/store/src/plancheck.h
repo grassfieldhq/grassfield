@@ -40,6 +40,7 @@ enum class Refusal {
     Unfinished, // pacman -Qu lists packages: the last system update did not finish
     Outdated,   // the plan upgrades an installed package, does not resolve, or its first file is gone from the mirror
     Offline,    // an install needs the network
+    NoSpace,    // what it downloads and installs does not fit on the disk
     Dependency, // (uninstall) other installed packages need it
     Protected,  // (uninstall) the plan takes a protected package along; (AUR) it would build one
     OmarchyChanged, // (setup, AUR) the installed Omarchy lacks the recipe, or a pinned file differs from the catalog's pin
@@ -61,6 +62,7 @@ struct InstallPlan {
     QStringList unfinished; // Unfinished: pacman -Qu's lines
     QStringList upgrades;   // Outdated: the installed packages the plan would upgrade
     QString protectedPackage; // Protected (AUR): the name of the deny list it would build
+    qint64 needed = 0, room = 0; // NoSpace: what it needs and what is free, in bytes
     QStringList access;     // (Flatpak) what its metadata lets it reach (flatpak.h flatpakAccess)
     QList<FlatpakGrant> permissions; // (Flatpak) the same, grant by grant (flatpakpermissions.h), and how many more
     int morePermissions = 0;
@@ -88,6 +90,13 @@ struct PlanTools {
     // An install goes on only when the mirror says that it still has every file of its plan (`heads`); else Outdated,
     // before anything downloads (ADR-0080 s2).
     QString behind;
+    // The bytes free where pacman installs and where it keeps what it downloads (its cache), and whether both are one disk;
+    // unset, or a negative number: not checked.
+    struct Room {
+        qint64 system = -1, cache = -1;
+        bool oneDisk = true;
+    };
+    std::function<Room()> room;
 };
 
 // Whether the system's sync databases are older than the mirror's, by Software Update's own answer (ADR-0033's
@@ -113,6 +122,10 @@ QDateTime lastSync(const QString &syncDir);
 // lets a file be: "Exceeded the maximum allowed file size"), as grassfield-store-helper logs them: the databases were older
 // than the mirror (S5).
 bool downloadGone(const QString &log);
+// The disk was full, or a download failed for another reason than a missing file (no name, no answer, a connection cut), as
+// pacman (LC_ALL=C) and flatpak write them.
+bool diskFull(const QString &log);
+bool downloadFailed(const QString &log);
 
 // A setup's recipe and the catalog's pins (ADR-0037 g), checked against the installed Omarchy at `root`.
 struct SetupCheck {

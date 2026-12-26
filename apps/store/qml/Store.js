@@ -140,11 +140,32 @@ function operationText(op) {
     case "checking":
         return removing ? qsTr("Finishing the uninstallation…") : qsTr("Finishing the installation…");
     }
+    if (op.stopping)
+        return qsTr("Stopping…");
+    // Asked to stop while the packages were already being installed: it goes on to its end (never half-installed).
+    if (op.tooLate)
+        return qsTr("Too late to stop: the installation is finishing…");
+    if (op.sizeText && op.receivedText === op.sizeText)
+        return qsTr("Checking what was downloaded…");
+    if (op.sizeText && op.receivedText)
+        return qsTr("Downloading: %1 of %2").arg(op.receivedText).arg(op.sizeText);
     if (op.total > 0 && op.done > 0)
         return removing ? qsTr("Uninstalling: %1 of %2").arg(op.done).arg(op.total) : qsTr("Installing: %1 of %2").arg(op.done).arg(op.total);
+    // Nothing came yet: the packages are looked up, and the ring can still stop it.
+    if (op.path === "helper" && op.stoppable)
+        return qsTr("Preparing the installation…");
     if (op.path === "terminal")
         return removing ? qsTr("Uninstalling in Terminal…") : qsTr("Installing in Terminal…");
     return removing ? qsTr("Uninstalling…") : qsTr("Installing…");
+}
+
+// How far an operation is, 0 to 1, or -1 when nothing says it (its ring turns): the backend's own number, else its count.
+function operationProgress(op) {
+    if (!op || op.state !== "running")
+        return -1;
+    if (op.progress !== undefined)
+        return op.progress;
+    return op.total > 0 && op.done > 0 ? op.done / op.total : -1;
 }
 
 // How the last operation of an app ended, in one line (SR19, SR20); "" when there is nothing to say (done, cancelled, or a
@@ -163,6 +184,10 @@ function resultText(result) {
             return qsTr("The update did not finish. Check your connection to the internet, then try again.");
         case "lostTrack":
             return qsTr("The Store stopped following this operation after a long time. Check what is installed in Installed.");
+        case "noSpace":
+            return qsTr("There is no room left on the disk for this update.");
+        case "connection":
+            return qsTr("The connection was lost during the download. Check it, then try again.");
         case "failed":
             return qsTr("The update failed.");
         }
@@ -199,6 +224,10 @@ function resultText(result) {
                         : qsTr("The installation was refused: the system changed since the Store checked it. Try again from its page.");
     case "notApp":
         return qsTr("This package isn’t an app: the Store installs only apps.");
+    case "noSpace":
+        return removing ? qsTr("There is no room left on the disk.") : qsTr("There is not enough room on the disk to install it.");
+    case "connection":
+        return qsTr("The connection was lost during the download. Check it, then try again.");
     case "failed":
         return removing ? qsTr("The uninstallation failed.") : qsTr("The installation failed.");
     case "omarchyChanged":
@@ -215,6 +244,11 @@ function needsUpdate(result) {
     return !!result && ["outdated", "unfinished", "updateTerminal", "updateFailed"].indexOf(result.outcome) >= 0;
 }
 
+// A result that room on the disk answers: "See Storage" opens Settings › Storage.
+function needsRoom(result) {
+    return !!result && result.outcome === "noSpace";
+}
+
 // Its button's words: the update already ran for the last two, so Software Update is opened to read what it says.
 function updateActionText(result) {
     return result.outcome === "updateTerminal" || result.outcome === "updateFailed" ? qsTr("Open Updates") : qsTr("Update Now…");
@@ -222,7 +256,7 @@ function updateActionText(result) {
 
 // A result the user can try again (the same plan; --needed completes a partial install).
 function canTryAgain(result) {
-    return !!result && ["interrupted", "notFinished", "timedOut", "didNotStart", "busy", "failed", "lostTrack", "terminalDidNotOpen"].indexOf(result.outcome) >= 0;
+    return !!result && ["interrupted", "notFinished", "timedOut", "didNotStart", "busy", "failed", "noSpace", "connection", "lostTrack", "terminalDidNotOpen"].indexOf(result.outcome) >= 0;
 }
 
 // Why "Uninstall…" is not offered (SR22); "" when it is, or when there is nothing to say (not installed).

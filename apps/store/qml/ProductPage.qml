@@ -144,9 +144,11 @@ ScrollPage {
                 spacing: Tokens.storeProductButtonRowGap
 
                 StoreButton {
+                    id: mainButton
                     anchors.verticalCenter: parent.verticalCenter
                     app: root.app
                     large: true
+                    availableWidth: texts.width
                 }
 
                 // "…": Uninstall… for an installed app (SR22), dimmed with the reason when the Store may not remove it. The shared
@@ -184,8 +186,10 @@ ScrollPage {
                 }
 
                 // Never past the content's edge (UI audit 2026-11-05 U12): a long source is elided.
+                // What its operation is doing takes its place while one runs (the source is in Information too).
                 SourceBadge {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: !mainButton.told
                     width: Math.min(implicitWidth, Math.max(0, texts.width - x))
                     kind: root.app.kind || ""
                     repo: root.app.repo || ""
@@ -228,6 +232,12 @@ ScrollPage {
                 Row {
                     id: links
                     spacing: Tokens.storeProductButtonRowGap
+
+                    LinkText {
+                        visible: Store.needsRoom(root.result)
+                        text: qsTr("See Storage")
+                        onActivated: root.backend.openStorage()
+                    }
 
                     LinkText {
                         visible: Store.canTryAgain(root.result)

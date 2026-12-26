@@ -291,7 +291,7 @@ Window {
     function showDetails(id: string): void {
         const r = root.backend.results[id];
         if (r)
-            textSheet.show(Store.resultText(r) || qsTr("Details"), r.name || "", r.details || qsTr("No message was recorded."));
+            textSheet.show(Store.resultText(r) || qsTr("Details"), r.name || "", r.details || qsTr("No message was recorded."), true);
     }
 
     // The context menu of an installed app's item (SR22), at (x, y) in `item`'s coordinates.
@@ -633,7 +633,8 @@ Window {
                 if (result && Store.needsUpdate(result))
                     return [{id: "update", text: Store.updateActionText(result)}, {id: "close", text: qsTr("Close")}];
                 if (result)
-                    return (Store.canTryAgain(result) ? [{id: "again", text: qsTr("Try Again")}] : [])
+                    return (Store.needsRoom(result) ? [{id: "storage", text: qsTr("See Storage")}] : [])
+                        .concat(Store.canTryAgain(result) ? [{id: "again", text: qsTr("Try Again")}] : [])
                         .concat([{id: "details", text: qsTr("Details…")}, {id: "close", text: qsTr("Close")}]);
                 return root.backend.staleLock ? [{id: "lock", text: qsTr("Details…")}] : [];
             }
@@ -653,6 +654,8 @@ Window {
                         root.requestUpdate(a);
                     else
                         root.requestGet(a);
+                } else if (id === "storage") {
+                    root.backend.openStorage();
                 } else if (id === "details") {
                     root.showDetails(app);
                 } else if (id === "update") {

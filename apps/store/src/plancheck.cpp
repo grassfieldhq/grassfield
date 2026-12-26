@@ -129,6 +129,24 @@ bool downloadGone(const QString &log)
     return gone.match(log).hasMatch();
 }
 
+bool diskFull(const QString &log)
+{
+    // pacman's space check ("Partition / too full: 9 blocks needed, 3 blocks free", "not enough free disk space"), a write that
+    // failed while it downloaded or unpacked, and OSTree's (flatpak).
+    static const QRegularExpression full(QStringLiteral("not enough free disk space|^error: Partition .+ too full:|No space left on device|"
+                                                        "Failed writing received data to disk|min-free-space"),
+                                         QRegularExpression::MultilineOption);
+    return full.match(log).hasMatch();
+}
+
+bool downloadFailed(const QString &log)
+{
+    static const QRegularExpression failed(QStringLiteral(R"(^error: failed retrieving file '[^']+' from \S+ : |^error: failed to commit transaction \(failed to retrieve some files\)|)"
+                                                          R"(^error: .*(Could(n't| not) resolve host|While fetching https?://))"),
+                                           QRegularExpression::MultilineOption);
+    return failed.match(log).hasMatch();
+}
+
 QStringList requiredPins(const QString &recipe)
 {
     QStringList out{QStringLiteral("bin/") + recipe};

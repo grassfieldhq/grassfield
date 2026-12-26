@@ -170,7 +170,11 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   l’installation de … », "Stop updating …" « Arrêter la mise à jour de … », ADR-0037 SD26, SU-09: SIGTERM; what flatpak
   finished stays; an update's later commands do not run; nothing is said). Any Flatpak operation (a removal and its
   `--unused` included) that prints nothing for 30 minutes is stopped the same way and ends "did not finish" (its reason in
-  Details), so the queue behind it moves on.
+  Details), so the queue behind it moves on. A repository install is stopped the same way while pacman only downloads (audit 2,
+  A11-53): the helper is asked ("cancel" on its standard input), pacman ends as on a person's Ctrl+C, nothing was installed and
+  nothing is said; what came stays in pacman's cache. The square goes once packages change; a stop asked at that very moment
+  says "Too late to stop: the installation is finishing…" (« Trop tard pour arrêter : l’installation se termine… »).
+  The button follows the network: it is read again when the connection goes or comes back (A6-20).
 - SR14. "Install" opens the confirmation sheet; its default button is "Install" (« Installer »). For the AUR the button is
   "Install from the AUR" (« Installer depuis l'AUR ») and the default is Cancel: Return and Esc close the sheet, the
   install takes a click or Tab and Space (common rule 3: the build runs the package's script before any password; the
@@ -207,6 +211,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
     (« Votre système doit être mis à jour avant que vous puissiez installer des apps. ») with "Update Now…" in the notice
     and on the app's page, no "Try Again" and no "Details…". The mirror's and pacman's words go to the log only; the
     Store never refreshes the databases alone;
+  - what it downloads and installs, and 20 MiB more, does not fit on the disk → "There isn't enough room on the disk" (« Il n’y a
+    pas assez de place sur le disque »), what it needs and what is free, and "See Storage" (« Voir le stockage »), before any
+    password (audit 2, A6-19);
   - `db.lck` present or Omarchy's update lock held → "Another installation or an update is running" (« Une autre installation
     ou une mise à jour est en cours »).
   Nothing is queued then. The web apps and Flatpaks, which pacman does not install, skip the first two checks.
@@ -219,7 +226,9 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR17. The authentication (owner, ST4 and ST3): repository packages, the polkit dialog of `grassfield-store-helper`
   (Grassfield's polkit sheet; "Waiting for permission…" « En attente de l'autorisation… » meanwhile, 120 s at most, then the
   Store ends pkexec and says the request timed out, SD16), at every
-  operation, never kept (`auth_admin`: a queue of three operations asks three times), the sheet saying "Install xterm, gimp"
+  request, never kept (`auth_admin`). The repository installs that wait when one ends go together in one request (audit 2, A11-53):
+  one password for all of them, each named in the dialog; each keeps its own line, result and Stop (a stopped one leaves the
+  others to be asked for again). A removal is always its own request. The sheet says "Install xterm, gimp"
   or "Remove …" with every package name polkit reports (past eight lines the list scrolls), then "Action:
   org.grassfield.store.manage-packages" and "Program:
   /usr/lib/grassfield/grassfield-store-helper" (ADR-0037 b.1, SD2, SD17; the line as polkit gives it when it does not
@@ -235,8 +244,10 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   grassfield-update-helper does, SU-03) under a sleep, idle and shutdown inhibitor while pacman runs: a log out, a shutdown
   that stops the user's manager or the Store's end cannot kill pacman mid-transaction; a stop of the unit before pacman
   changes anything ends the run (exit 1), after that it goes on to its end. The Store follows the unit by its status files
-  (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: indeterminate while
-  downloading, then "n of N" from pacman's log; in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
+  (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: what came of
+  the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
+  since pacman's download folder is closed to users), then "n of N" from pacman's log; one ring for both, the download being its
+  first 70 %. On the app's page the words stand beside the ring, in the source badge's place (audit 2, A6-09); in Omarchy's terminal it also says so ("Opening Terminal…" « Ouverture du
   Terminal… » until the script started, then "Installing in Terminal…" « Installation dans le Terminal… » or "Uninstalling
   in Terminal…" until pacman's log counts). While an operation runs, Omarchy's update lock is held, by the Store for the
   helper's and by `grassfield-store-run` for a setup's (ADR-0037 b.2; the Store only checks it is free before it asks for
@@ -245,10 +256,14 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
 - SR19. Every operation ends with an exit code the Store receives (ADR-0037 b): pkexec's (b.1), the `exit` file of
   `grassfield-store-run` (b.2), the child's (b.3). Success is that code being 0 **and** the system's state matching the plan
   (the packages present at the planned versions, the web app's entry present, the Flatpak listed). Then the button becomes
-  "Open". Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
-  terminal, and what to do); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
+  "Open": the ring stays ("Finishing the installation…") until the new state is read, and never gives way to "Install" (audit 2,
+  A6-08); a request that was refused or dismissed reads nothing again. A full disk says "There is not enough room on the disk to
+  install it." (« Il n’y a pas assez de place sur le disque pour l’installer. ») with "See Storage", a download cut "The connection
+  was lost during the download. Check it, then try again." (« La connexion a été coupée pendant le téléchargement. Vérifiez-la,
+  puis réessayez. »; A6-19). Otherwise one line under the button and a "Details" popover (pacman's message from the helper's log or the
+  terminal, and what to do; it opens at the end, where the reason is); "Try Again" re-runs the same plan. The helper's exit code says which line (ADR-0037 b.1): 3
   another installation or an update is running, 4 finish the system update first, 5 update your system first, 6 the app
-  can't be uninstalled from the Store, 7 the package isn't an app, 1 the installation failed; pkexec's 126 is a dismissed
+  can't be uninstalled from the Store, 7 the package isn't an app, 1 the installation failed, 130 stopped before anything changed (nothing said); pkexec's 126 is a dismissed
   request (nothing said) and 127 a refused one. `grassfield-store-run`'s (b.2): 3 and 4 as the helper's, 5 "This setup
   hasn't been checked with your version of Omarchy yet" « Cette configuration n'a pas encore été vérifiée avec votre version
   d'Omarchy… », 6 (too late) "The terminal did not open", 1 the installation failed, 130 (Ctrl+C in the terminal) nothing
@@ -260,8 +275,12 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   helper or script, and the system, and reported as done (silently), still running (followed again), interrupted ("15 of 110
   packages were installed", with "Try Again"), or not finished; a stale `db.lck` is explained with Arch's recovery as text to
   copy, never removed by the Store (a notice at the bottom of the page, its Details… showing `sudo rm
-  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs leaves the Store
-  without a window until it ends (SD13).
+  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs or waits leaves the
+  Store without a window until all of them ended (SD13, amended: audit 2, S2-21): what waits is installed in its turn, the menu
+  bar's In Progress shows the one that runs or waits (with Stop), a notification says how each one ended ("“GIMP” is installed",
+  "“VLC” could not be installed"; a click opens the Store), and a failure is kept in `store.json` and said once when the Store
+  opens again. Behind a lock pacman left, nothing would ever run: the waiting ones end as "Another installation or an update is
+  running", said the same way. With a window, a failure is the menu bar's "stopped" (ADR-0074), a success its "done".
 - SR21. "Open" starts the app through ADR-0011 (`uwsm-app -- <desktop-id>` in a real session, `apps/appscope.h`); a web app
   with `omarchy-launch-webapp <url>` (its entry's file name has spaces, which uwsm refuses, S14); the Store stays open. In a
   dev session only fixture apps open (ADR-0011 dev open policy).
@@ -484,7 +503,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 - Launch: ADR-0011 (`apps/appscope.h`); web apps by `omarchy-launch-webapp <url>`. Badge: none of the Store's own (ST8);
   Software Update's on Settings (ADR-0033 U18).
 - `grassfield-store-helper` (pkexec, polkit action `org.grassfield.store.manage-packages`), `grassfield-store-run` (Omarchy's
-  terminal), their status files (`/run/grassfield-store/<op-id>.{started,log,exit}`, `$XDG_RUNTIME_DIR/grassfield/store/
+  terminal), their status files (`/run/grassfield-store/<op-id>.{started,log,received,changing,exit}`, `$XDG_RUNTIME_DIR/grassfield/store/
   <op-id>.{pins,started,exit}`, the pins written by the Store): ADR-0037 b.
 - Flatpak 1.18 (when installed): `flatpak install|uninstall|update --user --noninteractive`, `flatpak remote-ls --user
   --updates`, `flatpak list --user --app`, `flatpak remote-info --show-metadata`, `flatpak remote-add --user --if-not-exists`.
@@ -549,10 +568,12 @@ installed on Omarchy), Omarchy 4.0.4's commands, `pacman` 7.1, `yay` (Omarchy's,
 - No per-app update for repository or AUR apps, and no "Update" button for them: they update with the whole system (Arch).
 - No ratings or reviews; the AUR's votes and popularity are its own facts, not ratings.
 - No pause or resume. The AUR and setups cancel only in Omarchy's terminal, which can leave a part of the packages installed
-  (S6); the Store reports it. Repository installs cannot be cancelled once polkit has said yes.
+  (S6); the Store reports it. A repository install can be stopped while it downloads, never once pacman changes packages.
 - Nothing installs from a repository, the AUR or a setup while the last system update is unfinished (`pacman -Qu`, S12).
-- Every repository install or removal asks for the password, with no grace period (`auth_admin`); a queue of several asks
-  for each.
+- Every request to install or remove from the repositories asks for the password, with no grace period (`auth_admin`): apps asked
+  for while another is being installed share the next one, a removal has its own.
+- The published catalog gives most of its chosen apps no name and no icon: before Arch's app data is read (or while it cannot be),
+  they show by their package's name with the generic icon. It is completed and rebuilt in grassfield-packages, not here.
 - "Uninstall…" only for apps the user installed: never for Omarchy's, Grassfield's or the system's packages, a dependency, or
   an app whose removal would take one of them along (SR22); those stay removable outside the Store.
 - Apps outside AppStream and our catalog show pacman's one-line description and a generic icon.

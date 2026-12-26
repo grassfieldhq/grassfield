@@ -346,18 +346,17 @@ if [[ $verb == install ]]; then
     say "downloading ${wanted[*]} to check what each one holds"
     mapfile -t caches < <(pacman-conf CacheDir 9<&-)
     # pacman 7 downloads as its own user in a folder of the cache only that user and root can read: how much is there is
-    # said here, once a second, for the Store to show. Only numbers.
+    # said here, once a second, for the Store to show, with the plan's files that are in the cache already. Only numbers.
     measure() {
-      local sum size cache
-      while sleep 1; do
-        sum=0
-        for cache in "${caches[@]}"; do
-          while read -r size; do sum=$((sum + size)); done < <(stat -c %s -- "${cache%/}"/download-*/*.pkg.tar.* 2>/dev/null)
-        done
-        ((sum > 0)) && printf '%s\n' "$sum" >|"$GS_DIR/.$op.received" && mv -f -- "$GS_DIR/.$op.received" "$GS_DIR/$op.received"
+      local sum=0 size cache location files=()
+      for cache in "${caches[@]}"; do
+        for location in "${url[@]}"; do files+=("${cache%/}/${location##*/}"); done
+        files+=("${cache%/}"/download-*/*.pkg.tar.*)
       done
+      while read -r size; do sum=$((sum + size)); done < <(stat -c %s -- "${files[@]}" 2>/dev/null)
+      ((sum > 0)) && printf '%s\n' "$sum" >|"$GS_DIR/.$op.received" && mv -f -- "$GS_DIR/.$op.received" "$GS_DIR/$op.received"
     }
-    measure 9<&- >/dev/null 2>&1 &
+    (while sleep 1; do measure; done) 9<&- >/dev/null 2>&1 &
     meter=$!
     # In a process group of its own, waited for in the background: a stop (on_term) is then heard at once. A background
     # program starts with the interrupt ignored: it is given back.
@@ -376,6 +375,7 @@ if [[ $verb == install ]]; then
     kill "$meter" 2>/dev/null
     meter=""
     ((code == 0)) || finish 1 "pacman could not download the packages"
+    measure 9<&-
     for name in "${wanted[@]}"; do
       [[ -z ${addon[$name]-} ]] || continue
       file=${url[$name]-}

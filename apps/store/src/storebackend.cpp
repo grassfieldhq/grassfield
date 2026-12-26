@@ -15,7 +15,10 @@
 #include "translationloader.h"
 
 #include <QCoreApplication>
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QRegularExpression>
+#include <QStorageInfo>
 
 #include <QCollator>
 #include <QDir>
@@ -26,6 +29,7 @@
 #include <QGuiApplication>
 #include <QWindow>
 #include <QImageReader>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeDatabase>
@@ -52,6 +56,7 @@ constexpr int kHeadsMs = 20000;      // a plan's HEADs, all of them (ADR-0037 e.
 constexpr qint64 kAppStreamPackageMax = 64 * 1024 * 1024;
 constexpr int kAppStreamDownloadMs = 120000;
 constexpr int kMaxWebApps = 500;
+constexpr int kLastWordsMs = 700; // between the last operation's end and the quit of a Store without a window
 constexpr qint64 kConfigMax = 1024 * 1024; // grassfield.json (ADR-0020: a real one is a few KiB)
 
 QString configFile()
@@ -126,7 +131,9 @@ QString entryIcon(const QString &value)
     if (value.contains(QLatin1Char('/')) || value.startsWith(QLatin1Char('.')))
         return {};
     for (const QString &root : {dataHome() + QStringLiteral("/icons/hicolor"), QStringLiteral("/usr/share/icons/hicolor")}) {
-        for (const QString &file : {QStringLiteral("/256x256/apps/%1.png"), QStringLiteral("/scalable/apps/%1.svg")}) {
+        for (const QString &file : {QStringLiteral("/256x256/apps/%1.png"), QStringLiteral("/scalable/apps/%1.svg"), QStringLiteral("/512x512/apps/%1.png"),
+                                    QStringLiteral("/128x128/apps/%1.png"), QStringLiteral("/96x96/apps/%1.png"), QStringLiteral("/64x64/apps/%1.png"),
+                                    QStringLiteral("/48x48/apps/%1.png")}) {
             const QString path = root + file.arg(value);
             if (QFileInfo(path).isFile())
                 return path;
@@ -660,17 +667,7 @@ StoreBackend::StoreBackend(QObject *parent)
         if (action == QLatin1String("stop") && id.startsWith(QLatin1String("op-")))
             stopOperation(id.mid(3));
     });
-    connect(m_operations.get(), &Operations::finished, this, [this](const QString &app) {
-        m_installPlans.remove(app);
-        m_removePlans.remove(app);
-        m_updatePlans.remove(app);
-        checkStaleLock();
-        run(Job{}); // the system changed: read it again
-        // A Flatpak's install, removal or update: its updates listed again.
-        const StoreApp *a = storeApp(app);
-        if (app == kFlatpakUpdatesApp || app.startsWith(QLatin1String("flatpak:")) || (a && a->source == CatalogSource::Kind::Flatpak))
-            checkFlatpakUpdates();
-    });
+    connect(m_operations.get(), &Operations::finished, this, &StoreBackend::operationEnded);
 
     // Updates (step 4): the checker's 200 s backstop, the page's 2 s look at the update lock and the file, and the file's
     // folder watched for the sidebar's count.
@@ -687,15 +684,28 @@ StoreBackend::StoreBackend(QObject *parent)
         m_stateWatcher.addPath(stateDir);
     connect(&m_stateWatcher, &QFileSystemWatcher::directoryChanged, this, &StoreBackend::followUpdates);
     connect(m_operations.get(), &Operations::idle, this, [this] {
-        // A window shown again since (the Dock, a second launch's hand-over) keeps the Store: the user is using it.
-        bool shown = false;
-        if (guiApp()) {
-            for (QWindow *w : QGuiApplication::topLevelWindows())
-                shown = shown || w->isVisible();
-        }
-        if (m_quitWhenIdle && !shown)
+        if (m_quitWhenIdle)
+            leave();
+    });
+}
+
+bool StoreBackend::windowShown()
+{
+    if (!guiApp())
+        return false;
+    const QWindowList windows = QGuiApplication::topLevelWindows();
+    return std::any_of(windows.cbegin(), windows.cend(), [](const QWindow *w) { return w->isVisible(); });
+}
+
+// The Store without a window leaves: after a moment, so that the menu bar and the notification have what it told them last. A
+// window shown again meanwhile (the Dock, a second launch's hand-over) keeps it: the user is using it.
+void StoreBackend::leave()
+{
+    QTimer::singleShot(kLastWordsMs, this, [this] {
+        if (m_quitWhenIdle && !windowShown() && !m_operations->running() && m_operations->items().isEmpty() && !m_afterUpdate)
             QCoreApplication::quit();
-        m_quitWhenIdle = false;
+        else if (windowShown())
+            m_quitWhenIdle = false;
     });
 }
 
@@ -959,6 +969,9 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
     const bool first = !m_snapshot;
     m_snapshot = std::move(snapshot);
     m_jobRunning = false;
+    m_addingFlathub = false;
+    // What ended before this read began now shows in it: its button says so (SR19).
+    const bool settled = m_settling.removeIf([this](const std::pair<const QString &, Settling &> &s) { return s.second.job <= m_jobs; }) > 0;
     m_executable.clear(); // per snapshot (SU-12): a tool installed or removed meanwhile is seen with the system's new state
     rebuildAurApps();
     // `--removable` prints and leaves: nothing asks the network after its one read (no AUR, no Flatpak check, no fetch).
@@ -969,6 +982,8 @@ void StoreBackend::apply(std::shared_ptr<const Snapshot> snapshot)
     m_loading = false;
     m_refreshing = false;
     emit dataChanged();
+    if (settled)
+        emit operationsChanged();
     emit sourcesChanged(); // Flathub added, flatpak installed: what the settings say comes from the system read again
     emit updatesChanged(); // the apps the updates name, Flathub on or off
     if (m_afterUpdate && m_afterUpdate->planning)
@@ -1042,7 +1057,7 @@ QVariantMap StoreBackend::sources() const
             {QStringLiteral("flathub"), m_flathub},
             {QStringLiteral("flatpak"), !env::flatpak().isEmpty()},
             {QStringLiteral("flathubReady"), m_flathub && m_snapshot && m_snapshot->flathubAdded},
-            {QStringLiteral("flathubProblem"), m_flathub && m_snapshot ? m_snapshot->flathubProblem : QString()},
+            {QStringLiteral("flathubProblem"), !m_flathub ? QString() : m_addingFlathub ? QStringLiteral("adding") : m_snapshot ? m_snapshot->flathubProblem : QString()},
             // Why "Get Flatpak…" cannot run now, or "" (SD24); "installed" once flatpak is there.
             {QStringLiteral("getFlatpak"), m_snapshot ? getFlatpakBlock() : QStringLiteral("loading")},
             // Whether this session's launcher sees the Flatpaks' entries (from the login after flatpak's install, S20).
@@ -1801,6 +1816,30 @@ QString StoreBackend::screenshotSource(const QString &url) const
 QVariantList StoreBackend::operations() const
 {
     QVariantList out = m_operations->list();
+    for (QVariant &v : out) {
+        // What pacman downloaded so far, as the person's region writes sizes.
+        QVariantMap op = v.toMap();
+        if (op.value(QStringLiteral("size")).toLongLong() > 0) {
+            op.insert(QStringLiteral("receivedText"), view::sizeText(op.value(QStringLiteral("received")).toLongLong(), m_formats));
+            op.insert(QStringLiteral("sizeText"), view::sizeText(op.value(QStringLiteral("size")).toLongLong(), m_formats));
+            v = op;
+        }
+    }
+    for (auto it = m_settling.cbegin(); it != m_settling.cend(); ++it) {
+        if (m_operations->queued(it.key()))
+            continue;
+        out.append(QVariantMap{{QStringLiteral("id"), QStringLiteral("settling")},
+                               {QStringLiteral("app"), it.key()},
+                               {QStringLiteral("name"), it->name},
+                               {QStringLiteral("kind"), it->kind},
+                               {QStringLiteral("path"), QString()},
+                               {QStringLiteral("state"), QStringLiteral("checking")},
+                               {QStringLiteral("blocked"), false},
+                               {QStringLiteral("done"), 0},
+                               {QStringLiteral("total"), 0},
+                               {QStringLiteral("progress"), 1.0},
+                               {QStringLiteral("stoppable"), false}});
+    }
     if (m_afterUpdate) {
         // The system's update an install waits for: its state as an operation's, so the button's ring and the queue show it as
         // they show an install.
@@ -1889,16 +1928,8 @@ void StoreBackend::planAfterUpdate(const QString &id, const QString &kind, const
 // A Store without a window that waited for the update and has nothing to install after it leaves (quitWhenIdle).
 void StoreBackend::quitIfWaiting()
 {
-    if (!m_quitWhenIdle || m_operations->running() || !m_operations->items().isEmpty())
-        return;
-    bool shown = false;
-    if (guiApp()) {
-        for (QWindow *w : QGuiApplication::topLevelWindows())
-            shown = shown || w->isVisible();
-    }
-    m_quitWhenIdle = false;
-    if (!shown)
-        QCoreApplication::quit();
+    if (m_quitWhenIdle && !m_operations->running() && m_operations->items().isEmpty())
+        leave();
 }
 
 QVariantMap StoreBackend::results() const
@@ -1954,6 +1985,8 @@ void StoreBackend::checkStaleLock()
             if (stale != m_staleLock) {
                 m_staleLock = stale;
                 emit operationsChanged();
+                if (stale)
+                    dropWaiting();
             }
         }, Qt::QueuedConnection);
     });
@@ -2534,6 +2567,16 @@ PlanTools StoreBackend::planTools() const
     // Software Update's answer against pacman's last sync (ADR-0037 e.4, SD29): the system first.
     tools.behind = databasesBehind(readSmall(apps::runmode::stateDir() + QStringLiteral("/software-update.json"), 512 * 1024),
                                    lastSync(env::syncDir()));
+    if (!dev) {
+        tools.room = [] {
+            const QStorageInfo system(QStringLiteral("/usr")), cache(QStringLiteral("/var/cache/pacman/pkg"));
+            PlanTools::Room room;
+            room.system = system.isValid() ? system.bytesAvailable() : -1;
+            room.cache = cache.isValid() ? cache.bytesAvailable() : -1;
+            room.oneDisk = !cache.isValid() || system.device() == cache.device(); // two subvolumes of one disk share its room
+            return room;
+        };
+    }
     return tools;
 }
 
@@ -2581,6 +2624,8 @@ QString refusalName(Refusal r)
         return QStringLiteral("outdated");
     case Refusal::Offline:
         return QStringLiteral("offline");
+    case Refusal::NoSpace:
+        return QStringLiteral("noSpace");
     case Refusal::Dependency:
         return QStringLiteral("dependency");
     case Refusal::Protected:
@@ -2865,6 +2910,22 @@ bool StoreBackend::install(const QString &id)
         m_operations->enqueue(r);
         return true;
     }
+    if (id == kTranslationsApp) {
+        const auto it = m_installPlans.constFind(id);
+        if (m_operations->queued(id) || !helperBlock().isEmpty() || it == m_installPlans.cend() || it->packages.isEmpty())
+            return false;
+        OperationRecord r;
+        r.id = newOperationId();
+        r.kind = QStringLiteral("install");
+        r.app = id;
+        r.name = QCoreApplication::translate("StoreBackend", "Translations");
+        r.path = QStringLiteral("helper");
+        r.packages = it->asked;
+        r.plan = it->packages;
+        m_installPlans.remove(id);
+        m_operations->enqueue(r);
+        return true;
+    }
     const StoreApp *a = storeApp(id);
     if (!a || a->installed || m_operations->queued(id) || !getBlock(*a).isEmpty())
         return false;
@@ -2952,22 +3013,6 @@ bool StoreBackend::uninstall(const QString &id)
         m_operations->enqueue(r);
         return true;
     }
-    if (id == kTranslationsApp) {
-        const auto it = m_installPlans.constFind(id);
-        if (m_operations->queued(id) || !helperBlock().isEmpty() || it == m_installPlans.cend() || it->packages.isEmpty())
-            return false;
-        OperationRecord r;
-        r.id = newOperationId();
-        r.kind = QStringLiteral("install");
-        r.app = id;
-        r.name = QCoreApplication::translate("StoreBackend", "Translations");
-        r.path = QStringLiteral("helper");
-        r.packages = it->asked;
-        r.plan = it->packages;
-        m_installPlans.remove(id);
-        m_operations->enqueue(r);
-        return true;
-    }
     const StoreApp *a = storeApp(id);
     if (!a || m_operations->queued(id) || !uninstallBlock(*a).isEmpty())
         return false;
@@ -3025,7 +3070,7 @@ bool StoreBackend::removeWaiting(const QString &operationId)
     return m_operations->removeWaiting(operationId);
 }
 
-QHash<QString, apps::OngoingActivity> StoreBackend::ongoingActivities(const QVariantList &operations)
+QHash<QString, apps::OngoingActivity> StoreBackend::ongoingActivities(const QVariantList &operations, bool hidden)
 {
     QHash<QString, apps::OngoingActivity> out;
     if (operations.isEmpty())
@@ -3033,12 +3078,14 @@ QHash<QString, apps::OngoingActivity> StoreBackend::ongoingActivities(const QVar
     const QVariantMap op = operations.first().toMap(); // the running one first (SR18)
     const QString state = op.value(QStringLiteral("state")).toString();
     const QString id = op.value(QStringLiteral("id")).toString();
-    if (state == QLatin1String("waiting") || !isOperationId(id))
+    // One that waits shows only when no window does (`hidden`): the Store is still at work for the person.
+    if ((state == QLatin1String("waiting") && !hidden) || !isOperationId(id))
         return out;
     const QString kind = op.value(QStringLiteral("kind")).toString();
     const QString name = op.value(QStringLiteral("name")).toString();
     const int done = op.value(QStringLiteral("done")).toInt();
     const int total = op.value(QStringLiteral("total")).toInt();
+    const QString size = op.value(QStringLiteral("sizeText")).toString();
     apps::OngoingActivity a;
     a.kind = QStringLiteral("install");
     if (kind == QLatin1String("remove"))
@@ -3071,12 +3118,12 @@ QHash<QString, apps::OngoingActivity> StoreBackend::ongoingActivities(const QVar
 void StoreBackend::publishOngoing()
 {
     if (m_ongoing && m_operations)
-        m_ongoing->sync(ongoingActivities(m_operations->list()));
+        m_ongoing->sync(ongoingActivities(this->operations(), m_quitWhenIdle));
 }
 
 bool StoreBackend::stopOperation(const QString &operationId)
 {
-    return m_operations->stop(operationId);
+    return m_operations->removeWaiting(operationId) || m_operations->stop(operationId);
 }
 
 void StoreBackend::requestFlatpakInfo(const QString &id)
@@ -3172,7 +3219,17 @@ bool StoreBackend::open(const QString &id)
 
 bool StoreBackend::openSoftwareUpdate()
 {
-    const QStringList argv{QStringLiteral("grassfield-settings"), QStringLiteral("--section=general")};
+    return openSettings(QStringLiteral("general"));
+}
+
+bool StoreBackend::openStorage()
+{
+    return openSettings(QStringLiteral("storage"));
+}
+
+bool StoreBackend::openSettings(const QString &section) const
+{
+    const QStringList argv{QStringLiteral("grassfield-settings"), QStringLiteral("--section=") + section};
     if (apps::runmode::dev()) {
         const QString fake = env::installer();
         return !fake.isEmpty() && QProcess::startDetached(fake, argv);
@@ -3195,12 +3252,6 @@ void StoreBackend::quitWhenIdle()
             return; // leaving already
         QCoreApplication::quit();
         return;
-    }
-    // The running operation ends in pacman or Omarchy's command: the Store waits for it (it holds Omarchy's lock and keeps
-    // the result), without a window; the waiting ones are dropped.
-    for (const Operations::Item &i : m_operations->items()) {
-        if (i.state == Operations::State::Waiting)
-            m_operations->removeWaiting(i.record.id);
     }
     m_quitWhenIdle = true;
     if (guiApp()) {

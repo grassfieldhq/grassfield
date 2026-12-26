@@ -276,17 +276,20 @@ public:
     Q_INVOKABLE bool install(const QString &id);
     // The running operation as an ongoing activity in the menu bar (ADR-0052): "op-<id>" -> "Installing “App”", its count
     // ("2 of 5") and bar, and Stop while it can be stopped; none while nothing runs (a waiting queue shows nothing).
-    static QHash<QString, apps::OngoingActivity> ongoingActivities(const QVariantList &operations);
+    // `hidden`: no window of the Store is shown; then the first one that waits shows too.
+    static QHash<QString, apps::OngoingActivity> ongoingActivities(const QVariantList &operations, bool hidden = false);
     Q_INVOKABLE bool uninstall(const QString &id);
     // A Flatpak's Update, or Update All of the group (kFlatpakUpdatesApp), with the plan made last for it: the refs it checked.
     Q_INVOKABLE bool update(const QString &id);
     Q_INVOKABLE bool removeWaiting(const QString &operationId);
-    // The running Flatpak install stops (the ring's square, SD26); false when it cannot.
+    // The running install stops (the ring's square, the menu bar's Stop; SD26): a Flatpak's, or a repository app's while pacman
+    // only downloads; one that waits leaves the queue. False when it cannot.
     Q_INVOKABLE bool stopOperation(const QString &operationId);
     Q_INVOKABLE void dismiss(const QString &id);
     // Open (SR21): the app's entry through uwsm (ADR-0011), a web app by omarchy-launch-webapp; false when it did not start.
     Q_INVOKABLE bool open(const QString &id);
-    // Ctrl+Q: quits at once, or once the running operation ended (the window closes meanwhile; waiting ones are dropped).
+    // Ctrl+Q: quits at once, or once the running operation and those that wait ended (the window closes meanwhile; the menu bar
+    // shows them, a notification how each ended).
     Q_INVOKABLE void quitWhenIdle();
     // The Store asked for again (a second launch handed over its page, SD35): the window is back, so the quit Ctrl+Q or the
     // closed window asked for is off; the running operation ends with the window still there.
@@ -296,6 +299,8 @@ public:
     // "Open Software Update" of a refused plan (SR15): Settings at General, where Software Update lives (ADR-0033); false
     // when it did not start (in a dev session only through the fake program).
     Q_INVOKABLE bool openSoftwareUpdate();
+    // Settings > General > Storage, for an install that found no room.
+    Q_INVOKABLE bool openStorage();
     // "Update, Then Install" (ADR-0080 s3): Software Update's runner, then a new plan of this app, then its install; an AUR
     // app asks again with its new plan (confirmAfterUpdate). One at a time, and never while an operation runs. The run shows
     // in `operations` (path "update"), a run that did not finish in `results`.
@@ -495,6 +500,21 @@ private:
     void systemUpdated(const QString &result);
     void planAfterUpdate(const QString &id, const QString &kind, const QVariantMap &plan);
     void quitIfWaiting();
+    // A Store whose window was closed while operations ran or waited (quitWhenIdle): its end.
+    static bool windowShown();
+    void leave();
+    void dropWaiting();
+    void operationEnded(const QString &app, const QString &kind, const QString &name);
+    void notifyEnd(const QString &kind, const QString &name, const QString &outcome);
+    // Operations that are done while the system's new state is not read yet: app id -> what its button still shows, until the
+    // read (`job`, counted by m_jobs) that began after its end is in place.
+    struct Settling {
+        QString kind, name;
+        int job = 0;
+    };
+    QHash<QString, Settling> m_settling;
+    int m_jobs = 0;               // the reads of the system begun so far
+    bool m_addingFlathub = false; // the read that runs adds Flathub
     QHash<QString, InstallPlan> m_installPlans; // app id -> the plan its sheet showed
     QHash<QString, RemovePlan> m_removePlans;
     QHash<QString, AurPackage> m_aurPackages; // name -> what the AUR answered this run
