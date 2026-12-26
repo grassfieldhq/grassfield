@@ -682,7 +682,8 @@ schedule and its allowed apps in Settings › Calm): its switch is on the head (
 All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time; Undo stands beside the
 name of the Feed for a while after a clear; a bell before the menu bar's clock says that something came and went unseen. The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
-name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
+name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level). It can say a
+sentence in place of a name and a level (a place too small for a window): then twice as long, `osd.sentenceDelay`.
 
 ### 12.12 Quick Settings
 Cells of 63, gap 13, Mist panel class; tiles and the levels are cards (radius 12, section 6.1); details open in place. One panel (radius 18)

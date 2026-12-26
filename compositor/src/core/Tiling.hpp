@@ -339,6 +339,11 @@ namespace gf::tiling {
     // titlebar right below the menu bar), on the other it keeps its place. nullopt when it fits already on both axes.
     std::optional<Rect> fitIntoArea(const Rect& frame, const Rect& area, const Constraints& limits);
 
+    // The frame wholly inside `area` (its titlebar with it): no larger than the area (nor smaller than the window's minimum), moved by as
+    // little as it takes. For a box the plugin gives back (Return to Previous Size) and for a window that arrives from an output that went
+    // away: neither may leave its buttons off the screen (audit of 2026-12-25, A3-13, A3-17). The frame itself without an area.
+    Rect broughtInside(const Rect& frame, const Rect& area, const Constraints& limits);
+
     // Where a window was before a move to a Desktop: the output of the Desktop it was on and whether that was a special
     // workspace (minimized, hidden, Show Desktop, a scratchpad). Kept by the glue per window.
     struct DeskPlace {
@@ -659,6 +664,7 @@ namespace gf::tiling {
         Forgotten,   // a record ended (Free, closed, Return to Previous Size)
         Relaid,      // windows placed again (margins changed, an output went away)
         Invalid,     // a refused request (nothing changed)
+        Unfit,       // a place refused because the window's minimum does not fit it (TL8, D69; nothing changed): the shell says so
         Locked,      // a request refused while the session is locked (tiling.md TL34; nothing changed)
         Unavailable, // the plugin unloads
     };

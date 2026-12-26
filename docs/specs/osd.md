@@ -109,6 +109,10 @@ on a 4K display at scale 2.
    The key's own light follows through Omarchy's `omarchy-brightness-keyboard-mute` where it is installed. Without a microphone the key does
    nothing (logged). It works under the lock, as the volume keys do.
 
+12. O12 A place on the screen that a window cannot take, since it cannot be made that small (docs/specs/tiling.md TL8: the plugin's `tiling` notice
+   with the reason `unfit`, after a key or a drag): the same card, `kind` `unfit`, the window glyph and "GIMP is too large for that place", no line
+   and no number, for `osd.sentenceDelay` (3.2 s: a sentence is read). Without a word the key seemed dead (audit of 2026-12-25, A3-37).
+
 ## Acceptance criteria
 | ID | Test | Level |
 |---|---|---|
@@ -123,7 +127,7 @@ on a 4K display at scale 2.
 ## Interfaces / contracts
 IPC targets (Quickshell IPC, `qs -p <shell> ipc call ...`): `osd display <volume|brightness|keyboard> <0..1> <muted>` and `osd hide` (tests; the
 function is not called `show` because `qs ipc` reserves that word), `volume up|down|mute`, `brightness up|down`, `keyboard up|down` (backlight; bind the keyboard-backlight keys of the session config to it).
-Tokens: `osd.*` (width, height, rowHeight, iconSize, lineThickness, levelThickness, radius, topInset, gap, hideDelay; the visual alert's alertEdge, alertLine, alertMinIntervalMs). Services: `qs.services.Brightness` (device, level, available;
+Tokens: `osd.*` (width, height, rowHeight, iconSize, lineThickness, levelThickness, radius, topInset, gap, hideDelay, sentenceDelay; the visual alert's alertEdge, alertLine, alertMinIntervalMs). Services: `qs.services.Brightness` (device, level, available;
 external displays: `ddc`, `outputAnswers(name)`, `outputLevel(name)`, `stepOutput(name, direction)`, `setOutputLevel(name, level)`,
 signal `outputLevelChanged(name)`).
 Window: layer-shell Overlay, namespace `grassfield-osd`, one display only: `Osd.screenName`, the display whose brightness changed while

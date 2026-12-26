@@ -342,9 +342,15 @@ function gridStep(index, count, columns, key) {
 }
 
 // After a pick of the suggestions (TL28) the panel takes no second pick until the plugin's next suggestion; the `tiling`
-// notice of a refusal (reason "invalid": the zone was taken meanwhile; "locked") changed nothing: it takes a pick again.
+// notice of a refusal (refused) changed nothing: it takes a pick again.
 function pickPending(pending, reason) {
-    return pending === true && reason !== "invalid" && reason !== "locked";
+    return pending === true && !refused(reason);
+}
+
+// The reasons of a `tiling` notice that changed nothing: "invalid" (the zone was taken meanwhile), "locked", and "unfit" (the window is
+// larger than the place, D69; the OSD says so).
+function refused(reason) {
+    return reason === "invalid" || reason === "locked" || reason === "unfit";
 }
 
 // ---- tile groups (TL29; step 4b) ----

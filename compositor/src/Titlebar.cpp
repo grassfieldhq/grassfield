@@ -84,6 +84,7 @@ namespace {
         Vector2D                  pressPos; // pointer at press (global logical)
         CBox                      startBox; // window layout box at press
         CBox                      pressBox; // the same, never changed by an un-zoom or un-tile (a drop on the Stages strip gives it back)
+        bool                      refloat = false; // pressed on a window in Hyprland's own layout: it floats again when the move starts (A3-10)
         bool                      plainPress = false; // pressed on a window that was neither zoomed nor tiled
         bool                      unmovable  = false; // the window closed or unmapped during the drag (logged once, gate C1)
         bool                      member     = false; // a Split View member (TL33, step 6b): swapped or back in its half at the end
@@ -337,6 +338,20 @@ namespace {
         grab.pressPos = pointer;
     }
 
+    // A move that starts on a window in Hyprland's own layout (Super+Ctrl+G) takes it out: it floats at its size from before, under the
+    // pointer at the same place of its titlebar, as the two above. False when Hyprland refused: nothing moves.
+    bool refloatUnderPointer(SPointerGrab& grab, const PHLWINDOW& w, const SP<Layout::ITarget>& target, const Vector2D& pointer) {
+        const CBox placed = w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+        if (!gf::tiler::refloat(w))
+            return false;
+        const CBox restored = target->position();
+        const auto box = tb::unzoomedDragBox(tb::Rect{placed.x, placed.y, placed.w, placed.h}, restored.w, restored.h, grab.pressPos.x, grab.pressPos.y, pointer.x, pointer.y);
+        grab.startBox  = CBox{box.x, box.y, box.w, box.h};
+        grab.pressPos  = pointer;
+        grab.refloat   = false;
+        return true;
+    }
+
     // Hyprland's general:snap:enabled, read at each step (a configuration reload may change it).
     bool snapEnabled() {
         const CConfigValue<Config::INTEGER> enabled("general:snap:enabled");
@@ -381,6 +396,8 @@ namespace {
             unzoomUnderPointer(grab, w, target, pointer);
         else if (grab.untile)
             untileUnderPointer(grab, w, target, pointer);
+        else if (grab.refloat && !refloatUnderPointer(grab, w, target, pointer))
+            return;
         CBox box = grab.startBox;
         box.translate(pointer - grab.pressPos);
         // TL19: away from a tiling place the window snaps to the outputs' edges and to the other windows as Hyprland's own
@@ -439,14 +456,17 @@ namespace {
         }
         // Released over the place shown (after the preview delay, TL17): the window takes it (FR47); the preview goes.
         // Released elsewhere, or before the place showed, a tiled window dragged away is Free (tiling.md TL10).
-        const auto snap = grab.dragging && grab.moved ? gf::tiler::previewOf(grab.window.lock()) : std::nullopt;
+        const auto snap  = grab.dragging && grab.moved ? gf::tiler::previewOf(grab.window.lock()) : std::nullopt;
+        const bool unfit = grab.dragging && grab.moved && gf::tiler::dragUnfit(grab.window.lock());
         if (grab.dragging)
             gf::tiler::dragDone();
         if (snap) {
             if (const auto w = grab.window.lock())
-                gf::tiler::tile(w, snap->place, snap->monitor.lock());
+                gf::tiler::tile(w, snap->place, snap->monitor.lock(), grab.plainPress ? std::optional{grab.pressBox} : std::nullopt);
         }
         gf::tiler::endMove(grab.window.lock()); // no-op unless the window is still Moving
+        if (unfit)
+            gf::tiler::tellUnfit();
         // Dropped on another output: the window takes that output's Desktop, as after Hyprland's own move (R13), and fits its
         // work area when it is larger (owner report on 1.0.0-rc6; a tile placed by the release is left alone).
         if (grab.dragging && grab.moved) {
@@ -773,7 +793,7 @@ bool CGrassfieldTitlebar::titlebarAllowed() const {
 
 bool CGrassfieldTitlebar::shouldShow() const {
     const auto w = window();
-    if (!w || !gf::compat::isFloating(w) || !titlebarAllowed())
+    if (!w || !titlebarAllowed()) // a window in Hyprland's own layout has its controls too (cahier des charges § 6.3; A3-10)
         return false;
     if (const auto& fs = Fullscreen::controller(); fs && fs->getFullscreenModes(w).internal == Fullscreen::FSMODE_FULLSCREEN)
         return false; // away; the pointer at the top edge reveals it (P6, revealable)
@@ -1444,7 +1464,8 @@ bool CGrassfieldTitlebar::onButtonPress(const Vector2D& coords, const IPointer::
         grab.pressPos = coords;
         grab.startBox = target->position();
         grab.pressBox   = grab.startBox;
-        grab.plainPress = !grab.unzoom && !grab.untile;
+        grab.refloat    = !grab.unzoom && !gf::compat::isFloating(w);
+        grab.plainPress = !grab.unzoom && !grab.untile && !grab.refloat;
         grab.devices  = pointerDevices();
     }
     claim(target != nullptr);

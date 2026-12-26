@@ -49,7 +49,7 @@ namespace gf::tiler {
 
     // The place under the pointer for a drag of `w` with the pointer at `pointer`, honouring the drag options (state()) and
     // Alt (TL18); the frame is the one tile() gives at the release. Shown or not: see dragMotion().
-    std::optional<Snap> snapFor(const PHLWINDOW& w, const Vector2D& pointer);
+    std::optional<Snap> snapFor(const PHLWINDOW& w, const Vector2D& pointer, bool* unfit = nullptr);
 
     // One drag at a time (one seat pointer): the plugin's titlebar drag or one of Hyprland's moves. The drag of `w` is at
     // `pointer`: the place under it shows once the pointer has rested on it for the preview delay, at once with Alt held
@@ -68,8 +68,17 @@ namespace gf::tiler {
 
     // Tiles the floating window `w` into `place` on `monitor` (the output under its middle when null): the work area read
     // now (TL1), the grid (TL3), a half beside a tiled neighbour (TL7), the window's limits (TL8). The first time, its box
-    // from before is kept for the drag-out and Return to Previous Size. False when the window cannot be tiled (TL9).
-    bool tile(const PHLWINDOW& w, tiling::Place place, const PHLMONITOR& monitor = nullptr);
+    // from before is kept for the drag-out and Return to Previous Size: `before` when given (where a drag that ends on a place began:
+    // the window is under the pointer by then, A3-13), else its box now. False when the window cannot be tiled (TL9).
+    bool tile(const PHLWINDOW& w, tiling::Place place, const PHLMONITOR& monitor = nullptr, const std::optional<CBox>& before = std::nullopt);
+
+    // A drag is over a place the window does not fit (no preview shows, D69); read before dragDone(). `tellUnfit` posts the refusal the
+    // shell shows (A3-37), for a drag released there.
+    bool dragUnfit(const PHLWINDOW& w);
+    void tellUnfit();
+
+    // Takes a window out of Hyprland's own layout (Super+Ctrl+G): it floats again. False when it was not in it (A3-10).
+    bool refloat(const PHLWINDOW& w);
 
     // Whether `w` is in its tile (its record is Tiled and its box is the one the plugin gave it).
     bool isTiled(const PHLWINDOW& w);
@@ -90,7 +99,7 @@ namespace gf::tiler {
     // closed or unmapped during a titlebar drag fails it: Hyprland would dereference null (gate C1).
     bool movable(const PHLWINDOW& w);
 
-    // `w` can be tiled now (TL9): what the tiling popover greys when not (the tile-hover event's "tileable").
+    // `w` can be tiled now (TL9), or once it left Hyprland's layout, which a request does first: what the tiling popover greys when not (the tile-hover event's "tileable").
     bool tileable(const PHLWINDOW& w);
 
     // Grassfield's Zoom (ADR-0036 D78, tiling.md TL35: Zoom is Fill), from the zoom light without Alt, a titlebar double-click

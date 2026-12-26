@@ -38,7 +38,7 @@ Variants {
         // The level line's colour: the horizon line's (colors.accentLine) where it holds 3.5:1 on the card's Mist, else the text
         // colour, as every ring and line on the Mist falls back (docs/design-system.md section 11).
         readonly property color lineColor: Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)
-        readonly property bool levelKind: Osd.kind !== "inputsource" && Osd.kind !== "microphone"
+        readonly property bool levelKind: Osd.kind !== "inputsource" && Osd.kind !== "microphone" && Osd.kind !== "unfit"
 
         screen: modelData
         // Mapped on the display the OSD shows on, empty and without input while hidden, for as long as shell.qml keeps this window
@@ -78,7 +78,7 @@ Variants {
             height: Tokens.osdHeight
             opacity: Osd.shown ? 1 : 0
             Accessible.role: Accessible.ProgressBar
-            Accessible.name: Osd.kind === "microphone" ? (Osd.muted ? qsTr("Microphone off") : qsTr("Microphone on")) : Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
+            Accessible.name: Osd.kind === "unfit" ? kindName.text : Osd.kind === "microphone" ? (Osd.muted ? qsTr("Microphone off") : qsTr("Microphone on")) : Osd.kind === "inputsource" ? qsTr("Input source %1").arg(Osd.label) : Osd.kind === "keyboard" ? qsTr("Keyboard brightness %1%").arg(Math.round(Osd.level * 100)) : Osd.kind === "brightness" ? qsTr("Brightness %1%").arg(Math.round(Osd.level * 100)) : qsTr("Volume %1%").arg(Math.round(Osd.level * 100))
 
             Behavior on opacity {
                 NumberAnimation {
@@ -124,7 +124,7 @@ Variants {
                         verticalCenter: parent.verticalCenter
                     }
                     textFormat: Text.PlainText
-                    text: Osd.kind === "inputsource" ? Osd.label : Osd.kind === "microphone" ? qsTr("Microphone") : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+                    text: Osd.kind === "unfit" ? qsTr("%1 is too large for that place").arg(Osd.label) : Osd.kind === "inputsource" ? Osd.label : Osd.kind === "microphone" ? qsTr("Microphone") : Osd.kind === "keyboard" ? qsTr("Keyboard Brightness") : Osd.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
                     maximumLineCount: 1
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily

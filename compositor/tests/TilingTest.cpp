@@ -1074,6 +1074,22 @@ TEST(TilingFitIntoArea, AWindowThatFitsKeepsItsFrame) {
     EXPECT_FALSE(fitIntoArea(Rect{1440, 24, 4000, 4000}, Rect{}, Constraints{}).has_value()) << "no area: nothing to fit";
 }
 
+// Audit of 2026-12-25: a box given back (A3-13) and a window that arrives from an output that went away (A3-17) are wholly on the screen.
+TEST(TilingFit, BroughtInsideKeepsEveryButtonOnTheScreen) {
+    const Rect area{0, 24, 1280, 616}; // a 14-inch laptop, menu bar and Dock out
+    EXPECT_EQ(broughtInside(Rect{-349, 286, 700, 452}, area, Constraints{}), (Rect{0, 188, 700, 452})) << "dropped on the left edge";
+    EXPECT_EQ(broughtInside(Rect{928, 100, 700, 452}, area, Constraints{}), (Rect{580, 100, 700, 452})) << "on the right one";
+    EXPECT_EQ(broughtInside(Rect{907, 318, 747, 722}, area, Constraints{}), (Rect{533, 24, 747, 616})) << "Settings from a 1440p display";
+    EXPECT_EQ(broughtInside(Rect{200, 118, 700, 452}, area, Constraints{}), (Rect{200, 118, 700, 452})) << "inside already: untouched";
+    EXPECT_EQ(broughtInside(Rect{-50, 0, 2000, 300}, area, Constraints{.minW = 1500}), (Rect{0, 24, 1500, 300})) << "never under its minimum: its start stays";
+    EXPECT_EQ(broughtInside(Rect{-50, 0, 200, 300}, Rect{}, Constraints{}), (Rect{-50, 0, 200, 300})) << "no area known";
+}
+
+TEST(TilingNotice, ARefusedPlaceSaysWhy) {
+    EXPECT_EQ(reasonName(Reason::Unfit), "unfit");
+    EXPECT_NE(noticeJson(3, Reason::Unfit).find("\"reason\":\"unfit\""), std::string::npos);
+}
+
 // The review of 3ca47a4b: a 700 x 800 foot moved to Desktop 2 of its own display was fitted to 700 x 734, and so was one back from
 // a special workspace (minimize, hide, Show Desktop). Only a move from another output's regular Desktop fits.
 TEST(TilingFitIntoArea, OnlyAMoveFromAnotherOutputsDesktopFits) {

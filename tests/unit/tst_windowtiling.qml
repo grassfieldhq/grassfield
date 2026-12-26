@@ -266,6 +266,7 @@ TestCase {
         compare(WindowTiling.pickPending(true, "forgotten"), true);
         compare(WindowTiling.pickPending(false, "placed"), false);
         compare(WindowTiling.pickPending(false, "invalid"), false);
+        compare(WindowTiling.pickPending(true, "unfit"), false, "the window is larger than the place (A3-37)");
     }
 
     function test_gridStepMovesThroughTheTiles() {

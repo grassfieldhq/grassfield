@@ -21,7 +21,8 @@ Singleton {
     property real level: 0
     property bool muted: false
     property bool shown: false
-    // kind "inputsource": the name of the keyboard layout now active (O9): the card shows it instead of a level.
+    // kind "inputsource": the name of the keyboard layout now active (O9); kind "unfit": the app whose window is larger than the
+    // place asked for it (O12). The card shows it instead of a level.
     property string label: ""
     // The output whose brightness the card shows ("" for the active display): a brightness change shows on the display that
     // changed (ADR-0045 OC-4), everything else on the active display.
@@ -29,7 +30,7 @@ Singleton {
     // Where the card shows: `output` while it is connected, else the active display (Compositor.activeScreenName).
     readonly property string screenName: root.output !== "" && Screens.list.some(s => s.name === root.output) ? root.output : Compositor.activeScreenName
 
-    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
+    readonly property string iconName: kind === "microphone" ? (muted ? "microphone-off" : "microphone") : kind === "unfit" ? "capture-window" : kind === "keyboard" || kind === "inputsource" ? "keyboard" : kind === "brightness" ? "sun" : (muted || level <= 0 ? "volume-mute" : level < 0.34 ? "volume-1" : level < 0.67 ? "volume-2" : "volume-3")
 
     // Changes before this are start-up noise (initial volume read), not user actions.
     property bool armed: false
@@ -75,6 +76,21 @@ Singleton {
     // A display's brightness, on that display (`name`; "" for the active display).
     function showBrightnessOf(name: string, osdLevel: real): void {
         showOn(name, "brightness", osdLevel, false);
+    }
+
+    // A place on the screen refused to the active window, which cannot be made that small (O12; docs/specs/tiling.md TL8): without a word
+    // the key seemed dead (audit of 2026-12-25, A3-37).
+    function showUnfit(app: string): void {
+        if (app === "")
+            return;
+        kind = "unfit";
+        label = app;
+        level = 0;
+        muted = false;
+        output = "";
+        shown = true;
+        lastEventMs = clock.elapsedMs();
+        hideTimer.restart();
     }
 
     // The layout changed (InputSource: only a real change of a keyboard that had another layout, so nothing with a single layout).
@@ -187,7 +203,7 @@ Singleton {
 
     Timer {
         id: hideTimer
-        interval: Tokens.osdHideDelay
+        interval: root.kind === "unfit" ? Tokens.osdSentenceDelay : Tokens.osdHideDelay
         onTriggered: root.shown = false
     }
 
@@ -270,6 +286,16 @@ Singleton {
         function onLayoutChanged(name: string): void {
             if (root.armed)
                 root.showInputSource(name);
+        }
+    }
+
+    Connections {
+        target: Compositor
+
+        function onTilingNotice(notice: var): void {
+            const window = Compositor.frontToplevel;
+            if (notice.reason === "unfit" && window)
+                root.showUnfit(Apps.nameFor(window.appId));
         }
     }
 

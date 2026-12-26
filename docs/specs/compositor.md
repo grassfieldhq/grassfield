@@ -71,9 +71,10 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   `LANGUAGE=fr LANG=C.UTF-8` gives a French shell and English plugin notices (gettext's rule, kept on purpose);
   `tests/NoticesTest.cpp` fails when a notice is missing from the table's list or has no French text. They are Hyprland notifications, shown
   before any gfc/1 channel exists, so gfc/1 is unchanged.
-- **FR2** Every mapped floating window (not full screen, `decorate` rule not false, not X11
-  override-redirect) gets a titlebar decoration 32 px (logical) tall above its content; tiled and
-  full-screen windows get none (zero extents). A full-screen window's titlebar is revealed by the pointer at the top
+- **FR2** Every mapped window, floating or arranged by Hyprland's own layout (Super+Ctrl+G; audit of 2026-12-25, A3-10: such a
+  window had no close, minimize or zoom left), not full screen, `decorate` rule not false, not X11
+  override-redirect, gets a titlebar decoration 32 px (logical) tall above its content; a
+  full-screen window gets none (zero extents). A full-screen window's titlebar is revealed by the pointer at the top
   edge of its monitor (P6 below, macOS): it is the pointer's way out of full screen.
 - **FR3** The titlebar background is the window's own colour (`titlebar.background*`, the window tokens, ADR-0039 Q8) down to
   its last row: no line is drawn at its foot (docs/design-system.md section 12.1: "same capsule, no line"; the one-point hairline

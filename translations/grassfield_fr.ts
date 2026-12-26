@@ -1966,6 +1966,10 @@
         <translation>Matériau</translation>
     </message>
     <message>
+        <source>This computer draws without a graphics card. Opaque and reduced motion keep it smooth.</source>
+        <translation>Cet ordinateur affiche sans carte graphique. Opaque et les animations réduites le gardent fluide.</translation>
+    </message>
+    <message>
         <source>Opaque</source>
         <translation>Opaque</translation>
     </message>
@@ -6046,6 +6050,10 @@
     <message>
         <source>Recent Documents</source>
         <translation>Documents récents</translation>
+    </message>
+    <message>
+        <source>Window Layout…</source>
+        <translation>Disposition de la fenêtre…</translation>
     </message>
     <message>
         <source>End Task</source>
@@ -13075,6 +13083,10 @@
         <translation>Micro</translation>
     </message>
     <message>
+        <source>%1 is too large for that place</source>
+        <translation>%1 est trop grand pour cette place</translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -13085,6 +13097,33 @@
     <message>
         <source>On</source>
         <translation>Activé</translation>
+    </message>
+</context>
+<context>
+    <name>OverrideNote</name>
+    <message>
+        <source>The choices of this page come first</source>
+        <translation>Les choix de cette page passent d’abord</translation>
+    </message>
+    <message>
+        <source>Your Omarchy file decides</source>
+        <translation>Votre fichier Omarchy décide</translation>
+    </message>
+    <message>
+        <source>Those of your file ~/.config/hypr/input.lua are not used here.</source>
+        <translation>Ceux de votre fichier ~/.config/hypr/input.lua ne servent pas ici.</translation>
+    </message>
+    <message>
+        <source>Your file ~/.config/hypr/input.lua sets other values, so some choices of this page do nothing.</source>
+        <translation>Votre fichier ~/.config/hypr/input.lua donne d’autres valeurs&#xa0;: certains choix de cette page ne font donc rien.</translation>
+    </message>
+    <message>
+        <source>Use My File</source>
+        <translation>Suivre mon fichier</translation>
+    </message>
+    <message>
+        <source>Use This Page</source>
+        <translation>Suivre cette page</translation>
     </message>
 </context>
 <context>
@@ -13326,6 +13365,17 @@
         <translation>
             <numerusform>%n fenêtre</numerusform>
             <numerusform>%n fenêtres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Shows every window in the Overview</source>
+        <translation>Montre toutes les fenêtres dans la Vue d’ensemble</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et&#xa0;%n autre</numerusform>
+            <numerusform>et&#xa0;%n autres</numerusform>
         </translation>
     </message>
 </context>
@@ -21952,18 +22002,6 @@
 <context>
     <name>shell</name>
     <message>
-        <source>Grassfield was updated, and its compositor extension is being updated in the background. Window titlebars and minimize come back once it is done, or after the next login.</source>
-        <translation>Grassfield a été mis à jour et son extension du compositeur est en cours de mise à jour en arrière-plan. Les barres de titre et la réduction des fenêtres reviennent dès qu’elle est terminée, ou après la prochaine ouverture de session.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet. Window titlebars and minimize are unavailable while it is built in the background.</source>
-        <translation>Elle n’est pas encore compilée pour %1. Les barres de titre et la réduction des fenêtres sont indisponibles pendant sa compilation en arrière-plan.</translation>
-    </message>
-    <message>
-        <source>It is not built for %1 yet, so window titlebars and minimize are unavailable. Click to build it, then log out and back in.</source>
-        <translation>Elle n’est pas encore compilée pour %1&#xa0;: les barres de titre et la réduction des fenêtres sont indisponibles. Cliquez pour la compiler, puis fermez la session et rouvrez-la.</translation>
-    </message>
-    <message>
         <source>Compositor extension needs a rebuild</source>
         <translation>L’extension du compositeur doit être recompilée</translation>
     </message>
@@ -21996,14 +22034,6 @@
         <translation>Extension du compositeur non recompilée</translation>
     </message>
     <message>
-        <source>The build tools are missing or another build is running. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>Les outils de compilation manquent ou une autre compilation est en cours. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
-    </message>
-    <message>
-        <source>The build failed. Run grassfield-compositor-rebuild in a terminal to see why.</source>
-        <translation>La compilation a échoué. Lancez grassfield-compositor-rebuild dans un terminal pour en savoir plus.</translation>
-    </message>
-    <message>
         <source>Grassfield %1 includes important security fixes. Install it in Updates.</source>
         <translation>Grassfield %1 contient des correctifs de sécurité importants. Installez-la dans Mises à jour.</translation>
     </message>
@@ -22018,10 +22048,6 @@
     <message>
         <source>Updating the compositor extension</source>
         <translation>Mise à jour de l’extension du compositeur</translation>
-    </message>
-    <message>
-        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Window titlebars and minimize are unavailable until then.</source>
-        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. Les barres de titre et la réduction des fenêtres sont indisponibles d’ici là.</translation>
     </message>
     <message>
         <source>Grassfield was updated. Log out and back in to use the new version.</source>
@@ -22119,6 +22145,42 @@
         <translation>Certaines mises à jour se terminent à la fermeture de session. Fermez la session, puis rouvrez-la pour les utiliser.</translation>
     </message>
     <message>
+        <source>Keep your window title bars</source>
+        <translation>Gardez les barres de titre des fenêtres</translation>
+    </message>
+    <message>
+        <source>%1 was installed, and Grassfield’s extension is not built for it yet. Click to build it now: a few minutes, in the background. Otherwise windows have no title bar after you log out.</source>
+        <translation>%1 vient d’être installé, et l’extension de Grassfield n’est pas encore construite pour lui. Cliquez pour la construire maintenant&#xa0;: quelques minutes, en arrière-plan. Sinon, les fenêtres n’auront plus de barre de titre une fois la session fermée.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated, and its compositor extension is being updated in the background. The title bars of windows come back once it is done, or after the next login. Meanwhile, Super+W closes a window.</source>
+        <translation>Grassfield a été mis à jour, et son extension du compositeur se met à jour en arrière-plan. Les barres de titre des fenêtres reviennent dès que c’est fait, ou à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
+    </message>
+    <message>
+        <source>Grassfield was updated. Click to update its compositor extension, then log out and back in. Until then windows have no title bar: Super+W closes one.</source>
+        <translation>Grassfield a été mis à jour. Cliquez pour mettre à jour son extension du compositeur, puis fermez la session et rouvrez-la. D’ici là, les fenêtres n’ont pas de barre de titre&#xa0;: Super+W en ferme une.</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1. Les fenêtres n’ont pas de barre de titre pendant qu’elle se construit en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>It is not built for %1 yet, so windows have no title bar. Click to build it: a few minutes, in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Elle n’est pas encore construite pour&#xa0;%1&#xa0;: les fenêtres n’ont donc pas de barre de titre. Cliquez pour la construire&#xa0;: quelques minutes, en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Windows have no title bar. Super+W closes a window and Super+M minimizes it.</source>
+        <translation>Les fenêtres n’ont pas de barre de titre. Super+W ferme une fenêtre et Super+M la réduit.</translation>
+    </message>
+    <message>
+        <source>Its build tools are missing, or another build is running. Click to open Windows in Settings, which installs them and tries again.</source>
+        <translation>Ses outils de construction manquent, ou une autre construction est en cours. Cliquez pour ouvrir Fenêtres dans Réglages, qui les installe et réessaie.</translation>
+    </message>
+    <message>
+        <source>The build failed. Click to open Windows in Settings and try again. A new version of Grassfield brings the extension ready made.</source>
+        <translation>La construction a échoué. Cliquez pour ouvrir Fenêtres dans Réglages et réessayer. Une nouvelle version de Grassfield apporte l’extension toute prête.</translation>
+    </message>
+    <message>
         <source>The updates are installed. Restart when you’re ready.</source>
         <translation>Les mises à jour sont installées. Redémarrez quand vous le souhaitez.</translation>
     </message>
@@ -22173,10 +22235,6 @@
     <message>
         <source>this version of Hyprland</source>
         <translation>cette version de Hyprland</translation>
-    </message>
-    <message>
-        <source>Window titlebars and minimize are unavailable (compositor extension not loaded).</source>
-        <translation>Les barres de titre et la réduction des fenêtres sont indisponibles (extension du compositeur non chargée).</translation>
     </message>
 </context>
 </TS>
