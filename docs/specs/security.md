@@ -2502,11 +2502,31 @@ Decisions:
   `accentText` dots (the lock passes its dark palette's `accent`/`accentText`; the polkit field uses the same defaults).
   Before: white dots on the white focus-ring band, 1.7–2.1:1. Seen in nested (`.dev/shots/lock-selection.png`, letters typed
   and Ctrl+A, never submitted).
-- Password fields (GF-118): the lock and the polkit sheet share `PasswordField.qml`; the Wi-Fi password field of Quick
-  Settings (`WifiList.qml`) is the only other one. Each sets `inputMethodHints` `ImhSensitiveData | ImhNoPredictiveText |
-  ImhNoAutoUppercase` (and `ImhHiddenText` while masked), as macOS secure fields do: an input method (fcitx5 autostarts
-  on Omarchy) neither predicts, autocorrects nor learns the text. `tests/security/password_hints.sh` finds every QML
-  field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks the first two hints.
+- Password fields (GF-118). Omarchy starts an input method (fcitx5) for everybody, and Qt tells it the text of the field that has the
+  focus and where the caret is, at each key: through Wayland's text input (`QT_IM_MODULES=wayland;fcitx`, `packaging/uwsm/env-grassfield`,
+  which is what keeps the accents of every Qt field, usage audit A12-12) or fcitx5's own Qt plugin. **No text, no position and no
+  selection of a field that holds a secret leaves its process**, whatever the module: `ui/i18n/inputsecrets.h`, one event filter on
+  `QEvent::InputMethodQuery` that every program of Grassfield with a window installs before its first field (each `main()`, and the
+  native part of `Grassfield.I18n` for the shell, the security process and the login screen). It answers in the field's place when the
+  field's own hints say hidden or sensitive, which Qt says of every field that does not show what is typed (Qt Quick's `echoMode`,
+  `QLineEdit`): an empty text, position 0, a caret rectangle that does not move (its place would tell the length), and the hints hidden, sensitive,
+  no prediction, no capitals. "Hidden" is what makes fcitx5 use the layout of the keyboard alone, whatever engine is on (Japanese,
+  Chinese); Qt Quick leaves it out for a field with dots, so a hint in QML does not reach it. The field stays open to the input method on
+  purpose: in this session dead keys and Compose are its work, so "é" and "ê" are typed in a password as everywhere, and a field that
+  refused it would lose them while Hyprland 0.57 keeps the input method of a program that is gone (A12-12).
+  **The security process keeps the session's input method module**, for that reason. Without it (`QT_IM_MODULES=compose`, tried on Omarchy
+  4.6.3) Qt composes the accents itself, but only from the keys it gets: once a program with a text field open was gone, fcitx5 kept "^"
+  and the letter after it for itself, and "mêté4ï" arrived as "mté4" six times out of six, against none of six with the module. A lock
+  that loses a letter of the password keeps its person out. The login screen has no input method running beside it.
+  What remains, as for every key of the session: the input method sees the keys as they are typed (it holds the keyboard and gives the
+  letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under XWayland) the place of
+  the caret still goes, asked of the field without an event.
+  A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
+  in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
+  ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.
+  `tests/security/password_hints.sh` finds every QML field whose `echoMode` can be `TextInput.Password` and fails when its own block lacks
+  the first two hints; `tests/security/password_input.sh` types in these fields under a compositor with text-input-v3 and reads the
+  protocol, and fails for a `main()` that makes a QML engine without the filter; `tst_kiodialogs.cpp` asks a `QLineEdit`.
 - Untrusted strings (PAM messages, polkit message/action ID/prompt/identities, user name) use `Text.PlainText`.
   Polkit strings are also flattened to one line by `AuthDialogModel.plainLine` (C0/C1 controls and line separators →
   space, bidi overrides/isolates/marks removed, length capped: message 400, others 200) and capped in rendered lines

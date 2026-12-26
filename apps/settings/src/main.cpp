@@ -16,6 +16,7 @@
 #include "iconprovider.h"
 #include "settingsinstance.h"
 #include "inputcolors.h"
+#include "inputsecrets.h"
 #include "keywindow.h"
 #include "windowchrome.h"
 #include "textrender.h"
@@ -94,6 +95,7 @@ int main(int argc, char *argv[])
     QQmlApplicationEngine engine;
     // ADR-0039 step 17: the window keeps its key look while a shell menu or the Control Center holds the keyboard (keywindow.h).
     new grassfield::apps::KeyWindow(&engine);
+    GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
     // The language of the words, for the QML that names a language or picks a translated name (Qt.uiLanguage): the default locale
     // follows the region chosen (Backend::applyRegion).

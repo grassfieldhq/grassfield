@@ -514,6 +514,7 @@
  {"path": "tests/security/lock_keyboard_replaced.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/security/upstream_drift.sh", "layer": "data"},
  {"path": "tests/security/password_hints.sh", "layer": "data"},
+ {"path": "tests/security/password_input.sh", "layer": "headless"},
  {"path": "tests/security/notif_remote_image.sh", "layer": "nested", "runner": "bare"},
  {"path": "tests/security/lock_surfaces/shell.qml", "layer": "headless"},
  {"path": "tests/security/lock_surfaces.sh", "layer": "data"},

@@ -5999,6 +5999,22 @@
         <translation>Ce raccourci lance un programme&#xa0;:&#xa0;%1</translation>
     </message>
     <message>
+        <source>This shortcut starts a program in the Terminal: %1</source>
+        <translation>Ce raccourci lance un programme dans le Terminal&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>The program works in the folder “%1”.</source>
+        <translation>Ce programme travaille dans le dossier «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from %1.</source>
+        <translation>Ce fichier a été téléchargé depuis %1.</translation>
+    </message>
+    <message>
+        <source>This file was downloaded from the Internet.</source>
+        <translation>Ce fichier a été téléchargé sur Internet.</translation>
+    </message>
+    <message>
         <source>Open it only if you know where it comes from. You are asked once.</source>
         <translation>Ne l’ouvrez que si vous savez d’où il vient. La question n’est posée qu’une fois.</translation>
     </message>

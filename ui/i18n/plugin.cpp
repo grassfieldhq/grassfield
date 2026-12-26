@@ -7,6 +7,7 @@
 
 #include "iconsearchpaths.h"
 #include "inputcolors.h"
+#include "inputsecrets.h"
 #include "translator.h"
 
 extern void qml_register_types_Grassfield_I18n();
@@ -27,6 +28,7 @@ public:
     {
         GrassfieldIconPolicy::restrictToSystemDirectories();
         Translator::installCatalog();
+        GrassfieldInput::keepSecrets();
         GrassfieldInput::followColors(engine);
     }
 };
