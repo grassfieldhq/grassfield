@@ -4886,6 +4886,25 @@
     </message>
 </context>
 <context>
+    <name>ConnectAlertRow</name>
+    <message>
+        <source>Notifications of “%1”</source>
+        <translation>Notifications de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Connected</source>
+        <translation>Connecté</translation>
+    </message>
+    <message>
+        <source>Connected – nothing received yet</source>
+        <translation>Connecté – rien reçu pour l’instant</translation>
+    </message>
+    <message>
+        <source>Not Connected</source>
+        <translation>Non connecté</translation>
+    </message>
+</context>
+<context>
     <name>ConnectClipboardSheet</name>
     <message>
         <source>Share the clipboard with “%1”?</source>
@@ -5237,6 +5256,30 @@
         <translation>Ouvrir les réglages Bluetooth</translation>
     </message>
     <message>
+        <source>Notifications over Bluetooth</source>
+        <translation>Notifications par Bluetooth</translation>
+    </message>
+    <message>
+        <source>For a phone other than an Android phone, with nothing to install on it. A notification closed here stays on the phone.</source>
+        <translation>Pour un téléphone autre qu’Android, sans rien y installer. Une notification fermée ici reste sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>Another phone</source>
+        <translation>Un autre téléphone</translation>
+    </message>
+    <message>
+        <source>No phone added</source>
+        <translation>Aucun téléphone ajouté</translation>
+    </message>
+    <message>
+        <source>This computer’s Bluetooth is off, or it cannot show itself to a phone.</source>
+        <translation>Le Bluetooth de cet ordinateur est désactivé, ou ne permet pas de se montrer à un téléphone.</translation>
+    </message>
+    <message>
+        <source>Add Phone…</source>
+        <translation>Ajouter un téléphone…</translation>
+    </message>
+    <message>
         <source>Nearby Devices</source>
         <translation>Appareils à proximité</translation>
     </message>
@@ -5362,6 +5405,45 @@
     <message>
         <source>Code: %1</source>
         <translation>Code&#xa0;: %1</translation>
+    </message>
+</context>
+<context>
+    <name>ConnectPhoneSheet</name>
+    <message>
+        <source>this computer</source>
+        <translation>cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Add a Phone</source>
+        <translation>Ajouter un téléphone</translation>
+    </message>
+    <message>
+        <source>This computer no longer shows itself to the phones around.</source>
+        <translation>Cet ordinateur ne se montre plus aux téléphones alentour.</translation>
+    </message>
+    <message>
+        <source>This computer shows itself to the phones around as “%1”.</source>
+        <translation>Cet ordinateur se montre aux téléphones alentour sous le nom «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>1. On the phone, open the Bluetooth settings and choose “%1”. Pair only if both show the same code.</source>
+        <translation>1. Sur le téléphone, ouvrez les réglages Bluetooth et choisissez «&#xa0;%1&#xa0;». Jumelez seulement si les deux affichent le même code.</translation>
+    </message>
+    <message>
+        <source>2. In the same settings, open the details of “%1” and turn on the sharing of notifications. This choice can take a minute to appear.</source>
+        <translation>2. Dans les mêmes réglages, ouvrez les détails de «&#xa0;%1&#xa0;» et activez le partage des notifications. Ce choix peut mettre une minute à apparaître.</translation>
+    </message>
+    <message>
+        <source>Waiting for a phone</source>
+        <translation>En attente d’un téléphone</translation>
     </message>
 </context>
 <context>
@@ -22281,6 +22363,21 @@
     <message>
         <source>Received from “%1”</source>
         <translation>Reçu de «&#xa0;%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>gf::connect::PhoneAlerts</name>
+    <message>
+        <source>Phone</source>
+        <translation>Téléphone</translation>
+    </message>
+    <message>
+        <source>“%1” did not do it</source>
+        <translation>«&#xa0;%1&#xa0;» ne l’a pas fait</translation>
+    </message>
+    <message>
+        <source>The notification may have left it. Use the phone.</source>
+        <translation>La notification n’y est peut-être plus. Utilisez le téléphone.</translation>
     </message>
 </context>
 <context>

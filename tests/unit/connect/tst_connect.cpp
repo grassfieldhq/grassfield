@@ -481,7 +481,7 @@ namespace {
             if (what == QLatin1String("GetManagedObjects")) {
                 Objects objects;
                 if (asked.path() == QLatin1String("/"))
-                    objects[QDBusObjectPath(QStringLiteral("/org/bluez/hci0/dev_1"))][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")},
+                    objects[QDBusObjectPath(QStringLiteral("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_0F"))][QStringLiteral("org.bluez.Device1")] = {{QStringLiteral("Address"), QStringLiteral("AA:BB:CC:DD:EE:0F")},
                                                                                                                              {QStringLiteral("Alias"), QStringLiteral("Pi\u202Exel")}};
                 else if (asked.path() == kRoot && connected)
                     objects[QDBusObjectPath(kGateway)] = gateway();
@@ -560,7 +560,9 @@ namespace {
             link.reset();
             notes.reset();
             service.reset();
+            alerts.reset();
             calls.reset();
+            names.reset();
             telephony.reset();
             phone.reset();
             sessions.reset();
@@ -589,12 +591,13 @@ namespace {
             sender     = std::make_unique<Sender>(*client, *notices, *activities, *transfers, m_dir.path() + QStringLiteral("/cache"));
             phone      = std::make_unique<FakePhone>(*m_engineBus);
             telephony  = std::make_unique<Telephony>(*m_connectBus);
-            names      = std::make_unique<BluetoothNames>(*m_connectBus);
+            names      = std::make_unique<Bluetooth>(*m_connectBus);
             media      = std::make_unique<MediaPause>(*m_connectBus);
             calls      = std::make_unique<Calls>(*telephony, *activities, *notices, *grants, *names, *media);
+            alerts     = std::make_unique<PhoneAlerts>(*names, *calls, *notices, *grants);
             apps       = std::make_unique<Shown>(*m_connectBus);
             sessions   = std::make_unique<Sessions>(*client, *notices, *apps, *transfers, m_dir.path() + QStringLiteral("/home"));
-            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *sessions);
+            service    = std::make_unique<Service>(*client, *notices, *sender, *calls, *alerts, *sessions);
             notes      = std::make_unique<PhoneNotes>(*client, *notices);
             ASSERT_TRUE(transfers->serve());
             ASSERT_TRUE(QDir(m_dir.path()).mkpath(QStringLiteral("run")));
@@ -606,6 +609,7 @@ namespace {
             ASSERT_TRUE(m_connectBus->registerService(QLatin1String(kConnectService)));
             client->start();
             telephony->start();
+            names->start();
         }
 
         void engineArrives() { ASSERT_TRUE(m_engineBus->registerService(QStringLiteral("org.kde.kdeconnect"))); }
@@ -665,7 +669,8 @@ namespace {
         std::unique_ptr<PhoneNotes>    notes;
         std::unique_ptr<FakePhone>     phone;
         std::unique_ptr<Telephony>     telephony;
-        std::unique_ptr<BluetoothNames> names;
+        std::unique_ptr<Bluetooth>     names;
+        std::unique_ptr<PhoneAlerts>   alerts;
         std::unique_ptr<MediaPause>    media;
         std::unique_ptr<Calls>         calls;
         std::unique_ptr<Shown>         apps;
@@ -1624,6 +1629,9 @@ namespace {
         EXPECT_EQ(says("subtitle"), QStringLiteral("Incoming call on “Pixel”"));
         EXPECT_EQ(says("kind"), QStringLiteral("call"));
         EXPECT_EQ(says("phone"), QStringLiteral("AA:BB:CC:DD:EE:0F"));
+        // What the same phone notifies of it over Bluetooth is not shown beside it (lot C5).
+        EXPECT_TRUE(calls->showsFrom(QStringLiteral("AA:BB:CC:DD:EE:0F")));
+        EXPECT_FALSE(calls->showsFrom(QStringLiteral("AA:BB:CC:DD:EE:10")));
         EXPECT_EQ(phone->playing, QStringLiteral("Playing"));
         // Names are kept a while only, a few at a time; a call keeps its own.
         for (int i = 0; i <= Calls::kMaxKnown; ++i)

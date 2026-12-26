@@ -83,10 +83,14 @@ namespace gf::connect {
         // The body is markup to the server: a device or file name is only text.
         message.setArguments({post.app, post.replaces, post.icon, post.title, post.body.toHtmlEscaped(), post.actions, post.hints, post.timeoutMs});
         auto* watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(message), this);
-        connect(watcher, &QDBusPendingCallWatcher::finished, this, [sent](QDBusPendingCallWatcher* done) {
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, sent, click = post.click](QDBusPendingCallWatcher* done) {
             done->deleteLater();
-            if (!done->isError())
-                sent(done->reply().arguments().value(0).toUInt());
+            if (done->isError())
+                return;
+            const uint number = done->reply().arguments().value(0).toUInt();
+            if (click)
+                m_clicks.insert(number, click);
+            sent(number);
         });
     }
 

@@ -5,7 +5,7 @@
 // a phone sends the sound of every call to a hands-free computer by itself, and the microphone with it.
 
 #include "Activities.h"
-#include "BluetoothNames.h"
+#include "Bluetooth.h"
 #include "Grants.h"
 #include "MediaPause.h"
 #include "Notices.h"
@@ -30,10 +30,12 @@ namespace gf::connect {
             bool    allowed = true;
         };
 
-        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, BluetoothNames& names, MediaPause& media, QObject* parent = nullptr);
+        Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, QObject* parent = nullptr);
         // Each phone may bring the sound here again as before Connect.
         ~Calls() override;
 
+        // The calls of this phone show here.
+        bool showsFrom(const QString& address) const;
         // The phones connected now, by name.
         QList<Phone> phones() const;
         // "" when it was done, "unknown" when no such phone is connected, "failed" when it could not be written.
@@ -83,7 +85,7 @@ namespace gf::connect {
         Activities&             m_activities;
         Notices&                m_notices;
         Grants&                 m_grants;
-        BluetoothNames&         m_names;
+        Bluetooth&              m_bluetooth;
         MediaPause&             m_media;
         QHash<QString, Sound>   m_sound; // by gateway
         QHash<QString, qint64>  m_since; // by call: when it was answered (Unix ms)

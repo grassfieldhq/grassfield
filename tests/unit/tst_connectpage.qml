@@ -75,6 +75,10 @@ TestCase {
         SettingsQml.ConnectClipboardSheet {}
     }
     Component {
+        id: phoneComp
+        SettingsQml.ConnectPhoneSheet {}
+    }
+    Component {
         id: spyComp
         SignalSpy {}
     }
@@ -254,10 +258,76 @@ TestCase {
         verify(toggle.checked);
         toggle.toggled(false);
         compare(lastOp(t), {op: "connect.calls", address: "AA:BB:CC:DD:EE:0F", on: false});
+        // The answer moves the switch in place: the keyboard stays on it.
+        toggle.forceActiveFocus();
+        read([{address: "AA:BB:CC:DD:EE:0F", name: "Pixel", calls: false}]);
+        verify(!toggle.checked && toggle.activeFocus);
         compare(Connect.calls("AA:BB", true), null);
         compare(spy.count, 0);
         t.backend.finished("connect.state", true, JSON.stringify({running: false}));
         verify(!says(t.page, "in Bluetooth"));
+    }
+
+    // ---- the notifications of a phone without an app (lot C5) ----
+
+    readonly property string other: "AA:BB:CC:DD:EE:0F"
+
+    function readAlerts(t: var, alerts: var): void {
+        t.backend.finished("connect.state", true, JSON.stringify(Object.assign(JSON.parse(stateOf([])), {alerts: alerts})));
+    }
+
+    function test_alertsAreCheckedFieldByField() {
+        compare(Connect.parseAlerts(null), {available: false, name: "", inviting: false, phones: []});
+        const parsed = Connect.parseAlerts({available: 1, name: "atelier", inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}, {address: other, state: "here"},
+                {address: "x", state: "live"}, null]});
+        compare(parsed, {available: false, name: "atelier", inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]});
+        compare(Connect.alerts("x", true), null);
+    }
+
+    function test_theNotificationsOfAPhoneWithoutAnApp() {
+        const t = make("on open", []);
+        const spy = createTemporaryObject(spyComp, testCase, {target: t.page, signalName: "phoneRequested"});
+        verify(says(t.page, "No phone added"));
+        verify(says(t.page, "it cannot show itself to a phone"));
+        readAlerts(t, {available: true, name: "atelier", inviting: false, phones: [{address: other, name: "Ewa’s phone", on: true, state: "waiting"}]});
+        verify(says(t.page, "Notifications of “Ewa’s phone”"));
+        verify(says(t.page, "nothing received yet"));
+        verify(!says(t.page, "it cannot show itself to a phone"));
+        const toggle = findChild(t.page, "alerts-" + other);
+        verify(toggle.checked);
+        toggle.forceActiveFocus();
+        toggle.toggled(false);
+        compare(lastOp(t), {op: "connect.alerts", address: other, on: false});
+        readAlerts(t, {available: true, name: "atelier", inviting: false, phones: [{address: other, name: "Ewa’s phone", on: false, state: "away"}]});
+        verify(!toggle.checked && toggle.activeFocus);
+        verify(!says(t.page, "Not Connected"));
+        t.page.phoneRequested();
+        compare(spy.count, 1);
+    }
+
+    function test_thisComputerShowsItselfWhileTheSheetIsOpen() {
+        const t = make("on open", []);
+        const idle = {available: true, name: "atelier", inviting: false, phones: []};
+        readAlerts(t, idle);
+        const sheet = createTemporaryObject(phoneComp, testCase, {page: t.page});
+        sheet.open();
+        compare(lastOp(t), {op: "connect.invite", on: true});
+        verify(says(sheet, "choose “atelier”"));
+        verify(says(sheet, "Waiting for a phone"));
+        compare(sheet.extraButtons.length, 0);
+        readAlerts(t, Object.assign({}, idle, {inviting: true}));
+        readAlerts(t, Object.assign({}, idle, {inviting: true, phones: [{address: other, name: "Ewa’s phone", on: true, state: "live"}]}));
+        verify(!says(sheet, "Waiting for a phone"));
+        verify(says(sheet, "Notifications of “Ewa’s phone”"));
+        // The service stopped by itself.
+        readAlerts(t, idle);
+        verify(says(sheet, "no longer shows itself"));
+        sheet.extra("again");
+        compare(lastOp(t), {op: "connect.invite", on: true});
+        verify(!says(sheet, "no longer shows itself"));
+        sheet.close();
+        tryVerify(() => !sheet.shown);
+        compare(lastOp(t), {op: "connect.invite", on: false});
     }
 
     // ---- the pairing sheet ----

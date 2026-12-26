@@ -26,6 +26,8 @@ namespace gf::connect {
         QVariantMap hints;
         int         timeoutMs = -1;
         uint        replaces  = 0;
+        // What a click on one of `actions` does, by its id.
+        std::function<void(const QString& action)> click = {};
     };
 
     class Notices : public QObject {

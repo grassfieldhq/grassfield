@@ -21,6 +21,7 @@ SettingsPage {
     signal clipboardRequested(string id, string name)
     signal addressRequested
     signal bluetoothRequested
+    signal phoneRequested
 
     title: qsTr("Connect")
     headingDetail: qsTr("Share files, notifications and media controls with your phone, your tablet and your other computers, over your own network.")
@@ -52,6 +53,7 @@ SettingsPage {
     readonly property bool live: root.on && root.reading !== null && root.reading.engine
     readonly property var devices: root.reading !== null ? root.reading.devices : []
     readonly property var phones: root.reading !== null ? root.reading.phones : []
+    readonly property var alerts: root.reading !== null ? root.reading.alerts : Connect.parseAlerts(null)
     readonly property var addresses: root.reading !== null ? root.reading.addresses : []
 
     // The rows of the lists, keyed by the device: a reading updates, inserts and removes rows in place.
@@ -61,6 +63,14 @@ SettingsPage {
     ListModel {
         id: nearbyModel
     }
+    ListModel {
+        id: callersModel
+    }
+    // Shown in the sheet that adds a phone too.
+    readonly property ListModel alertsModel: ListModel {}
+
+    onPhonesChanged: System.syncModel(callersModel, root.phones, "address")
+    onAlertsChanged: System.syncModel(root.alertsModel, root.alerts.phones.map(p => ({address: p.address, name: p.name, allowed: p.on, place: p.state})), "address")
 
     onDevicesChanged: {
         System.syncModel(pairedModel, Connect.paired(root.devices), "device");
@@ -128,6 +138,14 @@ SettingsPage {
 
     function setCalls(address: string, on: bool): void {
         root.system.act("connect calls", Connect.calls(address, on), "connect.act");
+    }
+
+    function setAlerts(address: string, on: bool): void {
+        root.system.act("connect alerts", Connect.alerts(address, on), "connect.act");
+    }
+
+    function invite(on: bool): void {
+        root.system.act("connect invite", Connect.invite(on), "connect.act");
     }
 
     function search(): void {
@@ -316,20 +334,22 @@ SettingsPage {
         footnote: qsTr("A phone connected in Bluetooth shows its calls here. Its sound comes to this computer only when you answer here.")
 
         Repeater {
-            model: root.phones
+            model: callersModel
 
             delegate: SettingsRow {
                 id: caller
 
-                required property var modelData
+                required property string address
+                required property string name
+                required property bool calls
 
-                title: qsTr("Calls of “%1”").arg(caller.modelData.name)
+                title: qsTr("Calls of “%1”").arg(caller.name)
                 symbol: "phone"
                 Toggle {
-                    objectName: "calls-" + caller.modelData.address
+                    objectName: "calls-" + caller.address
                     accessibleName: caller.title
-                    checked: caller.modelData.calls
-                    onToggled: c => root.setCalls(caller.modelData.address, c)
+                    checked: caller.calls
+                    onToggled: c => root.setCalls(caller.address, c)
                 }
             }
         }
@@ -342,6 +362,33 @@ SettingsPage {
                 text: qsTr("Bluetooth…")
                 Accessible.name: qsTr("Open Bluetooth settings")
                 onClicked: root.bluetoothRequested()
+            }
+        }
+    }
+
+    // A phone that gives its notifications by itself over Bluetooth: no app there, and none of the engine's network.
+    SettingsGroup {
+        visible: root.on && root.reading !== null && root.reading.running
+        caption: qsTr("Notifications over Bluetooth")
+        footnote: qsTr("For a phone other than an Android phone, with nothing to install on it. A notification closed here stays on the phone.")
+
+        Repeater {
+            model: root.alertsModel
+
+            delegate: ConnectAlertRow {
+                id: phone
+                onTurned: on => root.setAlerts(phone.address, on)
+            }
+        }
+
+        SettingsRow {
+            title: root.alerts.phones.length > 0 ? qsTr("Another phone") : qsTr("No phone added")
+            subtitle: root.alerts.available ? "" : qsTr("This computer’s Bluetooth is off, or it cannot show itself to a phone.")
+            Button {
+                push: true
+                enabled: root.alerts.available
+                text: qsTr("Add Phone…")
+                onClicked: root.phoneRequested()
             }
         }
     }

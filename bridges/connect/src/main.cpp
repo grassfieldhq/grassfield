@@ -14,6 +14,7 @@
 
 #include "Calls.h"
 #include "Log.h"
+#include "PhoneAlerts.h"
 #include "PhoneNotes.h"
 #include "Service.h"
 #include "Shell.h"
@@ -135,13 +136,15 @@ int main(int argc, char** argv) {
 
     // The calls of the phones connected over Bluetooth (lot C3). A development run asks a system bus of its own only.
     Telephony      telephony(bus);
-    BluetoothNames names(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
+    Bluetooth      bluetooth(dev && qEnvironmentVariable("DBUS_SYSTEM_BUS_ADDRESS").isEmpty() ? QDBusConnection(QStringLiteral("none")) : QDBusConnection::systemBus());
     MediaPause     media(bus);
-    Calls          calls(telephony, activities, notices, grants, names, media);
+    Calls          calls(telephony, activities, notices, grants, bluetooth, media);
+    // The notifications a phone gives over Bluetooth by itself (lot C5).
+    PhoneAlerts alerts(bluetooth, calls, notices, grants);
     // Continue and resume, between two Grassfield computers (lot C4).
     Shown    shown(bus);
     Sessions sessions(engine, notices, shown, transfers, QDir::homePath());
-    Service  service(engine, notices, sender, calls, sessions);
+    Service  service(engine, notices, sender, calls, alerts, sessions);
 
     // Two engines that start at the same moment can leave one listing a device it does not serve: it is started again, once.
     bool restarted = false;
@@ -186,6 +189,7 @@ int main(int argc, char** argv) {
 
     engine.start();
     telephony.start();
+    bluetooth.start();
     tellReady();
     log(QStringLiteral("%1, %2").arg(QLatin1String(GRASSFIELD_VERSION), dev ? QStringLiteral("development, private bus") : QStringLiteral("session")));
     return QCoreApplication::exec();

@@ -1,6 +1,6 @@
 # Connect spec · platform-engineer, shell-engineer, apps-engineer · ADR-0093
 
-**Lots C1 to C3 are built; C4 to C6 are the contract below.** Each lot updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
+**Lots C1 to C5 are built; C6 is the contract below.** Each lot updates this file. Rules: cahier § 6.14 (R-6.14.1 to R-6.14.7), decisions Q-73
 to Q-76.
 
 Naming: the feature is **Connect** (fr « Connect »), "Grassfield Connect" where the name stands alone. Internal: `bridges/connect/`,
@@ -27,7 +27,7 @@ on a phone and the package that turning Connect on installs. The words of other 
 | CN-17 | A paired phone that is **not** connected in Bluetooth only says who is calling, in a notification without a button (the permission "Say who is calling"); its name also names the number that rings in Bluetooth | C3 built |
 | CN-14 | **Continue on <computer>** in the Window menu of an app that can say what it shows; the other computer offers it, and opens it on a click only | C4 built |
 | CN-15 | **Resume the Session of <computer>**: named desktops, their apps and documents, as a list with check boxes; what can't be opened here is said | C4 built |
-| CN-16 | An iPhone's notifications, without an app; its two actions as buttons under the phone's own words; no reply field (the phone offers none) | C5 |
+| CN-16 | **An iPhone's notifications, without an app**, over Bluetooth: under their app's name with "on <phone>", up to two buttons under the phone's own words, no reply field (the phone offers none). Gone there, gone here; closed here, it stays there. Off until the person adds the phone with "Add Phone…" | C5 built |
 
 ## Parts
 
@@ -59,6 +59,10 @@ again, at most every 100 ms. The other methods act: `Refresh`, `RequestPairing`,
 
 `phones` lists the phones connected in Bluetooth that let this computer take their calls: `address`, `name` and `calls` (shown here or not, on until the
 person says no; kept as `withoutCalls` in `connect.json`). `SetCalls(address, on)` changes it.
+
+`alerts` is what CN-16 needs: `available` and `name` (this computer's Bluetooth can be found, under that name), `inviting`, and `phones`, the paired phones
+that have the service or were added: `address`, `name`, `on` (kept as `alerts` in `connect.json`) and `state` (`away`; `waiting`: connected, nothing heard yet;
+`live`). `SetAlerts(address, on)` changes one. `InvitePhone(on)` shows this computer to the phones around, for five minutes at most.
 
 `SendFiles(id, paths)` takes absolute paths of files and folders that can be read, 500 at most, or refuses them all.
 
@@ -122,6 +126,32 @@ that arrive together. Their texts are the device's, escaped and cut. A click sta
 notification; the engine's own copy is silenced (`kdeconnect.notifyrc`). At most 64 at a time. An answer is at most 4,000 characters; it is sent when
 Return is pressed, and the notification goes. What the app posts again within 3 s, with the answer in it, comes without a sound. The field, its keys and its
 states are the notification's (`docs/specs/notifications.md`), for any application that offers a reply, not for Connect alone.
+
+### The notifications of a phone without an app
+
+A phone offers its notifications to a computer it is paired with over Bluetooth Low Energy (ANCS: ADR-0093, Sources). **It comes to us**: the computer says over
+Bluetooth that it is looking for that service (`Advertisement`, BlueZ's `LEAdvertisement1` with `SolicitUUIDs`), and the phone connects by itself, then and each time it
+comes back in reach. `Bluetooth` follows BlueZ, read only; `AlertSession` is one phone while it is connected; `AlertProtocol` is the bytes; `PhoneAlerts` makes
+the notifications. No scan is started, and pairing stays where it is: the phone or Settings › Bluetooth asks, the shell's pairing sheet shows the code.
+
+| When | What this computer says over Bluetooth |
+|---|---|
+| No phone was added, or every added phone is heard | nothing |
+| The sheet of Add Phone… is open (five minutes at most) | the service it looks for and its Bluetooth name, visible to all |
+| An added phone is away, or silent | the service it looks for, without a name and not visible to all |
+
+- **Adding**: while the sheet is open, a paired phone that comes with the service and did not have it before is added. A phone that is not paired never is, nor one that was
+  there already and is off: its switch is in the pane.
+- **The phone's owner decides last**, in the phone's Bluetooth settings, and the phone does not say that it waits for that: it stays silent ("Connected – nothing received yet"). The
+  channels are opened again after 4 s, then less and less often up to every 10 min; while the sheet is open, every 16 s at most.
+- **What is shown**: a new notification; one that was there before is shown only if it is newer than the last visit, so never at the first connection. Silent there, silent
+  here. The app's name is asked once for each app and visit. A call that the phone notifies is not shown while its calls show here (CN-12). Changed there, changed here, unless
+  it was closed here.
+- **Buttons**: at most two, with the phone's own words, because what they do is the app's to know; nothing is sent to the phone but what a click asks for. That is why closing one
+  here does nothing there. What failed is said.
+- **Coming back**: the phone numbers its notifications anew at each visit. The same one (app, date, title, text) keeps its place; what the phone does not tell again within 10 s
+  is closed.
+- One question at a time, 5 s for an answer, 256 notifications waiting at most (the new ones first), 64 shown.
 
 ### The clipboard
 
@@ -199,7 +229,7 @@ restarts. After a wake or a network change (logind, NetworkManager), `grassfield
 
 ## States, each in light, dark, French and at 1366 × 768
 
-C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
+C5 adds: no phone added · this computer shows itself, no longer shows itself · a phone that is live, silent, away, switched off · no Bluetooth. C4 adds: Continue on with one computer, several, none; the panel that waits, not shared, no answer, nothing open, its list; an app or a folder that is not here. C3 adds: a call that rings, that one makes on the phone, that goes on here or on the phone, that waits; the keypad; muted; no phone in Bluetooth, one, several. C1 draws: off · not installed · being set up · on, no device · nearby, not paired · asking · asked by a device · refused, no answer, gone · paired and
 connected · paired, not connected · firewall closed · another firewall · KDE Connect removed · the service stopped. C2 adds: the clipboard question · Quick Settings with one device, several, none
 connected, none paired (no tile) · a reply being written, sent, refused · a transfer in progress, stopped, failed. **Not drawn**: an old phone app the engine
 refuses; it writes it to its journal and does not say so on the bus.
@@ -222,6 +252,12 @@ refuses; it writes it to its journal and does not say so on the bus.
 - For the review (C4): what a computer may learn is behind `session`, off at pairing: titles of windows, names of desktops and documents, addresses of pages that play, paths from the home folder, never
   absolute ones. Only a document it was told of can be fetched, for 12 hours, and not once the switch is off; a document offered by Continue on can be fetched under `files`.
 - For the review (C4): any program of the session can ask `org.grassfield.Shown1` what Files and Preview show. It could already read their windows' titles, and the files.
+- **A phone's notifications never cross the system bus**, which every account of the computer can read: BlueZ gives them by a private channel (`AcquireNotify`), and its
+  usual subscription, whose values are signals, is never used. A bench listens to the whole bus and finds no text.
+- What the phone sends is bounded (8 KiB for an answer) and read field by field; the parser is run on 3,000 damaged answers under ASan. Texts are shown as plain text, never written to disk by the service.
+- For the review (C5): while an added phone is away, this computer can be recognised over Bluetooth by the service it looks for, without its name; its address is the adapter's
+  own unless BlueZ is set to change it (`Privacy` in `/etc/bluetooth/main.conf`). Switching the phone off ends it.
+- For the review (C5): any program of the session can speak with BlueZ, and read the same notifications, with or without Connect, once the phone is paired.
 - For the review: `off` without a password; the engine runs without systemd hardening, since a browser it starts would inherit it.
 
 ## Tests
@@ -233,6 +269,8 @@ refuses; it writes it to its journal and does not say so on the bus.
 - `tests/integration/connect_carry.sh`: the real engine and a pretend phone; the clipboard, the answer, files both ways, Stop, the lock.
 - `tests/integration/connect_calls.sh`: the installed PipeWire and WirePlumber, and a pretend phone that speaks the Hands-Free Profile
   (`tests/fixtures/fake-bluez-phone.py`): ringing, answering, the keypad, a second call, hanging up, declining, answering on the phone, the switch. No radio, so no sound.
+- `tests/unit/connect/tst_alerts.cpp`: the bytes, then a pretend BlueZ and phone on a private bus: adding, silence, buttons, leaving and coming back, a mute phone, forty at once.
+- `tests/integration/connect_alerts.sh`: the real service, with a pretend BlueZ and phone (`tests/fixtures/fake-bluez-alerts.py`), a listener on the system bus and a restart.
 - `tests/shell/menubar_call.sh`: the real menu bar and popover with a call, over the service's own lines; `tests/unit/tst_ongoing.qml`.
 - `tests/integration/connect_session.sh`: the real engine and a pretend Grassfield computer: the plugin that is listed and never loaded, Continue on both ways, a click, the switch, resuming.
 - `tests/shell/connect_resume.sh`: the shell's real SessionResume and panel: what is told, the list and its keys, what opens, on which desktop, the lock; `tests/unit/tst_resume.qml`, `tst_appmenumodel.qml`.
@@ -243,4 +281,5 @@ refuses; it writes it to its journal and does not say so on the bus.
 - Development runs never touch the owner's devices: with `GRASSFIELD_DEV=1` the service refuses the default session bus (ADR-0019).
 - **By the owner, before it ships**: an Android phone through Omarchy's firewall, a second Grassfield computer, sleep and wake, a change of Wi-Fi; an answer to
   WhatsApp, Messenger and an SMS; the clipboard both ways; the field's keyboard focus on Hyprland; **a call on an Android phone and on an iPhone**, answered here and on the
-  phone, with its sound, its echo, Mute, a headset, a second call, and music playing.
+  phone, with its sound, its echo, Mute, a headset, a second call, and music playing; **an iPhone added with Add Phone…**: the computer in its Bluetooth list, the choice
+  that shares its notifications, their buttons, leaving the room and coming back, and the same with the phone's calls on.

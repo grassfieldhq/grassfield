@@ -82,6 +82,8 @@ TEST(ConnectBus, EveryActionIsOneCallOfTheService)
         {{{"op", "connect.address"}, {"address", "10.0.0.7"}, {"on", true}}, {{}, {}, {}, "AddAddress", {"10.0.0.7"}}},
         {{{"op", "connect.address"}, {"address", "10.0.0.7"}, {"on", false}}, {{}, {}, {}, "RemoveAddress", {"10.0.0.7"}}},
         {{{"op", "connect.calls"}, {"address", "AA:BB:CC:DD:EE:0F"}, {"on", false}}, {{}, {}, {}, "SetCalls", {"AA:BB:CC:DD:EE:0F", false}}},
+        {{{"op", "connect.alerts"}, {"address", "AA:BB:CC:DD:EE:0F"}, {"on", true}}, {{}, {}, {}, "SetAlerts", {"AA:BB:CC:DD:EE:0F", true}}},
+        {{{"op", "connect.invite"}, {"on", true}}, {{}, {}, {}, "InvitePhone", {true}}},
     };
     for (const auto &[op, want] : cases) {
         Bus bus;
@@ -126,6 +128,9 @@ TEST(ConnectBus, WhatIsNotWellFormedNeverReachesTheBus)
         {{"op", "connect.address"}, {"address", 7}, {"on", true}},
         {{"op", "connect.calls"}, {"address", "aa:bb:cc:dd:ee:0f"}, {"on", true}},
         {{"op", "connect.calls"}, {"address", "AA:BB:CC:DD:EE:0F"}},
+        {{"op", "connect.alerts"}, {"address", "AA:BB:CC:DD:EE"}, {"on", true}},
+        {{"op", "connect.invite"}, {"on", "true"}},
+        {{"op", "connect.invite"}, {"on", true}, {"address", "AA:BB:CC:DD:EE:0F"}},
         {{"op", "connect.calls"}, {"address", "AA:BB:CC:DD:EE:0F\n"}, {"on", true}},
         {{"op", "connect.run"}, {"id", kId}},
         {{"op", "connect."}},

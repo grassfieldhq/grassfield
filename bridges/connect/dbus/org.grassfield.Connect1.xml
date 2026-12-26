@@ -8,8 +8,11 @@
     <!-- JSON: {"version": 1, "engine": bool, "name": this computer's, "addresses": [...], "devices": [{"id", "name", "kind",
          "pairing": "none" | "asked" (from here) | "asking" (by the device) | "paired", "reachable", "code", "failure": "" |
          "refused" | "timeout", "battery": percent or -1, "charging", "lastSeen": seconds or 0, "canRing", "usable": [permission],
-         "allowed": {permission: bool}}], "phones": [{"address", "name", "calls": bool}]}. "phones": those connected over Bluetooth
-         that take calls; "calls" says that theirs show here. -->
+         "allowed": {permission: bool}}], "phones": [{"address", "name", "calls": bool}], "alerts": {"available": bool, "name",
+         "inviting": bool, "phones": [{"address", "name", "on": bool, "state": "away" | "waiting" | "live"}]}}. "phones": those
+         connected over Bluetooth that take calls; "calls" says that theirs show here. "alerts": the notifications a phone gives over
+         Bluetooth without an app; "available": this computer's Bluetooth can be found, by "name"; "waiting": connected, and its owner has not
+         allowed it there yet. -->
     <method name="State"><arg name="state" type="s" direction="out"/></method>
     <method name="Refresh"/>
     <method name="RequestPairing"><arg name="device" type="s" direction="in"/></method>
@@ -19,6 +22,10 @@
     <method name="SetPermission"><arg name="device" type="s" direction="in"/><arg name="permission" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
     <!-- A phone of "phones", by its Bluetooth address. -->
     <method name="SetCalls"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
+    <!-- A phone of "alerts", by its Bluetooth address. -->
+    <method name="SetAlerts"><arg name="address" type="s" direction="in"/><arg name="on" type="b" direction="in"/></method>
+    <!-- Shows this computer to the phones around for five minutes: a paired phone that comes with its notifications is added. -->
+    <method name="InvitePhone"><arg name="on" type="b" direction="in"/></method>
     <method name="Ring"><arg name="device" type="s" direction="in"/></method>
     <!-- Absolute paths of files and folders, at most 500. A folder arrives as a zip archive. -->
     <method name="SendFiles"><arg name="device" type="s" direction="in"/><arg name="paths" type="as" direction="in"/></method>

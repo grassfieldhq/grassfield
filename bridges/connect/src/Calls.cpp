@@ -49,8 +49,8 @@ namespace gf::connect {
         return x == y || (std::min(x.size(), y.size()) >= 7 && (x.right(kTail).endsWith(y.right(kTail)) || y.right(kTail).endsWith(x.right(kTail))));
     }
 
-    Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, BluetoothNames& names, MediaPause& media, QObject* parent)
-        : QObject(parent), m_telephony(telephony), m_activities(activities), m_notices(notices), m_grants(grants), m_names(names), m_media(media) {
+    Calls::Calls(Telephony& telephony, Activities& activities, Notices& notices, Grants& grants, Bluetooth& bluetooth, MediaPause& media, QObject* parent)
+        : QObject(parent), m_telephony(telephony), m_activities(activities), m_notices(notices), m_grants(grants), m_bluetooth(bluetooth), m_media(media) {
         m_resume.setSingleShot(true);
         m_resume.setInterval(kResumeMs);
         connect(&m_resume, &QTimer::timeout, &m_media, &MediaPause::resume);
@@ -74,7 +74,7 @@ namespace gf::connect {
             }
         });
         connect(&m_telephony, &Telephony::callEnded, this, &Calls::ended);
-        connect(&m_names, &BluetoothNames::known, this, [this] {
+        connect(&m_bluetooth, &Bluetooth::changed, this, [this] {
             for (const Gateway& gateway : m_telephony.gateways())
                 showAll(gateway.path);
             emit changed();
@@ -90,7 +90,6 @@ namespace gf::connect {
         const Gateway* gateway = m_telephony.gateway(path);
         if (!gateway)
             return;
-        m_names.ask(gateway->address);
         // A call whose sound is here already (this service has just started) stays here.
         m_sound[path].wanted = gateway->sound;
         m_telephony.refuse(path, !gateway->sound);
@@ -102,9 +101,14 @@ namespace gf::connect {
         return gateway && m_grants.calls(gateway->address);
     }
 
+    bool Calls::showsFrom(const QString& address) const {
+        const QList<Gateway> gateways = m_telephony.gateways();
+        return std::any_of(gateways.cbegin(), gateways.cend(), [&](const Gateway& g) { return g.address == address && may(g.path); });
+    }
+
     QString Calls::phoneName(const QString& path) const {
         const Gateway* gateway = m_telephony.gateway(path);
-        const QString  name    = gateway ? m_names.of(gateway->address) : QString();
+        const QString  name    = gateway ? m_bluetooth.name(gateway->address) : QString();
         return name.isEmpty() ? tr("Phone") : name;
     }
 

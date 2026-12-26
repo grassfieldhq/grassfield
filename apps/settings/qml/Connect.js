@@ -65,7 +65,24 @@ function parsePhone(raw) {
     return raw !== null && typeof raw === "object" && validPhone(raw.address) ? {address: raw.address, name: text(raw.name, 64), calls: raw.calls === true} : null;
 }
 
-// The service's state: {running, engine, name, addresses, devices, phones}; null when it cannot be read.
+// A paired phone that can give its notifications over Bluetooth by itself, and where it is.
+const ALERT_STATES = ["away", "waiting", "live"];
+function parseAlertPhone(raw) {
+    return raw !== null && typeof raw === "object" && validPhone(raw.address) && ALERT_STATES.indexOf(raw.state) >= 0
+        ? {address: raw.address, name: text(raw.name, 64), on: raw.on === true, state: raw.state} : null;
+}
+// What a service of before lot C5 does not say is not offered.
+function parseAlerts(raw) {
+    const a = raw !== null && typeof raw === "object" ? raw : {};
+    return {
+        available: a.available === true,
+        name: text(a.name, 64),
+        inviting: a.inviting === true,
+        phones: (Array.isArray(a.phones) ? a.phones : []).map(parseAlertPhone).filter(p => p !== null).slice(0, MAX_DEVICES)
+    };
+}
+
+// The service's state: {running, engine, name, addresses, devices, phones, alerts}; null when it cannot be read.
 function parseState(json) {
     let raw = null;
     try {
@@ -76,7 +93,7 @@ function parseState(json) {
     if (raw === null || typeof raw !== "object")
         return null;
     if (raw.running === false)
-        return {running: false, engine: false, name: "", addresses: [], devices: [], phones: []};
+        return {running: false, engine: false, name: "", addresses: [], devices: [], phones: [], alerts: parseAlerts(null)};
     if (raw.version !== 1 || !Array.isArray(raw.devices))
         return null;
     return {
@@ -85,7 +102,8 @@ function parseState(json) {
         name: text(raw.name, 128),
         addresses: Array.isArray(raw.addresses) ? raw.addresses.filter(a => typeof a === "string" && a !== "").slice(0, 32).map(a => a.slice(0, 253)) : [],
         devices: raw.devices.map(parseDevice).filter(d => d !== null).slice(0, MAX_DEVICES),
-        phones: (Array.isArray(raw.phones) ? raw.phones : []).map(parsePhone).filter(p => p !== null).slice(0, MAX_DEVICES)
+        phones: (Array.isArray(raw.phones) ? raw.phones : []).map(parsePhone).filter(p => p !== null).slice(0, MAX_DEVICES),
+        alerts: parseAlerts(raw.alerts ?? null)
     };
 }
 
@@ -156,6 +174,13 @@ function allow(id, permission, on) {
 
 function calls(address, on) {
     return validPhone(address) ? {op: "connect.calls", address: address, on: on === true} : null;
+}
+function alerts(address, on) {
+    return validPhone(address) ? {op: "connect.alerts", address: address, on: on === true} : null;
+}
+// This computer shows itself to the phones around, while the sheet is open.
+function invite(on) {
+    return {op: "connect.invite", on: on === true};
 }
 function ring(id) {
     return validId(id) ? {op: "connect.ring", id: id} : null;

@@ -325,3 +325,32 @@ something gone, and `grassfield-connect` stopped (its unit starts it again). See
 - `tests/integration/connect_session.sh`, 20 checks: the real engine 26.12.0 against a pretend Grassfield computer.
 - `tests/unit/connect/tst_connect.cpp` (the protocol, both ends, plain and ASan/UBSan), `tests/shell/connect_resume.sh`, `tests/unit/tst_resume.qml`.
 - **Not verified**: two real computers; the move of a real window to its desktop under Hyprland (the shell's own silent move is used); the page of a real browser.
+
+## Lot C5 as built
+
+**The phone comes to the computer, not the other way.** The computer announces over Bluetooth that it looks for the notification service; an iPhone lists such a device in its Bluetooth settings, connects
+to it by itself and offers the choice "Share System Notifications" in its details. So no scan, no connection asked from here, and nothing to change in bluetoothd: the experimental
+interfaces that BlueFerry turns on are for connecting from the computer, which we do not do.
+
+**A private channel, never a signal.** The usual way to follow a value in BlueZ sends each piece in a signal of the system bus: the text of every notification of the phone, to every account of the
+computer. BlueZ has another way, a socket for the caller alone (`AcquireNotify`), which is the only one used. A bench listens to the whole bus and finds nothing.
+
+**What the service does not say is not guessed.** A phone gives two actions with their words and no meaning; so they are buttons with those words, and closing a notification here does not "clear" it there. It
+does not say either that its owner has not allowed it yet: the pane says "nothing received yet", and the channels are opened again from time to time, since a subscription made before that choice stays silent.
+
+**Not named in the interface.** `tests/ci/ui_names.py` keeps the names of other makers' products out of visible strings. The pane therefore speaks of "a phone other than an Android phone", and the sheet of "the sharing of
+notifications"; whether to name the iPhone there is the owner's to decide.
+
+**A reply, one day.** The service has none. BlueFerry shows that an iPhone also gives its messages over Bluetooth's message profile (MAP), where a text can be sent back: SMS and iMessage only, not
+WhatsApp or Messenger, through one more program (`obexd`). Not built, and not promised: a decision to take on its own.
+
+### Evidence for C5
+
+- `tests/unit/connect/tst_alerts.cpp` (the bytes against 3,000 damaged answers; adding, silence, buttons, coming back, a mute phone, forty at once), plain and under ASan/UBSan.
+- `tests/integration/connect_alerts.sh`, 27 checks: the real service, a pretend BlueZ and phone, a listener on the bus.
+- Found by them: a phone that left within ten seconds of its arrival lost its notifications here. Fixed before it was committed.
+- The interfaces used were read in BlueZ 5.88's own manual (`org.bluez.LEAdvertisement`, `LEAdvertisingManager`, `GattCharacteristic`).
+- **Not verified: the spike this lot asked for.** There was no iPhone and no Bluetooth radio here. What the phone does (its list, its choice, the delay, its silence before it) is taken from its maker's
+  specification, BlueFerry's documentation and one published account. Some Realtek adapters are reported not to work. The lot is not finished until an iPhone was added once.
+
+Sources for C5: ANCS and BlueFerry above; the manual pages of BlueZ 5.88.
