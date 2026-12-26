@@ -210,6 +210,7 @@ SettingsPage {
         ControlRow {
             key: "menubar.showWorldClock"
             title: qsTr("World Clock")
+            subtitle: qsTr("Weather from wttr.in, for the place of each city, asked only while the list is open.")
             symbol: "globe"
         }
     }
