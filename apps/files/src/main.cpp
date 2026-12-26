@@ -250,6 +250,7 @@ int main(int argc, char *argv[])
         });
         return true;
     };
+    files.followGit();
     if (files.opensWithoutWindow()) {
         // --open of documents their application opens: no window of Files. KIO's jobs hold the program until the documents are handed
         // over (their quit locks, and this one while the jobs are made), then it ends. What Files has to say about one of them

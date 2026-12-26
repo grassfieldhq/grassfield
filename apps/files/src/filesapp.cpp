@@ -14,6 +14,7 @@
 #include "launchguard.h"
 #include "localcopy.h"
 #include "navlogic.h"
+#include "gitwatch.h"
 #include "phonelogic.h"
 #include "permissionlogic.h"
 #include "programlaunch.h"
@@ -1144,6 +1145,31 @@ void FilesApp::setWarnsExtension(bool on)
     emit prefsChanged();
 }
 
+bool FilesApp::showsGit() const
+{
+    return m_settings.value(QStringLiteral("git/shown"), true).toBool();
+}
+
+void FilesApp::setShowsGit(bool on)
+{
+    if (on == showsGit())
+        return;
+    m_settings.setValue(QStringLiteral("git/shown"), on);
+    emit prefsChanged();
+}
+
+bool FilesApp::hasGit() const
+{
+    static const bool there = GitWatch::available();
+    return there;
+}
+
+void FilesApp::followGit()
+{
+    m_readsGit = true;
+    emit prefsChanged();
+}
+
 bool FilesApp::archivesAsFolders() const
 {
     return m_settings.value(QStringLiteral("archives/asFolders"), false).toBool();
@@ -1314,6 +1340,9 @@ QObject *FilesApp::createFolderModel(QObject *parent)
     connect(m_places, &PlacesModel::mountsChanged, model, &FolderModel::mountsChanged);
     connect(m_places, &PlacesModel::phonesChanged, model, &FolderModel::phonesChanged);
     connect(model, &FolderModel::sentTo, m_places, &PlacesModel::phoneSentTo);
+    const auto readsGit = [this, model] { model->setReadsGit(m_readsGit && showsGit()); };
+    readsGit();
+    connect(this, &FilesApp::prefsChanged, model, readsGit);
     model->setStyleStore(&m_folderStyles);
     model->setCutUrls(m_cutUrls);
     connect(this, &FilesApp::cutUrlsChanged, model, [this, model] { model->setCutUrls(m_cutUrls); });

@@ -459,6 +459,11 @@ FocusScope {
                 required property bool dimmed
                 required property var tagColors
 
+                required property var model
+                // What Git says of the item ("" nothing).
+                readonly property string gitSign: entry.model.gitSign ?? ""
+                readonly property string gitText: entry.model.gitText ?? ""
+
                 readonly property bool renaming: root.tab.isRenaming(col.model, entry.url)
                 // The one selection rule (docs/design-system.md section 12.9, SidebarRow; UI audit of 2026-12-12, K1): the accent in
                 // the column the keyboard works in while the window is key; the path's folders in the other columns, and every
@@ -485,13 +490,13 @@ FocusScope {
                 }
 
                 // What the row needs to show its whole name.
-                readonly property real neededWidth: entryName.x + entryName.implicitWidth + Tokens.spacingXs + entry.width - (entryDots.visible ? entryDots.x : chevron.x)
+                readonly property real neededWidth: entryName.x + entryName.implicitWidth + Tokens.spacingXs + entry.width - (entryGit.visible ? entryGit.x : entryDots.visible ? entryDots.x : chevron.x)
 
                 width: lv.width
                 height: Tokens.filesColumnRowHeight
                 opacity: entry.dimmed ? Tokens.materialDisabledOpacity : entry.hidden || entry.cut ? Tokens.filesHiddenOpacity : 1
                 Accessible.role: Accessible.ListItem
-                Accessible.name: DisplayName.text(entry.name)
+                Accessible.name: entry.gitText === "" ? DisplayName.text(entry.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(entry.name)).arg(entry.gitText)
                 Accessible.selectable: true
                 Accessible.selected: entry.selected
 
@@ -545,7 +550,7 @@ FocusScope {
                     visible: !entry.renaming
                     anchors.left: entryIcon.right
                     anchors.leftMargin: Tokens.spacingSm
-                    anchors.right: entryDots.visible ? entryDots.left : chevron.left
+                    anchors.right: entryGit.visible ? entryGit.left : entryDots.visible ? entryDots.left : chevron.left
                     anchors.rightMargin: Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
                     text: DisplayName.text(entry.name)
@@ -582,6 +587,21 @@ FocusScope {
                     anchors.rightMargin: Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter
                     ringColor: entry.emphasized ? Appearance.colors.selection : Appearance.windowFill
+                }
+
+                // What Git says, before them.
+                Loader {
+                    id: entryGit
+                    active: entry.gitSign !== ""
+                    visible: active && !entry.renaming
+                    anchors.right: entryDots.visible ? entryDots.left : chevron.left
+                    anchors.rightMargin: Tokens.spacingXs
+                    anchors.verticalCenter: parent.verticalCenter
+                    sourceComponent: GitSign {
+                        sign: entry.gitSign
+                        name: entry.gitText
+                        color: entry.emphasized ? Appearance.colors.selectionText : Appearance.windowSecondary
+                    }
                 }
 
                 Icon {

@@ -79,6 +79,11 @@ Window {
             if (!settle.running)
                 settle.start();
         }
+        // The folder itself says its Git project.
+        function onGitChanged(): void {
+            if (!settle.running)
+                settle.start();
+        }
     }
 
     // An arrow held down goes through the list without a card made for each item.

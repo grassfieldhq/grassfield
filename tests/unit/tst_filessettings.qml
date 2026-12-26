@@ -25,6 +25,8 @@ TestCase {
             property bool restoresWindows: true
             property bool warnsExtension: true
             property bool archivesAsFolders: false
+            property bool showsGit: true
+            property bool hasGit: true
             property bool searchesFolder: false
             property bool devSession: false
             property bool removesOldTrash: false
@@ -150,6 +152,14 @@ TestCase {
         archives.picked("folder");
         compare(test.app.archivesAsFolders, true);
         test.app.archivesAsFolders = false;
+        const git = findChild(win, "settingsGit");
+        verify(git.checked);
+        mouseClick(git);
+        compare(test.app.showsGit, false);
+        test.app.showsGit = true;
+        test.app.hasGit = false;
+        verify(!git.visible, "no Git, nothing to choose");
+        test.app.hasGit = true;
         test.close(win);
     }
 
@@ -231,13 +241,13 @@ TestCase {
         const win = test.open();
         const seen = [];
         tryVerify(() => win.activeFocusItem !== null && win.activeFocusItem.objectName === "settingsStart", 2000, "the first control has the keyboard");
-        for (let i = 0; i < 11; i++) {
+        for (let i = 0; i < 12; i++) {
             const item = win.activeFocusItem;
             verify(item.Accessible.name !== "", item.objectName);
             seen.push(item.objectName);
             keyClick(Qt.Key_Tab);
         }
-        compare(seen, ["settingsStart", "settingsPlace", "settingsSearch", "settingsExtension", "settingsArchives", "settingsOldTrash", "settingsPlace0", "settingsPlace1", "settingsPlace2", "settingsPlace3", "settingsPlace4"]);
+        compare(seen, ["settingsStart", "settingsPlace", "settingsSearch", "settingsExtension", "settingsArchives", "settingsGit", "settingsOldTrash", "settingsPlace0", "settingsPlace1", "settingsPlace2", "settingsPlace3", "settingsPlace4"]);
         const closed = createTemporaryObject(spyComponent, test, {target: win, signalName: "closing"});
         keyClick(Qt.Key_Escape);
         compare(closed.count, 1);

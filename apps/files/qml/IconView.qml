@@ -639,6 +639,10 @@ FocusScope {
         // A file the Open or Save panel cannot take (FolderModel.chooser).
         required property bool dimmed
         required property var tagColors
+        required property var model
+        // What Git says of the item ("" nothing).
+        readonly property string gitSign: cell.model.gitSign ?? ""
+        readonly property string gitText: cell.model.gitText ?? ""
 
         readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
         // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
@@ -651,7 +655,7 @@ FocusScope {
         height: root.cellHeight
         opacity: cell.dimmed ? Tokens.materialDisabledOpacity : cell.hidden || cell.cut ? Tokens.filesHiddenOpacity : 1
         Accessible.role: Accessible.ListItem
-        Accessible.name: DisplayName.text(cell.name)
+        Accessible.name: cell.gitText === "" ? DisplayName.text(cell.name) : qsTr("%1, %2", "an item and what Git says of it").arg(DisplayName.text(cell.name)).arg(cell.gitText)
         Accessible.selectable: true
         Accessible.selected: cell.selected
         Accessible.onPressAction: root.tab.activate(cell.row, root.model, Qt.NoModifier)
@@ -724,6 +728,18 @@ FocusScope {
             folderGlyph: cell.folderGlyph
             thumbnail: cell.thumbnail
             emblem: cell.emblem
+        }
+
+        // What Git says, at the picture's top right corner.
+        Loader {
+            active: cell.gitSign !== ""
+            anchors.right: icon.right
+            anchors.top: icon.top
+            sourceComponent: GitSign {
+                plate: true
+                sign: cell.gitSign
+                name: cell.gitText
+            }
         }
 
         Rectangle {

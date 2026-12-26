@@ -50,6 +50,7 @@ TestCase {
             property int largePreviewSize: 0
             property int currentRow: -1
             property int selectedCount: 0
+            property string gitSummary: ""
             property string selectedSizeText: ""
             signal redirected(url url)
             signal sentTo(url from, url to)
@@ -504,6 +505,8 @@ TestCase {
             fakeApp.copied = fakeApp.copied.concat([[urls.map(String), "pdf", 0]]);
         }
         property bool archivesAsFolders: false
+        property bool showsGit: true
+        property bool hasGit: true
         // The folder of the selected archive ("": it is no archive).
         property string archive: ""
         function archiveFolder(url: url): url {
@@ -1671,6 +1674,26 @@ TestCase {
         folder.selected = [];
         folder.selectedCount = 0;
         folder.isApplications = false;
+    }
+
+    // The status bar says the Git project of the folder shown, in the room the count leaves; a notice has the bar to itself.
+    function test_statusBarSaysTheGitProject() {
+        const files = test.openFiles(false);
+        const win = files.windows[0];
+        const git = findChild(win.contentItem, "gitText");
+        const status = findChild(win.contentItem, "statusText");
+        fakeApp.statusBarShown = true;
+        verify(!git.visible, "a folder of no project");
+        win.tab.folder.gitSummary = "Branch main, 3 changes";
+        compare(git.text, "Branch main, 3 changes");
+        verify(git.visible);
+        verify(git.x + git.width < status.x + (status.width - status.implicitWidth) / 2, "it stops before the count");
+        compare(git.parent.Accessible.name, status.text + ". Branch main, 3 changes");
+        win.showNotice("Copied");
+        verify(!git.visible);
+        compare(git.parent.Accessible.name, "Copied");
+        win.tab.folder.gitSummary = "";
+        fakeApp.statusBarShown = false;
     }
 
     // Files audit E1.7 (R-6.13.8): the status bar says how much the selection weighs; without a known size (folders), it says

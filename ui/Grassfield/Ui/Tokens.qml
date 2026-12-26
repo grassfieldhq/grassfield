@@ -2473,6 +2473,8 @@ QtObject {
     readonly property int filesPreviewActionIcon: controlToolIconSize
     // Files' preview pane: the bar's inner width is shared by three action slots (Rotate Left, Markup, More), centred whatever is offered [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.9 Sidebars and toolbars; docs/specs/files.md § Preview pane]
     readonly property int filesPreviewActionSlots: 3
+    // Files: the plate of the sign Git gives an item, on the corner of its icon, px: its 16 px symbol and 2 around it, on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 10. Iconography; docs/specs/files.md § Git; ADR-0091]
+    readonly property int filesGitPlateSize: 20
     // Files' tags: the colour dot beside a file name, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]
     readonly property int filesTagDotSize: 10
     // Files' tags: stacked tag dots overlap by this much, px; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.1 Window and titlebar; docs/specs/files.md § Desktop, accessibility and look]

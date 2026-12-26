@@ -143,6 +143,7 @@ Item {
         {label: qsTr("Created:"), value: root.info.created},
         {label: qsTr("Modified:"), value: root.info.modified},
         {label: qsTr("Opened:"), value: root.info.accessed},
+        {label: qsTr("Git:"), value: root.info.git},
         {label: qsTr("Link to:"), value: root.info.linkDest},
         {header: qsTr("Sharing & Permissions")},
         {label: qsTr("You can:"), value: root.info.writable ? qsTr("Read & Write") : root.info.readable ? qsTr("Read only") : qsTr("No Access")}

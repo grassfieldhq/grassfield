@@ -96,12 +96,20 @@ Item {
         ignoreUnknownSignals: true
         // Only a change of the shown item or of a selected one is read again (thumbnails of the rest arrive all the time).
         function onDataChanged(topLeft: var, bottomRight: var): void {
-            for (let r = topLeft.row; r <= bottomRight.row; r++) {
-                if (r === root.row || root.model.isSelected(r)) {
+            const shown = root.row >= topLeft.row && root.row <= bottomRight.row;
+            // One item or none: it is the one shown.
+            for (let r = topLeft.row; !shown && root.selectedCount > 1 && r <= bottomRight.row; r++) {
+                if (root.model.isSelected(r)) {
                     root.revision++;
                     return;
                 }
             }
+            if (shown)
+                root.revision++;
+        }
+        // The folder itself, when nothing is selected, says its project.
+        function onGitChanged(): void {
+            root.revision++;
         }
         function onSelectionChanged(): void {
             root.revision++;
@@ -350,6 +358,7 @@ Item {
                     {label: qsTr("Modified"), value: root.info.modified, more: false},
                     {label: qsTr("Dimensions"), value: root.dimensions, more: false},
                     ...root.facts.map(fact => ({label: fact.label, value: DisplayName.text(fact.value), more: fact.more})),
+                    {label: qsTr("Git"), value: root.info.git ?? "", more: false},
                     {label: qsTr("Comment"), value: DisplayName.text(root.info.comment ?? ""), more: false},
                     {label: qsTr("Last opened"), value: root.info.accessed, more: true},
                     {label: qsTr("Size"), value: root.info.isDir ? "" : root.byteCount(root.info.size, root.info.bytes), more: true},

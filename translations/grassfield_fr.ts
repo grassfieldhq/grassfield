@@ -4055,6 +4055,11 @@
         <translation>Ignorer</translation>
     </message>
     <message>
+        <source>%1. %2</source>
+        <comment>the status bar: the items shown, then the Git project</comment>
+        <translation>%1. %2</translation>
+    </message>
+    <message>
         <source>%1 %2%</source>
         <translation>%1 %2&#xa0;%</translation>
     </message>
@@ -5017,6 +5022,11 @@
     <message>
         <source>Width of the preview</source>
         <translation>Largeur de l’aperçu</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>an item and what Git says of it</comment>
+        <translation>%1, %2</translation>
     </message>
     <message>
         <source>Searching…</source>
@@ -6702,6 +6712,11 @@
         <translation>Ordre croissant</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <comment>an item and what Git says of it</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Loading…</source>
         <translation>Chargement…</translation>
     </message>
@@ -8283,6 +8298,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Montre son contenu</translation>
     </message>
     <message>
+        <source>Git projects</source>
+        <translation>Projets Git</translation>
+    </message>
+    <message>
+        <source>A sign on what is new, modified, ready to commit or in conflict. Files only reads the project.</source>
+        <translation>Un signe sur ce qui est nouveau, modifié, prêt à valider ou en conflit. Fichiers ne fait que lire le projet.</translation>
+    </message>
+    <message>
+        <source>Show what changed</source>
+        <translation>Montrer ce qui a changé</translation>
+    </message>
+    <message>
         <source>Trash</source>
         <translation>Corbeille</translation>
     </message>
@@ -8739,6 +8766,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 sans les dossiers</translation>
     </message>
     <message>
+        <source>Git doesn’t answer for this project.</source>
+        <translation>Git ne répond pas pour ce projet.</translation>
+    </message>
+    <message>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
     </message>
@@ -8959,6 +8990,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Gallery</source>
         <translation>Galerie</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>an item and what Git says of it</comment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>GeneralPage</name>
@@ -9008,6 +9044,60 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Gestures</source>
         <translation>Gestes</translation>
+    </message>
+</context>
+<context>
+    <name>GitLogic</name>
+    <message>
+        <source>Ready to Commit</source>
+        <translation>Prêt à valider</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Changes Inside</source>
+        <translation>Modifié à l’intérieur</translation>
+    </message>
+    <message>
+        <source>Modified</source>
+        <translation>Modifié</translation>
+    </message>
+    <message>
+        <source>Conflict Inside</source>
+        <translation>Conflit à l’intérieur</translation>
+    </message>
+    <message>
+        <source>In Conflict</source>
+        <translation>En conflit</translation>
+    </message>
+    <message>
+        <source>No branch</source>
+        <translation>Aucune branche</translation>
+    </message>
+    <message>
+        <source>Branch %1</source>
+        <translation>Branche %1</translation>
+    </message>
+    <message>
+        <source>no change</source>
+        <translation>aucune modification</translation>
+    </message>
+    <message>
+        <source>1 change</source>
+        <translation>1 modification</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln modification</numerusform>
+            <numerusform>%Ln modifications</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
     </message>
 </context>
 <context>
@@ -10261,6 +10351,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Show All</source>
         <translation>Tout afficher</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>an item and what Git says of it</comment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>IconsView</name>
@@ -10466,6 +10561,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Opened:</source>
         <translation>Dernière ouverture&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Git:</source>
+        <translation>Git&#xa0;:</translation>
     </message>
     <message>
         <source>Link to:</source>
@@ -14341,6 +14440,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Dimensions</source>
         <translation>Dimensions</translation>
+    </message>
+    <message>
+        <source>Git</source>
+        <translation>Git</translation>
     </message>
     <message>
         <source>Comment</source>

@@ -8,6 +8,7 @@
 #include "glancewire.h"
 #include "folderstylestore.h"
 #include "fskind.h"
+#include "gitwatch.h"
 #include "imageproviders.h"
 #include "imagesize.h"
 #include "kiopromptlogic.h"
@@ -278,6 +279,10 @@ FolderModel::FolderModel(QObject *parent)
             }
             updateRefreshTimer();
             refreshRemote();
+            // Meanwhile a file of a folder that is not shown may have changed, or a project been made here: nothing tells.
+            followGit(true);
+            if (m_git && !m_gitFolder.isEmpty())
+                m_git->ask();
         });
     }
     connect(FsKindCache::instance(), &FsKindCache::known, this, &FolderModel::probeAnswered);
@@ -300,7 +305,7 @@ FolderModel::FolderModel(QObject *parent)
     connect(this, &QAbstractItemModel::dataChanged, this, [this](const QModelIndex &, const QModelIndex &, const QList<int> &roles) {
         // Selection, thumbnails, picture sizes and folder looks do not move an item to another group.
         if (grouped() && !roles.contains(SelectedRole) && !roles.contains(ThumbnailRole) && !roles.contains(LargeThumbnailRole)
-            && !roles.contains(DimensionsRole) && roles != QList<int>{SizeTextRole})
+            && !roles.contains(DimensionsRole) && !roles.contains(GitSignRole) && roles != QList<int>{SizeTextRole})
             groupsDirty();
     });
 
@@ -313,7 +318,9 @@ FolderModel::FolderModel(QObject *parent)
     connect(m_lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         qCDebug(lcFiles) << "listed" << m_url.toDisplayString() << rowCount() << "items in" << m_listTimer.elapsed() << "ms";
         m_loading = false;
-        m_listed = true;
+        const bool again = std::exchange(m_listed, true);
+        if (std::exchange(m_gitStale, false) && again && m_git)
+            m_git->ask();
         emit loadingChanged();
         emit rootChanged();
         refreshFreeSpace();
@@ -516,6 +523,8 @@ void FolderModel::setUrl(const QUrl &url)
     // probeAnswered does, once the kind is known (at once when a recent probe of this folder answered already).
     m_localDir = !search && !applications && m_url.isLocalFile() ? m_url.toLocalFile() : QString();
     m_waitingKind.clear();
+    m_gitStale = false;
+    followGit();
     watchApplications();
     watchShownFolder();
     if (!m_localDir.isEmpty()) {
@@ -796,6 +805,8 @@ QHash<int, QByteArray> FolderModel::roleNames() const
         {HiddenRole, "hidden"},
         {CanPreviewRole, "canPreview"},
         {EmblemRole, "emblem"},
+        {GitSignRole, "gitSign"},
+        {GitTextRole, "gitText"},
         {LargeThumbnailRole, "largeThumbnail"},
         {TagsRole, "tags"},
         {TagColorsRole, "tagColors"},
@@ -903,6 +914,12 @@ QVariant FolderModel::data(const QModelIndex &index, int role) const
     case IsPictureRole: {
         const QString type = item.isDir() ? QString() : item.currentMimeType().name();
         return type.startsWith(QLatin1String("image/")) || type.startsWith(QLatin1String("video/"));
+    }
+    case GitSignRole:
+        return m_gitFolder.isEmpty() ? QString() : GitLogic::sign(GitLogic::of(m_git->report(), gitPathOf(item)));
+    case GitTextRole: {
+        const QString path = m_gitFolder.isEmpty() ? QString() : gitPathOf(item);
+        return path.isEmpty() ? QString() : GitLogic::name(GitLogic::of(m_git->report(), path), GitLogic::inside(m_git->report(), path));
     }
     case EmblemRole:
         return item.isLink() ? QStringLiteral("emblem-symbolic-link") : QString();
@@ -1061,6 +1078,7 @@ void FolderModel::probeAnswered(const QString &dir)
         if (m_attrWatcher.directories().isEmpty())
             watchShownFolder();
         updateRefreshTimer();
+        followGit();
     }
     for (ListingModel::Branch *branch : m_folder->branches()) {
         // One refused here takes those inside it along.
@@ -1927,7 +1945,104 @@ QVariantMap FolderModel::info(int row) const
     const FolderStyleLogic::Style style = styleOf(item);
     m[QStringLiteral("folderColor")] = style.color;
     m[QStringLiteral("folderGlyph")] = style.glyph;
+    // The folder shown: its project; an item: what Git says of it.
+    const QString inGit = row < 0 || m_gitFolder.isEmpty() ? QString() : gitPathOf(item);
+    m[QStringLiteral("git")] = row < 0 ? gitSummary() : inGit.isEmpty() ? QString() : GitLogic::name(GitLogic::of(m_git->report(), inGit), GitLogic::inside(m_git->report(), inGit));
     return m;
+}
+
+void FolderModel::setReadsGit(bool on)
+{
+    if (on == m_readsGit)
+        return;
+    m_readsGit = on;
+    followGit(true);
+}
+
+void FolderModel::followGit(bool anew)
+{
+    const QString folder = m_readsGit && sourceModel() == m_folder && !m_localDir.isEmpty() && FsKindCache::instance()->kindOf(m_localDir) == FsKind::Kind::Disk
+                             ? FsKindCache::instance()->canonicalOf(m_localDir)
+                             : QString();
+    if (folder == m_gitAskedFor && !anew)
+        return;
+    m_gitAskedFor = folder;
+    const quint64 asked = ++m_gitAsked;
+    if (folder.isEmpty()) {
+        // A folder whose disk is not known yet: its repository may be the one shown until now.
+        const auto held = m_git;
+        setGit({}, {});
+        if (m_readsGit && !m_localDir.isEmpty())
+            m_git = held;
+        return;
+    }
+    // In the same project as before, as far as the paths say: its signs show at once.
+    if (m_git && (folder + QLatin1Char('/')).startsWith(m_git->repository().top + QLatin1Char('/')))
+        setGit(m_git, folder);
+    const auto found = std::make_shared<GitLogic::Repository>();
+    Workers::run(
+        this, [folder, found] { *found = GitWatch::available() ? GitLogic::find(folder) : GitLogic::Repository(); },
+        [this, asked, folder, found] {
+            if (asked == m_gitAsked)
+                setGit(GitWatch::of(*found), folder);
+        });
+}
+
+void FolderModel::setGit(const std::shared_ptr<GitWatch> &watch, const QString &folder)
+{
+    const bool same = watch == m_git && watch;
+    const bool known = watch && watch->report().read;
+    if (same && folder == m_gitFolder)
+        return;
+    disconnect(m_gitAnswers);
+    m_git = watch;
+    m_gitFolder = watch ? folder : QString();
+    const auto show = [this] {
+        if (rowCount() > 0)
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), {GitSignRole, GitTextRole});
+        emit gitChanged();
+    };
+    if (watch) {
+        m_gitAnswers = connect(watch.get(), &GitWatch::changed, this, [this, show] {
+            // No answer any more: is there still a project?
+            if (m_git->failed())
+                followGit(true);
+            show();
+        });
+        // Asked before this folder was shown: nothing told of what changed in it.
+        if (known)
+            watch->ask();
+    }
+    show();
+}
+
+void FolderModel::itemsMoved(const QList<QUrl> &urls)
+{
+    if (!m_readsGit || m_localDir.isEmpty())
+        return;
+    // A project made here, or one that is no more.
+    if (std::any_of(urls.cbegin(), urls.cend(), [](const QUrl &url) { return url.fileName() == QLatin1String(".git"); }) && m_listed)
+        followGit(true);
+    if (m_loading)
+        m_gitStale = true;
+    else if (m_git && !m_gitFolder.isEmpty())
+        m_git->ask();
+}
+
+QString FolderModel::gitPathOf(const KFileItem &item) const
+{
+    const QString path = item.localPath();
+    const QString shown = m_localDir.endsWith(QLatin1Char('/')) ? m_localDir.chopped(1) : m_localDir;
+    if (!m_git || !path.startsWith(shown + QLatin1Char('/')))
+        return {};
+    return (m_gitFolder + path.mid(shown.size())).mid(m_git->repository().top.size() + 1);
+}
+
+QString FolderModel::gitSummary() const
+{
+    if (m_gitFolder.isEmpty())
+        return {};
+    return m_git->failed() ? tr("Git doesn’t answer for this project.") : GitLogic::summary(m_git->report());
 }
 
 QString FolderModel::dimensionsAt(int row)
@@ -2136,6 +2251,8 @@ void FolderModel::reload()
         m_expandAgain.insert(branch->folder.url());
     setError(QString());
     m_listed = false;
+    if (m_git && !m_gitFolder.isEmpty())
+        m_git->ask();
     m_lister->openUrl(m_url, KDirLister::Reload);
 }
 
@@ -2625,7 +2742,10 @@ void FolderModel::listInto(KDirLister *lister, ListingModel::Branch *branch)
 {
     lister->setAutoErrorHandlingEnabled(false);
     lister->setDelayedMimeTypes(true);
-    connect(lister, &KCoreDirLister::itemsAdded, this, [this, branch](const QUrl &, const KFileItemList &items) { gather(items, branch); });
+    connect(lister, &KCoreDirLister::itemsAdded, this, [this, branch](const QUrl &, const KFileItemList &items) {
+        gather(items, branch);
+        itemsMoved(items.urlList());
+    });
     connect(lister, qOverload<>(&KCoreDirLister::completed), this, [this] {
         fill();
         m_gatherWaitMs = kGatherMs;
@@ -2705,11 +2825,13 @@ void FolderModel::deleteRows(const KFileItemList &items)
     }
     m_folder->remove(urls);
     onItemsDeleted(items);
+    itemsMoved(urls);
 }
 
 void FolderModel::refreshRows(const QList<QPair<KFileItem, KFileItem>> &items)
 {
     fill();
+    itemsMoved({});
     QList<std::pair<QUrl, KFileItem>> changes;
     changes.reserve(items.size());
     QList<QUrl> again;

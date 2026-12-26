@@ -90,7 +90,7 @@ TestCase {
                 const rows = [["photo.png", false], ["Folder", true], ["note.txt", false], ["\u05e9\u05dc\u05d5\u05dd.txt", false], ["Other", true]];
                 for (const r of rows) {
                     listing.append({name: r[0], url: "file:///sandbox/" + r[0], iconName: "", emblem: "", thumbnail: "", canPreview: false, isPicture: false, selected: false, isDir: r[1],
-                                    folderColor: "", folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: []});
+                                    folderColor: "", folderGlyph: "", hidden: false, cut: false, dimmed: false, tagColors: [], gitSign: "", gitText: ""});
                 }
             }
         }
@@ -543,6 +543,33 @@ TestCase {
         listing.setProperty(2, "cut", false);
         tryCompare(rowNamed("note.txt"), "opacity", 1);
     }
+    // What Git says of an entry (R-6.13.14): its sign before the chevron, its name in what the entry is called; the text ends before it.
+    function test_whatGitSaysOfAnEntry() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        const listing = columns.activeModel;
+        const entry = rowNamed("note.txt");
+        const signOf = item => {
+            for (const child of item.children) {
+                const found = child.sign !== undefined ? child : signOf(child);
+                if (found !== null)
+                    return found;
+            }
+            return null;
+        };
+        verify(signOf(entry) === null);
+        const before = entry.neededWidth;
+        listing.setProperty(2, "gitText", "Modified");
+        listing.setProperty(2, "gitSign", "pencil");
+        tryVerify(() => signOf(entry) !== null);
+        compare(signOf(entry).sign, "pencil");
+        compare(entry.Accessible.name, "note.txt, Modified");
+        verify(entry.neededWidth > before, "a column fitted to its names keeps the sign's room");
+        listing.setProperty(2, "gitSign", "");
+        listing.setProperty(2, "gitText", "");
+        tryVerify(() => signOf(entry) === null);
+        compare(entry.Accessible.name, "note.txt");
+    }
+
     function columnOf(index: int): var {
         return columns.columnAt(index);
     }
