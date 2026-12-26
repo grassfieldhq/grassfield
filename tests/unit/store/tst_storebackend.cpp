@@ -1967,6 +1967,36 @@ TEST(StoreBackend, TranslationsComeWithTheApps)
     EXPECT_EQ(plan.value(QStringLiteral("detail")).toString(), QStringLiteral("translated"));
 }
 
+// The buttons follow the network (audit 2, A6-20): a page left open has Install back with the connection.
+TEST(StoreBackend, TheButtonsFollowTheNetwork)
+{
+    Machine m;
+    struct Backend : StoreBackend {
+        using StoreBackend::networkMoved;
+    } backend;
+    backend.start();
+    ASSERT_TRUE(settle(backend));
+    const QString paint = QStringLiteral("org.example.Paint");
+    const auto get = [&] { return backend.actions(paint).value(QStringLiteral("get")).toString(); };
+    ASSERT_EQ(get(), QString());
+    int moved = 0;
+    QString seen; // what a binding on `revision` reads
+    QObject::connect(&backend, &StoreBackend::revisionChanged, &backend, [&] {
+        ++moved;
+        seen = get();
+    });
+    const int before = backend.revision();
+    backend.networkMoved(false, false);
+    EXPECT_EQ(seen, QStringLiteral("offline"));
+    backend.networkMoved(true, false);
+    EXPECT_EQ(seen, QString());
+    EXPECT_EQ(moved, 2);
+    EXPECT_GT(backend.revision(), before + 1);
+    backend.networkMoved(true, false);
+    EXPECT_EQ(moved, 2) << "nothing moved";
+    ASSERT_TRUE(settle(backend));
+}
+
 // Offline is no way out of this computer, nothing else (docs/specs/ui.md, States; audit 2, A6-22).
 TEST(StoreBackend, WhatCountsAsOnline)
 {

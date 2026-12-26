@@ -356,6 +356,8 @@ protected:
     // The snapshot in use from now on. Protected for the unit tests (tst_storebackend), which hand it states a load
     // builds only from a signed catalog (its keys are tests/integration/store_catalog.sh's) or only for a moment.
     void apply(std::shared_ptr<const Snapshot> snapshot);
+    // The network as it is now (readNetwork, NetworkManager's word); protected for the same reason.
+    void networkMoved(bool online, bool metered);
 
 private:
     struct Job {

@@ -885,26 +885,30 @@ void StoreBackend::readNetwork()
         // Offline is a computer with no way out (docs/specs/ui.md, States: the one rule). A network NetworkManager's own check
         // did not pass ("site only": the check's address is down, or blocked) is tried: what fails says so itself.
         const bool online = countsAsOnline(info->reachability());
-        const bool metered = info->supports(QNetworkInformation::Feature::Metered) && info->isMetered();
-        if (online != m_online || metered != m_metered) {
-            const bool cameOnline = online && !m_online;
-            m_online = online;
-            m_metered = metered;
-            *m_screenshotGate = screenshotsAllowed();
-            ++m_revision; // the buttons' state is read again: Install follows the network (SR13)
-            emit networkChanged();
-            emit revisionChanged();
-            // Flathub turned on while offline is added now; its AppStream is fetched again when stale.
-            const bool flathub = m_flathub && (!m_snapshot || !m_snapshot->flathubAdded || flathubStale());
-            if (cameOnline && m_snapshot && !m_metered
-                && ((m_snapshot->catalogConfigured && catalogStale()) || m_snapshot->appstream.origin == AppStreamData::Origin::None || flathub))
-                run(Job{m_snapshot->catalogConfigured && catalogStale(), false, true, flathub});
-            askAurForForeign(); // what waited for an unmetered connection (it asks nothing otherwise)
-        }
+        networkMoved(online, info->supports(QNetworkInformation::Feature::Metered) && info->isMetered());
     };
     connect(info, &QNetworkInformation::reachabilityChanged, this, update);
     connect(info, &QNetworkInformation::isMeteredChanged, this, update);
     update();
+}
+
+void StoreBackend::networkMoved(bool online, bool metered)
+{
+    if (online == m_online && metered == m_metered)
+        return;
+    const bool cameOnline = online && !m_online;
+    m_online = online;
+    m_metered = metered;
+    *m_screenshotGate = screenshotsAllowed();
+    ++m_revision; // the buttons' state is read again: Install follows the network (SR13)
+    emit networkChanged();
+    emit revisionChanged();
+    // Flathub turned on while offline is added now; its AppStream is fetched again when stale.
+    const bool flathub = m_flathub && (!m_snapshot || !m_snapshot->flathubAdded || flathubStale());
+    if (cameOnline && m_snapshot && !m_metered
+        && ((m_snapshot->catalogConfigured && catalogStale()) || m_snapshot->appstream.origin == AppStreamData::Origin::None || flathub))
+        run(Job{m_snapshot->catalogConfigured && catalogStale(), false, true, flathub});
+    askAurForForeign(); // what waited for an unmetered connection (it asks nothing otherwise)
 }
 
 bool StoreBackend::catalogStale() const
