@@ -786,6 +786,11 @@ void StoreBackend::readAppearance()
     }
 }
 
+bool StoreBackend::countsAsOnline(QNetworkInformation::Reachability reach)
+{
+    return reach != QNetworkInformation::Reachability::Disconnected && reach != QNetworkInformation::Reachability::Local;
+}
+
 void StoreBackend::readNetwork()
 {
     if (env::offlineForced()) { // dev plumbing (ADR-0019)
@@ -804,15 +809,18 @@ void StoreBackend::readNetwork()
         return;
     QNetworkInformation *info = QNetworkInformation::instance();
     const auto update = [this, info] {
-        const auto reach = info->reachability();
-        const bool online = reach == QNetworkInformation::Reachability::Online || reach == QNetworkInformation::Reachability::Unknown;
+        // Offline is a computer with no way out (docs/specs/ui.md, States: the one rule). A network NetworkManager's own check
+        // did not pass ("site only": the check's address is down, or blocked) is tried: what fails says so itself.
+        const bool online = countsAsOnline(info->reachability());
         const bool metered = info->supports(QNetworkInformation::Feature::Metered) && info->isMetered();
         if (online != m_online || metered != m_metered) {
             const bool cameOnline = online && !m_online;
             m_online = online;
             m_metered = metered;
             *m_screenshotGate = screenshotsAllowed();
+            ++m_revision; // the buttons' state is read again: Install follows the network (SR13)
             emit networkChanged();
+            emit revisionChanged();
             // Flathub turned on while offline is added now; its AppStream is fetched again when stale.
             const bool flathub = m_flathub && (!m_snapshot || !m_snapshot->flathubAdded || flathubStale());
             if (cameOnline && m_snapshot && !m_metered
@@ -866,8 +874,13 @@ void StoreBackend::run(Job job)
         emit loadingChanged();
     }
     // SR26: never on a metered connection unless asked (Ctrl+R), never offline.
-    JobInput in{job.fetchCatalog && (job.forced || !m_metered), job.fetchAppData && (job.forced || !m_metered), m_online, m_aur,
-                m_flathub, job.fetchFlathub && (job.forced || !m_metered)};
+    // What the person asks for (Refresh, Try Again) is tried whatever the network says.
+    JobInput in{job.fetchCatalog && (job.forced || !m_metered), job.fetchAppData && (job.forced || !m_metered), m_online || (job.forced && !env::offlineForced()),
+                m_aur, m_flathub, job.fetchFlathub && (job.forced || !m_metered), m_language};
+    m_addingFlathub = in.flathub && in.online && !(m_snapshot && m_snapshot->flathubAdded) && !env::flatpak().isEmpty();
+    if (m_addingFlathub)
+        emit sourcesChanged(); // "Adding Flathub…", not a failure, until this job says
+    ++m_jobs;
     const std::shared_ptr<std::atomic_bool> cancel = m_cancel;
     m_pool.start([this, in, cancel] {
         const FetchCancelScope fetchScope(cancel); // SU-07: a quit aborts its transfers
