@@ -92,7 +92,8 @@ Window {
         {id: "privacy-background", parent: "privacy", title: qsTr("Background Apps"), icon: "background", keywords: qsTr("privacy background apps running allow")},
         {id: "privacy-camera", parent: "privacy", title: qsTr("Camera"), icon: "camera", keywords: qsTr("privacy camera webcam video apps allow")},
         {id: "privacy-remote-desktop", parent: "privacy", title: qsTr("Remote Desktop"), icon: "remote-desktop", keywords: qsTr("privacy remote desktop control saved choices")},
-        {id: "privacy-screen-sharing", parent: "privacy", title: qsTr("Screen Sharing"), icon: "screen-share", keywords: qsTr("privacy screen sharing recording window saved choices")}
+        {id: "privacy-screen-sharing", parent: "privacy", title: qsTr("Screen Sharing"), icon: "screen-share", keywords: qsTr("privacy screen sharing recording window saved choices")},
+        {id: "privacy-agents", parent: "privacy", title: qsTr("Agents"), icon: "wrench", keywords: qsTr("privacy agents model claude code codex mcp allow")}
     ]
     // An app's sub-pane of Notifications: "notifications/<app name>" (the name as the shell saw it).
     readonly property string notificationAppPrefix: "notifications/"
@@ -290,6 +291,8 @@ Window {
                 case "privacy-remote-desktop":
                 case "privacy-screen-sharing":
                     return privacyCategoryPage;
+                case "privacy-agents":
+                    return agentsPage;
                 case "mouse":
                     return mousePage;
                 case "trackpad":
@@ -1271,6 +1274,7 @@ Window {
         PrivacyPage {
             backend: root.backend
             system: sys
+            agentsOn: cfg.value("agents.enabled") === true
             onOpen: id => root.select(id)
             onDiskPasswordRequested: diskPassword.openSheet()
             onSetupRequested: id => terminalSetup.openFor(id)
@@ -1432,6 +1436,13 @@ Window {
             system: sys
             key: ({"privacy-location": "location", "privacy-background": "background", "privacy-camera": "camera",
                     "privacy-remote-desktop": "remoteDesktop", "privacy-screen-sharing": "screencast"})[root.selectedId] ?? "location"
+        }
+    }
+
+    Component {
+        id: agentsPage
+        AgentsPage {
+            store: cfg
         }
     }
 

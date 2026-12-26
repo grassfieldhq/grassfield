@@ -21,7 +21,9 @@ Singleton {
     property var channels: []
 
     // The tools: name -> (args, channel) => the answer, an object, or a word of docs/specs/act.md for a refusal.
-    readonly property var tools: ({})
+    readonly property var tools: ({
+        read_desktop: () => Desktop.states()
+    })
 
     // One request of `channel`, answered with a line.
     function answer(channel: var, asked: var): string {

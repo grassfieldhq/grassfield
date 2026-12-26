@@ -17,6 +17,8 @@ SettingsPage {
 
     required property var backend
     required property var system
+    // Whether agents may read this session (AgentsPage).
+    property bool agentsOn: false
 
     // Opens a sub-pane by its section id (Main.qml).
     signal open(string id)
@@ -95,6 +97,17 @@ SettingsPage {
                 symbol: category.modelData.glyph
                 onClicked: root.open(category.modelData.section)
             }
+        }
+    }
+
+    // The agent the person runs (ADR-0094 D-4): AgentsPage.
+    SettingsGroup {
+        SettingsRow {
+            navigation: true
+            title: qsTr("Agents")
+            symbol: "wrench"
+            valueText: root.agentsOn ? qsTr("On") : qsTr("Off")
+            onClicked: root.open("privacy-agents")
         }
     }
 

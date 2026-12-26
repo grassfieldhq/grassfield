@@ -25,6 +25,10 @@ Format: one section per version, newest first.
   Vault opens with the new one. The lock screen now shows the picture set in Users first.
   Grassfield now depends on AccountsService, installed with this update.
 
+- New: your own agent, such as Claude Code or Codex, can read this desktop's state: the appearance, the volume, Calm, Night Light and
+  whether Wi-Fi is on. It is off until you turn it on in Settings › Privacy & Security › Agents, which gives the line to paste for each agent.
+  An agent changes nothing, and never gets a network's name, a window, a file or the screen.
+
 - New: Search sets what you name. "Dark Appearance", "Light Appearance" and "Automatic Appearance" are commands of their own, and
   "volume 40" sets the volume to 40%. "files left" puts the window of Files on the left, and "minimize files" minimizes it, whatever
   window is in front. "undo" puts back what the last command changed, and leaves alone what you changed since.

@@ -1,2 +1,3 @@
 module qs.agent
 singleton AgentLink 1.0 AgentLink.qml
+singleton Desktop 1.0 Desktop.qml
