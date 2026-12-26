@@ -70,7 +70,7 @@ Sheet {
                 anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
+                wrapMode: Text.WordWrap // line-height-ok: a sample in a font nobody has measured: its own height, or its letters are cut
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("The quick brown fox jumps over the lazy dog.") + "\n0123456789 " // i18n-ignore: the figures
                 font: face.status === FontLoader.Ready ? Qt.font({family: face.font.family, weight: face.font.weight, italic: face.font.italic, pixelSize: Tokens.typographyTitleSize})
