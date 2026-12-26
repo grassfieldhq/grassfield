@@ -1,7 +1,11 @@
 #!/usr/bin/python3 -I
 """grassfield-mcp: the way of the person's own agent to this session (ADR-0094 D-4 and D-6, docs/specs/act.md).
 
+  grassfield-mcp            the agent's side: a Model Context Protocol server over standard input and output, started by the agent
   grassfield-mcp --check    says whether the session answers agents; exits 0 when it does, 1 when it does not
+
+It serves the protocol's revision 2026-07-28 (no handshake: each request says its version) and the four before it (`initialize`). The tools
+are TOOLS, the same for everyone, given whether or not the switch is on: what the session refuses is said when a tool is called.
 
 It makes a one-time Unix socket ($XDG_RUNTIME_DIR/grassfield/agent/<random>.sock, 0600 in a 0700 folder, removed on every exit) and asks
 the shell with `agent open <id> <socket>`. The shell answers "accepted" and connects within 2 s, or "off" (the switch in Settings, off by
@@ -30,6 +34,7 @@ ACK_SECONDS = 8.0  # a loaded machine answers `qs ipc` late (packaging/session-b
 CONNECT_SECONDS = 2.0
 ANSWER_SECONDS = 10.0
 MAX_LINE = 65536
+MAX_MESSAGE = 1 << 20  # one message of the agent, in bytes
 WORDS = ("accepted", "off", "locked", "busy", "refused")
 
 # Strings: English is the source, CATALOG the French translation (the helpers of packaging/bin keep theirs the same way: no Qt catalog
@@ -69,6 +74,52 @@ class Refused(Exception):
         self.why = why
 
 
+# What the agent is told of the session's refusals, always in English: a model reads it.
+TOLD = {
+    "off": "This desktop does not answer agents. The person can turn it on in Settings > Privacy & Security > Agents. Do not try to change that setting.",
+    "locked": "The session is locked. Try again once the person has unlocked it.",
+    "busy": "Too many agents are connected to this desktop.",
+    "refused": "The desktop refused the connection.",
+    "absent": "Grassfield is not running in this session.",
+    "late": "The desktop did not answer in time.",
+    "unknown": "This desktop does not have this tool: its version differs from the one of grassfield-mcp.",
+}
+
+INSTRUCTIONS = "Reads a few states of the person's Grassfield desktop. It cannot see windows, files, the screen or the clipboard."
+
+
+def _nullable(kind, text, **more):
+    return dict({"type": [kind, "null"], "description": text}, **more)
+
+
+# The closed list (D-4), as the agent sees it. The shell has its own (AgentLink.qml): a name here opens nothing by itself.
+TOOLS = [
+    {
+        "name": "read_desktop",
+        "title": "Read the desktop's state",
+        "description": "Returns the appearance, the sound volume, whether the sound is muted, whether Calm (do not disturb) and Night Light are on, and whether"
+        " Wi-Fi is on. It changes nothing. A state this computer does not have is null.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "outputSchema": {
+            "type": "object",
+            "properties": {
+                "appearance": {"type": "string", "enum": ["light", "dark", "auto"], "description": "The setting; auto follows the time of day."},
+                "dark_now": {"type": "boolean", "description": "Whether the desktop is dark now."},
+                "volume": _nullable("integer", "0 to 100.", minimum=0),
+                "muted": _nullable("boolean", "Whether the sound is off."),
+                "calm": {"type": "boolean", "description": "Calm: notifications stay quiet."},
+                "calm_until": _nullable("string", "When Calm ends by itself (ISO 8601); null when it does not."),
+                "night_light": _nullable("boolean", "Warmer colours on the screen."),
+                "wifi": _nullable("boolean", "Whether Wi-Fi is turned on; not whether it is connected."),
+            },
+            "required": ["appearance", "dark_now", "volume", "muted", "calm", "calm_until", "night_light", "wifi"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+    },
+]
+
+
 def shell_dir():
     # Dev plumbing (ADR-0019), as in hyprland-share-picker: honoured only in a dev session.
     env = os.environ
@@ -77,10 +128,16 @@ def shell_dir():
     return SHELL_DIR
 
 
+def runtime_dir():
+    # An agent may start its servers with a few variables only (HOME, PATH, USER…): this user's folder is then the one systemd gives.
+    path = os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    return path if os.path.isabs(path) else None
+
+
 def private_dir():
-    # $XDG_RUNTIME_DIR/grassfield/agent, 0700, ours, no link: or None.
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if not runtime or not os.path.isabs(runtime):
+    # <runtime>/grassfield/agent, 0700, ours, no link: or None.
+    runtime = runtime_dir()
+    if runtime is None:
         return None
     path = runtime
     for part in ("grassfield", "agent"):
@@ -104,8 +161,11 @@ def ask_shell(request_id, path):
     # One of WORDS, or None when no shell answers.
     command = "qs ipc -p SHELL_DIR call agent open".split()
     argv = [shell_dir() if a == "SHELL_DIR" else a for a in command] + [request_id, path]
+    if not os.environ.get("WAYLAND_DISPLAY"):  # not passed on by the agent: Quickshell then looks at no display by itself
+        argv.insert(2, "--any-display")
     # Quickshell's option variables would make `qs ipc -p` refuse (tests/security/lock_request_env.sh).
     env = {k: v for k, v in os.environ.items() if k not in ("QS_CONFIG_PATH", "QS_CONFIG_NAME", "QS_MANIFEST")}
+    env["XDG_RUNTIME_DIR"] = runtime_dir()
     try:
         done = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=ACK_SECONDS, env=env)
     except (OSError, subprocess.SubprocessError):
@@ -151,9 +211,9 @@ class Channel:
             self.write({"hello": request_id, "name": name})
             if self.read(CONNECT_SECONDS) != {"ready": 1}:
                 raise Refused("refused")
-        except Refused:
+        except Refused as e:
             self.close()
-            raise
+            raise Refused("late" if e.why == "ended" else e.why) from None
 
     @staticmethod
     def accept(server):
@@ -177,10 +237,10 @@ class Channel:
         try:
             self.conn.sendall(json.dumps(value).encode("ascii") + b"\n")
         except OSError:
-            raise Refused("late") from None
+            raise Refused("ended") from None
 
     def read(self, seconds):
-        # The next line, an object; the shell's end or its silence is "late".
+        # The next line, an object. The shell's silence, or a line that is none, is "late"; its end is "ended".
         deadline = time.monotonic() + seconds
         while b"\n" not in self.buffer:
             left = deadline - time.monotonic()
@@ -189,10 +249,12 @@ class Channel:
             self.conn.settimeout(left)
             try:
                 got = self.conn.recv(4096)
+            except ConnectionError:
+                got = b""
             except OSError:
                 raise Refused("late") from None
             if not got:
-                raise Refused("late")
+                raise Refused("ended")
             self.buffer += got
         line, _, self.buffer = self.buffer.partition(b"\n")
         try:
@@ -231,13 +293,171 @@ def check():
     return 0 if why == "accepted" else 1
 
 
+# ---- The agent's side: JSON-RPC 2.0, one message per line ----
+
+HANDSHAKE = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")  # opened by `initialize`
+CURRENT = "2026-07-28"  # each request carries its version in _meta
+META = "io.modelcontextprotocol/"
+LIST_FRESH_MS = 3600000  # the list only changes with the package
+PARSE, INVALID, NO_METHOD, BAD_PARAMS, BAD_VERSION = -32700, -32600, -32601, -32602, -32022
+
+
+class RpcError(Exception):
+    def __init__(self, code, message, data=None):
+        super().__init__(message)
+        self.error = dict({"code": code, "message": message}, **({} if data is None else {"data": data}))
+
+
+def version():
+    # The package's (packaging/arch/PKGBUILD installs it beside the shell); "0" in a tree without it.
+    try:
+        with open(os.path.join(shell_dir(), "..", "VERSION"), encoding="ascii") as f:
+            return f.read(64).strip() or "0"
+    except (OSError, ValueError):
+        return "0"
+
+
+class Server:
+    def __init__(self):
+        self.me = {"name": "grassfield", "title": "Grassfield", "version": version()}
+        self.agent = ""  # the program's own name for itself
+        self.channel = None
+
+    def named(self, info):
+        if type(info) is dict and not self.agent:
+            name = info.get("title") or info.get("name")
+            self.agent = name[:200] if type(name) is str else ""
+
+    def answer(self, line):
+        """The answer to one line, or None when it wants none."""
+        try:
+            message = json.loads(line)
+        except (ValueError, RecursionError):
+            return {"jsonrpc": "2.0", "id": None, "error": {"code": PARSE, "message": "Parse error"}}
+        request_id = message.get("id") if type(message) is dict else None
+        if type(message) is not dict or type(message.get("method")) is not str:
+            # An answer to a request of ours cannot be: we make none.
+            known = type(message) is dict and ("result" in message or "error" in message)
+            return None if known else {"jsonrpc": "2.0", "id": None, "error": {"code": INVALID, "message": "Invalid request"}}
+        if "id" not in message or message["method"].startswith("notifications/"):
+            return None
+        if type(request_id) not in (str, int):
+            return {"jsonrpc": "2.0", "id": None, "error": {"code": INVALID, "message": "Invalid request"}}
+        try:
+            params = message.get("params", {})
+            if type(params) is not dict:
+                raise RpcError(BAD_PARAMS, "params must be an object")
+            return {"jsonrpc": "2.0", "id": request_id, "result": self.result(message["method"], params)}
+        except RpcError as e:
+            return {"jsonrpc": "2.0", "id": request_id, "error": e.error}
+
+    def result(self, method, params):
+        meta = params.get("_meta")
+        meta = meta if type(meta) is dict else {}
+        if META + "protocolVersion" not in meta:
+            return self.old(method, params)
+        asked = meta[META + "protocolVersion"]
+        if asked != CURRENT or method == "initialize":
+            raise RpcError(BAD_VERSION, "Unsupported protocol version", {"supported": [CURRENT, *reversed(HANDSHAKE)], "requested": str(asked)[:40]})
+        if type(meta.get(META + "clientCapabilities")) is not dict:
+            raise RpcError(BAD_PARAMS, "_meta must hold " + META + "clientCapabilities")
+        self.named(meta.get(META + "clientInfo"))
+        kept = {"ttlMs": LIST_FRESH_MS, "cacheScope": "private"}
+        if method == "server/discover":
+            found = dict({"supportedVersions": [CURRENT, *reversed(HANDSHAKE)], "capabilities": {"tools": {}}, "instructions": INSTRUCTIONS}, **kept)
+        elif method == "tools/list":
+            found = dict({"tools": TOOLS}, **kept)
+        elif method == "tools/call":
+            found = self.call(params)
+        else:
+            raise RpcError(NO_METHOD, "Method not found")
+        return dict(found, resultType="complete", _meta={META + "serverInfo": self.me})
+
+    def old(self, method, params):
+        if method == "initialize":
+            self.named(params.get("clientInfo"))
+            asked = params.get("protocolVersion")
+            return {
+                "protocolVersion": asked if asked in HANDSHAKE else HANDSHAKE[-1],
+                "capabilities": {"tools": {}},
+                "serverInfo": self.me,
+                "instructions": INSTRUCTIONS,
+            }
+        if method == "ping":
+            return {}
+        if method == "tools/list":
+            return {"tools": TOOLS}
+        if method == "tools/call":
+            return self.call(params)
+        raise RpcError(NO_METHOD, "Method not found")
+
+    def call(self, params):
+        name, args = params.get("name"), params.get("arguments", {})
+        tool = next((t for t in TOOLS if t["name"] == name), None)
+        if tool is None:
+            raise RpcError(BAD_PARAMS, "Unknown tool")
+        if type(args) is not dict or not set(args) <= set(tool["inputSchema"]["properties"]):
+            return self.told("The arguments are not those of the tool.")
+        try:
+            value = self.ask(name, args)
+        except Refused as e:
+            return self.told(TOLD.get(e.why, "The desktop refused."))
+        return {"content": [{"type": "text", "text": json.dumps(value)}], "structuredContent": value, "isError": False}
+
+    @staticmethod
+    def told(text):
+        return {"content": [{"type": "text", "text": text}], "isError": True}
+
+    def ask(self, tool, args):
+        # The channel opens with the first tool and stays; one the shell ended since (the lock, a restart) is opened again, once.
+        for fresh in (self.channel is None, True):
+            if self.channel is None:
+                self.channel = Channel(self.agent)
+            try:
+                return self.channel.request(tool, args)
+            except Refused as e:
+                if e.why not in ("late", "ended"):
+                    raise
+                self.close()
+                if fresh or e.why != "ended":
+                    raise Refused("late") from None
+
+    def close(self):
+        if self.channel is not None:
+            self.channel.close()
+            self.channel = None
+
+
+def serve():
+    server = Server()
+    source, out = sys.stdin.buffer, sys.stdout.buffer
+    try:
+        while True:
+            line = source.readline(MAX_MESSAGE + 1)
+            if not line:
+                return 0
+            if len(line) > MAX_MESSAGE:
+                return 1
+            if line.strip():
+                answer = server.answer(line)
+                if answer is not None:
+                    out.write(json.dumps(answer).encode("ascii") + b"\n")
+                    out.flush()
+    except (BrokenPipeError, KeyboardInterrupt):
+        return 0
+    finally:
+        server.close()
+
+
 def main(argv):
     # A signal ends the program as an exit does: the socket's file goes (Channel's finally).
     for name in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(name, lambda *_: sys.exit(1))
     if argv == ["--check"]:
         return check()
-    print("usage: grassfield-mcp --check", file=sys.stderr)
+    if not argv:
+        return serve()
+    print("usage: grassfield-mcp [--check]", file=sys.stderr)
     return 2
 
 

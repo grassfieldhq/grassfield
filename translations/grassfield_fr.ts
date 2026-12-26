@@ -1392,6 +1392,57 @@
     </message>
 </context>
 <context>
+    <name>AgentsPage</name>
+    <message>
+        <source>Agents</source>
+        <translation>Agents</translation>
+    </message>
+    <message>
+        <source>An agent is a program you run, such as Claude Code or Codex, that uses a model to work for you.</source>
+        <translation>Un agent est un programme que vous lancez, comme Claude Code ou Codex, et qui travaille pour vous à l’aide d’un modèle.</translation>
+    </message>
+    <message>
+        <source>What an agent reads goes to whoever runs its model, most often a company. It is never told a network’s name, a window, a file or what is on the screen.</source>
+        <translation>Ce qu’un agent lit est transmis à qui fait fonctionner son modèle, le plus souvent une entreprise. Il ne reçoit jamais le nom d’un réseau, une fenêtre, un fichier ni ce qui est à l’écran.</translation>
+    </message>
+    <message>
+        <source>Let Agents Read This Desktop’s State</source>
+        <translation>Laisser les agents lire l’état de ce bureau</translation>
+    </message>
+    <message>
+        <source>The appearance, the volume, Calm, Night Light, and whether Wi-Fi is on. Nothing else, and an agent changes nothing.</source>
+        <translation>L’apparence, le volume, Calme, Éclairage nocturne, et si le Wi-Fi est activé. Rien d’autre, et un agent ne change rien.</translation>
+    </message>
+    <message>
+        <source>Connect an Agent</source>
+        <translation>Connecter un agent</translation>
+    </message>
+    <message>
+        <source>Paste the agent’s line in a terminal, once.</source>
+        <translation>Collez la ligne de l’agent dans un terminal, une seule fois.</translation>
+    </message>
+    <message>
+        <source>Another agent can connect too: add the command grassfield-mcp to its MCP servers.</source>
+        <translation>Un autre agent peut aussi se connecter&#xa0;: ajoutez la commande grassfield-mcp à ses serveurs MCP.</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>Copié</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copied the line for %1</source>
+        <translation>Ligne copiée pour %1</translation>
+    </message>
+    <message>
+        <source>Copy the line for %1</source>
+        <translation>Copier la ligne pour %1</translation>
+    </message>
+</context>
+<context>
     <name>AlertDetails</name>
     <message>
         <source>Details</source>
@@ -10873,6 +10924,14 @@
         <translation>confidentialité partage d’écran enregistrement fenêtre choix enregistrés</translation>
     </message>
     <message>
+        <source>Agents</source>
+        <translation>Agents</translation>
+    </message>
+    <message>
+        <source>privacy agents model claude code codex mcp allow</source>
+        <translation>confidentialité agents modèle claude code codex mcp autoriser</translation>
+    </message>
+    <message>
         <source>grassfield.json cannot be used: %1. Settings are read-only until the file is fixed; the file has not been changed.</source>
         <translation>grassfield.json est inutilisable&#xa0;: %1. Les réglages sont en lecture seule jusqu’à la correction du fichier&#xa0;; le fichier n’a pas été modifié.</translation>
     </message>
@@ -13556,6 +13615,18 @@
     <message>
         <source>These permissions apply when an app asks the desktop portal, as sandboxed apps (Flatpak, Snap) do. They do not limit apps that are not sandboxed, nor sandboxed apps given direct access to devices.</source>
         <translation>Ces autorisations s’appliquent quand une app passe par le portail de bureau, comme le font les apps isolées (Flatpak, Snap). Elles ne limitent ni les apps non isolées, ni les apps isolées qui ont un accès direct aux périphériques.</translation>
+    </message>
+    <message>
+        <source>Agents</source>
+        <translation>Agents</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
     </message>
     <message>
         <source>Security</source>

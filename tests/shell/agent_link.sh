@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The channel of Act end to end (ADR-0094 D-6, docs/specs/act.md): the real AgentLink under the real Quickshell, offscreen, asked by
-# packaging/bin/grassfield-mcp through the real `qs ipc` and by peers that do not behave (agent_link.d/drive.py says what is checked).
+# packaging/bin/grassfield-mcp through the real `qs ipc` and by peers that do not behave (agent_link.d/drive.py says what is checked);
+# then grassfield-mcp as the MCP server an agent starts (mcp.py).
 # Nothing here can reach a real shell: XDG_RUNTIME_DIR is the test's own. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -31,13 +32,14 @@ cp tests/shell/agent_link.d/probe.qml "$tmp/cfg/shell.qml"
 common=(-u WAYLAND_DISPLAY -u HYPRLAND_INSTANCE_SIGNATURE -u DBUS_SESSION_BUS_ADDRESS GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state"
   GRASSFIELD_CONFIG_HOME="$tmp/config" GRASSFIELD_LANG=en XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" QT_QPA_PLATFORM=offscreen)
 env "${common[@]}" QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}" PIPEWIRE_REMOTE=none \
-  timeout 90 qs -p "$tmp/cfg" --no-color >"$tmp/out" 2>&1 &
+  timeout 170 qs -p "$tmp/cfg" --no-color >"$tmp/out" 2>&1 &
 shell=$!
 for _ in {1..150}; do grep -q "agent-probe: ready" "$tmp/out" && break; sleep 0.1; done
 grep -q "agent-probe: ready, agents off" "$tmp/out" || { tail -n 20 "$tmp/out"; echo "FAIL: agent_link: the probe shell did not come up"; exit 1; }
 fail=0
 env "${common[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" timeout 80 python3 -I tests/shell/agent_link.d/drive.py "$root/packaging/bin/grassfield-mcp" "$tmp/config/grassfield.json" "$tmp/cfg" || fail=1
-if grep -qE "zqx|open the door" "$tmp/out"; then
+env "${common[@]}" GRASSFIELD_SHELL_DIR="$tmp/cfg" timeout 80 python3 -I tests/shell/agent_link.d/mcp.py "$root/packaging/bin/grassfield-mcp" "$tmp/config/grassfield.json" "$tmp/cfg" || fail=1
+if grep -qiE "zqx|open the door" "$tmp/out"; then
   echo "FAIL: agent_link: the log holds what was asked, or by whom"
   fail=1
 else

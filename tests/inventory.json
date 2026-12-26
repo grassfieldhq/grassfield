@@ -228,6 +228,7 @@
  {"path": "tests/unit/tst_toolbargroup.qml", "layer": "headless"},
  {"path": "tests/unit/tst_tooltipdismiss.qml", "layer": "headless"},
  {"path": "tests/unit/tst_iconalpha.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_settingsagents.qml", "layer": "headless"},
  {"path": "tests/unit/tst_settingsfinish.qml", "layer": "headless"},
  {"path": "tests/unit/tst_inactivewindow.qml", "layer": "headless"},
  {"path": "tests/unit/tst_motionroles.qml", "layer": "headless"},

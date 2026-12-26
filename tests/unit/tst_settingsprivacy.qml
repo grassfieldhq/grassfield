@@ -92,6 +92,19 @@ TestCase {
         }
     }
 
+    // Agents (ADR-0094): the row says whether they are on and opens their page.
+    function test_agents() {
+        const t = make(hubComp, {});
+        const line = row(t.page, "Agents");
+        compare([line.valueText, line.navigation], ["Off", true]);
+        t.page.agentsOn = true;
+        compare(line.valueText, "On");
+        const opened = [];
+        t.page.open.connect(id => opened.push(id));
+        line.clicked();
+        compare(opened, ["privacy-agents"]);
+    }
+
     function make(comp, props, dev) {
         const backend = createTemporaryObject(fakeBackend, testCase, {devSession: dev === true});
         const system = createTemporaryObject(serviceComp, testCase, {backend: backend});

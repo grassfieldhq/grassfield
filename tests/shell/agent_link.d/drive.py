@@ -100,6 +100,9 @@ def ended(conn):
         return False, said
 
 
+kept = os.environ.pop("XDG_RUNTIME_DIR")
+check("without its variable, the runtime folder is this user's own", mcp.runtime_dir() == "/run/user/%d" % os.getuid(), mcp.runtime_dir())
+os.environ["XDG_RUNTIME_DIR"] = kept
 check("off by default, and that is all it says", says() == (1, "Agents are off: turn them on in Settings."), says())
 check("the switch is followed", switch(True))
 check("on: the session answers", says() == (0, "This session answers agents."), says())
