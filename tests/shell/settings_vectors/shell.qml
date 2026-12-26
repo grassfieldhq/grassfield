@@ -192,6 +192,20 @@ ShellRoot {
     property var cases: []
     property var failures: []
     property int loaded: 0
+    // The stores alive at once. Each one watches its folder and starts processes: all the documents together opened some 3000
+    // files, and where the limit is lower (the CI's container) a few of the processes never started and the run timed out.
+    readonly property int batch: 24
+    property int first: 0
+
+    // The next documents, once every store of the batch has read its own.
+    function nextBatch(): void {
+        repeater.model = 0;
+        root.first = root.loaded;
+        if (root.first === root.cases.length)
+            cleanup.running = true;
+        else
+            repeater.model = Math.min(root.batch, root.cases.length - root.first);
+    }
     property int knownDifferences: 0
 
     FileView {
@@ -284,7 +298,7 @@ ShellRoot {
         }
         onRunningChanged: {
             if (!running)
-                repeater.model = root.cases.length;
+                root.nextBatch();
         }
     }
 
@@ -295,11 +309,12 @@ ShellRoot {
         delegate: QtObject {
             id: item
             required property int index
+            readonly property int number: root.first + index
             property var store: SettingsStore {
                 saveDelay: 10
-                configDir: root.dir(item.index)
+                configDir: root.dir(item.number)
                 onLoadedFile: {
-                    const v = root.cases[item.index];
+                    const v = root.cases[item.number];
                     if (v.allAbsent === true) {
                         for (const path in SettingsContract.RULES) {
                             if (root.appOnly[path] !== undefined)
@@ -320,8 +335,8 @@ ShellRoot {
                         }
                     }
                     root.loaded++;
-                    if (root.loaded === root.cases.length)
-                        cleanup.running = true;
+                    if (root.loaded === root.first + repeater.count)
+                        Qt.callLater(root.nextBatch);
                 }
             }
         }
