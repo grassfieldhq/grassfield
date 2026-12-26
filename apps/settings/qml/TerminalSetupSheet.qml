@@ -57,7 +57,8 @@ Sheet {
         if (argv === null || root.texts[id] === undefined)
             return;
         root.setupId = id;
-        root.missing = argv.find(c => !root.backend.hasCommand(c)) ?? "";
+        const absent = argv.find(c => !root.backend.hasCommand(Setups.executable(c)));
+        root.missing = absent === undefined ? "" : Setups.executable(absent);
         root.open();
     }
 
