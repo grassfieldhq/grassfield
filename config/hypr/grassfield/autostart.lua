@@ -50,6 +50,9 @@ hl.on("hyprland.start", function()
   -- here (Files' Get Info > Change All…) is never replaced. Grassfield Files does it and exits; no window.
   hl.exec_cmd("command -v grassfield-files >/dev/null && grassfield-files --seed-default-apps")
 
+  -- The person's folders among the places of the file window Qt draws itself (LibreOffice's), once, where they have no list yet.
+  hl.exec_cmd("/usr/lib/grassfield/grassfield-qt-places")
+
   -- What Omarchy's autostart does besides starting its shell: the power profile for the current power source, the
   -- post-boot hooks of ~/.config/omarchy/hooks, and the lid state (clamshell with an external display at start).
   hl.exec_cmd("command -v omarchy-powerprofiles-init >/dev/null && omarchy-powerprofiles-init")

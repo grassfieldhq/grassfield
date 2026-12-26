@@ -193,7 +193,12 @@ given.
     the backend receives the `QFileDialog`). Nested look at scale 1.25: the integrator's pass (visual NOT verified here).
   - LibreOffice under its GTK 3 plugin (it builds `GtkFileChooserDialog` itself, with its own controls). **ADR-0054:** the Grassfield
     session sets `SAL_USE_VCLPLUGIN=qt6` (when `libvclplug_qt6lo.so` is installed; no file of the user's LibreOffice profile is
-    touched), so LibreOffice runs its Qt 6 plugin: `QFileDialog` (the panel above) and the global menus.
+    touched), so LibreOffice runs its Qt 6 plugin, with the global menus. **Its Open and Save windows are not the panel**: LibreOffice
+    adds controls of its own to `QFileDialog` (Read-only, Version, Save with password), and Qt then draws the window itself; its
+    KDE 6 plugin does the same (seen with LibreOffice 26.8.3, 2026-12-26), and no setting of LibreOffice asks for the portal. What the
+    session does instead: the person's folders are among that window's places (`packaging/bin/grassfield-qt-places`: Qt's own list
+    in `~/.config/QtProject.conf`, written once at a login and only where there is none; `tests/shell/qt_places.sh`), and the
+    installation script adds LibreOffice's language pack, whose words the window takes.
   - Chromium and Electron apps whose first portal call comes while the frontend is still starting: Chromium keeps the failure
     for the life of the process and shows GTK's dialog from then on (read in Chromium's main branch on 2026-11-07,
     `components/dbus/xdg/portal.cc`: a failed setup is never retried; not observed here, not checked in Chromium 155's source).
