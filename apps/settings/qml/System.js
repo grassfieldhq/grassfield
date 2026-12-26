@@ -20,6 +20,8 @@ function byName(a, b) {
 var QUERY = {
     audio: ["wpctl", "status"],
     audioNames: ["wpctl", "status", "-n"],
+    // The level of one app that plays (streamQuery): its node's number is added.
+    audioStream: ["wpctl", "get-volume"],
     // The output a processing one (a speaker tuning, EasyEffects) feeds: where the loudness is (Omarchy's own tool; S1-22).
     audioFed: ["omarchy-audio-output-sink"]
 };
@@ -498,6 +500,67 @@ function btGlyph(icon) {
 }
 
 // ---- wpctl -------------------------------------------------------------------------------------------------------
+
+// The apps that play or have just played, from the Audio block's Streams of `wpctl status`: [{id, name}], in its order, at most
+// MAX_STREAMS. A stream that only listens (its ports are inputs) is none of them. Their levels are asked one by one (streamQuery).
+const MAX_STREAMS = 12;
+function parseStreams(text) {
+    const out = [];
+    let block = "";
+    let section = "";
+    let stream = null;
+    for (const raw of String(text).split("\n")) {
+        const line = raw.replace(/[│├└─]/g, " ").trim();
+        if (/^(Audio|Video|Settings)$/.test(line)) {
+            block = line;
+            section = "";
+        } else if (/^[A-Za-z ]+:$/.test(line)) {
+            section = line.slice(0, -1);
+        } else if (block === "Audio" && section === "Streams") {
+            const m = /^(\d+)\.\s+(.+)$/.exec(line);
+            if (!m)
+                continue;
+            const port = /^(output|input|monitor|playback|capture)_\S+(?:\s+([<>])|\s*$)/.exec(m[2]);
+            if (!port) {
+                stream = {id: parseInt(m[1], 10), name: m[2].trim()};
+            } else if (stream !== null && port[1] === "output" && out.length < MAX_STREAMS) {
+                out.push(stream);
+                stream = null;
+            }
+        }
+    }
+    return out;
+}
+
+function streamQuery(id) {
+    return validId(id) ? QUERY.audioStream.concat([String(id)]) : null;
+}
+
+// "Volume: 0.40 [MUTED]" -> {volume, muted}, or null.
+function streamVolume(text) {
+    const m = /^Volume:\s*([0-9]+(?:\.[0-9]+)?)(\s+\[MUTED\])?\s*$/.exec(String(text).trim());
+    return m ? {volume: parseFloat(m[1]), muted: m[2] !== undefined} : null;
+}
+
+// One row an app: [{name, ids, volume (the loudest of its streams), muted (all of them)}]; `levels`: id -> streamVolume's answer. A stream
+// whose level is not known yet is left out.
+function appRows(streams, levels) {
+    const rows = [];
+    for (const s of streams) {
+        const l = levels[s.id];
+        if (!l)
+            continue;
+        const r = rows.find(x => x.name === s.name);
+        if (!r) {
+            rows.push({name: s.name, ids: [s.id], volume: l.volume, muted: l.muted});
+        } else {
+            r.ids.push(s.id);
+            r.volume = Math.max(r.volume, l.volume);
+            r.muted = r.muted && l.muted;
+        }
+    }
+    return rows;
+}
 
 // `wpctl status`: {sinks, sources}, each [{id, name, isDefault, volume (0-1.5), muted}]. Only the Sinks and Sources
 // sections of the Audio block carry volumes; other sections (devices, streams, video) are ignored.

@@ -17,6 +17,19 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: Tokens.spacingXs
 
+    // The apps that play, their own levels, first: what one comes here for while something is too loud.
+    SectionHeader {
+        width: root.width
+        inset: Tokens.spacingSm
+        visible: apps.count > 0
+        text: qsTr("Apps")
+    }
+
+    AppVolumeList {
+        id: apps
+        visible: apps.count > 0
+    }
+
     // Each list's caption: Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' labels.
     SectionHeader {
         width: root.width

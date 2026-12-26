@@ -591,7 +591,9 @@ Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-5
 the value; Increase Contrast raises the track (`horizon.trackOpacity`) and outlines the knob. The knobless level of Quick Settings
 is the OSD's level (12.11): the whole range is the thin line at `horizon.trackOpacity`, the level the line thickened
 (`control.sliderTrackCompact`) in `accentLine`, or the text colour where that holds under 3.5:1, so the level is the strong part in
-both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). **An app's volume** (`AppVolumeRow`, A11-41:
+the bar's Sound menu, Quick Settings' Sound, Settings › Sound) is one row: the volume glyph, which mutes the app, its name in the body
+role over `control.appVolumeNameShare` of the row, and that knobless level. A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
 
 **What is off can be seen** (A2; 2026-12-25). A switch that is off, an empty check box and an empty radio button have an edge at
 `control.offEdgeOpacity` of the neutral edge colour: 3:1 on every window surface and every Mist class
