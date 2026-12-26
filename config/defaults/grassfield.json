@@ -14,7 +14,8 @@
     "textSize": 1,
     "zoom": false,
     "zoomLevel": 2,
-    "visualAlert": false
+    "visualAlert": false,
+    "screenReader": false
   },
   "dock": {
     "pinned": [
@@ -132,7 +133,8 @@
   "terminal": {
     "matchAppearance": false,
     "lightTheme": "Catppuccin Latte",
-    "darkTheme": "Tokyo Night"
+    "darkTheme": "Tokyo Night",
+    "theme": ""
   },
   "keyboard": {
     "shortcutStyle": "automatic",
@@ -168,14 +170,8 @@
     "showThumbnail": true,
     "thumbnailSeconds": 5,
     "thumbnailSide": "right",
-    "freeze": false,
     "hideDesktopIcons": false,
-    "systemAudio": false,
-    "recordCalm": false,
-    "historyRetention": "week",
-    "format": "png",
-    "standardResolution": false,
-    "fps": 60
+    "recordCalm": false
   },
   "search": {
     "showApps": true,
@@ -185,8 +181,6 @@
     "showConversions": true,
     "showSettings": true,
     "showCommands": true,
-    "showMenuItems": true,
-    "showSystemState": true,
     "showScripts": true,
     "scriptFolders": [],
     "historyResetAt": 0,
@@ -196,11 +190,6 @@
       "keepOnDisk": false,
       "clearedAt": 0,
       "pinnedClearedAt": 0
-    },
-    "localModel": {
-      "enabled": true,
-      "model": "",
-      "keepConversations": false
     }
   },
   "screensaver": {
@@ -214,6 +203,7 @@
     "effectsOutput": "",
     "uiEffects": true,
     "volumeFeedback": false,
+    "above100": false,
     "notifications": true
   },
   "store": {

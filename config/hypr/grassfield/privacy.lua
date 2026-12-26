@@ -10,11 +10,12 @@
 -- count; the stop is printed to Hyprland's log). A new protected app in a later Omarchy release
 -- is picked up without a Grassfield change; tests/security/screenshare_rules.sh compares both sets.
 --
--- The password managers of shell/services/protected-classes.txt (Omarchy 4.5.0's matches, one class regex per line) are
+-- The password managers of shell/services/protected-classes.txt (Omarchy 4.5.0's matches and the others a person can install,
+-- KeePassXC, GNOME Secrets, Proton Pass and Enpass among them; one class regex per line) are
 -- always applied as well (duplicates dropped), so a file that stops early, moves or disappears never leaves 1Password or
 -- Bitwarden unprotected (fail safe). That file is the ONE list the clipboard history also reads (shell/services/Clipboard.qml,
 -- rc7 audit R7-SEC-03); it is the shell's, found the way bindings.lua finds the shell (GRASSFIELD_SHELL_DIR in a dev session
--- only, else /usr/share/grassfield/shell). When that file cannot be read, a built-in fallback of the same three matches
+-- only, else /usr/share/grassfield/shell). When that file cannot be read, a built-in fallback of the same matches
 -- applies instead, with a warning in the log (FALLBACK below, kept equal to the file by tests/unit/tst_clipboard.qml), so a
 -- password manager is never left unprotected, even when neither the file nor Omarchy's rules can be read (rc7 security
 -- review of R7-SEC-03). tests/security/screenshare_rules.sh fails when the installed Omarchy protects a window the file does
@@ -41,11 +42,17 @@ if shell_dir == "" then
   shell_dir = "/usr/share/grassfield/shell"
 end
 M.builtin_file = shell_dir .. "/services/protected-classes.txt"
--- The fallback, used only when protected-classes.txt gives no line (the file's three matches, Lua-escaped).
+-- The fallback, used only when protected-classes.txt gives no line (the file's matches, Lua-escaped).
 local FALLBACK = {
   "^(1[pP]assword|com\\.onepassword\\.OnePassword)$",
   "^([bB]itwarden)$",
   ".*nngceckbapebfimnlniiiahkandclblb.*",
+  "^(org\\.keepassxc\\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$",
+  "^org\\.gnome\\.World\\.Secrets(\\.Devel)?$",
+  "^(me\\.proton\\.Pass|[pP]roton[ -]?[pP]ass)$",
+  "^[eE]npass$",
+  "^org\\.gnome\\.seahorse\\.Application$",
+  "^(org\\.kde\\.)?kwalletmanager[56]?$",
 }
 local BUILTIN = {}
 do

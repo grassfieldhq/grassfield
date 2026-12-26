@@ -24,6 +24,7 @@ namespace gf::menubridge {
         constexpr int       kDBusTimeoutMs   = 2000;
         constexpr qsizetype kMaxPendingWrite = 16 * 1024 * 1024; // a shell that stops reading is dropped
         constexpr int       kCallTimeoutMs   = 3000;             // MenuClient::kCallTimeoutMs (+ slack below)
+        constexpr char      kNotifications[] = "org.freedesktop.Notifications";
 
         qint64 monotonicMs() {
             timespec ts{};
@@ -63,11 +64,23 @@ namespace gf::menubridge {
                   log(QStringLiteral("idle no longer inhibited over org.freedesktop.ScreenSaver"));
               send(screensaverMessage(active, count));
           }),
-          m_ongoing([this](const QByteArray& line) { send(line); }) {
+          m_ongoing([this](const QByteArray& line) { send(line); }), m_notifyPictures(m_socketPath + QStringLiteral(".notifications")),
+          m_trayPictures(m_socketPath + QStringLiteral(".tray")),
+          m_notifications([this](quint32 id, const std::optional<pictures::Pixels>& pixels) {
+              if (!pixels)
+                  log(QStringLiteral("notification %1: its picture is refused (its size and its data do not agree)").arg(id));
+              send(pictureMessage(id, pixels ? m_notifyPictures.put(pictures::png(*pixels)) : QString()));
+          }),
+          m_tray(bus, &m_trayPictures, [this](const QByteArray& line) { send(line); }), m_watcher([this](const QStringList& items) { m_tray.setItems(items); }) {
         connect(&m_launcher, &LauncherWatcher::line, this, [this](const QByteArray& line) { send(line); });
         m_registrarObject.setConnection(m_bus);
         m_screensaver.setConnection(m_bus);
         m_ongoing.setConnection(m_bus);
+        m_watcher.setConnection(m_bus);
+        m_names.setConnection(m_bus);
+        m_names.setWatchMode(QDBusServiceWatcher::WatchForOwnerChange);
+        m_names.setWatchedServices({QLatin1String(kNotifications), QLatin1String(tray::kService)});
+        connect(&m_names, &QDBusServiceWatcher::serviceOwnerChanged, this, [this](const QString& service, const QString&, const QString& owner) { onOwner(service, owner); });
         m_screensaverHeartbeat.setInterval(screensaver::kHeartbeatMs);
         connect(&m_screensaverHeartbeat, &QTimer::timeout, this,
                 [this] { send(screensaverMessage(m_screensaver.book().active(), m_screensaver.book().count())); });
@@ -116,6 +129,11 @@ namespace gf::menubridge {
         m_launcher.start();
         setScreenSaver(true);
         setOngoing(true);
+        setTrayWatcher(true);
+        for (const char* service : {kNotifications, tray::kService}) {
+            const QDBusReply<QString> owner = m_bus.interface() ? m_bus.interface()->serviceOwner(QLatin1String(service)) : QDBusReply<QString>();
+            onOwner(QLatin1String(service), owner.isValid() ? owner.value() : QString());
+        }
         log(QStringLiteral("listening on %1 (standby until the shell says hello with appmenu)").arg(m_socketPath));
         return true;
     }
@@ -124,6 +142,8 @@ namespace gf::menubridge {
         m_launcher.stop();
         setScreenSaver(false);
         setOngoing(false);
+        setTrayWatcher(false);
+        m_notifications.watch(QString());
         setRegistrar(false);
         dropAll();
         m_calls.clear(); // a clean stop leaves nothing in flight
@@ -154,6 +174,9 @@ namespace gf::menubridge {
             {QStringLiteral("inhibitors"), static_cast<uint>(m_screensaver.book().count())},
             {QStringLiteral("ongoing"), m_ongoingOwned},
             {QStringLiteral("activities"), static_cast<uint>(m_ongoing.book().count())},
+            {QStringLiteral("watcher"), m_watcherOwned},
+            {QStringLiteral("items"), static_cast<uint>(m_watcher.items().items().size())},
+            {QStringLiteral("notifications"), m_notifications.watching()},
         };
     }
 
@@ -191,6 +214,7 @@ namespace gf::menubridge {
             m_screensaverHeartbeat.start();
             // Ongoing activities published meanwhile, redacted until this shell reports the session unlocked (ADR-0052).
             m_ongoing.resetLock();
+            send(m_tray.line());
             for (const QByteArray& ongoingLine : m_ongoing.snapshot())
                 send(ongoingLine);
         }
@@ -319,13 +343,13 @@ namespace gf::menubridge {
                     return;
                 }
                 const qint64 pid = reply.arguments().at(0).toLongLong();
-                if (pid != msg.pid) {
+                if (!speaksFor(pid, msg.pid)) {
                     m_pending.remove(msg.window);
                     log(QStringLiteral("window %1: refused %2 %3: bus name owned by pid %4, window client is pid %5").arg(msg.window, msg.service, msg.path).arg(pid).arg(msg.pid));
                     sendError(msg.window, QStringLiteral("pid-mismatch"), QStringLiteral("the bus name does not belong to the window's process"));
                     return;
                 }
-                verified(msg, token, owner);
+                verified(msg, token, owner, pid);
             });
         };
 
@@ -364,8 +388,10 @@ namespace gf::menubridge {
             sendError(msg.window, QStringLiteral("no-owner"), QStringLiteral("the window's process is gone"));
             return;
         }
-        // A sandbox (a Flatpak app, any other pid namespace) is never served a registrar menu.
-        if (!inBridgePidNamespace(msg.pid)) {
+        const Registered wanted{.pid = msg.pid, .x11 = msg.x11};
+        const auto       registration = registrationFor(wanted);
+        // A sandbox (any other pid namespace) is served only what its own Flatpak proxy registered.
+        if (!registration && !inBridgePidNamespace(msg.pid) && !inFlatpakRun(msg.pid)) {
             m_waiting.remove(msg.window);
             m_viaRegistrar.remove(msg.window);
             close(msg.window);
@@ -373,60 +399,63 @@ namespace gf::menubridge {
             sendError(msg.window, QStringLiteral("foreign-namespace"), QStringLiteral("the window's process is in another pid namespace"));
             return;
         }
-        const auto registration = m_registrarObject.book().latestFor(msg.pid);
         if (!registration) {
             // The process has not registered (yet, or not at all): its registration, when it comes, opens the window.
-            if (m_viaRegistrar.value(msg.window) != msg.pid) {
+            if (m_viaRegistrar.value(msg.window) != wanted) {
                 m_viaRegistrar.remove(msg.window);
                 close(msg.window);
             }
-            m_waiting.insert(msg.window, msg.pid);
+            m_waiting.insert(msg.window, wanted);
             return;
         }
         m_waiting.remove(msg.window);
-        openFromRegistration(msg.window, msg.pid, *registration);
+        openFromRegistration(msg.window, wanted, *registration);
     }
 
-    void Bridge::openFromRegistration(const QString& window, qint64 pid, const registrar::Registration& registration) {
+    std::optional<registrar::Registration> Bridge::registrationFor(const Registered& wanted) const {
+        return m_registrarObject.book().latestFor([&wanted](qint64 sender) { return speaksFor(sender, wanted.pid); }, wanted.x11);
+    }
+
+    void Bridge::openFromRegistration(const QString& window, const Registered& wanted, const registrar::Registration& registration) {
         ShellMessage msg;
         msg.type    = ShellMessage::Type::Open;
         msg.window  = window;
         msg.service = registration.sender;
         msg.path    = registration.path;
-        msg.pid     = pid;
-        m_viaRegistrar.insert(window, pid);
+        msg.pid     = wanted.pid;
+        m_viaRegistrar.insert(window, wanted);
         m_registrarObject.markServed(registration.sender);
         open(msg); // the sender's process is checked again (GetConnectionUnixProcessID): a reused pid gets nothing
     }
 
     void Bridge::onRegistrations() {
-        const auto& book = m_registrarObject.book();
         for (auto it = m_waiting.begin(); it != m_waiting.end();) {
-            if (const auto registration = book.latestFor(it.value())) {
-                const QString window = it.key();
-                const qint64  pid    = it.value();
-                it                   = m_waiting.erase(it);
-                log(QStringLiteral("window %1: pid %2 registered %3 %4 with the registrar").arg(window).arg(pid).arg(registration->sender, registration->path));
-                openFromRegistration(window, pid, *registration);
+            if (const auto registration = registrationFor(it.value())) {
+                const QString    window = it.key();
+                const Registered wanted = it.value();
+                it                      = m_waiting.erase(it);
+                log(QStringLiteral("window %1: pid %2 registered %3 %4 with the registrar").arg(window).arg(wanted.pid).arg(registration->sender, registration->path));
+                openFromRegistration(window, wanted, *registration);
             } else
                 ++it;
         }
         const QStringList opened = m_viaRegistrar.keys();
         for (const QString& window : opened) {
-            const qint64 pid          = m_viaRegistrar.value(window);
-            const auto   registration = book.latestFor(pid);
-            const auto   current      = m_opened.constFind(window);
+            const Registered wanted       = m_viaRegistrar.value(window);
+            const auto       registration = registrationFor(wanted);
+            const auto       current      = m_opened.constFind(window);
             if (registration && current != m_opened.constEnd() && (current->service != registration->sender || current->path != registration->path))
-                openFromRegistration(window, pid, *registration);
+                openFromRegistration(window, wanted, *registration);
         }
     }
 
-    void Bridge::verified(const ShellMessage& msg, quint64 token, const QString& owner) {
+    void Bridge::verified(const ShellMessage& msg, quint64 token, const QString& owner, qint64 ownerPid) {
         if (m_pending.value(msg.window) != token)
             return;
         close(msg.window); // a previous menu of this window
-        // The application's identity as the bridge observes it (the pid was checked against the bus name's owner).
-        const QString key = appIdentity(msg.pid);
+        // The application's identity as the bridge observes it (the pid was checked against the bus name's owner). A sandboxed one
+        // is known by its proxy, in the same Flatpak scope: its own /proc entry cannot be read from here.
+        const QString key = appIdentity(ownerPid);
         if (QString why; m_penalties.refused(key, &why)) {
             m_pending.remove(msg.window);
             log(QStringLiteral("window %1: %2 %3 (pid %4, %5) refused: %6").arg(msg.window, owner, msg.path).arg(msg.pid).arg(key, why));
@@ -679,6 +708,81 @@ namespace gf::menubridge {
         }
         m_ongoingOwned = true;
         log(QStringLiteral("owning %1").arg(service));
+    }
+
+    // org.kde.StatusNotifierWatcher (TrayWatcher.h): owned while the bridge runs when nobody else owns it; never taken over.
+    void Bridge::setTrayWatcher(bool wanted) {
+        if (wanted == m_watcherOwned)
+            return;
+        const QString service = QLatin1String(tray::kService);
+        const QString path    = QLatin1String(tray::kPath);
+        if (!wanted) {
+            m_watcherOwned = false;
+            if (m_bus.interface())
+                m_bus.interface()->unregisterService(service);
+            m_bus.unregisterObject(path);
+            m_watcher.clear();
+            return;
+        }
+        if (!m_bus.interface())
+            return;
+        // The object first: an application may register as soon as the name is there.
+        if (!m_bus.registerVirtualObject(path, &m_watcher, QDBusConnection::SingleNode)) {
+            log(QStringLiteral("cannot export %1: the status items' list is not kept here").arg(path));
+            return;
+        }
+        const auto reply = m_bus.interface()->registerService(service, QDBusConnectionInterface::DontQueueService, QDBusConnectionInterface::DontAllowReplacement);
+        if (!reply.isValid() || reply.value() != QDBusConnectionInterface::ServiceRegistered) {
+            m_bus.unregisterObject(path);
+            log(QStringLiteral("%1 is owned by another process: its list of status items is read").arg(service));
+            return;
+        }
+        m_watcherOwned = true;
+        log(QStringLiteral("owning %1").arg(service));
+    }
+
+    // The notification server or the status items' watcher is now `owner` ("" for none).
+    void Bridge::onOwner(const QString& service, const QString& owner) {
+        if (!m_running)
+            return;
+        if (service == QLatin1String(kNotifications)) {
+            m_notifications.watch(owner);
+            return;
+        }
+        for (const char* name : {"StatusNotifierItemRegistered", "StatusNotifierItemUnregistered"})
+            m_bus.disconnect(service, QLatin1String(tray::kPath), QLatin1String(tray::kInterface), QLatin1String(name), this, SLOT(onItemsChanged()));
+        if (owner == m_bus.baseService())
+            return;
+        if (owner.isEmpty()) {
+            m_tray.setItems({});
+            setTrayWatcher(true);
+            return;
+        }
+        for (const char* name : {"StatusNotifierItemRegistered", "StatusNotifierItemUnregistered"})
+            m_bus.connect(service, QLatin1String(tray::kPath), QLatin1String(tray::kInterface), QLatin1String(name), this, SLOT(onItemsChanged()));
+        readItems();
+    }
+
+    void Bridge::onItemsChanged() {
+        readItems();
+    }
+
+    void Bridge::readItems() {
+        QDBusMessage call = QDBusMessage::createMethodCall(QLatin1String(tray::kService), QLatin1String(tray::kPath), QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Get"));
+        call << QLatin1String(tray::kInterface) << QStringLiteral("RegisteredStatusNotifierItems");
+        auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(call, kDBusTimeoutMs), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher* reply) {
+            reply->deleteLater();
+            const QDBusMessage m = reply->reply();
+            if (m_watcherOwned || m.type() != QDBusMessage::ReplyMessage || m.arguments().isEmpty())
+                return;
+            QStringList items;
+            for (const QString& item : m.arguments().at(0).value<QDBusVariant>().variant().toStringList()) {
+                if (const QString q = tray::Items::qualified(item, QString()); !q.isEmpty())
+                    items.append(q);
+            }
+            m_tray.setItems(items);
+        });
     }
 
     void Bridge::send(const QByteArray& line) {

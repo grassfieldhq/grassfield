@@ -897,6 +897,7 @@ Variants {
                         Accessible.role: Accessible.Button  // button-ok: a desktop's tile in the strip
                         Accessible.name: isPlus ? qsTr("Add Desktop") : tileLabel
                         Accessible.description: !isPlus && desk.active ? qsTr("Current desktop") : ""
+                        Accessible.focused: tile.focused
                         Accessible.onPressAction: win.activateTile(index)
 
                         Rectangle {
@@ -1084,6 +1085,7 @@ Variants {
                             Accessible.role: Accessible.Button  // button-ok: a desktop's name under its tile (rename)
                             Accessible.name: qsTr("Rename %1").arg(tile.tileLabel)
                             Accessible.ignored: tile.isPlus || !Desktops.renamable(tile.desk)
+                            Accessible.focused: tile.nameFocused
                             Accessible.onPressAction: win.startRename(tile.index)
 
                             Tooltip {
@@ -1232,6 +1234,8 @@ Variants {
                     }
                     Accessible.role: Accessible.Button  // button-ok: a window's thumbnail
                     Accessible.name: info ? (info.title !== "" ? info.title : Apps.nameFor(info.appId)) : ""
+                    // The keyboard stays on the Overview: a screen reader says the window the arrows reach from this (R-8.2).
+                    Accessible.focused: isSelected
                     Accessible.onPressAction: win.activateWindow(key)
 
                     // The tiles re-lay out and settle back after a drag; under Reduce Motion they jump (ADR-0039 step 5).
@@ -1474,6 +1478,7 @@ Variants {
                     opacity: Appearance.reduceMotion ? win.progress : win.rowProgress
                     Accessible.role: Accessible.Button  // button-ok: a minimized window's thumbnail
                     Accessible.name: qsTr("%1, minimized").arg(name)
+                    Accessible.focused: focused
                     Accessible.onPressAction: win.activateMinimized(index)
 
                     Rectangle {

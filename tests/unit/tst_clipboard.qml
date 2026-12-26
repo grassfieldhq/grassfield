@@ -65,7 +65,14 @@ TestCase {
     // R7-SEC-03, one source: the clipboard reads shell/services/protected-classes.txt (Clipboard.qml's FileView on
     // Logic.PROTECTED_FILE) and privacy.lua applies the same file; no copy of the list anywhere else.
     function test_protectedClassesAreOneFile() {
-        compare(protectedList, ["^(1[pP]assword|com\\.onepassword\\.OnePassword)$", "^([bB]itwarden)$", ".*nngceckbapebfimnlniiiahkandclblb.*"]);
+        compare(protectedList, ["^(1[pP]assword|com\\.onepassword\\.OnePassword)$", "^([bB]itwarden)$", ".*nngceckbapebfimnlniiiahkandclblb.*",
+            "^(org\\.keepassxc\\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$", "^org\\.gnome\\.World\\.Secrets(\\.Devel)?$", "^(me\\.proton\\.Pass|[pP]roton[ -]?[pP]ass)$", "^[eE]npass$", "^org\\.gnome\\.seahorse\\.Application$", "^(org\\.kde\\.)?kwalletmanager[56]?$"]);
+        // S2-22: the managers one installs from the Store, by the ids and classes they give their windows.
+        for (const cls of ["org.keepassxc.KeePassXC", "keepassxc", "KeePassXC", "KeePass2", "org.gnome.World.Secrets", "Proton Pass", "proton-pass", "me.proton.Pass", "Enpass",
+                           "org.gnome.seahorse.Application", "org.kde.kwalletmanager", "org.kde.kwalletmanager5"])
+            verify(Logic.isProtectedClass(cls, protectedList), cls);
+        for (const cls of ["org.gnome.World.SecretsKeeper", "keepass-notes", "proton-mail", "org.gnome.TextEditor", "kwalletmanagerx"])
+            verify(!Logic.isProtectedClass(cls, protectedList), cls);
         const lua = readRepo("config/hypr/grassfield/privacy.lua");
         verify(lua.indexOf('M.builtin_file = shell_dir .. "/services/protected-classes.txt"') >= 0, "privacy.lua reads the shell's file");
         // privacy.lua keeps a fallback for an unreadable file (rc7 security review): the same strings as the file, Lua-escaped.

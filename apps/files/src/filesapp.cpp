@@ -24,6 +24,7 @@
 #include "searchlogic.h"
 #include "taglogic.h"
 #include "tagstore.h"
+#include "../../../ui/i18n/translationloader.h"
 #include "workers.h"
 
 #include <QClipboard>
@@ -386,6 +387,7 @@ void FilesApp::readAppearance()
     QJsonObject root;
     if (f.open(QIODevice::ReadOnly))
         root = QJsonDocument::fromJson(f.read(4 * 1024 * 1024)).object();
+    grassfield::i18n::applyRegion(root); // the dates and the numbers of the region chosen in Settings
     // Same rule as the shell and Settings: "light" is light, "auto" follows the local schedule, anything else renders dark.
     const QString setting = root.value(QStringLiteral("appearance")).toString();
     m_autoAppearance = setting == QLatin1String("auto");
@@ -2187,6 +2189,17 @@ void FilesApp::emptyTrash()
     connect(job, &KJob::result, this, [job] {
         askShell(FileLogic::trashEmptiedCall(grassfield::apps::runmode::shellIpcArgs(), job->error() == 0));
     });
+}
+
+bool FilesApp::isPicture(const QUrl &url) const
+{
+    return url.isLocalFile() && QMimeDatabase().mimeTypeForUrl(url).name().startsWith(QLatin1String("image/"));
+}
+
+void FilesApp::useAsWallpaper(const QUrl &url) const
+{
+    if (isPicture(url))
+        askShell(FileLogic::useAsWallpaperCall(grassfield::apps::runmode::shellIpcArgs(), QDir::cleanPath(url.toLocalFile())));
 }
 
 void FilesApp::newFolder(const QUrl &directory, QObject *folder)

@@ -197,7 +197,43 @@ Item {
                 Qt.callLater(root.reclaimKeyboard);
         }
 
-        Keys.onPressed: event => event.accepted = root.handleKey(event.key, event.isAutoRepeat)
+        Keys.onPressed: event => {
+            if (root.handleKey(event.key, event.isAutoRepeat)) {
+                event.accepted = true;
+                return;
+            }
+            // A Tab no control of the sheet took (the keyboard is on the sheet itself, as it opens): on to its next control, never to
+            // the window behind.
+            const back = event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier) !== 0);
+            event.accepted = (back || event.key === Qt.Key_Tab) && (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) === 0;
+            if (event.accepted)
+                panel.step(panel.Window.activeFocusItem ?? keySink, !back);
+        }
+
+        // Tab goes round the sheet's controls (R-8.3, docs/specs/system-dialogs.md common rule 3): a fence before the first one and
+        // one after the last one take the keyboard only to give it to the other end, so it never reaches the veiled window.
+        function step(from: Item, forward: bool): void {
+            const to = from.nextItemInFocusChain(forward);
+            if (!to || to === firstFence || to === lastFence)
+                panel.wrap(forward);
+            else
+                to.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
+        // To the first control (forward) or the last one; the sheet itself keeps the keyboard when every control is hidden or disabled.
+        function wrap(forward: bool): void {
+            const to = (forward ? firstFence : lastFence).nextItemInFocusChain(forward);
+            const none = !to || to === firstFence || to === lastFence;
+            (none ? keySink : to).forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+        }
+
+        Item {
+            id: firstFence
+            activeFocusOnTab: root.visible
+            Accessible.ignored: true
+            onActiveFocusChanged: if (firstFence.activeFocus)
+                panel.wrap(false)
+        }
 
         // Where the keyboard is when the sheet opens without a field: Return, Esc and the rest reach the panel's handler.
         Item {
@@ -397,6 +433,14 @@ Item {
                     }
                 }
             }
+        }
+
+        Item {
+            id: lastFence
+            activeFocusOnTab: root.visible
+            Accessible.ignored: true
+            onActiveFocusChanged: if (lastFence.activeFocus)
+                panel.wrap(true)
         }
     }
 

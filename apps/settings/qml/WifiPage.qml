@@ -415,6 +415,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "wifi.act"
+        what: qsTr("The Wi-Fi change could not be made")
     }
 
     DevNote {

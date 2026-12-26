@@ -460,7 +460,8 @@ Item {
                         x: Tokens.spacingSm
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Tokens.spacingXs
-                        visible: tagDots.visible || tagNames.visible
+                        // From what they show, never from their own `visible`, which reads false while this row is hidden.
+                        visible: tagDots.colors.length > 0 || tagNames.text !== ""
 
                         TagDots {
                             id: tagDots

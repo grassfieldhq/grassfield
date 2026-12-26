@@ -3,6 +3,7 @@ import QtQuick
 import Grassfield.Ui
 import qs.platform
 import qs.services
+import "StatusLogic.js" as StatusLogic
 
 // One of an application's own menus (T1/T2), opened from its title in the menu bar (popup kind "appbridge",
 // payload {dbusId, window, title}). Items come from grassfield-menu-bridge through MenuBridge; choosing one runs the
@@ -26,11 +27,27 @@ PopupMenu {
 
     accessibleName: root.overflow ? qsTr("More menus") : qsTr("%1 menu").arg(root.title)
     currentIndex: -1
-    model: MenuBridge.window !== root.window ? [] : root.overflow ? MenuBridge.overflowModel(root.overflowMenus, MenuBridge.revision) : MenuBridge.popupModel(root.dbusId, MenuBridge.revision)
+    model: MenuBridge.window !== root.window ? [] : root.overflow ? root.withOwn(MenuBridge.overflowModel(root.overflowMenus, MenuBridge.revision)) : root.dbusId === root.windowMenuId ? root.joined(MenuBridge.popupModel(root.dbusId, MenuBridge.revision)) : MenuBridge.popupModel(root.dbusId, MenuBridge.revision)
+
+    // The application's own Window menu (its title's id, -1 for none): Grassfield's window commands stand at its end, after a line (the
+    // bar had two menus of one name, L-12). They run as from Grassfield's own Window menu (AppMenus).
+    readonly property int windowMenuId: Popups.data.windowMenuId !== undefined ? Popups.data.windowMenuId : -1
+    readonly property string appId: Popups.data.appId ? Popups.data.appId : ""
+    readonly property var ctx: root.windowMenuId >= 0 ? AppMenus.context(root.appId) : null
+
+    function joined(rows: var): var {
+        return StatusLogic.joinedWindowMenu(rows, AppMenus.model.windowMenu(root.ctx));
+    }
+
+    // In the overflow menu that menu is one title's submenu.
+    function withOwn(rows: var): var {
+        return root.windowMenuId < 0 ? rows : rows.map(r => r.dbusId === root.windowMenuId ? Object.assign({}, r, {enabled: true, submenu: root.joined(r.submenu || [])}) : r);
+    }
 
     function submenuJson(index: int): string {
         const item = index >= 0 ? root.model[index] : null;
-        return item && item.submenu ? JSON.stringify(item.submenu) : "";
+        // By what is shown: a row of Grassfield's holds its window, which has no text form.
+        return item && item.submenu ? JSON.stringify(item.submenu, (key, value) => key === "ref" ? undefined : value) : "";
     }
 
     // Another title of the same app was chosen: the same popup now shows another menu.
@@ -67,6 +84,10 @@ PopupMenu {
     // The menu closes first, then the action goes (MenuBridge.activate: once the window has the keyboard back when this
     // popup held it; a press, drag and release on the bar leaves the keyboard with the window, Popups.pointerHeld).
     onActivated: item => {
+        if (item.dbusId === undefined) {
+            AppMenus.run(item, root.appId, root.ctx);
+            return;
+        }
         const dbusId = item.dbusId;
         const keyboardHeld = !Popups.pointerHeld;
         Popups.close();

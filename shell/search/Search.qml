@@ -128,7 +128,10 @@ Scope {
     // The pages of Grassfield Settings the provider offers (REQ-SRCH-PRV-d1): every page Settings has on this machine, under its
     // own name and words (Grassfield.Ui SearchIndex, the list and the matcher of Settings' own search). A machine's pointing
     // devices are not known here: both pages are offered, and Settings opens the one it has.
-    readonly property var settingsPageList: SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true})
+    readonly property var settingsPageList: {
+        const pages = SearchIndex.available(SearchIndex.pages(), {battery: Battery.present, mouse: true, trackpad: true});
+        return pages.concat(SearchIndex.placesOf(pages));
+    }
 
     function settingsHub(page: var): string {
         const hub = page.parent !== undefined ? settingsPageList.find(p => p.id === page.parent) : undefined;

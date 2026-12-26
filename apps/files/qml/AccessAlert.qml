@@ -174,6 +174,15 @@ Window {
             arm.restart();
             return true;
         }
+
+        // Return on one of the alert's boxes is the default button's too (ActivationKeys.handReturn).
+        function handleKey(key: int, autoRepeat: bool): bool {
+            if (key !== Qt.Key_Return && key !== Qt.Key_Enter)
+                return false;
+            if (!keys.unarmedKey() && alert.hasDefault && !autoRepeat)
+                alert.answer(true);
+            return true;
+        }
         Keys.onEscapePressed: {
             if (!keys.unarmedKey())
                 alert.answer(false);

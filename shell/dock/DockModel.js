@@ -366,6 +366,13 @@ function recentsAfter(recent, previous, now, pinned, max) {
     return list;
 }
 
+// The keys of the apps of `previous` ([{key, windows: [addresses]}], null: unknown yet) that may have quit: none of their windows is
+// open (`live`, addresses). A window that turned out to be another app's (a dialog whose opener was learnt late) left its key without
+// anything having quit (A6-18).
+function goneKeys(previous, live) {
+    return previous ? previous.filter(a => !a.windows.some(w => live.indexOf(w) >= 0)).map(a => a.key) : null;
+}
+
 // One rebuild step of the recent list: until the desktop entries and the hidden-entry list (OnlyShowIn / NotShowIn) are
 // loaded (`ready` false) nothing is evaluated, because an app that looks listed now may turn out hidden (or unresolved) a
 // moment later and would then count as "quit". Returns {recent, previous}: the list to keep and the running set to

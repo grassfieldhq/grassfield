@@ -109,15 +109,19 @@ namespace gf::menubridge::registrar {
         return std::ranges::any_of(m_entries, [&](const Registration& r) { return r.sender == sender; });
     }
 
-    std::optional<Registration> Book::latestFor(qint64 pid) const {
-        if (pid <= 0)
-            return std::nullopt;
+    std::optional<Registration> Book::latestFor(const std::function<bool(qint64)>& serves, quint32 x11) const {
         std::optional<Registration> best;
         for (const Registration& r : m_entries) {
-            if (r.settled && m_pids.value(r.sender, 0) == pid && (!best || r.seq > best->seq))
+            if (!r.settled || (x11 != 0 && r.windowId != x11) || (best && r.seq < best->seq))
+                continue;
+            if (const qint64 pid = m_pids.value(r.sender, 0); pid > 0 && serves(pid))
                 best = r;
         }
         return best;
+    }
+
+    std::optional<Registration> Book::latestFor(qint64 pid, quint32 x11) const {
+        return latestFor([pid](qint64 sender) { return sender == pid; }, x11);
     }
 
     void Book::clear() {

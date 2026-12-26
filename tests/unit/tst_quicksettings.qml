@@ -295,8 +295,9 @@ TestCase {
     // Appearance tile a button, the pointer answered on the tiles and the disks, one inset with the Feed.
     function test_theFinish() {
         const qs = code("shell/overlay/QuickSettings.qml");
-        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 3, "every track takes the row's track width");
+        compare((qs.match(/width: (displayRow|keyboardRow|soundRow)\.trackWidth/g) || []).length, 4, "every track takes the row's track width, a display's name too");
         compare((qs.match(/LevelTrail \{\}/g) || []).length, 2, "the rows without a chevron keep its column");
+        verify(/values: root\.brightnessTargets\.map\(t => t\.kind \+ " " \+ t\.output\)/.test(qs), "one brightness slider a display, the same one while its level changes");
         verify(/NowPlaying \{[^}]*visible: root\.expanded === "" && StatusLogic\.nowPlayingShown\(true, Media\.available, Media\.playing, Media\.title\)/.test(qs));
         verify(/iconName: "appearance"\s*switches: false/.test(qs), "Appearance is a button");
         const row = code("shell/overlay/controlcenter/RadioRow.qml");

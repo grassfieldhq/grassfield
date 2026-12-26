@@ -203,6 +203,34 @@ namespace gf::compat {
 #endif
     }
 
+    // A dialog its parent waits for: xdg-dialog-v1's modal or X11's _NET_WM_STATE_MODAL.
+    template <typename P>
+    bool modalDialog(const P& w) {
+#if GF_HYPRLAND_057
+        return w->backend().traits().modal;
+#else
+        return w->isModal();
+#endif
+    }
+
+    // An X11 window's process (XRes: the pid the kernel gave Xwayland for the client's connection) and window id; {0, 0} for a
+    // Wayland window or when unknown.
+    struct X11Client {
+        pid_t    pid = 0;
+        uint32_t id  = 0;
+    };
+    template <typename P>
+    X11Client x11Client(const P& w) {
+        if (!isX11(w))
+            return {};
+#if GF_HYPRLAND_057
+        return {.pid = w->backend().pid(), .id = static_cast<uint32_t>(w->backend().clientID().id)};
+#else
+        const auto xs = w->m_xwaylandSurface.lock();
+        return xs ? X11Client{.pid = w->getPID(), .id = xs->m_xID} : X11Client{};
+#endif
+    }
+
     // An X11 window Hyprland floats by kind: transient, with a parent, a dialog or pop-up role, or a floating window type
     // (0.56's CHyprXWaylandManager::shouldBeFloated X11 branch without its size test, read from the XWayland surface). 0.57
     // keeps that surface private to the X11 backend and exposes the whole test as the backend's suggestsFloat trait, which

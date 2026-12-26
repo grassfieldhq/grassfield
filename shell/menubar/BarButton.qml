@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import Grassfield.Ui
 import qs.services
+import "StatusLogic.js" as Logic
 
 // Menu bar item: it acts on the press (a menu opens on mouse down), its plate shows only while it is pressed or its popup is
 // open (no hover highlight in the bar), `entered` lets the bar switch menus on hover while one
@@ -36,6 +37,8 @@ Item {
 
     signal activated
     signal entered
+    // The wheel in whole notches (120 each, a mouse wheel's own unit): a touchpad sends a small gesture as twenty small amounts,
+    // which add up to one notch (StatusLogic.wheelNotches; each of them was taken for a notch, S1-07).
     signal scrolled(real delta)
     signal scrolledHorizontally(real delta)
     // A press with the right or middle button ("right" | "middle"); the left one is `activated`.
@@ -84,17 +87,19 @@ Item {
         }
     }
 
-    // One ring, the shared controls' (outside the highlight's capsule), for the keyboard only (ADR-0039 step 25, G7): it was
-    // two rings inside the capsule, shown on any focus.
+    // One ring, the shared controls', for the keyboard only (ADR-0039 step 25, G7). It stands off the shape as everywhere, and the
+    // bar's surface ends at the bar's edges: the shape it goes round is lower than the plate by what the ring and its gap take, so
+    // the whole ring is drawn (it was cut at its top and bottom, R-8.3).
     Item {
         id: ringBox
         x: plate.x
-        y: plate.y
+        y: ring.outset
         width: plate.width
-        height: plate.height
+        height: root.height - 2 * ring.outset
 
         FocusRing {
-            shapeRadius: plate.radius
+            id: ring
+            shapeRadius: Math.min(plate.radius, ringBox.height / 2)
             visible: barFocus.active || root.navFocused
         }
     }
@@ -114,6 +119,7 @@ Item {
         width: PixelGrid.snapUp(row.implicitWidth, root.pixelRatio)
         height: PixelGrid.snapUp(row.implicitHeight, root.pixelRatio)
 
+        // A glyph and the words beside it stand on one line at every Text Size: a host with both centres each on the row.
         Row {
             id: row
             y: PixelGrid.snap((contentBox.height - implicitHeight) / 2, root.pixelRatio)
@@ -157,11 +163,18 @@ Item {
 
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        property real restY: 0
+        property real restX: 0
+
         onWheel: event => {
-            if (event.angleDelta.y !== 0)
-                root.scrolled(event.angleDelta.y);
-            if (event.angleDelta.x !== 0)
-                root.scrolledHorizontally(event.angleDelta.x);
+            const y = Logic.wheelNotches(restY, event.angleDelta.y);
+            restY = y.rest;
+            if (y.delta !== 0)
+                root.scrolled(y.delta);
+            const x = Logic.wheelNotches(restX, event.angleDelta.x);
+            restX = x.rest;
+            if (x.delta !== 0)
+                root.scrolledHorizontally(x.delta);
         }
     }
 }

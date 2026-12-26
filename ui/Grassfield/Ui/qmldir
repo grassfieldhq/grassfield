@@ -91,6 +91,8 @@ internal CapsuleButton CapsuleButton.qml
 internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
 internal FieldFrame FieldFrame.qml
+internal HoverInk HoverInk.qml
+internal HitRoom HitRoom.qml
 internal StateScene StateScene.qml
 internal TextMenuPopup TextMenuPopup.qml
 AutoAppearance 1.0 AutoAppearance.js

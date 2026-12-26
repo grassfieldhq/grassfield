@@ -251,6 +251,8 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "bt.act"
+        what: qsTr("The Bluetooth change could not be made")
+        advice: qsTr("Check that the device is on and near, then try again.")
     }
 
     DevNote {

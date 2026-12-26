@@ -81,6 +81,10 @@ Window {
     // file it cannot show); the backend makes it a PDF and the session's Print portal opens Grassfield's print sheet on it.
     readonly property bool canPrint: content.info.ok === true && viewerWin.fileCount > 0 && !viewerWin.slideshow
                                      && (typeof viewerWin.backend.canPrint !== "function" || viewerWin.backend.canPrint(viewerWin.current))
+    function useAsWallpaper(): void {
+        if (viewerWin.onImage)
+            viewerWin.backend.useAsWallpaper(viewerWin.current);
+    }
     function printDocument(): void {
         if (viewerWin.canPrint)
             viewerWin.backend.printFile(viewerWin.current);
@@ -958,6 +962,7 @@ Window {
         searchText: searchInput.text
         // A video or a sound opened in Preview plays at once, as in Quick Look; Play/Pause stays on the bar.
         autoplay: true
+        takesWallpaper: true
         focus: true
     }
 

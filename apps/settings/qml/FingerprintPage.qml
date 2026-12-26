@@ -26,6 +26,7 @@ SettingsPage {
     // Main.qml opens the sheets: Omarchy's terminal (TerminalSetupSheet), the enrolment and the deletion's confirmation.
     signal setupRequested(string id)
     signal enrollRequested(string finger, int stages)
+    signal fingerprintSetupRequested
     signal deleteRequested(string finger)
 
     title: qsTr("Fingerprint & Key")
@@ -109,7 +110,8 @@ SettingsPage {
                 push: true
                 text: qsTr("Set Up…")
                 Accessible.name: qsTr("Set up fingerprint")
-                onClicked: root.setupRequested("fingerprint-setup")
+                // In Settings itself where Omarchy has its helper for a desktop (4.6 on); else its terminal set-up.
+                onClicked: root.backend.fingerprintSetup === true ? root.fingerprintSetupRequested() : root.setupRequested("fingerprint-setup")
             }
         }
     }
@@ -209,6 +211,7 @@ SettingsPage {
     ErrorNote {
         system: root.system
         tag: "fprint.act"
+        what: qsTr("The fingerprints could not be changed")
     }
 
     DevNote {

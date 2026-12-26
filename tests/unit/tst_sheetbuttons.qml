@@ -30,6 +30,74 @@ TestCase {
         }
     }
 
+    // A window's page with a control before its sheet and one after it, both behind the veil; the sheet has a field, a box, a radio
+    // button, a switch of each kind, and buttons.
+    Item {
+        id: page
+        width: 640
+        height: 480
+
+        property int acts: 0
+
+        Button {
+            text: "Behind"
+            onClicked: page.acts++
+        }
+
+        Sheet {
+            id: form
+            title: "Join"
+            confirmText: "Join"
+            withField: true
+
+            CheckBox {
+                id: formBox
+                text: "Show password"
+            }
+            RadioButton {
+                id: formRadio
+                text: "Always"
+            }
+            Toggle {
+                id: formToggle
+                onToggled: value => formToggle.checked = value
+            }
+            Switch {
+                id: formSwitch
+            }
+        }
+
+        Button {
+            y: 440
+            text: "Behind too"
+            onClicked: page.acts++
+        }
+    }
+
+    SignalSpy {
+        id: acceptedSpy
+        target: form
+        signalName: "accepted"
+    }
+
+    // The keys that reach the sheet's surroundings: a control that takes Return itself lets none through.
+    Item {
+        id: around
+        property int returns: 0
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return)
+                around.returns++;
+        }
+        CheckBox {
+            id: looseBox
+            text: "Loose"
+        }
+        Toggle {
+            id: looseToggle
+            onToggled: value => looseToggle.checked = value
+        }
+    }
+
     Component {
         id: buttonComponent
         Button {}
@@ -45,6 +113,99 @@ TestCase {
     function cleanup() {
         if (sheet.visible)
             sheet.close();
+        if (form.visible)
+            form.close();
+        formBox.checked = false;
+        formToggle.checked = false;
+        formSwitch.checked = false;
+    }
+
+    // Whether `item` is inside `outer`.
+    function inside(item, outer) {
+        for (let it = item; it; it = it.parent) {
+            if (it === outer)
+                return true;
+        }
+        return false;
+    }
+
+    // R-8.3, docs/specs/system-dialogs.md common rule 3: Tab goes round the controls of a sheet, both ways, and reaches nothing of
+    // the page behind it; Escape and Return answer wherever it stopped.
+    function test_tabStaysInTheSheet_data() {
+        return [
+            {tag: "question", which: sheet, key: Qt.Key_Tab, stops: 3},
+            {tag: "question, back", which: sheet, key: Qt.Key_Backtab, stops: 3},
+            {tag: "form", which: form, key: Qt.Key_Tab, stops: 7},
+            {tag: "form, back", which: form, key: Qt.Key_Backtab, stops: 7}
+        ];
+    }
+
+    function test_tabStaysInTheSheet(data) {
+        data.which.open();
+        const seen = [];
+        for (let i = 0; i < 2 * data.stops + 1; i++) {
+            keyClick(data.key);
+            const at = tc.Window.activeFocusItem;
+            verify(at !== null && inside(at, data.which), "stop " + i + " is in the sheet: " + at);
+            verify(at.width > 0 && at.visible, "stop " + i + " is a control one sees");
+            if (seen.indexOf(at) < 0)
+                seen.push(at);
+        }
+        compare(seen.length, data.stops, "every control of the sheet, and nothing else");
+        keyClick(Qt.Key_Space);
+        compare(page.acts, 0, "nothing behind acted");
+        if (data.which.visible) {
+            keyClick(Qt.Key_Escape);
+            compare(data.which.visible, false, "Escape closes it wherever the keyboard is");
+        }
+    }
+
+    // Every button disabled or hidden: the sheet keeps the keyboard, and Escape.
+    function test_tabWithNothingToReach() {
+        const s = createTemporaryQmlObject("import Grassfield.Ui; Sheet { title: 'Wait'; showCancel: false; confirmEnabled: false }", page);
+        s.open();
+        for (let i = 0; i < 3; i++) {
+            keyClick(Qt.Key_Tab);
+            verify(inside(tc.Window.activeFocusItem, s));
+        }
+        keyClick(Qt.Key_Escape);
+        compare(s.visible, false);
+    }
+
+    // Return is the default button's wherever the keyboard is (common rule 3): never a box's, a radio button's or a switch's, whose
+    // templates take it in a real session (the platform theme lists it among the keys that press a button). Space is theirs.
+    function test_returnOnABoxIsTheSheets_data() {
+        return [
+            {tag: "box", item: formBox},
+            {tag: "radio button", item: formRadio},
+            {tag: "toggle", item: formToggle},
+            {tag: "switch", item: formSwitch}
+        ];
+    }
+
+    function test_returnOnABoxIsTheSheets(data) {
+        formRadio.checked = false;
+        form.open();
+        data.item.forceActiveFocus();
+        keyClick(Qt.Key_Space);
+        compare(data.item.checked, true, "Space is the control's");
+        acceptedSpy.clear();
+        keyClick(Qt.Key_Return);
+        compare(data.item.checked, true, "Return leaves it as it was");
+        compare(acceptedSpy.count, 1, "and presses the default button, once");
+        compare(form.visible, false);
+    }
+
+    // Outside a sheet the box keeps Return from its template and does nothing with it; the host-owned switch of a page flips.
+    function test_returnOutsideASheet() {
+        around.returns = 0;
+        looseBox.forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        compare(looseBox.checked, false);
+        compare(around.returns, 0, "the box took the key before its template");
+        looseToggle.forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        compare(looseToggle.checked, true);
     }
 
     // Every Button under `item` (by its own flags, so that no type name is needed).

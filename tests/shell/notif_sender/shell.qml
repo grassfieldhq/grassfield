@@ -77,9 +77,18 @@ ShellRoot {
         const apps = DesktopEntries.applications.values.filter(e => e.id !== "" && Apps.lookup(e.id) === e);
         const script = send({id: 1, appName: "notify-send"});
         check("a script's notify-send is no application's name", Notifications.senderName(script, "notify-send") === "");
-        check("nothing to open for it", !Notifications.openSender(script));
+        check("nothing to open for it", Notifications.senderWindows(script).length === 0);
+        // S1-16: a click on its card in the Feed leads nowhere: the card stays; a default action still runs, once, and the card goes.
+        check("a click in the Feed keeps a card that leads nowhere", !Notifications.activateDefault(script, "grassfield-notification-center") && Notifications.entryFor(script) !== null);
+        let ran = 0;
+        const acting = send({id: 21, appName: "notify-send", actions: [{identifier: "later", text: "Later", invoke: () => ran += 10}, {identifier: "default", text: "Open", invoke: () => ran++}]});
+        Notifications.toggleCenter("");
+        check("its default action runs from the Feed", Notifications.activateDefault(acting, "grassfield-notification-center") && ran === 1 && Notifications.entryFor(acting) === null);
+        check("and the Feed closes", !Notifications.centerOpen);
+        const plain = send({id: 22, appName: "notify-send"});
+        check("a banner that leads nowhere goes", Notifications.activateDefault(plain) && Notifications.entryFor(plain) === null);
         const unknown = send({id: 2, appName: "Backup of Nobody"});
-        check("an unknown sender keeps the name it gave", Notifications.senderName(unknown, "Backup of Nobody") === "Backup of Nobody" && !Notifications.openSender(unknown));
+        check("an unknown sender keeps the name it gave", Notifications.senderName(unknown, "Backup of Nobody") === "Backup of Nobody" && Notifications.senderEntry(unknown) === null);
         if (apps.length > 0) {
             const known = send({id: 3, appName: "x", desktopEntry: apps[0].id});
             check("a desktop entry names its application", Notifications.senderEntry(known) === apps[0] && Notifications.senderName(known, "x") === Apps.displayName(apps[0]));
@@ -88,6 +97,19 @@ ShellRoot {
         }
         const path = send({id: 4, appName: "notify-send", desktopEntry: "../../evil"});
         check("a path is never a desktop entry", Notifications.entryFor(path).desktop === "");
+
+        // ---- said to a screen reader (A8-03) ----
+        const said = send({id: 23, appName: "notify-send", summary: "Meeting at 3", body: "Room <b>Akwa</b> &amp; tea"});
+        check("a new banner is said once", Notifications.takeSpeech(said) && !Notifications.takeSpeech(said));
+        check("in plain words", Notifications.spokenOf(["Calendar", "Meeting at 3", "Room <b>Akwa</b> &amp; tea."]) === "Calendar. Meeting at 3. Room Akwa & tea.");
+        check("the app named once", Notifications.spokenOf(["Calendar", "Calendar", ""]) === "Calendar.");
+        Notifications.bannersHeld = true;
+        const held = send({id: 24, appName: "notify-send", summary: "While away"});
+        check("never over the screen saver", !Notifications.takeSpeech(held));
+        Notifications.bannersHeld = false;
+        check("but once it ends", Notifications.takeSpeech(held));
+        Notifications.clear(said);
+        Notifications.clear(held);
 
         // ---- what was not seen ----
         Notifications.toggleCenter("");

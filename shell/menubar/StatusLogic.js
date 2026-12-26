@@ -6,6 +6,15 @@
 var PASSIVE = 0;
 var NEEDS_ATTENTION = 2;
 
+// A wheel's or a touchpad's movement in whole notches of 120, as a mouse wheel turns: `rest` is what earlier events left over,
+// `delta` this event's angle. Returns {delta: the whole notches now, rest}. Turning back starts from nothing.
+var NOTCH = 120;
+function wheelNotches(rest, delta) {
+    var total = (rest !== 0 && delta !== 0 && (rest > 0) !== (delta > 0) ? 0 : rest) + delta;
+    var whole = Math.trunc(total / NOTCH) * NOTCH;
+    return {delta: whole === 0 ? 0 : whole, rest: total - whole};
+}
+
 // A tray item gets a slot while it is alive and not Passive (the SNI spec: a Passive item "should be hidden or moved to
 // an overflow"). `item` is the Quickshell SystemTrayItem; anything that is not an object (a dead handle) has no slot.
 function trayShown(item) {
@@ -42,6 +51,25 @@ function opensMenu(item) {
     return !!item && !!item.hasMenu;
 }
 
+// Status-item panels (Quick Settings, Now Playing, In Progress): they stay open when the pointer leaves them or
+// crosses the bar; only menus follow the pointer to another title or status item (docs/specs/menubar.md 2a).
+var HOVER_PANELS = ["controlcenter", "nowplaying", "ongoing"];
+
+function hoverTracks(kind) {
+    return typeof kind === "string" && kind !== "" && HOVER_PANELS.indexOf(kind) < 0;
+}
+
+// A symbolic theme icon ("pods-buds-symbolic"): a one-colour glyph the freedesktop icon spec lets the host recolour, so
+// the bar draws it in its own text colour, as dark or as light as the bar under it. An app's pixels are never recoloured.
+function symbolicIcon(icon) {
+    const value = String(icon || "");
+    if (!value.startsWith("image://icon/"))
+        return false;
+    const rest = value.slice(13);
+    const q = rest.indexOf("?");
+    return /-symbolic$/.test(q < 0 ? rest : rest.slice(0, q));
+}
+
 // Accessible name: the app's title, else the tooltip, else its id.
 function accessibleName(item) {
     if (!item)
@@ -62,12 +90,15 @@ function nowPlayingShown(enabled, available, playing, title) {
 // Crowding (status items that would collide with the menus are hidden). items are in bar order, left to right:
 // [{key, width, optional}]. `available` is the width the status area may use (the space between the application
 // menus' right edge and the screen's right inset). Optional items are dropped leftmost first until the rest fits;
-// mandatory ones stay. Returns {key: true} for every hidden item. `gap` is the margin kept per item.
-function hiddenItems(available, items, gap) {
+// mandatory ones stay. Returns {key: true} for every hidden item. `gap` is the margin kept per item; `moreWidth` the width of the
+// overflow item that holds the hidden ones and takes its room as soon as there is one.
+function hiddenItems(available, items, gap, moreWidth) {
     var hidden = {};
     var total = 0;
     for (var i = 0; i < items.length; i++)
         total += items[i].width + (gap || 0);
+    if (total > available)
+        total += moreWidth || 0;
     for (var at = 0; at < items.length && total > available; at++) {
         if (items[at].optional) {
             hidden[items[at].key] = true;
@@ -97,6 +128,36 @@ function menusShown(room, widths, overflowWidth) {
         n++;
     }
     return {shown: n, overflow: true};
+}
+
+// The names applications give their Window menu, in their own languages (they translate it, Grassfield does not): lower case.
+var WINDOW_TITLES = ["window", "windows", "fenêtre", "fenêtres", "fenster", "ventana", "ventanas", "finestra", "finestre", "janela",
+    "janelas", "venster", "vensters", "fönster", "vindue", "vinduer", "vindu", "vinduer", "ikkuna", "ikkunat", "okno", "okna", "okná",
+    "окно", "вікно", "прозорец", "прозор", "ablak", "pencere", "fereastră", "παράθυρο", "langas", "logs", "aken", "ウィンドウ",
+    "窗口", "視窗", "창", "窓", "หน้าต่าง", "cửa sổ", "jendela", "نافذة", "חלון"];
+
+// The application's own Window menu with Grassfield's window commands `own` at its end, after a line (L-12). The windows themselves
+// (rows with a `ref`) are left out when the application lists every one of them already, by the same title.
+function joinedWindowMenu(rows, own) {
+    if (rows.length === 0)
+        return own;
+    var windows = own.filter(function (r) { return r.ref !== undefined; });
+    var listed = windows.length > 0 && windows.every(function (w) { return rows.some(function (r) { return r.text === w.text; }); });
+    var tail = listed ? own.filter(function (r) { return r.ref === undefined; }) : own.slice();
+    while (listed && tail.length > 0 && tail[tail.length - 1].separator)
+        tail.pop();
+    return rows.concat([{separator: true}], tail);
+}
+
+// The place of the app's own Window menu among its menus' titles, -1 for none; `own` is Grassfield's word for it.
+function windowMenuAt(titles, own) {
+    var list = Array.isArray(titles) ? titles : [];
+    for (var i = list.length - 1; i >= 0; i--) {
+        var t = String(list[i]).trim().toLowerCase();
+        if (t !== "" && (t === String(own || "").trim().toLowerCase() || WINDOW_TITLES.indexOf(t) >= 0))
+            return i;
+    }
+    return -1;
 }
 
 // The left titles the keyboard cycle reaches (Ctrl+F2, then Left/Right), in bar order: `titles` are the bar's children as

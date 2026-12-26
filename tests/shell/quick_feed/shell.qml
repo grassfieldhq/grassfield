@@ -151,7 +151,7 @@ ShellRoot {
             // is opened a second time. Hiding the panel's parent stands for the window being unmapped between two openings: it
             // turns every child's effective `visible` false, which a tile built on the rows' `visible` could not recover from.
             const levels = root.childNamed(root.quick, "levels");
-            root.wanted = root.quick.brightnessTarget.kind !== "none" || Brightness.kbdAvailable || Audio.ready;
+            root.wanted = root.quick.brightnessTargets.length > 0 || Brightness.kbdAvailable || Audio.ready;
             root.check("the levels tile exists", levels !== null);
             // The fixtures (the visual-fixtures marker) give the machine a sink and a backlight: the check below always has a row.
             root.check("a level row exists under the fixtures (the check is not empty)", root.wanted);

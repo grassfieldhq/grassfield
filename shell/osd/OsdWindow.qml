@@ -186,7 +186,7 @@ Variants {
                     readonly property string kind: Osd.kind
 
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width * (Osd.muted ? 0 : Osd.level)
+                    width: parent.width * (Osd.muted ? 0 : Math.min(1, Osd.level / Osd.full))
                     height: Tokens.osdLevelThickness
                     radius: height / 2
                     visible: width > 0

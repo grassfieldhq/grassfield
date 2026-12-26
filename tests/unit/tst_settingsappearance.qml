@@ -8,7 +8,7 @@ import "../../apps/settings/qml/TerminalThemes.js" as TerminalThemes
 // its key (the appearance thumbnails, the glass slider from clear to tinted, the accent swatches and their keys, the text
 // highlight, the icon style, the tint and folder colours as pop-ups), the tint row shows only with Tinted, and a stored colour
 // in another case still names its palette entry. Terminal and Developer Apps (ADR-0045 OC-11): Omarchy's theme names read with
-// the read-only omarchy-theme-list, the switch and the two pop-ups write their keys, the pop-ups dimmed while the switch is
+// the read-only list of Omarchy's themes, the switch and the two pop-ups write their keys, the pop-ups dimmed while the switch is
 // off, a stored theme that is no longer listed still named, the group hidden while no theme is listed.
 TestCase {
     id: testCase
@@ -184,15 +184,16 @@ TestCase {
         compare(photos[0].rotation, -Tokens.settingsSaverThumbPhotoTilt);
     }
 
-    function test_glassSliderRunsFromClearToTinted() {
+    // One setting, one direction (audit 2, A2b-24): more transparency to the right, as in Quick Settings, with the same figure.
+    function test_glassSliderRunsFromTintedToClear() {
         const t = make();
         const slider = named(t.page, "Transparency");
         verify(slider);
-        // Clear glass on the left, tinted on the right; the stored value is the transparency.
-        compare(slider.value, 0.75);
+        compare(slider.value, 0.25);
+        verify(find(t.page, i => i.title === "Transparency" && i.valueText === "25%"), "the figure");
         compare(slider.ticks, 2);
         slider.moved(0.4);
-        compare(last(t.store), ["material.transparency", 0.6]);
+        compare(last(t.store), ["material.transparency", 0.4]);
         compare(slider.value, 0.4);
     }
 
@@ -276,11 +277,11 @@ TestCase {
         }
     }
 
-    // material.profile is named for what it does (UI audit of 2026-12-09, 5.10: it was "Mist effects").
-    function test_livePreviews() {
+    // material.profile is named for what it does: the blur and the previews (the audit of 2026-12-24, A11-25: it set the previews alone).
+    function test_effects() {
         const t = make();
         verify(!named(t.page, "Mist effects"));
-        const profile = named(t.page, "Live previews");
+        const profile = named(t.page, "Effects");
         verify(profile);
         compare(profile.value, "balanced");
         profile.picked("reduced");
@@ -395,7 +396,7 @@ TestCase {
         const origin = picker.mapToItem(row, 0, 0);
         const pictures = [];
         for (let i = 0; i < names.length; i++)
-            pictures.push({x: origin.x + picker.ringPad + i * picker.usedPitch, y: origin.y + picker.ringPad, w: picker.pictureWidth, h: picker.pictureHeight});
+            pictures.push({x: origin.x + picker.ringPad + (i % picker.columns) * picker.usedPitch, y: origin.y + picker.ringPad + Math.floor(i / picker.columns) * picker.rowPitch, w: picker.pictureWidth, h: picker.pictureHeight});
         for (const p of pictures) {
             const apart = p.x >= titleBox.x + label.contentWidth || p.x + p.w <= titleBox.x || p.y >= titleBox.y + label.height || p.y + p.h <= titleBox.y;
             verify(apart, "a picture at " + p.x + "," + p.y + " overlaps the title " + titleBox.x + "," + titleBox.y + " " + label.contentWidth + "x" + label.height);
@@ -408,11 +409,11 @@ TestCase {
         }
         verify(origin.x >= 0 && origin.x + picker.implicitWidth <= row.width, "the picker is inside the row");
         verify(row.height >= origin.y + picker.implicitHeight - picker.ringPad, "the row holds the picker");
-        return row.stacked;
+        return row.stacked || picker.rows > 1;
     }
 
     function test_iconRowAtMinimumWidthFrench() {
-        verify(checkIconRow("Style des icônes", ["Par défaut", "Sombre", "Transparent", "Teinté"]), "French goes on its own line");
+        verify(checkIconRow("Style des icônes", ["Par défaut", "Sombre", "Transparent", "Teinté"]), "French goes on its own line, or on two rows of pictures");
     }
 
     function test_iconRowAtMinimumWidthEnglish() {
@@ -425,10 +426,11 @@ TestCase {
 
     function test_terminalThemesParse() {
         const valid = n => SettingsContract.validate("terminal.lightTheme", n) === "";
-        compare(TerminalThemes.parse("Catppuccin\nCatppuccin Latte\n\nTokyo Night\nTokyo Night\n", valid), ["Catppuccin", "Catppuccin Latte", "Tokyo Night"]);
+        compare(TerminalThemes.parse("dark\tCatppuccin\nlight\tCatppuccin Latte\n\ndark\tTokyo Night\ndark\tTokyo Night\ncurrent\tNord\n", valid),
+                {light: ["Catppuccin Latte"], dark: ["Catppuccin", "Tokyo Night"], current: "Nord"});
         // Names the setting would refuse are not offered (a slash, a leading dot, a control character).
-        compare(TerminalThemes.parse("a/b\n.hidden\nRetro 82\nx\u0007y\n", valid), ["Retro 82"]);
-        compare(TerminalThemes.parse(undefined, valid), []);
+        compare(TerminalThemes.parse("dark\ta/b\ndark\t.hidden\ndark\tRetro 82\nlight\tx\u0007y\nother\tNord\nNord\n", valid), {light: [], dark: ["Retro 82"], current: ""});
+        compare(TerminalThemes.parse(undefined, valid), {light: [], dark: [], current: ""});
         compare(TerminalThemes.choices(["Nord", "White"], "White").map(c => c.id), ["Nord", "White"]);
         compare(TerminalThemes.choices(["Nord", "White"], "Gone Theme").map(c => c.id), ["Gone Theme", "Nord", "White"]);
         compare(TerminalThemes.choices(["Nord"], "Nord")[0], {id: "Nord", text: "Nord"});
@@ -438,17 +440,17 @@ TestCase {
         const alone = make(false);
         verify(!terminalGroup(alone.page).visible, "the page alone (no machine door) shows no group");
         const t = make(true);
-        compare(t.system.queries, [{argv: ["omarchy-theme-list"], tag: "appearance.themes"}]);
-        verify(!terminalGroup(t.page).visible, "hidden until omarchy-theme-list answers");
+        compare(t.system.queries, [{argv: ["/usr/lib/grassfield/grassfield-terminal-theme", "list"], tag: "appearance.themes"}]);
+        verify(!terminalGroup(t.page).visible, "hidden until the list answers");
         t.backend.finished("appearance.themes", false, "");
         verify(!terminalGroup(t.page).visible, "hidden when Omarchy's command is missing or fails");
-        t.backend.finished("other.tag", true, "Nord\n");
+        t.backend.finished("other.tag", true, "dark\tNord\n");
         verify(!terminalGroup(t.page).visible, "another query's answer is not the theme list");
     }
 
     function test_terminalGroupWritesItsKeys() {
         const t = make(true);
-        t.backend.finished("appearance.themes", true, "Catppuccin Latte\nNord\nRose Pine\nTokyo Night\n");
+        t.backend.finished("appearance.themes", true, "light\tCatppuccin Latte\ndark\tNord\nlight\tRose Pine\ndark\tTokyo Night\ncurrent\tTokyo Night\n");
         const group = terminalGroup(t.page);
         verify(group.visible);
         verify(group.footnote !== "", "the footnote says the Omarchy session shares the theme");
@@ -456,13 +458,22 @@ TestCase {
         const light = named(t.page, "Light Theme");
         const dark = named(t.page, "Dark Theme");
         verify(sw && light && dark);
-        compare(light.model.map(m => m.id), ["Catppuccin Latte", "Nord", "Rose Pine", "Tokyo Night"]);
+        // Each pop-up offers its own kind (A2b-25: one list of all, and a dark theme was chosen as the light one).
+        compare(light.model.map(m => m.id), ["Catppuccin Latte", "Rose Pine"]);
+        compare(dark.model.map(m => m.id), ["Nord", "Tokyo Night"]);
         compare(light.value, "Catppuccin Latte");
         compare(dark.value, "Tokyo Night");
-        verify(!light.enabled && !dark.enabled, "the pop-ups are dimmed while Match Appearance is off");
+        // The switch off: one theme, Omarchy's, that can be changed here.
+        const own = named(t.page, "Theme");
+        verify(own.visible && !light.visible && !dark.visible, "one pop-up while Match Appearance is off");
+        compare(own.value, "Tokyo Night");
+        compare(own.model.length, 4);
+        own.picked("Nord");
+        compare(last(t.store), ["terminal.theme", "Nord"]);
+        compare(own.value, "Nord");
         sw.toggled(true);
         compare(last(t.store), ["terminal.matchAppearance", true]);
-        verify(light.enabled && dark.enabled);
+        verify(!own.visible && light.visible && dark.visible, "two while it is on");
         light.picked("Rose Pine");
         compare(last(t.store), ["terminal.lightTheme", "Rose Pine"]);
         dark.picked("Nord");

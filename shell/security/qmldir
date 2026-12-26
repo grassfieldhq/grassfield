@@ -1,4 +1,5 @@
 module qs.security
 LockController 1.0 LockController.qml
 SheetQueue 1.0 SheetQueue.qml
+Faillock 1.0 Faillock.qml
 singleton SheetSession 1.0 SheetSession.qml

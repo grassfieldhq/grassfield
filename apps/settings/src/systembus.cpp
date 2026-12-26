@@ -28,6 +28,7 @@ using ManagedObjects = QMap<QDBusObjectPath, ConnectionSettings>;
 using PermissionTable = QMap<QString, QStringList>;
 
 constexpr int kReadMs = 3000;
+constexpr int kUnitFilesMs = 20000; // systemd reads every unit file from the disk again at each question: seconds on a busy computer
 constexpr int kActMs = 30000; // a Bluetooth connect or a Wi-Fi association can take a while
 constexpr int kPrivilegedMs = 120000; // the service asks the polkit agent first: the user reads the dialog and types a password
 constexpr int kMaxReason = 160;
@@ -106,8 +107,19 @@ const QList<PrivacyGrant> &privacyGrants()
          {QStringLiteral("NONE"), QStringLiteral("0")}},
         {QStringLiteral("camera"), QStringLiteral("devices"), QStringLiteral("camera"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
         {QStringLiteral("background"), QStringLiteral("background"), QStringLiteral("background"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
+        // "Take screenshots at any time" and "set backgrounds" (screenshot.c, wallpaper.c): asked once, then kept like the camera's.
+        {QStringLiteral("screenshot"), QStringLiteral("screenshot"), QStringLiteral("screenshot"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
+        {QStringLiteral("wallpaper"), QStringLiteral("wallpaper"), QStringLiteral("wallpaper"), {QStringLiteral("yes")}, {QStringLiteral("no")}},
     };
     return grants;
+}
+// Whether a category may have a grant for this application id: the portal's own ids, and "", an application it could not name, where
+// the portal keeps such a grant and goes by it (camera.c, screenshot.c, wallpaper.c: "Allow Apps to …"). It must be shown and taken back
+// like any other.
+bool isGrantee(const QString &category, const QString &app)
+{
+    static const QStringList unnamed{QStringLiteral("camera"), QStringLiteral("screenshot"), QStringLiteral("wallpaper")};
+    return app.isEmpty() ? unnamed.contains(category) : isPortalAppId(app);
 }
 // The desktop portal (session bus): whether it exports the portals the background and remote desktop grants are for. A
 // portal that no backend implements is not exported at all (xdg-desktop-portal background.c, remote-desktop.c), and
@@ -1131,7 +1143,7 @@ StateResult userUnits(BusCaller &bus, const QStringList &ownDirs)
 {
     StateResult r;
     const BusReply reply = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("ListUnitFilesByPatterns"),
-                                    {QStringList{QStringLiteral("enabled"), QStringLiteral("disabled")}, QStringList{QStringLiteral("*.service")}}, kReadMs);
+                                    {QStringList{QStringLiteral("enabled"), QStringLiteral("disabled")}, QStringList{QStringLiteral("*.service")}}, kUnitFilesMs);
     if (!reply.ok || reply.args.isEmpty()) {
         r.error = reasonOf(reply.ok ? QCoreApplication::translate("SystemBus", "empty reply") : reply.error);
         return r;
@@ -1183,7 +1195,7 @@ StateResult privacyState(BusCaller &bus)
         QJsonArray apps;
         const PermissionTable table = reply.ok ? cast<PermissionTable>(reply.args.value(0)) : PermissionTable{};
         for (auto it = table.cbegin(); it != table.cend(); ++it) {
-            if (isPortalAppId(it.key()))
+            if (isGrantee(g.category, it.key()))
                 apps.append(QJsonObject{{QStringLiteral("app"), it.key()}, {QStringLiteral("allowed"), privacyAllowed(g.category, it.value())}});
         }
         json.insert(g.category, apps);
@@ -1255,7 +1267,7 @@ StateResult sharingState(BusCaller &bus)
     StateResult r;
     // Read from the disk at each call (systemd does not cache it): the state right after an EnableUnitFiles, without a Reload.
     const BusReply files = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("ListUnitFilesByPatterns"),
-                                    {QStringList(), QStringList{kSshdUnit}}, kReadMs);
+                                    {QStringList(), QStringList{kSshdUnit}}, kUnitFilesMs);
     if (!files.ok || files.args.isEmpty()) {
         r.error = reasonOf(files.ok ? QCoreApplication::translate("SystemBus", "empty reply") : files.error);
         return r;
@@ -1449,7 +1461,7 @@ bool validAction(const QVariantMap &op)
     if (name == QLatin1String("privacy.allow")) {
         const QString category = op.value(QStringLiteral("category")).toString();
         const bool known = std::any_of(privacyGrants().cbegin(), privacyGrants().cend(), [&](const PrivacyGrant &g) { return g.category == category; });
-        return known && op.value(QStringLiteral("app")).metaType() == QMetaType::fromType<QString>() && isPortalAppId(op.value(QStringLiteral("app")).toString())
+        return known && op.value(QStringLiteral("app")).metaType() == QMetaType::fromType<QString>() && isGrantee(category, op.value(QStringLiteral("app")).toString())
             && isBool(op.value(QStringLiteral("on")));
     }
     if (name == QLatin1String("privacy.forget")) {
@@ -1806,7 +1818,12 @@ QString runAction(BusCaller &bus, const QVariantMap &op, const QStringList &ownD
         if (!r.ok)
             return fail(r.error);
         const BusReply reload = bus.call(kSystemd, kSystemdPath, kSystemdManager, QStringLiteral("Reload"), {}, kActMs);
-        return reload.ok ? QString() : fail(reload.error);
+        if (!reload.ok)
+            return fail(reload.error);
+        // At once too, not at the next login only: a switch does what it says when it is pressed (audit 2, A2b-11).
+        const BusReply now = bus.call(kSystemd, kSystemdPath, kSystemdManager, on ? QStringLiteral("StartUnit") : QStringLiteral("StopUnit"), // i18n-ignore: D-Bus methods
+                                      {unit, QStringLiteral("replace")}, kActMs);
+        return now.ok ? QString() : fail(now.error);
     }
     // Privacy & Security (session bus, the user's own grants): one application's switch, or one saved selection forgotten.
     if (name == QLatin1String("privacy.allow")) {

@@ -48,6 +48,13 @@ function notice(kind, subject) {
     // Emoji & Characters (audit A4-41): no window took the glyph.
     case "emoji":
         return {title: qsTr("“%1” could not be inserted").arg(name), body: qsTr("The app did not take it. Click where you type, then choose it again."), section: ""};
+    // Files dropped on a folder of the Dock (FolderCopies); `subject` the one that failed, "" for several.
+    case "dockCopy":
+        return {
+            title: name !== "" ? qsTr("“%1” could not be copied").arg(name) : qsTr("Some items could not be copied"),
+            body: qsTr("The folder may be full, or you may not be allowed to change it. Nothing was replaced."),
+            section: ""
+        };
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

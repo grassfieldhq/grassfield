@@ -8,6 +8,7 @@
 #include "runmode.h"
 #include "shellcall.h"
 #include "shortcutstyle.h"
+#include "../../../ui/i18n/translationloader.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -474,6 +475,7 @@ void MemosApp::readAppearance()
     QFile f(configFile());
     if (f.open(QIODevice::ReadOnly) && f.size() < 1024 * 1024) {
         const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+        grassfield::i18n::applyRegion(root); // the dates and the numbers of the region chosen in Settings
         const QString setting = root.value(QStringLiteral("appearance")).toString();
         m_autoAppearance = setting == QLatin1String("auto");
         dark = grassfield::apps::isDarkAppearance(setting, QTime::currentTime());

@@ -45,6 +45,15 @@ ShellRoot {
                 root.check(WallpaperState.isVideoBlocked("/v/crash.mp4"), "start: the marker did not become a block");
                 root.check(feed.cfg.source === "video" && feed.cfg.path === "/v/crash.mp4", "start: the feed did not read the video config: " + JSON.stringify(feed.cfg));
                 root.check(feed.appliedOnce, "start: the feed has not applied");
+                // A failure belongs to the choice that failed: the next one is "preparing", whatever picture is still on screen (A2b-17).
+                const was = [feed.status, feed.imageUrl];
+                feed.imageUrl = "file:///still-on-screen.png";
+                feed.status = "error";
+                root.check(feed.startingStatus() === "preparing", "after a failure: " + feed.startingStatus());
+                feed.status = "ready";
+                root.check(feed.startingStatus() === "ready", "a picture on screen stays ready: " + feed.startingStatus());
+                feed.status = was[0];
+                feed.imageUrl = was[1];
             }},
         {what: "the same video, an unrelated setting changed: the block stays", run: () => root.use("same-video-fit"), expect: () => {
                 root.check(feed.cfg.fit === "fit" && feed.cfg.source === "video", "same: the config was not read: " + JSON.stringify(feed.cfg));

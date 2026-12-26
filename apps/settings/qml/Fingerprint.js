@@ -112,7 +112,7 @@ function step(state, status) {
 
 // The Backend's answer (finished): "" ok; otherwise fprintd's final status, "enroll-stopped", or a failed call's reason.
 function finish(state, ok, reason) {
-    if (state === null || state === undefined)
+    if (state === null || state === undefined || state.phase === "done")
         return state;
     if (ok)
         return Object.assign({}, state, {phase: "done", passed: state.stages, message: "completed"});
@@ -134,5 +134,63 @@ function progress(state) {
 }
 
 function running(state) {
-    return state !== null && state !== undefined && (state.phase === "starting" || state.phase === "scanning");
+    return state !== null && state !== undefined && ["starting", "scanning", "installing", "securing"].indexOf(state.phase) >= 0;
+}
+
+// ---- The first set-up -------------------------------------------------------------------------------------------------
+// Omarchy's own helper for a desktop (omarchy-setup-security-fingerprint-enroll, 4.6 on, behind its own polkit action) does everything its
+// terminal set-up does and says each step in a line: the reader's software, a finger, a touch to check it, then the sign-in rules. No
+// terminal (audit 2, A11-57). The same state, with two more phases: "installing" (the software) and "securing" (the rules), and the
+// messages "packages", "verify", "secure", "ready" and those of SETUP_FAILURES.
+
+// The helper's `fail <code>` lines, with their message keys.
+var SETUP_FAILURES = {
+    "no-reader": "no-reader", "packages": "no-packages", "platform": "platform", "duplicate": "duplicate", "full": "full", "disconnected": "disconnected",
+    "enroll": "failed", "verify": "no-match", "no-match": "no-match", "secure": "not-secured", "not-root": "error"
+};
+var SETUP_RETRIES = {"short": "short", "center": "center", "lift": "remove", "fast": "fast", "again": "retry", "nomatch": "verify-again"};
+
+function startSetup(finger) {
+    return Object.assign(start(finger, 0), {phase: "installing", message: "packages"});
+}
+
+// One line of the helper applied; a line it may say one day and that is not known here changes nothing.
+function setupStep(state, line) {
+    if (!running(state))
+        return state;
+    const words = String(line).trim().split(/\s+/);
+    const s = Object.assign({}, state);
+    const n = Number(words[1]);
+    switch (words[0]) {
+    case "step": {
+        const steps = {packages: ["installing", "packages"], sensor: ["starting", "place"], enroll: ["scanning", "place"], verify: ["scanning", "verify"], secure: ["securing", "secure"]};
+        if (steps[words[1]] === undefined)
+            return state;
+        s.phase = steps[words[1]][0];
+        s.message = steps[words[1]][1];
+        return s;
+    }
+    case "stages":
+        if (Number.isInteger(n) && n > 0 && n <= 100)
+            s.stages = n;
+        return s;
+    case "stage":
+        if (Number.isInteger(n) && n > 0) {
+            // The ring never reads full before the helper says the print is complete.
+            s.passed = Math.min(n, s.stages - 1);
+            s.message = s.passed * 2 >= s.stages ? "edges" : "again";
+        }
+        return s;
+    case "retry":
+        s.message = SETUP_RETRIES[words[1]] || "retry";
+        return s;
+    case "enrolled":
+        s.passed = s.stages;
+        return s;
+    case "done":
+        return Object.assign(s, {phase: "done", passed: s.stages, message: "ready"});
+    case "fail":
+        return Object.assign(s, {phase: "failed", message: SETUP_FAILURES[words[1]] || "error"});
+    }
+    return state;
 }

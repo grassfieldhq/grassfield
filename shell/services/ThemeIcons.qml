@@ -233,14 +233,12 @@ Singleton {
     }
 
     // A tray item's icon (Quickshell's SystemTrayItem.icon). Quickshell would resolve an app's IconThemePath and a
-    // path-like IconName itself, reading whatever file they name (review of 423766f): only its pixmap images
-    // (image://qspixmap/, the IconPixmap pixels the app sent) pass as they are. From image://icon/<name>[?path=<dir>]
+    // path-like IconName itself, reading whatever file they name (review of 423766f), and hand Qt the pixels an app sent
+    // (image://qspixmap/) without checking them: TrayHost shows the bridge's picture of those. From image://icon/<name>[?path=<dir>]
     // only a plain theme name is kept: the system theme's icon, else a copy made by the helper from the app's own folder
     // (a user-writable directory like any other), then from the user's icon folders. Anything else: "" (no icon).
     function trayIcon(icon: string): string {
         const value = String(icon || "");
-        if (value.startsWith("image://qspixmap/"))
-            return value;
         if (!value.startsWith("image://icon/"))
             return "";
         const rest = value.slice(13);

@@ -31,7 +31,8 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      own symbol, `appearance`: a sun on the horizon line, light and dark at once; the Auto choice of its detail shows it too),
      Airplane Mode, Plateaus, Night Light and Low Power Mode, each a tile of two cells with its name and its state (audit of
      2026-12-24: the last four were a glyph alone, named only by a tooltip). A toggle with nothing behind it (no Wi-Fi device or
-     NetworkManager, no Bluetooth adapter, no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
+     NetworkManager, no Bluetooth adapter (one plugged in later brings its tile: `BluetoothState` waits for BlueZ on the system bus before
+     it lets Quickshell look for it, which it does once), no rfkill or radio switch, no plugin `stages-available`, no `grassfield-nightshift`
      or hyprsunset, no laptop battery) is not shown and the tiles after it close up: no hole, no fake toggle.
   2. The levels: one tile (corner `quicksettings.radiusSlider`, the card role, 12: docs/design-system.md section 6.1) with a row each (`quicksettings.levelRowHeight` 32, at least
      `density.minHit`): the display (sun), the keyboard backlight (keyboard, only with a `*kbd_backlight` LED) and the sound,
@@ -132,14 +133,14 @@ Bluetooth), PipeWire (Quickshell Pipewire), UPower, MPRIS, brightness via `brigh
 2. CC2 Bluetooth tile: power on/off, expand → paired devices: connect, or details with Disconnect.
 3. CC3 Airplane mode: rfkill soft block (no root); NetworkManager/BlueZ switches only as the stated fallback.
 4. CC4 Calm tile (fr « Calme », the lexicon's one mode for Do Not Disturb and Focus, Q-42) ↔ `calm.on`, the same switch as Le Fil's head (docs/specs/notifications.md).
-5. CC5 Display brightness slider, keyboard brightness if present. The Display slider drives the built-in display's backlight; on a
-   computer without one, the main display (ADR-0044, `MainDisplay.screenName`) when it answers DDC/CI, through Omarchy's
-   `omarchy-brightness-display-ddc <output> N%` under `timeout -k 2 12` (ADR-0045 OC-4; one command at a time, the last value of a
-   drag wins); else it is
-   hidden. Choice (`services/BrightnessLogic.js` `sliderTarget`, ADR-0045 OC-4): the Display level is the built-in display's, and
-   on a computer without one the main display's; it does not follow the pointer (the brightness keys do, docs/specs/osd.md O10).
-   Same level row, same slider (no other look, OC-0.7).
-6. CC6 Sound: output volume slider + mute; expand → output device list (Pipewire sinks); input device list.
+5. CC5 Display brightness, keyboard brightness if present. One Display slider for each display whose brightness can be set
+   (A11-45; `services/BrightnessLogic.js` `sliderTargets`): the built-in display's backlight first, then every external display that
+   answers DDC/CI, the main one (ADR-0044, `MainDisplay.screenName`) before the others, through Omarchy's
+   `omarchy-brightness-display-ddc <output> N%` under `timeout -k 2 12` (ADR-0045 OC-4; one command at a time for a display, the last
+   value of a drag wins); none: hidden. With several, each slider stands under its display's name ("Built-in Display", the model, with
+   the connector for two of one model), which is also in its accessible name. They do not follow the pointer (the brightness keys do,
+   docs/specs/osd.md O10). Same level row, same slider (no other look, OC-0.7).
+6. CC6 Sound: output volume slider + mute (a level above 0 gives a muted output its sound back; up to `Audio.maxVolume`, osd.md O6); expand → output device list (Pipewire sinks); input device list.
 7. CC7 Now Playing: MPRIS title/artist/art, play/pause/next/prev on the active player.
 8. CC8 Material: transparency slider (`material.transparency`, 0–1) and appearance (Light/Dark/Auto).
 9. CC9 Keyboard: Tab/arrow navigation across tiles, Space toggles, Esc closes; every control has Accessible.name.
@@ -165,9 +166,8 @@ Missing service → tile hidden with a note in the spec, never a fake toggle.
   so its strings changed context.
 - Wi-Fi Enterprise (802.1X) and hidden networks are set up in Settings › Wi-Fi (docs/specs/settings.md). The captive portal's
   state and notification were run without a portal (the dev guard, `tests/shell/network_details`): NOT VERIFIED on a real one.
-- Display on a desktop (CC5, ADR-0045 OC-4): only the main display's brightness, and only when it answers DDC/CI (DDC/CI on in its
-  menu, the `i2c-dev` module, access to `/dev/i2c-*`); with a built-in panel the slider stays the panel's, whatever display the
-  pointer is on. The slider shows the level the shell last knew: a change made with the display's buttons or in Settings shows after
+- An external display has a slider only when it answers DDC/CI (DDC/CI on in its menu, the `i2c-dev` module, access to
+  `/dev/i2c-*`; CC5). The slider shows the level the shell last knew: a change made with the display's buttons or in Settings shows after
   the next brightness key. The `controlcenter brightness` and `brightnessLevel` IPC hooks still speak of the backlight only (dev
   session test hooks, where no display is asked over DDC/CI).
 - No file sharing between devices, no display mirroring.

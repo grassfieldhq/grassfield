@@ -25,6 +25,9 @@ printf '[Desktop Entry]\nName=Linked\nName[fr]=Lié\n' >"$tmp/linked/x.desktop"
 ln -s "$tmp/linked" "$sys/link"
 printf '[Desktop Entry]\nName=Newline\nName[fr]=Saut\n' >"$sys/with
 newline.desktop"
+# Omacalc's own entry (A13-17): only its GenericName is translated, and it is its Name.
+printf '[Desktop Entry]\nName=Calculator\nGenericName=Calculator\nGenericName[fr]=Calculatrice\nComment=Dead-simple calculator\n' >"$sys/calc.desktop"
+printf '[Desktop Entry]\nName=Sanaga\nGenericName=Web Browser\nGenericName[fr]=Navigateur Web\n' >"$sys/sanaga.desktop"
 run() { XDG_DATA_HOME=$tmp/home XDG_DATA_DIRS=$tmp/sys LANG=en_US.UTF-8 LC_MESSAGES= sh "$root/shell/apps/entry-names.sh" "$@"; }
 field() { # <output> <id> <field 2..5>
   awk -F '\t' -v id="$2" -v n="$3" '$1 == id { print $n; found = 1 } END { if (!found) print "(absent)" }' <<<"$1"
@@ -37,6 +40,9 @@ check "fr_FR: Keywords[fr] as written" "$(field "$fr" files 5)" "dossier;disque;
 check "fr_CA: Name[fr_CA] before Name[fr]" "$(field "$(run fr_CA.UTF-8)" files 2)" "Fichiers (CA)"
 check "de: Name[de]" "$(field "$(run de_DE)" files 2)" "Dateien"
 check "en: the unlocalized Name (an entry localized for others)" "$(field "$(run en_US)" files 2)" "Files"
+check "a name that is the generic name is translated with it" "$(field "$fr" calc 2)" "Calculatrice"
+check "  and stays as written in English" "$(field "$(run en_US)" calc 2)" "Calculator"
+check "a name of its own stays" "$(field "$fr" sanaga 2)|$(field "$fr" sanaga 3)" "Sanaga|Navigateur Web"
 check "sr@latin: Name[sr@latin] before Name[sr]" "$(field "$(run sr_RS@latin)" mod 2)" "Latin sr"
 check "sr: Name[sr], never a modifier's" "$(field "$(run sr_RS)" mod 2)" "Plain sr"
 check "an entry that localizes nothing in [Desktop Entry] is not printed" "$(field "$fr" plain 2)" "(absent)"

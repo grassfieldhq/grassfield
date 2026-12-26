@@ -97,9 +97,17 @@ WidgetBase {
             font.features: {"tnum": 1}
         }
 
+        // The month with its year; the month alone where both have no room (a larger text size).
+        TextMetrics {
+            id: monthMetrics
+            font: monthLabel.font
+            text: root.monthText
+        }
+
         WidgetLabel {
+            id: monthLabel
             width: parent.width
-            text: root.isSmall ? Qt.locale().toString(root.now, "MMMM") : root.monthText
+            text: root.isSmall || Math.ceil(monthMetrics.advanceWidth) > width ? Qt.locale().toString(root.now, "MMMM") : root.monthText
             size: Tokens.typographyCalloutSize
             color: Appearance.colors.textSecondary
         }

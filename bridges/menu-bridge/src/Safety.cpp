@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QStringList>
 
 #include <array>
@@ -49,6 +50,43 @@ namespace gf::menubridge {
         const quint64 theirs = inode(QByteArray("/proc/") + QByteArray::number(pid) + "/ns/pid");
         const quint64 mine   = inode(QByteArrayLiteral("/proc/self/ns/pid"));
         return theirs != 0 && theirs == mine;
+    }
+
+    QByteArray flatpakScope(const QByteArray& cgroup) {
+        // cgroup v2: the one line "0::<path>"; the scope is its last component.
+        static const QRegularExpression scope(QStringLiteral("/app-flatpak-[A-Za-z0-9_.\\\\-]{1,255}-[0-9]{1,20}\\.scope$"));
+        for (const QByteArray& line : cgroup.split('\n')) {
+            if (line.startsWith("0::/") && scope.match(QString::fromLatin1(line)).hasMatch())
+                return line.mid(3);
+        }
+        return {};
+    }
+
+    bool sameFlatpakRun(const QString& busExe, const QByteArray& busCgroup, const QByteArray& windowCgroup) {
+        const QByteArray mine = flatpakScope(busCgroup);
+        return busExe == QLatin1String("/usr/bin/xdg-dbus-proxy") && !mine.isEmpty() && mine == flatpakScope(windowCgroup);
+    }
+
+    namespace {
+        QByteArray cgroupOf(qint64 pid) {
+            QFile f(QStringLiteral("/proc/%1/cgroup").arg(pid));
+            return pid > 0 && f.open(QIODevice::ReadOnly) ? f.read(8192) : QByteArray();
+        }
+    } // namespace
+
+    bool inFlatpakRun(qint64 pid) {
+        return !flatpakScope(cgroupOf(pid)).isEmpty();
+    }
+
+    bool speaksFor(qint64 busPid, qint64 windowPid) {
+        if (busPid <= 0 || windowPid <= 0)
+            return false;
+        if (busPid == windowPid)
+            return true;
+        std::array<char, 256> buf{};
+        const QByteArray      link = QByteArray("/proc/") + QByteArray::number(busPid) + "/exe";
+        const ssize_t         n    = ::readlink(link.constData(), buf.data(), buf.size() - 1);
+        return n > 0 && sameFlatpakRun(QString::fromUtf8(buf.data(), static_cast<qsizetype>(n)), cgroupOf(busPid), cgroupOf(windowPid));
     }
 
     bool isDefaultSessionBus(const QString& address, uint uid) {

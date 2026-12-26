@@ -37,6 +37,7 @@ const requests = {
     menubar: {open: ["word", "screen"], panel: ["word", "screen"]},
     dock: {keyboard: [], toggleAutohide: []},
     zoom: {toggle: [], zoomIn: [], zoomOut: []},
+    screenreader: {toggle: []},
     stages: {activate: ["int"], newStage: [], keyboard: []},
     volume: {up: [], down: [], mute: []},
     brightness: {up: [], down: []},

@@ -80,7 +80,7 @@ TestCase {
         const text = source("shell/osd/OsdWindow.qml");
         verify(text.indexOf("Accent.focusRing(Appearance.colors.accentLine, Appearance.colors.materialTint, Appearance.colors.text, Tokens.controlFocusRingMinContrast)") >= 0, "the horizon line's colour");
         verify(/objectName: "osdLine"[\s\S]{0,300}height: Tokens\.osdLineThickness[\s\S]{0,120}color: win\.lineColor/.test(text), "the line");
-        verify(/objectName: "osdLevel"[\s\S]{0,900}width: parent\.width \* \(Osd\.muted \? 0 : Osd\.level\)\s*height: Tokens\.osdLevelThickness[\s\S]{0,160}color: win\.lineColor/.test(text), "the level");
+        verify(/objectName: "osdLevel"[\s\S]{0,900}width: parent\.width \* \(Osd\.muted \? 0 : Math\.min\(1, Osd\.level \/ Osd\.full\)\)\s*height: Tokens\.osdLevelThickness[\s\S]{0,160}color: win\.lineColor/.test(text), "the level");
         verify(/objectName: "osdValue"[\s\S]{0,400}text: qsTr\("%1%"\)\.arg\(Math\.round\(Osd\.level \* 100\)\)/.test(text), "the level in words");
         verify(/font\.features: \{"tnum": 1\}/.test(text), "in tabular figures");
         verify(text.indexOf("osdBarHeight") < 0 && text.indexOf("id: track") < 0, "no bar");

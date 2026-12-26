@@ -314,6 +314,57 @@ TestCase {
         compare(Machine.ownershipAction(Machine.compositorLockStateLazy(0, unlocked), 1), "unknown");
     }
 
+    // A tally of pam_faillock: `records` [{valid, time}], 64 bytes each.
+    function tally(records) {
+        const bytes = new ArrayBuffer(64 * records.length);
+        const view = new DataView(bytes);
+        records.forEach((r, i) => {
+            view.setUint16(64 * i + 54, r.valid ? 5 : 4, true);
+            view.setUint32(64 * i + 56, r.time % 4294967296, true);
+            view.setUint32(64 * i + 60, Math.floor(r.time / 4294967296), true);
+        });
+        return bytes;
+    }
+
+    function test_faillock() {
+        const omarchy = "auth       required                    pam_faillock.so preauth silent deny=10 unlock_time=120\n"
+            + "auth       [default=die]               pam_faillock.so authfail deny=3 unlock_time=1\n";
+        compare(Machine.faillockRule(omarchy), {deny: 10, seconds: 120}, "the preauth line's");
+        compare(Machine.faillockRule("auth required pam_faillock.so preauth deny=5 unlock_time=600"), {deny: 5, seconds: 600});
+        compare(Machine.faillockRule("auth required pam_unix.so"), {deny: 10, seconds: 120}, "Omarchy's numbers");
+        compare(Machine.faillockRule(undefined), {deny: 10, seconds: 120});
+        const rule = {deny: 3, seconds: 120};
+        const at = 1798000000;
+        const failures = n => Array.from({length: n}, (_, i) => ({valid: true, time: at + i}));
+        compare(Machine.lockedOutSeconds(tally(failures(2)), rule), 0);
+        compare(Machine.lockedOutSeconds(tally(failures(3)), rule), 120);
+        compare(Machine.lockedOutSeconds(tally(failures(4)), rule), 120);
+        compare(Machine.lockedOutSeconds(tally(failures(2).concat([{valid: false, time: at}])), rule), 0, "a record that a success or an expiry cleared");
+        compare(Machine.lockedOutSeconds(tally([{valid: true, time: at - 900}, {valid: true, time: at - 5}, {valid: true, time: at}]), rule), 0, "one too old to count");
+        // Nothing that cannot be read says "locked out".
+        for (const bad of [null, undefined, "", new ArrayBuffer(0), new ArrayBuffer(63), new ArrayBuffer(64 * 1024 + 64)])
+            compare(Machine.lockedOutSeconds(bad, rule), 0);
+        compare(Machine.lockedOutSeconds(tally(failures(9)), {deny: 0, seconds: 120}), 0, "deny 0 never locks out");
+        compare(Machine.lockedOutSeconds(tally(failures(9)), {deny: 3, seconds: 0}), 0, "a wait that is not known");
+        compare(Machine.lockedOutSeconds(tally(failures(9)), null), 0);
+    }
+
+    function test_plainLogin() {
+        for (const good of ["ada", "a.b-c_1", "svc$"])
+            verify(Machine.plainLogin(good), good);
+        for (const bad of ["", "../root", "a/b", ".hidden", "-x", "a b", null, undefined])
+            verify(!Machine.plainLogin(bad), String(bad));
+    }
+
+    // "Change User" counts people, as the login screen lists them: never a system account, never one without a shell.
+    function test_personCount() {
+        const passwd = "root:x:0:0::/root:/bin/bash\ngreeter:x:963:963::/:/usr/bin/nologin\nada:x:1000:1000:Ada:/home/ada:/bin/bash\n"
+            + "bob:x:1001:1001::/home/bob:/usr/bin/fish\nold:x:1002:1002::/home/old:/usr/bin/nologin\nnobody:x:65534:65534::/:/usr/bin/nologin\n";
+        compare(Machine.personCount(passwd), 2);
+        compare(Machine.personCount("ada:x:1000:1000:Ada:/home/ada:/bin/bash\n"), 1);
+        compare(Machine.personCount(undefined), 0);
+    }
+
     function test_displayNameAndInitials() {
         const passwd = "root:x:0:0::/root:/bin/bash\nada:x:1000:1000:Ada Lovelace,,,:/home/ada:/bin/bash\nbob:x:1001:1001::/home/bob:/bin/sh\n";
         compare(Machine.displayName(passwd, "ada"), "Ada Lovelace");
@@ -389,14 +440,15 @@ TestCase {
 
     // UI audit 2026-11-05 U24: the month first where the region writes it first, else the pattern as translated.
     function test_datePattern() {
-        compare(Face.datePattern("dddd d MMMM", "M/d/yy"), "dddd, MMMM d");
-        compare(Face.datePattern("dddd d MMMM", "dd/MM/yyyy"), "dddd d MMMM");
-        compare(Face.datePattern("dddd d MMMM", "yyyy-MM-dd"), "dddd, MMMM d");
-        compare(Face.datePattern("dddd d MMMM", "'d' M/d"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "dddd, MMMM d, yyyy"), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "dddd d MMMM yyyy"), "dddd d MMMM");
+        compare(Face.datePattern("dddd d MMMM", Qt.locale("fr_CA").dateFormat(Locale.LongFormat)), "dddd d MMMM", "Canada in French (A12-10)");
+        compare(Face.datePattern("dddd d MMMM", Qt.locale("en_US").dateFormat(Locale.LongFormat)), "dddd, MMMM d");
+        compare(Face.datePattern("dddd d MMMM", "'d' M d"), "dddd, MMMM d");
         compare(Face.datePattern("dddd d MMMM", ""), "dddd d MMMM");
         compare(Face.datePattern("dddd d MMMM", undefined), "dddd d MMMM");
         // A translated pattern of another shape is left alone.
-        compare(Face.datePattern("dddd, d. MMMM", "M/d/yy"), "dddd, d. MMMM");
+        compare(Face.datePattern("dddd, d. MMMM", "dddd, MMMM d, yyyy"), "dddd, d. MMMM");
     }
 
     // Lock.currentlySecure() (Omarchy 4.0.6 port): only locked/authenticating hold a lock; anything else waits.
@@ -496,5 +548,20 @@ TestCase {
         const docked = [["eDP-1", "DP-1"], ["DP-3"], ["eDP-1", "HDMI-A-1"], ["eDP-1", "DVI-D-2"], ["VGA-1"], ["eDP-1", "USB-1"]];
         for (let i = 0; i < docked.length; i++)
             verify(!Machine.lidShouldLock(docked[i]), docked[i].join(","));
+    }
+
+    // A1-14: the key that wakes the displays goes nowhere when it is one people press to wake a computer; a letter stays, for a password
+    // typed blind; what follows is typed as usual.
+    function test_theKeyThatWakesTheDisplays() {
+        const off = {awake: false, key: 0};
+        for (const k of [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter, Qt.Key_Up])
+            compare(Machine.wakeKey(off, k, k === Qt.Key_Space ? " " : "", false, true), {awake: true, key: k, taken: true, letter: false});
+        compare(Machine.wakeKey(off, Qt.Key_M, "m", false, true), {awake: true, key: Qt.Key_M, taken: false, letter: true});
+        compare(Machine.wakeKey(off, Qt.Key_Escape, "\u001b", false, true), {awake: true, key: Qt.Key_Escape, taken: false, letter: false});
+        const woke = {awake: true, key: Qt.Key_Space};
+        compare(Machine.wakeKey(woke, Qt.Key_Space, " ", true, true).taken, true, "held down, it is still that key");
+        compare(Machine.wakeKey(woke, Qt.Key_Space, " ", false, true), {awake: true, key: Qt.Key_Space, taken: false, letter: false}, "pressed again, it is a letter");
+        compare(Machine.wakeKey(woke, Qt.Key_O, "o", false, true).taken, false);
+        compare(Machine.wakeKey(off, Qt.Key_Space, " ", false, false), {awake: true, key: 0, taken: false, letter: false}, "the displays were on");
     }
 }

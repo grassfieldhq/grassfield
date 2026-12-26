@@ -16,18 +16,49 @@ decision Q-26) holds both appearances, its accent text at 4.5:1 or more (A2).
 The icon theme's window-*-symbolic are the generator's, filled, in the theme's first layer. The rendering itself is
 tests/integration/gtk_themes.sh.
 """
+import base64
 import importlib.util
+import math
 import pathlib
 import re
+import struct
 import sys
 import tempfile
-import urllib.parse
 import xml.etree.ElementTree as ET
+import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("gen_gtk_themes", ROOT / "ui" / "tools" / "gen-gtk-themes.py")
 gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
+
+
+def read_png(data):
+    """(width, height, [(red, green, blue, alpha)] row by row) of a PNG the generator writes: eight bits, RGBA, no filter."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    at, chunks = 8, {}
+    while at < len(data):
+        size, name = struct.unpack(">I4s", data[at:at + 8])
+        body = data[at + 8:at + 8 + size]
+        if struct.unpack(">I", data[at + 8 + size:at + 12 + size])[0] != zlib.crc32(name + body):
+            raise ValueError("checksum of " + name.decode())
+        chunks[name] = body
+        at += 12 + size
+    width, height, *kind = struct.unpack(">IIBBBBB", chunks[b"IHDR"])
+    raw, line = zlib.decompress(chunks[b"IDAT"]), 1 + 4 * width
+    if kind != [8, 6, 0, 0, 0] or len(raw) != line * height or any(raw[y * line] for y in range(height)):
+        raise ValueError("another kind of PNG")
+    return width, height, [tuple(raw[y * line + 1 + 4 * x:y * line + 5 + 4 * x]) for y in range(height) for x in range(width)]
+
+
+def png_inks(css):
+    """The colours of the PNG images of a stylesheet, as #RRGGBB."""
+    inks = set()
+    for data in set(re.findall(r'url\("data:image/png;base64,([^"]*)"\)', css)):
+        inks |= {"#%02X%02X%02X" % px[:3] for px in read_png(base64.b64decode(data, validate=True))[2] if px[3]}
+    return inks
+
 
 failures = 0
 
@@ -197,7 +228,7 @@ with tempfile.TemporaryDirectory() as out:
         for path, version in (("gtk-3.0/gtk.css", 3), ("gtk-4.0/gtk.css", 4)):
             text = (pathlib.Path(out) / name / path).read_text()
             # The symbols' colours: GTK 3's in the theme's files, GTK 4's in its data: URLs.
-            drawn = urllib.parse.unquote(text) + "".join(f.read_text() for f in (pathlib.Path(out) / name / "gtk-3.0").rglob("*.svg"))
+            drawn = text + " ".join(sorted(png_inks(text))) + "".join(f.read_text() for f in (pathlib.Path(out) / name / "gtk-3.0").rglob("*.svg"))
             upper = drawn.upper()
             want = [gen.value(w["closeColor"]).upper(), gen.value(w["capsuleCloseGlyph"]).upper(), p["capsuleAccent"].upper(),
                     p["capsuleAccentInk"].upper()]
@@ -216,14 +247,18 @@ with tempfile.TemporaryDirectory() as out:
                 needs += ["headerbar button.titlebutton.close", ".default-decoration.titlebar button.titlebutton.minimize",
                           "button.titlebutton.maximize:backdrop", "button.titlebutton.close:hover:active", "headerbar box.left",
                           'url("assets/close-hover.svg")', 'url("assets/maximize-backdrop@2.svg")',
-                          f"margin-left: {gen.value(w['capsuleGap']) - gen.GTK3_BUTTON_SPACING}px"]
+                          # The spacing the bar adds, taken back on each button and not between two (Chrome reads one button's
+                          # margins alone, A3-38), and given back by the box.
+                          "margin: 0 -2px 0 -3px;", "padding: 2px 4px 2px 5px;" if gen.value(w["capsulePadding"]) == 2 else "padding: "]
+                if re.search(r"titlebutton \+ button.titlebutton", text):
+                    shape.append(f"{name} gtk3: a margin between two title buttons, which Chrome never sees")
                 # GTK 3 never sets :hover on the box that holds the buttons (measured in nested, Evince): no state may wait for it.
                 if "box:hover" in text or "box.left:hover" in text:
                     shape.append(f"{name} gtk3 hangs a state on the box's hover")
             else:
                 needs += ["windowcontrols > button.image-button.close", "windowcontrols > button.image-button.minimize > image",
                           "headerbar windowcontrols > button.image-button.maximize:backdrop", "windowcontrols:hover {",
-                          f"-gtk-icon-size: {glyph}px", 'url("data:image/svg+xml,', p["capsuleHoverFill"],
+                          f"-gtk-icon-size: {glyph}px", 'url("data:image/png;base64,', p["capsuleHoverFill"],
                           "headerbar windowcontrols.end {"]
             if not all(n in text for n in needs):
                 shape.append(f"{name} gtk{version}: " + ", ".join(n for n in needs if n not in text)[:120])
@@ -296,6 +331,30 @@ for kind in gen.SYMBOLS:
                     bad_symbol.append(f"zoom @{scale} x {low} side {side}")
 check(not bad_symbol, f"the capsule's symbols are the shared geometry of window.capsuleGlyph*, in each state's colour, on the device "
                       f"grid of 1x and 2x {bad_symbol[:3]}")
+# GTK 4's images are the same drawings as PNG (the audit of 2026-12-24, A2a-12: GTK 4 gives each SVG of a sheet to a process of its
+# own before an application's first window): the size of each scale, the state's colour in every pixel, as much ink as the strokes
+# have surface, the bar's own row of pixels whole; and no sheet of GTK 4 holds an SVG.
+bad_png = []
+for kind in gen.SYMBOLS:
+    for state in gen.STATES:
+        colour, alpha = gen.symbol_colour(p, kind, state)
+        for scale in (1, 2):
+            width, height, pixels = read_png(gen.symbol_png(tokens, kind, colour, alpha, scale))
+            _, _, lines, square = gen.symbol_shape(tokens, kind, scale)
+            if square:
+                _, side, corner = square
+                surface = (4 * (side - 2 * corner) + 2 * math.pi * corner) * stroke
+            else:
+                surface = sum(math.hypot(x2 - x1, y2 - y1) * stroke + math.pi * stroke ** 2 / 4 for x1, y1, x2, y2 in lines)
+                surface -= stroke ** 2 if len(lines) == 2 else 0
+            drawn = sum(px[3] for px in pixels) / 255 / alpha / scale ** 2
+            if (width, height) != (box * scale, box * scale) or {"#%02X%02X%02X" % px[:3] for px in pixels if px[3]} != {colour.upper()}:
+                bad_png.append(f"{kind} {state} @{scale} {width}x{height}")
+            if abs(drawn / surface - 1) > 0.03:
+                bad_png.append(f"{kind} {state} @{scale} ink {drawn:.2f} for {surface:.2f}")
+            if kind == "minimize" and max(px[3] for px in pixels) != round(255 * alpha):
+                bad_png.append(f"minimize {state} @{scale} blurred")
+check(not bad_png, f"GTK 4's symbols are the same drawings as PNG, sharp at 1x and 2x, in each state's colour {bad_png[:3]}")
 inactive = gen.symbol_colour(p, "close", "backdrop")
 check(gen.symbol_colour(p, "close", "hover")[0] == gen.value(w["capsuleCloseGlyph"]) and
       gen.symbol_colour(p, "minimize", "hover")[0] == p["capsuleAccentInk"] and
@@ -318,10 +377,13 @@ with tempfile.TemporaryDirectory() as out:
         wrong_props += [f"{name} gtk4 compound :not()" for _ in re.findall(r":not\([^)]*[.:#][^)]*[.:#][^)]*\)", g4)]
         if "data:" in g3:
             wrong_props.append(f"{name} gtk3 data: URL")
+        for sheet in (root / name / "gtk-4.0").glob("*.css"):
+            if "svg" in sheet.read_text().lower():
+                wrong_props.append(f"{name} {sheet.name} holds an SVG")
         for rel in re.findall(r'url\("(assets/[^"]+)"\)', g3):
             if not (root / name / "gtk-3.0" / rel).is_file():
                 wrong_props.append(f"{name} gtk3 missing {rel}")
-    check(not wrong_props, f"GTK 3 stylesheets hold no GTK 4 property and no data: URL, GTK 4 ones no GTK 3 property and no compound "
+    check(not wrong_props, f"GTK 3 stylesheets hold no GTK 4 property and no data: URL, GTK 4 ones no GTK 3 property, no SVG and no compound "
                            f":not(), every symbol file is there {wrong_props[:3]}")
     # The focus ring (R-8.3): control.focusOutline wide, control.focusGap off the shape, in both versions, every theme.
     wide, gap = gen.value(tokens["control"]["focusOutline"]), gen.value(tokens["control"]["focusGap"])
@@ -349,6 +411,19 @@ with tempfile.TemporaryDirectory() as out:
     check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme but -hc {widgets[:3]}")
     light_field = gen.palette(tokens, "multicolor", False)["fieldBg"]
     check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
+
+    # On the focused widget alone: in GTK 4 `:focus-visible` matches every widget around it too (audit of 2026-12-24, A3-31: lines
+    # across the window, a ring round a whole question); a text view has none (its ring crossed the window above the text).
+    around = []
+    for f in sorted(root.glob("Grassfield-*/gtk-4.0/*.css")):
+        for selector in re.findall(r"(?:^|[},])\s*([^{},]*:focus-visible[^{},]*)", re.sub(r"/\*.*?\*/", "", f.read_text(), flags=re.S)):
+            if ":focus:focus-visible" not in selector or ":not(textview)" not in selector:
+                around.append(f"{f.parent.parent.name}/{f.name}: {selector.strip()}")
+    check(not around, f"GTK 4: the focus ring is on the focused widget alone, never a text view {around[:3]}")
+    # A libadwaita window that fills the display has square corners: the sheet's own :root radius outweighs libadwaita's rule.
+    round_ = [f.parent.parent.name for f in sorted(root.glob("Grassfield-*/gtk-4.0/libadwaita.css"))
+              if not re.search(r":root \{ --window-radius: \d+px; \}.*window\.maximized, window\.fullscreen \{ --window-radius: 0px; \}", f.read_text(), re.S)]
+    check(not round_, f"libadwaita: square corners in full screen and maximized {round_[:3]}")
 
     # The libadwaita sheet (owner decision Q-26): one per accent, in the accent's light theme, never naming GTK_THEME; libadwaita's
     # named colours for both appearances (the dark ones under prefers-color-scheme: dark), the accent of each appearance with its
@@ -378,7 +453,7 @@ with tempfile.TemporaryDirectory() as out:
                 low_sheet.append(f"{accent} {'dark' if p['dark'] else 'light'} on accent {on:.2f}, accent text {text_on:.2f}")
         needs = [f"--window-radius: {gen.value(radius['sheet'])}px", f"border-radius: {gen.value(radius['group'])}px",
                  f"border-radius: {gen.value(radius['popover'])}px", f"border-radius: {gen.value(radius['control'])}px",
-                 f"outline-width: {wide}px; outline-offset: {gap}px", "windowcontrols > button.close:hover", 'url("data:image/svg+xml,',
+                 f"outline-width: {wide}px; outline-offset: {gap}px", "windowcontrols > button.close:hover", 'url("data:image/png;base64,',
                  "@media (prefers-contrast: more)"]
         sheets += [f"{accent} {n}" for n in needs if n not in text]
         if "GTK_THEME" in text:

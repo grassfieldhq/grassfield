@@ -228,6 +228,9 @@ Variants {
 
                 // Lets go of a drag: the tile starts its glide at the drop point, whatever cell the move then stores.
                 function settleFrom(at: point): void {
+                    // Under Reduce Motion it is in its cell at once (R-7.3).
+                    if (Appearance.reduceMotion)
+                        return;
                     win.dropAt = at;
                     win.settleT = 1;
                     settleAnim.restart();

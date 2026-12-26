@@ -144,8 +144,12 @@ of text (a secondary ink measured for A2) keep their values; an opacity between 
 a measured contrast or the look.
 
 **Density** (`density.*`, R-5.4): Comfort 1.0 (default) · Compact 0.875 · Dense 0.75. The multiplier applies to tokens
-marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Hit targets
-stay ≥ 24 px (`density.minHit`).
+marked `density`: spacing, row heights, bar heights, icon sizes. Text size follows `textScale`, never density. Three marks have a
+floor: `"hit"` stays ≥ 24 px (`density.minHit`, R-5.4.3: sidebars 32 · 28 · 24, Search's rows 48 · 42 · 36, Quick Settings' rows, Files'
+tabs, path bar and search bar), `"row"` never goes under a line of Body text (the lists of Files and Activity, 20 · 18 · 17), `"icon"`
+never under the symbol grid's 16 (tool, sidebar and row symbols, 20 · 18 · 16). What stays: the menu bar, a menu's rows and the push
+buttons, which are 24 already; the toolbars and title bars, which the compositor draws at one height for every window; what has a size
+of its own to set (the Dock, the icons of Files); pictures. The lock and the system prompts are always Comfort.
 
 **Base metrics kept**: menu bar 24 px; menu rows 24 px with 5 px padding; buttons 24 px; window unified toolbar 52 px;
 plugin titlebar 32 px; Dock icon 48 px (32 to 96).
@@ -180,6 +184,10 @@ The grain is **fixed to the screen**: it never moves with content, never animate
 | Light Mist | class value × 0.78 | 18 px | yes |
 
 **Increase Contrast**: grain off, tint alpha + 0.12 (`mist.contrastBoost`), edge doubled.
+
+**Effects** (Settings › Appearance › Effects, `material.profile`; cahier § 5.2, Performance): Full blurs in 3 passes, Balanced (the
+default) in 2, Reduced not at all, the tint and the grain staying; they also set how live window previews and moving wallpapers are.
+The blur sizes above are the recipe's: the compositor's own scale is in docs/specs/ui.md, "Material blur follows transparency".
 
 ### 4.3 Classes (tint alpha at the Mist level)
 
@@ -364,11 +372,12 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Panel, sheet, Le Fil | Enters from its edge with a slight overshoot (a popover that hangs from the bar sprouts from its item instead); leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
 | Menus | Instant: drawn and taking input from the first frame, sprouting from their title (row above); fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | in: the sprout; out: 120 ms, standard | in: fade within 100 ms; out: same |
-| Hover (every control, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
+| Hover (every control, switches and sliders included, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
 | Tooltip (owner decision Q-56) | One delay everywhere, the Dock's names included (`control.tooltipDelay`; `dock.tooltipDelay` refers to it); within the warm window after a tooltip (`dock.tooltipWarm` 400) the next shows at once; keyboard focus shows it at once | 500 ms dwell, then the fade of 120 ms | the dwell stays; the fade within `reducedMax` |
 | Quick Settings resize (UI audit of 2026-12-12, M6) | One owner per change: opening or closing a detail glides the panel's height (its content clipped to the gliding edge, never its Mist); a Wi-Fi or Bluetooth list that gains or loses rows glides its own height and the panel follows. A list holds its order while the pointer or the keyboard is on it, never re-sorting under the pointer | 220 ms, standard | heights at once |
 | Submenu aim | A pointer leaving a submenu's row toward the open submenu crosses other rows without taking them: inside the triangle from its last place to the submenu's near edge, the submenu stays open (`MenuNav.aimsAtSubmenu`); stopped or turned away, the row under it takes the highlight | at most `menu.submenuAimMs` 300 (a delay, not a motion) | same |
-| Type to select | The first letters of a row select it in the menus, Settings' lists and Files' views; a repeated letter steps through its rows; a pause starts a new prefix (`TypeAhead`) | `control.typeAheadResetMs` 1000 (a delay) | same |
+| Type to select | The first letters of a row, without case or accents, select it in the menus, Settings' lists and Files' views; a repeated letter steps through its rows; a pause starts a new prefix (`TypeAhead`) | `control.typeAheadResetMs` 1000 (a delay) | same |
+| Pointer at rest | A pointer that rests over a list never takes the highlight the keys gave, whatever row scrolls or redraws under it; it takes it again when it moves (`PopupMenu.pointerRests`) | none | same |
 | Alert | Appears from 96 % | 220 ms, enter | 100 ms fade |
 | Dock attention | No hop. The veil pulses three times (1.5 s period), then holds a static plate | `dock.attentionPulses` 3 | static plate |
 | Remove from Dock | The icon dissolves into Mist | 220 ms, exit | fade |
@@ -510,8 +519,9 @@ Unified toolbar 52 px, title Inter 15/600, sidebar edge to edge in `sidebarFill`
   square's sides) sits on the device grid: a pixel's centre for an odd width in device pixels, a pixel edge for an even one. The
   capsule, its buttons and its symbols' boxes are placed on the device grid, and its outline is one device pixel at least, in the
   apps as in the plugin (ADR-0073). The same drawing in the apps (`WindowGlyph`)
-  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as SVG
-  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_svg`), GTK's own icons hidden.
+  and in the plugin's titlebar (`glyphMask`); the generated GTK themes and the libadwaita sheet draw the same symbols as
+  images made from these tokens (`ui/tools/gen-gtk-themes.py` `symbol_shape`: SVG files for GTK 3, PNG in GTK 4's sheets), GTK's own
+  icons hidden.
 - **Rest**: fill `text` at 6 % (dark 10 %), outline 10 %, glyphs visible.
 - **Hover**: the capsule takes the accent tint (14 %, outline 35 %); close fills Terre `#9B4A35` with a white glyph
   (6.1:1); minimize and zoom take the accent.
@@ -577,7 +587,18 @@ Switch, segmented control, slider, checkbox and radio keep their components (`ui
 Focus ring as section 11. **The slider's track is the horizon line** (12.22, Q-53): `horizon.thickness` in `accentLine` up to the knob
 (the inactive fill while the window is not key) over its track; the pill knob and its target are unchanged and its place carries
 the value; Increase Contrast raises the track (`horizon.trackOpacity`) and outlines the knob. The knobless level of Quick Settings
-keeps its wide track (the fill is the control there). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+is the OSD's level (12.11): the whole range is the thin line at `horizon.trackOpacity`, the level the line thickened
+(`control.sliderTrackCompact`) in `accentLine`, or the text colour where that holds under 3.5:1, so the level is the strong part in
+both appearances (2026-12-25; it was a white fill on a dark track, read the wrong way round in light). A progress bar is the horizon line (`ProgressBar` draws `HorizonProgress`).
+
+**What is off can be seen** (A2; 2026-12-25). A switch that is off, an empty check box and an empty radio button have an edge at
+`control.offEdgeOpacity` of the neutral edge colour: 3:1 on every window surface and every Mist class
+(`tests/visual/test_contrast_tokens.py`), where the fills alone are 1.25:1 to 1.4:1 in light. In light the switch's white knob has
+the same edge, since its side is the state. Increase Contrast makes both stronger. A disabled menu row is dimmed whole, its shortcut
+too.
+
+**Targets** (R-5.4.3). A control drawn less than 24 px tall (a switch 16, a row's pop-up 20, a slider 22) answers in the room above and
+under it up to `density.minHit`; in Settings a click anywhere on the row of one switch or one check box is that control's.
 
 **One button per role** (UI audit of 2026-12-12, K3): a push button is `Button` (the Store's Install, Open and Update are its
 variant: the accent ink at the title weight; disabled, the whole button dims), an icon button is `ToolButton` (`menuButton` when
@@ -688,7 +709,7 @@ capsules' 28). A refused password reads "Incorrect password. Try again." everywh
 Banner radius 18, Mist notification class, app icon 32, title 13/600, body 13. "Le Fil" (the notification history) opens
 from the right edge; groups by app; Calm's switch at its top. Calm is one mode (Q-42: the former Quiet merged into it, with its
 schedule and its allowed apps in Settings › Calm): its switch is on the head (a Mist plate with "The Feed" in Fraunces and Clear
-All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time; Undo stands beside the
+All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
 name of the Feed for a while after a clear; a bell before the menu bar's clock says that something came and went unseen. The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
 name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level).
@@ -731,7 +752,9 @@ the chips.
 
 ### 12.16 Lock and login
 Lock: wallpaper from the Grassfield collection, Mist lock class, clock in Fraunces 96, the user's name, password field
-radius 26. "Change user" only when the machine has more than one account (security.md). Security code (`WlSessionLock`,
+radius 26. "Change User" at the foot only when the machine has more than one account (ADR-0082; the login screen's foot capsule); the
+layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
+refused (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
 Login (greetd, ADR-0071): the same lock face on the default artwork, from the same Grassfield.Ui parts the lock draws:
 `LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
@@ -1101,8 +1124,7 @@ Lot 6 (2026-12-02):
   `contrast-roles.json`, the provenance ratchet (1130).
 - **Open**: the sprout's origin and rise (plugin); `motion.curvePanel`'s overshoot is 0.14 %, invisible (a visible 2 %
   would change a curve sheets and banners share: an owner decision); the security host binds neither the transparency,
-  the Mist level nor the density (a pinned file: after the review); "Change user" with several accounts (the login screen
-  has its account picker since 2026-12-10, Q-31; the lock still has none); the screen saver keeps the old scrim and Inter
+  the Mist level nor the density (a pinned file: after the review); the screen saver keeps the old scrim and Inter
   clock (the SDDM greeter was dropped, Q-30); the
   words left by the lexicon pass: `bindings.lua` keeps "Notification Center", "Force Quit Applications" and "Activity
   Monitor" (shown through `Bindings.uiName`; Omarchy's keybinding list shows the file's words), the install script and
@@ -1405,14 +1427,16 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   (lot E, T6): one cycle over every item (titles, More menus, desktop, status items, Search, Calm, clock); popup kind
   `barnav` holds the keys with the focus ring on the item; `tst_menubarcycle`, `tests/shell/menubar_keyboard.sh`. Text
   Size 1.3 in French at 1366 × 768: the shell, the Store and Activity hold; Settings' hero, header rows, Keyboard sliders
-  and Language samples broke (handed to the Settings rows work). Open: the menu bar's text does not follow Text Size
-  (`typography.menuSize` has no textScale mark), and row, bar and icon heights are not density tokens yet.
+  and Language samples broke (handed to the Settings rows work). Row, bar and icon heights are density
+  tokens since 2026-12-25 (section 3).
 - Settings' rows (audit 5.10; Q-35): one row anatomy, `SettingsRow` (label and control, label and line, navigation,
   activatable, slider `wide`, check, symbol or picture, value, count, status dot, selected), one height scale that follows
   density (`settings.rowHeight` 38 now `density`; new `settings.rowHeightTall` 52, `rowSymbolSize` 18, `rowPictureSize`
   28, `rowWideControlMinWidth` 160, `rowDotSize` 8); titles and values in `ElidedText`. Fluid layout: controls under the
   title below the label column, titles in two lines then an ellipsis and a tooltip, the pane heading in two lines,
-  Wallpaper's options under the preview, pickers that close their gaps; no overflow in any pane at 560 × 768, 740 × 690 and
+  Wallpaper's options under the preview, pickers that close their gaps; a row a search led to is marked by its held plate for
+  `settings.rowMarkMs` 1600, without movement; a choice's ring is drawn for the keyboard only and its caption keeps one baseline
+  under every ring; no overflow in any pane at 560 × 768, 740 × 690 and
   1366 × 768 in French at Text Size 1.3. One pane header form: the heading and `headingDetail`. Monochrome symbols on no
   tile; Storage's bar in the brand palette. Retired: NavigationRow, LargeRow, HeaderRow, ServiceRow, PaneBanner, PaneHero,
   TileGradient; DockSlider → LabelledSlider; 143 `settings.*` tokens and the 14 `color.tile.*`. Desktop & Dock split into

@@ -4,9 +4,13 @@
 // and the two actions. Pure; the Backend refuses a malformed action again (systemguard.cpp, systembus.cpp validAction).
 
 // The grants with a switch (an application allowed or not) and the saved selections (a screen or window chosen once, which
-// the application may use again without asking): the keys of the state, in the order of the hub's rows.
-var SWITCHES = ["location", "background", "camera"];
-var SAVED = ["remoteDesktop", "screencast"];
+// the application may use again without asking): the keys of the state.
+var SWITCHES = ["location", "camera", "screenshot", "wallpaper", "background"];
+var SAVED = ["screencast", "remoteDesktop"];
+
+// The categories whose grant the portal reads for the host's applications too (camera.c, screenshot.c, wallpaper.c): such an
+// application's switch does something, even when the portal could not name it.
+var HOST_READ = ["camera", "screenshot", "wallpaper"];
 
 // An application id as the portal keeps it (systemguard.cpp isPortalAppId): a Flatpak id or another name of the same
 // characters, never a path.
@@ -22,8 +26,8 @@ function validToken(token) {
 
 // The state as the panes use it: {location, background, camera: [{app, allowed}], remoteDesktop, screencast: [{app,
 // tokens}], portals: {background, remoteDesktop}}, one entry per application (its saved selections together), anything
-// malformed dropped; every key is there (a portal true or false only when the Backend knows). A saved selection may have the
-// app "": an app the portal could not name (the Backend lists it so that it can be removed); never a switch.
+// malformed dropped; every key is there (a portal true or false only when the Backend knows). A saved selection, and a switch of
+// HOST_READ, may have the app "": an app the portal could not name (the Backend lists it so that what it was given can be taken back).
 function parse(text) {
     let v = null;
     try {
@@ -31,14 +35,14 @@ function parse(text) {
     } catch (e) {
         v = null;
     }
-    const listOf = key => v !== null && typeof v === "object" && Array.isArray(v[key]) ? v[key] : [];
+    const entriesOf = key => v !== null && typeof v === "object" && Array.isArray(v[key]) ? v[key] : [];
     const out = {};
     for (const key of SWITCHES)
-        out[key] = listOf(key).filter(e => e && validApp(e.app) && typeof e.allowed === "boolean").map(e => ({app: e.app, allowed: e.allowed}));
+        out[key] = entriesOf(key).filter(e => e && switchable(key, e.app) && typeof e.allowed === "boolean").map(e => ({app: e.app, allowed: e.allowed}));
     for (const key of SAVED) {
         const byApp = Object.create(null);
         out[key] = [];
-        for (const e of listOf(key)) {
+        for (const e of entriesOf(key)) {
             if (!e || !(e.app === "" || validApp(e.app)) || !validToken(e.token))
                 continue;
             if (byApp[e.app] === undefined) {
@@ -70,9 +74,14 @@ function count(state, key) {
     return SWITCHES.indexOf(key) >= 0 ? list.filter(e => e.allowed).length : list.length;
 }
 
+// Whether a category can have a switch for this application id.
+function switchable(key, app) {
+    return validApp(app) || (app === "" && HOST_READ.indexOf(key) >= 0);
+}
+
 // The Backend's action that allows (on) or refuses one application, null when a value is not valid.
 function allow(key, app, on) {
-    if (SWITCHES.indexOf(key) < 0 || !validApp(app) || typeof on !== "boolean")
+    if (SWITCHES.indexOf(key) < 0 || !switchable(key, app) || typeof on !== "boolean")
         return null;
     return {op: "privacy.allow", category: key, app: app, on: on};
 }
@@ -97,11 +106,17 @@ function hostApp(app, entries) {
     return entries.some(e => e && typeof e.dir === "string" && e.hidden !== true);
 }
 
+// The folders of the Backend as an array: it hands a QStringList over, which has a length and indexes but is no JavaScript array
+// (audit 2, A2b-08: every folder was dropped, so no app had its name, its icon or its "without asking" line).
+function listOf(dirs) {
+    return dirs !== null && dirs !== undefined && typeof dirs !== "string" && dirs.length !== undefined ? Array.from(dirs) : [];
+}
+
 // The folders the host check reads: the applications folders (`dirs`, the user's first), and the Flatpak export folders
 // even when the session's XDG_DATA_DIRS leaves them out (review of 4ca0246, L3): the user's (beside the user's
 // applications folder) and the system's.
 function hostCheckDirs(dirs) {
-    const out = Array.isArray(dirs) ? dirs.filter(d => typeof d === "string" && d !== "") : [];
+    const out = listOf(dirs).filter(d => typeof d === "string" && d !== "");
     const extra = ["/var/lib/flatpak/exports/share/applications"];
     if (out.length > 0 && /\/applications$/.test(out[0]))
         extra.unshift(out[0].replace(/\/applications$/, "/flatpak/exports/share/applications"));
@@ -141,8 +156,9 @@ function devicesAll(text, current) {
 // system's.
 function flatpakInstalls(dirs) {
     const out = [];
-    if (Array.isArray(dirs) && typeof dirs[0] === "string" && /\/applications$/.test(dirs[0]))
-        out.push({dir: dirs[0].replace(/\/applications$/, "/flatpak"), user: true});
+    const first = listOf(dirs)[0];
+    if (typeof first === "string" && /\/applications$/.test(first))
+        out.push({dir: first.replace(/\/applications$/, "/flatpak"), user: true});
     out.push({dir: "/var/lib/flatpak", user: false});
     return out;
 }
@@ -175,9 +191,6 @@ function flatpakDevices(app, installs, read) {
 function actTag(key) {
     return "privacy." + key + ".act";
 }
-
-// The categories whose grant the portal reads for the host's applications too (camera.c).
-var HOST_READ = ["camera"];
 
 // The desktop entry an application id names (a Flatpak's id is its entry's name), "" for an id that is not valid.
 function entryFile(app) {

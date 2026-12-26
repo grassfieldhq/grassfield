@@ -109,6 +109,9 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
         activeFocusOnTab: true
+        // The selected row holds the list's focus: a screen reader says it, and each one the arrows reach (R-8.2).
+        currentIndex: root.items.findIndex(i => i.key === root.selectedKey)
+        highlightFollowsCurrentItem: false
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Sidebar")
 

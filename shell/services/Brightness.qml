@@ -6,7 +6,7 @@ import qs.lib
 import Quickshell.Io
 import "BrightnessLogic.js" as Logic
 
-// Backlight of the first /sys/class/backlight device. Absent when there is none (desktops):
+// Backlight of the display's own /sys/class/backlight device (finder). Absent when there is none (desktops):
 // available stays false and the OSD and IPC do nothing. Changes made by anyone (brightness keys,
 // brightnessctl) are seen through the sysfs file; set() goes through brightnessctl.
 //
@@ -33,7 +33,8 @@ Singleton {
 
     signal commandFinished
 
-    // delta: fraction of the range (0.05 = 5 percent). Returns false when nothing was changed.
+    // One press of a brightness key, `delta` above 0 for up: 5 points, 1 point at the bottom, never below the floor of 1 %, where
+    // some panels go black (BrightnessLogic.backlightStep). Returns false when nothing was changed.
     function adjust(delta: real): bool {
         if (devSession) {
             console.info("brightness: dev session, not changing the backlight (" + (delta > 0 ? "+" : "") + Math.round(delta * 100) + "%)");
@@ -41,20 +42,12 @@ Singleton {
         }
         if (!available)
             return false;
-        const pct = Math.round(Math.abs(delta) * 100) * (delta > 0 ? 1 : -1);
-        // Starting a process that still runs does nothing: the step waits for the running one to end (setter.next).
-        if (setter.running) {
-            if (setter.pendingSet >= 0)
-                setter.pendingSet = Math.max(0, Math.min(100, setter.pendingSet + pct));
-            else
-                setter.pendingStep += pct;
-            return true;
-        }
-        setter.step(pct);
-        return true;
+        // From the level asked last while a run still goes: a held key repeats faster than brightnessctl ends.
+        const from = !setter.running ? root.value : setter.pending >= 0 ? setter.pending : setter.asked;
+        return setRaw(Logic.backlightStep(from, root.max, delta > 0 ? "up" : "down"));
     }
 
-    // Absolute level 0..1 (a slider). Returns false when nothing was changed.
+    // Absolute level 0..1 (a slider), never below the floor either. Returns false when nothing was changed.
     function setLevel(fraction: real): bool {
         if (devSession) {
             console.info("brightness: dev session, not changing the backlight (set " + Math.round(fraction * 100) + "%)");
@@ -62,14 +55,15 @@ Singleton {
         }
         if (!available)
             return false;
-        const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
-        // The same wait as adjust(); the last level asked wins over what waited.
-        if (setter.running) {
-            setter.pendingSet = pct;
-            setter.pendingStep = 0;
-            return true;
-        }
-        setter.set(pct);
+        return setRaw(Logic.backlightRaw(fraction, root.max));
+    }
+
+    // Starting a process that still runs does nothing: the level waits for the running one to end, the last one winning.
+    function setRaw(raw: int): bool {
+        if (setter.running)
+            setter.pending = raw;
+        else
+            setter.set(raw);
         return true;
     }
 
@@ -496,12 +490,14 @@ Singleton {
         onLoaded: root.kbdValue = parseInt(kbdCurrent.text().trim(), 10) || 0
     }
 
-    // The backlight and the keyboard backlight, both found by one shell with its own globbing (no ls, grep or head child: one
-    // process at start instead of two pipelines of three): line 1 the first /sys/class/backlight device, line 2 the first
-    // /sys/class/leds/*kbd_backlight* (either empty when there is none).
+    // The backlight and the keyboard backlight, both found by one shell with its own globbing (no ls, grep or head child): line 1
+    // the display's /sys/class/backlight device, line 2 the first /sys/class/leds/*kbd_backlight* (either empty when there is
+    // none). A computer may have several backlights: Omarchy's omarchy-hw-display knows which one drives the panel (and what the
+    // platform's own displays.conf says); without it, the same order: the graphics mux, the GPU's, the firmware's, then any other,
+    // never a Touch Bar.
     Process {
         id: finder
-        command: ["sh", "-c", "b=; for d in /sys/class/backlight/*; do [ -e \"$d\" ] && { b=${d##*/}; break; }; done; k=; for d in /sys/class/leds/*kbd_backlight*; do [ -e \"$d\" ] && { k=${d##*/}; break; }; done; printf '%s\\n%s\\n' \"$b\" \"$k\""]
+        command: ["sh", "-c", "c=/sys/class; b=$(omarchy-hw-display 2>/dev/null) || b=; [ -n \"$b\" ] && [ -e \"$c/backlight/$b\" ] || { b=; for d in \"$c\"/backlight/gmux_backlight \"$c\"/backlight/amdgpu_bl* \"$c\"/backlight/intel_backlight \"$c\"/backlight/acpi_video* \"$c\"/backlight/*; do [ -e \"$d\" ] && [ \"${d##*/}\" != appletb_backlight ] && { b=${d##*/}; break; }; done; }; k=; for d in \"$c\"/leds/*kbd_backlight*; do [ -e \"$d\" ] && { k=${d##*/}; break; }; done; printf '%s\\n%s\\n' \"$b\" \"$k\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n");
@@ -513,39 +509,25 @@ Singleton {
 
     Process {
         id: setter
-        // What was asked while a run was going, started when that one is gone: an absolute percent (-1: none, the last one
-        // wins) or else the sum of the steps, in percent.
-        property int pendingSet: -1
-        property int pendingStep: 0
+        // The device's own units: what the run going now sets, and what was asked meanwhile (-1: nothing), set when it is gone.
+        property int asked: 0
+        property int pending: -1
 
-        function set(pct: int): void {
-            setter.command = ["brightnessctl", "-q", "-d", root.device, "set", pct + "%"];
+        function set(raw: int): void {
+            setter.asked = raw;
+            setter.command = ["brightnessctl", "-q", "-d", root.device, "set", raw.toString()];
             setter.running = true;
-        }
-
-        function step(pct: int): void {
-            setter.command = ["brightnessctl", "-q", "-d", root.device, "set", Math.abs(pct) + "%" + (pct > 0 ? "+" : "-")];
-            setter.running = true;
-        }
-
-        function next(): void {
-            if (setter.pendingSet >= 0) {
-                const pct = setter.pendingSet;
-                setter.pendingSet = -1;
-                setter.pendingStep = 0;
-                setter.set(pct);
-            } else if (setter.pendingStep !== 0) {
-                const pct = setter.pendingStep;
-                setter.pendingStep = 0;
-                setter.step(pct);
-            }
         }
 
         onRunningChanged: {
-            if (!running) {
-                root.refresh();
-                root.commandFinished();
-                setter.next();
+            if (running)
+                return;
+            root.refresh();
+            root.commandFinished();
+            if (pending >= 0) {
+                const raw = pending;
+                pending = -1;
+                setter.set(raw);
             }
         }
     }

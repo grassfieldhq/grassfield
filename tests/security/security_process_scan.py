@@ -62,7 +62,7 @@ import sys
 SERVICES_ALLOWED = {"Settings", "VisualFixtures", "FixedTime", "WallClock"}
 HOST_TYPES = {"Scope", "Binding", "Idle", "SafeMode"}
 SHEET_HOST = "shell/security/host/SheetHost.qml"
-SHEET_HOST_TYPES = {"Scope", "SheetQueue", "AuthAgent", "SecretAgent", "FileView"}
+SHEET_HOST_TYPES = {"Scope", "SheetQueue", "AuthAgent", "SecretAgent", "FileView", "Faillock"}
 # Exactly once in SheetHost.qml each.
 SHEET_HOST_ONCE = ("AuthAgent", "SecretAgent", "SheetQueue")
 SHEET_HOST_URL = 'Qt.createComponent(Qt.resolvedUrl("SheetHost.qml"))'

@@ -53,6 +53,38 @@ TestCase {
         compare(Tokens.controlButtonHeight, 24);
     }
 
+    // The audit of 2026-12-24, A11-11: rows, bars and icons follow the density, not Settings' rows alone (R-5.4.2). [token, Comfort,
+    // Compact, Dense].
+    function test_rowsBarsAndIconsFollow() {
+        const all = [["sidebarRowHeight", 32, 28, 24], ["settingsSidebarItemHeight", 32, 28, 24], ["filesSidebarItemHeight", 32, 28, 24], ["storeSidebarRowHeight", 32, 28, 24],
+            ["filesListRowHeight", 20, 18, 17], ["activityRowHeight", 20, 18, 17], ["searchRowHeight", 48, 42, 36], ["searchRowIconSize", 36, 32, 27],
+            ["panelCcRowHeight", 34, 30, 26], ["quicksettingsLevelRowHeight", 32, 28, 24], ["filesTabBarHeight", 36, 32, 27], ["filesPathBarHeight", 26, 24, 24],
+            ["controlToolIconSize", 20, 18, 16], ["settingsRowHeight", 38, 33, 29], ["menuItemHeight", 24, 24, 24], ["menubarHeight", 24, 24, 24]];
+        const at = {comfort: 1, compact: 2, dense: 3};
+        for (const d in at) {
+            Appearance.density = d;
+            for (const t of all)
+                compare(Tokens[t[0]], t[at[d]], t[0] + " in " + d);
+            // What is drawn inside still fits: the join button in its row, a row's icon in the row, a tab in its bar.
+            verify(Tokens.panelCcJoinButton <= Tokens.panelCcRowHeight);
+            verify(Tokens.searchRowIconSize < Tokens.searchRowHeight);
+            verify(Tokens.filesTabHeight <= Tokens.filesTabBarHeight);
+            verify(Tokens.controlToolIconSize < Tokens.densityMinHit);
+        }
+    }
+
+    // A row never goes under its own line of text, larger text included.
+    function test_aRowHoldsItsLine() {
+        for (const d of ["comfort", "compact", "dense"]) {
+            Appearance.density = d;
+            for (const s of [1, 1.15, 1.3]) {
+                Appearance.textScale = s;
+                for (const t of ["filesListRowHeight", "activityRowHeight", "filesStatusBarHeight", "filesGoRowHeight", "previewInfoRowHeight", "filesPreviewRowHeight"])
+                    verify(Tokens[t] >= Tokens.typographyBodyLineHeight, t + " in " + d + " at " + s);
+            }
+        }
+    }
+
     // Text follows Text Size, never density (docs/design-system.md § 3), the headings and the clock as much as the body.
     function test_textKeepsItsSize() {
         const sizes = () => [Tokens.typographyBodySize, Tokens.typographyHeadlineSize, Tokens.typographyCalloutSize,

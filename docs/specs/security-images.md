@@ -12,8 +12,9 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
   Root-owned is not enough (review of dce68c2, minor 2): QtSvg follows a theme SVG's hrefs, and flatpak and snap
   system exports (`/var/lib/flatpak/exports/share/icons`, `/var/lib/snapd/desktop/icons`) are root-owned but written by
   app installs. Those, `/usr/local/share` and the user's folders go through the helper.
-  Raw pixels an application sent are shown as Quickshell holds them: notification `image-data` (`image://qsimage/`)
-  and tray `IconPixmap` (`image://qspixmap/`). That is not a file format.
+- **Raw pixels an application sent** (notification `image-data`, tray `IconPixmap`) are never handed to an `Image` as Quickshell holds
+  them (`image://qsimage/`, `image://qspixmap/`; A10-10). `grassfield-menu-bridge` checks the same pixels (size, format, length) and writes a
+  small PNG (docs/specs/menu-bridge.md MB19), which is what shows; without it, the app's icon.
 - **Everything else becomes a PNG the shell made.** This covers:
   - a name found only outside the packaged directories: the user's icon folders, flatpak exports (user or system), snap
     exports, `/usr/local/share`;
@@ -33,7 +34,7 @@ followed `<image xlink:href>` to a FIFO and blocked the one image loader thread 
   regular file of at most 1 MiB that is a PNG or a JPEG by its first bytes, and decodes it with that one decoder (format set,
   autodetection off); anything else shows the initials.
 - **Never.** No http, `data:` or other media art URL. No tray `IconName` holding `/` or `..`. No URL built from an
-  application's string, except the two pixel providers above.
+  application's string.
 
 ## The helper
 1. **Open.** The real path (`realpath`: flatpak exports are symlinks) must lie under an allowed root:

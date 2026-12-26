@@ -398,7 +398,9 @@ Grassfield ships no web link and no web-search fallback (D-net).
 - **Schema** (`config/schema/grassfield.schema.json`, `search.*`, written by Settings as every setting): `showMenuItems`
   (true), `showSystemState` (true), `showScripts` (true), `scriptFolders` (list), `localModel.enabled` (true; inert without a
   model), `localModel.model` (""), `localModel.keepConversations` (false). One slice at a time edits the schema; the capture
-  suite edits it too (spec §4.3).
+  suite edits it too (spec §4.3). *Amended 2026-12-25 (audit 2, A2b-05):* `showMenuItems`, `showSystemState` and `localModel` were
+  written to every file and read by nothing; they are retired until the slice that uses them brings them back. `showScripts` and
+  `scriptFolders` stay, reserved: no page of Settings shows them before scripts can run (X3, X7).
 - **Export / Import** (Settings > Search, through the IPC above): one JSON file of the user content; never clipboard items,
   approvals, permissions, usage or conversations. Raycast's documented snippet and quicklink JSON can be imported ([R4],
   [R5]); imported links pass the allowlist; `.rayconfig` (encrypted, proprietary) is not read.

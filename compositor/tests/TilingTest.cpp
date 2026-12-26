@@ -682,7 +682,7 @@ TEST(TilingJson, TheNoticeIsSmallAndTheStateIsAReply) {
     EXPECT_EQ(stateJson(3, outputs),
               R"({"v":"gfc/1","type":"tiling","gen":3,"outputs":[{"name":"GF-REF","area":{"x":0,"y":24,"w":1920,"h":974},"class":"large","grid":1,"windows":[)"
               R"({"address":"abc","state":"tiled","place":"left","layout":"","zone":-1,"sides":"","group":0,"x":8,"y":64,"w":948,"h":926},)"
-              R"({"address":"def","state":"tiled","place":"","layout":"left-right","zone":1,"sides":"","group":0,"x":964,"y":64,"w":948,"h":926}]}],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"suggestion":null})");
+              R"({"address":"def","state":"tiled","place":"","layout":"left-right","zone":1,"sides":"","group":0,"x":964,"y":64,"w":948,"h":926}]}],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"parents":[],"suggestion":null})");
     Placement edge;
     edge.sides = kSideTop | kSideLeft;
     CTileBook edges;
@@ -1224,9 +1224,9 @@ TEST(TilingSuggest, TheReplyCarriesTheSuggestion) {
     sg.windows    = {0xd1, 0xd2};
     const std::array<StateOutput, 0> none{};
     EXPECT_EQ(stateJson(12, none, &sg),
-              R"({"v":"gfc/1","type":"tiling","gen":12,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"suggestion":{"gen":12,"address":"abc","layout":"thirds","output":"GF-REF",)"
+              R"({"v":"gfc/1","type":"tiling","gen":12,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"parents":[],"suggestion":{"gen":12,"address":"abc","layout":"thirds","output":"GF-REF",)"
               R"("zones":[{"zone":0,"x":8,"y":64,"w":629,"h":926},{"zone":2,"x":1283,"y":64,"w":629,"h":926}],"windows":["d1","d2"]}})");
-    EXPECT_EQ(stateJson(12, none), R"({"v":"gfc/1","type":"tiling","gen":12,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"suggestion":null})");
+    EXPECT_EQ(stateJson(12, none), R"({"v":"gfc/1","type":"tiling","gen":12,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"parents":[],"suggestion":null})");
     // Bounded: at most kMaxSuggested windows, and a zone without a frame is not written.
     for (uint64_t i = 0; i < 20; ++i)
         sg.windows.push_back(0x100 + i);
@@ -1595,14 +1595,14 @@ TEST(TilingSplit, TheReplyListsTheSplitDesktops) {
                                           SplitDesk{.workspace = 9, .output = "A\"B", .home = 4, .members = {0xc3}, .waiting = true}};
     EXPECT_EQ(stateJson(5, none, nullptr, splits),
               R"({"v":"gfc/1","type":"tiling","gen":5,"outputs":[],"splits":[{"workspace":7,"output":"GF-REF","home":2,"windows":["a1","b2"],"waiting":false},)"
-              R"({"workspace":9,"output":"A\"B","home":4,"windows":["c3"],"waiting":true}],"unfit":[],"fixed":[],"unfitZones":[],"suggestion":null})");
+              R"({"workspace":9,"output":"A\"B","home":4,"windows":["c3"],"waiting":true}],"unfit":[],"fixed":[],"unfitZones":[],"parents":[],"suggestion":null})");
 }
 
 // D57 (integrator PASS on 8316ed2, for later): the windows that do not fit half of their output, for the Window menu.
 TEST(TilingSplit, TheReplyListsTheWindowsThatDoNotFitAHalf) {
     const std::array<StateOutput, 0> none{};
     const std::array<uint64_t, 2>    unfit{0xa1, 0xbeef};
-    EXPECT_EQ(stateJson(5, none, nullptr, {}, unfit), R"({"v":"gfc/1","type":"tiling","gen":5,"outputs":[],"splits":[],"unfit":["a1","beef"],"fixed":[],"unfitZones":[],"suggestion":null})");
+    EXPECT_EQ(stateJson(5, none, nullptr, {}, unfit), R"({"v":"gfc/1","type":"tiling","gen":5,"outputs":[],"splits":[],"unfit":["a1","beef"],"fixed":[],"unfitZones":[],"parents":[],"suggestion":null})");
 }
 
 // ADR-0040 step 1b (the integrator's nested pass of 85c2c10): a window of fixed size has its zoom light disabled (no tiling
@@ -1618,7 +1618,11 @@ TEST(TilingFixed, AWindowOfFixedSizeHasItsZoomLightDisabled) {
     EXPECT_FALSE(fixedSize(Constraints{.minW = 1, .minH = 1, .maxW = 0, .maxH = 0}));
     const std::array<StateOutput, 0> none{};
     const std::array<uint64_t, 1>    fixed{0xab0};
-    EXPECT_EQ(stateJson(6, none, nullptr, {}, {}, fixed), R"({"v":"gfc/1","type":"tiling","gen":6,"outputs":[],"splits":[],"unfit":[],"fixed":["ab0"],"unfitZones":[],"suggestion":null})");
+    EXPECT_EQ(stateJson(6, none, nullptr, {}, {}, fixed), R"({"v":"gfc/1","type":"tiling","gen":6,"outputs":[],"splits":[],"unfit":[],"fixed":["ab0"],"unfitZones":[],"parents":[],"suggestion":null})");
+    // A panel and a dialog with the windows that opened them.
+    const std::array<WindowParent, 2> parents{WindowParent{.address = 0xa1, .parent = 0xb2, .modal = true}, WindowParent{.address = 0xc3, .parent = 0xb2}};
+    EXPECT_EQ(stateJson(6, none, nullptr, {}, {}, {}, {}, parents),
+              R"({"v":"gfc/1","type":"tiling","gen":6,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[],"parents":[{"address":"a1","parent":"b2","modal":true},{"address":"c3","parent":"b2","modal":false}],"suggestion":null})");
 }
 
 // ADR-0040 step 1b's review: Super+Alt+F zoomed About This Computer to 1918x980 and Super+Ctrl+F made it full screen in
@@ -1767,7 +1771,7 @@ TEST(TilingFitZone, EveryOfferedZoneOnceAndTheEventStaysSmall) {
     const std::array<StateOutput, 0> none{};
     const std::array<WindowFit, 1>   fits{WindowFit{.address = 0xa1, .zones = {"0,0,6,6", "0,0,12,6"}, .places = {"top-left"}}};
     EXPECT_EQ(stateJson(5, none, nullptr, {}, {}, {}, fits),
-              R"({"v":"gfc/1","type":"tiling","gen":5,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[{"address":"a1","zones":["0,0,6,6","0,0,12,6"],"places":["top-left"]}],"suggestion":null})");
+              R"({"v":"gfc/1","type":"tiling","gen":5,"outputs":[],"splits":[],"unfit":[],"fixed":[],"unfitZones":[{"address":"a1","zones":["0,0,6,6","0,0,12,6"],"places":["top-left"]}],"parents":[],"suggestion":null})");
 }
 
 // D69, review MINOR 1: a place is checked on the frame tile() applies (placeStartFrame), which for a half next to a tiled

@@ -30,8 +30,8 @@
   <action id="org.grassfield.packages.hold">
     <description>Change which system updates may install</description>
     <description xml:lang="fr">Modifier les mises à jour du système autorisées</description>
-    <message>Authentication is required to let system updates install versions Grassfield has not tested, or to hold them back again</message>
-    <message xml:lang="fr">Une authentification est nécessaire pour autoriser des mises à jour du système que Grassfield n'a pas testées, ou pour les retenir de nouveau</message>
+    <message>Allow system updates that Grassfield has not tested, or hold them back again</message>
+    <message xml:lang="fr">Autoriser les mises à jour du système que Grassfield n’a pas testées, ou les retenir de nouveau</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>
