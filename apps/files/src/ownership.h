@@ -7,6 +7,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <optional>
 #include <sys/types.h>
 #include <utility>
 
@@ -36,7 +37,8 @@ struct Sources {
     uid_t effectiveUid;
     gid_t gid;
     gid_t effectiveGid;
-    std::function<QList<Person>(uid_t me)> people; // the account `me` first, then all those that can be listed
+    std::function<std::optional<Person>(uid_t)> person;
+    std::function<std::optional<QList<Person>>()> people; // all those that can be listed: for a worker, the list may come from a server
     Sources();
 };
 
@@ -77,6 +79,7 @@ struct Mount {
     QByteArray root; // the folder of the disk that is mounted
     QByteArray point;
     bool place = false; // where people keep their files
+    bool unseen = false; // its point can't be looked at from this account
 };
 
 // What this computer has that is nobody's to take.
@@ -89,6 +92,7 @@ struct Surroundings {
     QByteArrayList homePaths;
     QSet<Id> busy;
     bool linksProtected = false;
+    bool whole = true; // false: a part of all this could not be read
     bool anyDisk = false; // tests: the file system of the test folder, whatever it is
 };
 
@@ -110,7 +114,8 @@ struct Look {
     bool openToOthers = false; // anyone can write in it, or in something inside
 };
 
-// The person's account, from the system's list of accounts. `uid` 0 (root, or ids that differ): nothing is offered.
+// The person's account, asked by its number alone (sharedGroup needs the list: see surroundings). `uid` 0 (root, or ids that differ): nothing
+// is offered.
 Account account(const Sources &from = Sources());
 
 // The name of an account, or its number.
@@ -133,6 +138,8 @@ bool elsewhere(quint64 device, quint64 mount, quint64 topDevice, quint64 topMoun
 
 // What asking for an access rule answered: an answer that is no answer counts as a rule.
 bool countsAsRule(ssize_t size, int error);
+// The same of asking for a file that only the top of a system has; but a folder that can't be looked into says nothing.
+bool countsAsSystem(bool found, int error);
 
 // Whether the item pinned as `fd` (O_PATH | O_NOFOLLOW) may become the person's, `enclosed`: with everything in it.
 Look look(int fd, const Surroundings &about, bool enclosed, const std::function<bool()> &interrupted);

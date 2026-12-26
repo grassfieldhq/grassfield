@@ -1,3 +1,5 @@
+// What may become the person's, what is refused and why (ADR-0092; apps/files/src/ownership.h). Those with mounts, and a few more, run as root only, in a
+// throwaway system: run them there after any change to these rules. Part of files-unit-tests.
 #include "../../../apps/files/src/ownership.h"
 
 #include <QDir>
@@ -19,6 +21,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 using namespace Ownership;
@@ -130,7 +133,8 @@ protected:
         write("dit/proc/swaps", swaps);
         write("dit/proc/sys/fs/protected_hardlinks", hardlinks);
         const QByteArray home = folder("dit/ada");
-        from.people = [home](uid_t) { return QList<Person>{{1500, 54321, "ada", home}}; };
+        from.person = [home](uid_t) { return Person{1500, 54321, "ada", home}; };
+        from.people = [home] { return QList<Person>{{1500, 54321, "ada", home}}; };
         return from;
     }
     void write(const char *name, const QByteArray &text)
@@ -562,9 +566,15 @@ TEST_F(OwnershipTest, WhoIAm)
     from.gid = from.effectiveGid = 10;
     EXPECT_EQ(account(from).gid, 54321u);
     // Someone else has the same one for their own, even with no home folder.
-    from.people = [ada](uid_t) { return QList<Person>{{1500, 54321, "ada", ada}, {1501, 54321, "bob", {}}}; };
-    EXPECT_TRUE(account(from).sharedGroup);
+    EXPECT_FALSE(surroundings(from).me.sharedGroup);
+    from.people = [ada] { return QList<Person>{{1500, 54321, "ada", ada}, {1501, 54321, "bob", {}}}; };
     EXPECT_TRUE(surroundings(from).me.sharedGroup);
+    // Asked by the interface: one account, never the list, which can come from a server.
+    from.people = [] {
+        ADD_FAILURE() << "the list was read";
+        return QList<Person>();
+    };
+    EXPECT_EQ(account(from).home, ada);
     from.effectiveUid = 0;
     EXPECT_EQ(account(from).uid, 0u);
     from.effectiveUid = from.uid;
@@ -572,14 +582,40 @@ TEST_F(OwnershipTest, WhoIAm)
     EXPECT_EQ(account(from).uid, 0u);
     from = told();
     from.uid = from.effectiveUid = 0;
-    from.people = [ada](uid_t) { return QList<Person>{{0, 0, "root", ada}}; };
+    from.person = [ada](uid_t) { return Person{0, 0, "root", ada}; };
     EXPECT_EQ(account(from).uid, 0u);
     EXPECT_TRUE(account(from).home.isEmpty());
     from = told();
+    from.person = [](uid_t) { return std::nullopt; };
+    EXPECT_EQ(account(from).uid, 0u);
+    from = told();
     for (const QByteArray &home : {QByteArray("/etc"), QByteArray("/"), QByteArray(), at("absent")}) {
-        from.people = [home](uid_t) { return QList<Person>{{1500, 54321, "ada", home}}; };
+        from.person = [home](uid_t) { return Person{1500, 54321, "ada", home}; };
         EXPECT_TRUE(surroundings(from).me.home.isEmpty()) << home.constData();
     }
+}
+
+// The members that this computer's own groups list.
+TEST_F(OwnershipTest, AGroupWithMembers)
+{
+    Sources from = told();
+    bool some = false;
+    ::setgrent();
+    while (const group *gr = ::getgrent()) {
+        if (!gr->gr_mem[0] || gr->gr_mem[1])
+            continue;
+        some = true;
+        const gid_t gid = gr->gr_gid;
+        const QByteArray member = gr->gr_mem[0];
+        from.person = [=, this](uid_t) { return Person{1500, gid, member, at("dit/ada")}; };
+        EXPECT_FALSE(account(from).sharedGroup) << "alone in it: " << member.constData();
+        from.person = [=, this](uid_t) { return Person{1500, gid, "ada-" + member, at("dit/ada")}; };
+        EXPECT_TRUE(account(from).sharedGroup);
+        break;
+    }
+    ::endgrent();
+    if (!some)
+        GTEST_SKIP() << "no group of this computer lists a member";
 }
 
 TEST_F(OwnershipTest, WhoseHomes)
@@ -588,10 +624,85 @@ TEST_F(OwnershipTest, WhoseHomes)
     const QByteArray ada = at("dit/ada");
     const QByteArray bob = folder("dit/home/bob");
     const QByteArray http = folder("dit/http");
-    from.people = [=](uid_t) { return QList<Person>{{1500, 54321, "ada", ada}, {33, 33, "http", http}, {65534, 65534, "nobody", "/"}}; };
+    const QByteArray nobody = folder("dit/personne");
+    from.people = [=] { return QList<Person>{{1500, 54321, "ada", ada}, {33, 33, "http", http}, {65534, 65534, "nobody", nobody}, {0, 0, "root", "/"}}; };
     const Surroundings here = surroundings(from);
-    EXPECT_EQ(here.homes, (QSet<Id>{idOf(ada), idOf(bob), idOf(http)})) << "bob is in no list: homed, a directory";
+    EXPECT_EQ(here.homes, (QSet<Id>{idOf(ada), idOf(bob), idOf(http), idOf(nobody)})) << "bob is in no list: homed, a directory";
     EXPECT_EQ(here.othersHomes, QSet<Id>{idOf(bob)}) << "what is in a service's folder is no one's own, and mine is mine";
+}
+
+// A part that can't be read is not a part that holds nothing.
+TEST_F(OwnershipTest, WhatThisComputerWontSay)
+{
+    EXPECT_TRUE(surroundings(told()).whole) << "a file that isn't there has nothing to say";
+    file("x");
+    about.whole = false;
+    EXPECT_EQ(see(at("x")).stop, Stop::Unknown);
+    Sources from = told();
+    from.people = [] { return std::nullopt; };
+    EXPECT_FALSE(surroundings(from).whole);
+    // A folder where a file is expected: it opens, and can't be read.
+    from = told();
+    ASSERT_TRUE(QFile::remove(QFile::decodeName(at("dit/proc/swaps"))));
+    folder("dit/proc/swaps");
+    EXPECT_FALSE(surroundings(from).whole);
+    ASSERT_TRUE(QDir().rmdir(QFile::decodeName(at("dit/proc/swaps"))));
+    EXPECT_TRUE(surroundings(from).whole);
+    if (::geteuid() != 0) {
+        const Sources closed = told();
+        ASSERT_EQ(::chmod(folder("dit/sys/block").constData(), 0), 0);
+        EXPECT_FALSE(surroundings(closed).whole);
+        ASSERT_EQ(::chmod(at("dit/sys/block").constData(), 0755), 0);
+        ASSERT_EQ(::chmod(at("dit/proc/self/mountinfo").constData(), 0), 0);
+        EXPECT_FALSE(surroundings(closed).whole);
+    }
+}
+
+TEST(Ownership, AFileThatOnlyASystemHas)
+{
+    EXPECT_TRUE(countsAsSystem(true, 0));
+    for (const int no : {ENOENT, ENOTDIR, EACCES, ELOOP})
+        EXPECT_FALSE(countsAsSystem(false, no)) << no;
+    EXPECT_TRUE(countsAsSystem(false, EIO));
+}
+
+// From the place itself down.
+TEST_F(OwnershipTest, ASystemInThePlaceOfTheHome)
+{
+    file("etc/os-release");
+    file("x");
+    file("home/ada/x");
+    EXPECT_EQ(see(at("x")).stop, Stop::System);
+    EXPECT_EQ(see(at("home/ada/x")).stop, Stop::None);
+}
+
+// A folder also mounted where this account can't look, in root's own folder for example.
+TEST_F(OwnershipTest, AMountPointThatCantBeSeen)
+{
+    const Surroundings here = surroundings(told("20 1 8:1 /v " + at("absent") + " rw - ext4 /dev/sda1 rw\n21 1 8:1 /w " + folder("là") + " rw - ext4 /dev/sda1 rw\n"));
+    ASSERT_EQ(here.mounts.size(), 2);
+    EXPECT_TRUE(here.mounts.at(0).unseen);
+    EXPECT_FALSE(here.mounts.at(1).unseen);
+
+    file("v/img/disque");
+    file("w/x");
+    struct statx st;
+    ASSERT_EQ(::statx(AT_FDCWD, at("v").constData(), 0, STATX_MNT_ID, &st), 0);
+    // The person's home is a folder of the disk, "/gens/ada".
+    about.mounts = {{st.stx_mnt_id, "0:30", "/gens/ada", about.me.home, true}, {9001, "0:30", "/gens/ada/v", "/root/lab", false, true}};
+    EXPECT_EQ(see(at("v")).stop, Stop::System);
+    EXPECT_EQ(see(at("v/img"), true).stop, Stop::System);
+    EXPECT_EQ(see(at("v/img/disque")).stop, Stop::System);
+    EXPECT_EQ(see(at("w/x")).stop, Stop::None);
+    // The whole disk mounted there holds everyone's home: that says nothing of this folder.
+    for (const char *whole : {"/", "/gens"}) {
+        about.mounts[1].root = whole;
+        EXPECT_EQ(see(at("v/img/disque")).stop, Stop::None) << whole;
+    }
+    // Looked at, it is known by what it is.
+    about.mounts[1].root = "/gens/ada/v";
+    about.mounts[1].unseen = false;
+    EXPECT_EQ(see(at("v/img/disque")).stop, Stop::None);
 }
 
 // Said by the list of mounts alone: of a folder that can't be looked into, at any depth.

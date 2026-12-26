@@ -37,11 +37,12 @@ root runs in a folder someone else can write to can be made to give a setuid roo
    - an account's home folder itself, a folder that holds one, and what is in the home of another person (accounts from 1000, and what is in `/home`): `/srv/http`, a service's, is no one's own, and what is in it can be taken;
    - **what is the system's under another name.** The item, or a folder it is in, has the device and inode of `/`, `/home`, a folder of the system (`bin boot dev efi etc lib lib32 lib64 opt proc root run sbin sys tmp usr var`) or
      any other mount point outside the places of 4: a bind mount, a Btrfs volume mounted twice. `/mnt`, `/media` and `/srv` themselves are no such mount points: a disk can be mounted right there;
-   - **a folder above it, at any depth**: the list of mounts says which folder of a disk each one is, so also when the folder can't be looked into;
+   - **a folder above it, at any depth**: the list of mounts says which folder of a disk each one is, so also when the folder can't be looked into. And what is in a folder that is also mounted where this account can't look, in `/root` for example;
    - **a system on another disk**, mounted at `/mnt` itself too: a folder that holds `usr/lib/os-release` or `etc/os-release`, and what is in it, but for what is in its `home`; when there are several, each one says so;
    - **a folder one step above that one**: whoever owns it can put another folder in the place of the system's. So the items of a folder are looked at even when it is taken alone. A folder that can't be looked into is the exception: alone, it is
      taken as it is, and what it holds is looked at when that is taken;
-   - what Files could not look at for another reason than a closed folder (no descriptor left, a disk that fails): it is not known, so it is not taken;
+   - what Files could not look at for another reason than a closed folder (no descriptor left, a disk that fails), and everything when a part of what this computer has can't be read (mounts, swap, loop devices, accounts): it is not
+     known, so it is not taken;
    - a file in use as swap or behind a loop device;
    - an item with access rules (ACL): the card shows three rows and would not show who else can still read or write;
    - a file system that is not known to keep Linux owners (an allowlist: ext, btrfs, xfs, f2fs, bcachefs, zfs, jfs, reiserfs, nilfs2), or that is read-only.
@@ -85,7 +86,8 @@ Exit 126 is a question put away (`man pkexec`); not measured, it takes an agent 
 - **They keep a file that they had already open** for writing. No command can take that back.
 - The system's question is generic and shows `/proc/self/fd/0`. A program that already acts as the person could ask the same one at the same moment, for something else. It can today, without Files; Files only makes the
   question less of a surprise. The sheet comes right before, from the card the person opened.
-- **What someone or something else needs to own stops working for them**: the data of a container that runs, a script in `/srv` or `/mnt` that root runs, which the person's programs could then change. The sheet names the owner.
+- **What someone or something else needs to own stops working for them**: the data of a container that runs, a script in `/srv` or `/mnt` that root runs, which the person's programs could then change; a service's own files in `/srv`, the `.ssh`
+  of `/srv/git` for example, which it can then no longer use. The sheet names the owner.
 - Everything in the folder takes the person's own group, what was already theirs too.
 - **A system on another disk, more than one step below** a folder taken alone, or below one that can't be looked into: the person can then move it, from their own account, on a disk that this computer doesn't run from.
 - An item outside the places of 4 (a disk mounted at `/data`, someone else's home) stays for the terminal.
@@ -107,5 +109,7 @@ Exit 126 is a question put away (`man pkexec`); not measured, it takes an agent 
   inside" was found by its name, which a strange name escapes. Eight MINOR. All are in the text above; other people's homes were taken out of the places.
 - 2026-12-26, the same agent on the code, **PASS with changes**: no way to root or to a group's rights for another local user or for a received file. Three MAJOR: a system mounted at `/mnt` itself was not recognised, nor one in the home of
   another disk's system, and most refusals had no test that fell without them. Nine MINOR, among them the descriptors 0 to 2, "one at a time" checked only when the sheet opens, and any failure to open taken for a closed folder. All are in the
-  code and in the text above, and each rule was then removed in turn (55 changes of one line) to see a test fall. The code was run with the real `pkexec` in the
+  code and in the text above, and each rule was then removed in turn (67 changes of one line) to see a test fall. The code was run with the real `pkexec` in the
   throwaway system: a file, a folder with everything in it, a no from polkit, no one to ask.
+- 2026-12-26, the same agent on these fixes, **PASS**. Five MINOR, closed too: the list of accounts read by the interface, a mount point that this account can't look at, a list that can't be read, two rules still without a test, one
+  sentence that was not true.
