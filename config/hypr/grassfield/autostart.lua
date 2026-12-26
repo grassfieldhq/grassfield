@@ -32,13 +32,14 @@ hl.on("hyprland.start", function()
   -- - session services that Omarchy's own session provides through its shell or its autostart (02 §5.3): crash and low-battery
   --   notifications, the pending-migrations notice, removable media (udiskie; a stick already there is mounted then). Each skips itself
   --   where it does not apply (no battery);
+  -- - grassfield-server-documents.service (ADR-0093): the documents of servers an earlier session could not send back; not started without;
   -- - grassfield-pacman-watch.path (ADR-0041 step 2b, U31): watches pacman's local database and asks the shell for a check once a
   --   transaction's burst settled: a package installed from a terminal is seen without waiting for the next scheduled check;
   -- - grassfield-shell-watchdog.timer (ADR-0041 step 6a, SQ-5 A): starts one long-lived probe that reads the beats the shell and the
   --   security process write, and restarts either one that stopped beating (ADR-0041, amendment of 2026-11-30);
   -- - grassfield-login-language (its .path, and the service once at each login): tells AccountsService the language this person chose,
   --   which the login screen reads: it runs before anyone has logged in, as another user.
-  local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service"
+  local later = "grassfield-crash-watch.service grassfield-battery-watch.service grassfield-migrate-notify.service grassfield-automount.service grassfield-server-documents.service"
     .. " grassfield-pacman-watch.path grassfield-shell-watchdog.timer grassfield-login-language.path grassfield-login-language.service"
   hl.exec_cmd("{ " .. import_env .. "; }; if pgrep -u \"$(id -u)\" -x ksecretd >/dev/null; then systemctl --user start grassfield-secrets-handover.service; fi; "
     .. "systemctl --user start --no-block " .. units .. "; sleep 5; systemctl --user start --no-block " .. later)

@@ -1,0 +1,37 @@
+[Unit]
+Description=Grassfield Files: sends the documents of servers back when they are saved
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0093: Files starts it when a document of a server is opened in an app that reads files of this computer; the session starts it when an
+# earlier one left a copy the server has not taken yet. It leaves by itself once no copy is left.
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+ConditionPathExistsGlob=%h/.local/share/grassfield/server-documents/*.json
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Slice=session.slice
+ExecStart=/usr/bin/grassfield-files --server-documents
+Restart=on-failure
+RestartSec=3
+# A copy being sent when the session ends has this long; what is left of it goes at the next start (nothing is deleted before).
+TimeoutStopSec=5
+# KIO's workers run in it: the network, the home folder (the copies, known_hosts, the workers' own files) and the session bus.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=%h %t
+PrivateTmp=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=graphical-session.target

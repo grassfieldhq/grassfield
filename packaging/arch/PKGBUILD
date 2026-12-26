@@ -499,7 +499,7 @@ package_grassfield-desktop() {
   find "$root/packaging/greetd/ui" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir \) \
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
-  for unit in crash-watch battery-watch migrate-notify automount secrets-handover portal-settings portal shell-failed security pacman-watch login-language shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount server-documents secrets-handover portal-settings portal shell-failed security pacman-watch login-language shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.

@@ -186,7 +186,7 @@ desc="capture toolbar: its own layer maps without a fade, so the keyboard hand-o
 check grep -q 'hl.layer_rule({ name = "gf-capture-toolbar-no-anim", match = { namespace = "^grassfield-capture\$" }, no_anim = true })' "$root/config/hypr/grassfield/windows.lua"
 
 auto=$root/config/hypr/grassfield/autostart.lua
-for unit in crash-watch battery-watch migrate-notify automount; do
+for unit in crash-watch battery-watch migrate-notify automount server-documents; do
   desc="grassfield-$unit.service: started by the session, skips itself outside it, hardened, installed by the PKGBUILD"
   u=$pk/systemd/grassfield-$unit.service
   check bash -c 'grep -q "grassfield-$3.service" "$1" && grep -qx "ConditionEnvironment=GRASSFIELD_SESSION=1" "$2" && grep -qx "NoNewPrivileges=yes" "$2" && grep -qx "ProtectSystem=strict" "$2" && grep -qx "PrivateTmp=yes" "$2" && grep -q "grassfield-\$unit.service" "$4" && grep -q "for unit in .*$3" "$4"' _ "$auto" "$u" "$unit" "$pk/arch/PKGBUILD"
@@ -217,7 +217,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 14 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 15 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done

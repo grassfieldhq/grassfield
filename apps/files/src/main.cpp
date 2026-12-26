@@ -18,6 +18,8 @@
 #include "appicons.h"
 #include "imageproviders.h"
 #include "navlogic.h"
+#include "serverdocuments.h"
+#include "serverdocumentsmain.h"
 #include "textrender.h"
 
 #include <QDBusConnection>
@@ -135,6 +137,12 @@ int main(int argc, char *argv[])
             return 1;
         }
         return 0;
+    }
+    // The documents of servers opened in apps go back to their servers (ADR-0093): no window, until the session ends or nothing is left.
+    if (argc == 2 && qstrcmp(argv[1], "--server-documents") == 0) {
+        QCoreApplication core(argc, argv);
+        grassfield::i18n::installForApplication();
+        return ServerDocuments::keep(core);
     }
     // QApplication (not QGuiApplication): KIO's widgets library (KDirLister, its job delegate class) expects one; its
     // dialogs are not used (Grassfield's sheets, ADR-0035 D-12 a, src/kioprompts.h).
