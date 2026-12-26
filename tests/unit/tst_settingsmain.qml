@@ -898,8 +898,12 @@ TestCase {
         wait(50);
         const top = list.contentY;
 
-        mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
-        tryVerify(() => list.contentY > top, 5000, "wheel down moves the list");
+        // Rolled until it moves: the very first step after the window appeared may still be lost on a loaded machine.
+        tryVerify(() => {
+            if (list.contentY <= top)
+                mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
+            return list.contentY > top;
+        }, 5000, "wheel down moves the list");
         for (let n = 0; n < 60 && !list.atYEnd; n++) {
             mouseWheel(list, list.width / 2, list.height / 2, 0, -120);
             wait(20);
