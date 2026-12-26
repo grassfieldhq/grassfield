@@ -392,7 +392,7 @@ package_grassfield-desktop() {
   # user manager) and, from slice X3b, bubblewrap. The shell runs it by this path; it is not on PATH.
   # The commands a person types are on PATH (grassfield-report: the diagnostic report a beta tester attaches, ADR-0053).
   install -d "$pkgdir/usr/bin"
-  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report; do
+  for tool in grassfield-login grassfield-login-check grassfield-nightshift grassfield-channel-set grassfield-report grassfield-mcp; do
     ln -s "../lib/grassfield/$tool" "$pkgdir/usr/bin/$tool"
   done
   # Software Update (ADR-0033 c and "Step 3"; OPUS SECURITY REVIEW for these root programs): grassfield-channel-helper (the

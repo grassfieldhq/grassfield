@@ -1,0 +1,2 @@
+module qs.agent
+singleton AgentLink 1.0 AgentLink.qml

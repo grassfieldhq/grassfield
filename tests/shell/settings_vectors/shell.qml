@@ -113,6 +113,7 @@ ShellRoot {
             "search.localModel.enabled": "searchLocalModelEnabled",
             "search.localModel.model": "searchLocalModelModel",
             "search.localModel.keepConversations": "searchLocalModelKeepConversations",
+            "agents.enabled": "agentsEnabled",
             "screensaver.idleMinutes": "screenSaverIdleMinutes",
             "screensaver.kind": "screenSaverKind",
             "screensaver.folder": "screenSaverFolder",

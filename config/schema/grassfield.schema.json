@@ -1510,6 +1510,18 @@
         }
       }
     },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Act (ADR-0094 D-4, docs/specs/act.md): the person's own agent, through grassfield-mcp.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "The session answers agents (a closed list of tools). Off until the person turns it on; turning it off ends every open channel."
+        }
+      }
+    },
     "screensaver": {
       "type": "object",
       "additionalProperties": false,

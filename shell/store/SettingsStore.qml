@@ -528,6 +528,8 @@ Scope {
     readonly property bool searchLocalModelEnabled: read("search.localModel.enabled")
     readonly property string searchLocalModelModel: read("search.localModel.model")
     readonly property bool searchLocalModelKeepConversations: read("search.localModel.keepConversations")
+    // Act (ADR-0094 D-4): the session answers the person's own agent.
+    readonly property bool agentsEnabled: read("agents.enabled")
     // The screen saver (Settings > Wallpaper > Screen Saver, ADR-0032): its delay in minutes (0 = never), which one, and the
     // slideshow's folder ("" = the Pictures folder).
     readonly property int screenSaverIdleMinutes: read("screensaver.idleMinutes")
