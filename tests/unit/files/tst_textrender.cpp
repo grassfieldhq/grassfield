@@ -11,6 +11,8 @@
 
 #include <gtest/gtest.h>
 
+#include <thread>
+
 namespace
 {
 // How much ink these ideograms take, in whole black pixels per pixel of the font's size.
@@ -38,6 +40,15 @@ TEST(TextRender, IdeogramsKeepTheirWeightAtTextSizes)
     if (!qGuiApp || !QFontDatabase::families().contains(QStringLiteral("Noto Sans CJK SC")))
         GTEST_SKIP() << "no application, or Noto Sans CJK is not installed";
     ASSERT_TRUE(grassfield::apps::keepStemsEven()) << "Qt exports qt_getFreetype no more: the ideograms are bold again at text sizes";
-    // The same outlines at 13 px as at 52, where nothing is ever darkened: as much ink for their size (it was a fifth more).
+    // The same outlines at 13 px as at 52, where nothing is ever darkened: as much ink for their size (it was a third more).
     EXPECT_LT(ink(13) / ink(52), 1.1);
+    // Each thread has its own FreeType: a window's text is made in the thread that draws the window (EvenStemsInWindows).
+    double before = 0, after = 0;
+    std::thread([&] { before = ink(13) / ink(52); }).join();
+    std::thread([&] {
+        grassfield::apps::keepStemsEven();
+        after = ink(13) / ink(52);
+    }).join();
+    EXPECT_GT(before, 1.2) << "a thread that did not ask has no darkened stems any more: is all this still needed?";
+    EXPECT_LT(after, 1.1);
 }
